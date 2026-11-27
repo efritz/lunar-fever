@@ -99,7 +99,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 
 	// Menu management
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
-		g.ViewManager.Add(menu.NewPauseMenu(g.Context))
+		g.ViewManager.Add(menu.NewPauseMenu(g.Context, NewGameplay))
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
 		g.ViewManager.Add(menu.NewObjectiveMenu(g.Context))

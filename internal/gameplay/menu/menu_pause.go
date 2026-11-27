@@ -15,13 +15,14 @@ type PauseMenu struct {
 
 // setTransitionOnTime(250);
 
-func NewPauseMenu(engineCtx *engine.Context) view.View {
+func NewPauseMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context) view.View) view.View {
 	delegate := &PauseMenu{Context: engineCtx}
 	menu := NewMenu(engineCtx, delegate)
 	v := view.NewTransitionView(menu, engineCtx.ViewManager)
 	delegate.beginExiting = v.BeginExiting
 
 	menu.AddEntry("Resume", &resumeMenuEntry{beginExiting: v.BeginExiting})
+	menu.AddEntry("Main menu", &mainMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
 	menu.AddEntry("Exit", &exitMenuEntry{exit: engineCtx.Game.Stop})
 
 	return v
