@@ -1,6 +1,7 @@
 package gameplay
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 )
@@ -39,11 +40,22 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 
 		s.SpriteBatch.Draw(s.emptyTexture, x01, y01, w, h, rendering.WithColor(rendering.Color{1, 0, 1, .35}))
 
-		x1, y1, x2, y2 := component.Body.NonorientedBound()
-		w = x2 - x1
-		h = y2 - y1
-		s.SpriteBatch.Draw(s.emptyTexture, x1, y1, w, h, rendering.WithColor(rendering.Color{1, 1, 0, .35}), rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
+		// Outline the actual collision shape of each fixture
+		for _, fixture := range component.Body.Fixtures {
+			for i := range fixture.Vertices {
+				from := fixture.VertexInWorldSpace(component.Body, i)
+				to := fixture.VertexInWorldSpace(component.Body, (i+1)%len(fixture.Vertices))
+				edge := to.Sub(from)
 
+				s.SpriteBatch.Draw(
+					s.emptyTexture,
+					from.X, from.Y-1, edge.Len(), 2,
+					rendering.WithRotation(math.Atan232(edge.Y, edge.X)),
+					rendering.WithOrigin(0, 1),
+					rendering.WithColor(rendering.Color{1, 1, 0, 1}),
+				)
+			}
+		}
 	}
 
 	s.SpriteBatch.End()
