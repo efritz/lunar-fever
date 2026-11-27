@@ -165,6 +165,12 @@ func diff(a, b Bound) []Bound {
 				vx = append(vx, math.Vector{float32(v[0]), float32(v[1])})
 			}
 
+			// Rings are returned closed; drop the repeated vertex so that it does not
+			// produce a zero-area triangle later.
+			if n := len(vx); n > 1 && vx[0].Equal(vx[n-1]) {
+				vx = vx[:n-1]
+			}
+
 			bs = append(bs, newBound(vx...))
 		}
 	}
