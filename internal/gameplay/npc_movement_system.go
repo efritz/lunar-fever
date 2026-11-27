@@ -76,20 +76,41 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 				}
 			}
 
-			if true {
-				path := smoothPath(s.Base.NavigationGraph, search(s.Base.NavigationGraph, from.ID, to.ID, physicsComponent.Body.Position, *pathfindingComponent.Target), physicsComponent.Body.Position, *pathfindingComponent.Target)
+			// The target may be inside a wall's margin or outside of the base entirely. End the
+			// path at the closest point the npc can actually stand on.
+			destination := closestPointOnTriangle(*pathfindingComponent.Target, to.Vertices[0], to.Vertices[1], to.Vertices[2])
+
+			if nodes := search(s.Base.NavigationGraph, from.ID, to.ID, physicsComponent.Body.Position, destination); nodes != nil {
+				path := smoothPath(s.Base.NavigationGraph, nodes, physicsComponent.Body.Position, destination)
 				pathfindingComponent.Waypoints = path[1:]
+			} else {
+				// The target is unreachable; give up rather than walking straight at it
+				pathfindingComponent.Target = nil
+				pathfindingComponent.Waypoints = nil
 			}
 		} else {
 			pathfindingComponent.Waypoints = nil
 		}
 
 		const (
-			desiredSpeed  = float32(0.35)
-			maxSpeed      = float32(0.35)
-			maxForce      = float32(2.0)
+			// The physics system damps velocity every step, so an npc settles at a cruising speed
+			// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).
+			desiredSpeed = float32(0.15)
+			maxSpeed     = float32(0.35)
+
+			// steeringGain is how quickly velocity converges on the desired velocity. A low gain
+			// makes the npc drift in its old direction for a long time after a waypoint changes.
+			steeringGain = float32(8.0)
+			maxForce     = float32(2.0)
+
 			slowingRadius = float32(80.0)
 			maxTurnRate   = float32(6.0)
+
+			// Within cornerRadius of an intermediate waypoint the npc slows in proportion to how
+			// sharply the path turns there, down to minCornerSpeedFactor for a right angle or more.
+			// Momentum carries the npc past a corner, and a one-tile corridor has almost no slack.
+			cornerRadius         = float32(48.0)
+			minCornerSpeedFactor = float32(0.25)
 		)
 
 		dt := float32(elapsedMs) / 1000.0
@@ -104,14 +125,25 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 					Target:        pathfindingComponent.Waypoints[0],
 					DesiredSpeed:  desiredSpeed,
 					SlowingRadius: slowingRadius,
-				}, 1.0)
+				}, steeringGain)
 			} else {
+				corner := pathfindingComponent.Waypoints[0]
+				toCorner := corner.Sub(physicsComponent.Body.Position)
+				speed := desiredSpeed
+
+				if distance := toCorner.Len(); distance < cornerRadius {
+					afterCorner := pathfindingComponent.Waypoints[1].Sub(corner)
+					alignment := toCorner.Normalize().Dot(afterCorner.Normalize())
+					cornerFactor := math.Max(minCornerSpeedFactor, alignment)
+					speed *= cornerFactor + (1-cornerFactor)*(distance/cornerRadius)
+				}
+
 				manager.AddBehavior(&Seek{
 					Position:     &physicsComponent.Body.Position,
 					Velocity:     &physicsComponent.Body.LinearVelocity,
-					Target:       pathfindingComponent.Waypoints[0],
-					DesiredSpeed: desiredSpeed,
-				}, 1.0)
+					Target:       corner,
+					DesiredSpeed: speed,
+				}, steeringGain)
 			}
 
 			physicsComponent.Body.LinearVelocity = physicsComponent.Body.LinearVelocity.Add(manager.Calculate().Muls(dt))
@@ -182,6 +214,21 @@ func pointToTriangleDistance(point, a, b, c math.Vector) float32 {
 	return math.Min(math.Min(edgeDist1, edgeDist2), math.Min(edgeDist3, math.Min(vertexDist1, math.Min(vertexDist2, vertexDist3))))
 }
 
+func closestPointOnTriangle(point, a, b, c math.Vector) math.Vector {
+	if maps.PointInTriangle(a, b, c, point) {
+		return point
+	}
+
+	closest := closestPointOnSegment(point, a, b)
+	for _, candidate := range []math.Vector{closestPointOnSegment(point, b, c), closestPointOnSegment(point, c, a)} {
+		if point.Sub(candidate).Len() < point.Sub(closest).Len() {
+			closest = candidate
+		}
+	}
+
+	return closest
+}
+
 func normalizeAngle(a float32) float32 {
 	for a <= 0 {
 		a += 2 * float32(stdmath.Pi)
@@ -205,6 +252,10 @@ func shortestAngleDiff(from, to float32) float32 {
 }
 
 func pointToSegmentDistance(p, a, b math.Vector) float32 {
+	return p.Sub(closestPointOnSegment(p, a, b)).Len()
+}
+
+func closestPointOnSegment(p, a, b math.Vector) math.Vector {
 	ab := b.Sub(a)
 	ap := p.Sub(a)
 
@@ -212,9 +263,5 @@ func pointToSegmentDistance(p, a, b math.Vector) float32 {
 	t := ap.Dot(ab) / ab.Dot(ab)
 	t = math.Max(0, math.Min(1, t))
 
-	// Find the closest point on the segment to p
-	closest := a.Add(ab.Muls(t))
-
-	// Return the distance to the closest point
-	return p.Sub(closest).Len()
+	return a.Add(ab.Muls(t))
 }
