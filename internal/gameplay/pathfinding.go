@@ -111,36 +111,14 @@ func reconstructPath(goal *nodeInfo, nodes map[int]*nodeInfo) []int {
 //
 
 func smoothPath(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
-	waypoints := smoothPathsBetweenDoors(navigationGraph, path, startPoint, endPoint)
-	// for i, waypoint := range waypoints {
-	// 	var collisions []maps.Edge
-	// 	for _, obstacle := range navigationGraph.Obstacles {
-	// 		if waypoint.Equal(obstacle.From) || waypoint.Equal(obstacle.To) {
-	// 			collisions = append(collisions, obstacle)
-	// 		}
-	// 	}
-
-	// 	if len(collisions) > 0 {
-	// 		var totalNormal math.Vector
-	// 		for _, obstacle := range collisions {
-	// 			if obstacle.From.X == obstacle.To.X {
-	// 				if waypoint.Y == math.Min(obstacle.From.Y, obstacle.To.Y) {
-	// 					totalNormal = totalNormal.Add(math.Vector{0, -1})
-	// 				} else {
-	// 					totalNormal = totalNormal.Add(math.Vector{0, +1})
-	// 				}
-	// 			} else {
-	// 				if waypoint.X == math.Min(obstacle.From.X, obstacle.To.X) {
-	// 					totalNormal = totalNormal.Add(math.Vector{-1, 0})
-	// 				} else {
-	// 					totalNormal = totalNormal.Add(math.Vector{+1, 0})
-	// 				}
-	// 			}
-	// 		}
-
-	// 		waypoints[i] = waypoint.Add(totalNormal.Normalize().Muls(offsetDistance))
-	// 	}
-	// }
+	// The funnel can emit the same corner more than once, and consecutive segments share
+	// the door they meet at. Collapse these so each waypoint appears once.
+	var waypoints []math.Vector
+	for _, waypoint := range smoothPathsBetweenDoors(navigationGraph, path, startPoint, endPoint) {
+		if n := len(waypoints); n == 0 || !waypoints[n-1].Equal(waypoint) {
+			waypoints = append(waypoints, waypoint)
+		}
+	}
 
 	return waypoints
 }
@@ -157,6 +135,7 @@ func smoothPathsBetweenDoors(navigationGraph *maps.NavigationGraph, path []int, 
 	return smoothPathSegment(navigationGraph, path, startPoint, endPoint)
 }
 
+// smoothPathSegment smooths a run of triangles within a single room.
 func smoothPathSegment(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	portals := constructPortals(navigationGraph, path, startPoint, endPoint)
 	if len(portals) == 0 {
@@ -245,6 +224,15 @@ func constructPortals(navigationGraph *maps.NavigationGraph, path []int, startPo
 		// Find the shared edge between these nodes
 		sharedEdge := findSharedEdge(currentNode.Bound.Vertices, nextNode.Bound.Vertices)
 		if sharedEdge == nil {
+			continue
+		}
+
+		// A portal that the start or end point already lies on does not constrain the path,
+		// and a funnel whose apex is collinear with its first portal is degenerate.
+		if i == 0 && triarea2(startPoint, sharedEdge[0], sharedEdge[1]) == 0 {
+			continue
+		}
+		if i == len(path)-2 && triarea2(endPoint, sharedEdge[0], sharedEdge[1]) == 0 {
 			continue
 		}
 
