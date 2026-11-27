@@ -28,12 +28,32 @@ type Editor struct {
 
 	offsetRow int
 	offsetCol int
+
+	menuFactory MenuFactory
+	dirty       bool
 }
 
-func NewEditor(engineCtx *engine.Context) view.View {
+// MenuFactory creates the view shown over the editor when escape is pressed.
+type MenuFactory func(e *Editor) view.View
+
+func NewEditor(engineCtx *engine.Context, menuFactory MenuFactory) view.View {
 	return &Editor{
-		Context: engineCtx,
+		Context:     engineCtx,
+		menuFactory: menuFactory,
 	}
+}
+
+func (e *Editor) HasUnsavedChanges() bool {
+	return e.dirty
+}
+
+func (e *Editor) Save() error {
+	if err := loader.Write(e.tileMap.Trim()); err != nil {
+		return err
+	}
+
+	e.dirty = false
+	return nil
 }
 
 func (e *Editor) Init() {
@@ -99,6 +119,19 @@ func (e *Editor) ensureMapAccommodates(row, col, padding int) {
 }
 
 func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
+	if !hasFocus {
+		return
+	}
+
+	//
+	// Menu management
+
+	if e.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+		e.performingAction = false
+		e.ViewManager.Add(e.menuFactory(e))
+		return
+	}
+
 	//
 	// Palette selection
 
@@ -174,7 +207,9 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 		}
 
 		if e.Mouse.LeftButtonNewlyDown() || e.x != oldX || e.y != oldY {
-			e.executor.ExecuteAction(e.selected, row, col)
+			if e.executor.ExecuteAction(e.selected, row, col) {
+				e.dirty = true
+			}
 		}
 
 		e.performingAction = true
@@ -186,17 +221,21 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	// Fire undo/redo actions
 
 	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyZ) {
-		e.executor.Undo()
+		if e.executor.Undo() {
+			e.dirty = true
+		}
 	}
 	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyY) {
-		e.executor.Redo()
+		if e.executor.Redo() {
+			e.dirty = true
+		}
 	}
 
 	//
 	// Save tile map
 
 	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyS) {
-		if err := loader.Write(e.tileMap.Trim()); err != nil {
+		if err := e.Save(); err != nil {
 			panic(err.Error())
 		}
 	}

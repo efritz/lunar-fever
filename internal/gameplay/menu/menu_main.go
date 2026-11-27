@@ -25,7 +25,7 @@ func NewMainMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context
 		menu.AddEntry("Download update", &downloadUpdateMenuEntry{updater: updater})
 	}
 	menu.AddEntry("Play", &gameplayMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
-	menu.AddEntry("Tile editor", &tileEditorMenuEntry{Context: engineCtx})
+	menu.AddEntry("Tile editor", &tileEditorMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
 	menu.AddEntry("Exit", &exitMenuEntry{exit: engineCtx.Game.Stop})
 
 	return menu
@@ -52,10 +52,15 @@ func (e *gameplayMenuEntry) OnSelect() {
 
 type tileEditorMenuEntry struct {
 	*engine.Context
+	gameplayFactory func(*engine.Context) view.View
 }
 
 func (e *tileEditorMenuEntry) OnSelect() {
-	Load(e.Context, editor.NewEditor(e.Context), fakeLoader)
+	menuFactory := func(ed *editor.Editor) view.View {
+		return NewEditorMenu(e.Context, ed, e.gameplayFactory)
+	}
+
+	Load(e.Context, editor.NewEditor(e.Context, menuFactory), fakeLoader)
 }
 
 var fakeLoader = func() {
