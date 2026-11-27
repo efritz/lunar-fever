@@ -254,20 +254,22 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []Room, navigationGr
 				)
 			}
 
+			// Draw each connection through the middle of the segment where its two nodes touch,
+			// rather than straight between their centers, so that it shows where a path crosses.
 			for _, edge := range navigationGraph.Edges {
-				from := math.Vector{navigationGraph.Nodes[edge.From].Center.X - size/2, navigationGraph.Nodes[edge.From].Center.Y - size/2}
-				to := math.Vector{navigationGraph.Nodes[edge.To].Center.X - size/2, navigationGraph.Nodes[edge.To].Center.Y - size/2}
+				crossing := edge.Crossing.From.Add(edge.Crossing.To).Divs(2)
 
-				edge := to.Sub(from)
-				angle := math.Atan232(edge.Y, edge.X)
+				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
+					line := crossing.Sub(center)
 
-				r.spriteBatch.Draw(
-					r.emptyTexture,
-					from.X+size/2, from.Y+size/2, edge.Len(), 1,
-					rendering.WithRotation(angle),
-					rendering.WithOrigin(0, 1),
-					rendering.WithColor(rendering.Color{1, 0, 0, 1}),
-				)
+					r.spriteBatch.Draw(
+						r.emptyTexture,
+						center.X, center.Y, line.Len(), 1,
+						rendering.WithRotation(math.Atan232(line.Y, line.X)),
+						rendering.WithOrigin(0, 1),
+						rendering.WithColor(rendering.Color{1, 0, 0, 1}),
+					)
+				}
 			}
 		}
 	}

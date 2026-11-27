@@ -30,6 +30,11 @@ func newNavigationNode(bound Bound, door bool) *NavigationNode {
 type NavigationEdge struct {
 	From int
 	To   int
+
+	// Crossing is the segment along which the two nodes touch. A path from one node to the
+	// other passes through some point of it. For a door this is the single point directly
+	// in front of the doorway.
+	Crossing Edge
 }
 
 type doorBound struct {
@@ -72,10 +77,11 @@ func findAdjacentBoundsWithinSameRoom(rooms []Room, walls []Edge) []*NavigationE
 				b1 := room.Bounds[i]
 				b2 := room.Bounds[j]
 
-				if boundsShareFreeEdge(b1, b2, walls) {
+				if crossing, ok := sharedFreeEdge(b1, b2, walls); ok {
 					edges = append(edges, &NavigationEdge{
-						From: b1.ID,
-						To:   b2.ID,
+						From:     b1.ID,
+						To:       b2.ID,
+						Crossing: crossing,
 					})
 				}
 			}
@@ -85,7 +91,8 @@ func findAdjacentBoundsWithinSameRoom(rooms []Room, walls []Edge) []*NavigationE
 	return edges
 }
 
-func boundsShareFreeEdge(a, b Bound, walls []Edge) bool {
+// sharedFreeEdge returns the edge that two bounds have in common, provided no wall lies along it.
+func sharedFreeEdge(a, b Bound, walls []Edge) (Edge, bool) {
 	n := len(a.Vertices)
 	m := len(b.Vertices)
 
@@ -100,16 +107,16 @@ func boundsShareFreeEdge(a, b Bound, walls []Edge) bool {
 			if (v1.Equal(v3) && v2.Equal(v4)) || (v1.Equal(v4) && v2.Equal(v3)) {
 				for _, wall := range walls {
 					if axisAlignedSegmentsOverlap(v1, v2, wall.From, wall.To) {
-						return false
+						return Edge{}, false
 					}
 				}
 
-				return true
+				return Edge{From: v1, To: v2}, true
 			}
 		}
 	}
 
-	return false
+	return Edge{}, false
 }
 
 // DoorApproachPoint returns the point directly in front of a doorway on the side of the given
@@ -152,10 +159,11 @@ func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []doorBound) []*N
 	for _, doorBound := range doorBounds {
 		for _, room := range rooms {
 			for _, bound := range room.Bounds {
-				if _, ok := DoorApproachPoint(doorBound.bound, bound); ok {
+				if point, ok := DoorApproachPoint(doorBound.bound, bound); ok {
 					edges = append(edges, &NavigationEdge{
-						From: doorBound.bound.ID,
-						To:   bound.ID,
+						From:     doorBound.bound.ID,
+						To:       bound.ID,
+						Crossing: Edge{From: point, To: point},
 					})
 				}
 			}

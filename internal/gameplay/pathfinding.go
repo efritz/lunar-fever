@@ -25,16 +25,29 @@ func (c *PathfindingComponent) ComponentType() PathfindingComponentType {
 
 type nodeInfo struct {
 	id     int
-	parent int     // Parent node in the path
-	g      float32 // Cost from start to this node
-	h      float32 // Heuristic estimate to goal
+	parent int         // Parent node in the path
+	point  math.Vector // Where the path enters this node
+	g      float32     // Length of the path from the start to that point
+	h      float32     // Heuristic estimate from that point to the goal
 }
 
-func search(navigationGraph *maps.NavigationGraph, from, to int) []int {
-	edges := map[int][]int{}
+type neighborInfo struct {
+	id       int
+	crossing maps.Edge
+}
+
+// search finds a sequence of adjacent nodes leading from the node containing startPoint to the
+// node containing goalPoint.
+//
+// Costs are measured along the path itself: from the point where it enters one node to the
+// point where it crosses into the next. Triangles of the mesh are often long slivers whose
+// centers are far from where a path would actually cross them, so distances between centers
+// are a poor estimate of the distance traveled.
+func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goalPoint math.Vector) []int {
+	neighbors := map[int][]neighborInfo{}
 	for _, edge := range navigationGraph.Edges {
-		edges[edge.From] = append(edges[edge.From], edge.To)
-		edges[edge.To] = append(edges[edge.To], edge.From)
+		neighbors[edge.From] = append(neighbors[edge.From], neighborInfo{id: edge.To, crossing: edge.Crossing})
+		neighbors[edge.To] = append(neighbors[edge.To], neighborInfo{id: edge.From, crossing: edge.Crossing})
 	}
 
 	openSet := map[int]*nodeInfo{}
@@ -42,9 +55,7 @@ func search(navigationGraph *maps.NavigationGraph, from, to int) []int {
 	allNodes := map[int]*nodeInfo{}
 
 	// Initialize open set with start node
-	startPos := navigationGraph.Nodes[from].Center
-	goalPos := navigationGraph.Nodes[to].Center
-	startNode := &nodeInfo{id: from, parent: -1, g: 0, h: goalPos.Sub(startPos).Len()}
+	startNode := &nodeInfo{id: from, parent: -1, point: startPoint, g: 0, h: goalPoint.Sub(startPoint).Len()}
 	openSet[from] = startNode
 	allNodes[from] = startNode
 
@@ -69,26 +80,26 @@ func search(navigationGraph *maps.NavigationGraph, from, to int) []int {
 		closedSet[currentID] = struct{}{}
 
 		// Expand neighbors
-		for _, neighborID := range edges[currentID] {
+		for _, neighborInfo := range neighbors[currentID] {
+			neighborID := neighborInfo.id
 			if _, ok := closedSet[neighborID]; ok {
 				continue
 			}
 
-			currentPos := navigationGraph.Nodes[currentID].Center
-			neighborPos := navigationGraph.Nodes[neighborID].Center
-			edgeCost := neighborPos.Sub(currentPos).Len()
-			tentativeG := current.g + edgeCost
+			point := crossingPoint(current.point, goalPoint, neighborInfo.crossing)
+			tentativeG := current.g + point.Sub(current.point).Len()
 
 			neighbor, exists := openSet[neighborID]
 			if !exists {
 				// Discovered neighbor for first time
-				heuristic := goalPos.Sub(neighborPos).Len()
-				neighbor = &nodeInfo{id: neighborID, parent: currentID, g: tentativeG, h: heuristic}
+				neighbor = &nodeInfo{id: neighborID, parent: currentID, point: point, g: tentativeG, h: goalPoint.Sub(point).Len()}
 				openSet[neighborID] = neighbor
 				allNodes[neighborID] = neighbor
-			} else if tentativeG < neighbor.g {
+			} else if tentativeG+goalPoint.Sub(point).Len() < neighbor.g+neighbor.h {
 				// Discovered better path for existing neighbor
 				neighbor.g = tentativeG
+				neighbor.h = goalPoint.Sub(point).Len()
+				neighbor.point = point
 				neighbor.parent = currentID
 			}
 		}
@@ -96,6 +107,35 @@ func search(navigationGraph *maps.NavigationGraph, from, to int) []int {
 
 	// No path exists
 	return nil
+}
+
+// crossingPoint returns the point on the given segment that a path from one point to another
+// would pass through if it were as short as possible.
+func crossingPoint(from, to math.Vector, crossing maps.Edge) math.Vector {
+	if crossing.From.Equal(crossing.To) {
+		return crossing.From
+	}
+
+	span := crossing.To.Sub(crossing.From)
+	length := func(t float32) float32 {
+		point := crossing.From.Add(span.Muls(t))
+		return point.Sub(from).Len() + to.Sub(point).Len()
+	}
+
+	// The length of the path is convex in the position along the segment
+	lo, hi := float32(0), float32(1)
+	for i := 0; i < 24; i++ {
+		t1 := lo + (hi-lo)/3
+		t2 := hi - (hi-lo)/3
+
+		if length(t1) < length(t2) {
+			hi = t2
+		} else {
+			lo = t1
+		}
+	}
+
+	return crossing.From.Add(span.Muls((lo + hi) / 2))
 }
 
 func reconstructPath(goal *nodeInfo, nodes map[int]*nodeInfo) []int {

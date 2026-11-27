@@ -68,7 +68,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			}
 
 			if true {
-				path := smoothPath(s.Base.NavigationGraph, search(s.Base.NavigationGraph, from.ID, to.ID), physicsComponent.Body.Position, *pathfindingComponent.Target)
+				path := smoothPath(s.Base.NavigationGraph, search(s.Base.NavigationGraph, from.ID, to.ID, physicsComponent.Body.Position, *pathfindingComponent.Target), physicsComponent.Body.Position, *pathfindingComponent.Target)
 				pathfindingComponent.Waypoints = path[1:]
 			}
 		} else {
