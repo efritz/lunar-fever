@@ -1,6 +1,7 @@
 package physics
 
 import (
+	stdmath "math"
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -21,6 +22,28 @@ func NewBasicFixture(x, y, w, h, density, restitution, staticFriction, dynamicFr
 		{X: x + w, Y: y - h},
 		{X: x - w, Y: y + h},
 		{X: x + w, Y: y + h},
+	}
+
+	return NewFixture(vertices, density, restitution, staticFriction, dynamicFriction)
+}
+
+// NewOctagonFixture creates a regular octagon centered on (x, y) whose flat sides are
+// axis-aligned and sit apothem units from the center. Its unrotated bound is the same
+// as a box with half-extents equal to the apothem, but its reach varies far less as
+// the body rotates.
+func NewOctagonFixture(x, y, apothem, density, restitution, staticFriction, dynamicFriction float32) Fixture {
+	a := apothem
+	t := apothem * float32(stdmath.Tan(stdmath.Pi/8))
+
+	vertices := []math.Vector{
+		{X: x + a, Y: y - t},
+		{X: x + a, Y: y + t},
+		{X: x + t, Y: y + a},
+		{X: x - t, Y: y + a},
+		{X: x - a, Y: y + t},
+		{X: x - a, Y: y - t},
+		{X: x - t, Y: y - a},
+		{X: x + t, Y: y - a},
 	}
 
 	return NewFixture(vertices, density, restitution, staticFriction, dynamicFriction)

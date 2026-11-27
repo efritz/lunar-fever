@@ -14,8 +14,8 @@ func createPlayer(ctx *GameContext) {
 	ctx.GroupManager.AddGroup(player, "physics")
 
 	body := physics.NewBody("scientist", []physics.Fixture{
-		physics.NewBasicFixture(
-			0, 0, 16, 16, // bounds
+		physics.NewOctagonFixture(
+			0, 0, 48/2, // bounds
 			0.3, 0.2, // material
 			0, 0, // friction
 		),
@@ -33,8 +33,8 @@ func createScientist(ctx *GameContext) {
 	ctx.GroupManager.AddGroup(player, "npc")
 
 	body := physics.NewBody("scientist", []physics.Fixture{
-		physics.NewBasicFixture(
-			0, 0, 16, 16, // bounds
+		physics.NewOctagonFixture(
+			0, 0, 48/2, // bounds
 			0.3, 0.2, // material
 			0, 0, // friction
 		),
