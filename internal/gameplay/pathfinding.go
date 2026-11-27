@@ -163,16 +163,68 @@ func smoothPath(navigationGraph *maps.NavigationGraph, path []int, startPoint, e
 	return waypoints
 }
 
+// smoothPathsBetweenDoors smooths each run of triangles between doors independently. Each door
+// is crossed between two approach points, one on either side, so that the path passes straight
+// through the doorway rather than cutting across it at an angle.
 func smoothPathsBetweenDoors(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
-	for i, v := range path {
-		if navigationGraph.Nodes[v].Door {
-			first := smoothPathsBetweenDoors(navigationGraph, path[:i], startPoint, navigationGraph.Nodes[v].Center)
-			second := smoothPathsBetweenDoors(navigationGraph, path[i+1:], navigationGraph.Nodes[v].Center, endPoint)
-			return append(first, second...)
+	points := []math.Vector{startPoint}
+	segmentStart := 0
+	segmentFrom := startPoint
+
+	for i, id := range path {
+		node := navigationGraph.Nodes[id]
+		if !node.Door {
+			continue
 		}
+
+		// Smooth the run of triangles leading up to the near side of the door. If the path
+		// begins inside the doorway there is nothing to approach.
+		if i > segmentStart {
+			entry := doorApproachPoint(node, navigationGraph.Nodes[path[i-1]])
+			points = append(points, smoothPathSegment(navigationGraph, path[segmentStart:i], segmentFrom, entry)...)
+		}
+
+		exit := node.Center
+		if i+1 < len(path) {
+			exit = doorApproachPoint(node, navigationGraph.Nodes[path[i+1]])
+		}
+
+		// A path that begins inside the doorway but off to one side would clip the door frame
+		// on its way out. Move onto the line through the middle of the doorway first.
+		if i == 0 {
+			if axis := exit.Sub(node.Center).Normalize(); axis.Len() > 0 {
+				onAxis := node.Center.Add(axis.Muls(startPoint.Sub(node.Center).Dot(axis)))
+				if onAxis.Sub(startPoint).Len() > doorAxisTolerance {
+					points = append(points, onAxis)
+				}
+			}
+		}
+
+		points = append(points, exit)
+		segmentStart, segmentFrom = i+1, exit
 	}
 
-	return smoothPathSegment(navigationGraph, path, startPoint, endPoint)
+	if segmentStart < len(path) {
+		points = append(points, smoothPathSegment(navigationGraph, path[segmentStart:], segmentFrom, endPoint)...)
+	} else {
+		points = append(points, endPoint)
+	}
+
+	return points
+}
+
+// doorAxisTolerance is how far to one side of a doorway's middle a path may begin before it
+// is first brought back to the middle.
+const doorAxisTolerance = float32(2)
+
+// doorApproachPoint returns the point directly in front of a doorway on the side of the given
+// neighboring node. This point lies on the boundary of the neighbor.
+func doorApproachPoint(door, neighbor *maps.NavigationNode) math.Vector {
+	if point, ok := maps.DoorApproachPoint(door.Bound, neighbor.Bound); ok {
+		return point
+	}
+
+	return door.Center
 }
 
 // smoothPathSegment smooths a run of triangles within a single room.

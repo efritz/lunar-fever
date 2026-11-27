@@ -67,6 +67,15 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 				}
 			}
 
+			// While standing in a doorway the npc is between two rooms. Start from the door itself
+			// so that the path continues out the far side instead of turning back to approach it.
+			for _, node := range s.Base.NavigationGraph.Nodes {
+				if node.Door && pointInAxisAlignedBound(physicsComponent.Body.Position, node.Bound.Vertices) {
+					from = node.Bound
+					break
+				}
+			}
+
 			if true {
 				path := smoothPath(s.Base.NavigationGraph, search(s.Base.NavigationGraph, from.ID, to.ID, physicsComponent.Body.Position, *pathfindingComponent.Target), physicsComponent.Body.Position, *pathfindingComponent.Target)
 				pathfindingComponent.Waypoints = path[1:]
@@ -141,6 +150,17 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
 		}
 	}
+}
+
+func pointInAxisAlignedBound(point math.Vector, vertices []math.Vector) bool {
+	minX, minY := vertices[0].X, vertices[0].Y
+	maxX, maxY := minX, minY
+	for _, v := range vertices {
+		minX, minY = math.Min(minX, v.X), math.Min(minY, v.Y)
+		maxX, maxY = math.Max(maxX, v.X), math.Max(maxY, v.Y)
+	}
+
+	return minX <= point.X && point.X <= maxX && minY <= point.Y && point.Y <= maxY
 }
 
 func pointToTriangleDistance(point, a, b, c math.Vector) float32 {
