@@ -180,7 +180,27 @@ func extractWallsAndDoors(tileMap *TileMap) (walls []Edge, doors []Edge) {
 		}
 	}
 
-	return walls, doors
+	return walls, mergeAdjoiningEdges(doors)
+}
+
+// mergeAdjoiningEdges joins edges that continue one another in a straight line into a single
+// edge. Doors placed side by side form one wide doorway, which should be crossed through its
+// middle rather than through the middle of either half.
+func mergeAdjoiningEdges(edges []Edge) []Edge {
+outer:
+	for {
+		for i, a := range edges {
+			for j, b := range edges {
+				if i != j && a.To.Equal(b.From) && isAxisAlignedColinearLine(a.From, a.To, b.To) {
+					edges[i] = newEdge(a.From, b.To)
+					edges = append(edges[:j], edges[j+1:]...)
+					continue outer
+				}
+			}
+		}
+
+		return edges
+	}
 }
 
 func vec(col, row int) math.Vector {

@@ -112,39 +112,53 @@ func boundsShareFreeEdge(a, b Bound, walls []Edge) bool {
 	return false
 }
 
-func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []doorBound) []*NavigationEdge {
-	type indexPair struct {
-		roomIndex  int
-		boundIndex int
-	}
-	overlappingBoundsByDoorIndex := map[int][]indexPair{}
+// DoorApproachPoint returns the point directly in front of a doorway on the side of the given
+// neighboring bound: the middle of the door edge that the neighbor lies along. The flag is false
+// if no edge of the neighbor passes in front of the middle of the doorway.
+//
+// The edges need not be equal. A door bound spans the full width of its doorway, but the
+// navigable area on either side may be narrower than that (such as a single-tile corridor
+// shrunk by its walls), or may only brush the doorway to one side of its middle.
+func DoorApproachPoint(door, neighbor Bound) (math.Vector, bool) {
+	n := len(door.Vertices)
+	m := len(neighbor.Vertices)
 
-	for i, room := range rooms {
-		for j, bound := range room.Bounds {
-			for k, doorBound := range doorBounds {
-				if boundsShareFreeEdge(bound, doorBound.bound, nil) {
-					// if edgeExistsOnBound(bound, doorBound.edge) {
-					overlappingBoundsByDoorIndex[k] = append(overlappingBoundsByDoorIndex[k], indexPair{
-						roomIndex:  i,
-						boundIndex: j,
-					})
+	for i, d1 := range door.Vertices {
+		d2 := door.Vertices[nextVertexIndex(i, n)]
+		middle := d1.Add(d2).Divs(2)
+
+		for j, v1 := range neighbor.Vertices {
+			v2 := neighbor.Vertices[nextVertexIndex(j, m)]
+
+			if d1.X == d2.X && v1.X == v2.X && v1.X == d1.X && v1.Y != v2.Y {
+				if math.Min(v1.Y, v2.Y) <= middle.Y && middle.Y <= math.Max(v1.Y, v2.Y) {
+					return middle, true
+				}
+			}
+
+			if d1.Y == d2.Y && v1.Y == v2.Y && v1.Y == d1.Y && v1.X != v2.X {
+				if math.Min(v1.X, v2.X) <= middle.X && middle.X <= math.Max(v1.X, v2.X) {
+					return middle, true
 				}
 			}
 		}
 	}
 
-	var edges []*NavigationEdge
-	for k, overlappingBounds := range overlappingBoundsByDoorIndex {
-		for i := 0; i < len(overlappingBounds); i++ {
-			b1 := overlappingBounds[i]
+	return math.Vector{}, false
+}
 
-			edges = append(
-				edges,
-				&NavigationEdge{
-					From: doorBounds[k].bound.ID,
-					To:   rooms[b1.roomIndex].Bounds[b1.boundIndex].ID,
-				},
-			)
+func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []doorBound) []*NavigationEdge {
+	var edges []*NavigationEdge
+	for _, doorBound := range doorBounds {
+		for _, room := range rooms {
+			for _, bound := range room.Bounds {
+				if _, ok := DoorApproachPoint(doorBound.bound, bound); ok {
+					edges = append(edges, &NavigationEdge{
+						From: doorBound.bound.ID,
+						To:   bound.ID,
+					})
+				}
+			}
 		}
 	}
 
