@@ -38,10 +38,20 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 		}
 	}
 
+	// Tiles underneath a fixture are enclosed by fixture walls, so they form connected
+	// components of their own. Nothing can stand on them, so they are left out of the mesh.
+	fixtureTiles := map[point]struct{}{}
+
 	fixtures := []Bound{}
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {
+				for dr := 0; dr < fixture.TileHeight; dr++ {
+					for dc := 0; dc < fixture.TileWidth; dc++ {
+						fixtureTiles[point{row: row + dr, col: col + dc}] = struct{}{}
+					}
+				}
+
 				fixtures = append(fixtures, newBound(
 					math.Vector{float32(col * 64), float32(row * 64)},
 					math.Vector{float32(col+fixture.TileWidth) * 64, float32(row * 64)},
@@ -59,6 +69,9 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 	for row, cols := range board {
 		for col, id := range cols {
 			if id == 0 {
+				continue
+			}
+			if _, ok := fixtureTiles[point{row: row, col: col}]; ok {
 				continue
 			}
 
