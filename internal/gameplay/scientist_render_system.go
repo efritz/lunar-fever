@@ -1,6 +1,8 @@
 package gameplay
 
 import (
+	stdmath "math"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
@@ -184,8 +186,16 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		x1 := physicsComponent.Body.Position.X - w/2
 		y1 := physicsComponent.Body.Position.Y - h/2
 
-		// Draw body
-		s.SpriteBatch.Draw(s.selectBodyTexture(physicsComponent, interacting, details, elapsedMs), x1, y1, w, h, rendering.WithRotation(physicsComponent.Body.Orient), rendering.WithOrigin(w/2, h/2))
+		// Draw body. The interaction frames are drawn reaching toward the bottom of the image,
+		// which is behind a body that faces the top of it, so they are turned around.
+		bodyTexture := s.selectBodyTexture(physicsComponent, interacting, details, elapsedMs)
+		bodyRotation := physicsComponent.Body.Orient
+		for _, frame := range s.interactAtlases {
+			if bodyTexture.Equals(frame) {
+				bodyRotation += stdmath.Pi
+			}
+		}
+		s.SpriteBatch.Draw(bodyTexture, x1, y1, w, h, rendering.WithRotation(bodyRotation), rendering.WithOrigin(w/2, h/2))
 
 		// Always draw head
 		s.SpriteBatch.Draw(s.headAtlas, x1, y1, w, h, rendering.WithRotation(physicsComponent.Body.Orient), rendering.WithOrigin(w/2, h/2))
