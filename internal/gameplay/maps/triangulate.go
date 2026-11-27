@@ -60,14 +60,36 @@ func isConvexAngle(a, b, c math.Vector) bool {
 	return angle <= stdmath.Pi
 }
 
+// anyVertexInTriangle returns true if clipping the ear with its tip at b would cut through
+// the rest of the polygon: some other vertex lies inside the ear, or on the line from a to c
+// that the clip would add to the polygon as an edge.
+//
+// A vertex exactly on that line matters as much as one inside. Two walls that line up on
+// either side of an opening put a corner of the opening on the line between their far ends,
+// and a clip along it leaves a polygon that folds back on itself.
 func anyVertexInTriangle(vertices []math.Vector, a, b, c math.Vector) bool {
 	for _, check := range vertices {
-		if !check.Equal(a) && !check.Equal(b) && !check.Equal(c) && PointInTriangle(a, b, c, check) {
+		if check.Equal(a) || check.Equal(b) || check.Equal(c) {
+			continue
+		}
+
+		if orientation(a, b, check) > 0 && orientation(b, c, check) > 0 && orientation(c, a, check) >= 0 {
 			return true
 		}
 	}
 
 	return false
+}
+
+// orientation returns a positive value if p is on the inner side of the polygon edge from a
+// to b, a negative value if it is on the outer side, and zero if the three are in a line. The
+// sign is exact for vertices on the half-unit grid that a map's vertices lie on, which a
+// comparison of float32 dot products is not.
+func orientation(a, b, p math.Vector) float64 {
+	abX, abY := float64(b.X)-float64(a.X), float64(b.Y)-float64(a.Y)
+	apX, apY := float64(p.X)-float64(a.X), float64(p.Y)-float64(a.Y)
+
+	return abX*apY - abY*apX
 }
 
 func PointInTriangle(a, b, c, p math.Vector) bool {
