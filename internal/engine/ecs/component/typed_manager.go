@@ -37,7 +37,7 @@ func (m *TypedManager[C, T]) GetComponent(e entity.Entity) (component C, _ bool)
 
 func (m *TypedManager[C, T]) AddComponent(e entity.Entity, component Component[T]) {
 	var componentType T // Infer component type value from type param
-	m.manager.AddComponent(e, component.(Component[any]), componentType)
+	m.manager.AddComponent(e, component, componentType)
 }
 
 func (m *TypedManager[C, T]) RemoveComponent(e entity.Entity) {

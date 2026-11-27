@@ -7,13 +7,13 @@ import (
 
 type Manager struct {
 	entityChangedEventManager *entity.EntityChangedEventManager
-	componentsByEntityID      map[int64]map[ComponentType]Component[any]
+	componentsByEntityID      map[int64]map[ComponentType]any
 }
 
 func NewManager(eventManager *event.Manager) *Manager {
 	m := &Manager{
 		entityChangedEventManager: entity.NewEntityChangedEventManager(eventManager),
-		componentsByEntityID:      map[int64]map[ComponentType]Component[any]{},
+		componentsByEntityID:      map[int64]map[ComponentType]any{},
 	}
 
 	entityRemovedEventManager := entity.NewEntityRemovedEventManager(eventManager)
@@ -31,7 +31,7 @@ func (m *Manager) HasComponent(e entity.Entity, componentType ComponentType) boo
 	return ok
 }
 
-func (m *Manager) GetComponent(e entity.Entity, componentType ComponentType) (component Component[any], _ bool) {
+func (m *Manager) GetComponent(e entity.Entity, componentType ComponentType) (component any, _ bool) {
 	components, ok := m.componentsByEntityID[e.ID]
 	if !ok {
 		return
@@ -41,10 +41,10 @@ func (m *Manager) GetComponent(e entity.Entity, componentType ComponentType) (co
 	return component, ok
 }
 
-func (m *Manager) AddComponent(e entity.Entity, component Component[any], componentType ComponentType) {
+func (m *Manager) AddComponent(e entity.Entity, component any, componentType ComponentType) {
 	components, ok := m.componentsByEntityID[e.ID]
 	if !ok {
-		components = map[ComponentType]Component[any]{}
+		components = map[ComponentType]any{}
 		m.componentsByEntityID[e.ID] = components
 	}
 
