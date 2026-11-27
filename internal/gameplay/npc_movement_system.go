@@ -116,7 +116,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 				if targetAngle < 0 {
 					targetAngle = (2 * stdmath.Pi) - (-targetAngle)
 				}
-				targetAngle -= float32(stdmath.Pi / 2)
+				targetAngle += float32(stdmath.Pi / 2) // sprites face up at zero rotation
 
 				maxDelta := maxTurnRate * dt
 				current := physicsComponent.Body.Orient

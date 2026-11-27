@@ -66,7 +66,7 @@ func (g *playerMovementSystem) Process(elapsedMs int64) {
 		if angle < 0 {
 			angle = (2 * stdmath.Pi) - (-angle)
 		}
-		angle -= float32(stdmath.Pi / 2)
+		angle += float32(stdmath.Pi / 2) // sprites face up at zero rotation
 
 		if physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)
