@@ -13,6 +13,10 @@ import (
 type npcMovementSystem struct {
 	*World
 	lanes laneReservations
+
+	// nearby is scratch space for the triangles of the navigation mesh within reach of the
+	// npc being moved, kept from one npc to the next to save allocating it.
+	nearby []maps.Bound
 }
 
 func NewNpcMovementSystem(ctx *World) system.System {
@@ -22,10 +26,44 @@ func NewNpcMovementSystem(ctx *World) system.System {
 func (s *npcMovementSystem) Init() {}
 func (s *npcMovementSystem) Exit() {}
 
-func (s *npcMovementSystem) Process(elapsedMs int64) {
-	// The triangles of the navigation mesh within reach of the npc being moved
-	var nearby []maps.Bound
+const (
+	// The physics system damps velocity every step, so an npc settles at a cruising speed
+	// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).
+	desiredSpeed = float32(0.15)
+	maxSpeed     = float32(0.35)
 
+	// steeringGain is how quickly velocity converges on the desired velocity. A low gain
+	// makes the npc drift in its old direction for a long time after a waypoint changes.
+	steeringGain = float32(8.0)
+	maxForce     = float32(2.0)
+
+	slowingRadius = float32(80.0)
+	maxTurnRate   = float32(6.0)
+
+	// Within cornerRadius of an intermediate waypoint the npc slows in proportion to how
+	// sharply the path turns there, down to minCornerSpeedFactor for a right angle or more.
+	// Momentum carries the npc past a corner, and a one-tile corridor has almost no slack.
+	cornerRadius         = float32(48.0)
+	minCornerSpeedFactor = float32(0.25)
+
+	// arrivalRadius is how close an npc gets to where it is going before it has arrived.
+	arrivalRadius = float32(30)
+
+	// A body at rest within reach of an npc's target is standing on it, and
+	// occupiedTargetMargin is how far short of touching that body the npc may come to
+	// rest and have arrived.
+	occupiedTargetMargin = float32(40.0)
+
+	// An npc that avoidance has slowed to less than impededSpeedFactor of the speed it
+	// wants to go at is stopped by the body in its way.
+	impededSpeedFactor = float32(0.5)
+
+	// cruiseFactor is the fraction of the velocity an npc is steered toward that it settles
+	// at if nothing is in its way.
+	cruiseFactor = steeringGain / (steeringGain + physics.LinearDamping)
+)
+
+func (s *npcMovementSystem) Process(elapsedMs int64) {
 	askers := s.askers()
 	s.lanes.advance(s.Base)
 
@@ -40,362 +78,449 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		neighbors := s.neighbors(entity)
-		releaseSpots(pathfindingComponent, neighbors, elapsedMs)
-
-		// An npc with nowhere to go moves out of the way of one that it has stopped
-		pathfindingComponent.stepAsideCooldownMs = max(0, pathfindingComponent.stepAsideCooldownMs-elapsedMs)
-
-		// Several npcs sent to one target each walk to a place of their own near it
-		position := physicsComponent.Body.Position
-		pathfindingComponent.destinationCooldownMs = max(0, pathfindingComponent.destinationCooldownMs-elapsedMs)
-
-		if target := pathfindingComponent.Target; target == nil {
-			pathfindingComponent.destination = nil
-			pathfindingComponent.StuckMs = 0
-		} else {
-			retargeted := pathfindingComponent.destination == nil || pathfindingComponent.destinationTarget != *target
-			occupied := !retargeted && pathfindingComponent.destinationCooldownMs == 0 && s.destinationOccupied(*pathfindingComponent.destination, neighbors)
-
-			if retargeted || occupied {
-				destination := s.destination(entity, position, *target, neighbors)
-				pathfindingComponent.destination = &destination
-				pathfindingComponent.destinationTarget = *target
-				pathfindingComponent.destinationCooldownMs = destinationCooldownMs
-			}
-
-			// An npc that has not left the place where it last got somewhere is stuck
-			if retargeted || position.Sub(pathfindingComponent.stuckAnchor).Len() > stuckRadius {
-				pathfindingComponent.stuckAnchor = position
-				pathfindingComponent.StuckMs = 0
-			} else {
-				pathfindingComponent.StuckMs += elapsedMs
-			}
+		u := &npcUpdate{
+			s:         s,
+			entity:    entity,
+			body:      physicsComponent.Body,
+			path:      pathfindingComponent,
+			neighbors: s.neighbors(entity),
+			position:  physicsComponent.Body.Position,
+			elapsedMs: elapsedMs,
 		}
 
-		goal := pathfindingComponent.destination
-		if goal != nil {
-			// One with somewhere to go only steps aside for an npc coming out of a lane
-			if !pathfindingComponent.stepAsideForLane {
-				pathfindingComponent.stepAside = nil
-			}
-			if pathfindingComponent.stepAside != nil {
-				goal = pathfindingComponent.stepAside
-			}
-		} else {
-			pathfindingComponent.stepAsideForLane = false
-			if asker, ok := askers[entity]; ok && pathfindingComponent.stepAside == nil && pathfindingComponent.stepAsideCooldownMs == 0 && s.canStepAside(entity, pathfindingComponent) {
-				if point, ok := s.stepAsidePoint(position, asker, neighbors); ok {
-					pathfindingComponent.stepAside = &point
-				}
-				pathfindingComponent.stepAsideCooldownMs = stepAsideCooldownMs
-			}
+		u.chooseDestination()
+		u.chooseGoal(askers)
+		u.planRoute()
 
-			goal = pathfindingComponent.stepAside
+		if len(u.path.Waypoints) == 0 {
+			u.body.LinearVelocity = math.Vector{0, 0}
+			u.path.BlockedMs = 0
+			continue
 		}
 
-		// Whether the npc is waiting for another to come out of a lane, and which one
-		waitingForLane, laneHolderID := false, int64(0)
+		// The waypoint is where the npc is headed for the whole of the update, whatever
+		// becomes of its path along the way
+		waypoint := u.path.Waypoints[0]
 
-		steppingAside := goal != nil && goal == pathfindingComponent.stepAside
+		preferred, blocker := u.avoidBodies(u.approachVelocity(waypoint))
+		preferred = u.lean(preferred, blocker)
+		blocker = u.laneBlocker(blocker)
 
-		if goal != nil {
-			// Stay away from the places where the npc found its way blocked. If that leaves no
-			// way to the target, take the shortest way and wait at whatever blocks it.
-			pathfindingComponent.laneRetreat = -1
-			waypoints, route, ok := s.plan(position, *goal, pathfindingComponent.blockedSpots)
-			if !ok && len(pathfindingComponent.blockedSpots) > 0 {
-				waypoints, route, ok = s.plan(position, *goal, nil)
-			}
+		u.updateBlocked(blocker)
+		u.steer(preferred)
+		u.turn()
+		u.checkArrival(waypoint)
+	}
+}
 
-			if ok {
-				pathfindingComponent.Waypoints = waypoints
+// npcUpdate moves one npc through one update. The steps run in the order that Process calls
+// them, and each leaves what it decided on the npc's pathfinding component or here for the
+// steps after it.
+type npcUpdate struct {
+	s         *npcMovementSystem
+	entity    entity.Entity
+	body      *physics.Body
+	path      *PathfindingComponent
+	neighbors []avoidanceNeighbor
+	elapsedMs int64
 
-				// Claim the lane that the path goes through next, or wait short of it while
-				// others are coming through the other way
-				if crossing, ok := s.lanes.lanes.next(route); ok {
-					path := append([]math.Vector{position}, waypoints...)
-					distance := float32(0)
-					if !crossing.inside {
-						distance = distanceAlong(path, crossing.entry)
-					}
+	// position is where the npc was when the update began. Nothing moves it before the next
+	// physics step, so this is where it is throughout.
+	position math.Vector
 
-					if distance <= laneRequestDistance {
-						// An npc that gives way waits for any npc coming the other way. One that
-						// does not takes turns with the others that do not: it waits for one coming
-						// the other way, and for one about to go in ahead of it.
-						firm := !pathfindingComponent.Behavior.traits().givesWay
-						counts := s.holdsLane
-						if firm {
-							counts = s.holdsFirm
-						}
+	// goal is where the npc is walking to in this update, if anywhere: its destination, or
+	// the spot it is stepping aside to. steppingAside is true if it is the latter. Both are
+	// settled by chooseGoal and hold for the rest of the update, even if a later step decides
+	// that the npc should step aside or stop doing so from the next update on.
+	goal          *math.Vector
+	steppingAside bool
 
-						holder, opposed := s.lanes.opposing(entity, position, crossing, counts)
-						if !opposed && firm && !crossing.inside {
-							holder, opposed = s.lanes.ahead(entity, position, crossing, counts)
-						}
-						wait := opposed && !crossing.inside && !s.lanes.holds(entity, crossing.legs[0].lane)
+	// waitingForLane is true if the npc is waiting for the npc laneHolderID to come out of
+	// a lane.
+	waitingForLane bool
+	laneHolderID   int64
+}
 
-						// An npc that waits where it stops the one it is waiting for would wait
-						// forever. It goes on if that takes it away from the other npc, and
-						// otherwise gets out of its way.
-						if holderPosition, stopped := s.stoppedBy(holder, entity); wait && stopped && !steppingAside && len(waypoints) > 0 {
-							if waypoints[0].Sub(position).Dot(holderPosition.Sub(position)) <= 0 {
-								wait = false
-							} else if pathfindingComponent.stepAsideCooldownMs == 0 && s.canStepAside(entity, pathfindingComponent) {
-								if point, ok := s.stepAsidePoint(position, holder, neighbors); ok {
-									pathfindingComponent.stepAside = &point
-									pathfindingComponent.stepAsideForLane = true
-								}
-								pathfindingComponent.stepAsideCooldownMs = stepAsideCooldownMs
-							}
-						}
+// chooseDestination forgets the blocked spots that have cleared, picks the place near its
+// target that the npc walks to, and keeps track of how long it has gone without getting
+// anywhere.
+func (u *npcUpdate) chooseDestination() {
+	releaseSpots(u.path, u.neighbors, u.elapsedMs)
 
-						if wait {
-							waitingForLane, laneHolderID = true, holder.ID
-							pathfindingComponent.Waypoints = truncatePath(path, math.Max(0, distance-laneStandoff))
-						} else {
-							s.lanes.claim(entity, position, crossing)
-						}
+	// An npc with nowhere to go moves out of the way of one that it has stopped
+	u.path.stepAsideCooldownMs = max(0, u.path.stepAsideCooldownMs-u.elapsedMs)
 
-						if crossing.inside {
-							retreat, ok := s.lanes.retreat(entity, crossing.legs[0].lane, position)
-							if !ok {
-								retreat = stdmath.MaxFloat32
-							}
-							pathfindingComponent.laneRetreat = retreat
-						}
-					}
-				}
+	// Several npcs sent to one target each walk to a place of their own near it
+	u.path.destinationCooldownMs = max(0, u.path.destinationCooldownMs-u.elapsedMs)
 
-				// Two npcs that have stopped for each other get nowhere, and two that meet in
-				// a lane cannot pass. One of them gets out of the way and lets the other by.
-				if !steppingAside && pathfindingComponent.Target != nil && pathfindingComponent.stepAsideCooldownMs == 0 && s.yields(entity, pathfindingComponent) {
-					if point, ok := s.stepAsidePoint(position, pathfindingComponent.BlockedBy, neighbors); ok {
-						pathfindingComponent.stepAside = &point
-						pathfindingComponent.stepAsideForLane = true
-					}
-					pathfindingComponent.stepAsideCooldownMs = stepAsideCooldownMs
-				}
-			} else {
-				// The target is unreachable; give up rather than walking straight at it
-				if !steppingAside {
-					pathfindingComponent.Target = nil
-				}
-				pathfindingComponent.stepAside = nil
-				pathfindingComponent.Waypoints = nil
-			}
-		} else {
-			pathfindingComponent.laneRetreat = -1
-			pathfindingComponent.Waypoints = nil
+	target := u.path.Target
+	if target == nil {
+		u.path.destination = nil
+		u.path.StuckMs = 0
+		return
+	}
+
+	retargeted := u.path.destination == nil || u.path.destinationTarget != *target
+	occupied := !retargeted && u.path.destinationCooldownMs == 0 && u.s.destinationOccupied(*u.path.destination, u.neighbors)
+
+	if retargeted || occupied {
+		destination := u.s.destination(u.entity, u.position, *target, u.neighbors)
+		u.path.destination = &destination
+		u.path.destinationTarget = *target
+		u.path.destinationCooldownMs = destinationCooldownMs
+	}
+
+	// An npc that has not left the place where it last got somewhere is stuck
+	if retargeted || u.position.Sub(u.path.stuckAnchor).Len() > stuckRadius {
+		u.path.stuckAnchor = u.position
+		u.path.StuckMs = 0
+	} else {
+		u.path.StuckMs += u.elapsedMs
+	}
+}
+
+// chooseGoal decides where the npc walks to in this update: its destination, or a spot out
+// of the way of another npc. The askers are the npcs that each npc has stopped.
+func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
+	u.goal = u.path.destination
+	if u.goal != nil {
+		// One with somewhere to go only steps aside for an npc coming out of a lane
+		if !u.path.stepAsideForLane {
+			u.path.stepAside = nil
+		}
+		if u.path.stepAside != nil {
+			u.goal = u.path.stepAside
+		}
+	} else {
+		u.path.stepAsideForLane = false
+		if asker, ok := askers[u.entity]; ok && u.path.stepAside == nil && u.path.stepAsideCooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+			u.beginStepAside(asker, false)
 		}
 
-		const (
-			// The physics system damps velocity every step, so an npc settles at a cruising speed
-			// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).
-			desiredSpeed = float32(0.15)
-			maxSpeed     = float32(0.35)
+		u.goal = u.path.stepAside
+	}
 
-			// steeringGain is how quickly velocity converges on the desired velocity. A low gain
-			// makes the npc drift in its old direction for a long time after a waypoint changes.
-			steeringGain = float32(8.0)
-			maxForce     = float32(2.0)
+	u.steppingAside = u.goal != nil && u.goal == u.path.stepAside
+}
 
-			slowingRadius = float32(80.0)
-			maxTurnRate   = float32(6.0)
+// beginStepAside looks for a spot out of the way of another npc for this one to walk to
+// from the next update on. Whether or not there is one, the npc does not look again until
+// its cooldown has run out.
+func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
+	if point, ok := u.s.stepAsidePoint(u.position, asker, u.neighbors); ok {
+		u.path.stepAside = &point
+		if forLane {
+			u.path.stepAsideForLane = true
+		}
+	}
 
-			// Within cornerRadius of an intermediate waypoint the npc slows in proportion to how
-			// sharply the path turns there, down to minCornerSpeedFactor for a right angle or more.
-			// Momentum carries the npc past a corner, and a one-tile corridor has almost no slack.
-			cornerRadius         = float32(48.0)
-			minCornerSpeedFactor = float32(0.25)
+	u.path.stepAsideCooldownMs = stepAsideCooldownMs
+}
 
-			// A body at rest within reach of an npc's target is standing on it, and
-			// occupiedTargetMargin is how far short of touching that body the npc may come to
-			// rest and have arrived.
-			occupiedTargetMargin = float32(40.0)
+// planRoute plans the way to the goal and leaves its waypoints on the pathfinding component.
+// An npc with no goal, or with no way to it, is left with none.
+func (u *npcUpdate) planRoute() {
+	u.path.laneRetreat = -1
 
-			// An npc that avoidance has slowed to less than impededSpeedFactor of the speed it
-			// wants to go at is stopped by the body in its way.
-			impededSpeedFactor = float32(0.5)
+	if u.goal == nil {
+		u.path.Waypoints = nil
+		return
+	}
+
+	// Stay away from the places where the npc found its way blocked. If that leaves no
+	// way to the target, take the shortest way and wait at whatever blocks it.
+	waypoints, route, ok := u.s.plan(u.position, *u.goal, u.path.blockedSpots)
+	if !ok && len(u.path.blockedSpots) > 0 {
+		waypoints, route, ok = u.s.plan(u.position, *u.goal, nil)
+	}
+
+	if !ok {
+		// The target is unreachable; give up rather than walking straight at it
+		if !u.steppingAside {
+			u.path.Target = nil
+		}
+		u.path.stepAside = nil
+		u.path.Waypoints = nil
+		return
+	}
+
+	u.path.Waypoints = waypoints
+	u.negotiateLane(route, waypoints)
+
+	// Two npcs that have stopped for each other get nowhere, and two that meet in
+	// a lane cannot pass. One of them gets out of the way and lets the other by.
+	if !u.steppingAside && u.path.Target != nil && u.path.stepAsideCooldownMs == 0 && u.s.yields(u.entity, u.path) {
+		u.beginStepAside(u.path.BlockedBy, true)
+	}
+}
+
+// negotiateLane claims the lane that the route goes through next, or has the npc wait short
+// of it while others are coming through the other way.
+func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
+	crossing, ok := u.s.lanes.lanes.next(route)
+	if !ok {
+		return
+	}
+
+	path := append([]math.Vector{u.position}, waypoints...)
+	distance := float32(0)
+	if !crossing.inside {
+		distance = distanceAlong(path, crossing.entry)
+	}
+	if distance > laneRequestDistance {
+		return
+	}
+
+	// An npc that gives way waits for any npc coming the other way. One that
+	// does not takes turns with the others that do not: it waits for one coming
+	// the other way, and for one about to go in ahead of it.
+	firm := !u.path.Behavior.traits().givesWay
+	counts := u.s.holdsLane
+	if firm {
+		counts = u.s.holdsFirm
+	}
+
+	holder, opposed := u.s.lanes.opposing(u.entity, u.position, crossing, counts)
+	if !opposed && firm && !crossing.inside {
+		holder, opposed = u.s.lanes.ahead(u.entity, u.position, crossing, counts)
+	}
+	wait := opposed && !crossing.inside && !u.s.lanes.holds(u.entity, crossing.legs[0].lane)
+
+	// An npc that waits where it stops the one it is waiting for would wait
+	// forever. It goes on if that takes it away from the other npc, and
+	// otherwise gets out of its way.
+	if holderPosition, stopped := u.s.stoppedBy(holder, u.entity); wait && stopped && !u.steppingAside && len(waypoints) > 0 {
+		if waypoints[0].Sub(u.position).Dot(holderPosition.Sub(u.position)) <= 0 {
+			wait = false
+		} else if u.path.stepAsideCooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+			u.beginStepAside(holder, true)
+		}
+	}
+
+	if wait {
+		u.waitingForLane, u.laneHolderID = true, holder.ID
+		u.path.Waypoints = truncatePath(path, math.Max(0, distance-laneStandoff))
+	} else {
+		u.s.lanes.claim(u.entity, u.position, crossing)
+	}
+
+	if crossing.inside {
+		retreat, ok := u.s.lanes.retreat(u.entity, crossing.legs[0].lane, u.position)
+		if !ok {
+			retreat = stdmath.MaxFloat32
+		}
+		u.path.laneRetreat = retreat
+	}
+}
+
+// approachVelocity returns the velocity that takes the npc toward a waypoint with nothing in
+// its way. It slows down on the way in to the last waypoint, and for a corner at any other.
+func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
+	toWaypoint := waypoint.Sub(u.position)
+	speed := desiredSpeed
+
+	if len(u.path.Waypoints) == 1 {
+		// Slow down on the way in to the target
+		if distance := toWaypoint.Len(); distance < slowingRadius {
+			speed *= distance / slowingRadius
+		}
+	} else if distance := toWaypoint.Len(); distance < cornerRadius {
+		afterCorner := u.path.Waypoints[1].Sub(waypoint)
+		alignment := toWaypoint.Normalize().Dot(afterCorner.Normalize())
+		cornerFactor := math.Max(minCornerSpeedFactor, alignment)
+		speed *= cornerFactor + (1-cornerFactor)*(distance/cornerRadius)
+	}
+
+	return toWaypoint.Normalize().Muls(speed)
+}
+
+// avoidBodies adjusts the velocity the npc would like to move at so that it keeps clear of
+// the bodies around it, if it is one that does. It returns the adjusted velocity and the
+// index of the neighbor that has stopped the npc, or -1 if none has.
+func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker int) {
+	// The velocity that the npc settles at if nothing is in its way
+	cruise := preferred.Muls(cruiseFactor)
+
+	blocker = -1
+
+	if u.path.Behavior.traits().avoids {
+		nearby := u.s.nearbyTriangles(u.position, u.s.nearby[:0])
+		u.s.nearby = nearby
+
+		walkable := func(point math.Vector) bool {
+			return onMesh(nearby, point)
+		}
+
+		avoiding := avoid(
+			u.position, u.body.LinearVelocity, preferred,
+			u.neighbors, walkable,
+			u.path.Behavior.traits().sidesteps,
+			desiredSpeed, cruiseFactor,
 		)
 
-		dt := float32(elapsedMs) / 1000.0
-
-		if len(pathfindingComponent.Waypoints) > 0 {
-			waypoint := pathfindingComponent.Waypoints[0]
-			toWaypoint := waypoint.Sub(position)
-			speed := desiredSpeed
-
-			if len(pathfindingComponent.Waypoints) == 1 {
-				// Slow down on the way in to the target
-				if distance := toWaypoint.Len(); distance < slowingRadius {
-					speed *= distance / slowingRadius
-				}
-			} else if distance := toWaypoint.Len(); distance < cornerRadius {
-				afterCorner := pathfindingComponent.Waypoints[1].Sub(waypoint)
-				alignment := toWaypoint.Normalize().Dot(afterCorner.Normalize())
-				cornerFactor := math.Max(minCornerSpeedFactor, alignment)
-				speed *= cornerFactor + (1-cornerFactor)*(distance/cornerRadius)
-			}
-
-			preferred := toWaypoint.Normalize().Muls(speed)
-
-			// The velocity that the npc settles at if nothing is in its way
-			cruiseFactor := steeringGain / (steeringGain + physics.LinearDamping)
-			cruise := preferred.Muls(cruiseFactor)
-
-			// The index of the neighbor that has stopped the npc, if any
-			blocker := -1
-
-			if pathfindingComponent.Behavior.traits().avoids {
-				nearby = s.nearbyTriangles(position, nearby[:0])
-				walkable := func(point math.Vector) bool {
-					for _, bound := range nearby {
-						if pointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= walkableTolerance {
-							return true
-						}
-					}
-
-					return false
-				}
-
-				avoiding := avoid(
-					position, physicsComponent.Body.LinearVelocity, preferred,
-					neighbors, walkable,
-					pathfindingComponent.Behavior.traits().sidesteps,
-					desiredSpeed, cruiseFactor,
-				)
-
-				if avoiding.Len() < impededSpeedFactor*preferred.Len() {
-					_, blocker = firstCollision(position, cruise, neighbors)
-				}
-				preferred = avoiding
-			}
-
-			// An npc that is making less than half its speed with a body right in front of it is
-			// stopped by that body, whether it is pushing against the body or being pushed back
-			if blocker < 0 && physicsComponent.Body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
-				if t, i := firstCollision(position, cruise, neighbors); t <= avoidanceMinTimeMs {
-					blocker = i
-				}
-			}
-
-			// An npc that walks into bodies leans to its right once one has stopped it, so that
-			// two of them pushing against each other slide past instead of staying nose to nose
-			if pathfindingComponent.Behavior.traits().leans && blocker >= 0 && pathfindingComponent.BlockedMs >= shoveLeanDelayMs {
-				sin, cos := math.Sin32(shoveLeanAngle), math.Cos32(shoveLeanAngle)
-				lean := math.Vector{X: preferred.X*cos - preferred.Y*sin, Y: preferred.X*sin + preferred.Y*cos}
-				nearby = s.nearbyTriangles(position, nearby[:0])
-				if onMesh(nearby, position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
-					preferred = lean
-				}
-			}
-
-			// An npc waiting for a lane is stopped by the npc that is coming through it
-			if blocker < 0 && waitingForLane {
-				for i, neighbor := range neighbors {
-					if neighbor.Entity.ID == laneHolderID {
-						blocker = i
-					}
-				}
-			}
-
-			if blocker < 0 {
-				pathfindingComponent.BlockedMs = 0
-			} else {
-				by := neighbors[blocker]
-				if pathfindingComponent.BlockedBy != by.Entity {
-					pathfindingComponent.BlockedMs = 0
-				}
-
-				previousMs := pathfindingComponent.BlockedMs
-				pathfindingComponent.BlockedMs += elapsedMs
-				pathfindingComponent.BlockedBy = by.Entity
-
-				// Each time its patience runs out, an npc that reroutes gives up on getting past
-				// a body that is not going anywhere. A body that is moving is left to avoidance.
-				patience := pathfindingComponent.patience()
-				outOfPatience := pathfindingComponent.BlockedMs/patience > previousMs/patience
-
-				if !steppingAside && pathfindingComponent.BlockedMs >= settlePatience*patience && s.standing(by) && by.Position.Sub(*goal).Len() < settleRadius {
-					// A body with nowhere to go is in the way this close to where the npc was
-					// going, so this is as close as it gets
-					pathfindingComponent.Target = nil
-				}
-
-				if steppingAside {
-					// An npc stepping aside that cannot get to where it was going stays put
-					if outOfPatience {
-						pathfindingComponent.stepAside = nil
-					}
-				} else if pathfindingComponent.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < restingSpeed && !s.waitsFor(entity, by.Entity) {
-					blockSpot(pathfindingComponent, by.Position)
-				}
-			}
-
-			manager := NewSteeringManager(maxForce)
-			manager.AddBehavior(&VelocityMatch{
-				Velocity: &physicsComponent.Body.LinearVelocity,
-				Desired:  preferred,
-			}, steeringGain)
-
-			physicsComponent.Body.LinearVelocity = physicsComponent.Body.LinearVelocity.Add(manager.Calculate().Muls(dt))
-
-			if speed := physicsComponent.Body.LinearVelocity.Len(); speed > maxSpeed {
-				physicsComponent.Body.LinearVelocity = physicsComponent.Body.LinearVelocity.Normalize().Muls(maxSpeed)
-			}
-
-			if v := physicsComponent.Body.LinearVelocity; v.Len() > 0.0001 {
-				targetAngle := math.Atan232(v.Y, v.X)
-				if targetAngle < 0 {
-					targetAngle = (2 * stdmath.Pi) - (-targetAngle)
-				}
-				targetAngle += float32(stdmath.Pi / 2) // sprites face up at zero rotation
-
-				maxDelta := maxTurnRate * dt
-				current := physicsComponent.Body.Orient
-				delta := shortestAngleDiff(current, targetAngle)
-				if delta > maxDelta {
-					delta = maxDelta
-				} else if delta < -maxDelta {
-					delta = -maxDelta
-				}
-				newAngle := normalizeAngle(current + delta)
-				if physicsComponent.Body.Orient != newAngle {
-					physicsComponent.Body.SetOrient(newAngle)
-				}
-			}
-
-			if len(pathfindingComponent.Waypoints) == 1 && !waitingForLane {
-				arrivalRadius := float32(30)
-				if steppingAside {
-					arrivalRadius = stepAsideArrivalRadius
-				}
-				arrived := waypoint.Sub(physicsComponent.Body.Position).Len() < arrivalRadius
-
-				// An npc that keeps clear of other bodies cannot reach a target that one of them
-				// is standing on. It has arrived once it has stopped for that body.
-				if pathfindingComponent.Behavior.traits().avoids && physicsComponent.Body.LinearVelocity.Len() < restingSpeed {
-					for _, neighbor := range neighbors {
-						occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < restingSpeed
-						if occupied && neighbor.Position.Sub(physicsComponent.Body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
-							arrived = true
-						}
-					}
-				}
-
-				if arrived {
-					if !steppingAside {
-						pathfindingComponent.Target = nil
-					}
-					pathfindingComponent.stepAside = nil
-				}
-			}
-		} else {
-			physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
-			pathfindingComponent.BlockedMs = 0
+		if avoiding.Len() < impededSpeedFactor*preferred.Len() {
+			_, blocker = firstCollision(u.position, cruise, u.neighbors)
 		}
+		preferred = avoiding
+	}
+
+	// An npc that is making less than half its speed with a body right in front of it is
+	// stopped by that body, whether it is pushing against the body or being pushed back
+	if blocker < 0 && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
+		if t, i := firstCollision(u.position, cruise, u.neighbors); t <= avoidanceMinTimeMs {
+			blocker = i
+		}
+	}
+
+	return preferred, blocker
+}
+
+// lean turns the velocity of an npc that walks into bodies to its right once one has stopped
+// it, so that two of them pushing against each other slide past instead of staying nose to
+// nose. It only turns the npc where the navigation mesh extends that way.
+func (u *npcUpdate) lean(preferred math.Vector, blocker int) math.Vector {
+	if !u.path.Behavior.traits().leans || blocker < 0 || u.path.BlockedMs < shoveLeanDelayMs {
+		return preferred
+	}
+
+	sin, cos := math.Sin32(shoveLeanAngle), math.Cos32(shoveLeanAngle)
+	lean := math.Vector{X: preferred.X*cos - preferred.Y*sin, Y: preferred.X*sin + preferred.Y*cos}
+
+	u.s.nearby = u.s.nearbyTriangles(u.position, u.s.nearby[:0])
+	if onMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
+		return lean
+	}
+
+	return preferred
+}
+
+// laneBlocker returns the index of the neighbor that has stopped the npc, given the one that
+// has stopped it bodily. An npc waiting for a lane with nothing else in its way is stopped
+// by the npc that is coming through it.
+func (u *npcUpdate) laneBlocker(blocker int) int {
+	if blocker >= 0 || !u.waitingForLane {
+		return blocker
+	}
+
+	for i, neighbor := range u.neighbors {
+		if neighbor.Entity.ID == u.laneHolderID {
+			blocker = i
+		}
+	}
+
+	return blocker
+}
+
+// updateBlocked keeps track of how long the npc has been stopped by the neighbor at the given
+// index, and acts on its patience running out.
+func (u *npcUpdate) updateBlocked(blocker int) {
+	if blocker < 0 {
+		u.path.BlockedMs = 0
+		return
+	}
+
+	by := u.neighbors[blocker]
+	if u.path.BlockedBy != by.Entity {
+		u.path.BlockedMs = 0
+	}
+
+	previousMs := u.path.BlockedMs
+	u.path.BlockedMs += u.elapsedMs
+	u.path.BlockedBy = by.Entity
+
+	// Each time its patience runs out, an npc that reroutes gives up on getting past
+	// a body that is not going anywhere. A body that is moving is left to avoidance.
+	patience := u.path.patience()
+	outOfPatience := u.path.BlockedMs/patience > previousMs/patience
+
+	if !u.steppingAside && u.path.BlockedMs >= settlePatience*patience && u.s.standing(by) && by.Position.Sub(*u.goal).Len() < settleRadius {
+		// A body with nowhere to go is in the way this close to where the npc was
+		// going, so this is as close as it gets
+		u.path.Target = nil
+	}
+
+	if u.steppingAside {
+		// An npc stepping aside that cannot get to where it was going stays put
+		if outOfPatience {
+			u.path.stepAside = nil
+		}
+	} else if u.path.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < restingSpeed && !u.s.waitsFor(u.entity, by.Entity) {
+		blockSpot(u.path, by.Position)
+	}
+}
+
+// steer accelerates the npc toward the velocity it would like to move at.
+func (u *npcUpdate) steer(preferred math.Vector) {
+	manager := NewSteeringManager(maxForce)
+	manager.AddBehavior(&VelocityMatch{
+		Velocity: &u.body.LinearVelocity,
+		Desired:  preferred,
+	}, steeringGain)
+
+	dt := float32(u.elapsedMs) / 1000.0
+	u.body.LinearVelocity = u.body.LinearVelocity.Add(manager.Calculate().Muls(dt))
+
+	if speed := u.body.LinearVelocity.Len(); speed > maxSpeed {
+		u.body.LinearVelocity = u.body.LinearVelocity.Normalize().Muls(maxSpeed)
+	}
+}
+
+// turn turns the npc toward the direction it is moving in, no faster than maxTurnRate.
+func (u *npcUpdate) turn() {
+	v := u.body.LinearVelocity
+	if v.Len() <= 0.0001 {
+		return
+	}
+
+	targetAngle := math.Atan232(v.Y, v.X)
+	if targetAngle < 0 {
+		targetAngle = (2 * stdmath.Pi) - (-targetAngle)
+	}
+	targetAngle += float32(stdmath.Pi / 2) // sprites face up at zero rotation
+
+	dt := float32(u.elapsedMs) / 1000.0
+	maxDelta := maxTurnRate * dt
+	current := u.body.Orient
+	delta := shortestAngleDiff(current, targetAngle)
+	if delta > maxDelta {
+		delta = maxDelta
+	} else if delta < -maxDelta {
+		delta = -maxDelta
+	}
+
+	if newAngle := normalizeAngle(current + delta); u.body.Orient != newAngle {
+		u.body.SetOrient(newAngle)
+	}
+}
+
+// checkArrival ends the npc's walk once it has reached the last waypoint of its path.
+func (u *npcUpdate) checkArrival(waypoint math.Vector) {
+	if len(u.path.Waypoints) != 1 || u.waitingForLane {
+		return
+	}
+
+	radius := arrivalRadius
+	if u.steppingAside {
+		radius = stepAsideArrivalRadius
+	}
+	arrived := waypoint.Sub(u.body.Position).Len() < radius
+
+	// An npc that keeps clear of other bodies cannot reach a target that one of them
+	// is standing on. It has arrived once it has stopped for that body.
+	if u.path.Behavior.traits().avoids && u.body.LinearVelocity.Len() < restingSpeed {
+		for _, neighbor := range u.neighbors {
+			occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < restingSpeed
+			if occupied && neighbor.Position.Sub(u.body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
+				arrived = true
+			}
+		}
+	}
+
+	if arrived {
+		if !u.steppingAside {
+			u.path.Target = nil
+		}
+		u.path.stepAside = nil
 	}
 }
 
