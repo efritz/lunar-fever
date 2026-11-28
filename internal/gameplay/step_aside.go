@@ -5,7 +5,6 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 const (
@@ -34,12 +33,6 @@ const (
 
 	// stepAsidePathLength is how much of a path an npc making way for it keeps clear of.
 	stepAsidePathLength = float32(480)
-
-	// A place is roomy enough to stand in if the mesh extends stepAsideRoom from it in at
-	// least minStepAsideRoomDirections of eight directions. This rules out one-tile corridors,
-	// where an npc would be in the way of the next one to come through.
-	stepAsideRoom              = float32(24)
-	minStepAsideRoomDirections = 3
 )
 
 var (
@@ -115,36 +108,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 		return clearance
 	}
 
-	var triangles []maps.Bound
-	for _, room := range s.Base.Rooms {
-		for _, bound := range room.Bounds {
-			if len(bound.Vertices) == 3 && pointToTriangleDistance(position, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= maxStepAsideDistance {
-				triangles = append(triangles, bound)
-			}
-		}
-	}
-
-	onMesh := func(point math.Vector) bool {
-		for _, bound := range triangles {
-			if pointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= walkableTolerance {
-				return true
-			}
-		}
-
-		return false
-	}
-
-	roomy := func(point math.Vector) bool {
-		directions := 0
-		for i := 0; i < 8; i++ {
-			angle := float32(i) * stdmath.Pi / 4
-			if onMesh(point.Add(math.Vector{X: math.Cos32(angle), Y: math.Sin32(angle)}.Muls(stepAsideRoom))) {
-				directions++
-			}
-		}
-
-		return directions >= minStepAsideRoomDirections
-	}
+	triangles := s.trianglesWithin(position, maxStepAsideDistance)
 
 	// Look around the npc, and at the corners and middles of the triangles near it
 	var candidates []math.Vector
@@ -184,7 +148,7 @@ candidates:
 			}
 		}
 
-		if !onMesh(candidate) || !roomy(candidate) {
+		if !onMesh(triangles, candidate) || !roomy(triangles, candidate) {
 			continue
 		}
 

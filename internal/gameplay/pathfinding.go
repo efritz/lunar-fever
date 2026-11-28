@@ -22,6 +22,13 @@ type PathfindingComponent struct {
 	BlockedMs int64
 	BlockedBy entity.Entity
 
+	// destination is where the npc is walking to in order to reach Target: the target itself,
+	// or a place near it if the target is taken. destinationTarget is the target that it was
+	// chosen for, and destinationCooldownMs how long until the npc checks it again.
+	destination           *math.Vector
+	destinationTarget     math.Vector
+	destinationCooldownMs int64
+
 	// blockedSpots are the places where the npc found a body blocking its way. Its path
 	// stays clear of them for as long as it can.
 	blockedSpots []blockedSpot

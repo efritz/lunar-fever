@@ -54,7 +54,25 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		// An npc with nowhere to go moves out of the way of one that it has stopped
 		pathfindingComponent.stepAsideCooldownMs = max(0, pathfindingComponent.stepAsideCooldownMs-elapsedMs)
 
-		goal := pathfindingComponent.Target
+		// Several npcs sent to one target each walk to a place of their own near it
+		position := physicsComponent.Body.Position
+		pathfindingComponent.destinationCooldownMs = max(0, pathfindingComponent.destinationCooldownMs-elapsedMs)
+
+		if target := pathfindingComponent.Target; target == nil {
+			pathfindingComponent.destination = nil
+		} else {
+			retargeted := pathfindingComponent.destination == nil || pathfindingComponent.destinationTarget != *target
+			occupied := !retargeted && pathfindingComponent.destinationCooldownMs == 0 && s.destinationOccupied(*pathfindingComponent.destination, neighbors)
+
+			if retargeted || occupied {
+				destination := s.destination(entity, position, *target, neighbors)
+				pathfindingComponent.destination = &destination
+				pathfindingComponent.destinationTarget = *target
+				pathfindingComponent.destinationCooldownMs = destinationCooldownMs
+			}
+		}
+
+		goal := pathfindingComponent.destination
 		if goal != nil {
 			// One with somewhere to go only steps aside for an npc coming out of a lane
 			if !pathfindingComponent.stepAsideForLane {
@@ -66,7 +84,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		} else {
 			pathfindingComponent.stepAsideForLane = false
 			if asker, ok := askers[entity]; ok && pathfindingComponent.stepAside == nil && pathfindingComponent.stepAsideCooldownMs == 0 && s.canStepAside(entity, pathfindingComponent) {
-				if point, ok := s.stepAsidePoint(physicsComponent.Body.Position, asker, neighbors); ok {
+				if point, ok := s.stepAsidePoint(position, asker, neighbors); ok {
 					pathfindingComponent.stepAside = &point
 				}
 				pathfindingComponent.stepAsideCooldownMs = stepAsideCooldownMs
@@ -83,7 +101,6 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		if goal != nil {
 			// Stay away from the places where the npc found its way blocked. If that leaves no
 			// way to the target, take the shortest way and wait at whatever blocks it.
-			position := physicsComponent.Body.Position
 			waypoints, route, ok := s.plan(position, *goal, pathfindingComponent.blockedSpots)
 			if !ok && len(pathfindingComponent.blockedSpots) > 0 {
 				waypoints, route, ok = s.plan(position, *goal, nil)
@@ -160,10 +177,9 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			cornerRadius         = float32(48.0)
 			minCornerSpeedFactor = float32(0.25)
 
-			// A body moving slower than restingSpeed has come to rest. One at rest within reach
-			// of an npc's target is standing on it, and occupiedTargetMargin is how far short of
-			// touching that body the npc may come to rest and have arrived.
-			restingSpeed         = float32(0.02)
+			// A body at rest within reach of an npc's target is standing on it, and
+			// occupiedTargetMargin is how far short of touching that body the npc may come to
+			// rest and have arrived.
 			occupiedTargetMargin = float32(40.0)
 
 			// An npc that avoidance has slowed to less than impededSpeedFactor of the speed it
@@ -174,7 +190,6 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		dt := float32(elapsedMs) / 1000.0
 
 		if len(pathfindingComponent.Waypoints) > 0 {
-			position := physicsComponent.Body.Position
 			waypoint := pathfindingComponent.Waypoints[0]
 			toWaypoint := waypoint.Sub(position)
 			speed := desiredSpeed
@@ -247,6 +262,12 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 				// a body that is not going anywhere. A body that is moving is left to avoidance.
 				patience := pathfindingComponent.patience()
 				outOfPatience := pathfindingComponent.BlockedMs/patience > previousMs/patience
+
+				if !steppingAside && pathfindingComponent.BlockedMs >= settlePatience*patience && s.standing(by) && by.Position.Sub(*goal).Len() < settleRadius {
+					// A body with nowhere to go is in the way this close to where the npc was
+					// going, so this is as close as it gets
+					pathfindingComponent.Target = nil
+				}
 
 				if steppingAside {
 					// An npc stepping aside that cannot get to where it was going stays put
@@ -322,6 +343,16 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		}
 	}
 }
+
+const (
+	// An npc settles for where it is once a body with nowhere to go, within settleRadius of
+	// where the npc is going, has stopped it for settlePatience times its patience.
+	settleRadius   = 2 * destinationSpacing
+	settlePatience = 2
+)
+
+// restingSpeed is the speed below which a body has come to rest.
+const restingSpeed = float32(0.02)
 
 // walkableTolerance is how far outside the navigation mesh a point may be and still count as
 // on it.
