@@ -85,7 +85,7 @@ func (v *TransitionView) transitionOn(elapsedMs int64) (finished bool) {
 		delta = float64(elapsedMs) / float64(v.transitionOnTime)
 	}
 
-	return v.transition(delta)
+	return v.transition(delta) >= 1
 }
 
 func (v *TransitionView) transitionOff(elapsedMs int64) (finished bool) {
@@ -94,12 +94,13 @@ func (v *TransitionView) transitionOff(elapsedMs int64) (finished bool) {
 		delta = float64(elapsedMs) / float64(v.transitionOffTime)
 	}
 
-	return v.transition(-delta)
+	return v.transition(-delta) <= 0
 }
 
-func (v *TransitionView) transition(delta float64) (finished bool) {
-	v.transitionPosition, finished = math.Clamp(v.transitionPosition+delta, 0, 1)
-	return finished
+// transition moves the transition position by delta and returns the new position.
+func (v *TransitionView) transition(delta float64) float64 {
+	v.transitionPosition, _ = math.Clamp(v.transitionPosition+delta, 0, 1)
+	return v.transitionPosition
 }
 
 func (v *TransitionView) Render(elapsedMs int64) {

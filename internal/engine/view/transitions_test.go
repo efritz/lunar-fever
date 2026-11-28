@@ -119,6 +119,26 @@ func TestTransitionViewZeroTransitionTimes(t *testing.T) {
 	assert.Equal(t, 1, inner.exits)
 }
 
+func TestTransitionViewZeroElapsedDoesNotFinish(t *testing.T) {
+	tv, inner, m := newTestTransitionView(false)
+
+	// The first tick of the game passes no elapsed time; a fresh view is still
+	// transitioning on.
+	tv.Update(0, true)
+	assert.Equal(t, ViewStateTransitionOn, tv.state)
+	assert.InDelta(t, 0, tv.transitionPosition, 1e-9)
+
+	tv.Update(500, true)
+	require.Equal(t, ViewStateActive, tv.state)
+
+	// An active view that begins exiting is not removed by a tick with no elapsed time.
+	tv.BeginExiting()
+	tv.Update(0, true)
+	assert.Equal(t, ViewStateTransitionOff, tv.state)
+	assert.Equal(t, 1, m.NumViews())
+	assert.Zero(t, inner.exits)
+}
+
 func TestTransitionViewThroughManager(t *testing.T) {
 	m := NewManager()
 	bottom := newFakeView("bottom", false, nil)
