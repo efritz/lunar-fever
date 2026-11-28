@@ -148,43 +148,90 @@ func subtract(bounds []Bound, walls []Edge, doors []Edge, fixtures []Bound) []Bo
 	return bounds
 }
 
+// diff returns the parts of a that lie outside of b, as bounds without holes.
 func diff(a, b Bound) []Bound {
-	ax := [][]float64{}
-	for _, v := range a.Vertices {
-		ax = append(ax, []float64{float64(v.X), float64(v.Y)})
-	}
-	ax = append(ax, ax[0])
-
-	bx := [][]float64{}
-	for _, v := range b.Vertices {
-		bx = append(bx, []float64{float64(v.X), float64(v.Y)})
-	}
-	bx = append(bx, bx[0])
-
-	difference, err := polygol.Difference([][][][]float64{{ax}}, [][][][]float64{{bx}})
+	difference, err := polygol.Difference(toGeom(a), toGeom(b))
 	if err != nil {
 		panic(err.Error())
 	}
-	if len(difference) == 0 {
-		return nil
+
+	for _, polygon := range difference {
+		if len(polygon) > 1 {
+			// b lies wholly inside a, so the difference has a hole that a bound cannot
+			// represent. Cut a in two through b, so that b reaches the edge of both halves,
+			// and take b out of each half instead.
+			var bs []Bound
+			for _, half := range splitAtX(a, centerX(b)) {
+				bs = append(bs, diff(half, b)...)
+			}
+
+			return bs
+		}
+	}
+
+	return fromGeom(difference)
+}
+
+// splitAtX returns the parts of a on either side of the vertical line through x.
+func splitAtX(a Bound, x float32) []Bound {
+	minY, maxY := a.Vertices[0].Y, a.Vertices[0].Y
+	minX, maxX := a.Vertices[0].X, a.Vertices[0].X
+	for _, v := range a.Vertices[1:] {
+		minX, maxX = math.Min(minX, v.X), math.Max(maxX, v.X)
+		minY, maxY = math.Min(minY, v.Y), math.Max(maxY, v.Y)
 	}
 
 	var bs []Bound
-	for _, d := range difference {
-		for _, d2 := range d {
-			var vx []math.Vector
-			for _, v := range d2 {
-				vx = append(vx, math.Vector{float32(v[0]), float32(v[1])})
-			}
-
-			// Rings are returned closed; drop the repeated vertex so that it does not
-			// produce a zero-area triangle later.
-			if n := len(vx); n > 1 && vx[0].Equal(vx[n-1]) {
-				vx = vx[:n-1]
-			}
-
-			bs = append(bs, newBound(vx...))
+	for _, side := range []Bound{
+		newBound(math.Vector{minX - 1, minY - 1}, math.Vector{x, minY - 1}, math.Vector{x, maxY + 1}, math.Vector{minX - 1, maxY + 1}),
+		newBound(math.Vector{x, minY - 1}, math.Vector{maxX + 1, minY - 1}, math.Vector{maxX + 1, maxY + 1}, math.Vector{x, maxY + 1}),
+	} {
+		intersection, err := polygol.Intersection(toGeom(a), toGeom(side))
+		if err != nil {
+			panic(err.Error())
 		}
+
+		bs = append(bs, fromGeom(intersection)...)
+	}
+
+	return bs
+}
+
+func centerX(b Bound) float32 {
+	minX, maxX := b.Vertices[0].X, b.Vertices[0].X
+	for _, v := range b.Vertices[1:] {
+		minX, maxX = math.Min(minX, v.X), math.Max(maxX, v.X)
+	}
+
+	return (minX + maxX) / 2
+}
+
+func toGeom(b Bound) polygol.Geom {
+	ring := [][]float64{}
+	for _, v := range b.Vertices {
+		ring = append(ring, []float64{float64(v.X), float64(v.Y)})
+	}
+	ring = append(ring, ring[0])
+
+	return polygol.Geom{{ring}}
+}
+
+// fromGeom converts the outer ring of each polygon of g into a bound.
+func fromGeom(g polygol.Geom) []Bound {
+	var bs []Bound
+	for _, polygon := range g {
+		var vx []math.Vector
+		for _, v := range polygon[0] {
+			vx = append(vx, math.Vector{float32(v[0]), float32(v[1])})
+		}
+
+		// Rings are returned closed; drop the repeated vertex so that it does not
+		// produce a zero-area triangle later.
+		if n := len(vx); n > 1 && vx[0].Equal(vx[n-1]) {
+			vx = vx[:n-1]
+		}
+
+		bs = append(bs, newBound(vx...))
 	}
 
 	return bs

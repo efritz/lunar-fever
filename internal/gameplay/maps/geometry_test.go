@@ -324,14 +324,19 @@ func TestSubtractObstacleOnBoundary(t *testing.T) {
 }
 
 func TestSubtractFixture(t *testing.T) {
-	t.Skip("diff flattens polygol's rings, so an obstacle wholly inside a bound comes back as a separate bound covering the hole (subtract.go diff); latent while partitionRooms passes no fixtures")
-
 	room := newBound(v(0, 0), v(200, 0), v(200, 200), v(0, 200))
 	fixture := newBound(v(90, 90), v(110, 90), v(110, 110), v(90, 110))
 
 	result := subtract([]Bound{room}, nil, nil, []Bound{fixture})
 	hole := float64(20 + 2*obstacleExtents)
 	assert.InDelta(t, 200*200-hole*hole, boundsArea(result), 1e-2)
+
+	// The room is cut in two around the hole, and no part of what is left covers the hole.
+	assert.Len(t, result, 2)
+	center := v(100, 100)
+	for _, triangle := range triangulate(result) {
+		assert.False(t, PointInTriangle(triangle.Vertices[0], triangle.Vertices[1], triangle.Vertices[2], center), "triangle %v covers the hole", triangle.Vertices)
+	}
 }
 
 func TestNewNavigationNodeCenter(t *testing.T) {
