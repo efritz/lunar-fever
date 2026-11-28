@@ -75,13 +75,23 @@ func TestRemovedTagCanBeReused(t *testing.T) {
 }
 
 func TestRetaggedEntityReleasesOldTag(t *testing.T) {
-	t.Skip("SetTag on an already-tagged entity never frees the old tag (tag/manager.go:36-37)")
 	_, entities, m, _ := setup()
 	a := entities.Create()
 	b := entities.Create()
 	m.SetTag(a, "old")
 	m.SetTag(a, "new")
 	assert.NotPanics(t, func() { m.SetTag(b, "old") })
+	assert.True(t, m.HasTag(a, "new"))
+	assert.True(t, m.HasTag(b, "old"))
+	assert.False(t, m.HasTag(a, "old"))
+}
+
+func TestSetSameTagAgainIsNoop(t *testing.T) {
+	_, entities, m, _ := setup()
+	a := entities.Create()
+	m.SetTag(a, "player")
+	assert.NotPanics(t, func() { m.SetTag(a, "player") })
+	assert.True(t, m.HasTag(a, "player"))
 }
 
 func TestEntityMatcherWithCollection(t *testing.T) {

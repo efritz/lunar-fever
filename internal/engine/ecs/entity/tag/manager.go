@@ -29,10 +29,17 @@ func (m *Manager) HasTag(e entity.Entity, tag string) bool {
 }
 
 func (m *Manager) SetTag(e entity.Entity, tag string) {
+	old, tagged := m.tagByEntityID[e.ID]
+	if tagged && old == tag {
+		return
+	}
 	if _, ok := m.tags[tag]; ok {
 		panic("tag already set")
 	}
 
+	if tagged {
+		delete(m.tags, old)
+	}
 	m.tags[tag] = struct{}{}
 	m.tagByEntityID[e.ID] = tag
 	m.entityChangedEventManager.Dispatch(entity.EntityChangedEvent{Entity: e})
