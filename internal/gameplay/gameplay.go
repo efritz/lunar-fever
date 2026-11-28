@@ -31,14 +31,7 @@ type Gameplay struct {
 // setTransitionOnTime(250);
 
 func NewGameplay(engineCtx *engine.Context) view.View {
-	tileMap, err := loader.ReadTileMap()
-	if err != nil {
-		if !os.IsNotExist(err) {
-			panic(err)
-		}
-
-		tileMap = maps.NewTileMap(100, 100, 64)
-	}
+	tileMap, npcSpawns := loadLevel()
 	base := maps.ConstructBase(tileMap)
 
 	gameCtx := NewGameContext(engineCtx, tileMap, base)
@@ -66,7 +59,9 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	renderSystemManager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
 
 	createPlayer(gameCtx)
-	createScientist(gameCtx)
+	for _, spawn := range npcSpawns {
+		createScientist(gameCtx, spawn)
+	}
 	createRover(gameCtx)
 	createWalls(gameCtx)
 	createFixtures(gameCtx)
@@ -76,6 +71,28 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 		updateSystemManager: updateSystemManager,
 		renderSystemManager: renderSystemManager,
 	}
+}
+
+// defaultMapEnvVar selects the default map even when a map has been saved from the editor.
+const defaultMapEnvVar = "LUNAR_FEVER_MAP"
+
+// loadLevel returns the map saved from the editor along with a single npc. If there is no
+// such map, or the default one is asked for, it returns the default map and its npcs.
+func loadLevel() (*maps.TileMap, []NpcSpawn) {
+	if os.Getenv(defaultMapEnvVar) == "default" {
+		return NewDefaultTileMap(), DefaultNpcSpawns()
+	}
+
+	tileMap, err := loader.ReadTileMap()
+	if err != nil {
+		if !os.IsNotExist(err) {
+			panic(err)
+		}
+
+		return NewDefaultTileMap(), DefaultNpcSpawns()
+	}
+
+	return tileMap, []NpcSpawn{{Position: math.Vector{X: rendering.DisplayWidth - 100, Y: 300}}}
 }
 
 func (g *Gameplay) Init() {

@@ -26,7 +26,7 @@ func createPlayer(ctx *GameContext) {
 	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
 }
 
-func createScientist(ctx *GameContext) {
+func createScientist(ctx *GameContext, spawn NpcSpawn) {
 	player := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(player, "scientist")
 	ctx.GroupManager.AddGroup(player, "physics")
@@ -39,9 +39,9 @@ func createScientist(ctx *GameContext) {
 			0, 0, // friction
 		),
 	})
-	body.Position = math.Vector{rendering.DisplayWidth - 100, 300}
+	body.Position = spawn.Position
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
-	ctx.PathfindingComponentManager.AddComponent(player, &PathfindingComponent{})
+	ctx.PathfindingComponentManager.AddComponent(player, &PathfindingComponent{Behavior: spawn.Behavior})
 	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
 }
 

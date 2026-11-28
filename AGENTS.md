@@ -7,7 +7,7 @@ A top-down game written in Go on OpenGL/GLFW. Run it with `./run.sh`.
 - Anything that links GLFW needs external linking: `go build -ldflags -linkmode=external ./cmd/lunar-fever`. The same flag is needed for `go test` and `go run` on any package that imports `internal/gameplay` or `internal/engine`. Without it the link step fails with Objective-C relocation errors.
 - `go build ./internal/...` compiles every package without linking and is the quick check.
 - There are no tests, and `go vet` reports pre-existing unkeyed struct literal warnings.
-- `map.dat` is the local map written by the editor. It is gitignored, so it may be missing.
+- `map.dat` is the local map written by the editor. It is gitignored, so it may be missing. Without it the game uses the default map in `internal/gameplay/default_map.go`, which comes with ten npcs of mixed behaviors. `LUNAR_FEVER_MAP=default ./run.sh` uses the default map even when `map.dat` exists.
 
 ## Conventions
 
