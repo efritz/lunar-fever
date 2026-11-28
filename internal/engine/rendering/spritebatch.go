@@ -30,6 +30,11 @@ type SpriteBatch struct {
 	drawing          bool
 	vertices         []float32
 	textureID        uint32
+
+	// The vertex array and its buffer are created on the first flush, which is the first
+	// point at which a GL context is known to exist, and reused for every flush after.
+	vao uint32
+	vbo uint32
 }
 
 func NewSpriteBatch(program *ShaderProgram) *SpriteBatch {
@@ -225,21 +230,25 @@ func (sb *SpriteBatch) render() {
 		numTriangles = int32(numVertices) / numValuesPerVertex
 	)
 
-	var vao uint32
-	gl.GenVertexArrays(1, &vao)
-	gl.BindVertexArray(vao)
+	if sb.vao == 0 {
+		gl.GenVertexArrays(1, &sb.vao)
+		gl.BindVertexArray(sb.vao)
+		gl.GenBuffers(1, &sb.vbo)
+		gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
 
-	var vbo uint32
-	gl.GenBuffers(1, &vbo)
-	gl.BindBuffer(gl.ARRAY_BUFFER, vbo)
-	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(sb.vertices), gl.STATIC_DRAW)
-
-	offset := uintptr(0)
-	for _, attr := range vertexAttributes {
-		gl.EnableVertexAttribArray(attr.location)
-		gl.VertexAttribPointerWithOffset(attr.location, int32(attr.numValues), gl.FLOAT, false, renderStride, offset)
-		offset += uintptr(attr.numValues * sizeOfFloat)
+		// The attribute layout is recorded in the vertex array, so it is set up only once
+		offset := uintptr(0)
+		for _, attr := range vertexAttributes {
+			gl.EnableVertexAttribArray(attr.location)
+			gl.VertexAttribPointerWithOffset(attr.location, int32(attr.numValues), gl.FLOAT, false, renderStride, offset)
+			offset += uintptr(attr.numValues * sizeOfFloat)
+		}
 	}
+
+	// Text is drawn with a vertex array and buffer of its own, so rebind ours on every flush
+	gl.BindVertexArray(sb.vao)
+	gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
+	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(sb.vertices), gl.STREAM_DRAW)
 
 	gl.BindTexture(gl.TEXTURE_2D, sb.textureID)
 	gl.DrawArrays(gl.TRIANGLES, 0, numTriangles)
