@@ -58,7 +58,6 @@ func (g *roverMovementSystem) Process(elapsedMs int64) {
 		//
 		// 	component.Body.SetOrient(angle)
 
-		mod := float32(1000)
 		if roverXDir != 0 {
 			dx := stdmath.Pi * float32(roverXDir) / (128 + 64)
 			tireRotation, _ = math.Clamp(tireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
@@ -75,18 +74,9 @@ func (g *roverMovementSystem) Process(elapsedMs int64) {
 		}
 
 		if roverYDir != 0 {
-			speed := float32(.35)
-			transitionSpeed := float32(4)
-
-			component.Body.LinearVelocity = component.Body.LinearVelocity.
-				Muls(1 - (float32(elapsedMs) / mod * transitionSpeed)).
-				Add(component.Body.Rotation.Mul(math.Vector{0, float32(roverYDir)}).
-					Muls(speed * float32(elapsedMs) / mod * transitionSpeed))
+			steerBody(component.Body, component.Body.Rotation.Mul(math.Vector{0, float32(roverYDir)}), elapsedMs)
 		} else {
-			transitionSpeed := float32(8)
-
-			component.Body.LinearVelocity = component.Body.LinearVelocity.Muls(1 - (float32(elapsedMs) / mod * transitionSpeed))
-			component.Body.AngularVelocity = component.Body.AngularVelocity * (1 - (float32(elapsedMs) / mod * transitionSpeed))
+			brakeBody(component.Body, elapsedMs)
 		}
 	}
 }

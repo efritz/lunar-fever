@@ -72,19 +72,10 @@ func (g *playerMovementSystem) Process(elapsedMs int64) {
 			physicsComponent.Body.SetOrient(angle)
 		}
 
-		mod := float32(1000)
 		if playerXDir != 0 || playerYDir != 0 {
-			speed := float32(.35)
-			transitionSpeed := float32(4)
-
-			physicsComponent.Body.LinearVelocity = physicsComponent.Body.LinearVelocity.
-				Muls(1 - (float32(elapsedMs) / mod * transitionSpeed)).
-				Add(math.Vector{playerXDir, playerYDir}.Muls(speed * float32(elapsedMs) / mod * transitionSpeed))
+			steerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
 		} else {
-			transitionSpeed := float32(8)
-
-			physicsComponent.Body.LinearVelocity = physicsComponent.Body.LinearVelocity.Muls(1 - (float32(elapsedMs) / mod * transitionSpeed))
-			physicsComponent.Body.AngularVelocity = physicsComponent.Body.AngularVelocity * (1 - (float32(elapsedMs) / mod * transitionSpeed))
+			brakeBody(physicsComponent.Body, elapsedMs)
 		}
 	}
 }

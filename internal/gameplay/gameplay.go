@@ -7,7 +7,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
@@ -38,16 +37,16 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	gameCtx := NewGameContext(engineCtx, tileMap, base)
 
 	updateSystemManager := system.NewManager()
-	updateSystemManager.Add(physics.NewPhysicsComponentSystem(gameCtx.EventManager, gameCtx.ComponentManager), 0)
-	updateSystemManager.Add(physics.NewCollisionResolution(gameCtx.EventManager, gameCtx.ComponentManager), 0)
-	updateSystemManager.Add(NewPlayerMovementSystem(gameCtx), 0)
-	updateSystemManager.Add(NewRoverMovementSystem(gameCtx), 0)
-	updateSystemManager.Add(NewCameraMovementSystem(gameCtx), 0)
-	updateSystemManager.Add(NewDoorOpenerSystem(gameCtx), 0)
-	updateSystemManager.Add(NewInteractionSystem(gameCtx), 0)
-	updateSystemManager.Add(NewHealthSystem(gameCtx), 0)
-	updateSystemManager.Add(NewNpcCommandSystem(gameCtx), 0)
-	updateSystemManager.Add(NewNpcMovementSystem(gameCtx), 0)
+	addWorldSystems(
+		updateSystemManager,
+		gameCtx,
+		NewPlayerMovementSystem(gameCtx),
+		NewRoverMovementSystem(gameCtx),
+		NewCameraMovementSystem(gameCtx),
+		NewInteractionSystem(gameCtx),
+		NewHealthSystem(gameCtx),
+		NewNpcCommandSystem(gameCtx),
+	)
 	updateSystemManager.Add(gameCtx.CameraDirector, 0)
 
 	renderSystemManager := system.NewManager()
@@ -65,8 +64,7 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 		createScientist(gameCtx, spawn)
 	}
 	createRover(gameCtx)
-	createWalls(gameCtx)
-	createFixtures(gameCtx)
+	createMapBodies(gameCtx)
 
 	return &Gameplay{
 		GameContext:         gameCtx,

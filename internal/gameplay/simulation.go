@@ -9,13 +9,14 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/input"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 // SimulationStepMs matches the fixed update step of the real game loop.
-const SimulationStepMs = int64(1000 / 120)
+const SimulationStepMs = game.TargetElapsedTimeMs
 
 // Simulation runs the gameplay update systems without a window or renderer. It drives
 // the same physics, collision, door, and npc movement systems as the real game. Targets
@@ -192,13 +193,8 @@ func NewSimulation(tileMap *maps.TileMap) *Simulation {
 	ctx := NewGameContext(engineCtx, tileMap, maps.ConstructBase(tileMap))
 
 	systems := system.NewManager()
-	systems.Add(physics.NewPhysicsComponentSystem(ctx.EventManager, ctx.ComponentManager), 0)
-	systems.Add(physics.NewCollisionResolution(ctx.EventManager, ctx.ComponentManager), 0)
-	systems.Add(NewDoorOpenerSystem(ctx), 0)
-	systems.Add(NewNpcMovementSystem(ctx), 0)
-
-	createWalls(ctx)
-	createFixtures(ctx)
+	addWorldSystems(systems, ctx)
+	createMapBodies(ctx)
 	systems.Init()
 
 	var obstacles []simulationObstacle
@@ -287,16 +283,8 @@ func (a *simulationActor) idle() bool {
 	return len(a.inputs) == 0 && a.target() == nil
 }
 
-const (
-	// These mirror the player movement system: a walking player blends toward its walking
-	// speed, and an idle one brakes.
-	scriptedWalkSpeed  = float32(0.35)
-	scriptedWalkBlend  = float32(4)
-	scriptedBrakeBlend = float32(8)
-
-	// scriptedArrivalRadius is how close a scripted body gets to a position before moving on.
-	scriptedArrivalRadius = float32(8)
-)
+// scriptedArrivalRadius is how close a scripted body gets to a position before moving on.
+const scriptedArrivalRadius = float32(8)
 
 // advance acts on the inputs that have come due, and steers a scripted body.
 func (a *simulationActor) advance(timeMs int64) {
@@ -320,17 +308,14 @@ func (a *simulationActor) advance(timeMs int64) {
 		a.inputs = a.inputs[1:]
 	}
 
-	dt := float32(SimulationStepMs) / 1000
+	// A scripted body is steered the way the player movement system steers the player
 	if a.destination == nil {
-		body.LinearVelocity = body.LinearVelocity.Muls(1 - dt*scriptedBrakeBlend)
-		body.AngularVelocity *= 1 - dt*scriptedBrakeBlend
+		brakeBody(body, SimulationStepMs)
 		return
 	}
 
 	direction := a.destination.Sub(body.Position).Normalize()
-	body.LinearVelocity = body.LinearVelocity.
-		Muls(1 - dt*scriptedWalkBlend).
-		Add(direction.Muls(scriptedWalkSpeed * dt * scriptedWalkBlend))
+	steerBody(body, direction, SimulationStepMs)
 	body.SetOrient(math.Atan232(direction.Y, direction.X) + stdmath.Pi/2) // sprites face up at zero rotation
 }
 

@@ -26,11 +26,14 @@ type Game struct {
 	slowUpdates  int
 }
 
+// TargetElapsedTimeMs is the length of the fixed step the game is updated in.
+const TargetElapsedTimeMs = int64(1000 / 120)
+
 func New(delegate Delegate) *Game {
 	return &Game{
 		slowUpdateThreshold: 20,
 		isFixedTimeStep:     true,
-		targetElapsedTimeMs: 1000 / 120,
+		targetElapsedTimeMs: TargetElapsedTimeMs,
 		alwaysUpdate:        true,
 		alwaysRender:        true,
 		delegate:            delegate,
