@@ -161,6 +161,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
 	g.renderSystemManager.Process(elapsedMs)
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
+	g.renderBehaviorLetters()
 
 	if debug {
 		font.Printf(
@@ -169,6 +170,41 @@ func (g *Gameplay) Render(elapsedMs int64) {
 			fmt.Sprintf("%d ups, %d fps", len(g.updateMss), len(g.renderMss)),
 			rendering.WithTextScale(0.5),
 			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
+		)
+	}
+}
+
+// renderBehaviorLetters labels the badge that the scientist render system draws on each npc.
+// Text is drawn in screen space, so the badge's position is projected through the camera.
+func (g *Gameplay) renderBehaviorLetters() {
+	x1, y1, x2, y2 := g.Camera.Bounds()
+	scale := rendering.DisplayWidth / (x2 - x1)
+
+	for _, entity := range g.NpcCollection.Entities() {
+		physicsComponent, ok := g.PhysicsComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+		pathfindingComponent, ok := g.PathfindingComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+		if healthComponent, ok := g.HealthComponentManager.GetComponent(entity); ok && healthComponent.Health <= 0 {
+			continue
+		}
+
+		x, y := behaviorBadgePosition(physicsComponent.Body.Position)
+		if x+behaviorBadgeSize < x1 || x > x2 || y+behaviorBadgeSize < y1 || y > y2 {
+			continue
+		}
+
+		// Text is placed by the left end of its baseline
+		font.Printf(
+			(x+3-x1)*scale,
+			(y+behaviorBadgeSize-3-y1)*scale,
+			pathfindingComponent.Behavior.Letter(),
+			rendering.WithTextScale(0.24*scale),
+			rendering.WithTextColor(rendering.Black),
 		)
 	}
 }

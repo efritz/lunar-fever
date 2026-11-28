@@ -199,6 +199,12 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 		// Always draw head
 		s.SpriteBatch.Draw(s.headAtlas, x1, y1, w, h, rendering.WithRotation(physicsComponent.Body.Orient), rendering.WithOrigin(w/2, h/2))
+
+		// Badge an npc with the color of its behavior
+		if pathfindingComponent, ok := s.PathfindingComponentManager.GetComponent(entity); ok {
+			x, y := behaviorBadgePosition(physicsComponent.Body.Position)
+			s.SpriteBatch.Draw(s.emptyTexture, x, y, behaviorBadgeSize, behaviorBadgeSize, rendering.WithColor(pathfindingComponent.Behavior.Color()))
+		}
 	}
 }
 
