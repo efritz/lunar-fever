@@ -1,6 +1,10 @@
 package game
 
-import "time"
+import (
+	"time"
+
+	"github.com/efritz/lunar-fever/internal/engine/telemetry"
+)
 
 type Game struct {
 	slowUpdateThreshold int
@@ -64,6 +68,9 @@ func (g *Game) run() {
 }
 
 func (g *Game) tick() {
+	frame := telemetry.Start("frame")
+	defer frame.End()
+
 	// If the loop is running in fixed timestep and at least one update has already been
 	// called, wait until targetElapsedTime has passed before calling the next update.
 
@@ -71,7 +78,9 @@ func (g *Game) tick() {
 		elapsed := g.getMsSinceLastUpdate()
 
 		if elapsed < g.targetElapsedTimeMs {
+			sleep := telemetry.Start("sleep")
 			time.Sleep(time.Duration(g.targetElapsedTimeMs-elapsed) * time.Millisecond)
+			sleep.End()
 		}
 	}
 
@@ -84,7 +93,9 @@ func (g *Game) tick() {
 		elapsedMs := g.getMsSinceLastUpdate()
 		g.lastUpdateNs = time.Now().UnixNano()
 
+		update := telemetry.Start("update")
 		g.delegate.Update(elapsedMs)
+		update.End()
 		g.hasCalledUpdate = true
 
 		if !g.isRunning {
@@ -118,7 +129,9 @@ func (g *Game) tick() {
 		elapsedMs := g.getMsSinceLastRender()
 		g.lastRenderNs = time.Now().UnixNano()
 
+		render := telemetry.Start("render")
 		g.delegate.Render(elapsedMs)
+		render.End()
 		g.hasCalledRender = true
 	}
 

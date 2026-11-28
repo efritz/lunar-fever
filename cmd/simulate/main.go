@@ -8,9 +8,9 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
-	"runtime/pprof"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/profiling"
 	"github.com/efritz/lunar-fever/internal/gameplay"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
@@ -29,20 +29,20 @@ func main() {
 	walk := flag.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
 	trace := flag.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
 	cpuProfile := flag.String("cpuprofile", "", "file to write a cpu profile of the run to")
+	memProfile := flag.String("memprofile", "", "file to write an allocation profile of the run to")
+	telemetry := flag.Bool("telemetry", false, "print how much time each system took once the run is over")
 	flag.Parse()
 
-	if *cpuProfile != "" {
-		f, err := os.Create(*cpuProfile)
-		if err != nil {
-			panic(err)
-		}
-		defer f.Close()
-
-		if err := pprof.StartCPUProfile(f); err != nil {
-			panic(err)
-		}
-		defer pprof.StopCPUProfile()
+	// Profiling covers the whole run, including building the navigation mesh
+	profiler, err := profiling.Start(profiling.Options{CPUProfile: *cpuProfile, MemProfile: *memProfile, Telemetry: *telemetry})
+	if err != nil {
+		panic(err)
 	}
+	defer func() {
+		if err := profiler.Stop(); err != nil {
+			panic(err)
+		}
+	}()
 
 	if err := os.MkdirAll(*outDir, 0755); err != nil {
 		panic(err)

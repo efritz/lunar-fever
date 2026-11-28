@@ -1,6 +1,10 @@
 package view
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/engine/telemetry"
+)
 
 type Manager struct {
 	initialized bool
@@ -80,7 +84,9 @@ func (m *Manager) Update(elapsedMs int64) {
 			continue
 		}
 
+		span := telemetry.StartFor(v)
 		v.Update(elapsedMs, hasFocus)
+		span.End()
 
 		// If this view is not an overlay, or if we've already encountered a non-overlay view,
 		// set hasFocus to false for the next view.
@@ -90,6 +96,8 @@ func (m *Manager) Update(elapsedMs int64) {
 
 func (m *Manager) Render(elapsedMs int64) {
 	for _, v := range m.views {
+		span := telemetry.StartFor(v)
 		v.Render(elapsedMs)
+		span.End()
 	}
 }

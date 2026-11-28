@@ -3,6 +3,7 @@ package system
 import (
 	"sort"
 
+	"github.com/efritz/lunar-fever/internal/engine/telemetry"
 	"golang.org/x/exp/maps"
 )
 
@@ -53,9 +54,14 @@ func (m *Manager) Exit() {
 }
 
 func (m *Manager) Process(elapsedMs int64) {
+	systems := telemetry.Start("systems")
+	defer systems.End()
+
 	for _, layer := range m.layers {
 		for _, s := range m.systems[layer] {
+			span := telemetry.StartFor(s)
 			s.Process(elapsedMs)
+			span.End()
 		}
 	}
 }
