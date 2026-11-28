@@ -1,0 +1,150 @@
+package camera
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const delta = 1e-3
+
+func TestNewCamera(t *testing.T) {
+	c := NewCamera()
+	require.NotNil(t, c)
+
+	x1, y1, x2, y2 := c.Bounds()
+	assert.InDelta(t, 0, x1, delta)
+	assert.InDelta(t, 0, y1, delta)
+	assert.InDelta(t, rendering.DisplayWidth, x2, delta)
+	assert.InDelta(t, rendering.DisplayHeight, y2, delta)
+}
+
+func TestTranslate(t *testing.T) {
+	c := NewCamera()
+	c.Translate(10, -20)
+	c.Translate(5, 5)
+
+	// Translating the camera moves the world, so the visible bounds move the other way.
+	x1, y1, x2, y2 := c.Bounds()
+	assert.InDelta(t, -15, x1, delta)
+	assert.InDelta(t, 15, y1, delta)
+	assert.InDelta(t, rendering.DisplayWidth-15, x2, delta)
+	assert.InDelta(t, rendering.DisplayHeight+15, y2, delta)
+}
+
+func TestLookAt(t *testing.T) {
+	testCases := []struct {
+		name string
+		x, y float32
+		zoom float32
+	}{
+		{name: "origin", x: 0, y: 0},
+		{name: "positive", x: 1000, y: 2000},
+		{name: "negative", x: -300, y: -40},
+		{name: "zoomed in", x: 640, y: 320, zoom: 0.25},
+		{name: "zoomed out", x: 640, y: 320, zoom: -0.5},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewCamera()
+			c.Translate(123, 456) // LookAt overrides any previous position
+			c.Zoom(tc.zoom)
+			c.LookAt(tc.x, tc.y)
+
+			x1, y1, x2, y2 := c.Bounds()
+			assert.InDelta(t, tc.x, (x1+x2)/2, delta)
+			assert.InDelta(t, tc.y, (y1+y2)/2, delta)
+			assert.InDelta(t, tc.x, c.Unprojectx(rendering.DisplayWidth/2), delta)
+			assert.InDelta(t, tc.y, c.UnprojectY(rendering.DisplayHeight/2), delta)
+		})
+	}
+}
+
+func TestZoomClamps(t *testing.T) {
+	testCases := []struct {
+		name     string
+		steps    []float32
+		expected float32
+	}{
+		{name: "none", steps: nil, expected: 1},
+		{name: "in", steps: []float32{0.1}, expected: 1.1},
+		{name: "out", steps: []float32{-0.5}, expected: 0.5},
+		{name: "max", steps: []float32{1}, expected: 1.25},
+		{name: "min", steps: []float32{-5}, expected: 0.25},
+		{name: "back from max", steps: []float32{1, -0.25}, expected: 1},
+		{name: "back from min", steps: []float32{-5, 0.25}, expected: 0.5},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewCamera()
+			for _, s := range tc.steps {
+				c.Zoom(s)
+			}
+
+			assert.InDelta(t, tc.expected, c.z, delta)
+		})
+	}
+}
+
+func TestBoundsZoomed(t *testing.T) {
+	c := NewCamera()
+	c.Zoom(-0.5) // z = 0.5: twice as much world visible, centered on the same point
+
+	x1, y1, x2, y2 := c.Bounds()
+	assert.InDelta(t, -rendering.DisplayWidth/2, x1, delta)
+	assert.InDelta(t, -rendering.DisplayHeight/2, y1, delta)
+	assert.InDelta(t, rendering.DisplayWidth*1.5, x2, delta)
+	assert.InDelta(t, rendering.DisplayHeight*1.5, y2, delta)
+}
+
+func TestUnprojectMatchesBounds(t *testing.T) {
+	for _, zoom := range []float32{-0.75, -0.3, 0, 0.2} {
+		c := NewCamera()
+		c.Translate(-200, 75)
+		c.Zoom(zoom)
+
+		x1, y1, x2, y2 := c.Bounds()
+		assert.InDelta(t, x1, c.Unprojectx(0), delta)
+		assert.InDelta(t, y1, c.UnprojectY(0), delta)
+		assert.InDelta(t, x2, c.Unprojectx(rendering.DisplayWidth), delta)
+		assert.InDelta(t, y2, c.UnprojectY(rendering.DisplayHeight), delta)
+	}
+}
+
+func TestViewMatrixInvertsUnproject(t *testing.T) {
+	testCases := []struct {
+		name   string
+		tx, ty float32
+		zoom   float32
+	}{
+		{name: "identity"},
+		{name: "translated", tx: 100, ty: -50},
+		{name: "zoomed", zoom: 0.2},
+		{name: "translated and zoomed", tx: -321, ty: 64, zoom: -0.6},
+	}
+
+	screenPoints := [][2]float32{{0, 0}, {100, 200}, {rendering.DisplayWidth, rendering.DisplayHeight}, {-30, 700}}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := NewCamera()
+			c.Translate(tc.tx, tc.ty)
+			c.Zoom(tc.zoom)
+			m := c.ViewMatrix()
+
+			for _, p := range screenPoints {
+				wx, wy := c.Unprojectx(p[0]), c.UnprojectY(p[1])
+
+				// Row-vector convention: translation lives in the last row.
+				sx := wx*m.M00 + wy*m.M10 + m.M30
+				sy := wx*m.M01 + wy*m.M11 + m.M31
+				assert.InDelta(t, p[0], sx, delta)
+				assert.InDelta(t, p[1], sy, delta)
+			}
+		})
+	}
+}

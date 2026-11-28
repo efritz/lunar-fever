@@ -1,0 +1,272 @@
+package rendering
+
+import (
+	gomath "math"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// These tests never let the batch flush a non-empty buffer, since that issues GL calls.
+// Begin also needs GL, so drawing is entered by setting the flag directly.
+
+func newDrawingBatch() *SpriteBatch {
+	sb := NewSpriteBatch(nil)
+	sb.drawing = true
+	return sb
+}
+
+type vertex struct {
+	x, y, u, v float32
+	color      Color
+}
+
+func batchVertices(t *testing.T, sb *SpriteBatch) []vertex {
+	t.Helper()
+	require.Zero(t, int32(len(sb.vertices))%numValuesPerVertex)
+
+	var vs []vertex
+	for i := 0; i < len(sb.vertices); i += int(numValuesPerVertex) {
+		f := sb.vertices[i : i+int(numValuesPerVertex)]
+		vs = append(vs, vertex{f[0], f[1], f[2], f[3], Color{f[4], f[5], f[6], f[7]}})
+	}
+
+	return vs
+}
+
+// corners returns the quad corners in (top-left, top-right, bottom-right, bottom-left)
+// order from the two emitted triangles (tl, tr, bl) and (tr, br, bl).
+func corners(t *testing.T, vs []vertex) [4]vertex {
+	t.Helper()
+	require.Len(t, vs, 6)
+	assert.Equal(t, vs[1], vs[3], "triangles share the second corner")
+	assert.Equal(t, vs[2], vs[5], "triangles share the fourth corner")
+	return [4]vertex{vs[0], vs[1], vs[4], vs[2]}
+}
+
+func assertCorner(t *testing.T, v vertex, x, y, u, vv float32) {
+	t.Helper()
+	assert.InDelta(t, x, v.x, 1e-4, "x")
+	assert.InDelta(t, y, v.y, 1e-4, "y")
+	assert.InDelta(t, u, v.u, 1e-6, "u")
+	assert.InDelta(t, vv, v.v, 1e-6, "v")
+}
+
+func TestNewSpriteBatch(t *testing.T) {
+	sb := NewSpriteBatch(nil)
+	assert.False(t, sb.drawing)
+	assert.Empty(t, sb.vertices)
+	assert.Equal(t, int(SpriteBatchSize*numVerticesPerRect*numValuesPerVertex), cap(sb.vertices))
+	assert.Equal(t, math.IdentityMatrix, sb.viewMatrix)
+	assert.Equal(t, math.OrthoMatrix(0, DisplayWidth, 0, DisplayHeight, 1, -1), sb.projectionMatrix)
+}
+
+func TestSpriteBatchSetViewMatrixWhenNotDrawing(t *testing.T) {
+	sb := NewSpriteBatch(nil)
+	m := math.IdentityMatrix.Translate(10, 20).Scale(2, 2, 1)
+	sb.SetViewMatrix(m)
+	assert.Equal(t, m, sb.viewMatrix)
+}
+
+func TestSpriteBatchCombinedMatrix(t *testing.T) {
+	sb := NewSpriteBatch(nil)
+	assert.Equal(t, sb.projectionMatrix.Transpose(), sb.combinedMatrix(), "identity view leaves the projection")
+
+	view := math.IdentityMatrix.Translate(5, 6)
+	sb.SetViewMatrix(view)
+	assert.Equal(t, sb.projectionMatrix.Transpose().Multiply(view), sb.combinedMatrix())
+}
+
+func TestSpriteBatchPanicsWhenNotDrawing(t *testing.T) {
+	sb := NewSpriteBatch(nil)
+	tex := NewTexture(1, 16, 16)
+
+	assert.PanicsWithValue(t, "not drawing", sb.End)
+	assert.PanicsWithValue(t, "not drawing", func() { sb.Draw(tex, 0, 0, 1, 1) })
+	assert.PanicsWithValue(t, "not drawing", func() { sb.DrawWithOptions(tex, 0, 0, 1, 1, DrawOptions{}) })
+}
+
+func TestSpriteBatchBeginWhileDrawingPanics(t *testing.T) {
+	sb := newDrawingBatch()
+	assert.PanicsWithValue(t, "already drawing", sb.Begin)
+}
+
+func TestSpriteBatchEndWithoutVertices(t *testing.T) {
+	sb := newDrawingBatch()
+	sb.End()
+	assert.False(t, sb.drawing)
+}
+
+func TestSpriteBatchEndWithUnsetTexturePanics(t *testing.T) {
+	sb := newDrawingBatch()
+	sb.Draw(Texture{}, 0, 0, 1, 1)
+	require.NotEmpty(t, sb.vertices)
+
+	assert.PanicsWithValue(t, "texture is not set", sb.End)
+}
+
+func TestSpriteBatchDraw(t *testing.T) {
+	tex := NewTexture(1, 64, 64)
+	region := tex.Region(16, 32, 16, 16) // u 0.25..0.5, v 0.5..0.75
+	tint := Color{R: 0.1, G: 0.2, B: 0.3, A: 0.4}
+
+	type quad [4][4]float32 // per corner: x, y, u, v
+
+	testCases := []struct {
+		name    string
+		texture Texture
+		x, y    float32
+		w, h    float32
+		opts    []DrawOptionFunc
+		color   Color
+		want    quad
+	}{
+		{
+			name:    "plain",
+			texture: tex,
+			x:       10, y: 20, w: 30, h: 40,
+			color: White,
+			want:  quad{{10, 20, 0, 0}, {40, 20, 1, 0}, {40, 60, 1, 1}, {10, 60, 0, 1}},
+		},
+		{
+			name:    "region",
+			texture: region,
+			x:       0, y: 0, w: 16, h: 16,
+			color: White,
+			want:  quad{{0, 0, 0.25, 0.5}, {16, 0, 0.5, 0.5}, {16, 16, 0.5, 0.75}, {0, 16, 0.25, 0.75}},
+		},
+		{
+			name:    "color",
+			texture: tex,
+			x:       0, y: 0, w: 1, h: 1,
+			opts:  []DrawOptionFunc{WithColor(tint)},
+			color: tint,
+			want:  quad{{0, 0, 0, 0}, {1, 0, 1, 0}, {1, 1, 1, 1}, {0, 1, 0, 1}},
+		},
+		{
+			name:    "origin without rotation or scale has no effect",
+			texture: tex,
+			x:       10, y: 10, w: 20, h: 20,
+			opts:  []DrawOptionFunc{WithOrigin(10, 10)},
+			color: White,
+			want:  quad{{10, 10, 0, 0}, {30, 10, 1, 0}, {30, 30, 1, 1}, {10, 30, 0, 1}},
+		},
+		{
+			name:    "scale about top left",
+			texture: tex,
+			x:       10, y: 10, w: 20, h: 10,
+			opts:  []DrawOptionFunc{WithScale(2, 3)},
+			color: White,
+			want:  quad{{10, 10, 0, 0}, {50, 10, 1, 0}, {50, 40, 1, 1}, {10, 40, 0, 1}},
+		},
+		{
+			name:    "scale about center",
+			texture: tex,
+			x:       0, y: 0, w: 20, h: 20,
+			opts:  []DrawOptionFunc{WithOrigin(10, 10), WithScale(2, 2)},
+			color: White,
+			want:  quad{{-10, -10, 0, 0}, {30, -10, 1, 0}, {30, 30, 1, 1}, {-10, 30, 0, 1}},
+		},
+		{
+			name:    "rotate quarter turn about center",
+			texture: tex,
+			x:       0, y: 0, w: 20, h: 10,
+			opts:  []DrawOptionFunc{WithOrigin(10, 5), WithRotation(gomath.Pi / 2)},
+			color: White,
+			// (x, y) -> (-y, x) about (10, 5)
+			want: quad{{15, -5, 0, 0}, {15, 15, 1, 0}, {5, 15, 1, 1}, {5, -5, 0, 1}},
+		},
+		{
+			name:    "rotate half turn about top left",
+			texture: tex,
+			x:       100, y: 100, w: 10, h: 10,
+			opts:  []DrawOptionFunc{WithRotation(gomath.Pi)},
+			color: White,
+			want:  quad{{100, 100, 0, 0}, {90, 100, 1, 0}, {90, 90, 1, 1}, {100, 90, 0, 1}},
+		},
+		{
+			name:    "flip horizontal",
+			texture: tex,
+			x:       0, y: 0, w: 1, h: 1,
+			opts:  []DrawOptionFunc{WithSpriteEffects(SpriteEffectFlipHorizontal)},
+			color: White,
+			want:  quad{{0, 0, 1, 0}, {1, 0, 0, 0}, {1, 1, 0, 1}, {0, 1, 1, 1}},
+		},
+		{
+			name:    "flip vertical",
+			texture: tex,
+			x:       0, y: 0, w: 1, h: 1,
+			opts:  []DrawOptionFunc{WithSpriteEffects(SpriteEffectFlipVertical)},
+			color: White,
+			want:  quad{{0, 0, 0, 1}, {1, 0, 1, 1}, {1, 1, 1, 0}, {0, 1, 0, 0}},
+		},
+		{
+			name:    "flip both on region",
+			texture: region,
+			x:       0, y: 0, w: 1, h: 1,
+			opts:  []DrawOptionFunc{WithSpriteEffects(SpriteEffectFlipHorizontal | SpriteEffectFlipVertical)},
+			color: White,
+			want:  quad{{0, 0, 0.5, 0.75}, {1, 0, 0.25, 0.75}, {1, 1, 0.25, 0.5}, {0, 1, 0.5, 0.5}},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			sb := newDrawingBatch()
+			sb.Draw(tc.texture, tc.x, tc.y, tc.w, tc.h, tc.opts...)
+
+			vs := batchVertices(t, sb)
+			cs := corners(t, vs)
+			for i, c := range cs {
+				w := tc.want[i]
+				assertCorner(t, c, w[0], w[1], w[2], w[3])
+			}
+			for _, v := range vs {
+				assert.Equal(t, tc.color, v.color)
+			}
+			assert.Equal(t, tc.texture.ID, sb.textureID)
+		})
+	}
+}
+
+func TestSpriteBatchDrawWithOptionsMatchesDraw(t *testing.T) {
+	tex := NewTexture(1, 8, 8)
+	opts := DrawOptions{
+		Color:         Color{R: 0.5, G: 0.5, B: 0.5, A: 1},
+		Rotation:      0.3,
+		OriginX:       2,
+		OriginY:       3,
+		ScaleX:        1.5,
+		ScaleY:        0.5,
+		SpriteEffects: SpriteEffectFlipHorizontal,
+	}
+
+	a := newDrawingBatch()
+	a.DrawWithOptions(tex, 4, 5, 6, 7, opts)
+
+	b := newDrawingBatch()
+	b.Draw(tex, 4, 5, 6, 7,
+		WithColor(opts.Color),
+		WithRotation(opts.Rotation),
+		WithOrigin(opts.OriginX, opts.OriginY),
+		WithScale(opts.ScaleX, opts.ScaleY),
+		WithSpriteEffects(opts.SpriteEffects),
+	)
+
+	assert.Equal(t, a.vertices, b.vertices)
+}
+
+func TestSpriteBatchAccumulatesSameTexture(t *testing.T) {
+	sb := newDrawingBatch()
+	tex := NewTexture(1, 8, 8)
+
+	for i := 0; i < 5; i++ {
+		sb.Draw(tex, float32(i), 0, 1, 1)
+	}
+
+	assert.Len(t, sb.vertices, int(5*numVerticesPerRect*numValuesPerVertex))
+	vs := batchVertices(t, sb)
+	assert.InDelta(t, 4, vs[len(vs)-6].x, 1e-6, "last quad starts at x=4")
+}
