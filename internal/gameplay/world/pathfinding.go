@@ -2,111 +2,8 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
-
-type PathfindingComponent struct {
-	// NextWaypoint []math.Vector
-	Target    *math.Vector
-	Waypoints []math.Vector
-	Behavior  NpcBehavior
-
-	// Patience is how long in milliseconds the npc stays stopped by another body before it
-	// counts as blocked. Zero means DefaultNpcPatienceMs.
-	Patience int64
-
-	// BlockedMs is how long the npc has been stopped by the body BlockedBy, which is only
-	// meaningful while BlockedMs is positive. These are kept up to date for every npc that
-	// stops for other bodies, so that whatever chooses its behavior can react to them.
-	//
-	// A shove npc does not stop for a body, so for one these say which body it is pushing
-	// against while it is making less than half its speed.
-	BlockedMs int64
-	BlockedBy entity.Entity
-
-	// StuckMs is how long an npc with a target has gone without getting anywhere, whatever
-	// the reason: stopped by a body, waiting its turn for a lane, or pushing against something
-	// that will not move. It is zero for an npc with no target.
-	StuckMs int64
-
-	// stuckAnchor is where the npc was when StuckMs was last zero.
-	stuckAnchor math.Vector
-
-	// destination is where the npc is walking to in order to reach Target: the target itself,
-	// or a place near it if the target is taken. destinationTarget is the target that it was
-	// chosen for, and destinationCooldownMs how long until the npc checks it again.
-	destination           *math.Vector
-	destinationTarget     math.Vector
-	destinationCooldownMs int64
-
-	// laneRetreat is how far the npc is from where it came into the lane that it is in, or
-	// negative if it is not in a lane.
-	laneRetreat float32
-
-	// blockedSpots are the places where the npc found a body blocking its way. Its path
-	// stays clear of them for as long as it can.
-	blockedSpots []blockedSpot
-
-	// stepAside is where an npc with no target is walking to in order to get out of the way
-	// of another npc, and stepAsideCooldownMs how long until it may choose such a place again.
-	stepAside           *math.Vector
-	stepAsideCooldownMs int64
-
-	// stepAsideForLane is true if the npc is stepping aside for one that it met at or in a
-	// lane on the way to its target. It goes on to its target afterward.
-	stepAsideForLane bool
-}
-
-type blockedSpot struct {
-	position    math.Vector
-	reach       float32 // how close to the spot a path may come
-	remainingMs int64   // how much longer the spot is avoided once nothing is standing there
-}
-
-// DefaultNpcPatienceMs is how long an npc stays stopped by another body before it counts as
-// blocked, unless it has a patience of its own.
-const DefaultNpcPatienceMs = int64(1500)
-
-// Blocked returns true if the npc has been stopped by another body for longer than its patience.
-func (c *PathfindingComponent) Blocked() bool {
-	return c.BlockedMs >= c.patience()
-}
-
-// Stuck returns true if the npc has gone without getting anywhere for longer than its patience.
-func (c *PathfindingComponent) Stuck() bool {
-	return c.StuckMs >= c.patience()
-}
-
-func (c *PathfindingComponent) patience() int64 {
-	if c.Patience > 0 {
-		return c.Patience
-	}
-
-	return DefaultNpcPatienceMs
-}
-
-// BlockedSpots returns the places where the npc found a body blocking its way and is avoiding.
-func (c *PathfindingComponent) BlockedSpots() []math.Vector {
-	spots := make([]math.Vector, 0, len(c.blockedSpots))
-	for _, spot := range c.blockedSpots {
-		spots = append(spots, spot.position)
-	}
-
-	return spots
-}
-
-type PathfindingComponentType struct{}
-
-var pathfindingComponentType = PathfindingComponentType{}
-
-func (c *PathfindingComponent) ComponentType() PathfindingComponentType {
-	return pathfindingComponentType
-}
-
-//
-//
-//
 
 type nodeInfo struct {
 	id     int
@@ -202,38 +99,6 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 
 	// No path exists
 	return nil
-}
-
-const (
-	// blockedSpotReach is how close to a blocked spot a path may come at first. A body
-	// standing at the spot would be in the way of an npc passing any closer.
-	blockedSpotReach = avoidanceRadius + 8
-
-	// A path that passes just outside the reach of a spot may still be one that an npc
-	// cannot follow, since it also has to keep off the walls. Each time an npc is blocked at
-	// the same spot again, the spot's reach grows by blockedSpotReachStep up to
-	// maxBlockedSpotReach.
-	blockedSpotReachStep = float32(32)
-	maxBlockedSpotReach  = float32(192)
-)
-
-// legBlocked returns true if walking in a straight line from one point to another would
-// bring an npc within reach of a blocked spot. A leg that starts within reach of a spot and
-// only gets further from it is not blocked, as otherwise an npc standing near one could not
-// leave.
-func legBlocked(from, to math.Vector, blocked []blockedSpot) bool {
-	if from.Equal(to) {
-		return false
-	}
-
-	for _, spot := range blocked {
-		closest := closestPointOnSegment(spot.position, from, to)
-		if !closest.Equal(from) && spot.position.Sub(closest).Len() <= spot.reach {
-			return true
-		}
-	}
-
-	return false
 }
 
 // clearCrossingPoint returns the point at which to cross the given segment on the way from

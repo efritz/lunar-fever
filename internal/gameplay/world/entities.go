@@ -33,7 +33,7 @@ func CreateScientist(ctx *World, spawn NpcSpawn) entity.Entity {
 	body := newScientistBody()
 	body.Position = spawn.Position
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
-	ctx.PathfindingComponentManager.AddComponent(player, &PathfindingComponent{Behavior: spawn.Behavior})
+	ctx.PathfindingComponentManager.AddComponent(player, newPathfindingComponent(spawn.Behavior))
 	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
 
 	return player

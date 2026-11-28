@@ -232,18 +232,8 @@ func (a *simulationActor) reset() {
 	a.inputs = a.spec.Inputs
 	a.destination = nil
 	if a.path != nil {
-		a.path.Target = nil
-		a.path.Waypoints = nil
 		a.path.Behavior = a.spec.Behavior
-		a.path.BlockedMs = 0
-		a.path.StuckMs = 0
-		a.path.destination = nil
-		a.path.destinationCooldownMs = 0
-		a.path.laneRetreat = -1
-		a.path.blockedSpots = nil
-		a.path.stepAside = nil
-		a.path.stepAsideCooldownMs = 0
-		a.path.stepAsideForLane = false
+		a.path.reset()
 	}
 }
 
