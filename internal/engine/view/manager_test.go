@@ -115,8 +115,6 @@ func TestManagerClear(t *testing.T) {
 }
 
 func TestManagerClearMultiplePlainViews(t *testing.T) {
-	t.Skip("bug: Clear removes from m.views while ranging over it, so with three plain views one survives (manager.go:39-46)")
-
 	m := NewManager()
 	m.Add(newFakeView("a", false, nil))
 	m.Add(newFakeView("b", false, nil))

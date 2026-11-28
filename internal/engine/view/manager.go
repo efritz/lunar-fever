@@ -39,13 +39,15 @@ func (m *Manager) Remove(view View) {
 }
 
 func (m *Manager) Clear() {
+	remaining := m.views[:0]
 	for _, v := range m.views {
 		if tv, ok := v.(*TransitionView); ok {
 			tv.BeginExiting()
-		} else {
-			m.Remove(v)
+			remaining = append(remaining, v)
 		}
 	}
+
+	m.views = remaining
 }
 
 func (m *Manager) Init() {
