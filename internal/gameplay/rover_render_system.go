@@ -12,6 +12,9 @@ type roverRenderSystem struct {
 	baseTexture  rendering.Texture
 	axleTexture  rendering.Texture
 	tireTexture  rendering.Texture
+
+	animationDelta int64
+	animationIndex int64
 }
 
 func NewRoverRenderSystem(ctx *GameContext) system.System {
@@ -27,17 +30,11 @@ func (s *roverRenderSystem) Init() {
 
 func (s *roverRenderSystem) Exit() {}
 
-var (
-	// TODO - deglobalize
-	animationDelta int64
-	animationIndex int64
-)
-
 func (s *roverRenderSystem) Process(elapsedMs int64) {
-	animationDelta += elapsedMs
-	for animationDelta > 150 {
-		animationDelta -= 150
-		animationIndex += 1
+	s.animationDelta += elapsedMs
+	for s.animationDelta > 150 {
+		s.animationDelta -= 150
+		s.animationIndex += 1
 	}
 
 	s.SpriteBatch.Begin()
@@ -74,8 +71,8 @@ func (s *roverRenderSystem) Process(elapsedMs int64) {
 		s.SpriteBatch.Draw(s.baseTexture, x1, y1, w, h, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
 
 		// Front tires
-		s.SpriteBatch.Draw(s.tireTexture, v2.X, v2.Y, w3, h3, rendering.WithRotation(component.Body.Orient+tireRotation), rendering.WithOrigin(w3, h3/2))
-		s.SpriteBatch.Draw(s.tireTexture, v3.X, v3.Y, w3, h3, rendering.WithRotation(component.Body.Orient+tireRotation), rendering.WithOrigin(0, h3/2), rendering.WithSpriteEffects(rendering.SpriteEffectFlipHorizontal))
+		s.SpriteBatch.Draw(s.tireTexture, v2.X, v2.Y, w3, h3, rendering.WithRotation(component.Body.Orient+s.TireRotation), rendering.WithOrigin(w3, h3/2))
+		s.SpriteBatch.Draw(s.tireTexture, v3.X, v3.Y, w3, h3, rendering.WithRotation(component.Body.Orient+s.TireRotation), rendering.WithOrigin(0, h3/2), rendering.WithSpriteEffects(rendering.SpriteEffectFlipHorizontal))
 
 		// Back tires
 		s.SpriteBatch.Draw(s.tireTexture, (x1+w/2)-w2/2-w3, (y1+h/2)-h3/2+axleOffset, w3, h3, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w2/2+w3, h3/2-axleOffset))
@@ -84,6 +81,3 @@ func (s *roverRenderSystem) Process(elapsedMs int64) {
 
 	s.SpriteBatch.End()
 }
-
-// TODO - deglobalize
-var tireRotation float32

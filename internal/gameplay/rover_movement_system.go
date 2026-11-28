@@ -20,14 +20,11 @@ func NewRoverMovementSystem(ctx *GameContext) system.System {
 func (s *roverMovementSystem) Init() {}
 func (s *roverMovementSystem) Exit() {}
 
-// TODO - deglobalize
-var controllingRover = false
-
 func (g *roverMovementSystem) Process(elapsedMs int64) {
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyR) {
-		controllingRover = !controllingRover
+		g.ControllingRover = !g.ControllingRover
 	}
-	if !controllingRover {
+	if !g.ControllingRover {
 		return
 	}
 
@@ -61,16 +58,16 @@ func (g *roverMovementSystem) Process(elapsedMs int64) {
 
 		if roverXDir != 0 {
 			dx := stdmath.Pi * float32(roverXDir) / (128 + 64)
-			tireRotation, _ = math.Clamp(tireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
+			g.TireRotation, _ = math.Clamp(g.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
 
 			if roverYDir != 0 {
 				component.Body.SetOrient(component.Body.Orient + dx*-float32(roverYDir))
 			}
 		} else {
-			if tireRotation > 0 {
-				tireRotation -= stdmath.Pi / 128
+			if g.TireRotation > 0 {
+				g.TireRotation -= stdmath.Pi / 128
 			} else {
-				tireRotation += stdmath.Pi / 128
+				g.TireRotation += stdmath.Pi / 128
 			}
 		}
 

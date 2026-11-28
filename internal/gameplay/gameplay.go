@@ -52,7 +52,7 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 
 	renderSystemManager := system.NewManager()
 	renderSystemManager.Add(NewRegolithRenderSystem(gameCtx), 0)
-	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, tileMap, base, func() bool { return debug }), 1)
+	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, tileMap, base, func() bool { return gameCtx.Debug }), 1)
 	renderSystemManager.Add(NewScientistRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewRoverRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewPhysicsRenderSystem(gameCtx), 3)
@@ -148,13 +148,11 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 
 	// Toggle debug flag
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
-		debug = !debug
+		g.Debug = !g.Debug
 	}
 
 	g.updateSystemManager.Process(elapsedMs)
 }
-
-var debug = false
 
 func (g *Gameplay) Render(elapsedMs int64) {
 	g.renderMss = append(g.renderMss, elapsedMs)
@@ -169,7 +167,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
 	g.renderBehaviorLetters()
 
-	if debug {
+	if g.Debug {
 		g.Font.Printf(
 			rendering.DisplayWidth-200,
 			30,

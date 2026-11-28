@@ -24,7 +24,7 @@ func (s *playerMovementSystem) Init() {
 func (s *playerMovementSystem) Exit() {}
 
 func (g *playerMovementSystem) Process(elapsedMs int64) {
-	if controllingRover {
+	if g.ControllingRover {
 		return
 	}
 

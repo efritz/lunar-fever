@@ -22,7 +22,7 @@ func (s *physicsRenderSystem) Init() {
 func (s *physicsRenderSystem) Exit() {}
 
 func (s *physicsRenderSystem) Process(elapsedMs int64) {
-	if !debug {
+	if !s.Debug {
 		return
 	}
 
