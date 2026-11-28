@@ -192,13 +192,13 @@ func (m *TileMap) GetAllBits(row, col int, bitIndexes ...TileBitIndex) bool {
 	return true
 }
 
+// GetBits returns the bits of the tile at (row, col), or zero for a tile outside the map.
 func (m *TileMap) GetBits(row, col int) int64 {
-	index := m.bitsetIndex(row, col)
-	if index < 0 || index >= len(m.data) {
+	if !m.inBounds(row, col) {
 		return 0
 	}
 
-	return m.data[index]
+	return m.data[m.bitsetIndex(row, col)]
 }
 
 func (m *TileMap) GetFixture(row, col int) (Fixture, bool) {
@@ -217,7 +217,13 @@ func (m *TileMap) SetBit(row, col int, bitIndex TileBitIndex) {
 	m.SetBits(row, col, m.GetBits(row, col)|(1<<bitIndex))
 }
 
+// SetBits sets the bits of the tile at (row, col). Writes to tiles outside the map are dropped,
+// so that edits touching a neighbor of an edge tile need not check for it.
 func (m *TileMap) SetBits(row, col int, val int64) {
+	if !m.inBounds(row, col) {
+		return
+	}
+
 	m.data[m.bitsetIndex(row, col)] = val
 }
 
@@ -233,6 +239,10 @@ func (m *TileMap) ClearAll() {
 	for i := range m.data {
 		m.data[i] = 0
 	}
+}
+
+func (m *TileMap) inBounds(row, col int) bool {
+	return row >= 0 && row < m.height && col >= 0 && col < m.width
 }
 
 func (m *TileMap) bitsetIndex(row, col int) int {

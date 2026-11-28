@@ -73,12 +73,29 @@ func TestTileMapGetBitsOutOfRange(t *testing.T) {
 		}
 	}
 
-	// Indexes that fall outside of the backing slice entirely read as empty.
-	// (Indexes such as (-1, 1) alias another tile; see report.)
+	// Tiles outside the map read as empty, including those whose flat index would fall
+	// on a tile of a neighboring column.
 	assert.Zero(t, m.GetBits(-1, 0))
+	assert.Zero(t, m.GetBits(-1, 1))
+	assert.Zero(t, m.GetBits(2, 0))
 	assert.Zero(t, m.GetBits(0, 2))
 	assert.Zero(t, m.GetBits(2, 1))
 	assert.False(t, m.GetBit(0, 5, FLOOR_BIT))
+}
+
+func TestTileMapSetBitsOutOfRange(t *testing.T) {
+	m := NewTileMap(2, 2, 64)
+
+	for _, index := range [][2]int{{-1, 0}, {-1, 1}, {2, 0}, {0, -1}, {0, 2}, {5, 5}} {
+		assert.NotPanics(t, func() { m.SetBits(index[0], index[1], -1) }, "SetBits(%d, %d)", index[0], index[1])
+		assert.NotPanics(t, func() { m.SetBit(index[0], index[1], FLOOR_BIT) }, "SetBit(%d, %d)", index[0], index[1])
+	}
+
+	for col := 0; col < 2; col++ {
+		for row := 0; row < 2; row++ {
+			assert.Zero(t, m.GetBits(row, col), "tile (%d, %d) is untouched", row, col)
+		}
+	}
 }
 
 func TestTileMapFixtures(t *testing.T) {
