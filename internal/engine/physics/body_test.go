@@ -33,6 +33,37 @@ func TestNewBodyMassAndInertia(t *testing.T) {
 	}
 }
 
+func TestNewBodyInertiaAboutCentroid(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		fixtures []Fixture
+		inertia  float32
+	}{
+		{
+			// A 2x4 box of mass 8 placed off the origin: 8 * (2*2 + 4*4) / 12.
+			name:     "offset box",
+			fixtures: []Fixture{NewBasicFixture(10, 5, 1, 2, 1, 0, 0, 0)},
+			inertia:  float32(8*(4+16)) / 12,
+		},
+		{
+			// Two 2x2 boxes of mass 4, two units either side of their shared centroid:
+			// 2 * (4 * 8 / 12 + 4 * 2*2).
+			name: "asymmetric pair",
+			fixtures: []Fixture{
+				NewBasicFixture(0, 0, 1, 1, 1, 0, 0, 0),
+				NewBasicFixture(4, 0, 1, 1, 1, 0, 0, 0),
+			},
+			inertia: 2 * (float32(4*8)/12 + 4*4),
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := NewBody("body", tc.fixtures)
+			require.NotZero(t, body.inverseInertia)
+			assert.InDelta(t, tc.inertia, 1/body.inverseInertia, 1e-3*float64(tc.inertia))
+		})
+	}
+}
+
 func TestNewBodyOctagonMass(t *testing.T) {
 	apothem := float32(10)
 	body := NewBody("octagon", []Fixture{NewOctagonFixture(0, 0, apothem, 2, 0, 0, 0)})

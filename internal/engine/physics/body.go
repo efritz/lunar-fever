@@ -60,6 +60,10 @@ func NewBody(name string, fixtures []Fixture) *Body {
 
 	if mass != 0 {
 		centroid = centroid.Divs(mass)
+
+		// The inertia above is about the body's local origin. Move it to the centroid, which
+		// the vertices are re-centered on below and which the body rotates about.
+		inertia -= mass * centroid.Dot(centroid)
 	}
 
 	inverseMass := float32(0)
