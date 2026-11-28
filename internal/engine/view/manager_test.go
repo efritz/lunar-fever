@@ -115,13 +115,15 @@ func TestManagerClear(t *testing.T) {
 }
 
 func TestManagerClearMultiplePlainViews(t *testing.T) {
+	var log []string
 	m := NewManager()
-	m.Add(newFakeView("a", false, nil))
-	m.Add(newFakeView("b", false, nil))
-	m.Add(newFakeView("c", false, nil))
+	m.Add(newFakeView("a", false, &log))
+	m.Add(newFakeView("b", false, &log))
+	m.Add(newFakeView("c", false, &log))
 
 	m.Clear()
 	assert.Zero(t, m.NumViews())
+	assert.Equal(t, []string{"a.exit", "b.exit", "c.exit"}, log)
 }
 
 func TestManagerExit(t *testing.T) {

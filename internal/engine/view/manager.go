@@ -44,6 +44,8 @@ func (m *Manager) Clear() {
 		if tv, ok := v.(*TransitionView); ok {
 			tv.BeginExiting()
 			remaining = append(remaining, v)
+		} else {
+			v.Exit()
 		}
 	}
 
