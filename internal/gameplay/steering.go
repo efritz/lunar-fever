@@ -103,3 +103,13 @@ func (a *Arrival) Calculate() math.Vector {
 	steering := desired.Sub(*a.Velocity)
 	return steering
 }
+
+// VelocityMatch steers the entity toward a desired velocity.
+type VelocityMatch struct {
+	Velocity *math.Vector // Current velocity of the entity
+	Desired  math.Vector
+}
+
+func (m *VelocityMatch) Calculate() math.Vector {
+	return m.Desired.Sub(*m.Velocity)
+}

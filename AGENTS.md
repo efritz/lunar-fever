@@ -20,8 +20,14 @@ A top-down game written in Go on OpenGL/GLFW. Run it with `./run.sh`.
 
 - `internal/gameplay/maps` builds the navigation mesh from the tile map (`partition.go`): flood fill into rooms, merge tiles into polygons, subtract inflated walls, triangulate. `navigation_graph.go` connects the triangles and adds one node per doorway.
 - `internal/gameplay/pathfinding.go` runs A* over that graph and straightens the result with a funnel. `npc_movement_system.go` replans every update and steers toward the first waypoint.
-- The mesh inset (`obstacleExtents` in `maps/subtract.go`) is derived from the scientist collider in `entities.go` and the wall bodies created in `createWalls`. Change one and the others need to follow.
+- The mesh inset (`obstacleExtents` in `maps/subtract.go`) is derived from the scientist collider in `entities.go` and the wall bodies created in `createWalls`. The avoidance radii are derived from the same collider. Change one and the others need to follow.
 - A one-tile corridor leaves a navigable strip only 4 units wide, so there is almost no slack for overshoot there.
+- `internal/gameplay/avoidance.go` adjusts the velocity an npc is steered toward so that it keeps clear of other scientists. It only turns an npc toward directions the mesh extends in, so in a one-tile corridor or a doorway an npc can slow down or stop but not step aside.
+- Each npc has a behavior (`NpcBehavior` on its pathfinding component). Reroute, the default, steps around bodies and looks for another way when one blocks it. Wait steps around bodies and otherwise waits. Hold stops short on its line. Shove walks into them.
+- An npc stopped by a body has `BlockedMs` and `BlockedBy` set on its pathfinding component. A reroute npc blocked for longer than its patience records a blocked spot, and `search` keeps its path clear of those spots while a path exists. With debug on, blocked spots are drawn as red squares.
+- An npc with no target that has stopped another for a moment walks to a nearby spot clear of the other's path (`step_aside.go`). Reroute and wait npcs do this; hold and shove npcs stay where they are.
+- Doorways and stretches of mesh too narrow for two npcs to pass are lanes (`lanes.go`). An npc claims the lanes ahead of it as it approaches, and a reroute or wait npc stops short of a lane that others are coming through the other way. Hold and shove npcs claim lanes but never wait for them.
+- Planning and avoidance for every npc on every update cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before throttling replans.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
 
 ## Commits

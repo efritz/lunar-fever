@@ -36,6 +36,17 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// In debug mode, mark the spots that the npc is avoiding because it found them blocked
+		if debug {
+			for _, spot := range pathfindingComponent.BlockedSpots() {
+				s.SpriteBatch.Draw(
+					s.emptyTexture,
+					spot.X-6, spot.Y-6, 12, 12,
+					rendering.WithColor(rendering.Color{R: 1, G: 0, B: 0, A: 1}),
+				)
+			}
+		}
+
 		prev := physicsComponent.Body.Position
 		for _, waypoint := range pathfindingComponent.Waypoints {
 			size := float32(8)

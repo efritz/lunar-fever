@@ -2,6 +2,7 @@ package gameplay
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
@@ -9,6 +10,63 @@ type PathfindingComponent struct {
 	// NextWaypoint []math.Vector
 	Target    *math.Vector
 	Waypoints []math.Vector
+	Behavior  NpcBehavior
+
+	// Patience is how long in milliseconds the npc stays stopped by another body before it
+	// counts as blocked. Zero means DefaultNpcPatienceMs.
+	Patience int64
+
+	// BlockedMs is how long the npc has been stopped by the body BlockedBy, which is only
+	// meaningful while BlockedMs is positive. These are kept up to date for every npc that
+	// stops for other bodies, so that whatever chooses its behavior can react to them.
+	BlockedMs int64
+	BlockedBy entity.Entity
+
+	// blockedSpots are the places where the npc found a body blocking its way. Its path
+	// stays clear of them for as long as it can.
+	blockedSpots []blockedSpot
+
+	// stepAside is where an npc with no target is walking to in order to get out of the way
+	// of another npc, and stepAsideCooldownMs how long until it may choose such a place again.
+	stepAside           *math.Vector
+	stepAsideCooldownMs int64
+
+	// stepAsideForLane is true if the npc is stepping aside for one coming out of a lane
+	// that it is waiting to go into. It goes on to its target afterward.
+	stepAsideForLane bool
+}
+
+type blockedSpot struct {
+	position    math.Vector
+	reach       float32 // how close to the spot a path may come
+	remainingMs int64   // how much longer the spot is avoided once nothing is standing there
+}
+
+// DefaultNpcPatienceMs is how long an npc stays stopped by another body before it counts as
+// blocked, unless it has a patience of its own.
+const DefaultNpcPatienceMs = int64(1500)
+
+// Blocked returns true if the npc has been stopped by another body for longer than its patience.
+func (c *PathfindingComponent) Blocked() bool {
+	return c.BlockedMs >= c.patience()
+}
+
+func (c *PathfindingComponent) patience() int64 {
+	if c.Patience > 0 {
+		return c.Patience
+	}
+
+	return DefaultNpcPatienceMs
+}
+
+// BlockedSpots returns the places where the npc found a body blocking its way and is avoiding.
+func (c *PathfindingComponent) BlockedSpots() []math.Vector {
+	spots := make([]math.Vector, 0, len(c.blockedSpots))
+	for _, spot := range c.blockedSpots {
+		spots = append(spots, spot.position)
+	}
+
+	return spots
 }
 
 type PathfindingComponentType struct{}
@@ -43,7 +101,10 @@ type neighborInfo struct {
 // point where it crosses into the next. Triangles of the mesh are often long slivers whose
 // centers are far from where a path would actually cross them, so distances between centers
 // are a poor estimate of the distance traveled.
-func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goalPoint math.Vector) []int {
+//
+// The path stays clear of the blocked spots. No path is returned if that leaves no way to
+// the goal.
+func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goalPoint math.Vector, blocked []blockedSpot) []int {
 	neighbors := map[int][]neighborInfo{}
 	for _, edge := range navigationGraph.Edges {
 		neighbors[edge.From] = append(neighbors[edge.From], neighborInfo{id: edge.To, crossing: edge.Crossing})
@@ -70,7 +131,7 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 			}
 		}
 
-		if currentID == to {
+		if currentID == to && !legBlocked(current.point, goalPoint, blocked) {
 			// Found goal, reconstruct path
 			return reconstructPath(current, allNodes)
 		}
@@ -86,7 +147,11 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 				continue
 			}
 
-			point := crossingPoint(current.point, goalPoint, neighborInfo.crossing)
+			point, ok := clearCrossingPoint(current.point, goalPoint, neighborInfo.crossing, blocked)
+			if !ok {
+				continue
+			}
+
 			tentativeG := current.g + point.Sub(current.point).Len()
 
 			neighbor, exists := openSet[neighborID]
@@ -108,6 +173,69 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 	// No path exists
 	return nil
 }
+
+const (
+	// blockedSpotReach is how close to a blocked spot a path may come at first. A body
+	// standing at the spot would be in the way of an npc passing any closer.
+	blockedSpotReach = avoidanceRadius + 8
+
+	// A path that passes just outside the reach of a spot may still be one that an npc
+	// cannot follow, since it also has to keep off the walls. Each time an npc is blocked at
+	// the same spot again, the spot's reach grows by blockedSpotReachStep up to
+	// maxBlockedSpotReach.
+	blockedSpotReachStep = float32(32)
+	maxBlockedSpotReach  = float32(192)
+)
+
+// legBlocked returns true if walking in a straight line from one point to another would
+// bring an npc within reach of a blocked spot. A leg that starts within reach of a spot and
+// only gets further from it is not blocked, as otherwise an npc standing near one could not
+// leave.
+func legBlocked(from, to math.Vector, blocked []blockedSpot) bool {
+	if from.Equal(to) {
+		return false
+	}
+
+	for _, spot := range blocked {
+		closest := closestPointOnSegment(spot.position, from, to)
+		if !closest.Equal(from) && spot.position.Sub(closest).Len() <= spot.reach {
+			return true
+		}
+	}
+
+	return false
+}
+
+// clearCrossingPoint returns the point at which to cross the given segment on the way from
+// one point to another. This is the point that makes the path shortest, unless walking to
+// it would bring an npc within reach of a blocked spot. In that case it is the best of a
+// few points spread along the segment that can be walked to, if there are any.
+func clearCrossingPoint(from, to math.Vector, crossing maps.Edge, blocked []blockedSpot) (math.Vector, bool) {
+	point := crossingPoint(from, to, crossing)
+	if !legBlocked(from, point, blocked) {
+		return point, true
+	}
+
+	best, bestLength, found := math.Vector{}, float32(0), false
+	span := crossing.To.Sub(crossing.From)
+
+	for i := 0; i <= clearCrossingSamples; i++ {
+		candidate := crossing.From.Add(span.Muls(float32(i) / clearCrossingSamples))
+		if legBlocked(from, candidate, blocked) {
+			continue
+		}
+
+		if length := candidate.Sub(from).Len() + to.Sub(candidate).Len(); !found || length < bestLength {
+			best, bestLength, found = candidate, length, true
+		}
+	}
+
+	return best, found
+}
+
+// clearCrossingSamples is the number of intervals a crossing is divided into when looking
+// for a point on it that can be walked to.
+const clearCrossingSamples = 8
 
 // crossingPoint returns the point on the given segment that a path from one point to another
 // would pass through if it were as short as possible.
