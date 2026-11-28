@@ -89,6 +89,13 @@ func TestHealthSystemDamagesPlayerOnKey(t *testing.T) {
 	assert.Equal(t, float32(100-7*15), health.Health)
 	assert.Len(t, damage.damaged, 7)
 	assert.Equal(t, []entity.Entity{player}, deaths.deaths)
+
+	// Hitting a dead player does not kill it again
+	release(ctx, glfw.KeyB)
+	press(ctx, glfw.KeyB)
+	s.Process(16)
+	assert.Len(t, damage.damaged, 8)
+	assert.Equal(t, []entity.Entity{player}, deaths.deaths)
 }
 
 func TestHealthSystemOnEntityDamaged(t *testing.T) {

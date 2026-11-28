@@ -45,7 +45,8 @@ func (s *healthSystem) OnEntityDamaged(e EntityDamagedEvent) {
 		return
 	}
 
-	if healthComponent.Health <= 0 {
+	if healthComponent.Health <= 0 && !healthComponent.dead {
+		healthComponent.dead = true
 		s.entityDeathEventManager.Dispatch(EntityDeathEvent{e.Entity})
 	}
 }
