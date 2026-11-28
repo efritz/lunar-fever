@@ -11,8 +11,8 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/profiling"
-	"github.com/efritz/lunar-fever/internal/gameplay"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 )
 
 func main() {
@@ -48,9 +48,9 @@ func main() {
 		panic(err)
 	}
 
-	tileMap := gameplay.NewSimulationTestMap()
+	tileMap := world.NewSimulationTestMap()
 	if *mapPath == "default" {
-		tileMap = gameplay.NewDefaultTileMap()
+		tileMap = world.NewDefaultTileMap()
 	} else if *mapPath != "" {
 		f, err := os.Open(*mapPath)
 		if err != nil {
@@ -63,7 +63,7 @@ func main() {
 		}
 	}
 
-	sim := gameplay.NewSimulation(tileMap)
+	sim := world.NewSimulation(tileMap)
 
 	scenarios := scenarios()
 	if *mapPath != "" || !*fixed {
@@ -80,15 +80,15 @@ func main() {
 			panic("walk must look like x1,y1:x2,y2: " + err.Error())
 		}
 
-		scenarios = []gameplay.SimulationScenario{{
+		scenarios = []world.SimulationScenario{{
 			Name:       "walk",
 			Start:      from,
-			Inputs:     []gameplay.SimulationInput{{Target: to}},
+			Inputs:     []world.SimulationInput{{Target: to}},
 			DurationMs: 60000,
 		}}
 	}
 
-	overview := gameplay.SimulationView{
+	overview := world.SimulationView{
 		MaxX:         float32(tileMap.Width() * maps.TileSize),
 		MaxY:         float32(tileMap.Height() * maps.TileSize),
 		Scale:        1,
@@ -99,7 +99,7 @@ func main() {
 	npcs, npcsArrived, totalArrivalMs := 0, 0, int64(0)
 	blockedConfined, blockedOpen := 0, 0
 	totalSteps := 0
-	blocks, queued := map[gameplay.SimulationBlock]int{}, map[gameplay.SimulationBlock]int{}
+	blocks, queued := map[world.SimulationBlock]int{}, map[world.SimulationBlock]int{}
 	for _, scenario := range scenarios {
 		if *only != "" && scenario.Name != *only {
 			continue
@@ -109,7 +109,7 @@ func main() {
 		totalSteps += len(result.Tracks[0].Frames)
 
 		if *trace > 0 {
-			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(gameplay.SimulationStepMs) {
+			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(world.SimulationStepMs) {
 				for _, track := range result.Tracks {
 					frame := track.Frames[i]
 					fmt.Printf("%6dms %-6s at %4.0f,%4.0f speed %.3f blocked %5dms avoiding %d waypoints %v\n", frame.TimeMs, track.Actor.Name, frame.Position.X, frame.Position.Y, frame.Speed, frame.BlockedMs, frame.Avoiding, frame.Waypoints)
@@ -131,7 +131,7 @@ func main() {
 		}
 
 		path := filepath.Join(*outDir, scenario.Name+".png")
-		if err := gameplay.RenderSimulation(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
+		if err := world.RenderSimulation(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
 			panic(err)
 		}
 
@@ -153,7 +153,7 @@ func main() {
 			// An npc that set out and did not arrive was stopped by another body. Where it
 			// ended up says whether there was space to go around. One with nowhere to go may
 			// still have moved, to get out of the way of another.
-			if metrics.ArrivedAtMs < 0 && metrics.DistanceTraveled > 1 && track.EndBlock != gameplay.SimulationBlockNone {
+			if metrics.ArrivedAtMs < 0 && metrics.DistanceTraveled > 1 && track.EndBlock != world.SimulationBlockNone {
 				if track.EndClearance < 32 {
 					blockedConfined++
 				} else {
@@ -183,7 +183,7 @@ func main() {
 					break
 				}
 
-				view := gameplay.SimulationView{
+				view := world.SimulationView{
 					MinX:         episode.Center.X - 110,
 					MinY:         episode.Center.Y - 110,
 					MaxX:         episode.Center.X + 110,
@@ -205,7 +205,7 @@ func main() {
 				title := fmt.Sprintf("%s: %s contact %d", scenario.Name, track.Actor.Name, j+1)
 				subtitle := fmt.Sprintf("touching from %dms to %dms", episode.FromMs, episode.ToMs)
 				path := filepath.Join(*outDir, fmt.Sprintf("%s-contact-%d.png", prefix, j+1))
-				if err := gameplay.RenderSimulation(path, sim, result, view, title, subtitle); err != nil {
+				if err := world.RenderSimulation(path, sim, result, view, title, subtitle); err != nil {
 					panic(err)
 				}
 			}
@@ -226,10 +226,10 @@ func main() {
 	fmt.Printf("%d npcs ended blocked within 32 units of an obstacle, %d ended blocked in the open\n", blockedConfined, blockedOpen)
 	fmt.Printf(
 		"of those: %d behind an idle body (%d queued), %d deadlocked (%d queued), %d behind a busy body (%d queued), %d still moving\n",
-		blocks[gameplay.SimulationBlockIdle], queued[gameplay.SimulationBlockIdle],
-		blocks[gameplay.SimulationBlockDeadlock], queued[gameplay.SimulationBlockDeadlock],
-		blocks[gameplay.SimulationBlockBusy], queued[gameplay.SimulationBlockBusy],
-		blocks[gameplay.SimulationBlockMoving],
+		blocks[world.SimulationBlockIdle], queued[world.SimulationBlockIdle],
+		blocks[world.SimulationBlockDeadlock], queued[world.SimulationBlockDeadlock],
+		blocks[world.SimulationBlockBusy], queued[world.SimulationBlockBusy],
+		blocks[world.SimulationBlockMoving],
 	)
 	fmt.Printf("%d update steps\n", totalSteps)
 	fmt.Println("images written to", *outDir)
@@ -240,28 +240,28 @@ func tile(row, col int) math.Vector {
 	return math.Vector{X: float32(col*maps.TileSize + maps.TileSize/2), Y: float32(row*maps.TileSize + maps.TileSize/2)}
 }
 
-func scenarios() []gameplay.SimulationScenario {
-	click := func(atMs int64, row, col int) gameplay.SimulationInput {
-		return gameplay.SimulationInput{AtMs: atMs, Target: tile(row, col)}
+func scenarios() []world.SimulationScenario {
+	click := func(atMs int64, row, col int) world.SimulationInput {
+		return world.SimulationInput{AtMs: atMs, Target: tile(row, col)}
 	}
 
 	// A scripted body stands in for the player. Without inputs it stands where it starts.
-	player := func(start math.Vector, inputs ...gameplay.SimulationInput) gameplay.SimulationActor {
-		return gameplay.SimulationActor{Name: "player", Start: start, Inputs: inputs, Scripted: true}
+	player := func(start math.Vector, inputs ...world.SimulationInput) world.SimulationActor {
+		return world.SimulationActor{Name: "player", Start: start, Inputs: inputs, Scripted: true}
 	}
-	npc := func(behavior gameplay.NpcBehavior, start math.Vector, inputs ...gameplay.SimulationInput) gameplay.SimulationActor {
-		return gameplay.SimulationActor{Name: "npc-2", Start: start, Inputs: inputs, Behavior: behavior}
+	npc := func(behavior world.NpcBehavior, start math.Vector, inputs ...world.SimulationInput) world.SimulationActor {
+		return world.SimulationActor{Name: "npc-2", Start: start, Inputs: inputs, Behavior: behavior}
 	}
 
-	named := func(name string, behavior gameplay.NpcBehavior, start math.Vector, inputs ...gameplay.SimulationInput) gameplay.SimulationActor {
-		return gameplay.SimulationActor{Name: name, Start: start, Inputs: inputs, Behavior: behavior}
+	named := func(name string, behavior world.NpcBehavior, start math.Vector, inputs ...world.SimulationInput) world.SimulationActor {
+		return world.SimulationActor{Name: name, Start: start, Inputs: inputs, Behavior: behavior}
 	}
 
 	const (
-		reroute = gameplay.NpcBehaviorReroute
-		wait    = gameplay.NpcBehaviorWait
-		hold    = gameplay.NpcBehaviorHold
-		shove   = gameplay.NpcBehaviorShove
+		reroute = world.NpcBehaviorReroute
+		wait    = world.NpcBehaviorWait
+		hold    = world.NpcBehaviorHold
+		shove   = world.NpcBehaviorShove
 	)
 
 	var (
@@ -271,120 +271,120 @@ func scenarios() []gameplay.SimulationScenario {
 		bendMiddle     = tile(7, 2)                  // corridor from room A to room C
 	)
 
-	return []gameplay.SimulationScenario{
-		{Name: "door-oblique", Start: tile(1, 5), Inputs: []gameplay.SimulationInput{click(0, 5, 6)}, DurationMs: 20000},
-		{Name: "door-along-wall", Start: tile(5, 5), Inputs: []gameplay.SimulationInput{click(0, 1, 6)}, DurationMs: 20000},
-		{Name: "corridor", Start: tile(1, 10), Inputs: []gameplay.SimulationInput{click(0, 12, 4)}, DurationMs: 30000},
-		{Name: "corridor-bend", Start: tile(4, 1), Inputs: []gameplay.SimulationInput{click(0, 12, 3)}, DurationMs: 30000},
-		{Name: "wall-end-room-c", Start: tile(9, 6), Inputs: []gameplay.SimulationInput{click(0, 9, 7)}, DurationMs: 20000},
-		{Name: "wall-end-room-a", Start: tile(2, 1), Inputs: []gameplay.SimulationInput{click(0, 3, 1)}, DurationMs: 20000},
-		{Name: "unreachable", Start: tile(9, 4), Inputs: []gameplay.SimulationInput{click(0, 11, 1)}, DurationMs: 5000},
-		{Name: "door-reverse", Start: tile(5, 6), Inputs: []gameplay.SimulationInput{click(0, 1, 5)}, DurationMs: 20000},
-		{Name: "corridor-reverse", Start: tile(12, 4), Inputs: []gameplay.SimulationInput{click(0, 1, 10)}, DurationMs: 30000},
-		{Name: "bend-reverse", Start: tile(12, 3), Inputs: []gameplay.SimulationInput{click(0, 4, 1)}, DurationMs: 30000},
-		{Name: "click-in-wall", Start: tile(4, 7), Inputs: []gameplay.SimulationInput{{Target: math.Vector{X: 386, Y: 100}}}, DurationMs: 20000},
-		{Name: "click-outside", Start: tile(10, 5), Inputs: []gameplay.SimulationInput{{Target: math.Vector{X: 760, Y: 420}}}, DurationMs: 20000},
-		{Name: "retarget", Start: tile(1, 1), Inputs: []gameplay.SimulationInput{click(0, 5, 10), click(2500, 12, 10)}, DurationMs: 40000},
+	return []world.SimulationScenario{
+		{Name: "door-oblique", Start: tile(1, 5), Inputs: []world.SimulationInput{click(0, 5, 6)}, DurationMs: 20000},
+		{Name: "door-along-wall", Start: tile(5, 5), Inputs: []world.SimulationInput{click(0, 1, 6)}, DurationMs: 20000},
+		{Name: "corridor", Start: tile(1, 10), Inputs: []world.SimulationInput{click(0, 12, 4)}, DurationMs: 30000},
+		{Name: "corridor-bend", Start: tile(4, 1), Inputs: []world.SimulationInput{click(0, 12, 3)}, DurationMs: 30000},
+		{Name: "wall-end-room-c", Start: tile(9, 6), Inputs: []world.SimulationInput{click(0, 9, 7)}, DurationMs: 20000},
+		{Name: "wall-end-room-a", Start: tile(2, 1), Inputs: []world.SimulationInput{click(0, 3, 1)}, DurationMs: 20000},
+		{Name: "unreachable", Start: tile(9, 4), Inputs: []world.SimulationInput{click(0, 11, 1)}, DurationMs: 5000},
+		{Name: "door-reverse", Start: tile(5, 6), Inputs: []world.SimulationInput{click(0, 1, 5)}, DurationMs: 20000},
+		{Name: "corridor-reverse", Start: tile(12, 4), Inputs: []world.SimulationInput{click(0, 1, 10)}, DurationMs: 30000},
+		{Name: "bend-reverse", Start: tile(12, 3), Inputs: []world.SimulationInput{click(0, 4, 1)}, DurationMs: 30000},
+		{Name: "click-in-wall", Start: tile(4, 7), Inputs: []world.SimulationInput{{Target: math.Vector{X: 386, Y: 100}}}, DurationMs: 20000},
+		{Name: "click-outside", Start: tile(10, 5), Inputs: []world.SimulationInput{{Target: math.Vector{X: 760, Y: 420}}}, DurationMs: 20000},
+		{Name: "retarget", Start: tile(1, 1), Inputs: []world.SimulationInput{click(0, 5, 10), click(2500, 12, 10)}, DurationMs: 40000},
 
 		// Open room: there is space to walk around the other body
 		{
-			Name: "room-standing", Start: tile(1, 6), Inputs: []gameplay.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
-			Others: []gameplay.SimulationActor{player(tile(3, 8))},
+			Name: "room-standing", Start: tile(1, 6), Inputs: []world.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
+			Others: []world.SimulationActor{player(tile(3, 8))},
 		},
 		{
-			Name: "room-oncoming", Start: tile(2, 6), Inputs: []gameplay.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
-			Others: []gameplay.SimulationActor{player(tile(2, 10), click(0, 2, 6))},
+			Name: "room-oncoming", Start: tile(2, 6), Inputs: []world.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
+			Others: []world.SimulationActor{player(tile(2, 10), click(0, 2, 6))},
 		},
 		{
-			Name: "room-crossing", Start: tile(1, 8), Inputs: []gameplay.SimulationInput{click(0, 5, 8)}, DurationMs: 20000,
-			Others: []gameplay.SimulationActor{player(tile(3, 6), click(600, 3, 10))},
+			Name: "room-crossing", Start: tile(1, 8), Inputs: []world.SimulationInput{click(0, 5, 8)}, DurationMs: 20000,
+			Others: []world.SimulationActor{player(tile(3, 6), click(600, 3, 10))},
 		},
 		{
-			Name: "room-head-on", Start: tile(2, 6), Inputs: []gameplay.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
-			Others: []gameplay.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
+			Name: "room-head-on", Start: tile(2, 6), Inputs: []world.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
+			Others: []world.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
 		},
 		{
-			Name: "shared-target", Start: tile(9, 8), Inputs: []gameplay.SimulationInput{click(0, 12, 9)}, DurationMs: 20000,
-			Others: []gameplay.SimulationActor{npc(reroute, tile(12, 7), click(0, 12, 9))},
+			Name: "shared-target", Start: tile(9, 8), Inputs: []world.SimulationInput{click(0, 12, 9)}, DurationMs: 20000,
+			Others: []world.SimulationActor{npc(reroute, tile(12, 7), click(0, 12, 9))},
 		},
 
 		// The same encounters for npcs that do not step around other bodies
 		{
-			Name: "room-standing-hold", Start: tile(1, 6), Inputs: []gameplay.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
+			Name: "room-standing-hold", Start: tile(1, 6), Inputs: []world.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
 			Behavior: hold,
-			Others:   []gameplay.SimulationActor{player(tile(3, 8))},
+			Others:   []world.SimulationActor{player(tile(3, 8))},
 		},
 		{
-			Name: "room-standing-shove", Start: tile(1, 6), Inputs: []gameplay.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
+			Name: "room-standing-shove", Start: tile(1, 6), Inputs: []world.SimulationInput{click(0, 5, 10)}, DurationMs: 20000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{player(tile(3, 8))},
+			Others:   []world.SimulationActor{player(tile(3, 8))},
 		},
 		{
-			Name: "room-head-on-hold", Start: tile(2, 6), Inputs: []gameplay.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
+			Name: "room-head-on-hold", Start: tile(2, 6), Inputs: []world.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: hold,
-			Others:   []gameplay.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
+			Others:   []world.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
 		},
 		{
-			Name: "room-head-on-holds", Start: tile(2, 6), Inputs: []gameplay.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
+			Name: "room-head-on-holds", Start: tile(2, 6), Inputs: []world.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: hold,
-			Others:   []gameplay.SimulationActor{npc(hold, tile(2, 10), click(0, 2, 6))},
+			Others:   []world.SimulationActor{npc(hold, tile(2, 10), click(0, 2, 6))},
 		},
 		{
-			Name: "room-head-on-shove", Start: tile(2, 6), Inputs: []gameplay.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
+			Name: "room-head-on-shove", Start: tile(2, 6), Inputs: []world.SimulationInput{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
+			Others:   []world.SimulationActor{npc(reroute, tile(2, 10), click(0, 2, 6))},
 		},
 
 		// Two-tile gap: there is space to pass only if the other body is against a wall
 		{
-			Name: "gap-standing", Start: tile(9, 5), Inputs: []gameplay.SimulationInput{click(0, 9, 8)}, DurationMs: 30000,
-			Others: []gameplay.SimulationActor{player(gapC)},
+			Name: "gap-standing", Start: tile(9, 5), Inputs: []world.SimulationInput{click(0, 9, 8)}, DurationMs: 30000,
+			Others: []world.SimulationActor{player(gapC)},
 		},
 
 		// Doorway and one-tile corridor: there is no space to pass, but there is another way around
 		{
-			Name: "doorway-standing", Start: tile(3, 3), Inputs: []gameplay.SimulationInput{click(0, 3, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{player(doorAB)},
+			Name: "doorway-standing", Start: tile(3, 3), Inputs: []world.SimulationInput{click(0, 3, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{player(doorAB)},
 		},
 		{
-			Name: "corridor-standing", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{player(corridorMiddle)},
+			Name: "corridor-standing", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{player(corridorMiddle)},
 		},
 		{
-			Name: "corridor-oncoming", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{player(tile(10, 8), click(0, 4, 8))},
+			Name: "corridor-oncoming", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{player(tile(10, 8), click(0, 4, 8))},
 		},
 		{
-			Name: "corridor-head-on", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{npc(reroute, tile(10, 8), click(0, 4, 8))},
+			Name: "corridor-head-on", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{npc(reroute, tile(10, 8), click(0, 4, 8))},
 		},
 
 		// The same encounters for npcs that wait for the body in their way to move
 		{
-			Name: "gap-standing-wait", Start: tile(9, 5), Inputs: []gameplay.SimulationInput{click(0, 9, 8)}, DurationMs: 30000,
+			Name: "gap-standing-wait", Start: tile(9, 5), Inputs: []world.SimulationInput{click(0, 9, 8)}, DurationMs: 30000,
 			Behavior: wait,
-			Others:   []gameplay.SimulationActor{player(gapC)},
+			Others:   []world.SimulationActor{player(gapC)},
 		},
 		{
-			Name: "doorway-standing-wait", Start: tile(3, 3), Inputs: []gameplay.SimulationInput{click(0, 3, 8)}, DurationMs: 40000,
+			Name: "doorway-standing-wait", Start: tile(3, 3), Inputs: []world.SimulationInput{click(0, 3, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []gameplay.SimulationActor{player(doorAB)},
+			Others:   []world.SimulationActor{player(doorAB)},
 		},
 		{
-			Name: "corridor-standing-wait", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Name: "corridor-standing-wait", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []gameplay.SimulationActor{player(corridorMiddle)},
+			Others:   []world.SimulationActor{player(corridorMiddle)},
 		},
 		{
-			Name: "corridor-head-on-wait", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Name: "corridor-head-on-wait", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []gameplay.SimulationActor{npc(wait, tile(10, 8), click(0, 4, 8))},
+			Others:   []world.SimulationActor{npc(wait, tile(10, 8), click(0, 4, 8))},
 		},
 
 		// Several npcs sent to the same place: only one of them fits there
 		{
-			Name: "gather", Start: tile(1, 6), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{
+			Name: "gather", Start: tile(1, 6), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{
 				named("npc-2", reroute, tile(2, 9), click(0, 10, 8)),
 				named("npc-3", wait, tile(4, 1), click(0, 10, 8)),
 				named("npc-4", reroute, tile(12, 4), click(0, 10, 8)),
@@ -393,49 +393,49 @@ func scenarios() []gameplay.SimulationScenario {
 			},
 		},
 		{
-			Name: "gather-occupied", Start: tile(1, 6), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{player(tile(10, 8)), named("npc-2", reroute, tile(12, 4), click(0, 10, 8))},
+			Name: "gather-occupied", Start: tile(1, 6), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{player(tile(10, 8)), named("npc-2", reroute, tile(12, 4), click(0, 10, 8))},
 		},
 
 		// Npcs that do not give way, at a doorway that only one of them fits through
 		{
-			Name: "door-shove-pair", Start: tile(2, 3), Inputs: []gameplay.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
+			Name: "door-shove-pair", Start: tile(2, 3), Inputs: []world.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{npc(shove, tile(4, 3), click(0, 3, 9))},
+			Others:   []world.SimulationActor{npc(shove, tile(4, 3), click(0, 3, 9))},
 		},
 		{
-			Name: "door-shove-head-on", Start: tile(3, 3), Inputs: []gameplay.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
+			Name: "door-shove-head-on", Start: tile(3, 3), Inputs: []world.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{npc(shove, tile(3, 8), click(0, 3, 3))},
+			Others:   []world.SimulationActor{npc(shove, tile(3, 8), click(0, 3, 3))},
 		},
 		{
-			Name: "door-shove-hold", Start: tile(3, 3), Inputs: []gameplay.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
+			Name: "door-shove-hold", Start: tile(3, 3), Inputs: []world.SimulationInput{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{npc(hold, tile(3, 8), click(0, 3, 3))},
+			Others:   []world.SimulationActor{npc(hold, tile(3, 8), click(0, 3, 3))},
 		},
 		{
-			Name: "corridor-shove-hold", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Name: "corridor-shove-hold", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: shove,
-			Others:   []gameplay.SimulationActor{npc(hold, tile(10, 8), click(0, 4, 8))},
+			Others:   []world.SimulationActor{npc(hold, tile(10, 8), click(0, 4, 8))},
 		},
 
 		// Npcs that meet inside a corridor: both were sent off while standing in it
 		{
-			Name: "corridor-inside", Start: tile(6, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{npc(reroute, tile(8, 8), click(0, 4, 8))},
+			Name: "corridor-inside", Start: tile(6, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{npc(reroute, tile(8, 8), click(0, 4, 8))},
 		},
 		{
-			Name: "corridor-inside-wait", Start: tile(6, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Name: "corridor-inside-wait", Start: tile(6, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []gameplay.SimulationActor{npc(wait, tile(8, 8), click(0, 4, 8))},
+			Others:   []world.SimulationActor{npc(wait, tile(8, 8), click(0, 4, 8))},
 		},
 		{
-			Name: "corridor-inside-shove", Start: tile(6, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{npc(shove, tile(8, 8), click(0, 2, 10))},
+			Name: "corridor-inside-shove", Start: tile(6, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{npc(shove, tile(8, 8), click(0, 2, 10))},
 		},
 		{
-			Name: "corridor-inside-queue", Start: tile(7, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{
+			Name: "corridor-inside-queue", Start: tile(7, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{
 				named("npc-2", shove, tile(8, 8), click(0, 2, 10)),
 				named("npc-3", wait, tile(6, 8), click(0, 10, 8)),
 			},
@@ -443,8 +443,8 @@ func scenarios() []gameplay.SimulationScenario {
 
 		// Both corridors blocked: there is no way through at all
 		{
-			Name: "corridors-blocked", Start: tile(4, 8), Inputs: []gameplay.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []gameplay.SimulationActor{player(corridorMiddle), player(bendMiddle)},
+			Name: "corridors-blocked", Start: tile(4, 8), Inputs: []world.SimulationInput{click(0, 10, 8)}, DurationMs: 40000,
+			Others: []world.SimulationActor{player(corridorMiddle), player(bendMiddle)},
 		},
 	}
 }
@@ -455,7 +455,7 @@ func scenarios() []gameplay.SimulationScenario {
 // Each scenario can be shared with a crowd of other npcs doing the same. The scenario's own
 // npc walks between the same points whatever the size of the crowd, so the same scenario run
 // with and without one shows what the crowd cost it.
-func randomScenarios(sim *gameplay.Simulation, count int, seed int64, crowd int, mixed bool) []gameplay.SimulationScenario {
+func randomScenarios(sim *world.Simulation, count int, seed int64, crowd int, mixed bool) []world.SimulationScenario {
 	// Only walk between points the collider fits at; slivers of mesh can be closer to a wall
 	// at their center than the collider is wide.
 	var centroids []math.Vector
@@ -467,12 +467,12 @@ func randomScenarios(sim *gameplay.Simulation, count int, seed int64, crowd int,
 	rng := rand.New(rand.NewSource(seed))
 	crowdRng := rand.New(rand.NewSource(seed + 1))
 
-	var scenarios []gameplay.SimulationScenario
+	var scenarios []world.SimulationScenario
 	for i := 0; i < count; i++ {
-		scenario := gameplay.SimulationScenario{
+		scenario := world.SimulationScenario{
 			Name:       fmt.Sprintf("random-%02d", i+1),
 			Start:      centroids[rng.Intn(len(centroids))],
-			Inputs:     []gameplay.SimulationInput{{Target: centroids[rng.Intn(len(centroids))]}},
+			Inputs:     []world.SimulationInput{{Target: centroids[rng.Intn(len(centroids))]}},
 			DurationMs: 60000,
 		}
 
@@ -485,18 +485,18 @@ func randomScenarios(sim *gameplay.Simulation, count int, seed int64, crowd int,
 			starts = append(starts, start)
 
 			// Every other npc reroutes, as on the default map
-			behavior := gameplay.NpcBehaviorReroute
+			behavior := world.NpcBehaviorReroute
 			if mixed {
-				behavior = []gameplay.NpcBehavior{
-					gameplay.NpcBehaviorReroute, gameplay.NpcBehaviorWait, gameplay.NpcBehaviorReroute,
-					gameplay.NpcBehaviorHold, gameplay.NpcBehaviorReroute, gameplay.NpcBehaviorShove,
+				behavior = []world.NpcBehavior{
+					world.NpcBehaviorReroute, world.NpcBehaviorWait, world.NpcBehaviorReroute,
+					world.NpcBehaviorHold, world.NpcBehaviorReroute, world.NpcBehaviorShove,
 				}[j%6]
 			}
 
-			scenario.Others = append(scenario.Others, gameplay.SimulationActor{
+			scenario.Others = append(scenario.Others, world.SimulationActor{
 				Name:     fmt.Sprintf("npc-%d", j+2),
 				Start:    start,
-				Inputs:   []gameplay.SimulationInput{{Target: centroids[crowdRng.Intn(len(centroids))]}},
+				Inputs:   []world.SimulationInput{{Target: centroids[crowdRng.Intn(len(centroids))]}},
 				Behavior: behavior,
 			})
 		}

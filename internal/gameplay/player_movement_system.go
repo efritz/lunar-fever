@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -17,7 +18,7 @@ func NewPlayerMovementSystem(ctx *GameContext) system.System {
 }
 
 func (s *playerMovementSystem) Init() {
-	NewEntityDeathEventManager(s.GameContext.EventManager).AddListener(s)
+	world.NewEntityDeathEventManager(s.GameContext.EventManager).AddListener(s)
 }
 
 func (s *playerMovementSystem) Exit() {}
@@ -73,13 +74,13 @@ func (g *playerMovementSystem) Process(elapsedMs int64) {
 		}
 
 		if playerXDir != 0 || playerYDir != 0 {
-			steerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
+			world.SteerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
 		} else {
-			brakeBody(physicsComponent.Body, elapsedMs)
+			world.BrakeBody(physicsComponent.Body, elapsedMs)
 		}
 	}
 }
 
-func (s *playerMovementSystem) OnEntityDeath(e EntityDeathEvent) {
+func (s *playerMovementSystem) OnEntityDeath(e world.EntityDeathEvent) {
 	// s.physicsComponentManager.RemoveComponent(e.entity)
 }

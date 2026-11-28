@@ -3,6 +3,7 @@ package gameplay
 import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -48,7 +49,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 	}
 }
 
-func canInteract(physicsComponent *physics.PhysicsComponent, interactionComponent *InteractionComponent, healthComponent *HealthComponent) bool {
+func canInteract(physicsComponent *physics.PhysicsComponent, interactionComponent *world.InteractionComponent, healthComponent *world.HealthComponent) bool {
 	if healthComponent.Health <= 0 {
 		return false
 	}

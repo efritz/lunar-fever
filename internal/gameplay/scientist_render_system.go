@@ -204,7 +204,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		// Badge an npc with the color of its behavior
 		if pathfindingComponent, ok := s.PathfindingComponentManager.GetComponent(entity); ok {
 			x, y := behaviorBadgePosition(physicsComponent.Body.Position)
-			s.SpriteBatch.Draw(s.emptyTexture, x, y, behaviorBadgeSize, behaviorBadgeSize, rendering.WithColor(pathfindingComponent.Behavior.Color()))
+			s.SpriteBatch.Draw(s.emptyTexture, x, y, behaviorBadgeSize, behaviorBadgeSize, rendering.WithColor(behaviorColor(pathfindingComponent.Behavior)))
 		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
 	"github.com/efritz/lunar-fever/internal/gameplay/menu"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -37,14 +38,14 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	gameCtx := NewGameContext(engineCtx, tileMap, base)
 
 	updateSystemManager := system.NewManager()
-	addWorldSystems(
+	world.AddSystems(
 		updateSystemManager,
-		gameCtx,
+		gameCtx.World,
 		NewPlayerMovementSystem(gameCtx),
 		NewRoverMovementSystem(gameCtx),
 		NewCameraMovementSystem(gameCtx),
 		NewInteractionSystem(gameCtx),
-		NewHealthSystem(gameCtx),
+		NewDamageKeySystem(gameCtx),
 		NewNpcCommandSystem(gameCtx),
 	)
 	updateSystemManager.Add(gameCtx.CameraDirector, 0)
@@ -59,12 +60,12 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	renderSystemManager.Add(NewInteractionRenderSystem(gameCtx), 5)
 	renderSystemManager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
 
-	createPlayer(gameCtx)
+	world.CreatePlayer(gameCtx.World, math.Vector{X: rendering.DisplayWidth - 200, Y: 400})
 	for _, spawn := range npcSpawns {
-		createScientist(gameCtx, spawn)
+		world.CreateScientist(gameCtx.World, spawn)
 	}
-	createRover(gameCtx)
-	createMapBodies(gameCtx)
+	world.CreateRover(gameCtx.World, math.Vector{X: rendering.DisplayWidth / 4, Y: rendering.DisplayHeight / 4})
+	world.CreateMapBodies(gameCtx.World)
 
 	return &Gameplay{
 		GameContext:         gameCtx,
@@ -78,9 +79,9 @@ const defaultMapEnvVar = "LUNAR_FEVER_MAP"
 
 // loadLevel returns the map saved from the editor along with a single npc. If there is no
 // such map, or the default one is asked for, it returns the default map and its npcs.
-func loadLevel() (*maps.TileMap, []NpcSpawn) {
+func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
 	if os.Getenv(defaultMapEnvVar) == "default" {
-		return NewDefaultTileMap(), DefaultNpcSpawns()
+		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
 	}
 
 	tileMap, err := loader.ReadTileMap()
@@ -89,10 +90,10 @@ func loadLevel() (*maps.TileMap, []NpcSpawn) {
 			panic(err)
 		}
 
-		return NewDefaultTileMap(), DefaultNpcSpawns()
+		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
 	}
 
-	return tileMap, []NpcSpawn{{Position: math.Vector{X: rendering.DisplayWidth - 100, Y: 300}}}
+	return tileMap, []world.NpcSpawn{{Position: math.Vector{X: rendering.DisplayWidth - 100, Y: 300}}}
 }
 
 func (g *Gameplay) Init() {

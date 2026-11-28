@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -74,9 +75,9 @@ func (g *roverMovementSystem) Process(elapsedMs int64) {
 		}
 
 		if roverYDir != 0 {
-			steerBody(component.Body, component.Body.Rotation.Mul(math.Vector{0, float32(roverYDir)}), elapsedMs)
+			world.SteerBody(component.Body, component.Body.Rotation.Mul(math.Vector{0, float32(roverYDir)}), elapsedMs)
 		} else {
-			brakeBody(component.Body, elapsedMs)
+			world.BrakeBody(component.Body, elapsedMs)
 		}
 	}
 }
