@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/view"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
 	"github.com/efritz/lunar-fever/internal/gameplay/menu"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
@@ -50,7 +51,7 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 
 	renderSystemManager := system.NewManager()
 	renderSystemManager.Add(NewRegolithRenderSystem(gameCtx), 0)
-	renderSystemManager.Add(maps.NewBaseRenderSystem(engineCtx, tileMap, base, func() bool { return debug }), 1)
+	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, tileMap, base, func() bool { return debug }), 1)
 	renderSystemManager.Add(NewScientistRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewRoverRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewPhysicsRenderSystem(gameCtx), 3)

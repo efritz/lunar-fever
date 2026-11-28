@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -19,7 +20,7 @@ type Editor struct {
 	*engine.Context
 	texture      rendering.Texture
 	tileMap      *maps.TileMap // No need to store
-	baseRenderer *maps.BaseRenderer
+	baseRenderer *maprender.BaseRenderer
 	executor     *MapCommandExecutor
 
 	x, y                int
@@ -67,7 +68,7 @@ func (e *Editor) Init() {
 	e.tileMap = tm
 
 	e.texture = e.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
-	e.baseRenderer = maps.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor = NewMapCommandExecutor(e.tileMap)
 	e.selected = FLOOR_TOOL
 	initFonts()
@@ -129,7 +130,7 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	e.offsetRow += expandTop
 	e.offsetCol += expandLeft
 
-	e.baseRenderer = maps.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor.SetTileMap(e.tileMap)
 	return true
 }

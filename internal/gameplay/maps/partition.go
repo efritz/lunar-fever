@@ -2,18 +2,15 @@ package maps
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
 )
 
 type Room struct {
 	Bounds []Bound
-	Color  rendering.Color
 }
 
 func newRoom(bounds []Bound) Room {
 	return Room{
 		Bounds: bounds,
-		Color:  randomColor(),
 	}
 }
 
