@@ -33,6 +33,12 @@ A top-down game written in Go on OpenGL/GLFW. Run it with `./run.sh`.
 - Planning and avoidance for every npc on every update cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before throttling replans.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
 
+## Editor
+
+- The tools are listed in `internal/gameplay/maps/editor/toolbar.go`, which also draws the toolbar and the status bar. Adding a tool means a `Palette` value, a pair of command factories in `executor.go`, and an entry and icon in `toolbar.go`.
+- A wall or door is stored on the east or south edge of a tile. The wall and door tools act on the edge nearest the mouse (`targetTile` in `editor.go`).
+- The editor grows the map when the mouse nears its edge, which drops the undo history.
+
 ## Commits
 
 - Commit directly to `main` in small, cohesive commits.

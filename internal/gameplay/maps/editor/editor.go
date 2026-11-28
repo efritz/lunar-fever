@@ -13,6 +13,8 @@ import (
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
+const tileSize = float32(64)
+
 type Editor struct {
 	*engine.Context
 	texture      rendering.Texture
@@ -25,6 +27,7 @@ type Editor struct {
 	performingAction    bool
 	affectedTileIndexes []commands.TileIndex
 	isRemoveAction      bool
+	overUI              bool
 
 	offsetRow int
 	offsetCol int
@@ -72,29 +75,41 @@ func (e *Editor) Init() {
 
 func (e *Editor) Exit() {}
 
-func (e *Editor) ensureMapAccommodates(row, col, padding int) {
+const (
+	// mapPadding is the number of empty tiles kept between the mouse and the edge of the map.
+	mapPadding = 2
+
+	// mapGrowth is the number of tiles added past the padding when the map has to grow, so
+	// that it grows rarely. Growing drops the undo history.
+	mapGrowth = 16
+)
+
+// ensureMapAccommodates grows the map so that the given tile is at least mapPadding tiles
+// from its edges. It reports whether the map grew, after which map rows and columns have
+// shifted by the change to offsetRow and offsetCol.
+func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	expandLeft := 0
-	if minCol := col - padding; minCol < 0 {
-		expandLeft = -minCol
+	if minCol := col - mapPadding; minCol < 0 {
+		expandLeft = -minCol + mapGrowth
 	}
 
 	expandTop := 0
-	if minRow := row - padding; minRow < 0 {
-		expandTop = -minRow
+	if minRow := row - mapPadding; minRow < 0 {
+		expandTop = -minRow + mapGrowth
 	}
 
 	expandRight := 0
-	if maxCol := col + padding; maxCol >= e.tileMap.Width() {
-		expandRight = maxCol - e.tileMap.Width() + 1
+	if maxCol := col + mapPadding; maxCol >= e.tileMap.Width() {
+		expandRight = maxCol - e.tileMap.Width() + 1 + mapGrowth
 	}
 
 	expandBottom := 0
-	if maxRow := row + padding; maxRow >= e.tileMap.Height() {
-		expandBottom = maxRow - e.tileMap.Height() + 1
+	if maxRow := row + mapPadding; maxRow >= e.tileMap.Height() {
+		expandBottom = maxRow - e.tileMap.Height() + 1 + mapGrowth
 	}
 
 	if expandLeft == 0 && expandTop == 0 && expandRight == 0 && expandBottom == 0 {
-		return
+		return false
 	}
 
 	oldMap := e.tileMap
@@ -115,7 +130,38 @@ func (e *Editor) ensureMapAccommodates(row, col, padding int) {
 	e.offsetCol += expandLeft
 
 	e.baseRenderer = maps.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
-	e.executor = NewMapCommandExecutor(e.tileMap)
+	e.executor.SetTileMap(e.tileMap)
+	return true
+}
+
+// targetTile returns the tile that the selected tool acts on for a mouse at the given world
+// position. A wall or door sits on the east or south edge of its tile, so those tools pick
+// the tile whose edge is nearest to the mouse rather than the tile under it.
+func (e *Editor) targetTile(mx, my float32) (x, y int) {
+	switch e.selected {
+	case VWALL_TOOL, VDOOR_TOOL:
+		mx -= tileSize / 2
+	case HWALL_TOOL, HDOOR_TOOL:
+		my -= tileSize / 2
+	}
+
+	return int(stdmath.Floor(float64(mx / tileSize))), int(stdmath.Floor(float64(my / tileSize)))
+}
+
+// highlight returns the bounds, in map coordinates, of what the selected tool acts on in
+// the given tile: the edge for a wall or door, and the whole tile otherwise.
+func (e *Editor) highlight(row, col int) (x, y, w, h float32) {
+	const edgeSize = float32(16)
+	x, y = float32(col)*tileSize, float32(row)*tileSize
+
+	switch e.selected {
+	case VWALL_TOOL, VDOOR_TOOL:
+		return x + tileSize - edgeSize/2, y, edgeSize, tileSize
+	case HWALL_TOOL, HDOOR_TOOL:
+		return x, y + tileSize - edgeSize/2, tileSize, edgeSize
+	}
+
+	return x, y, tileSize, tileSize
 }
 
 func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
@@ -133,27 +179,22 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	}
 
 	//
-	// Palette selection
+	// Tool selection
 
-	if e.Keyboard.IsKeyNewlyDown(glfw.Key1) {
-		e.selected = FLOOR_TOOL
-	}
-	if e.Keyboard.IsKeyNewlyDown(glfw.Key2) {
-		if e.selected == VWALL_TOOL {
-			e.selected = HWALL_TOOL
-		} else {
-			e.selected = VWALL_TOOL
+	for _, t := range tools {
+		if e.Keyboard.IsKeyNewlyDown(t.key) {
+			e.selected = t.palette
 		}
 	}
-	if e.Keyboard.IsKeyNewlyDown(glfw.Key3) {
-		if e.selected == VDOOR_TOOL {
-			e.selected = HDOOR_TOOL
-		} else {
-			e.selected = VDOOR_TOOL
+
+	screenX := float32(e.Mouse.X())
+	screenY := float32(e.Mouse.Y())
+	e.overUI = isOverUI(screenX, screenY)
+
+	if e.overUI && e.Mouse.LeftButtonNewlyDown() {
+		if i, ok := toolAt(screenX, screenY); ok {
+			e.selected = tools[i].palette
 		}
-	}
-	if e.Keyboard.IsKeyNewlyDown(glfw.Key4) {
-		e.selected = FIXTURE_TOOL
 	}
 
 	//
@@ -181,40 +222,41 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	//
 	// Update position
 
-	size := 64
-	mx := e.Camera.Unprojectx(float32(e.Mouse.X()))
-	my := e.Camera.UnprojectY(float32(e.Mouse.Y()))
-	x := int(stdmath.Floor(float64(mx) / float64(size)))
-	y := int(stdmath.Floor(float64(my) / float64(size)))
+	if !e.Mouse.LeftButton() {
+		e.performingAction = false
+	}
 
-	oldX := e.x
-	oldY := e.y
-	e.x = x
-	e.y = y
+	if e.overUI {
+		// The mouse acts on the toolbar rather than the map. A drag that began on the map
+		// picks up again when it comes back.
+		e.affectedTileIndexes = nil
+	} else {
+		oldX := e.x
+		oldY := e.y
+		e.x, e.y = e.targetTile(e.Camera.Unprojectx(screenX), e.Camera.UnprojectY(screenY))
 
-	row := y + e.offsetRow
-	col := x + e.offsetCol
-	e.ensureMapAccommodates(row, col, 2) // padding
-
-	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected, row, col)
-
-	//
-	// Fire actions
-
-	if e.Mouse.LeftButton() {
-		if e.Mouse.LeftButtonNewlyDown() {
-			e.executor.PrepareAction(e.selected, row, col)
+		row := e.y + e.offsetRow
+		col := e.x + e.offsetCol
+		if e.ensureMapAccommodates(row, col) {
+			row = e.y + e.offsetRow
+			col = e.x + e.offsetCol
 		}
 
-		if e.Mouse.LeftButtonNewlyDown() || e.x != oldX || e.y != oldY {
+		e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected, row, col)
+
+		//
+		// Fire actions
+
+		if e.Mouse.LeftButtonNewlyDown() {
+			e.executor.PrepareAction(e.selected, row, col)
+			e.performingAction = true
+		}
+
+		if e.performingAction && (e.Mouse.LeftButtonNewlyDown() || e.x != oldX || e.y != oldY) {
 			if e.executor.ExecuteAction(e.selected, row, col) {
 				e.dirty = true
 			}
 		}
-
-		e.performingAction = true
-	} else {
-		e.performingAction = false
 	}
 
 	//
@@ -242,8 +284,6 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 }
 
 func (e *Editor) Render(elapsedMs int64) {
-	tileSize := float32(64)
-
 	gridSize := float32(e.tileMap.GridSize())
 	offsetX := -float32(e.offsetCol) * gridSize
 	offsetY := -float32(e.offsetRow) * gridSize
@@ -270,33 +310,17 @@ func (e *Editor) Render(elapsedMs int64) {
 
 	e.SpriteBatch.Begin()
 	for _, tileIndex := range e.affectedTileIndexes {
-		e.SpriteBatch.Draw(e.texture, float32(tileIndex.Col)*tileSize, float32(tileIndex.Row)*tileSize, tileSize, tileSize, rendering.WithColor(color))
+		x, y, w, h := e.highlight(tileIndex.Row, tileIndex.Col)
+		e.SpriteBatch.Draw(e.texture, x, y, w, h, rendering.WithColor(color))
 	}
-	if len(e.affectedTileIndexes) == 0 {
-		row := e.y + e.offsetRow
-		col := e.x + e.offsetCol
-		e.SpriteBatch.Draw(e.texture, float32(col)*tileSize, float32(row)*tileSize, tileSize, tileSize, rendering.WithColor(color))
+	if len(e.affectedTileIndexes) == 0 && !e.overUI {
+		x, y, w, h := e.highlight(e.y+e.offsetRow, e.x+e.offsetCol)
+		e.SpriteBatch.Draw(e.texture, x, y, w, h, rendering.WithColor(color))
 	}
 	e.SpriteBatch.End()
 	e.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
 
-	text := ""
-	switch e.selected {
-	case FLOOR_TOOL:
-		text = "Floor"
-	case HWALL_TOOL:
-		text = "Horizontal wall"
-	case VWALL_TOOL:
-		text = "Vertical wall"
-	case HDOOR_TOOL:
-		text = "Horizontal door"
-	case VDOOR_TOOL:
-		text = "Vertical door"
-	case FIXTURE_TOOL:
-		text = "Fixture"
-	}
-
-	font.Printf(10, 20, text+" tool selected", rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.25))
+	e.renderUI()
 }
 
 func (e *Editor) IsOverlay() bool {

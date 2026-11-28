@@ -40,6 +40,14 @@ func NewMapCommandExecutor(tileMap *maps.TileMap) *MapCommandExecutor {
 	}
 }
 
+// SetTileMap makes the executor act on a map that replaces the one it was created with. The
+// undo history is dropped, as its commands refer to the old map. An action in progress
+// carries on.
+func (e *MapCommandExecutor) SetTileMap(tileMap *maps.TileMap) {
+	e.tileMap = tileMap
+	e.ClearUndoState()
+}
+
 func (e *MapCommandExecutor) HasAction(tile Palette, row, col int) (_ []commands.TileIndex, isRemoveAction bool) {
 	factory, isRemoveAction := e.factoryFor(tile, row, col)
 	return factory.AffectedTileIndexes(e.tileMap, row, col), isRemoveAction

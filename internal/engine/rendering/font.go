@@ -50,3 +50,8 @@ func (f Font) Printf(x, y float32, text string, optionFns ...TextOptionFunc) {
 	f.font.Printf(x, y, options.Scale, text)
 	gl.Enable(gl.BLEND)
 }
+
+// Width returns the width in pixels of the given text when printed at the given scale.
+func (f Font) Width(text string, scale float32) float32 {
+	return f.font.Width(scale, "%s", text)
+}
