@@ -28,7 +28,7 @@ func (e *MenuEntry) OnSelect() {
 }
 
 func (e *MenuEntry) Init() {
-	e.texture = e.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	e.texture = e.TextureLoader.White()
 }
 
 func (e *MenuEntry) Exit() {}

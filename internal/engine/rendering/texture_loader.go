@@ -25,6 +25,12 @@ func (l *TextureLoader) Load(name string) Texture {
 	return texture
 }
 
+// White returns a texture of solid white, for drawing shapes of a single color. Tinting it
+// with a color gives a shape of that color.
+func (l *TextureLoader) White() Texture {
+	return l.Load("base").Region(7*32, 1*32, 32, 32)
+}
+
 var texParameters = map[uint32]int32{
 	gl.TEXTURE_MIN_FILTER: gl.NEAREST,
 	gl.TEXTURE_MAG_FILTER: gl.NEAREST,

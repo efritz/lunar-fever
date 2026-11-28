@@ -151,3 +151,16 @@ func TestGlTestSuccess(t *testing.T) {
 		assert.Equal(t, message+"\x00", log)
 	})
 }
+
+func TestTextureLoaderWhite(t *testing.T) {
+	l := NewTextureLoader()
+	l.cache["base"] = NewTexture(42, 256, 64)
+
+	white := l.White()
+	assert.Equal(t, uint32(42), white.ID)
+
+	// The region is one 32 pixel cell of the base atlas
+	assert.InDelta(t, 32, (white.U2-white.U1)*white.Width, 1e-4)
+	assert.InDelta(t, 32, (white.V2-white.V1)*white.Height, 1e-4)
+	assert.True(t, white.Equals(l.White()), "the same region every time")
+}

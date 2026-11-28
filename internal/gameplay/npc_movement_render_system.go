@@ -17,7 +17,7 @@ func NewNpcMovementRenderSystem(ctx *GameContext) system.System {
 }
 
 func (s *npcMovementRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *npcMovementRenderSystem) Exit() {}
@@ -74,7 +74,6 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 			}
 
 			edge := to.Sub(from)
-			angle := math.Atan232(edge.Y, edge.X)
 
 			s.SpriteBatch.Draw(
 				s.emptyTexture,
@@ -83,13 +82,7 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 				rendering.WithColor(rendering.Color{0, 1, 1, 1}),
 			)
 
-			s.SpriteBatch.Draw(
-				s.emptyTexture,
-				from.X+size/2, from.Y+size/2, edge.Len(), 2,
-				rendering.WithRotation(angle),
-				rendering.WithOrigin(0, 1),
-				rendering.WithColor(rendering.Color{0, 1, 1, 1}),
-			)
+			s.SpriteBatch.DrawLine(s.emptyTexture, from.X+size/2, from.Y+size/2, edge, 2, rendering.Color{0, 1, 1, 1})
 
 			prev = waypoint
 		}

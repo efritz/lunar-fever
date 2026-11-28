@@ -41,7 +41,7 @@ func NewScientistRenderSystem(ctx *GameContext) system.System {
 }
 
 func (s *scientistRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	s.emptyTexture = s.TextureLoader.White()
 	s.headAtlas = s.TextureLoader.Load("character/headspack/head_1/head_1_1").Region(0, 0, 64, 64)
 	s.walkAtlases = []rendering.Texture{
 		s.TextureLoader.Load("character/scientist_1/walk_1/sci_walk_1_1").Region(0, 0, 64, 64),

@@ -21,7 +21,7 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 		spriteBatch:   spriteBatch,
 		tileMap:       tileMap,
 		textures:      newBaseTextureMap(textureLoader.Load("base"), renderDoors),
-		emptyTexture:  textureLoader.Load("base").Region(7*32, 1*32, 32, 32),
+		emptyTexture:  textureLoader.White(),
 		fixturesAtlas: textureLoader.Load("fixtures"),
 	}
 }
@@ -118,16 +118,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 					)
 
 					to := bound.Vertices[(i+1)%len(bound.Vertices)]
-					edge := to.Sub(vertex)
-					angle := math.Atan232(edge.Y, edge.X)
-
-					r.spriteBatch.Draw(
-						r.emptyTexture,
-						vertex.X, vertex.Y, edge.Len(), lineSize,
-						rendering.WithRotation(angle),
-						rendering.WithOrigin(0, 1),
-						rendering.WithColor(c),
-					)
+					r.spriteBatch.DrawLine(r.emptyTexture, vertex.X, vertex.Y, to.Sub(vertex), lineSize, c)
 				}
 			}
 		}
@@ -148,15 +139,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 				crossing := edge.Crossing.From.Add(edge.Crossing.To).Divs(2)
 
 				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
-					line := crossing.Sub(center)
-
-					r.spriteBatch.Draw(
-						r.emptyTexture,
-						center.X, center.Y, line.Len(), 1,
-						rendering.WithRotation(math.Atan232(line.Y, line.X)),
-						rendering.WithOrigin(0, 1),
-						rendering.WithColor(rendering.Color{1, 0, 0, 1}),
-					)
+					r.spriteBatch.DrawLine(r.emptyTexture, center.X, center.Y, crossing.Sub(center), 1, rendering.Color{1, 0, 0, 1})
 				}
 			}
 		}

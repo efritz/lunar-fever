@@ -1,7 +1,6 @@
 package gameplay
 
 import (
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 )
@@ -16,7 +15,7 @@ func NewPhysicsRenderSystem(ctx *GameContext) system.System {
 }
 
 func (s *physicsRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *physicsRenderSystem) Exit() {}
@@ -47,13 +46,7 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 				to := fixture.VertexInWorldSpace(component.Body, (i+1)%len(fixture.Vertices))
 				edge := to.Sub(from)
 
-				s.SpriteBatch.Draw(
-					s.emptyTexture,
-					from.X, from.Y-1, edge.Len(), 2,
-					rendering.WithRotation(math.Atan232(edge.Y, edge.X)),
-					rendering.WithOrigin(0, 1),
-					rendering.WithColor(rendering.Color{1, 1, 0, 1}),
-				)
+				s.SpriteBatch.DrawLine(s.emptyTexture, from.X, from.Y-1, edge, 2, rendering.Color{1, 1, 0, 1})
 			}
 		}
 	}

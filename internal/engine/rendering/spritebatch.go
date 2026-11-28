@@ -210,6 +210,23 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 	sb.textureID = texture.ID
 }
 
+// DrawLine draws a line of a single color and the given thickness, from (x, y) to the point
+// that lies the given vector away from it. The texture is stretched along the line, so it
+// should be of one color itself: TextureLoader.White gives a line of the color asked for.
+//
+// The line turns about the point one unit below (x, y), and a line two units thick has the
+// middle of its near end there. Callers that need the line to start exactly on a point pass
+// a y one less than that point's.
+func (sb *SpriteBatch) DrawLine(texture Texture, x, y float32, along math.Vector, thickness float32, color Color) {
+	sb.Draw(
+		texture,
+		x, y, along.Len(), thickness,
+		WithRotation(math.Atan232(along.Y, along.X)),
+		WithOrigin(0, 1),
+		WithColor(color),
+	)
+}
+
 func (sb *SpriteBatch) flush() {
 	if len(sb.vertices) == 0 {
 		return

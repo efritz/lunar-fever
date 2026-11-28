@@ -36,7 +36,7 @@ func Load(engineCtx *engine.Context, target view.View, loadFn func()) {
 }
 
 func (l *Loading) Init() {
-	l.texture = l.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	l.texture = l.TextureLoader.White()
 }
 
 func (l *Loading) Exit() {

@@ -15,7 +15,7 @@ func NewInteractionRenderSystem(ctx *GameContext) system.System {
 }
 
 func (s *interactionRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *interactionRenderSystem) Exit() {}

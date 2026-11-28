@@ -270,3 +270,40 @@ func TestSpriteBatchAccumulatesSameTexture(t *testing.T) {
 	vs := batchVertices(t, sb)
 	assert.InDelta(t, 4, vs[len(vs)-6].x, 1e-6, "last quad starts at x=4")
 }
+
+func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
+	tex := NewTexture(1, 8, 8)
+	color := Color{R: 1, G: 0.5, B: 0.25, A: 1}
+	along := math.Vector{X: 30, Y: 40}
+
+	a := newDrawingBatch()
+	a.DrawLine(tex, 4, 5, along, 2, color)
+
+	b := newDrawingBatch()
+	b.Draw(tex, 4, 5, 50, 2,
+		WithRotation(float32(gomath.Atan2(40, 30))),
+		WithOrigin(0, 1),
+		WithColor(color),
+	)
+
+	assert.Equal(t, a.vertices, b.vertices)
+}
+
+// A line two units thick has the middle of its near end one unit below the point given, and
+// reaches a unit to either side of the line from there.
+func TestSpriteBatchDrawLineSpansItsEndpoints(t *testing.T) {
+	sb := newDrawingBatch()
+	sb.DrawLine(NewTexture(1, 8, 8), 10, 20, math.Vector{X: 0, Y: 6}, 2, White)
+
+	c := corners(t, batchVertices(t, sb))
+
+	// The line points down the screen, so its near side is to the right of the start
+	assertCorner(t, c[0], 11, 21, 0, 0)
+	assertCorner(t, c[1], 11, 27, 1, 0)
+	assertCorner(t, c[2], 9, 27, 1, 1)
+	assertCorner(t, c[3], 9, 21, 0, 1)
+
+	for _, v := range batchVertices(t, sb) {
+		assert.Equal(t, White, v.color)
+	}
+}

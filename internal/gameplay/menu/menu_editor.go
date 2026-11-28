@@ -30,7 +30,7 @@ func NewEditorMenu(engineCtx *engine.Context, editor *editor.Editor, gameplayFac
 }
 
 func (m *EditorMenu) Init() {
-	m.texture = m.TextureLoader.Load("base").Region(7*32, 1*32, 32, 32)
+	m.texture = m.TextureLoader.White()
 }
 
 func (m *EditorMenu) Exit() {}
