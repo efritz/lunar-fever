@@ -7,6 +7,7 @@ import (
 type AddFixtureMapCommand struct {
 	m        *maps.TileMap
 	row, col int
+	backup   tileBackup
 }
 
 func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
@@ -55,6 +56,7 @@ func NewAddFixtureMapCommand(m *maps.TileMap, row, col int) MapCommand {
 
 func (c *AddFixtureMapCommand) Execute() {
 	fixture := maps.Fixtures[maps.FIXTURE_BENCH]
+	c.backup = backupFixtureTiles(c.m, c.row, c.col, fixture)
 	c.m.SetFixture(c.row, c.col, fixture)
 
 	for fixtureRow := 0; fixtureRow < fixture.TileHeight; fixtureRow++ {
@@ -86,7 +88,7 @@ func (c *AddFixtureMapCommand) Execute() {
 }
 
 func (c *AddFixtureMapCommand) Unexecute() {
-	c.m.SetFixture(c.row, c.col, maps.Fixtures[maps.FIXTURE_NONE])
+	c.backup.restore(c.m)
 }
 
 const fixtureExtents = 8
