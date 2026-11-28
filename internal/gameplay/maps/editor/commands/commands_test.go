@@ -327,6 +327,19 @@ func TestAddFixture(t *testing.T) {
 		assertRoundTrip(t, m, factory.Create(m, 2, 2), func(t *testing.T) {})
 	})
 
+	t.Run("overlaps a fixture under its far columns", func(t *testing.T) {
+		// A fixture wider than it is tall must see fixtures under every one of its columns.
+		original := maps.Fixtures
+		t.Cleanup(func() { maps.Fixtures = original })
+		wide := maps.Fixture{TileWidth: 4, TileHeight: 1, Bit: maps.FixtureBit(len(original))}
+		maps.Fixtures = append(append([]maps.Fixture{}, original...), wide)
+
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		NewAddFixtureMapCommand(m, 2, 4, maps.Fixtures[maps.FIXTURE_CHAIR]).Execute()
+		assert.Nil(t, NewAddFixtureMapCommandFactory(wide).AffectedTileIndexes(m, 2, 1))
+		assert.Len(t, NewAddFixtureMapCommandFactory(wide).AffectedTileIndexes(m, 3, 1), 4)
+	})
+
 	t.Run("places the factory's fixture", func(t *testing.T) {
 		chair := maps.Fixtures[maps.FIXTURE_CHAIR]
 		m := floorMap(6, 6, 1, 1, 4, 4)

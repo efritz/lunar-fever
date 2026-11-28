@@ -26,8 +26,10 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 			}
 		}
 
-		for rowOffset := -fixtureExtents; rowOffset <= fixtureExtents; rowOffset++ {
-			for colOffset := -fixtureExtents; colOffset <= fixture.TileHeight; colOffset++ {
+		// Look for fixtures anchored up and to the left far enough to reach the new fixture,
+		// and anchored anywhere within the new fixture's own tiles.
+		for rowOffset := -fixtureExtents; rowOffset < fixture.TileHeight; rowOffset++ {
+			for colOffset := -fixtureExtents; colOffset < fixture.TileWidth; colOffset++ {
 				if row+rowOffset < 0 || row+rowOffset >= m.Height() || col+colOffset < 0 || col+colOffset >= m.Width() {
 					continue
 				}
