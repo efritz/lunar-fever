@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"bytes"
 	"os"
 	"testing"
 
@@ -61,6 +62,13 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	small := maps.NewTileMap(2, 2, 64)
 	small.SetBit(0, 1, maps.FLOOR_BIT)
 	require.NoError(t, Write(small))
+
+	// The file holds only the smaller map, with nothing of the larger one left after it.
+	var encoded bytes.Buffer
+	require.NoError(t, maps.WriteTileMap(small, &encoded))
+	contents, err := os.ReadFile(tempPath)
+	require.NoError(t, err)
+	assert.Equal(t, encoded.Bytes(), contents)
 
 	read, err := ReadTileMap()
 	require.NoError(t, err)
