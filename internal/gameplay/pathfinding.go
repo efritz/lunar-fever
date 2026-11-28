@@ -19,8 +19,19 @@ type PathfindingComponent struct {
 	// BlockedMs is how long the npc has been stopped by the body BlockedBy, which is only
 	// meaningful while BlockedMs is positive. These are kept up to date for every npc that
 	// stops for other bodies, so that whatever chooses its behavior can react to them.
+	//
+	// A shove npc does not stop for a body, so for one these say which body it is pushing
+	// against while it is making less than half its speed.
 	BlockedMs int64
 	BlockedBy entity.Entity
+
+	// StuckMs is how long an npc with a target has gone without getting anywhere, whatever
+	// the reason: stopped by a body, waiting its turn for a lane, or pushing against something
+	// that will not move. It is zero for an npc with no target.
+	StuckMs int64
+
+	// stuckAnchor is where the npc was when StuckMs was last zero.
+	stuckAnchor math.Vector
 
 	// destination is where the npc is walking to in order to reach Target: the target itself,
 	// or a place near it if the target is taken. destinationTarget is the target that it was
@@ -28,6 +39,10 @@ type PathfindingComponent struct {
 	destination           *math.Vector
 	destinationTarget     math.Vector
 	destinationCooldownMs int64
+
+	// laneRetreat is how far the npc is from where it came into the lane that it is in, or
+	// negative if it is not in a lane.
+	laneRetreat float32
 
 	// blockedSpots are the places where the npc found a body blocking its way. Its path
 	// stays clear of them for as long as it can.
@@ -38,8 +53,8 @@ type PathfindingComponent struct {
 	stepAside           *math.Vector
 	stepAsideCooldownMs int64
 
-	// stepAsideForLane is true if the npc is stepping aside for one coming out of a lane
-	// that it is waiting to go into. It goes on to its target afterward.
+	// stepAsideForLane is true if the npc is stepping aside for one that it met at or in a
+	// lane on the way to its target. It goes on to its target afterward.
 	stepAsideForLane bool
 }
 
@@ -56,6 +71,11 @@ const DefaultNpcPatienceMs = int64(1500)
 // Blocked returns true if the npc has been stopped by another body for longer than its patience.
 func (c *PathfindingComponent) Blocked() bool {
 	return c.BlockedMs >= c.patience()
+}
+
+// Stuck returns true if the npc has gone without getting anywhere for longer than its patience.
+func (c *PathfindingComponent) Stuck() bool {
+	return c.StuckMs >= c.patience()
 }
 
 func (c *PathfindingComponent) patience() int64 {

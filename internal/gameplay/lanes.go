@@ -19,6 +19,14 @@ const (
 	// the lane for the way it is going.
 	laneRequestDistance = float32(160)
 
+	// backOutDelayMs is how long an npc in a lane stays stopped by one coming the other way
+	// before one of the two backs out.
+	backOutDelayMs = int64(500)
+
+	// standoffDelayMs is how long two npcs in the open stay stopped by each other before one
+	// of them gets out of the way.
+	standoffDelayMs = int64(1000)
+
 	// laneStandoff is how far short of the mouth of a lane an npc waits while npcs are
 	// coming through the other way, so that they have room to get out past it.
 	laneStandoff = float32(96)
@@ -186,6 +194,7 @@ func (m *laneMap) crossingPoint(from, to int) math.Vector {
 type laneHolder struct {
 	position math.Vector
 	leg      laneLeg
+	inside   bool  // false while the npc is still on its way to the lane
 	frame    int64 // the last update on which the npc was in or about to go into the lane
 }
 
@@ -223,7 +232,7 @@ func (r *laneReservations) holds(npc entity.Entity, lane int) bool {
 
 // claim records that an npc is in the lanes of a crossing or about to go into them.
 func (r *laneReservations) claim(npc entity.Entity, position math.Vector, crossing laneCrossing) {
-	for _, leg := range crossing.legs {
+	for i, leg := range crossing.legs {
 		holders, ok := r.holders[leg.lane]
 		if !ok {
 			holders = map[entity.Entity]laneHolder{}
@@ -235,23 +244,58 @@ func (r *laneReservations) claim(npc entity.Entity, position math.Vector, crossi
 			leg.enters, leg.in = previous.leg.enters, previous.leg.in
 		}
 
-		holders[npc] = laneHolder{position: position, leg: leg, frame: r.frame}
+		holders[npc] = laneHolder{position: position, leg: leg, inside: crossing.inside && i == 0, frame: r.frame}
 	}
 }
 
-// opposing returns the closest npc holding a lane that an npc making the given crossing
-// would meet head on. The flag is false if there is none.
-func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, crossing laneCrossing) (entity.Entity, bool) {
-	same := func(a, b math.Vector) bool {
-		return a.Sub(b).Len() <= lanePointTolerance
+// retreat returns how far an npc in a lane is from where it came into it. The flag is false
+// if the npc does not hold the lane or was in it from the start.
+func (r *laneReservations) retreat(npc entity.Entity, lane int, position math.Vector) (float32, bool) {
+	holder, ok := r.holders[lane][npc]
+	if !ok || !holder.leg.enters {
+		return 0, false
 	}
+
+	return holder.leg.in.Sub(position).Len(), true
+}
+
+func sameLanePoint(a, b math.Vector) bool {
+	return a.Sub(b).Len() <= lanePointTolerance
+}
+
+// ahead returns the closest npc that is on its way into the first lane of a crossing by the
+// same end and has not gone in yet. The flag is false if there is none. Only the holders
+// that the given function accepts count.
+func (r *laneReservations) ahead(npc entity.Entity, position math.Vector, crossing laneCrossing, counts func(entity.Entity) bool) (entity.Entity, bool) {
+	var closest entity.Entity
+	closestDistance, found := float32(0), false
+
+	leg := crossing.legs[0]
+	for other, holder := range r.holders[leg.lane] {
+		if other == npc || holder.inside || !holder.leg.enters || !leg.enters || !sameLanePoint(holder.leg.in, leg.in) || !counts(other) {
+			continue
+		}
+
+		if distance := holder.position.Sub(position).Len(); !found || distance < closestDistance || (distance == closestDistance && other.ID < closest.ID) {
+			closest, closestDistance, found = other, distance, true
+		}
+	}
+
+	return closest, found
+}
+
+// opposing returns the closest npc holding a lane that an npc making the given crossing
+// would meet head on. The flag is false if there is none. Only the holders that the given
+// function accepts count.
+func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, crossing laneCrossing, counts func(entity.Entity) bool) (entity.Entity, bool) {
+	same := sameLanePoint
 
 	var closest entity.Entity
 	closestDistance, found := float32(0), false
 
 	for _, leg := range crossing.legs {
 		for other, holder := range r.holders[leg.lane] {
-			if other == npc {
+			if other == npc || !counts(other) {
 				continue
 			}
 
@@ -273,9 +317,9 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 	return closest, found
 }
 
-// waitsForLanes returns true if an npc with the given behavior stays out of a lane that
-// others are coming through the other way.
-func (b NpcBehavior) waitsForLanes() bool {
+// givesWay returns true if an npc with the given behavior stays out of a lane that any other
+// npc is coming through the other way. One that does not takes turns only with others like it.
+func (b NpcBehavior) givesWay() bool {
 	return b == NpcBehaviorReroute || b == NpcBehaviorWait
 }
 
