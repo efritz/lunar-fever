@@ -226,3 +226,18 @@ func TestRoomy(t *testing.T) {
 
 	assert.False(t, onMesh(s.trianglesWithin(room, 100), v(-500, -500)))
 }
+
+func TestSendNpcsTo(t *testing.T) {
+	sim, _ := testMovementSystem(t)
+	first := sim.addActor(SimulationActor{Start: tileCenter(1, 1)})
+	second := sim.addActor(SimulationActor{Start: tileCenter(2, 1)})
+
+	target := tileCenter(5, 5)
+	sendNpcsTo(sim.ctx, target)
+
+	require.NotNil(t, first.path.Target)
+	require.NotNil(t, second.path.Target)
+	assert.Equal(t, target, *first.path.Target)
+	assert.Equal(t, target, *second.path.Target)
+	assert.NotSame(t, first.path.Target, second.path.Target, "each npc owns its target")
+}

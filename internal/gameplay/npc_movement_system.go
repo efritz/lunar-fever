@@ -23,9 +23,6 @@ func (s *npcMovementSystem) Init() {}
 func (s *npcMovementSystem) Exit() {}
 
 func (s *npcMovementSystem) Process(elapsedMs int64) {
-	mx := s.Camera.Unprojectx(float32(s.Mouse.X()))
-	my := s.Camera.UnprojectY(float32(s.Mouse.Y()))
-
 	// The triangles of the navigation mesh within reach of the npc being moved
 	var nearby []maps.Bound
 
@@ -41,11 +38,6 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		pathfindingComponent, ok := s.PathfindingComponentManager.GetComponent(entity)
 		if !ok {
 			continue
-		}
-
-		if s.Mouse.LeftButtonNewlyDown() {
-			target := math.Vector{mx, my}
-			pathfindingComponent.Target = &target
 		}
 
 		neighbors := s.neighbors(entity)
