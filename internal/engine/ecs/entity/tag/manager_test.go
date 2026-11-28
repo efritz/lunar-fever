@@ -116,3 +116,9 @@ func TestEntityMatcherWithCollection(t *testing.T) {
 	entities.Remove(a)
 	assert.Empty(t, c.Entities())
 }
+
+func TestUntaggedEntityDoesNotHaveEmptyTag(t *testing.T) {
+	_, entities, m, _ := setup()
+	a := entities.Create()
+	assert.False(t, m.HasTag(a, ""))
+}

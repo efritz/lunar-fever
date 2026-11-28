@@ -25,7 +25,8 @@ func NewManager(eventManager *event.Manager) *Manager {
 }
 
 func (m *Manager) HasTag(e entity.Entity, tag string) bool {
-	return m.tagByEntityID[e.ID] == tag
+	current, ok := m.tagByEntityID[e.ID]
+	return ok && current == tag
 }
 
 func (m *Manager) SetTag(e entity.Entity, tag string) {
