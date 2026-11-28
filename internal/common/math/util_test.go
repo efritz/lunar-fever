@@ -149,15 +149,12 @@ func TestPrevMultiple(t *testing.T) {
 		{128, 64, 128},
 		{-1, 64, -64},
 		{-63, 64, -64},
+		{-64, 64, -64},
 		{-65, 64, -128},
+		{-128, 64, -128},
 		{7, 1, 7},
 	}
 	for _, tt := range tests {
 		assert.Equal(t, tt.want, PrevMultiple(tt.v, tt.scale), "PrevMultiple(%d, %d)", tt.v, tt.scale)
 	}
-}
-
-func TestPrevMultipleNegativeExactMultiple(t *testing.T) {
-	t.Skip("PrevMultiple(-64, 64) returns -128 rather than -64; suspected off-by-one in util.go:99")
-	assert.Equal(t, -64, PrevMultiple(-64, 64))
 }

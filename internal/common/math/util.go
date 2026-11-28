@@ -90,14 +90,11 @@ func NextMultiple(v int, scale int) int {
 	return v
 }
 
+// PrevMultiple returns the largest multiple of scale that is not greater than v.
 func PrevMultiple(v int, scale int) int {
-	if v >= scale {
-		return v - (v % scale)
+	if remainder := v % scale; remainder < 0 {
+		return v - remainder - scale
+	} else {
+		return v - remainder
 	}
-
-	if v < 0 {
-		return ((-v + scale) / scale) * scale * -1
-	}
-
-	return 0
 }
