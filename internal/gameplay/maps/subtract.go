@@ -8,9 +8,9 @@ import (
 )
 
 const (
-	// agentRadius is the furthest a scientist's collider reaches from its center. The collider
+	// AgentRadius is the furthest a scientist's collider reaches from its center. The collider
 	// is an octagon with a 24 unit apothem, so its vertices sit just under 26 units out.
-	agentRadius = float32(26)
+	AgentRadius = float32(26)
 
 	// wallProtrusion is how far a wall's physical body extends past the tile edge it sits on.
 	wallProtrusion = float32(3)
@@ -18,7 +18,7 @@ const (
 	// obstacleExtents is how far the navigation mesh is kept from the tile edge of every wall,
 	// so that an agent whose center is anywhere on the mesh does not touch a wall. A one-tile
 	// corridor is 64 units wide, which leaves a navigable strip 4 units wide down its middle.
-	obstacleExtents = agentRadius + wallProtrusion + 1
+	obstacleExtents = AgentRadius + wallProtrusion + 1
 )
 
 func expandWallEdge(wall Edge, doorEndpoints map[math.Vector]any) Bound {

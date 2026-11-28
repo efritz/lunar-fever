@@ -29,7 +29,9 @@ func (d *PhysicsComponentSystemDelegate) Init() {}
 func (d *PhysicsComponentSystemDelegate) Exit() {}
 
 const (
-	linearDamping  = float32(2.0)
+	// LinearDamping is the rate at which a body's linear velocity decays. A body steered
+	// toward a velocity with gain g settles at g/(g+LinearDamping) of it.
+	LinearDamping  = float32(2.0)
 	angularDamping = float32(2.0)
 )
 
@@ -53,7 +55,7 @@ func (d *PhysicsComponentSystemDelegate) Process(entity entity.Entity, elapsedMs
 
 	// Time-based exponential damping
 	dt := float32(elapsedMs) / 1000.0
-	linearDecay := float32(stdmath.Exp(float64(-linearDamping * dt)))
+	linearDecay := float32(stdmath.Exp(float64(-LinearDamping * dt)))
 	angularDecay := float32(stdmath.Exp(float64(-angularDamping * dt)))
 	body.LinearVelocity = body.LinearVelocity.Muls(linearDecay)
 	body.AngularVelocity = body.AngularVelocity * angularDecay
