@@ -107,6 +107,12 @@ func (g *Gameplay) Exit() {
 }
 
 func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
+	// A view above this one that is not an overlay, such as the pause menu, takes the focus.
+	// The game stands still beneath it, and the keys pressed there are not meant for it.
+	if !hasFocus {
+		return
+	}
+
 	g.updateMss = append(g.updateMss, elapsedMs)
 	g.updateMsTotal += elapsedMs
 	for g.updateMsTotal > 1000 {
