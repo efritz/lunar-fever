@@ -6,11 +6,17 @@ import (
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
+const defaultFontName = "Roboto-Light"
+
 type Context struct {
 	Window        *glfw.Window
 	ShaderProgram *ShaderProgram
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
+
+	// Font is the font that all text is drawn in. It is loaded once: every load builds a
+	// texture for each of its glyphs.
+	Font *Font
 }
 
 func InitContext() (Context, error) {
@@ -34,11 +40,17 @@ func InitContext() (Context, error) {
 	}
 	shaderProgram := NewShaderProgram(vertexShaderSource, fragmentShaderSource)
 
+	font, err := LoadFont(defaultFontName)
+	if err != nil {
+		return Context{}, err
+	}
+
 	return Context{
 		Window:        window,
 		ShaderProgram: shaderProgram,
 		TextureLoader: NewTextureLoader(),
 		SpriteBatch:   NewSpriteBatch(shaderProgram),
+		Font:          font,
 	}, nil
 }
 

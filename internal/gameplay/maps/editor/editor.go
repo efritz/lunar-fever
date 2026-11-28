@@ -71,7 +71,6 @@ func (e *Editor) Init() {
 	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor = NewMapCommandExecutor(e.tileMap)
 	e.selected = FLOOR_TOOL
-	initFonts()
 }
 
 func (e *Editor) Exit() {}
@@ -326,13 +325,4 @@ func (e *Editor) Render(elapsedMs int64) {
 
 func (e *Editor) IsOverlay() bool {
 	return false
-}
-
-var font *rendering.Font
-
-func initFonts() {
-	var err error
-	if font, err = rendering.LoadFont("Roboto-Light"); err != nil {
-		panic(err)
-	}
 }

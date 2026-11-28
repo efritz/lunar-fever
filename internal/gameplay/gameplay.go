@@ -97,7 +97,6 @@ func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
 }
 
 func (g *Gameplay) Init() {
-	initFonts()
 	g.updateSystemManager.Init()
 	g.renderSystemManager.Init()
 }
@@ -171,7 +170,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.renderBehaviorLetters()
 
 	if debug {
-		font.Printf(
+		g.Font.Printf(
 			rendering.DisplayWidth-200,
 			30,
 			fmt.Sprintf("%d ups, %d fps", len(g.updateMss), len(g.renderMss)),
@@ -206,7 +205,7 @@ func (g *Gameplay) renderBehaviorLetters() {
 		}
 
 		// Text is placed by the left end of its baseline
-		font.Printf(
+		g.Font.Printf(
 			(x+3-x1)*scale,
 			(y+behaviorBadgeSize-3-y1)*scale,
 			pathfindingComponent.Behavior.Letter(),

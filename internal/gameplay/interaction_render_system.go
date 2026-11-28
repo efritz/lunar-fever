@@ -47,7 +47,7 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 			s.SpriteBatch.Draw(s.emptyTexture, x1, y1, w, h, rendering.WithOrigin(w/2, h/2))
 			s.SpriteBatch.End()
 
-			font.Printf(x1+4, y1+12, "e",
+			s.Font.Printf(x1+4, y1+12, "e",
 				rendering.WithTextScale(0.3),
 				rendering.WithTextColor(rendering.Color{0, 0, 0, 0.5}),
 			)

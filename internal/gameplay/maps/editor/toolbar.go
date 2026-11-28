@@ -149,7 +149,7 @@ func (e *Editor) renderUI() {
 
 	for i := range tools {
 		x, y := buttonPosition(i)
-		font.Printf(x+2, y+10, strconv.Itoa(i+1), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
+		e.Font.Printf(x+2, y+10, strconv.Itoa(i+1), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
 	}
 
 	// Describe the tool under the mouse, or the selected one when the mouse is elsewhere.
@@ -160,15 +160,15 @@ func (e *Editor) renderUI() {
 
 	baseline := statusBarY + 17
 	name := described.name + " tool"
-	font.Printf(10, baseline, name, rendering.WithTextColor(rendering.White), rendering.WithTextScale(statusTextScale))
-	font.Printf(10+font.Width(name, statusTextScale)+12, baseline, described.hint, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	e.Font.Printf(10, baseline, name, rendering.WithTextColor(rendering.White), rendering.WithTextScale(statusTextScale))
+	e.Font.Printf(10+e.Font.Width(name, statusTextScale)+12, baseline, described.hint, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
 
 	status, statusColor := "Saved", dimTextColor
 	if e.dirty {
 		status, statusColor = "Unsaved changes", iconDoorColor
 	}
 	keys := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu"
-	statusX := rendering.DisplayWidth - 10 - font.Width(status, statusTextScale)
-	font.Printf(statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
-	font.Printf(statusX-16-font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	statusX := rendering.DisplayWidth - 10 - e.Font.Width(status, statusTextScale)
+	e.Font.Printf(statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
+	e.Font.Printf(statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
 }

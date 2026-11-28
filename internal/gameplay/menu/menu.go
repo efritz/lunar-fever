@@ -47,7 +47,6 @@ func (m *Menu) Init() {
 	}
 
 	m.initialized = true
-	initFonts()
 }
 
 func (m *Menu) Exit() {

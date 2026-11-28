@@ -60,7 +60,7 @@ func (m *EditorMenu) Render(elapsedMs int64) {
 		status = "Unsaved changes"
 	}
 
-	font.Printf(
+	m.Font.Printf(
 		float32(128),
 		float32(96),
 		status,

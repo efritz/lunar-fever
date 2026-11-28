@@ -53,7 +53,7 @@ func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool) {
 	// )
 	// e.SpriteBatch.End()
 
-	font.Printf(
+	e.Font.Printf(
 		float32(128),
 		float32(128+32*index),
 		strings.ToUpper(e.text),
