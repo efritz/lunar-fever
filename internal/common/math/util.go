@@ -78,16 +78,13 @@ func Clamp[E int32 | int64 | float32 | float64](v, min, max E) (_ E, clamped boo
 	return v, false
 }
 
+// NextMultiple returns the smallest multiple of scale that is not less than v.
 func NextMultiple(v int, scale int) int {
-	if v < 0 {
-		scale = -scale
+	if remainder := v % scale; remainder > 0 {
+		return v - remainder + scale
+	} else {
+		return v - remainder
 	}
-
-	if remainder := v % scale; remainder != 0 {
-		return v + scale - remainder
-	}
-
-	return v
 }
 
 // PrevMultiple returns the largest multiple of scale that is not greater than v.
