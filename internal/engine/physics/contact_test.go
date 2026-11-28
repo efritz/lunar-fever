@@ -308,7 +308,36 @@ func TestContactApplyImpulseRestitutionSingleContact(t *testing.T) {
 }
 
 func TestContactApplyImpulseRestitutionTwoContacts(t *testing.T) {
-	t.Skip("restitution is lost for two-point manifolds: equal boxes meeting face to face with restitution 1 end at rest (contact.go:225-238)")
+	for _, tc := range []struct {
+		name        string
+		restitution float32
+		expected    float32 // velocity of body1 along x after resolution
+	}{
+		{"inelastic", 0, 0},
+		{"elastic", 1, -1},
+		{"half elastic", 0.5, -0.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// Two equal boxes meet face to face, so the manifold has two points.
+			body1 := newBoxWithMaterial(0, 0, 1, 1, 1, tc.restitution, 0, 0)
+			body2 := newBoxWithMaterial(1.5, 0, 1, 1, 1, tc.restitution, 0, 0)
+			body1.LinearVelocity = math.Vector{X: 1, Y: 0}
+			body2.LinearVelocity = math.Vector{X: -1, Y: 0}
+
+			contact := newContactBetween(body1, body2)
+			require.NotNil(t, contact)
+			require.Len(t, contact.contacts, 2)
+
+			for i := 0; i < iterations; i++ {
+				contact.ApplyImpulse()
+			}
+
+			assertVectorInDelta(t, math.Vector{}, body1.LinearVelocity.Add(body2.LinearVelocity))
+			assert.InDelta(t, tc.expected, body1.LinearVelocity.X, 1e-2)
+			assert.InDelta(t, 0, body1.LinearVelocity.Y, delta)
+			assert.InDelta(t, 0, body1.AngularVelocity, 1e-2)
+		})
+	}
 }
 
 func TestContactApplyImpulseSeparating(t *testing.T) {

@@ -12,6 +12,7 @@ type Contact struct {
 	fixture2        Fixture
 	body2           *Body
 	contacts        []math.Vector
+	bounces         []float32
 	penetration     float32
 	normal          math.Vector
 	restitution     float32
@@ -94,8 +95,9 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 		return nil
 	}
 
+	var c *Contact
 	if !flipped {
-		return &Contact{
+		c = &Contact{
 			fixture1:        ref,
 			body1:           refBody,
 			fixture2:        inc,
@@ -108,7 +110,7 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 			dynamicFriction: math.Sqrt32(inc.dynamicFriction * ref.dynamicFriction),
 		}
 	} else {
-		return &Contact{
+		c = &Contact{
 			fixture1:        inc,
 			body1:           incBody,
 			fixture2:        ref,
@@ -121,6 +123,21 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 			dynamicFriction: math.Sqrt32(inc.dynamicFriction * ref.dynamicFriction),
 		}
 	}
+
+	// The speed at which each contact point should separate is fixed by how fast the bodies
+	// approach before any impulses are applied. Deriving it from the velocity during the solver
+	// iterations would scale the bounce down with every pass.
+	c.bounces = make([]float32, len(c.contacts))
+	for i, contact := range c.contacts {
+		r1 := contact.Sub(c.body1.Position)
+		r2 := contact.Sub(c.body2.Position)
+
+		if vn := getRelativeVelocity(c.body1, c.body2, r1, r2).Dot(c.normal); vn < 0 {
+			c.bounces[i] = -vn * c.restitution
+		}
+	}
+
+	return c
 }
 
 func queryFaceDirections(fixture1 Fixture, body1 *Body, fixture2 Fixture, body2 *Body) penetrationQueryResult {
@@ -205,17 +222,17 @@ const (
 )
 
 func (c Contact) ApplyImpulse() {
-	for _, contact := range c.contacts {
-		c.applyImpulse(contact)
+	for i, contact := range c.contacts {
+		c.applyImpulse(contact, c.bounces[i])
 	}
 }
 
-func (c Contact) applyImpulse(contact math.Vector) {
+func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
 	r1 := contact.Sub(c.body1.Position)
 	r2 := contact.Sub(c.body2.Position)
 
 	vn := getRelativeVelocity(c.body1, c.body2, r1, r2).Dot(c.normal)
-	if vn > 0 {
+	if vn > 0 && vn >= bounce {
 		return
 	}
 
@@ -223,7 +240,7 @@ func (c Contact) applyImpulse(contact math.Vector) {
 	r2n := r2.Cross(c.normal)
 	invMassSum := c.body1.inverseMass + c.body2.inverseMass + (r1n*r1n)*c.body1.inverseInertia + (r2n*r2n)*c.body2.inverseInertia
 
-	magnitude1 := -vn * (c.restitution + 1)
+	magnitude1 := bounce - vn
 	magnitude1 /= invMassSum
 	magnitude1 /= float32(len(c.contacts))
 
