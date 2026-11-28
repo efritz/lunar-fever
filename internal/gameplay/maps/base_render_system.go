@@ -3,7 +3,6 @@ package maps
 import (
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
 type baseRenderSystem struct {
@@ -11,14 +10,17 @@ type baseRenderSystem struct {
 	tileMap      *TileMap
 	baseRenderer *BaseRenderer
 	base         *Base
-	debugging    bool
+	debugging    func() bool
 }
 
-func NewBaseRenderSystem(engineCtx *engine.Context, tileMap *TileMap, base *Base) system.System {
+// NewBaseRenderSystem draws the tile map, and the navigation mesh and graph over it whenever
+// debugging reports true.
+func NewBaseRenderSystem(engineCtx *engine.Context, tileMap *TileMap, base *Base, debugging func() bool) system.System {
 	return &baseRenderSystem{
-		Context: engineCtx,
-		tileMap: tileMap,
-		base:    base,
+		Context:   engineCtx,
+		tileMap:   tileMap,
+		base:      base,
+		debugging: debugging,
 	}
 }
 
@@ -29,10 +31,6 @@ func (s *baseRenderSystem) Init() {
 func (s *baseRenderSystem) Exit() {}
 
 func (s *baseRenderSystem) Process(elapsedMs int64) {
-	if s.Keyboard.IsKeyNewlyDown(glfw.KeyL) {
-		s.debugging = !s.debugging
-	}
-
 	x1, y1, x2, y2 := s.Camera.Bounds()
-	s.baseRenderer.Render(x1, y1, x2, y2, s.base.Rooms, s.base.NavigationGraph, s.debugging)
+	s.baseRenderer.Render(x1, y1, x2, y2, s.base.Rooms, s.base.NavigationGraph, s.debugging())
 }
