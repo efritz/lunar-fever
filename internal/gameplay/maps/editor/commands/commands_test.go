@@ -44,7 +44,7 @@ func assertRoundTrip(t *testing.T, m *maps.TileMap, command MapCommand, check fu
 
 func TestMapCommandFactory(t *testing.T) {
 	m := maps.NewTileMap(1, 1, 64)
-	var created MapCommand = &AddFloorMapCommand{}
+	var created MapCommand = &snapshotCommand{}
 
 	factory := NewMapCommandFactory(
 		func(fm *maps.TileMap, row, col int) MapCommand {
@@ -103,7 +103,7 @@ func TestAddFloor(t *testing.T) {
 	m := floorMap(5, 5, 2, 2, 2, 2)
 	assert.Equal(t, []TileIndex{{1, 1}}, factory.AffectedTileIndexes(m, 1, 1))
 	assert.Nil(t, factory.AffectedTileIndexes(m, 2, 2))
-	assert.IsType(t, &AddFloorMapCommand{}, factory.Create(m, 1, 1))
+	assert.NotNil(t, factory.Create(m, 1, 1))
 }
 
 func TestRemoveFloor(t *testing.T) {
@@ -140,7 +140,7 @@ func TestRemoveFloor(t *testing.T) {
 	m := floorMap(5, 5, 2, 2, 2, 2)
 	assert.Equal(t, []TileIndex{{2, 2}}, factory.AffectedTileIndexes(m, 2, 2))
 	assert.Nil(t, factory.AffectedTileIndexes(m, 1, 1))
-	assert.IsType(t, &RemoveFloorMapCommand{}, factory.Create(m, 2, 2))
+	assert.NotNil(t, factory.Create(m, 2, 2))
 }
 
 // edgeCase describes a wall or door command acting on the edge between tile (row, col)

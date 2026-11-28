@@ -1,0 +1,160 @@
+package maps
+
+// tileSide describes one of the four sides of a tile: which way its neighbor lies, and the
+// bits that say what is on that side, on the tile itself and on the neighbor that faces it.
+// A wall or door between two tiles is recorded on both.
+type tileSide struct {
+	dRow, dCol int
+
+	wall, facingWall               TileBitIndex
+	door, facingDoor               TileBitIndex
+	fixtureWall, facingFixtureWall TileBitIndex
+}
+
+var (
+	northSide = tileSide{-1, 0, INTERIOR_WALL_N_BIT, INTERIOR_WALL_S_BIT, DOOR_N_BIT, DOOR_S_BIT, FIXTURE_WALL_N_BIT, FIXTURE_WALL_S_BIT}
+	southSide = tileSide{+1, 0, INTERIOR_WALL_S_BIT, INTERIOR_WALL_N_BIT, DOOR_S_BIT, DOOR_N_BIT, FIXTURE_WALL_S_BIT, FIXTURE_WALL_N_BIT}
+	westSide  = tileSide{0, -1, INTERIOR_WALL_W_BIT, INTERIOR_WALL_E_BIT, DOOR_W_BIT, DOOR_E_BIT, FIXTURE_WALL_W_BIT, FIXTURE_WALL_E_BIT}
+	eastSide  = tileSide{0, +1, INTERIOR_WALL_E_BIT, INTERIOR_WALL_W_BIT, DOOR_E_BIT, DOOR_W_BIT, FIXTURE_WALL_E_BIT, FIXTURE_WALL_W_BIT}
+
+	tileSides = [...]tileSide{northSide, southSide, westSide, eastSide}
+)
+
+// TileEdge is one of the two edges of a tile that a wall or door is addressed by. The other
+// two edges belong to the tiles above and to the left.
+type TileEdge int
+
+const (
+	// SouthEdge is the bottom edge of a tile. A wall on it runs horizontally.
+	SouthEdge TileEdge = iota
+
+	// EastEdge is the right edge of a tile. A wall on it runs vertically.
+	EastEdge
+)
+
+func (e TileEdge) side() tileSide {
+	if e == EastEdge {
+		return eastSide
+	}
+
+	return southSide
+}
+
+// Neighbor returns the tile on the far side of this edge of the tile at (row, col).
+func (e TileEdge) Neighbor(row, col int) (int, int) {
+	side := e.side()
+	return row + side.dRow, col + side.dCol
+}
+
+// EdgeKind is what stands on the edge between two tiles.
+type EdgeKind int
+
+const (
+	EdgeOpen EdgeKind = iota
+	EdgeWall
+	EdgeDoor
+)
+
+// EdgeIs returns true if the tiles on both sides of an edge are floor and the edge between
+// them is of the given kind. An edge with a wall recorded on either side is not open.
+func (m *TileMap) EdgeIs(row, col int, edge TileEdge, kind EdgeKind) bool {
+	side := edge.side()
+	nRow, nCol := edge.Neighbor(row, col)
+
+	if !m.GetBit(row, col, FLOOR_BIT) || !m.GetBit(nRow, nCol, FLOOR_BIT) {
+		return false
+	}
+
+	switch kind {
+	case EdgeWall:
+		return m.GetBit(row, col, side.wall) && m.GetBit(nRow, nCol, side.facingWall)
+	case EdgeDoor:
+		return m.GetBit(row, col, side.door) && m.GetBit(nRow, nCol, side.facingDoor)
+	default:
+		return !m.GetBit(row, col, side.wall) && !m.GetBit(nRow, nCol, side.facingWall)
+	}
+}
+
+// SetEdge puts a wall or a door on an edge of the tile at (row, col), or opens it. Whatever
+// was on the edge before is replaced.
+func (m *TileMap) SetEdge(row, col int, edge TileEdge, kind EdgeKind) {
+	side := edge.side()
+	nRow, nCol := edge.Neighbor(row, col)
+
+	set := func(bit, facingBit TileBitIndex, on bool) {
+		if on {
+			m.SetBit(row, col, bit)
+			m.SetBit(nRow, nCol, facingBit)
+		} else {
+			m.ClearBit(row, col, bit)
+			m.ClearBit(nRow, nCol, facingBit)
+		}
+	}
+
+	set(side.wall, side.facingWall, kind == EdgeWall)
+	set(side.door, side.facingDoor, kind == EdgeDoor)
+}
+
+// AddFloor makes the tile at (row, col) floor. It is walled off from the tiles around it
+// that are not floor, and opened to those that are.
+func (m *TileMap) AddFloor(row, col int) {
+	for _, side := range tileSides {
+		if nRow, nCol := row+side.dRow, col+side.dCol; m.GetBit(nRow, nCol, FLOOR_BIT) {
+			m.ClearBit(nRow, nCol, side.facingWall)
+		} else {
+			m.SetBit(row, col, side.wall)
+		}
+	}
+
+	m.SetBit(row, col, FLOOR_BIT)
+}
+
+// RemoveFloor takes the floor away from the tile at (row, col), along with its walls and
+// doors. The floor tiles around it are walled off from it.
+func (m *TileMap) RemoveFloor(row, col int) {
+	for _, side := range tileSides {
+		nRow, nCol := row+side.dRow, col+side.dCol
+		if m.GetBit(nRow, nCol, FLOOR_BIT) {
+			m.SetBit(nRow, nCol, side.facingWall)
+		}
+
+		m.ClearBit(row, col, side.wall)
+		m.ClearBit(row, col, side.door)
+		m.ClearBit(nRow, nCol, side.facingDoor)
+	}
+
+	m.ClearBit(row, col, FLOOR_BIT)
+}
+
+// PlaceFixture puts a fixture on the map with its top left corner on the tile at (row, col).
+// The navigation mesh treats the sides of a fixture that face floor as walls.
+func (m *TileMap) PlaceFixture(row, col int, fixture Fixture) {
+	m.SetFixture(row, col, fixture)
+
+	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
+		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {
+			for _, side := range tileSides {
+				if nRow, nCol := fixtureRow+side.dRow, fixtureCol+side.dCol; m.GetBit(nRow, nCol, FLOOR_BIT) {
+					m.SetBit(nRow, nCol, side.facingFixtureWall)
+					m.SetBit(fixtureRow, fixtureCol, side.fixtureWall)
+				}
+			}
+		}
+	}
+}
+
+// RemoveFixture takes away the fixture whose top left corner is on the tile at (row, col),
+// along with the walls it put up. It does nothing if there is no fixture there.
+func (m *TileMap) RemoveFixture(row, col int) {
+	fixture, _ := m.GetFixture(row, col)
+	m.SetFixture(row, col, Fixtures[FIXTURE_NONE])
+
+	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
+		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {
+			for _, side := range tileSides {
+				m.ClearBit(fixtureRow, fixtureCol, side.fixtureWall)
+				m.ClearBit(fixtureRow+side.dRow, fixtureCol+side.dCol, side.facingFixtureWall)
+			}
+		}
+	}
+}

@@ -2,7 +2,6 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
 )
 
 // NewSimulationTestMap constructs a small base exercising the awkward cases for npc movement:
@@ -18,7 +17,7 @@ func NewSimulationTestMap() *maps.TileMap {
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {
 			for col := col1; col <= col2; col++ {
-				commands.NewAddFloorMapCommand(m, row, col).Execute()
+				m.AddFloor(row, col)
 			}
 		}
 	}
@@ -32,22 +31,21 @@ func NewSimulationTestMap() *maps.TileMap {
 
 	// Split rooms A and B, joined by a door
 	for row := 1; row <= 5; row++ {
-		commands.NewAddVerticalWallMapCommand(m, row, 5).Execute()
+		m.SetEdge(row, 5, maps.EastEdge, maps.EdgeWall)
 	}
-	commands.NewAddVerticalDoorMapCommand(m, 3, 5).Execute()
+	m.SetEdge(3, 5, maps.EastEdge, maps.EdgeDoor)
 
 	// Doors from rooms A and B into their corridors
 	for _, col := range []int{2, 8} {
-		commands.NewAddHorizontalWallMapCommand(m, 5, col).Execute()
-		commands.NewAddHorizontalDoorMapCommand(m, 5, col).Execute()
+		m.SetEdge(5, col, maps.SouthEdge, maps.EdgeDoor)
 	}
 
 	// Wall stubs to walk around
 	for col := 1; col <= 3; col++ {
-		commands.NewAddHorizontalWallMapCommand(m, 2, col).Execute()
+		m.SetEdge(2, col, maps.SouthEdge, maps.EdgeWall)
 	}
 	for row := 9; row <= 10; row++ {
-		commands.NewAddVerticalWallMapCommand(m, row, 6).Execute()
+		m.SetEdge(row, 6, maps.EastEdge, maps.EdgeWall)
 	}
 
 	return m

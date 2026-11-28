@@ -1,15 +1,10 @@
 package commands
 
-import (
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-)
+import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 
-type AddFixtureMapCommand struct {
-	m        *maps.TileMap
-	row, col int
-	fixture  maps.Fixture
-	backup   tileBackup
-}
+// fixtureExtents is the furthest up or to the left of a tile that a fixture covering the
+// tile can be anchored.
+const fixtureExtents = 8
 
 func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 	create := func(m *maps.TileMap, row, col int) MapCommand {
@@ -54,52 +49,49 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 }
 
 func NewAddFixtureMapCommand(m *maps.TileMap, row, col int, fixture maps.Fixture) MapCommand {
-	return &AddFixtureMapCommand{
-		m:       m,
-		row:     row,
-		col:     col,
-		fixture: fixture,
-	}
+	touched := func() []TileIndex { return fixtureTiles(m, row, col, fixture) }
+	return newSnapshotCommand(m, touched, func() { m.PlaceFixture(row, col, fixture) })
 }
 
-func (c *AddFixtureMapCommand) Execute() {
-	fixture := c.fixture
-	c.backup = backupFixtureTiles(c.m, c.row, c.col, fixture)
-	c.m.SetFixture(c.row, c.col, fixture)
-
-	for fixtureRow := 0; fixtureRow < fixture.TileHeight; fixtureRow++ {
-		for fixtureCol := 0; fixtureCol < fixture.TileWidth; fixtureCol++ {
-			row := c.row + fixtureRow
-			col := c.col + fixtureCol
-
-			if row-1 >= 0 && c.m.GetBit(row-1, col, maps.FLOOR_BIT) {
-				c.m.SetBit(row-1, col, maps.FIXTURE_WALL_S_BIT)
-				c.m.SetBit(row, col, maps.FIXTURE_WALL_N_BIT)
+func NewRemoveFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
+	return NewMapCommandFactory(NewRemoveFixtureMapCommand, func(m *maps.TileMap, row, col int) []TileIndex {
+		if fixture, ok := m.GetFixture(row, col); ok {
+			var tileIndexes []TileIndex
+			for tileIndex := range pointsForFixture(row, col, fixture) {
+				tileIndexes = append(tileIndexes, tileIndex)
 			}
 
-			if row+1 < c.m.Height() && c.m.GetBit(row+1, col, maps.FLOOR_BIT) {
-				c.m.SetBit(row+1, col, maps.FIXTURE_WALL_N_BIT)
-				c.m.SetBit(row, col, maps.FIXTURE_WALL_S_BIT)
-			}
+			return tileIndexes
+		}
 
-			if col-1 >= 0 && c.m.GetBit(row, col-1, maps.FLOOR_BIT) {
-				c.m.SetBit(row, col-1, maps.FIXTURE_WALL_E_BIT)
-				c.m.SetBit(row, col, maps.FIXTURE_WALL_W_BIT)
-			}
+		return nil
+	})
+}
 
-			if col+1 < c.m.Width() && c.m.GetBit(row, col+1, maps.FLOOR_BIT) {
-				c.m.SetBit(row, col+1, maps.FIXTURE_WALL_W_BIT)
-				c.m.SetBit(row, col, maps.FIXTURE_WALL_E_BIT)
+func NewRemoveFixtureMapCommand(m *maps.TileMap, row, col int) MapCommand {
+	// The fixture to remove is whichever is there when the command is executed
+	touched := func() []TileIndex {
+		fixture, _ := m.GetFixture(row, col)
+		return fixtureTiles(m, row, col, fixture)
+	}
+
+	return newSnapshotCommand(m, touched, func() { m.RemoveFixture(row, col) })
+}
+
+// fixtureTiles returns the tiles that placing or removing the given fixture at (row, col)
+// can change: the fixture's own tiles and the tiles bordering them.
+func fixtureTiles(m *maps.TileMap, row, col int, fixture maps.Fixture) []TileIndex {
+	var tiles []TileIndex
+	for r := row - 1; r <= row+fixture.TileHeight; r++ {
+		for c := col - 1; c <= col+fixture.TileWidth; c++ {
+			if r >= 0 && r < m.Height() && c >= 0 && c < m.Width() {
+				tiles = append(tiles, TileIndex{r, c})
 			}
 		}
 	}
-}
 
-func (c *AddFixtureMapCommand) Unexecute() {
-	c.backup.restore(c.m)
+	return tiles
 }
-
-const fixtureExtents = 8
 
 func pointsForFixture(row, col int, fixture maps.Fixture) map[TileIndex]any {
 	points := map[TileIndex]any{}

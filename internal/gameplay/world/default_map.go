@@ -3,7 +3,6 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
 )
 
 // NpcSpawn is where an npc starts and how it deals with the bodies in its way.
@@ -32,19 +31,17 @@ func NewDefaultTileMap() *maps.TileMap {
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {
 			for col := col1; col <= col2; col++ {
-				commands.NewAddFloorMapCommand(m, row, col).Execute()
+				m.AddFloor(row, col)
 			}
 		}
 	}
 
 	// A horizontal door sits on the bottom edge of a tile, and a vertical door on its right edge
 	horizontalDoor := func(row, col int) {
-		commands.NewAddHorizontalWallMapCommand(m, row, col).Execute()
-		commands.NewAddHorizontalDoorMapCommand(m, row, col).Execute()
+		m.SetEdge(row, col, maps.SouthEdge, maps.EdgeDoor)
 	}
 	verticalDoor := func(row, col int) {
-		commands.NewAddVerticalWallMapCommand(m, row, col).Execute()
-		commands.NewAddVerticalDoorMapCommand(m, row, col).Execute()
+		m.SetEdge(row, col, maps.EastEdge, maps.EdgeDoor)
 	}
 
 	floor(4, 10, 9, 17)   // hub
@@ -60,10 +57,10 @@ func NewDefaultTileMap() *maps.TileMap {
 
 	// Split the gallery from the hub and the lab, with a door into each
 	for col := 12; col <= 17; col++ {
-		commands.NewAddHorizontalWallMapCommand(m, 3, col).Execute()
+		m.SetEdge(3, col, maps.SouthEdge, maps.EdgeWall)
 	}
 	for col := 21; col <= 24; col++ {
-		commands.NewAddHorizontalWallMapCommand(m, 3, col).Execute()
+		m.SetEdge(3, col, maps.SouthEdge, maps.EdgeWall)
 	}
 	horizontalDoor(3, 14)
 	horizontalDoor(3, 23)
@@ -78,10 +75,10 @@ func NewDefaultTileMap() *maps.TileMap {
 
 	// Wall stubs to walk around
 	for row := 7; row <= 9; row++ {
-		commands.NewAddVerticalWallMapCommand(m, row, 14).Execute()
+		m.SetEdge(row, 14, maps.EastEdge, maps.EdgeWall)
 	}
 	for row := 14; row <= 17; row++ {
-		commands.NewAddVerticalWallMapCommand(m, row, 28).Execute()
+		m.SetEdge(row, 28, maps.EastEdge, maps.EdgeWall)
 	}
 
 	return m
