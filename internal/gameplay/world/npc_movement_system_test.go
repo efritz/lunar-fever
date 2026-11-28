@@ -30,7 +30,7 @@ func TestPlan(t *testing.T) {
 
 	t.Run("across the base", func(t *testing.T) {
 		target := tileCenter(12, 10)
-		waypoints, route, ok := s.plan(tileCenter(1, 1), target, nil)
+		waypoints, route, ok := s.mesh.plan(tileCenter(1, 1), target, nil)
 		require.True(t, ok)
 		require.NotEmpty(t, waypoints)
 		assert.NotEmpty(t, route)
@@ -42,23 +42,23 @@ func TestPlan(t *testing.T) {
 	})
 
 	t.Run("to the sealed closet", func(t *testing.T) {
-		_, _, ok := s.plan(tileCenter(9, 4), tileCenter(11, 1), nil)
+		_, _, ok := s.mesh.plan(tileCenter(9, 4), tileCenter(11, 1), nil)
 		assert.False(t, ok)
 	})
 
 	t.Run("to a point outside the base", func(t *testing.T) {
 		target := v(760, 420)
-		waypoints, _, ok := s.plan(tileCenter(10, 5), target, nil)
+		waypoints, _, ok := s.mesh.plan(tileCenter(10, 5), target, nil)
 		require.True(t, ok)
 
-		closest, ok := s.closestMeshPoint(target)
+		closest, ok := s.mesh.closestPoint(target)
 		require.True(t, ok)
 		assertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
 		assert.LessOrEqual(t, sim.offMeshDistance(closest), float32(1))
 	})
 
 	t.Run("within one room", func(t *testing.T) {
-		waypoints, _, ok := s.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
+		waypoints, _, ok := s.mesh.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
 		require.True(t, ok)
 		assert.Len(t, waypoints, 1, "a straight walk needs no corners")
 	})
@@ -67,7 +67,7 @@ func TestPlan(t *testing.T) {
 func TestPlanThroughCorridorClaimsLanes(t *testing.T) {
 	_, s := testMovementSystem(t)
 
-	_, route, ok := s.plan(tileCenter(4, 8), tileCenter(10, 8), nil)
+	_, route, ok := s.mesh.plan(tileCenter(4, 8), tileCenter(10, 8), nil)
 	require.True(t, ok)
 
 	lanes := newLaneMap(s.Base)
@@ -79,7 +79,7 @@ func TestPlanThroughCorridorClaimsLanes(t *testing.T) {
 	assert.True(t, crossing.legs[len(crossing.legs)-1].leaves)
 
 	// A route within a room passes through no lanes
-	_, route, ok = s.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
+	_, route, ok = s.mesh.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
 	require.True(t, ok)
 	_, ok = lanes.next(route)
 	assert.False(t, ok)
@@ -218,13 +218,13 @@ func TestRoomy(t *testing.T) {
 	_, s := testMovementSystem(t)
 
 	room := tileCenter(3, 8)
-	assert.True(t, roomy(s.trianglesWithin(room, 100), room))
+	assert.True(t, roomy(s.mesh.within(room, 100, nil), room))
 
 	corridor := tileCenter(7, 8)
-	assert.True(t, onMesh(s.trianglesWithin(corridor, 100), corridor))
-	assert.False(t, roomy(s.trianglesWithin(corridor, 100), corridor), "a one-tile corridor has no room to stand aside")
+	assert.True(t, onMesh(s.mesh.within(corridor, 100, nil), corridor))
+	assert.False(t, roomy(s.mesh.within(corridor, 100, nil), corridor), "a one-tile corridor has no room to stand aside")
 
-	assert.False(t, onMesh(s.trianglesWithin(room, 100), v(-500, -500)))
+	assert.False(t, onMesh(s.mesh.within(room, 100, nil), v(-500, -500)))
 }
 
 func TestSendNpcsTo(t *testing.T) {

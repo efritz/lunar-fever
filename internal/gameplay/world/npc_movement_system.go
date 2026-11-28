@@ -229,9 +229,9 @@ func (u *npcUpdate) planRoute() {
 
 	// Stay away from the places where the npc found its way blocked. If that leaves no
 	// way to the target, take the shortest way and wait at whatever blocks it.
-	waypoints, route, ok := u.s.plan(u.position, *u.goal, u.path.blockedSpots)
+	waypoints, route, ok := u.s.mesh.plan(u.position, *u.goal, u.path.blockedSpots)
 	if !ok && len(u.path.blockedSpots) > 0 {
-		waypoints, route, ok = u.s.plan(u.position, *u.goal, nil)
+		waypoints, route, ok = u.s.mesh.plan(u.position, *u.goal, nil)
 	}
 
 	if !ok {
@@ -344,7 +344,7 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 	blocker = -1
 
 	if u.path.Behavior.traits().avoids {
-		nearby := u.s.nearbyTriangles(u.position, u.s.nearby[:0])
+		nearby := u.s.mesh.within(u.position, avoidanceLookahead, u.s.nearby[:0])
 		u.s.nearby = nearby
 
 		walkable := func(point math.Vector) bool {
@@ -386,7 +386,7 @@ func (u *npcUpdate) lean(preferred math.Vector, blocker int) math.Vector {
 	sin, cos := math.Sin32(shoveLeanAngle), math.Cos32(shoveLeanAngle)
 	lean := math.Vector{X: preferred.X*cos - preferred.Y*sin, Y: preferred.X*sin + preferred.Y*cos}
 
-	u.s.nearby = u.s.nearbyTriangles(u.position, u.s.nearby[:0])
+	u.s.nearby = u.s.mesh.within(u.position, avoidanceLookahead, u.s.nearby[:0])
 	if onMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
 		return lean
 	}
@@ -544,74 +544,6 @@ const stuckRadius = float32(32)
 
 // restingSpeed is the speed below which a body has come to rest.
 const restingSpeed = float32(0.02)
-
-// walkableTolerance is how far outside the navigation mesh a point may be and still count as
-// on it.
-const walkableTolerance = float32(0.5)
-
-// plan returns the waypoints of the shortest path from a position to a target that stays
-// clear of the blocked spots, along with the nodes of the navigation graph that it passes
-// through. The path ends at the point of the navigation mesh closest to the target. The flag
-// is false if there is no such path.
-func (s *npcMovementSystem) plan(position, target math.Vector, blocked []blockedSpot) (waypoints []math.Vector, route []int, _ bool) {
-	var from, to maps.Bound
-	minFromDist, minToDist := float32(stdmath.MaxFloat32), float32(stdmath.MaxFloat32)
-
-	for _, room := range s.Base.Rooms {
-		for _, bound := range room.Bounds {
-			// Ensure the bound is a triangle
-			if len(bound.Vertices) != 3 {
-				continue
-			}
-
-			if fromDist := pointToTriangleDistance(position, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]); fromDist < minFromDist {
-				minFromDist = fromDist
-				from = bound
-			}
-			if toDist := pointToTriangleDistance(target, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]); toDist < minToDist {
-				minToDist = toDist
-				to = bound
-			}
-		}
-	}
-	if len(from.Vertices) != 3 || len(to.Vertices) != 3 {
-		return nil, nil, false
-	}
-
-	// While standing in a doorway the npc is between two rooms. Start from the door itself
-	// so that the path continues out the far side instead of turning back to approach it.
-	for _, node := range s.Base.NavigationGraph.Nodes {
-		if node.Door && pointInAxisAlignedBound(position, node.Bound.Vertices) {
-			from = node.Bound
-			break
-		}
-	}
-
-	// The target may be inside a wall's margin or outside of the base entirely. End the
-	// path at the closest point the npc can actually stand on.
-	destination := closestPointOnTriangle(target, to.Vertices[0], to.Vertices[1], to.Vertices[2])
-
-	route = search(s.Base.NavigationGraph, from.ID, to.ID, position, destination, blocked)
-	if route == nil {
-		return nil, nil, false
-	}
-
-	return smoothPath(s.Base.NavigationGraph, route, position, destination)[1:], route, true
-}
-
-// nearbyTriangles appends the triangles of the navigation mesh within avoidanceLookahead of
-// a position to the given slice.
-func (s *npcMovementSystem) nearbyTriangles(position math.Vector, nearby []maps.Bound) []maps.Bound {
-	for _, room := range s.Base.Rooms {
-		for _, bound := range room.Bounds {
-			if len(bound.Vertices) == 3 && pointToTriangleDistance(position, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= avoidanceLookahead {
-				nearby = append(nearby, bound)
-			}
-		}
-	}
-
-	return nearby
-}
 
 // stoppedBy returns the position of an npc, and whether it has been stopped by the given body.
 func (s *npcMovementSystem) stoppedBy(npc, body entity.Entity) (math.Vector, bool) {

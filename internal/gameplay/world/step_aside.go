@@ -102,7 +102,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 		return clearance
 	}
 
-	triangles := s.trianglesWithin(position, maxStepAsideDistance)
+	triangles := s.mesh.within(position, maxStepAsideDistance, nil)
 
 	// Look around the npc, and at the corners and middles of the triangles near it
 	var candidates []math.Vector
@@ -146,20 +146,9 @@ candidates:
 			continue
 		}
 
-		waypoints, _, ok := s.plan(position, candidate, blocked)
-		if !ok {
-			continue
-		}
-
-		length := float32(0)
-		from := position
-		for _, waypoint := range waypoints {
-			length += waypoint.Sub(from).Len()
-			from = waypoint
-		}
-
 		// The mesh may not reach all the way to the place
-		if from.Sub(candidate).Len() > 1 || length > maxStepAsideLength {
+		length, ok := s.mesh.walk(position, candidate, blocked)
+		if !ok || length > maxStepAsideLength {
 			continue
 		}
 

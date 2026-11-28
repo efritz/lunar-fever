@@ -47,23 +47,9 @@ type laneMap struct {
 func newLaneMap(base *maps.Base) *laneMap {
 	graph := base.NavigationGraph
 
-	var triangles []maps.Bound
-	for _, room := range base.Rooms {
-		for _, bound := range room.Bounds {
-			if len(bound.Vertices) == 3 {
-				triangles = append(triangles, bound)
-			}
-		}
-	}
-
+	mesh := newNavMesh(base)
 	onMesh := func(point math.Vector) bool {
-		for _, bound := range triangles {
-			if pointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= walkableTolerance {
-				return true
-			}
-		}
-
-		return false
+		return onMesh(mesh.triangles, point)
 	}
 
 	// Maps are made of square tiles, so the mesh is narrowest along one of the two axes

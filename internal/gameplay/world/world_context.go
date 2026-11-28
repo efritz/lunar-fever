@@ -17,6 +17,9 @@ type World struct {
 	TileMap *maps.TileMap
 	Base    *maps.Base
 
+	// mesh answers questions about where on the base a body can walk
+	mesh *navMesh
+
 	EventManager     *event.Manager
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
@@ -46,6 +49,7 @@ func New(tileMap *maps.TileMap, base *maps.Base) *World {
 	return &World{
 		TileMap: tileMap,
 		Base:    base,
+		mesh:    newNavMesh(base),
 
 		EventManager:     eventManager,
 		EntityManager:    entityManager,

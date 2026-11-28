@@ -6,7 +6,6 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 const (
@@ -42,7 +41,7 @@ const (
 // sent to one target spread out around it instead of crowding onto a point that only one of
 // them can reach.
 func (s *npcMovementSystem) destination(npc entity.Entity, position, target math.Vector, neighbors []avoidanceNeighbor) math.Vector {
-	anchor, ok := s.closestMeshPoint(target)
+	anchor, ok := s.mesh.closestPoint(target)
 	if !ok {
 		return target
 	}
@@ -96,7 +95,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].cost < candidates[j].cost })
 
-	triangles := s.trianglesWithin(anchor, float32(destinationRings+1)*destinationSpacing)
+	triangles := s.mesh.within(anchor, float32(destinationRings+1)*destinationSpacing, nil)
 
 	for _, candidate := range candidates {
 		point := candidate.point
@@ -104,18 +103,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 			continue
 		}
 
-		waypoints, _, ok := s.plan(anchor, point, nil)
-		if !ok {
-			continue
-		}
-
-		length, from := float32(0), anchor
-		for _, waypoint := range waypoints {
-			length += waypoint.Sub(from).Len()
-			from = waypoint
-		}
-
-		if from.Sub(point).Len() <= 1 && length <= destinationDetourFactor*point.Sub(anchor).Len()+destinationDetourSlack {
+		if length, ok := s.mesh.walk(anchor, point, nil); ok && length <= destinationDetourFactor*point.Sub(anchor).Len()+destinationDetourSlack {
 			return point
 		}
 	}
@@ -145,72 +133,6 @@ func (s *npcMovementSystem) standing(neighbor avoidanceNeighbor) bool {
 	component, ok := s.PathfindingComponentManager.GetComponent(neighbor.Entity)
 	return !ok || (component.Target == nil && component.stepAside == nil)
 }
-
-// closestMeshPoint returns the point of the navigation mesh closest to the given point. The
-// flag is false if there is no mesh.
-func (s *npcMovementSystem) closestMeshPoint(point math.Vector) (math.Vector, bool) {
-	closest, closestDistance, found := math.Vector{}, float32(0), false
-	for _, room := range s.Base.Rooms {
-		for _, bound := range room.Bounds {
-			if len(bound.Vertices) != 3 {
-				continue
-			}
-
-			candidate := closestPointOnTriangle(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2])
-			if distance := candidate.Sub(point).Len(); !found || distance < closestDistance {
-				closest, closestDistance, found = candidate, distance, true
-			}
-		}
-	}
-
-	return closest, found
-}
-
-// trianglesWithin returns the triangles of the navigation mesh within a distance of a point.
-func (s *npcMovementSystem) trianglesWithin(point math.Vector, distance float32) []maps.Bound {
-	var triangles []maps.Bound
-	for _, room := range s.Base.Rooms {
-		for _, bound := range room.Bounds {
-			if len(bound.Vertices) == 3 && pointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= distance {
-				triangles = append(triangles, bound)
-			}
-		}
-	}
-
-	return triangles
-}
-
-// onMesh returns true if a point is on one of the given triangles of the navigation mesh.
-func onMesh(triangles []maps.Bound, point math.Vector) bool {
-	for _, bound := range triangles {
-		if pointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= walkableTolerance {
-			return true
-		}
-	}
-
-	return false
-}
-
-// roomy returns true if a point is somewhere an npc can stand without being in the way of
-// everything that passes: the mesh extends standingRoom from it in at least
-// minStandingRoomDirections of eight directions. This rules out one-tile corridors and
-// doorways.
-func roomy(triangles []maps.Bound, point math.Vector) bool {
-	directions := 0
-	for i := 0; i < 8; i++ {
-		angle := float32(i) * stdmath.Pi / 4
-		if onMesh(triangles, point.Add(math.Vector{X: math.Cos32(angle), Y: math.Sin32(angle)}.Muls(standingRoom))) {
-			directions++
-		}
-	}
-
-	return directions >= minStandingRoomDirections
-}
-
-const (
-	standingRoom              = float32(24)
-	minStandingRoomDirections = 3
-)
 
 func abs(v int) int {
 	if v < 0 {
