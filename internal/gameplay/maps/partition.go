@@ -120,8 +120,15 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 	walls, doors = extractWallsAndDoors(tileMap)
 	obstacles := append(append([]Edge(nil), walls...), doors...)
 
+	// Build the rooms in the order their tiles were found so that the mesh comes out the same
+	// way every time. A component made up only of tiles underneath a fixture has no bounds.
 	var rooms []Room
-	for _, bounds := range boundsByID {
+	for componentID := 1; componentID < id; componentID++ {
+		bounds := boundsByID[componentID]
+		if len(bounds) == 0 {
+			continue
+		}
+
 		// Transform the tiles of each connected component into the bounds of a room by:
 		//
 		// (1) Merging the set of single-tile bounds into more complex polygons (being cautious of holes).

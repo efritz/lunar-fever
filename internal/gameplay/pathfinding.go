@@ -149,12 +149,15 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 
 	for len(openSet) > 0 {
 		// Find lowest cost node in open set
+		// Nodes of equal cost are taken in order of id. The open set is a map, and without
+		// this the choice between them, and so the path, would vary from run to run.
 		var current *nodeInfo
 		var currentID int
+		var currentCost float32
 		for id, node := range openSet {
-			if current == nil || node.g+node.h < current.g+current.h {
-				current = node
-				currentID = id
+			cost := node.g + node.h
+			if current == nil || cost < currentCost || (cost == currentCost && id < currentID) {
+				current, currentID, currentCost = node, id, cost
 			}
 		}
 

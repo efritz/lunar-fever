@@ -282,3 +282,24 @@ func TestReleaseSpots(t *testing.T) {
 	releaseSpots(component, nil, 1)
 	assert.Empty(t, component.blockedSpots)
 }
+
+// Two routes of exactly the same length lead from node 1 to node 4, one through node 2 above
+// the straight line and one through node 3 below it. The search always takes the lower id.
+func TestSearchBreaksTiesByID(t *testing.T) {
+	graph := &maps.NavigationGraph{Nodes: map[int]*maps.NavigationNode{}}
+	for id := 1; id <= 4; id++ {
+		graph.Nodes[id] = &maps.NavigationNode{Bound: maps.Bound{ID: id}}
+	}
+
+	connect := func(from, to int, p math.Vector) {
+		graph.Edges = append(graph.Edges, &maps.NavigationEdge{From: from, To: to, Crossing: maps.Edge{From: p, To: p}})
+	}
+	connect(1, 3, v(10, -5))
+	connect(1, 2, v(10, 5))
+	connect(3, 4, v(15, -5))
+	connect(2, 4, v(15, 5))
+
+	for i := 0; i < 100; i++ {
+		require.Equal(t, []int{1, 2, 4}, search(graph, 1, 4, v(0, 0), v(20, 0), nil))
+	}
+}

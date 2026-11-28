@@ -437,3 +437,47 @@ func TestConstructBaseFreeStandingWall(t *testing.T) {
 	require.Len(t, base.Rooms, 1)
 	assertMeshInvariants(t, m, base)
 }
+
+func TestConstructBaseIsRepeatable(t *testing.T) {
+	build := func() *maps.Base {
+		return maps.ConstructBase(newMapBuilder(12, 8).
+			floor(1, 1, 5, 4).
+			floor(1, 5, 5, 9).
+			floor(6, 2, 6, 2).
+			verticalWall(1, 5, 4).
+			verticalDoor(3, 4).
+			horizontalWall(5, 1, 4).
+			horizontalDoor(5, 2).
+			m)
+	}
+
+	first := build()
+	for i := 0; i < 10; i++ {
+		again := build()
+		require.Equal(t, first.Rooms, again.Rooms)
+		require.Equal(t, first.NavigationGraph.Edges, again.NavigationGraph.Edges)
+		require.Equal(t, first.NavigationGraph.Nodes, again.NavigationGraph.Nodes)
+	}
+}
+
+func TestConstructBaseNumbersTrianglesThenDoors(t *testing.T) {
+	base := maps.ConstructBase(newMapBuilder(12, 8).
+		floor(1, 1, 5, 4).
+		floor(1, 5, 5, 9).
+		verticalWall(1, 5, 4).
+		verticalDoor(3, 4).
+		m)
+
+	next := 1
+	for _, room := range base.Rooms {
+		for _, bound := range room.Bounds {
+			assert.Equal(t, next, bound.ID)
+			next++
+		}
+	}
+
+	doors := doorNodeIDs(base.NavigationGraph)
+	require.Len(t, doors, 1)
+	assert.Equal(t, next, doors[0])
+	assert.Len(t, base.NavigationGraph.Nodes, next)
+}
