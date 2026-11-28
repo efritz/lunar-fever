@@ -50,10 +50,10 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 				}
 
 				fixtures = append(fixtures, newBound(
-					math.Vector{float32(col * 64), float32(row * 64)},
-					math.Vector{float32(col+fixture.TileWidth) * 64, float32(row * 64)},
-					math.Vector{float32(col+fixture.TileWidth) * 64, float32(row+fixture.TileHeight) * 64},
-					math.Vector{float32(col * 64), float32(row+fixture.TileHeight) * 64},
+					math.Vector{float32(col * TileSize), float32(row * TileSize)},
+					math.Vector{float32(col+fixture.TileWidth) * TileSize, float32(row * TileSize)},
+					math.Vector{float32(col+fixture.TileWidth) * TileSize, float32(row+fixture.TileHeight) * TileSize},
+					math.Vector{float32(col * TileSize), float32(row+fixture.TileHeight) * TileSize},
 				))
 			}
 		}
@@ -73,10 +73,10 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 			}
 
 			boundsByID[id] = append(boundsByID[id], newBound(
-				math.Vector{float32(col * 64), float32(row * 64)},
-				math.Vector{float32(col+1) * 64, float32(row * 64)},
-				math.Vector{float32(col+1) * 64, float32(row+1) * 64},
-				math.Vector{float32(col * 64), float32(row+1) * 64},
+				math.Vector{float32(col * TileSize), float32(row * TileSize)},
+				math.Vector{float32(col+1) * TileSize, float32(row * TileSize)},
+				math.Vector{float32(col+1) * TileSize, float32(row+1) * TileSize},
+				math.Vector{float32(col * TileSize), float32(row+1) * TileSize},
 			))
 
 			// vec := func(col, row int) math.Vector {
@@ -209,7 +209,7 @@ outer:
 
 func vec(col, row int) math.Vector {
 	return math.Vector{
-		X: float32(col) * 64,
-		Y: float32(row) * 64,
+		X: float32(col) * TileSize,
+		Y: float32(row) * TileSize,
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 type scientistRenderSystem struct {
@@ -152,12 +153,12 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 			old := physicsComponent.Body
 			physicsComponent.Body = physics.NewBody("scientist-dead", []physics.Fixture{
 				physics.NewBasicFixture(
-					0, 0, 48/2, 48, // bounds
+					0, 0, maps.AgentApothem, 2*maps.AgentApothem, // bounds
 					0.3, 0.2, // material
 					0, 0, // friction
 				),
 			})
-			physicsComponent.Body.Position = old.Position.Add(rotate(math.Vector{0, -(48 / 2)}, old.Orient))
+			physicsComponent.Body.Position = old.Position.Add(rotate(math.Vector{0, -maps.AgentApothem}, old.Orient))
 			physicsComponent.Body.Orient = old.Orient
 			physicsComponent.Body.Rotation = old.Rotation
 		}
@@ -180,7 +181,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 		s.SpriteBatch.Draw(details.lastAnimationFrame, x1, y1, w, h, rendering.WithRotation(physicsComponent.Body.Orient), rendering.WithOrigin(w/2, h/2))
 	} else {
-		const spriteSize = 48.0
+		const spriteSize = 2 * maps.AgentApothem
 		w := float32(spriteSize)
 		h := float32(spriteSize)
 		x1 := physicsComponent.Body.Position.X - w/2

@@ -13,13 +13,7 @@ func createPlayer(ctx *GameContext) {
 	ctx.GroupManager.AddGroup(player, "scientist")
 	ctx.GroupManager.AddGroup(player, "physics")
 
-	body := physics.NewBody("scientist", []physics.Fixture{
-		physics.NewOctagonFixture(
-			0, 0, 48/2, // bounds
-			0.3, 0.2, // material
-			0, 0, // friction
-		),
-	})
+	body := newScientistBody()
 	body.Position = math.Vector{rendering.DisplayWidth - 200, 400}
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
 	ctx.InteractionComponentManager.AddComponent(player, &InteractionComponent{})
@@ -32,17 +26,23 @@ func createScientist(ctx *GameContext, spawn NpcSpawn) {
 	ctx.GroupManager.AddGroup(player, "physics")
 	ctx.GroupManager.AddGroup(player, "npc")
 
-	body := physics.NewBody("scientist", []physics.Fixture{
-		physics.NewOctagonFixture(
-			0, 0, 48/2, // bounds
-			0.3, 0.2, // material
-			0, 0, // friction
-		),
-	})
+	body := newScientistBody()
 	body.Position = spawn.Position
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
 	ctx.PathfindingComponentManager.AddComponent(player, &PathfindingComponent{Behavior: spawn.Behavior})
 	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
+}
+
+// newScientistBody returns the body of a scientist, whether the player or an npc. The
+// navigation mesh and the distances npcs keep from one another are sized for this collider.
+func newScientistBody() *physics.Body {
+	return physics.NewBody("scientist", []physics.Fixture{
+		physics.NewOctagonFixture(
+			0, 0, maps.AgentApothem, // bounds
+			0.3, 0.2, // material
+			0, 0, // friction
+		),
+	})
 }
 
 func createRover(ctx *GameContext) {
@@ -82,19 +82,28 @@ func createWalls(ctx *GameContext) {
 				0, 0, // friction
 			),
 		})
-		body.Position = math.Vector{float32(j*64) + opts.jOffset, float32(i*64) + opts.iOffset}
+		body.Position = math.Vector{float32(j*maps.TileSize) + opts.jOffset, float32(i*maps.TileSize) + opts.iOffset}
 		ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
 	}
 
+	// A wall or door runs the length of a tile edge and sits just inside the tile it is on.
+	// The navigation mesh is inset to clear these bodies.
+	const (
+		halfLength    = maps.TileSize / 2
+		halfThickness = maps.WallHalfThickness
+		near          = maps.WallInset
+		far           = maps.TileSize - maps.WallInset
+	)
+
 	parametersByBit := map[maps.TileBitIndex]Options{
-		maps.INTERIOR_WALL_N_BIT: {"wall", 32, 2, +1, 32},
-		maps.INTERIOR_WALL_S_BIT: {"wall", 32, 2, 64 - 1, 32},
-		maps.INTERIOR_WALL_W_BIT: {"wall", 2, 32, 32, +1},
-		maps.INTERIOR_WALL_E_BIT: {"wall", 2, 32, 32, 64 - 1},
-		maps.DOOR_N_BIT:          {"door", 32, 2, +1, 32},
-		maps.DOOR_S_BIT:          {"door", 32, 2, 64 - 1, 32},
-		maps.DOOR_W_BIT:          {"door", 2, 32, 32, +1},
-		maps.DOOR_E_BIT:          {"door", 2, 32, 32, 64 - 1},
+		maps.INTERIOR_WALL_N_BIT: {"wall", halfLength, halfThickness, near, halfLength},
+		maps.INTERIOR_WALL_S_BIT: {"wall", halfLength, halfThickness, far, halfLength},
+		maps.INTERIOR_WALL_W_BIT: {"wall", halfThickness, halfLength, halfLength, near},
+		maps.INTERIOR_WALL_E_BIT: {"wall", halfThickness, halfLength, halfLength, far},
+		maps.DOOR_N_BIT:          {"door", halfLength, halfThickness, near, halfLength},
+		maps.DOOR_S_BIT:          {"door", halfLength, halfThickness, far, halfLength},
+		maps.DOOR_W_BIT:          {"door", halfThickness, halfLength, halfLength, near},
+		maps.DOOR_E_BIT:          {"door", halfThickness, halfLength, halfLength, far},
 	}
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {
@@ -116,12 +125,12 @@ func createFixtures(ctx *GameContext) {
 
 		body := physics.NewBody("bench", []physics.Fixture{
 			physics.NewBasicFixture(
-				0, 0, 32*float32(w), 32*float32(h), // bounds
+				0, 0, maps.TileSize/2*float32(w), maps.TileSize/2*float32(h), // bounds
 				0.0, 0.5, // material
 				0, 0, // friction
 			),
 		})
-		body.Position = math.Vector{float32(j*64) + 32, float32(i*64) + 64}
+		body.Position = math.Vector{float32(j*maps.TileSize) + maps.TileSize/2, float32(i*maps.TileSize) + maps.TileSize}
 		ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
 	}
 

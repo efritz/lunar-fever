@@ -27,7 +27,7 @@ type NpcSpawn struct {
 //
 // The columns to the left of the base are left empty for the rover.
 func NewDefaultTileMap() *maps.TileMap {
-	m := maps.NewTileMap(33, 23, 64)
+	m := maps.NewTileMap(33, 23, maps.TileSize)
 
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {
@@ -92,7 +92,7 @@ func NewDefaultTileMap() *maps.TileMap {
 // least one that does not step around anything.
 func DefaultNpcSpawns() []NpcSpawn {
 	tile := func(row, col int) math.Vector {
-		return math.Vector{X: float32(col*64 + 32), Y: float32(row*64 + 32)}
+		return math.Vector{X: float32(col*maps.TileSize + maps.TileSize/2), Y: float32(row*maps.TileSize + maps.TileSize/2)}
 	}
 
 	return []NpcSpawn{

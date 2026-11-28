@@ -31,11 +31,11 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 
 	r.spriteBatch.Begin()
 
-	startCol := math.Max(0, math.PrevMultiple(int(x1), 64)/64)
-	startRow := math.Max(0, math.PrevMultiple(int(y1), 64)/64)
+	startCol := math.Max(0, math.PrevMultiple(int(x1), maps.TileSize)/maps.TileSize)
+	startRow := math.Max(0, math.PrevMultiple(int(y1), maps.TileSize)/maps.TileSize)
 
-	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(x2), 64)/64)
-	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(y2), 64)/64)
+	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(x2), maps.TileSize)/maps.TileSize)
+	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(y2), maps.TileSize)/maps.TileSize)
 
 	// Floors
 	for col := startCol; col < endCol; col++ {
@@ -52,9 +52,9 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 				if tileMap.GetBit(row, col, bitIndex) {
 					r.spriteBatch.Draw(
 						baseTexture.texture,
-						float32(col)*64, float32(row)*64, 64, 64,
+						float32(col)*maps.TileSize, float32(row)*maps.TileSize, maps.TileSize, maps.TileSize,
 						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(32, 32),
+						rendering.WithOrigin(maps.TileSize/2, maps.TileSize/2),
 					)
 				}
 			}
@@ -72,7 +72,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 						float32(fixture.TileWidth)*64,
 						float32(fixture.TileHeight)*64,
 					),
-					float32(col)*64, float32(row)*64, float32(fixture.TileWidth)*64, float32(fixture.TileHeight)*64,
+					float32(col)*maps.TileSize, float32(row)*maps.TileSize, float32(fixture.TileWidth)*maps.TileSize, float32(fixture.TileHeight)*maps.TileSize,
 				)
 			}
 		}
@@ -93,9 +93,9 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigat
 				if tileMap.GetBit(row, col, bitIndex) {
 					r.spriteBatch.Draw(
 						baseTexture.texture,
-						float32(col)*64, float32(row)*64, 64, 64,
+						float32(col)*maps.TileSize, float32(row)*maps.TileSize, maps.TileSize, maps.TileSize,
 						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(32, 32),
+						rendering.WithOrigin(maps.TileSize/2, maps.TileSize/2),
 					)
 				}
 			}

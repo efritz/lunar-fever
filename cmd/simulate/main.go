@@ -89,8 +89,8 @@ func main() {
 	}
 
 	overview := gameplay.SimulationView{
-		MaxX:         float32(tileMap.Width() * 64),
-		MaxY:         float32(tileMap.Height() * 64),
+		MaxX:         float32(tileMap.Width() * maps.TileSize),
+		MaxY:         float32(tileMap.Height() * maps.TileSize),
 		Scale:        1,
 		GhostEveryMs: 250,
 	}
@@ -237,7 +237,7 @@ func main() {
 
 // tile returns the world position of the center of a tile.
 func tile(row, col int) math.Vector {
-	return math.Vector{X: float32(col*64 + 32), Y: float32(row*64 + 32)}
+	return math.Vector{X: float32(col*maps.TileSize + maps.TileSize/2), Y: float32(row*maps.TileSize + maps.TileSize/2)}
 }
 
 func scenarios() []gameplay.SimulationScenario {

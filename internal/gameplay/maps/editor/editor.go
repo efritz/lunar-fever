@@ -14,7 +14,7 @@ import (
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
-const tileSize = float32(64)
+const tileSize = float32(maps.TileSize)
 
 type Editor struct {
 	*engine.Context
@@ -63,7 +63,7 @@ func (e *Editor) Save() error {
 func (e *Editor) Init() {
 	tm, err := loader.ReadTileMap()
 	if err != nil {
-		tm = maps.NewTileMap(50, 50, 64)
+		tm = maps.NewTileMap(50, 50, maps.TileSize)
 	}
 	e.tileMap = tm
 
