@@ -317,12 +317,6 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 	return closest, found
 }
 
-// givesWay returns true if an npc with the given behavior stays out of a lane that any other
-// npc is coming through the other way. One that does not takes turns only with others like it.
-func (b NpcBehavior) givesWay() bool {
-	return b == NpcBehaviorReroute || b == NpcBehaviorWait
-}
-
 // distanceAlong returns how far along a path the point of it closest to the given point is.
 func distanceAlong(path []math.Vector, point math.Vector) float32 {
 	best, bestDistance := float32(0), float32(-1)

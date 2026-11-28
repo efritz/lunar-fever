@@ -40,12 +40,6 @@ var (
 	stepAsideRingDirections = 16
 )
 
-// stepsAside returns true if an npc with the given behavior moves out of the way of another
-// npc when it has nowhere to go itself.
-func (b NpcBehavior) stepsAside() bool {
-	return b == NpcBehaviorReroute || b == NpcBehaviorWait
-}
-
 // askers returns, for each body that has stopped an npc for long enough to be asked to move,
 // the npc that it has stopped for the longest.
 func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {

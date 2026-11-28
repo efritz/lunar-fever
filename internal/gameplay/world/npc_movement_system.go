@@ -124,7 +124,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 						// An npc that gives way waits for any npc coming the other way. One that
 						// does not takes turns with the others that do not: it waits for one coming
 						// the other way, and for one about to go in ahead of it.
-						firm := !pathfindingComponent.Behavior.givesWay()
+						firm := !pathfindingComponent.Behavior.traits().givesWay
 						counts := s.holdsLane
 						if firm {
 							counts = s.holdsFirm
@@ -248,7 +248,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			// The index of the neighbor that has stopped the npc, if any
 			blocker := -1
 
-			if pathfindingComponent.Behavior != NpcBehaviorShove {
+			if pathfindingComponent.Behavior.traits().avoids {
 				nearby = s.nearbyTriangles(position, nearby[:0])
 				walkable := func(point math.Vector) bool {
 					for _, bound := range nearby {
@@ -263,7 +263,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 				avoiding := avoid(
 					position, physicsComponent.Body.LinearVelocity, preferred,
 					neighbors, walkable,
-					pathfindingComponent.Behavior != NpcBehaviorHold,
+					pathfindingComponent.Behavior.traits().sidesteps,
 					desiredSpeed, cruiseFactor,
 				)
 
@@ -283,7 +283,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 
 			// An npc that walks into bodies leans to its right once one has stopped it, so that
 			// two of them pushing against each other slide past instead of staying nose to nose
-			if pathfindingComponent.Behavior == NpcBehaviorShove && blocker >= 0 && pathfindingComponent.BlockedMs >= shoveLeanDelayMs {
+			if pathfindingComponent.Behavior.traits().leans && blocker >= 0 && pathfindingComponent.BlockedMs >= shoveLeanDelayMs {
 				sin, cos := math.Sin32(shoveLeanAngle), math.Cos32(shoveLeanAngle)
 				lean := math.Vector{X: preferred.X*cos - preferred.Y*sin, Y: preferred.X*sin + preferred.Y*cos}
 				nearby = s.nearbyTriangles(position, nearby[:0])
@@ -329,7 +329,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 					if outOfPatience {
 						pathfindingComponent.stepAside = nil
 					}
-				} else if pathfindingComponent.Behavior == NpcBehaviorReroute && outOfPatience && by.Velocity.Len() < restingSpeed && !s.waitsFor(entity, by.Entity) {
+				} else if pathfindingComponent.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < restingSpeed && !s.waitsFor(entity, by.Entity) {
 					blockSpot(pathfindingComponent, by.Position)
 				}
 			}
@@ -376,7 +376,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 
 				// An npc that keeps clear of other bodies cannot reach a target that one of them
 				// is standing on. It has arrived once it has stopped for that body.
-				if pathfindingComponent.Behavior != NpcBehaviorShove && physicsComponent.Body.LinearVelocity.Len() < restingSpeed {
+				if pathfindingComponent.Behavior.traits().avoids && physicsComponent.Body.LinearVelocity.Len() < restingSpeed {
 					for _, neighbor := range neighbors {
 						occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < restingSpeed
 						if occupied && neighbor.Position.Sub(physicsComponent.Body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
@@ -511,7 +511,7 @@ func (s *npcMovementSystem) holdsLane(entity.Entity) bool {
 // somewhere. The claim of one that is stuck is not worth waiting for.
 func (s *npcMovementSystem) holdsFirm(npc entity.Entity) bool {
 	component, ok := s.PathfindingComponentManager.GetComponent(npc)
-	return ok && !component.Behavior.givesWay() && !component.Stuck()
+	return ok && !component.Behavior.traits().givesWay && !component.Stuck()
 }
 
 // yields returns true if an npc should get out of the way of the npc that has stopped it. It
@@ -533,7 +533,7 @@ func (s *npcMovementSystem) yields(npc entity.Entity, component *PathfindingComp
 		return false
 	}
 
-	if !other.Behavior.stepsAside() || (other.stepAsideForLane && other.stepAside != nil) {
+	if !other.Behavior.traits().stepsAside || (other.stepAsideForLane && other.stepAside != nil) {
 		return true
 	}
 
@@ -556,7 +556,7 @@ func (s *npcMovementSystem) canStepAside(npc entity.Entity, component *Pathfindi
 		return false
 	}
 
-	return component.Behavior.stepsAside()
+	return component.Behavior.traits().stepsAside
 }
 
 const (
@@ -618,7 +618,7 @@ func (s *npcMovementSystem) waitsFor(npc, blocker entity.Entity) bool {
 		return false
 	}
 
-	return other.Behavior == NpcBehaviorReroute && other.BlockedMs > 0 && other.BlockedBy == npc && npc.ID < blocker.ID
+	return other.Behavior.traits().reroutes && other.BlockedMs > 0 && other.BlockedBy == npc && npc.ID < blocker.ID
 }
 
 // neighbors returns the bodies that the given npc should keep clear of.

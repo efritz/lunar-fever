@@ -9,29 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNpcBehaviorBadges(t *testing.T) {
-	for _, tc := range []struct {
-		behavior  NpcBehavior
-		letter    string
-		stepAside bool
-		giveWay   bool
-	}{
-		{NpcBehaviorReroute, "R", true, true},
-		{NpcBehaviorWait, "W", true, true},
-		{NpcBehaviorHold, "H", false, false},
-		{NpcBehaviorShove, "S", false, false},
-	} {
-		t.Run(tc.letter, func(t *testing.T) {
-			assert.Equal(t, tc.letter, tc.behavior.Letter())
-			assert.Equal(t, tc.stepAside, tc.behavior.stepsAside())
-			assert.Equal(t, tc.giveWay, tc.behavior.givesWay())
-		})
-	}
-
-	// An unknown behavior is drawn as the default
-	assert.Equal(t, "R", NpcBehavior(42).Letter())
-}
-
 func TestTimeToCollision(t *testing.T) {
 	inf := float32(stdmath.Inf(1))
 

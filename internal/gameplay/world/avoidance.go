@@ -8,41 +8,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
-// NpcBehavior is how an npc deals with the bodies in its way. It is chosen for each npc by
-// whatever decides what that npc is doing, and may change at any time.
-type NpcBehavior int
-
-const (
-	// NpcBehaviorReroute steps around other bodies. When one blocks its way for longer than
-	// its patience it looks for another way to its target, and waits if there is none.
-	NpcBehaviorReroute NpcBehavior = iota
-
-	// NpcBehaviorWait steps around other bodies, and stops short of one it cannot get around
-	// for as long as that body is in its way.
-	NpcBehaviorWait
-
-	// NpcBehaviorHold stays on its line. It stops short of a body in its way instead of
-	// stepping around it.
-	NpcBehaviorHold
-
-	// NpcBehaviorShove ignores other bodies and walks into them.
-	NpcBehaviorShove
-)
-
-// Letter returns the letter that identifies the behavior on an npc's badge.
-func (b NpcBehavior) Letter() string {
-	switch b {
-	case NpcBehaviorWait:
-		return "W"
-	case NpcBehaviorHold:
-		return "H"
-	case NpcBehaviorShove:
-		return "S"
-	default:
-		return "R"
-	}
-}
-
 // avoidanceNeighbor is a body that an npc should not walk into.
 type avoidanceNeighbor struct {
 	Entity   entity.Entity
