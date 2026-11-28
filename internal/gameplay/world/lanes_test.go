@@ -10,11 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// tileCenter returns the world position of the center of a tile.
-func tileCenter(row, col int) math.Vector {
-	return math.Vector{X: float32(col*64 + 32), Y: float32(row*64 + 32)}
-}
-
 // nodeAt returns the id of the triangle of the navigation graph containing a point.
 func nodeAt(t *testing.T, graph *maps.NavigationGraph, point math.Vector) int {
 	t.Helper()

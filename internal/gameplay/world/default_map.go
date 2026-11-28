@@ -91,20 +91,16 @@ func NewDefaultTileMap() *maps.TileMap {
 // other bodies, and of those most find another way when one blocks them. Each room has at
 // least one that does not step around anything.
 func DefaultNpcSpawns() []NpcSpawn {
-	tile := func(row, col int) math.Vector {
-		return math.Vector{X: float32(col*maps.TileSize + maps.TileSize/2), Y: float32(row*maps.TileSize + maps.TileSize/2)}
-	}
-
 	return []NpcSpawn{
-		{Position: tile(5, 16), Behavior: NpcBehaviorReroute},  // hub
-		{Position: tile(8, 16), Behavior: NpcBehaviorHold},     // hub
-		{Position: tile(5, 23), Behavior: NpcBehaviorReroute},  // lab
-		{Position: tile(6, 27), Behavior: NpcBehaviorWait},     // lab
-		{Position: tile(8, 26), Behavior: NpcBehaviorShove},    // lab
-		{Position: tile(2, 18), Behavior: NpcBehaviorWait},     // gallery
-		{Position: tile(16, 10), Behavior: NpcBehaviorReroute}, // store
-		{Position: tile(19, 13), Behavior: NpcBehaviorHold},    // store
-		{Position: tile(16, 23), Behavior: NpcBehaviorReroute}, // hangar
-		{Position: tile(19, 27), Behavior: NpcBehaviorShove},   // hangar
+		{Position: tileCenter(5, 16), Behavior: NpcBehaviorReroute},  // hub
+		{Position: tileCenter(8, 16), Behavior: NpcBehaviorHold},     // hub
+		{Position: tileCenter(5, 23), Behavior: NpcBehaviorReroute},  // lab
+		{Position: tileCenter(6, 27), Behavior: NpcBehaviorWait},     // lab
+		{Position: tileCenter(8, 26), Behavior: NpcBehaviorShove},    // lab
+		{Position: tileCenter(2, 18), Behavior: NpcBehaviorWait},     // gallery
+		{Position: tileCenter(16, 10), Behavior: NpcBehaviorReroute}, // store
+		{Position: tileCenter(19, 13), Behavior: NpcBehaviorHold},    // store
+		{Position: tileCenter(16, 23), Behavior: NpcBehaviorReroute}, // hangar
+		{Position: tileCenter(19, 27), Behavior: NpcBehaviorShove},   // hangar
 	}
 }
