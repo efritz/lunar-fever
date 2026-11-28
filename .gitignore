@@ -1,3 +1,4 @@
 .envrc
 /lunar-fever*
 map.dat
+*.pprof

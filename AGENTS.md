@@ -33,6 +33,14 @@ A top-down game written in Go on OpenGL/GLFW. Run it with `./run.sh`.
 - Planning and avoidance for every npc on every update cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before throttling replans.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
 
+## Profiling
+
+- Telemetry (`internal/engine/telemetry`) times spans that nest: `frame` holds `sleep`, `update`, and `render`, and the system and view managers add one span per system and view. It records only when asked to and a span costs about 2 ns when it is not. Bracket new work with `telemetry.Start(name)` and `span.End()` on the game loop's goroutine.
+- `internal/engine/profiling` reads environment variables so the game needs no flags: `LUNAR_FEVER_PPROF=1` serves pprof and `/debug/telemetry` on `localhost:6060`, `LUNAR_FEVER_PROFILE_DIR` writes cpu, heap, and allocation profiles and the telemetry report on exit, `LUNAR_FEVER_PROFILE_SECONDS` makes an unattended run exit by itself, `LUNAR_FEVER_CPUPROFILE` writes a CPU profile without telemetry, and `LUNAR_FEVER_START=gameplay` skips the menu.
+- `cmd/simulate` takes `-cpuprofile`, `-memprofile`, and `-telemetry`. Its workload is deterministic for a seed, so it is how a change to the update systems is measured before and after.
+- The frame budget is 8 ms. The game sleeps for most of it, and in the real game most CPU samples are `runtime.cgocall` into GL, so read render cost from telemetry and not from a CPU profile.
+- The `profile-game` skill (`.claude/skills/profile-game`) covers collecting, reading, validating a fix, and building a PGO profile (`cmd/lunar-fever/default.pgo`).
+
 ## Editor
 
 - The tools are listed in `internal/gameplay/maps/editor/toolbar.go`, which also draws the toolbar and the status bar. Adding a tool means a `Palette` value, a pair of command factories in `executor.go`, and an entry and icon in `toolbar.go`.
