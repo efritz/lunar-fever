@@ -22,9 +22,9 @@ func NewEditorMenu(engineCtx *engine.Context, editor *editor.Editor, gameplayFac
 	v := view.NewTransitionView(menu, engineCtx.ViewManager)
 	delegate.beginExiting = v.BeginExiting
 
-	menu.AddEntry("Save", &saveEditorMenuEntry{menu: delegate})
-	menu.AddEntry("Cancel", &resumeMenuEntry{beginExiting: v.BeginExiting})
-	menu.AddEntry("Main menu", &mainMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
+	menu.AddEntry("Save", func() { delegate.saveErr = editor.Save() })
+	menu.AddEntry("Cancel", v.BeginExiting)
+	menu.AddEntry("Main menu", loadMainMenu(engineCtx, gameplayFactory))
 
 	return v
 }
@@ -67,22 +67,4 @@ func (m *EditorMenu) Render(elapsedMs int64) {
 		rendering.WithTextScale(0.25),
 		rendering.WithTextColor(rendering.Color{1, 1, 1, 0.5}),
 	)
-}
-
-type saveEditorMenuEntry struct {
-	menu *EditorMenu
-}
-
-func (e *saveEditorMenuEntry) OnSelect() {
-	e.menu.saveErr = e.menu.editor.Save()
-}
-
-type mainMenuEntry struct {
-	*engine.Context
-	gameplayFactory func(*engine.Context) view.View
-}
-
-func (e *mainMenuEntry) OnSelect() {
-	mainMenu := view.NewTransitionView(NewMainMenu(e.Context, e.gameplayFactory), e.ViewManager)
-	Load(e.Context, mainMenu, fakeLoader)
 }

@@ -28,8 +28,8 @@ func NewMenu(engineCtx *engine.Context, delegate MenuDelegate) *Menu {
 	}
 }
 
-func (m *Menu) AddEntry(text string, delegate MenuEntrySelectionDelegate) {
-	menuEntry := NewMenuEntry(m.Context, text, delegate)
+func (m *Menu) AddEntry(text string, onSelect func()) {
+	menuEntry := NewMenuEntry(m.Context, text, onSelect)
 	m.entries = append(m.entries, menuEntry)
 
 	if m.initialized {

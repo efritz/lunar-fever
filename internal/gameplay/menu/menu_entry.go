@@ -7,27 +7,24 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 )
 
-type MenuEntrySelectionDelegate interface {
-	OnSelect()
-}
-
 type MenuEntry struct {
 	*engine.Context
-	delegate MenuEntrySelectionDelegate
+	onSelect func()
 	text     string
 	texture  rendering.Texture
 }
 
-func NewMenuEntry(engineCtx *engine.Context, text string, delegate MenuEntrySelectionDelegate) *MenuEntry {
+// NewMenuEntry returns an entry with the given label that calls onSelect when it is chosen.
+func NewMenuEntry(engineCtx *engine.Context, text string, onSelect func()) *MenuEntry {
 	return &MenuEntry{
 		Context:  engineCtx,
 		text:     text,
-		delegate: delegate,
+		onSelect: onSelect,
 	}
 }
 
 func (e *MenuEntry) OnSelect() {
-	e.delegate.OnSelect()
+	e.onSelect()
 }
 
 func (e *MenuEntry) Init() {

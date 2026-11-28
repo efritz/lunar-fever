@@ -21,9 +21,9 @@ func NewPauseMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Contex
 	v := view.NewTransitionView(menu, engineCtx.ViewManager)
 	delegate.beginExiting = v.BeginExiting
 
-	menu.AddEntry("Resume", &resumeMenuEntry{beginExiting: v.BeginExiting})
-	menu.AddEntry("Main menu", &mainMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
-	menu.AddEntry("Exit", &exitMenuEntry{exit: engineCtx.Game.Stop})
+	menu.AddEntry("Resume", v.BeginExiting)
+	menu.AddEntry("Main menu", loadMainMenu(engineCtx, gameplayFactory))
+	menu.AddEntry("Exit", engineCtx.Game.Stop)
 
 	return v
 }
@@ -65,13 +65,4 @@ func (m *PauseMenu) Render(elapsedMs int64) {
 
 func (m *PauseMenu) IsOverlay() bool {
 	return false
-}
-
-type resumeMenuEntry struct {
-	*engine.Context
-	beginExiting func()
-}
-
-func (e *resumeMenuEntry) OnSelect() {
-	e.beginExiting()
 }

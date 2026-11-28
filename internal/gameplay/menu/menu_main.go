@@ -22,45 +22,33 @@ func NewMainMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context
 		panic(err)
 	}
 	if hasUpdate {
-		menu.AddEntry("Download update", &downloadUpdateMenuEntry{updater: updater})
+		menu.AddEntry("Download update", func() {
+			if err := updater.Update(); err != nil {
+				panic(err)
+			}
+		})
 	}
-	menu.AddEntry("Play", &gameplayMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
-	menu.AddEntry("Tile editor", &tileEditorMenuEntry{Context: engineCtx, gameplayFactory: gameplayFactory})
-	menu.AddEntry("Exit", &exitMenuEntry{exit: engineCtx.Game.Stop})
+	menu.AddEntry("Play", func() {
+		Load(engineCtx, gameplayFactory(engineCtx), fakeLoader)
+	})
+	menu.AddEntry("Tile editor", func() {
+		menuFactory := func(ed *editor.Editor) view.View {
+			return NewEditorMenu(engineCtx, ed, gameplayFactory)
+		}
+
+		Load(engineCtx, editor.NewEditor(engineCtx, menuFactory), fakeLoader)
+	})
+	menu.AddEntry("Exit", engineCtx.Game.Stop)
 
 	return menu
 }
 
-type downloadUpdateMenuEntry struct {
-	updater *updates.Updater
-}
-
-func (e *downloadUpdateMenuEntry) OnSelect() {
-	if err := e.updater.Update(); err != nil {
-		panic(err)
+// loadMainMenu returns what a menu entry that goes back to the main menu does when chosen.
+func loadMainMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context) view.View) func() {
+	return func() {
+		mainMenu := view.NewTransitionView(NewMainMenu(engineCtx, gameplayFactory), engineCtx.ViewManager)
+		Load(engineCtx, mainMenu, fakeLoader)
 	}
-}
-
-type gameplayMenuEntry struct {
-	*engine.Context
-	gameplayFactory func(*engine.Context) view.View
-}
-
-func (e *gameplayMenuEntry) OnSelect() {
-	Load(e.Context, e.gameplayFactory(e.Context), fakeLoader)
-}
-
-type tileEditorMenuEntry struct {
-	*engine.Context
-	gameplayFactory func(*engine.Context) view.View
-}
-
-func (e *tileEditorMenuEntry) OnSelect() {
-	menuFactory := func(ed *editor.Editor) view.View {
-		return NewEditorMenu(e.Context, ed, e.gameplayFactory)
-	}
-
-	Load(e.Context, editor.NewEditor(e.Context, menuFactory), fakeLoader)
 }
 
 var fakeLoader = func() {
@@ -73,12 +61,4 @@ var fakeLoader = func() {
 	}
 
 	fmt.Printf("Done!\n")
-}
-
-type exitMenuEntry struct {
-	exit func()
-}
-
-func (e *exitMenuEntry) OnSelect() {
-	e.exit()
 }
