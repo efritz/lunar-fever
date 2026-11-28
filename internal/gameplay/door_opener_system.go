@@ -20,14 +20,14 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 	for _, entity := range s.DoorCollection.Entities() {
 		component, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
-			return
+			continue
 		}
 
 		collisionsDisabled := false
 		for _, entity := range s.ScientistCollection.Entities() {
 			scientistPhysicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 			if !ok {
-				return
+				continue
 			}
 
 			if component.Body.Position.Sub(scientistPhysicsComponent.Body.Position).Len() < 50 {

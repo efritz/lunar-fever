@@ -29,7 +29,7 @@ func (s *healthSystem) Process(elapsedMs int64) {
 	for _, entity := range s.PlayerCollection.Entities() {
 		healthComponent, ok := s.HealthComponentManager.GetComponent(entity)
 		if !ok {
-			return
+			continue
 		}
 
 		if s.Keyboard.IsKeyNewlyDown(glfw.KeyB) {
