@@ -361,8 +361,6 @@ func TestRemoveFixture(t *testing.T) {
 	})
 
 	t.Run("unexecute restores the map", func(t *testing.T) {
-		t.Skip("RemoveFixtureMapCommand.Unexecute restores the fixture but not the fixture wall bits Execute cleared (remove_fixture.go Unexecute)")
-
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		NewAddFixtureMapCommand(m, 2, 2).Execute()
 		assertRoundTrip(t, m, factory.Create(m, 2, 2), func(t *testing.T) {})

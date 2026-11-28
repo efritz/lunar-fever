@@ -5,7 +5,7 @@ import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 type RemoveFixtureMapCommand struct {
 	m        *maps.TileMap
 	row, col int
-	backup   maps.Fixture
+	backup   tileBackup
 }
 
 func NewRemoveFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
@@ -32,12 +32,13 @@ func NewRemoveFixtureMapCommand(m *maps.TileMap, row, col int) MapCommand {
 }
 
 func (c *RemoveFixtureMapCommand) Execute() {
-	c.backup, _ = c.m.GetFixture(c.row, c.col)
+	fixture, _ := c.m.GetFixture(c.row, c.col)
+	c.backup = backupFixtureTiles(c.m, c.row, c.col, fixture)
 	c.m.SetFixture(c.row, c.col, maps.Fixtures[maps.FIXTURE_NONE])
 
-	if c.backup.TileWidth > 0 && c.backup.TileHeight > 0 {
-		for fixtureRow := 0; fixtureRow < c.backup.TileHeight; fixtureRow++ {
-			for fixtureCol := 0; fixtureCol < c.backup.TileWidth; fixtureCol++ {
+	if fixture.TileWidth > 0 && fixture.TileHeight > 0 {
+		for fixtureRow := 0; fixtureRow < fixture.TileHeight; fixtureRow++ {
+			for fixtureCol := 0; fixtureCol < fixture.TileWidth; fixtureCol++ {
 				row := c.row + fixtureRow
 				col := c.col + fixtureCol
 
@@ -67,5 +68,5 @@ func (c *RemoveFixtureMapCommand) Execute() {
 }
 
 func (c *RemoveFixtureMapCommand) Unexecute() {
-	c.m.SetFixture(c.row, c.col, c.backup)
+	c.backup.restore(c.m)
 }
