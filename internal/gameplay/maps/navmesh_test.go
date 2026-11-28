@@ -398,7 +398,7 @@ func TestConstructBaseCorridorBetweenRooms(t *testing.T) {
 
 func TestConstructBaseFixture(t *testing.T) {
 	m := newMapBuilder(6, 6).floor(1, 1, 4, 4).m
-	commands.NewAddFixtureMapCommand(m, 2, 2).Execute()
+	commands.NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
 
 	fixture, ok := m.GetFixture(2, 2)
 	require.True(t, ok)

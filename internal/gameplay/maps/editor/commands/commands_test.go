@@ -290,7 +290,7 @@ func TestAddFixture(t *testing.T) {
 		assert.Nil(t, factory.AffectedTileIndexes(m, 4, 2))
 		assert.Nil(t, factory.AffectedTileIndexes(m, 0, 0))
 
-		NewAddFixtureMapCommand(m, 2, 2).Execute()
+		NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
 		assert.Nil(t, factory.AffectedTileIndexes(m, 2, 2), "same tiles")
 		assert.Nil(t, factory.AffectedTileIndexes(m, 1, 2), "overlaps the bench's top tile")
 		assert.Nil(t, factory.AffectedTileIndexes(m, 3, 2), "overlaps the bench's bottom tile")
@@ -326,6 +326,18 @@ func TestAddFixture(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		assertRoundTrip(t, m, factory.Create(m, 2, 2), func(t *testing.T) {})
 	})
+
+	t.Run("places the factory's fixture", func(t *testing.T) {
+		chair := maps.Fixtures[maps.FIXTURE_CHAIR]
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		NewAddFixtureMapCommandFactory(chair).Create(m, 4, 2).Execute()
+
+		fixture, ok := m.GetFixture(4, 2)
+		require.True(t, ok)
+		assert.Equal(t, chair, fixture)
+		assert.True(t, m.GetBit(3, 2, maps.FIXTURE_WALL_S_BIT))
+		assert.True(t, m.GetBit(4, 2, maps.FIXTURE_WALL_N_BIT))
+	})
 }
 
 func TestRemoveFixture(t *testing.T) {
@@ -336,14 +348,14 @@ func TestRemoveFixture(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		assert.Nil(t, factory.AffectedTileIndexes(m, 2, 2))
 
-		NewAddFixtureMapCommand(m, 2, 2).Execute()
+		NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
 		assert.ElementsMatch(t, []TileIndex{{2, 2}, {3, 2}}, factory.AffectedTileIndexes(m, 2, 2))
 	})
 
 	t.Run("execute clears the fixture and its walls", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		before := snapshot(m)
-		NewAddFixtureMapCommand(m, 2, 2).Execute()
+		NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
 
 		command := factory.Create(m, 2, 2)
 		command.Execute()
@@ -362,7 +374,7 @@ func TestRemoveFixture(t *testing.T) {
 
 	t.Run("unexecute restores the map", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		NewAddFixtureMapCommand(m, 2, 2).Execute()
+		NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
 		assertRoundTrip(t, m, factory.Create(m, 2, 2), func(t *testing.T) {})
 	})
 }

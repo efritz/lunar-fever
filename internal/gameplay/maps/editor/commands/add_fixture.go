@@ -7,11 +7,16 @@ import (
 type AddFixtureMapCommand struct {
 	m        *maps.TileMap
 	row, col int
+	fixture  maps.Fixture
 	backup   tileBackup
 }
 
 func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
-	return NewMapCommandFactory(NewAddFixtureMapCommand, func(m *maps.TileMap, row, col int) []TileIndex {
+	create := func(m *maps.TileMap, row, col int) MapCommand {
+		return NewAddFixtureMapCommand(m, row, col, fixture)
+	}
+
+	return NewMapCommandFactory(create, func(m *maps.TileMap, row, col int) []TileIndex {
 		set := pointsForFixture(row, col, fixture)
 
 		for tileIndex := range set {
@@ -46,16 +51,17 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 	})
 }
 
-func NewAddFixtureMapCommand(m *maps.TileMap, row, col int) MapCommand {
+func NewAddFixtureMapCommand(m *maps.TileMap, row, col int, fixture maps.Fixture) MapCommand {
 	return &AddFixtureMapCommand{
-		m:   m,
-		row: row,
-		col: col,
+		m:       m,
+		row:     row,
+		col:     col,
+		fixture: fixture,
 	}
 }
 
 func (c *AddFixtureMapCommand) Execute() {
-	fixture := maps.Fixtures[maps.FIXTURE_BENCH]
+	fixture := c.fixture
 	c.backup = backupFixtureTiles(c.m, c.row, c.col, fixture)
 	c.m.SetFixture(c.row, c.col, fixture)
 
