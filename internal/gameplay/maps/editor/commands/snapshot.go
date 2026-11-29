@@ -18,7 +18,7 @@ type snapshotCommand struct {
 	backup []int64
 }
 
-func newSnapshotCommand(m *maps.TileMap, touched func() []TileIndex, apply func()) MapCommand {
+func newSnapshotCommand(m *maps.TileMap, touched func() []TileIndex, apply func()) Command {
 	return &snapshotCommand{m: m, touched: touched, apply: apply}
 }
 

@@ -1,7 +1,5 @@
 package maps
 
-import ()
-
 // NewTestMap constructs a small base exercising the awkward cases for npc movement:
 //
 //	Room A (rows 1-5, cols 1-5) with a wall stub, joined by a door to

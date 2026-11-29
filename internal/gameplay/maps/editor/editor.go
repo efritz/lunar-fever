@@ -25,6 +25,8 @@ type Editor struct {
 	baseRenderer *maprender.BaseRenderer
 	executor     *MapCommandExecutor
 
+	cameraController *camera.Controller
+
 	x, y                int
 	selected            Palette
 	performingAction    bool
@@ -73,6 +75,7 @@ func (e *Editor) Init() {
 	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor = NewMapCommandExecutor(e.tileMap)
 	e.selected = FLOOR_TOOL
+	e.cameraController = camera.NewController(e.Camera, e.Keyboard, e.Mouse)
 }
 
 func (e *Editor) Exit() {}
@@ -162,31 +165,46 @@ func (e *Editor) highlight(row, col int) (x, y, w, h float32) {
 	return x, y, tileSize, tileSize
 }
 
+// Update runs one step of the editor. Each part of it is a method below, in the order they
+// run: a key or click chooses a tool before the mouse is tracked, and the mouse is tracked
+// before the tool is used where it points.
 func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	if !hasFocus {
 		return
 	}
 
-	//
-	// Menu management
-
-	if e.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
-		e.performingAction = false
-		e.ViewManager.Add(e.menuFactory(e))
+	if e.openMenu() {
 		return
 	}
 
-	//
-	// Tool selection
+	e.selectTool()
+	e.cameraController.Update(elapsedMs)
+	e.useTool(e.trackMouse())
+	e.undoOrRedo()
+	e.saveOnRequest()
+}
 
+// openMenu shows the editor's menu when escape is pressed, and reports whether it did. A
+// drag in progress ends there.
+func (e *Editor) openMenu() bool {
+	if !e.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+		return false
+	}
+
+	e.performingAction = false
+	e.ViewManager.Add(e.menuFactory(e))
+	return true
+}
+
+// selectTool picks the tool whose key was pressed or whose button on the toolbar was clicked.
+func (e *Editor) selectTool() {
 	for _, t := range tools {
 		if e.Keyboard.IsKeyNewlyDown(t.key) {
 			e.selected = t.palette
 		}
 	}
 
-	screenX := float32(e.Mouse.X())
-	screenY := float32(e.Mouse.Y())
+	screenX, screenY := e.mouseOnScreen()
 	e.overUI = isOverUI(screenX, screenY)
 
 	if e.overUI && e.Mouse.LeftButtonNewlyDown() {
@@ -194,69 +212,80 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 			e.selected = tools[i].palette
 		}
 	}
+}
 
-	//
-	// Camera controls
+func (e *Editor) mouseOnScreen() (x, y float32) {
+	return float32(e.Mouse.X()), float32(e.Mouse.Y())
+}
 
-	camera.NewController(e.Camera, e.Keyboard, e.Mouse).Update(elapsedMs)
-
-	//
-	// Update position
-
+// trackMouse works out which tile the mouse is over, grows the map if that is near its edge,
+// and finds what the selected tool would change there. It reports whether the mouse is over
+// a different tile than it was. Over the toolbar it tracks nothing: a drag that began on the
+// map picks up again when the mouse comes back.
+func (e *Editor) trackMouse() (moved bool) {
 	if !e.Mouse.LeftButton() {
 		e.performingAction = false
 	}
 
 	if e.overUI {
-		// The mouse acts on the toolbar rather than the map. A drag that began on the map
-		// picks up again when it comes back.
 		e.affectedTileIndexes = nil
-	} else {
-		oldX := e.x
-		oldY := e.y
-		e.x, e.y = e.targetTile(e.Camera.Unprojectx(screenX), e.Camera.UnprojectY(screenY))
-
-		row := e.y + e.offsetRow
-		col := e.x + e.offsetCol
-		if e.ensureMapAccommodates(row, col) {
-			row = e.y + e.offsetRow
-			col = e.x + e.offsetCol
-		}
-
-		e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected, row, col)
-
-		//
-		// Fire actions
-
-		if e.Mouse.LeftButtonNewlyDown() {
-			e.executor.PrepareAction(e.selected, row, col)
-			e.performingAction = true
-		}
-
-		if e.performingAction && (e.Mouse.LeftButtonNewlyDown() || e.x != oldX || e.y != oldY) {
-			if e.executor.ExecuteAction(e.selected, row, col) {
-				e.dirty = true
-			}
-		}
+		return false
 	}
 
-	//
-	// Fire undo/redo actions
+	oldX, oldY := e.x, e.y
+	screenX, screenY := e.mouseOnScreen()
+	e.x, e.y = e.targetTile(e.Camera.Unprojectx(screenX), e.Camera.UnprojectY(screenY))
 
-	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyZ) {
-		if e.executor.Undo() {
-			e.dirty = true
-		}
+	// Growing the map shifts its rows and columns, which targetOnMap accounts for
+	e.ensureMapAccommodates(e.targetOnMap())
+
+	row, col := e.targetOnMap()
+	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected, row, col)
+
+	return e.x != oldX || e.y != oldY
+}
+
+// targetOnMap returns the row and column of the map that the mouse is over.
+func (e *Editor) targetOnMap() (row, col int) {
+	return e.y + e.offsetRow, e.x + e.offsetCol
+}
+
+// useTool begins a drag when the mouse is pressed on the map, and applies the tool to each
+// tile the drag reaches.
+func (e *Editor) useTool(moved bool) {
+	if e.overUI {
+		return
 	}
-	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyY) {
-		if e.executor.Redo() {
-			e.dirty = true
-		}
+
+	row, col := e.targetOnMap()
+	pressed := e.Mouse.LeftButtonNewlyDown()
+
+	if pressed {
+		e.executor.PrepareAction(e.selected, row, col)
+		e.performingAction = true
 	}
 
-	//
-	// Save tile map
+	if e.performingAction && (pressed || moved) && e.executor.ExecuteAction(row, col) {
+		e.dirty = true
+	}
+}
 
+// undoOrRedo takes back the last edit on command-Z and makes it again on command-Y.
+func (e *Editor) undoOrRedo() {
+	if !e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) {
+		return
+	}
+
+	if e.Keyboard.IsKeyNewlyDown(glfw.KeyZ) && e.executor.Undo() {
+		e.dirty = true
+	}
+	if e.Keyboard.IsKeyNewlyDown(glfw.KeyY) && e.executor.Redo() {
+		e.dirty = true
+	}
+}
+
+// saveOnRequest writes the map on command-S.
+func (e *Editor) saveOnRequest() {
 	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyS) {
 		if err := e.Save(); err != nil {
 			panic(err.Error())

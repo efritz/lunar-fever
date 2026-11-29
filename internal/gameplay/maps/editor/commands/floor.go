@@ -7,22 +7,26 @@ func floorTiles(row, col int) func() []TileIndex {
 	return tiles(TileIndex{row, col}, TileIndex{row - 1, col}, TileIndex{row + 1, col}, TileIndex{row, col - 1}, TileIndex{row, col + 1})
 }
 
-func NewAddFloorMapCommandFactory() MapCommandFactory {
-	return NewMapCommandFactory(NewAddFloorMapCommand, func(m *maps.TileMap, row, col int) []TileIndex {
-		return only(!m.GetBit(row, col, maps.FLOOR_BIT), row, col)
-	})
+// AddFloor puts floor on a tile that has none.
+func AddFloor() Edit {
+	return Edit{
+		affected: func(m *maps.TileMap, row, col int) []TileIndex {
+			return only(!m.GetBit(row, col, maps.FLOOR_BIT), row, col)
+		},
+		command: func(m *maps.TileMap, row, col int) Command {
+			return newSnapshotCommand(m, floorTiles(row, col), func() { m.AddFloor(row, col) })
+		},
+	}
 }
 
-func NewAddFloorMapCommand(m *maps.TileMap, row, col int) MapCommand {
-	return newSnapshotCommand(m, floorTiles(row, col), func() { m.AddFloor(row, col) })
-}
-
-func NewRemoveFloorMapCommandFactory() MapCommandFactory {
-	return NewMapCommandFactory(NewRemoveFloorMapCommand, func(m *maps.TileMap, row, col int) []TileIndex {
-		return only(m.GetBit(row, col, maps.FLOOR_BIT), row, col)
-	})
-}
-
-func NewRemoveFloorMapCommand(m *maps.TileMap, row, col int) MapCommand {
-	return newSnapshotCommand(m, floorTiles(row, col), func() { m.RemoveFloor(row, col) })
+// RemoveFloor takes the floor from a tile that has it.
+func RemoveFloor() Edit {
+	return Edit{
+		affected: func(m *maps.TileMap, row, col int) []TileIndex {
+			return only(m.GetBit(row, col, maps.FLOOR_BIT), row, col)
+		},
+		command: func(m *maps.TileMap, row, col int) Command {
+			return newSnapshotCommand(m, floorTiles(row, col), func() { m.RemoveFloor(row, col) })
+		},
+	}
 }

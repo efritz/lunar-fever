@@ -1,41 +1,37 @@
+// Package commands holds the edits the map editor can make to a tile map, each of which can
+// be undone.
 package commands
 
 import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 
-type MapCommand interface {
+// Command is one edit made at one tile, which can be taken back.
+type Command interface {
 	Execute()
 	Unexecute()
 }
 
-type MapCommandFactory interface {
-	Create(m *maps.TileMap, row, col int) MapCommand
-	AffectedTileIndexes(m *maps.TileMap, row, col int) []TileIndex
-}
-
+// TileIndex names a tile by its row and column.
 type TileIndex struct {
 	Row int
 	Col int
 }
 
-type mapCommandFactory struct {
-	createFunc              createFuncType
-	affectedTileIndexesFunc affectedTileIndexesFuncType
+// Edit is a kind of change the editor can make to a map: adding floor, turning a wall into a
+// door. It says where on a map the change applies and makes the command that applies it
+// there. The edits are AddFloor, RemoveFloor, the four that change an edge (AddWall,
+// RemoveWall, AddDoor, RemoveDoor), AddFixture, and RemoveFixture.
+type Edit struct {
+	affected func(m *maps.TileMap, row, col int) []TileIndex
+	command  func(m *maps.TileMap, row, col int) Command
 }
 
-type createFuncType func(m *maps.TileMap, row, col int) MapCommand
-type affectedTileIndexesFuncType func(m *maps.TileMap, row, col int) []TileIndex
-
-func NewMapCommandFactory(createFunc createFuncType, affectedTileIndexesFunc affectedTileIndexesFuncType) MapCommandFactory {
-	return &mapCommandFactory{
-		createFunc:              createFunc,
-		affectedTileIndexesFunc: affectedTileIndexesFunc,
-	}
+// Affected returns the tiles the edit would change if it were made at a tile, which is what
+// the editor highlights. It returns none where the edit does not apply.
+func (e Edit) Affected(m *maps.TileMap, row, col int) []TileIndex {
+	return e.affected(m, row, col)
 }
 
-func (f *mapCommandFactory) Create(m *maps.TileMap, row, col int) MapCommand {
-	return f.createFunc(m, row, col)
-}
-
-func (f *mapCommandFactory) AffectedTileIndexes(m *maps.TileMap, row, col int) []TileIndex {
-	return f.affectedTileIndexesFunc(m, row, col)
+// Command returns the command that makes the edit at a tile.
+func (e Edit) Command(m *maps.TileMap, row, col int) Command {
+	return e.command(m, row, col)
 }

@@ -6,7 +6,6 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,7 +24,7 @@ func newMapBuilder(width, height int) *mapBuilder {
 func (b *mapBuilder) floor(row1, col1, row2, col2 int) *mapBuilder {
 	for row := row1; row <= row2; row++ {
 		for col := col1; col <= col2; col++ {
-			commands.NewAddFloorMapCommand(b.m, row, col).Execute()
+			b.m.AddFloor(row, col)
 		}
 	}
 	return b
@@ -34,7 +33,7 @@ func (b *mapBuilder) floor(row1, col1, row2, col2 int) *mapBuilder {
 // verticalWall places a wall along the east edge of each tile in the column.
 func (b *mapBuilder) verticalWall(row1, row2, col int) *mapBuilder {
 	for row := row1; row <= row2; row++ {
-		commands.NewAddVerticalWallMapCommand(b.m, row, col).Execute()
+		b.m.SetEdge(row, col, maps.EastEdge, maps.EdgeWall)
 	}
 	return b
 }
@@ -42,18 +41,18 @@ func (b *mapBuilder) verticalWall(row1, row2, col int) *mapBuilder {
 // horizontalWall places a wall along the south edge of each tile in the row.
 func (b *mapBuilder) horizontalWall(row, col1, col2 int) *mapBuilder {
 	for col := col1; col <= col2; col++ {
-		commands.NewAddHorizontalWallMapCommand(b.m, row, col).Execute()
+		b.m.SetEdge(row, col, maps.SouthEdge, maps.EdgeWall)
 	}
 	return b
 }
 
 func (b *mapBuilder) verticalDoor(row, col int) *mapBuilder {
-	commands.NewAddVerticalDoorMapCommand(b.m, row, col).Execute()
+	b.m.SetEdge(row, col, maps.EastEdge, maps.EdgeDoor)
 	return b
 }
 
 func (b *mapBuilder) horizontalDoor(row, col int) *mapBuilder {
-	commands.NewAddHorizontalDoorMapCommand(b.m, row, col).Execute()
+	b.m.SetEdge(row, col, maps.SouthEdge, maps.EdgeDoor)
 	return b
 }
 
@@ -399,7 +398,7 @@ func TestConstructBaseCorridorBetweenRooms(t *testing.T) {
 
 func TestConstructBaseFixture(t *testing.T) {
 	m := newMapBuilder(6, 6).floor(1, 1, 4, 4).m
-	commands.NewAddFixtureMapCommand(m, 2, 2, maps.Fixtures[maps.FIXTURE_BENCH]).Execute()
+	m.PlaceFixture(2, 2, maps.Fixtures[maps.FIXTURE_BENCH])
 
 	fixture, ok := m.GetFixture(2, 2)
 	require.True(t, ok)
