@@ -76,6 +76,11 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		if s.Fallen(entity) {
+			layToRest(physicsComponent.Body, pathfindingComponent)
+			continue
+		}
+
 		u := &npcUpdate{
 			s:         s,
 			entity:    entity,
@@ -109,6 +114,24 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		u.turn()
 		u.checkArrival(waypoint)
 	}
+}
+
+// layToRest stops an npc that has fallen where it lies. It gives up wherever it was going,
+// and whatever it is told from then on: it has no target, no spot it is stepping aside to,
+// and nothing it is waiting for, so that the npcs around it treat it as a body in their way
+// and not as one that will move.
+func layToRest(body *physics.Body, path *PathfindingComponent) {
+	body.LinearVelocity = math.Vector{0, 0}
+	body.AngularVelocity = 0
+
+	path.Target = nil
+	path.Waypoints = nil
+	path.destination.position = nil
+	path.stepAside.position = nil
+	path.stepAside.forLane = false
+	path.laneRetreat = -1
+	path.BlockedMs = 0
+	path.StuckMs = 0
 }
 
 // npcUpdate moves one npc through one update. The steps run in the order that Process calls
