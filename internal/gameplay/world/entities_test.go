@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,4 +58,26 @@ func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
 	}
 
 	assert.NotZero(t, walls)
+}
+
+func TestCreateEntitiesJoinTheirCollections(t *testing.T) {
+	ctx, player := testWorld(t)
+	npc := CreateScientist(ctx, NpcSpawn{Position: v(50, 60), Behavior: NpcBehaviorHold})
+	rover := CreateRover(ctx, v(10, 20))
+
+	assert.Equal(t, []entity.Entity{npc}, ctx.NpcCollection.Entities())
+	assert.ElementsMatch(t, []entity.Entity{player, npc}, ctx.ScientistCollection.Entities())
+	assert.Equal(t, []entity.Entity{rover}, ctx.RoverCollection.Entities())
+	assert.ElementsMatch(t, []entity.Entity{player, npc, rover}, ctx.PhysicsCollection.Entities())
+
+	path, ok := ctx.PathfindingComponentManager.GetComponent(npc)
+	require.True(t, ok)
+	assert.Equal(t, NpcBehaviorHold, path.Behavior)
+
+	body, ok := ctx.PhysicsComponentManager.GetComponent(npc)
+	require.True(t, ok)
+	assert.Equal(t, v(50, 60), body.Body.Position)
+
+	_, ok = ctx.PathfindingComponentManager.GetComponent(player)
+	assert.False(t, ok, "the player is not steered")
 }

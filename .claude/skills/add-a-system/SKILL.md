@@ -60,7 +60,7 @@ under its type name. Add spans inside a system only to split up one that is expe
 
 ## 3. Register it
 
-- A world system: `world.AddSystems` in `internal/gameplay/world/world.go`. Order within a
+- A world system: `world.AddSystems` in `internal/gameplay/world/systems.go`. Order within a
   layer is the order added, and it matters: physics and collision resolution run first, the
   game's controllers next, and the systems that react to where bodies are run after.
 - An input system: pass it to `world.AddSystems` as a controller from
@@ -76,7 +76,7 @@ it, it belongs in `world.AddSystems`.
 
 Follow `internal/gameplay/world/health_component.go`: the struct, an empty type for its
 kind, and a `ComponentType` method on the pointer. Then add a typed manager field to `World`
-in `world_context.go` and build it in `New`. If systems need the entities that have it, add
+in `world.go` and build it in `New`. If systems need the entities that have it, add
 a collection there too. Add the component where the entity is built, in `entities.go`.
 
 ## 5. Check it

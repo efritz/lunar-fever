@@ -7,24 +7,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-// testWorld returns a world over an empty map with a player in it.
-func testWorld(t *testing.T) (*World, entity.Entity) {
-	t.Helper()
-
-	tileMap := maps.NewTileMap(4, 4)
-	ctx := New(tileMap, navmesh.Construct(tileMap))
-
-	player := CreatePlayer(ctx, v(100, 100))
-	require.Equal(t, []entity.Entity{player}, ctx.PlayerCollection.Entities())
-
-	return ctx, player
-}
 
 type deathRecorder struct{ deaths []entity.Entity }
 
@@ -130,26 +115,4 @@ func TestDeathLaysAScientistDown(t *testing.T) {
 	ctx.HealthComponentManager.AddComponent(rover, &HealthComponent{Health: 1})
 	Damage(ctx, rover, 5)
 	assert.Same(t, before, roverBody.Body)
-}
-
-func TestCreateEntitiesJoinTheirCollections(t *testing.T) {
-	ctx, player := testWorld(t)
-	npc := CreateScientist(ctx, NpcSpawn{Position: v(50, 60), Behavior: NpcBehaviorHold})
-	rover := CreateRover(ctx, v(10, 20))
-
-	assert.Equal(t, []entity.Entity{npc}, ctx.NpcCollection.Entities())
-	assert.ElementsMatch(t, []entity.Entity{player, npc}, ctx.ScientistCollection.Entities())
-	assert.Equal(t, []entity.Entity{rover}, ctx.RoverCollection.Entities())
-	assert.ElementsMatch(t, []entity.Entity{player, npc, rover}, ctx.PhysicsCollection.Entities())
-
-	path, ok := ctx.PathfindingComponentManager.GetComponent(npc)
-	require.True(t, ok)
-	assert.Equal(t, NpcBehaviorHold, path.Behavior)
-
-	body, ok := ctx.PhysicsComponentManager.GetComponent(npc)
-	require.True(t, ok)
-	assert.Equal(t, v(50, 60), body.Body.Position)
-
-	_, ok = ctx.PathfindingComponentManager.GetComponent(player)
-	assert.False(t, ok, "the player is not steered")
 }

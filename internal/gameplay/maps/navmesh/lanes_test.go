@@ -68,3 +68,24 @@ func TestTriarea2(t *testing.T) {
 	assert.Equal(t, float32(-triarea2(v(0, 0), v(10, 0), v(0, 10))), triarea2(v(0, 0), v(0, 10), v(10, 0)), "swapping points flips the sign")
 	assert.InDelta(t, 200, stdmath.Abs(float64(triarea2(v(0, 0), v(10, 0), v(0, 20)))), 1e-4)
 }
+
+func TestLaneMapNext(t *testing.T) {
+	mesh := testMesh()
+
+	_, route, ok := mesh.Plan(maps.TileCenter(4, 8), maps.TileCenter(10, 8), nil)
+	require.True(t, ok)
+
+	lanes := NewLaneMap(mesh)
+	crossing, ok := lanes.Next(route)
+	require.True(t, ok, "the path from room B to room C goes through the door and corridor")
+	assert.False(t, crossing.Inside)
+	require.NotEmpty(t, crossing.Legs)
+	assert.True(t, crossing.Legs[0].Enters)
+	assert.True(t, crossing.Legs[len(crossing.Legs)-1].Leaves)
+
+	// A route within a room passes through no lanes
+	_, route, ok = mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
+	require.True(t, ok)
+	_, ok = lanes.Next(route)
+	assert.False(t, ok)
+}

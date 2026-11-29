@@ -1,72 +1,100 @@
 package world
 
 import (
-	stdmath "math"
-
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/component"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/group"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/tag"
+	"github.com/efritz/lunar-fever/internal/engine/event"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
-// AddSystems adds the systems that move bodies around the base to an update manager.
-// The game and the headless simulator both build their update loop with it, so a system
-// added here runs in both, in the same order.
-//
-// Bodies are moved and their collisions resolved first. The controllers, which are whatever
-// decides where bodies go from outside the world (the keyboard and mouse in the game), run
-// next, so that doors and npcs react in the same update to what they did.
-func AddSystems(manager *system.Manager, ctx *World, controllers ...system.System) {
-	manager.Add(physics.NewPhysicsComponentSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
-	manager.Add(physics.NewCollisionResolution(ctx.ComponentManager, ctx.PhysicsCollection), 0)
-	manager.Add(NewHealthSystem(ctx), 0)
+// World is the base and everything in it: the tile map and its navigation mesh, the entities
+// and their components. It knows nothing of the window, the keyboard, or how any of it is
+// drawn, so it can be run and tested without them.
+type World struct {
+	TileMap *maps.TileMap
+	Base    *navmesh.Base
 
-	for _, controller := range controllers {
-		manager.Add(controller, 0)
+	// mesh answers questions about where on the base a body can walk, and laneMap says which
+	// parts of it are too narrow for two bodies to pass. Both are worked out from the base
+	// once, here.
+	mesh    *navmesh.Mesh
+	laneMap *navmesh.LaneMap
+
+	EntityManager    *entity.Manager
+	ComponentManager *component.Manager
+	TagManager       *tag.Manager
+	GroupManager     *group.Manager
+
+	PhysicsComponentManager     *component.TypedManager[*physics.PhysicsComponent, physics.PhysicsComponentType]
+	PathfindingComponentManager *component.TypedManager[*PathfindingComponent, PathfindingComponentType]
+	HealthComponentManager      *component.TypedManager[*HealthComponent, HealthComponentType]
+	InteractionComponentManager *component.TypedManager[*InteractionComponent, InteractionComponentType]
+
+	PlayerCollection    *entity.Collection
+	ScientistCollection *entity.Collection
+	NpcCollection       *entity.Collection
+	RoverCollection     *entity.Collection
+	DoorCollection      *entity.Collection
+
+	// What happens in the world is announced on these.
+	EntityMoved   event.Topic[physics.EntityMovedEvent]
+	EntityDamaged event.Topic[EntityDamagedEvent]
+	EntityDied    event.Topic[EntityDeathEvent]
+
+	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
+	// entity to it: giving the entity the component does.
+	PhysicsCollection *entity.Collection
+}
+
+func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
+	entityManager := entity.NewManager()
+	componentManager := component.NewManager(entityManager)
+	groupManager := group.NewManager(entityManager)
+	tagManager := tag.NewManager(entityManager, groupManager)
+
+	mesh := navmesh.NewMesh(base)
+
+	return &World{
+		TileMap: tileMap,
+		Base:    base,
+		mesh:    mesh,
+		laneMap: navmesh.NewLaneMap(mesh),
+
+		EntityManager:    entityManager,
+		ComponentManager: componentManager,
+		TagManager:       tagManager,
+		GroupManager:     groupManager,
+
+		PhysicsComponentManager:     component.NewTypedManager[*physics.PhysicsComponent](componentManager),
+		PathfindingComponentManager: component.NewTypedManager[*PathfindingComponent](componentManager),
+		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager),
+		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
+
+		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
+		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupScientist), entityManager),
+		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
+		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
+		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupDoor), entityManager),
+		PhysicsCollection:   physics.NewCollection(entityManager, componentManager),
 	}
-
-	manager.Add(NewDoorOpenerSystem(ctx), 0)
-	manager.Add(NewNpcMovementSystem(ctx), 0)
 }
 
-// CreateMapBodies creates the bodies of everything that is part of the tile map itself.
-func CreateMapBodies(ctx *World) {
-	createWalls(ctx)
-	createFixtures(ctx)
+// Fallen returns true if an entity has health and has run out of it. An entity without health
+// cannot fall.
+func (w *World) Fallen(e entity.Entity) bool {
+	healthComponent, ok := w.HealthComponentManager.GetComponent(e)
+	return ok && !healthComponent.Alive()
 }
 
-const (
-	// walkBlend and brakeBlend are the fractions of the way a body's velocity moves, per
-	// second, toward its walking velocity and toward a standstill.
-	walkBlend  = float32(4)
-	brakeBlend = float32(8)
+type (
+	// EntityDamagedEvent says that an entity has lost health.
+	EntityDamagedEvent struct{ Entity entity.Entity }
+
+	// EntityDeathEvent says that an entity has run out of health. It is announced once.
+	EntityDeathEvent struct{ Entity entity.Entity }
 )
-
-// Facing returns the orientation of a body that faces along a direction. Sprites face up at
-// zero rotation, so it is a quarter turn on from the angle of the direction.
-func Facing(direction math.Vector) float32 {
-	angle := math.Atan232(direction.Y, direction.X)
-	if angle < 0 {
-		angle = (2 * stdmath.Pi) - (-angle)
-	}
-
-	return angle + float32(stdmath.Pi/2)
-}
-
-// SteerBody blends the velocity of a body toward walking in the given direction. A direction
-// longer than a unit makes for a proportionally faster walk.
-func SteerBody(body *physics.Body, direction math.Vector, elapsedMs int64) {
-	dt := float32(elapsedMs) / 1000
-
-	body.LinearVelocity = body.LinearVelocity.
-		Muls(1 - dt*walkBlend).
-		Add(direction.Muls(constants.WalkSpeed * dt * walkBlend))
-}
-
-// BrakeBody blends the velocity and spin of a body toward a standstill.
-func BrakeBody(body *physics.Body, elapsedMs int64) {
-	dt := float32(elapsedMs) / 1000
-
-	body.LinearVelocity = body.LinearVelocity.Muls(1 - dt*brakeBlend)
-	body.AngularVelocity *= 1 - dt*brakeBlend
-}

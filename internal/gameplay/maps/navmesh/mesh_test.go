@@ -3,6 +3,7 @@ package navmesh
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
@@ -160,4 +161,50 @@ func TestOnMeshAndRoomy(t *testing.T) {
 
 	assert.True(t, Roomy(triangles, room))
 	assert.False(t, Roomy(triangles, corridor), "a one-tile corridor has no room to stand aside in")
+}
+
+func TestMeshPlan(t *testing.T) {
+	mesh := testMesh()
+
+	// offMesh returns how far a point is from the mesh
+	offMesh := func(point math.Vector) float32 {
+		closest, ok := mesh.ClosestPoint(point)
+		require.True(t, ok)
+		return closest.Sub(point).Len()
+	}
+
+	t.Run("across the base", func(t *testing.T) {
+		target := maps.TileCenter(12, 10)
+		waypoints, route, ok := mesh.Plan(maps.TileCenter(1, 1), target, nil)
+		require.True(t, ok)
+		require.NotEmpty(t, waypoints)
+		assert.NotEmpty(t, route)
+		assertVectorNear(t, target, waypoints[len(waypoints)-1], 1e-3)
+
+		for _, waypoint := range waypoints {
+			assert.LessOrEqual(t, offMesh(waypoint), float32(1), "waypoint %v is on the mesh", waypoint)
+		}
+	})
+
+	t.Run("to the sealed closet", func(t *testing.T) {
+		_, _, ok := mesh.Plan(maps.TileCenter(9, 4), maps.TileCenter(11, 1), nil)
+		assert.False(t, ok)
+	})
+
+	t.Run("to a point outside the base", func(t *testing.T) {
+		target := v(760, 420)
+		waypoints, _, ok := mesh.Plan(maps.TileCenter(10, 5), target, nil)
+		require.True(t, ok)
+
+		closest, ok := mesh.ClosestPoint(target)
+		require.True(t, ok)
+		assertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
+		assert.LessOrEqual(t, offMesh(closest), float32(1))
+	})
+
+	t.Run("within one room", func(t *testing.T) {
+		waypoints, _, ok := mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
+		require.True(t, ok)
+		assert.Len(t, waypoints, 1, "a straight walk needs no corners")
+	})
 }

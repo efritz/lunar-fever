@@ -25,9 +25,9 @@ type movementSystem struct {
 	collection              *entity.Collection
 }
 
-// NewPhysicsComponentSystem returns the system that moves bodies. It publishes to the given
+// NewMovementSystem returns the system that moves bodies by their velocity. It publishes to the given
 // topic for each body it moves.
-func NewPhysicsComponentSystem(componentManager *component.Manager, collection *entity.Collection, moved *event.Topic[EntityMovedEvent]) system.System {
+func NewMovementSystem(componentManager *component.Manager, collection *entity.Collection, moved *event.Topic[EntityMovedEvent]) system.System {
 	return &movementSystem{
 		moved:                   moved,
 		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager),

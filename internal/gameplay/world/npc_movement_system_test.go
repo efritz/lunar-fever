@@ -1,230 +1,419 @@
 package world
 
 import (
+	stdmath "math"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestPlan(t *testing.T) {
+// testUpdate returns the update of a new npc standing at a position on the test map, with
+// the given bodies around it.
+func testUpdate(t *testing.T, position math.Vector, neighbors ...avoidanceNeighbor) *npcUpdate {
+	t.Helper()
+
 	sim, s := testMovementSystem(t)
+	actor := sim.addNpc()
+	actor.component.Body.Position = position
 
-	t.Run("across the base", func(t *testing.T) {
-		target := maps.TileCenter(12, 10)
-		waypoints, route, ok := s.mesh.Plan(maps.TileCenter(1, 1), target, nil)
-		require.True(t, ok)
-		require.NotEmpty(t, waypoints)
-		assert.NotEmpty(t, route)
-		assertVectorNear(t, target, waypoints[len(waypoints)-1], 1e-3)
+	return &npcUpdate{
+		s:         s,
+		entity:    actor.entity,
+		body:      actor.component.Body,
+		path:      actor.path,
+		neighbors: neighbors,
+		position:  position,
+		elapsedMs: constants.StepMs,
+	}
+}
 
-		for _, waypoint := range waypoints {
-			assert.LessOrEqual(t, sim.offMeshDistance(waypoint), float32(1), "waypoint %v is on the mesh", waypoint)
+func neighborAt(id int64, position math.Vector) avoidanceNeighbor {
+	return avoidanceNeighbor{Entity: entity.Entity{ID: id}, Position: position}
+}
+
+func TestApproachVelocity(t *testing.T) {
+	u := testUpdate(t, v(100, 100))
+
+	t.Run("far from the last waypoint", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(100+2*slowingRadius, 100)}
+		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+	})
+
+	t.Run("slows on the way in to the last waypoint", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(100, 100+slowingRadius/4)}
+		assertVectorNear(t, v(0, desiredSpeed/4), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+	})
+
+	t.Run("does not slow for a waypoint the path goes straight through", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(110, 100), v(300, 100)}
+		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+	})
+
+	t.Run("slows for a corner", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(100+cornerRadius/2, 100), v(100+cornerRadius/2, 300)}
+		velocity := u.approachVelocity(u.path.Waypoints[0])
+
+		// Halfway into a right angle the npc is halfway down to its slowest
+		expected := desiredSpeed * (minCornerSpeedFactor + (1-minCornerSpeedFactor)/2)
+		assertVectorNear(t, v(expected, 0), velocity, 1e-6)
+	})
+
+	t.Run("is slowest at a corner that turns back", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(100.001, 100), v(0, 100)}
+		assert.InDelta(t, desiredSpeed*minCornerSpeedFactor, u.approachVelocity(u.path.Waypoints[0]).Len(), 1e-4)
+	})
+
+	t.Run("far from a corner", func(t *testing.T) {
+		u.path.Waypoints = []math.Vector{v(100+2*cornerRadius, 100), v(100+2*cornerRadius, 300)}
+		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+	})
+}
+
+func TestSteer(t *testing.T) {
+	t.Run("settles at the preferred velocity", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		for i := 0; i < 1000; i++ {
+			u.steer(v(0, desiredSpeed))
 		}
+		assertVectorNear(t, v(0, desiredSpeed), u.body.LinearVelocity, 1e-4)
 	})
 
-	t.Run("to the sealed closet", func(t *testing.T) {
-		_, _, ok := s.mesh.Plan(maps.TileCenter(9, 4), maps.TileCenter(11, 1), nil)
-		assert.False(t, ok)
+	t.Run("accelerates no harder than the maximum force", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.steer(v(1000, 0))
+		assert.InDelta(t, maxForce*float32(constants.StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
 	})
 
-	t.Run("to a point outside the base", func(t *testing.T) {
-		target := v(760, 420)
-		waypoints, _, ok := s.mesh.Plan(maps.TileCenter(10, 5), target, nil)
-		require.True(t, ok)
-
-		closest, ok := s.mesh.ClosestPoint(target)
-		require.True(t, ok)
-		assertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
-		assert.LessOrEqual(t, sim.offMeshDistance(closest), float32(1))
-	})
-
-	t.Run("within one room", func(t *testing.T) {
-		waypoints, _, ok := s.mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
-		require.True(t, ok)
-		assert.Len(t, waypoints, 1, "a straight walk needs no corners")
+	t.Run("never exceeds the maximum speed", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.body.LinearVelocity = v(maxSpeed, 0)
+		u.steer(v(1000, 0))
+		assert.InDelta(t, maxSpeed, u.body.LinearVelocity.Len(), 1e-6)
 	})
 }
 
-func TestPlanThroughCorridorClaimsLanes(t *testing.T) {
-	_, s := testMovementSystem(t)
+func TestTurn(t *testing.T) {
+	step := maxTurnRate * float32(constants.StepMs) / 1000
 
-	_, route, ok := s.mesh.Plan(maps.TileCenter(4, 8), maps.TileCenter(10, 8), nil)
-	require.True(t, ok)
+	t.Run("faces the way it is moving", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.body.SetOrient(stdmath.Pi/2 - step/2)
+		u.body.LinearVelocity = v(desiredSpeed, 0) // moving right, which sprites face at a quarter turn
 
-	lanes := s.laneMap
-	crossing, ok := lanes.Next(route)
-	require.True(t, ok, "the path from room B to room C goes through the door and corridor")
-	assert.False(t, crossing.Inside)
-	require.NotEmpty(t, crossing.Legs)
-	assert.True(t, crossing.Legs[0].Enters)
-	assert.True(t, crossing.Legs[len(crossing.Legs)-1].Leaves)
+		u.turn()
+		assert.InDelta(t, stdmath.Pi/2, u.body.Orient, 1e-5)
+	})
 
-	// A route within a room passes through no lanes
-	_, route, ok = s.mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
-	require.True(t, ok)
-	_, ok = lanes.Next(route)
-	assert.False(t, ok)
+	t.Run("turns no faster than the maximum rate", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.body.LinearVelocity = v(desiredSpeed, 0)
+
+		u.turn()
+		assert.InDelta(t, step, u.body.Orient, 1e-5)
+	})
+
+	t.Run("turns the short way around", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.body.LinearVelocity = v(-desiredSpeed, 0) // facing three quarters of a turn
+
+		u.turn()
+		assert.InDelta(t, 2*stdmath.Pi-step, u.body.Orient, 1e-5)
+	})
+
+	t.Run("keeps facing the same way at rest", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.body.SetOrient(1)
+
+		u.turn()
+		assert.Equal(t, float32(1), u.body.Orient)
+	})
 }
 
-func TestDestination(t *testing.T) {
-	sim, s := testMovementSystem(t)
-	target := maps.TileCenter(11, 8)
+func TestLaneBlocker(t *testing.T) {
+	u := testUpdate(t, v(100, 100), neighborAt(7, v(200, 100)), neighborAt(9, v(300, 100)))
 
-	npc, _ := placeNpc(sim.npc, maps.TileCenter(9, 5))
-	assertVectorNear(t, target, s.destination(npc, maps.TileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
+	assert.Equal(t, -1, u.laneBlocker(-1), "not waiting for a lane")
 
-	// Another npc already walking to the target pushes this one to a place of its own
-	other := sim.addNpc()
-	_, otherPath := placeNpc(other, maps.TileCenter(12, 4))
-	otherPath.Target = &target
-	otherPath.destination.position = &target
+	u.waitingForLane, u.laneHolderID = true, 9
+	assert.Equal(t, 1, u.laneBlocker(-1), "stopped by the npc in the lane")
+	assert.Equal(t, 0, u.laneBlocker(0), "a body in the way comes first")
 
-	destination := s.destination(npc, maps.TileCenter(9, 5), target, nil)
-	assert.GreaterOrEqual(t, destination.Sub(target).Len(), float32(destinationSpacing)-1e-3)
-	assert.LessOrEqual(t, destination.Sub(target).Len(), float32(destinationRings)*destinationSpacing)
-	assert.LessOrEqual(t, sim.offMeshDistance(destination), constants.WalkableTolerance)
+	u.laneHolderID = 11
+	assert.Equal(t, -1, u.laneBlocker(-1), "the npc in the lane is out of sight")
 }
 
-func TestDestinationOccupied(t *testing.T) {
-	sim, s := testMovementSystem(t)
-	spot := maps.TileCenter(3, 8)
+func TestLean(t *testing.T) {
+	u := testUpdate(t, maps.TileCenter(3, 3), neighborAt(7, maps.TileCenter(3, 4)))
+	preferred := v(desiredSpeed, 0)
 
-	other := sim.addNpc()
-	otherEntity, otherPath := placeNpc(other, spot)
+	u.path.Behavior = NpcBehaviorShove
+	u.path.BlockedMs = shoveLeanDelayMs
+	assert.Equal(t, preferred, u.lean(preferred, -1), "nothing has stopped it")
 
-	idle := []avoidanceNeighbor{{Entity: otherEntity, Position: spot}}
-	assert.True(t, s.destinationOccupied(spot, idle), "an idle npc is standing there")
-	assert.False(t, s.destinationOccupied(maps.TileCenter(1, 10), idle), "nobody is standing over there")
+	u.path.BlockedMs = shoveLeanDelayMs - 1
+	assert.Equal(t, preferred, u.lean(preferred, 0), "only just stopped")
 
-	moving := []avoidanceNeighbor{{Entity: otherEntity, Position: spot, Velocity: v(0.2, 0)}}
-	assert.False(t, s.destinationOccupied(spot, moving), "a moving body is passing through")
+	// Leaning turns the npc to its right, which is down the screen for one walking right
+	u.path.BlockedMs = shoveLeanDelayMs
+	leaning := u.lean(preferred, 0)
+	assert.InDelta(t, preferred.Len(), leaning.Len(), 1e-6)
+	assert.Greater(t, leaning.Y, float32(0))
+	assert.InDelta(t, shoveLeanAngle, stdmath.Atan2(float64(leaning.Y), float64(leaning.X)), 1e-5)
 
-	target := maps.TileCenter(1, 1)
-	otherPath.Target = &target
-	assert.False(t, s.destinationOccupied(spot, idle), "an npc on its way somewhere is not standing")
-
-	// A body without pathfinding, such as the player, stands wherever it stops
-	assert.True(t, s.standing(avoidanceNeighbor{Entity: entity.Entity{ID: 99999}, Position: spot}))
+	u.path.Behavior = NpcBehaviorHold
+	assert.Equal(t, preferred, u.lean(preferred, 0), "only an npc that walks into bodies leans")
 }
 
-func TestAskers(t *testing.T) {
-	sim, s := testMovementSystem(t)
+func TestLeanStaysOnTheMesh(t *testing.T) {
+	// In the straight one-tile corridor there is nowhere to lean to
+	u := testUpdate(t, maps.TileCenter(7, 8), neighborAt(7, maps.TileCenter(8, 8)))
+	u.path.Behavior = NpcBehaviorShove
+	u.path.BlockedMs = shoveLeanDelayMs
 
-	blocker := sim.addNpc()
-	second := sim.addNpc()
-
-	sim.npc.path.BlockedBy, sim.npc.path.BlockedMs = blocker.entity, stepAsideDelayMs-1
-	assert.Empty(t, s.askers(), "not stopped for long enough")
-
-	sim.npc.path.BlockedMs = stepAsideDelayMs
-	second.path.BlockedBy, second.path.BlockedMs = blocker.entity, stepAsideDelayMs+100
-	assert.Equal(t, map[entity.Entity]entity.Entity{blocker.entity: second.entity}, s.askers(), "the one stopped longest asks")
+	preferred := v(0, desiredSpeed)
+	assert.Equal(t, preferred, u.lean(preferred, 0))
 }
 
-func TestYieldsAndWaitsFor(t *testing.T) {
-	sim, s := testMovementSystem(t)
-	other := sim.addNpc()
-	first, second := sim.npc, other
-	require.Less(t, first.entity.ID, second.entity.ID)
+func TestUpdateBlocked(t *testing.T) {
+	goal := maps.TileCenter(3, 9)
+	blocker := neighborAt(7, maps.TileCenter(3, 4))
+	other := neighborAt(9, maps.TileCenter(4, 3))
 
-	// Two reroute npcs in the open that have stopped each other
-	stop := func(ms int64) {
-		first.path.BlockedBy, first.path.BlockedMs, first.path.laneRetreat = second.entity, ms, -1
-		second.path.BlockedBy, second.path.BlockedMs, second.path.laneRetreat = first.entity, ms, -1
+	newUpdate := func(t *testing.T) *npcUpdate {
+		u := testUpdate(t, maps.TileCenter(3, 3), blocker, other)
+		u.goal = &goal
+		u.path.Target = &goal
+		return u
 	}
 
-	stop(backOutDelayMs - 1)
-	assert.False(t, s.yields(second.entity, second.path), "not stopped for long enough")
+	t.Run("counts the time stopped by one body", func(t *testing.T) {
+		u := newUpdate(t)
 
-	stop(standoffDelayMs)
-	assert.True(t, s.yields(second.entity, second.path), "the one created last gives up first")
-	assert.False(t, s.yields(first.entity, first.path))
-	assert.True(t, s.waitsFor(first.entity, second.entity), "the one created first waits")
-	assert.False(t, s.waitsFor(second.entity, first.entity))
+		u.updateBlocked(0)
+		u.updateBlocked(0)
+		assert.Equal(t, 2*constants.StepMs, u.path.BlockedMs)
+		assert.Equal(t, blocker.Entity, u.path.BlockedBy)
 
-	// In a lane, the one nearer to where it came in backs out
-	first.path.laneRetreat, second.path.laneRetreat = 20, 80
-	assert.True(t, s.yields(first.entity, first.path))
-	assert.False(t, s.yields(second.entity, second.path))
+		u.updateBlocked(1)
+		assert.Equal(t, constants.StepMs, u.path.BlockedMs, "starts again for another body")
+		assert.Equal(t, other.Entity, u.path.BlockedBy)
 
-	// One in a lane does not back out for one that is not
-	first.path.laneRetreat, second.path.laneRetreat = 20, -1
-	assert.False(t, s.yields(first.entity, first.path))
-	assert.True(t, s.yields(second.entity, second.path))
+		u.updateBlocked(-1)
+		assert.Zero(t, u.path.BlockedMs)
+	})
 
-	// Hold and shove npcs never get out of the way, so others give way to them
-	first.path.laneRetreat, second.path.laneRetreat = -1, -1
-	first.path.Behavior = NpcBehaviorShove
-	assert.False(t, s.yields(first.entity, first.path))
-	assert.True(t, s.yields(second.entity, second.path))
-	assert.False(t, s.canStepAside(first.entity, first.path))
+	t.Run("a reroute npc marks the spot when its patience runs out", func(t *testing.T) {
+		u := newUpdate(t)
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
-	// A dead npc cannot step aside
-	first.path.Behavior = NpcBehaviorReroute
-	health, ok := s.HealthComponentManager.GetComponent(first.entity)
-	require.True(t, ok)
-	health.Health = 0
-	assert.False(t, s.canStepAside(first.entity, first.path))
+		u.updateBlocked(0)
+		require.Len(t, u.path.BlockedSpots(), 1)
+		assertVectorNear(t, blocker.Position, u.path.BlockedSpots()[0], 1e-3)
+
+		u.updateBlocked(0)
+		assert.Len(t, u.path.BlockedSpots(), 1, "once each time its patience runs out")
+	})
+
+	t.Run("a wait npc keeps waiting", func(t *testing.T) {
+		u := newUpdate(t)
+		u.path.Behavior = NpcBehaviorWait
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
+
+		u.updateBlocked(0)
+		assert.Empty(t, u.path.BlockedSpots())
+	})
+
+	t.Run("a moving body is left to avoidance", func(t *testing.T) {
+		u := newUpdate(t)
+		u.neighbors[0].Velocity = v(desiredSpeed, 0)
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
+
+		u.updateBlocked(0)
+		assert.Empty(t, u.path.BlockedSpots())
+	})
+
+	t.Run("an npc stepping aside gives up", func(t *testing.T) {
+		u := newUpdate(t)
+		u.steppingAside = true
+		u.path.stepAside.position = &goal
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
+
+		u.updateBlocked(0)
+		assert.Nil(t, u.path.stepAside.position)
+		assert.Empty(t, u.path.BlockedSpots())
+		assert.NotNil(t, u.path.Target)
+	})
+
+	t.Run("settles for where it is behind a body standing near its goal", func(t *testing.T) {
+		u := newUpdate(t)
+		near := maps.TileCenter(3, 4).Add(v(settleRadius/2, 0))
+		u.goal = &near
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
+
+		u.updateBlocked(0)
+		assert.Nil(t, u.path.Target)
+	})
+
+	t.Run("does not settle far from its goal", func(t *testing.T) {
+		u := newUpdate(t)
+		u.path.BlockedBy = blocker.Entity
+		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
+
+		u.updateBlocked(0)
+		assert.NotNil(t, u.path.Target)
+	})
 }
 
-func TestStepAsidePoint(t *testing.T) {
-	sim, s := testMovementSystem(t)
+func TestCheckArrival(t *testing.T) {
+	target := v(200, 100)
 
-	// An npc walking east along row 3 of room B finds another standing in its way
-	asker := sim.addNpc()
-	askerEntity, askerPath := placeNpc(asker, maps.TileCenter(3, 6))
-	askerPath.Waypoints = []math.Vector{maps.TileCenter(3, 10)}
+	newUpdate := func(t *testing.T, position math.Vector, neighbors ...avoidanceNeighbor) *npcUpdate {
+		u := testUpdate(t, position, neighbors...)
+		u.body.Position = position
+		u.path.Target = &target
+		u.path.Waypoints = []math.Vector{target}
+		return u
+	}
 
-	position := maps.TileCenter(3, 8)
-	placeNpc(sim.npc, position)
-	neighbors := []avoidanceNeighbor{{Entity: askerEntity, Position: maps.TileCenter(3, 6)}}
+	t.Run("within the arrival radius", func(t *testing.T) {
+		u := newUpdate(t, v(200-arrivalRadius+1, 100))
+		u.checkArrival(target)
+		assert.Nil(t, u.path.Target)
+	})
 
-	point, ok := s.stepAsidePoint(position, askerEntity, neighbors)
-	require.True(t, ok)
-	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), minStepAsideClearance)
-	assert.LessOrEqual(t, point.Sub(position).Len(), maxStepAsideDistance)
-	assert.LessOrEqual(t, sim.offMeshDistance(point), constants.WalkableTolerance)
+	t.Run("short of the arrival radius", func(t *testing.T) {
+		u := newUpdate(t, v(200-arrivalRadius-1, 100))
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+	})
 
-	// Nothing to make way for without a path
-	askerPath.Waypoints = nil
-	_, ok = s.stepAsidePoint(position, askerEntity, neighbors)
-	assert.False(t, ok)
+	t.Run("at a corner on the way", func(t *testing.T) {
+		u := newUpdate(t, v(199, 100))
+		u.path.Waypoints = []math.Vector{target, v(400, 100)}
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+	})
 
-	// Nor for a body that is not an npc
-	_, ok = s.stepAsidePoint(position, entity.Entity{ID: 99999}, neighbors)
-	assert.False(t, ok)
+	t.Run("waiting for a lane", func(t *testing.T) {
+		u := newUpdate(t, v(199, 100))
+		u.waitingForLane = true
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+	})
+
+	t.Run("stopped for a body standing on the target", func(t *testing.T) {
+		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
+		u.checkArrival(target)
+		assert.Nil(t, u.path.Target)
+	})
+
+	t.Run("still walking toward a body standing on the target", func(t *testing.T) {
+		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
+		u.body.LinearVelocity = v(desiredSpeed, 0)
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+	})
+
+	t.Run("a shove npc walks on into a body standing on the target", func(t *testing.T) {
+		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
+		u.path.Behavior = NpcBehaviorShove
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+	})
+
+	t.Run("stepping aside keeps the target", func(t *testing.T) {
+		u := newUpdate(t, v(200-stepAsideArrivalRadius+1, 100))
+		u.steppingAside = true
+		u.path.stepAside.position = &target
+
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target)
+		assert.Nil(t, u.path.stepAside.position)
+	})
+
+	t.Run("stepping aside gets closer than walking somewhere", func(t *testing.T) {
+		u := newUpdate(t, v(200-arrivalRadius+1, 100))
+		u.steppingAside = true
+		u.path.stepAside.position = &target
+
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.stepAside.position)
+	})
 }
 
-func TestRoomy(t *testing.T) {
-	_, s := testMovementSystem(t)
+func TestChooseGoal(t *testing.T) {
+	destination := maps.TileCenter(3, 9)
+	aside := maps.TileCenter(4, 3)
 
-	room := maps.TileCenter(3, 8)
-	assert.True(t, navmesh.Roomy(s.mesh.Within(room, 100, nil), room))
+	t.Run("nowhere to go", func(t *testing.T) {
+		u := testUpdate(t, maps.TileCenter(3, 3))
+		u.chooseGoal(nil)
+		assert.Nil(t, u.goal)
+		assert.False(t, u.steppingAside)
+	})
 
-	corridor := maps.TileCenter(7, 8)
-	assert.True(t, navmesh.OnMesh(s.mesh.Within(corridor, 100, nil), corridor))
-	assert.False(t, navmesh.Roomy(s.mesh.Within(corridor, 100, nil), corridor), "a one-tile corridor has no room to stand aside")
+	t.Run("its destination", func(t *testing.T) {
+		u := testUpdate(t, maps.TileCenter(3, 3))
+		u.path.destination.position = &destination
+		u.path.stepAside.position = &aside
 
-	assert.False(t, navmesh.OnMesh(s.mesh.Within(room, 100, nil), v(-500, -500)))
+		u.chooseGoal(nil)
+		assert.Same(t, &destination, u.goal)
+		assert.False(t, u.steppingAside)
+		assert.Nil(t, u.path.stepAside.position, "one with somewhere to go does not step aside")
+	})
+
+	t.Run("out of a lane's way on the way to its destination", func(t *testing.T) {
+		u := testUpdate(t, maps.TileCenter(3, 3))
+		u.path.destination.position = &destination
+		u.path.stepAside.position = &aside
+		u.path.stepAside.forLane = true
+
+		u.chooseGoal(nil)
+		assert.Same(t, &aside, u.goal)
+		assert.True(t, u.steppingAside)
+	})
+
+	t.Run("keeps stepping aside", func(t *testing.T) {
+		u := testUpdate(t, maps.TileCenter(3, 3))
+		u.path.stepAside.position = &aside
+		u.path.stepAside.forLane = true
+
+		u.chooseGoal(nil)
+		assert.Same(t, &aside, u.goal)
+		assert.True(t, u.steppingAside)
+		assert.False(t, u.path.stepAside.forLane, "with nowhere to go it steps aside for anyone")
+	})
 }
 
-func TestSendNpcsTo(t *testing.T) {
-	sim, _ := testMovementSystem(t)
-	first := sim.addNpc()
-	second := sim.addNpc()
+func TestPlanRouteUnreachable(t *testing.T) {
+	closet := maps.TileCenter(11, 1)
 
-	target := maps.TileCenter(5, 5)
-	SendNpcsTo(sim.ctx, target)
+	u := testUpdate(t, maps.TileCenter(9, 4))
+	u.path.Target = &closet
+	u.goal = &closet
+	u.path.Waypoints = []math.Vector{closet}
 
-	require.NotNil(t, first.path.Target)
-	require.NotNil(t, second.path.Target)
-	assert.Equal(t, target, *first.path.Target)
-	assert.Equal(t, target, *second.path.Target)
-	assert.NotSame(t, first.path.Target, second.path.Target, "each npc owns its target")
+	u.planRoute()
+	assert.Nil(t, u.path.Target, "gives up on a target it cannot reach")
+	assert.Empty(t, u.path.Waypoints)
+	assert.Equal(t, float32(-1), u.path.laneRetreat)
+}
+
+func TestPlanRouteWithoutGoal(t *testing.T) {
+	u := testUpdate(t, maps.TileCenter(9, 4))
+	u.path.Waypoints = []math.Vector{maps.TileCenter(9, 5)}
+
+	u.planRoute()
+	assert.Empty(t, u.path.Waypoints)
 }

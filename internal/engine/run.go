@@ -61,53 +61,53 @@ type windowLoop struct {
 	profiler    *profiling.Session
 }
 
-func (d *windowLoop) Init() {
+func (l *windowLoop) Init() {
 	init := telemetry.Start("init")
 	defer init.End()
 
-	d.ViewManager.Add(d.initialView(d.Context))
-	d.ViewManager.Init()
+	l.ViewManager.Add(l.initialView(l.Context))
+	l.ViewManager.Init()
 }
 
-func (d *windowLoop) Exit() {
-	d.ViewManager.Exit()
+func (l *windowLoop) Exit() {
+	l.ViewManager.Exit()
 	glfw.Terminate()
 
-	if err := d.profiler.Stop(); err != nil {
+	if err := l.profiler.Stop(); err != nil {
 		fmt.Fprintln(os.Stderr, "profiling:", err)
 	}
 }
 
-func (d *windowLoop) Update(elapsedMs int64) {
-	if d.shouldStop() {
-		d.game.Stop()
+func (l *windowLoop) Update(elapsedMs int64) {
+	if l.shouldStop() {
+		l.game.Stop()
 		return
 	}
 
 	input := telemetry.Start("input")
-	d.Keyboard.Update()
-	d.Mouse.Update()
+	l.Keyboard.Update()
+	l.Mouse.Update()
 	input.End()
 
-	d.ViewManager.Update(elapsedMs)
+	l.ViewManager.Update(elapsedMs)
 }
 
-func (d *windowLoop) shouldStop() bool {
-	return d.quit || d.Window.ShouldClose() || d.profiler.ShouldStop()
+func (l *windowLoop) shouldStop() bool {
+	return l.quit || l.Window.ShouldClose() || l.profiler.ShouldStop()
 }
 
-func (d *windowLoop) Render(elapsedMs int64) {
+func (l *windowLoop) Render(elapsedMs int64) {
 	clear := telemetry.Start("clear")
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 	gl.LoadIdentity()
 	clear.End()
 
-	d.ViewManager.Render(elapsedMs)
+	l.ViewManager.Render(elapsedMs)
 
 	// Swapping buffers waits for the display when vsync is on, so time here is time spent
 	// waiting rather than working.
 	swap := telemetry.Start("swap")
-	d.Window.SwapBuffers()
+	l.Window.SwapBuffers()
 	swap.End()
 
 	poll := telemetry.Start("poll")

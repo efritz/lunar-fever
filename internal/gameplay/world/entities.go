@@ -8,6 +8,12 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
+// CreateMapBodies creates the bodies of everything that is part of the tile map itself.
+func CreateMapBodies(ctx *World) {
+	createWalls(ctx)
+	createFixtures(ctx)
+}
+
 // CreatePlayer creates the scientist that the player controls.
 func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	player := ctx.EntityManager.Create()

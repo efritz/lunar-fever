@@ -12,7 +12,7 @@ type collisionResolutionSystem struct {
 	entityCollection        *entity.Collection
 }
 
-func NewCollisionResolution(componentManager *component.Manager, collection *entity.Collection) system.System {
+func NewCollisionResolutionSystem(componentManager *component.Manager, collection *entity.Collection) system.System {
 	return &collisionResolutionSystem{
 		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager),
 		entityCollection:        collection,
@@ -21,14 +21,14 @@ func NewCollisionResolution(componentManager *component.Manager, collection *ent
 
 const iterations = 10 // TODO - rename
 
-func (d *collisionResolutionSystem) Process(elapsedMs int64) {
+func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	var contacts []*Contact
 
-	entities := d.entityCollection.Entities()
+	entities := s.entityCollection.Entities()
 	for i := 0; i < len(entities); i++ {
 		for j := i + 1; j < len(entities); j++ {
-			component1, ok1 := d.physicsComponentManager.GetComponent(entities[i])
-			component2, ok2 := d.physicsComponentManager.GetComponent(entities[j])
+			component1, ok1 := s.physicsComponentManager.GetComponent(entities[i])
+			component2, ok2 := s.physicsComponentManager.GetComponent(entities[j])
 			if !ok1 || !ok2 {
 				continue
 			}
