@@ -51,7 +51,7 @@ How to read the real game's tree:
 - `sleep` is the loop idling to hit the frame rate. It is headroom, not work.
 - `swap` is the buffer swap. With vsync it waits for the display, so it is mostly waiting.
 - `frame` mean and `p99`/`max` against 8 ms is the verdict: mean says throughput, p99 and max say hitches.
-- A `systems` child with high `self%` is a subsystem to open in pprof. `gameplay.npcMovementSystem` and `engine/physics.CollisionResolutionSystem` are the update-path leaders.
+- A `systems` child with high `self%` is a subsystem to open in pprof. `gameplay/world.npcMovementSystem` and `engine/physics.CollisionResolutionSystem` are the update-path leaders.
 - High `max` with a modest `p99` is a rare spike (GC, a replan, a mesh rebuild). Look at `runtime` GC pause and the `init` span, not the average.
 - `runtime:` line: `allocs/s` and GC pause. Thousands of GC cycles a minute means allocation is the finding.
 
