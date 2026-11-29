@@ -26,9 +26,7 @@ func TestPhysicsComponentSystemIntegratesAndDamps(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
-			system := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
-			system.Init()
-			defer system.Exit()
+			system := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
 
 			body := newBox(10, 20, 1, 1, 1)
 			body.LinearVelocity = tc.velocity
@@ -46,7 +44,7 @@ func TestPhysicsComponentSystemIntegratesAndDamps(t *testing.T) {
 
 func TestPhysicsComponentSystemDampingIsFrameRateIndependent(t *testing.T) {
 	w := newWorld()
-	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
+	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
 
 	fine := newBox(0, 0, 1, 1, 1)
 	coarse := newBox(0, 0, 1, 1, 1)
@@ -55,7 +53,7 @@ func TestPhysicsComponentSystemDampingIsFrameRateIndependent(t *testing.T) {
 	w.add(&PhysicsComponent{Body: fine})
 
 	other := newWorld()
-	coarseSystem := NewPhysicsComponentSystem(other.eventManager, other.componentManager)
+	coarseSystem := NewPhysicsComponentSystem(other.eventManager, other.componentManager, other.collection)
 	other.add(&PhysicsComponent{Body: coarse})
 
 	for i := 0; i < 10; i++ {
@@ -69,7 +67,7 @@ func TestPhysicsComponentSystemDampingIsFrameRateIndependent(t *testing.T) {
 
 func TestPhysicsComponentSystemAppliesForcesAndTorque(t *testing.T) {
 	w := newWorld()
-	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
+	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
 
 	// Mass 4, inertia 8/3.
 	body := newBox(0, 0, 1, 1, 1)
@@ -96,7 +94,7 @@ func TestPhysicsComponentSystemAppliesForcesAndTorque(t *testing.T) {
 
 func TestPhysicsComponentSystemSkipsStaticBodies(t *testing.T) {
 	w := newWorld()
-	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
+	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
 
 	recorder := &movedRecorder{}
 	NewEntityMovedEventManager(w.eventManager).AddListener(recorder)
@@ -114,7 +112,7 @@ func TestPhysicsComponentSystemSkipsStaticBodies(t *testing.T) {
 
 func TestPhysicsComponentSystemDispatchesEntityMoved(t *testing.T) {
 	w := newWorld()
-	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
+	system := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
 
 	recorder := &movedRecorder{}
 	NewEntityMovedEventManager(w.eventManager).AddListener(recorder)
@@ -134,8 +132,8 @@ func TestPhysicsComponentSystemDispatchesEntityMoved(t *testing.T) {
 
 func TestPhysicsAndCollisionSystemsEndToEnd(t *testing.T) {
 	w := newWorld()
-	movement := NewPhysicsComponentSystem(w.eventManager, w.componentManager)
-	collision := NewCollisionResolution(w.eventManager, w.componentManager)
+	movement := NewPhysicsComponentSystem(w.eventManager, w.componentManager, w.collection)
+	collision := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
 
 	// Two boxes slide toward each other along x until they meet, and a third box drifts
 	// into a static wall.

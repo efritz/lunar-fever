@@ -36,7 +36,10 @@ type World struct {
 	NpcCollection       *entity.Collection
 	RoverCollection     *entity.Collection
 	DoorCollection      *entity.Collection
-	PhysicsCollection   *entity.Collection
+
+	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
+	// entity to it: giving the entity the component does.
+	PhysicsCollection *entity.Collection
 }
 
 func New(tileMap *maps.TileMap, base *maps.Base) *World {
@@ -67,6 +70,6 @@ func New(tileMap *maps.TileMap, base *maps.Base) *World {
 		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, "npc"), eventManager),
 		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, "rover"), eventManager),
 		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, "door"), eventManager),
-		PhysicsCollection:   entity.NewCollection(group.NewEntityMatcher(groupManager, "physics"), eventManager),
+		PhysicsCollection:   physics.NewCollection(eventManager, componentManager),
 	}
 }

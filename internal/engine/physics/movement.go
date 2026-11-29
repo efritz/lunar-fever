@@ -9,24 +9,26 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/event"
 )
 
-type PhysicsComponentSystemDelegate struct {
+// NewCollection returns the entities that have a physics component, which is what both
+// physics systems run over. A world makes one and hands it to both.
+func NewCollection(eventManager *event.Manager, componentManager *component.Manager) *entity.Collection {
+	return entity.NewCollection(component.NewEntityMatcher(componentManager, physicsComponentType), eventManager)
+}
+
+// movementSystem moves every body by its velocity and damps the velocity.
+type movementSystem struct {
 	entityMovedEventManager *EntityMovedEventManager
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
+	collection              *entity.Collection
 }
 
-func NewPhysicsComponentSystem(eventManager *event.Manager, componentManager *component.Manager) system.System {
-	physicsComponentManager := component.NewTypedManager[*PhysicsComponent](componentManager, eventManager)
-	physicsComponentMatcher := component.NewEntityMatcher(componentManager, physicsComponentType)
-	collection := entity.NewCollection(physicsComponentMatcher, eventManager)
-
-	return entity.NewSystem(&PhysicsComponentSystemDelegate{
+func NewPhysicsComponentSystem(eventManager *event.Manager, componentManager *component.Manager, collection *entity.Collection) system.System {
+	return &movementSystem{
 		entityMovedEventManager: NewEntityMovedEventManager(eventManager),
-		physicsComponentManager: physicsComponentManager,
-	}, collection)
+		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
+		collection:              collection,
+	}
 }
-
-func (d *PhysicsComponentSystemDelegate) Init() {}
-func (d *PhysicsComponentSystemDelegate) Exit() {}
 
 const (
 	// LinearDamping is the rate at which a body's linear velocity decays. A body steered
@@ -35,8 +37,14 @@ const (
 	angularDamping = float32(2.0)
 )
 
-func (d *PhysicsComponentSystemDelegate) Process(entity entity.Entity, elapsedMs int64) {
-	physicsComponent, ok := d.physicsComponentManager.GetComponent(entity)
+func (s *movementSystem) Process(elapsedMs int64) {
+	for _, entity := range s.collection.Entities() {
+		s.move(entity, elapsedMs)
+	}
+}
+
+func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
+	physicsComponent, ok := s.physicsComponentManager.GetComponent(entity)
 	if !ok {
 		return
 	}
@@ -60,7 +68,7 @@ func (d *PhysicsComponentSystemDelegate) Process(entity entity.Entity, elapsedMs
 	body.LinearVelocity = body.LinearVelocity.Muls(linearDecay)
 	body.AngularVelocity = body.AngularVelocity * angularDecay
 	// TODO - only if position or orient actually changed
-	d.entityMovedEventManager.Dispatch(EntityMovedEvent{entity})
+	s.entityMovedEventManager.Dispatch(EntityMovedEvent{entity})
 
 	// TODO - can do before dispatch?
 	body.ClearForces()

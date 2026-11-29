@@ -12,7 +12,6 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	player := ctx.EntityManager.Create()
 	ctx.TagManager.SetTag(player, "player")
 	ctx.GroupManager.AddGroup(player, "scientist")
-	ctx.GroupManager.AddGroup(player, "physics")
 
 	body := newScientistBody()
 	body.Position = position
@@ -27,7 +26,6 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 func CreateScientist(ctx *World, spawn NpcSpawn) entity.Entity {
 	player := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(player, "scientist")
-	ctx.GroupManager.AddGroup(player, "physics")
 	ctx.GroupManager.AddGroup(player, "npc")
 
 	body := newScientistBody()
@@ -71,7 +69,6 @@ func newFallenScientistBody(standing *physics.Body) *physics.Body {
 func CreateRover(ctx *World, position math.Vector) entity.Entity {
 	rover := ctx.EntityManager.Create()
 	ctx.TagManager.SetTag(rover, "rover")
-	ctx.GroupManager.AddGroup(rover, "physics")
 
 	body := physics.NewBody("rover", []physics.Fixture{
 		physics.NewBasicFixture(
@@ -97,7 +94,6 @@ func createWalls(ctx *World) {
 
 	build := func(i, j int, opts Options) {
 		entity := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(entity, "physics")
 		ctx.GroupManager.AddGroup(entity, opts.name)
 
 		body := physics.NewBody(opts.name, []physics.Fixture{
@@ -150,7 +146,6 @@ func createWalls(ctx *World) {
 func createFixtures(ctx *World) {
 	build := func(i, j, w, h int) {
 		entity := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(entity, "physics")
 		ctx.GroupManager.AddGroup(entity, "bench")
 
 		body := physics.NewBody("bench", []physics.Fixture{

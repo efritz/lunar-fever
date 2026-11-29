@@ -7,30 +7,22 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/event"
 )
 
-type CollisionResolutionSystem struct {
-	eventManager            *event.Manager
+// collisionResolutionSystem pushes apart the bodies that overlap.
+type collisionResolutionSystem struct {
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	entityCollection        *entity.Collection
 }
 
-func NewCollisionResolution(eventManager *event.Manager, componentManager *component.Manager) system.System {
-	physicsComponentManager := component.NewTypedManager[*PhysicsComponent](componentManager, eventManager)
-	physicsComponentMatcher := component.NewEntityMatcher(componentManager, physicsComponentType)
-	collection := entity.NewCollection(physicsComponentMatcher, eventManager)
-
-	return &CollisionResolutionSystem{
-		eventManager:            eventManager,
-		physicsComponentManager: physicsComponentManager,
+func NewCollisionResolution(eventManager *event.Manager, componentManager *component.Manager, collection *entity.Collection) system.System {
+	return &collisionResolutionSystem{
+		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
 		entityCollection:        collection,
 	}
 }
 
-func (d *CollisionResolutionSystem) Init() {}
-func (d *CollisionResolutionSystem) Exit() {}
-
 const iterations = 10 // TODO - rename
 
-func (d *CollisionResolutionSystem) Process(elapsedMs int64) {
+func (d *collisionResolutionSystem) Process(elapsedMs int64) {
 	var contacts []*Contact
 
 	entities := d.entityCollection.Entities()

@@ -39,6 +39,7 @@ type world struct {
 	entityManager    *entity.Manager
 	componentManager *component.Manager
 	physics          *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
+	collection       *entity.Collection
 }
 
 func newWorld() *world {
@@ -50,6 +51,7 @@ func newWorld() *world {
 		entityManager:    entity.NewManager(eventManager),
 		componentManager: componentManager,
 		physics:          component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
+		collection:       NewCollection(eventManager, componentManager),
 	}
 }
 
