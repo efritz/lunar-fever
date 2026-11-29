@@ -18,6 +18,8 @@ type Game struct {
 	hasCalledUpdate bool
 	hasCalledRender bool
 	lastUpdateNs    int64
+	updateCarryNs   int64
+	nextUpdate      time.Time
 	lastRenderNs    int64
 	slowUpdates     int
 }
@@ -61,18 +63,19 @@ func (g *Game) tick() {
 	frame := telemetry.Start("frame")
 	defer frame.End()
 
-	// Once an update has been called, wait until targetElapsedTime has passed before calling
-	// the next one.
+	// Once an update has been called, wait until the next one is due.
 	if g.hasCalledUpdate {
-		if elapsed := g.getMsSinceLastUpdate(); elapsed < g.targetElapsedTimeMs {
+		if wait := time.Until(g.nextUpdate); wait > 0 {
 			sleep := telemetry.Start("sleep")
-			time.Sleep(time.Duration(g.targetElapsedTimeMs-elapsed) * time.Millisecond)
+			time.Sleep(wait)
 			sleep.End()
 		}
 	}
 
-	elapsedMs := g.getMsSinceLastUpdate()
-	g.lastUpdateNs = time.Now().UnixNano()
+	now := time.Now()
+	elapsedMs := g.takeMsSinceLastUpdate(now)
+	g.lastUpdateNs = now.UnixNano()
+	g.scheduleNextUpdate(now)
 
 	update := telemetry.Start("update")
 	g.delegate.Update(elapsedMs)
@@ -105,8 +108,39 @@ func (g *Game) tick() {
 	g.hasCalledRender = true
 }
 
+// scheduleNextUpdate sets when the update after the one beginning now is due. Updates are
+// due one step apart on a fixed schedule, not one step after the last one began: a sleep
+// wakes late, and measuring each wait from the late wake-up would add that lateness to
+// every frame, where the schedule makes the next wait shorter by as much. An update that
+// begins after the one following it was already due has fallen off the schedule, which
+// starts again from now so that the loop does not run without waiting to catch up.
+func (g *Game) scheduleNextUpdate(now time.Time) {
+	step := time.Duration(g.targetElapsedTimeMs) * time.Millisecond
+
+	g.nextUpdate = g.nextUpdate.Add(step)
+	if g.nextUpdate.Before(now) {
+		g.nextUpdate = now.Add(step)
+	}
+}
+
 func (g *Game) runningSlowly() bool {
 	return g.slowUpdates >= g.slowUpdateThreshold
+}
+
+// takeMsSinceLastUpdate returns the whole milliseconds between the last update and the one
+// beginning now. The part of a millisecond left over is carried into the next call, so
+// that the time the delegate is told has passed keeps up with the time that has: updates a
+// step apart are seldom a whole number of milliseconds apart, and dropping the remainder
+// of each would run the game slow.
+func (g *Game) takeMsSinceLastUpdate(now time.Time) int64 {
+	if !g.hasCalledUpdate {
+		return 0
+	}
+
+	elapsedNs := now.UnixNano() - g.lastUpdateNs + g.updateCarryNs
+	g.updateCarryNs = elapsedNs % 1e6
+
+	return elapsedNs / 1e6
 }
 
 func (g *Game) getMsSinceLastUpdate() int64 {

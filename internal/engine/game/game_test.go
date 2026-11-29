@@ -2,6 +2,7 @@ package game
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -79,14 +80,64 @@ func TestFirstTickReportsZeroElapsed(t *testing.T) {
 }
 
 func TestFixedTimeStepWaitsBetweenUpdates(t *testing.T) {
-	d := &fakeDelegate{stopAfter: 3}
+	d := &fakeDelegate{stopAfter: 6}
 	g := newTestGame(d)
-	g.Start()
 
-	require.Len(t, d.updateElapsed, 3)
-	for _, elapsed := range d.updateElapsed[1:] {
-		assert.GreaterOrEqual(t, elapsed, g.targetElapsedTimeMs)
+	start := time.Now()
+	g.Start()
+	wall := time.Since(start)
+
+	// Five steps pass between the first update and the sixth. A single update may come
+	// less than a step after a late one, but together they do not run ahead of the schedule.
+	require.Len(t, d.updateElapsed, 6)
+	assert.GreaterOrEqual(t, wall, 5*8*time.Millisecond)
+
+	// The delegate is told of all the time that passed, to within the millisecond not yet
+	// handed out.
+	var told int64
+	for _, elapsed := range d.updateElapsed {
+		told += elapsed
 	}
+	assert.GreaterOrEqual(t, told, int64(5*8-1))
+	assert.LessOrEqual(t, told, wall.Milliseconds())
+}
+
+func TestScheduleNextUpdate(t *testing.T) {
+	g := New(&fakeDelegate{}, 8)
+	start := time.Unix(100, 0)
+	step := 8 * time.Millisecond
+
+	g.scheduleNextUpdate(start)
+	assert.Equal(t, start.Add(step), g.nextUpdate, "the first update starts the schedule")
+
+	// An update that begins late does not move the schedule: the wait that follows is
+	// shorter by as much as the update was late.
+	g.scheduleNextUpdate(start.Add(step + 3*time.Millisecond))
+	assert.Equal(t, start.Add(2*step), g.nextUpdate)
+
+	// An update that begins after the next was already due starts the schedule again.
+	late := start.Add(2*step + 20*time.Millisecond)
+	g.scheduleNextUpdate(late)
+	assert.Equal(t, late.Add(step), g.nextUpdate)
+}
+
+func TestTakeMsSinceLastUpdateCarriesTheRemainder(t *testing.T) {
+	g := New(&fakeDelegate{}, 8)
+	now := time.Unix(100, 0)
+	assert.Zero(t, g.takeMsSinceLastUpdate(now), "no time has passed before the first update")
+
+	g.hasCalledUpdate = true
+	g.lastUpdateNs = now.UnixNano()
+
+	// Updates 7.6ms apart are told 7, 8, 7, 8, 8: 38ms in all, where dropping the remainder
+	// of each would tell them 35.
+	var told []int64
+	for range 5 {
+		now = now.Add(7600 * time.Microsecond)
+		told = append(told, g.takeMsSinceLastUpdate(now))
+		g.lastUpdateNs = now.UnixNano()
+	}
+	assert.Equal(t, []int64{7, 8, 7, 8, 8}, told)
 }
 
 func TestStartTwicePanics(t *testing.T) {
