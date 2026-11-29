@@ -6,3 +6,7 @@ map.dat
 # The golangci-lint built with the custom linters (scripts/lint.sh).
 /custom-gcl
 /custom-gcl.stamp
+
+# Binaries that a bare go build of a command writes at the root.
+/simulate
+/server
