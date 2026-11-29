@@ -1,7 +1,5 @@
 {
-    // Claude Code leaves an empty .claude directory in each directory it works from. Only the
-    // one at the root holds anything.
-    "files.exclude": {
-        "*/**/.claude": true
-    }
+    // The explorer hides what .gitignore ignores, so there is one list to keep. Search already
+    // follows .gitignore by default.
+    "explorer.excludeGitIgnore": true
 }
