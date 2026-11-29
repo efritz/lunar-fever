@@ -32,3 +32,15 @@ func (v Vector) Adds(n float32) Vector   { return Vector{v.X + n, v.Y + n} }
 func (v Vector) Subs(n float32) Vector   { return Vector{v.X - n, v.Y - n} }
 func (v Vector) Muls(n float32) Vector   { return Vector{v.X * n, v.Y * n} }
 func (v Vector) Divs(n float32) Vector   { return Vector{v.X / n, v.Y / n} }
+
+// Rotate returns the vector turned by an angle in radians. With y pointing down, as it does
+// on screen, a positive angle turns it clockwise.
+func (v Vector) Rotate(radians float32) Vector {
+	sin, cos := Sin32(radians), Cos32(radians)
+	return Vector{X: v.X*cos - v.Y*sin, Y: v.X*sin + v.Y*cos}
+}
+
+// UnitVector returns the vector of length one that points along an angle in radians.
+func UnitVector(radians float32) Vector {
+	return Vector{X: Cos32(radians), Y: Sin32(radians)}
+}

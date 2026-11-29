@@ -1,8 +1,6 @@
 package gameplay
 
 import (
-	stdmath "math"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
@@ -57,11 +55,7 @@ func (g *playerMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		angle := math.Atan232(my-physicsComponent.Body.Position.Y, mx-physicsComponent.Body.Position.X)
-		if angle < 0 {
-			angle = (2 * stdmath.Pi) - (-angle)
-		}
-		angle += float32(stdmath.Pi / 2) // sprites face up at zero rotation
+		angle := world.Facing(math.Vector{mx, my}.Sub(physicsComponent.Body.Position))
 
 		if physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)

@@ -45,3 +45,28 @@ func TruncatePath(path []Vector, length float32) []Vector {
 
 	return waypoints
 }
+
+// PathLength returns the length of the path that starts at a point and goes through each of
+// the waypoints in turn.
+func PathLength(from Vector, waypoints []Vector) float32 {
+	length := float32(0)
+	for _, waypoint := range waypoints {
+		length += waypoint.Sub(from).Len()
+		from = waypoint
+	}
+
+	return length
+}
+
+// DistanceToPath returns how far a point is from the closest point of a path. A path of one
+// point is that point. Legs of no length are skipped.
+func DistanceToPath(point Vector, path []Vector) float32 {
+	distance := point.Sub(path[0]).Len()
+	for i := 1; i < len(path); i++ {
+		if !path[i-1].Equal(path[i]) {
+			distance = Min(distance, PointToSegmentDistance(point, path[i-1], path[i]))
+		}
+	}
+
+	return distance
+}

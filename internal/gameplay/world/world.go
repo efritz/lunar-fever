@@ -1,6 +1,8 @@
 package world
 
 import (
+	stdmath "math"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/game"
@@ -46,7 +48,21 @@ const (
 	// second, toward its walking velocity and toward a standstill.
 	walkBlend  = float32(4)
 	brakeBlend = float32(8)
+
+	// RestingSpeed is the speed below which a body has come to rest.
+	RestingSpeed = float32(0.02)
 )
+
+// Facing returns the orientation of a body that faces along a direction. Sprites face up at
+// zero rotation, so it is a quarter turn on from the angle of the direction.
+func Facing(direction math.Vector) float32 {
+	angle := math.Atan232(direction.Y, direction.X)
+	if angle < 0 {
+		angle = (2 * stdmath.Pi) - (-angle)
+	}
+
+	return angle + float32(stdmath.Pi/2)
+}
 
 // SteerBody blends the velocity of a body toward walking in the given direction. A direction
 // longer than a unit makes for a proportionally faster walk.

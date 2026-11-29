@@ -71,6 +71,10 @@ func (p *NpcProgress) stoppedBy(body entity.Entity, elapsedMs int64) (previousMs
 	return previousMs
 }
 
+// stuckRadius is how far an npc has to get from where it was for that to count as getting
+// somewhere.
+const stuckRadius = float32(32)
+
 // track counts the time of one update toward how long the npc has been stuck, starting over
 // if it has a new place to go or has left the place where it last got somewhere.
 func (p *NpcProgress) track(position math.Vector, retargeted bool, elapsedMs int64) {

@@ -117,8 +117,7 @@ func avoid(
 		for _, angle := range avoidanceAngles {
 			for _, side := range []float32{+1, -1} {
 				// With y pointing down, a positive rotation turns to the right
-				sin, cos := math.Sin32(side*angle), math.Cos32(side*angle)
-				turned := math.Vector{X: direction.X*cos - direction.Y*sin, Y: direction.X*sin + direction.Y*cos}
+				turned := direction.Rotate(side * angle)
 
 				if !walkable(position.Add(turned.Muls(avoidanceLookahead/2))) || !walkable(position.Add(turned.Muls(avoidanceLookahead))) {
 					continue

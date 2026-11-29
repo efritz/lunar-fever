@@ -513,10 +513,9 @@ type Metrics struct {
 }
 
 const (
-	// A body moving slower than stuckSpeed for at least minStuckMs is stuck. An npc slows to
-	// about 0.03 for a sharp corner and 0.045 before it reaches its target, and it takes a
-	// moment to get moving.
-	stuckSpeed = float32(0.02)
+	// A body moving slower than world.RestingSpeed for at least minStuckMs is stuck. An npc
+	// slows to about 0.03 for a sharp corner and 0.045 before it reaches its target, and it
+	// takes a moment to get moving.
 	minStuckMs = int64(250)
 )
 
@@ -544,11 +543,7 @@ func (t Track) Metrics() Metrics {
 		prev = frame.Position
 
 		if frame.Target != nil && !hadTarget && metrics.PlannedDistance == 0 {
-			from := frame.Position
-			for _, waypoint := range frame.Waypoints {
-				metrics.PlannedDistance += waypoint.Sub(from).Len()
-				from = waypoint
-			}
+			metrics.PlannedDistance = math.PathLength(frame.Position, frame.Waypoints)
 		}
 		if frame.Target == nil && hadTarget {
 			metrics.ArrivedAtMs = frame.TimeMs
@@ -574,7 +569,7 @@ func (t Track) Metrics() Metrics {
 		}
 		touchingBodies = len(frame.TouchingBodies) > 0
 
-		if frame.Target != nil && frame.Speed < stuckSpeed {
+		if frame.Target != nil && frame.Speed < world.RestingSpeed {
 			slowMs += StepMs
 		} else {
 			if slowMs >= minStuckMs {
@@ -595,7 +590,7 @@ func (t Track) Metrics() Metrics {
 		metrics.MaxOffMeshDist = math.Max(metrics.MaxOffMeshDist, frame.OffMeshDist)
 
 		if t.Actor.Scripted {
-			metrics.Displacement = math.Max(metrics.Displacement, distanceToRoute(frame.Position, route))
+			metrics.Displacement = math.Max(metrics.Displacement, math.DistanceToPath(frame.Position, route))
 		}
 	}
 	if slowMs >= minStuckMs {
@@ -604,15 +599,4 @@ func (t Track) Metrics() Metrics {
 
 	metrics.RemainingDist = prev.Sub(route[len(route)-1]).Len()
 	return metrics
-}
-
-func distanceToRoute(p math.Vector, route []math.Vector) float32 {
-	dist := p.Sub(route[0]).Len()
-	for i := 1; i < len(route); i++ {
-		if !route[i-1].Equal(route[i]) {
-			dist = math.Min(dist, math.PointToSegmentDistance(p, route[i-1], route[i]))
-		}
-	}
-
-	return dist
 }

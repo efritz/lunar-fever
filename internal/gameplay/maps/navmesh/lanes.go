@@ -19,9 +19,8 @@ const (
 // and so is each set of connected triangles that are too narrow for two npcs to pass, such
 // as those of a one-tile corridor.
 type LaneMap struct {
-	graph     *NavigationGraph
 	laneOf    map[int]int
-	crossings map[[2]int]Edge
+	neighbors map[int][]neighborInfo
 }
 
 // NewLaneMap finds the lanes of a mesh.
@@ -61,11 +60,6 @@ func NewLaneMap(mesh *Mesh) *LaneMap {
 	// Give connected narrow triangles the same lane, named for the smallest of their ids. A
 	// doorway stays a lane of its own, so that npcs going through it into a corridor do not
 	// hold up those passing the far end of the corridor.
-	crossings := map[[2]int]Edge{}
-	for _, edge := range graph.Edges {
-		crossings[[2]int{edge.From, edge.To}] = edge.Crossing
-		crossings[[2]int{edge.To, edge.From}] = edge.Crossing
-	}
 	for changed := true; changed; {
 		changed = false
 		for _, edge := range graph.Edges {
@@ -82,7 +76,7 @@ func NewLaneMap(mesh *Mesh) *LaneMap {
 		}
 	}
 
-	return &LaneMap{graph: graph, laneOf: laneOf, crossings: crossings}
+	return &LaneMap{laneOf: laneOf, neighbors: mesh.neighbors}
 }
 
 // LaneCrossing is the part of a route that passes through one or more lanes in a row, with
@@ -152,6 +146,11 @@ func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 
 // crossingPoint returns the middle of the segment along which two adjacent nodes touch.
 func (m *LaneMap) crossingPoint(from, to int) math.Vector {
-	crossing := m.crossings[[2]int{from, to}]
-	return crossing.From.Add(crossing.To).Divs(2)
+	for _, neighbor := range m.neighbors[from] {
+		if neighbor.id == to {
+			return neighbor.crossing.From.Add(neighbor.crossing.To).Divs(2)
+		}
+	}
+
+	return math.Vector{}
 }

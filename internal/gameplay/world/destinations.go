@@ -127,7 +127,7 @@ func (s *npcMovementSystem) destinationOccupied(destination math.Vector, neighbo
 
 // standing returns true if a body is at rest and is not an npc on its way somewhere.
 func (s *npcMovementSystem) standing(neighbor avoidanceNeighbor) bool {
-	if neighbor.Velocity.Len() >= restingSpeed {
+	if neighbor.Velocity.Len() >= RestingSpeed {
 		return false
 	}
 

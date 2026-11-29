@@ -18,6 +18,9 @@ const WalkableTolerance = float32(0.5)
 type Mesh struct {
 	graph *NavigationGraph
 
+	// neighbors are the nodes next to each node of the graph, which every search needs.
+	neighbors map[int][]neighborInfo
+
 	// triangles are the triangles of the mesh, room by room in the order they were built.
 	triangles []Bound
 
@@ -26,7 +29,7 @@ type Mesh struct {
 }
 
 func NewMesh(base *Base) *Mesh {
-	mesh := &Mesh{graph: base.NavigationGraph}
+	mesh := &Mesh{graph: base.NavigationGraph, neighbors: adjacency(base.NavigationGraph)}
 
 	for _, room := range base.Rooms {
 		for _, bound := range room.Bounds {
@@ -81,7 +84,7 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 	// path at the closest point the npc can actually stand on.
 	destination := math.ClosestPointOnTriangle(target, to.Vertices[0], to.Vertices[1], to.Vertices[2])
 
-	route = search(m.graph, from.ID, to.ID, position, destination, blocked)
+	route = search(m.neighbors, from.ID, to.ID, position, destination, blocked)
 	if route == nil {
 		return nil, nil, false
 	}
@@ -98,12 +101,12 @@ func (m *Mesh) Walk(from, to math.Vector, blocked []Obstruction) (length float32
 		return 0, false
 	}
 
-	for _, waypoint := range waypoints {
-		length += waypoint.Sub(from).Len()
-		from = waypoint
+	end := from
+	if len(waypoints) > 0 {
+		end = waypoints[len(waypoints)-1]
 	}
 
-	return length, from.Sub(to).Len() <= 1
+	return math.PathLength(from, waypoints), end.Sub(to).Len() <= 1
 }
 
 // ClosestPoint returns the point of the navigation mesh closest to the given point. The
@@ -157,7 +160,7 @@ func Roomy(triangles []Bound, point math.Vector) bool {
 	directions := 0
 	for i := 0; i < 8; i++ {
 		angle := float32(i) * stdmath.Pi / 4
-		if OnMesh(triangles, point.Add(math.Vector{X: math.Cos32(angle), Y: math.Sin32(angle)}.Muls(standingRoom))) {
+		if OnMesh(triangles, point.Add(math.UnitVector(angle).Muls(standingRoom))) {
 			directions++
 		}
 	}

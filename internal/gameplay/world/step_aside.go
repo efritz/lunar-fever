@@ -95,12 +95,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	}
 
 	clearance := func(point math.Vector) float32 {
-		clearance := float32(stdmath.MaxFloat32)
-		for i := 1; i < len(path); i++ {
-			clearance = math.Min(clearance, math.PointToSegmentDistance(point, path[i-1], path[i]))
-		}
-
-		return clearance
+		return math.DistanceToPath(point, path)
 	}
 
 	triangles := s.mesh.Within(position, maxStepAsideDistance, nil)
@@ -110,7 +105,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	for _, radius := range stepAsideRingRadii {
 		for i := 0; i < stepAsideRingDirections; i++ {
 			angle := float32(i) * 2 * stdmath.Pi / float32(stepAsideRingDirections)
-			candidates = append(candidates, position.Add(math.Vector{X: math.Cos32(angle), Y: math.Sin32(angle)}.Muls(radius)))
+			candidates = append(candidates, position.Add(math.UnitVector(angle).Muls(radius)))
 		}
 	}
 	for _, bound := range triangles {
@@ -159,4 +154,18 @@ candidates:
 	}
 
 	return best, found
+}
+
+// beginStepAside looks for a spot out of the way of another npc for this one to walk to
+// from the next update on. Whether or not there is one, the npc does not look again until
+// its cooldown has run out.
+func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
+	if point, ok := u.s.stepAsidePoint(u.position, asker, u.neighbors); ok {
+		u.path.stepAside.position = &point
+		if forLane {
+			u.path.stepAside.forLane = true
+		}
+	}
+
+	u.path.stepAside.cooldownMs = stepAsideCooldownMs
 }

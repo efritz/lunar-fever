@@ -137,3 +137,26 @@ func TestTruncatePath(t *testing.T) {
 
 	assert.Equal(t, []Vector{pt(0, 0)}, TruncatePath(path[:1], 10), "a path with no waypoints is where the npc is")
 }
+
+func TestRotateAndUnitVector(t *testing.T) {
+	assertVectorNear(t, pt(0, 1), pt(1, 0).Rotate(gomath.Pi/2), 1e-6)
+	assertVectorNear(t, pt(-2, 0), pt(2, 0).Rotate(gomath.Pi), 1e-6)
+	assertVectorNear(t, pt(3, 4), pt(3, 4).Rotate(0), 1e-6)
+
+	assertVectorNear(t, pt(1, 0), UnitVector(0), 1e-6)
+	assertVectorNear(t, pt(0, 1), UnitVector(gomath.Pi/2), 1e-6)
+}
+
+func TestPathLength(t *testing.T) {
+	assert.Equal(t, float32(0), PathLength(pt(5, 5), nil))
+	assert.InDelta(t, 200, PathLength(pt(0, 0), []Vector{pt(100, 0), pt(100, 100)}), 1e-4)
+}
+
+func TestDistanceToPath(t *testing.T) {
+	path := []Vector{pt(0, 0), pt(100, 0), pt(100, 0), pt(100, 100)}
+
+	assert.InDelta(t, 10, DistanceToPath(pt(50, 10), path), 1e-4)
+	assert.InDelta(t, 20, DistanceToPath(pt(120, 50), path), 1e-4)
+	assert.InDelta(t, 5, DistanceToPath(pt(-3, -4), path), 1e-4)
+	assert.InDelta(t, 5, DistanceToPath(pt(3, 4), path[:1]), 1e-4, "a path of one point is that point")
+}

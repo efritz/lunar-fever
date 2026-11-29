@@ -1,6 +1,8 @@
 package world
 
 import (
+	stdmath "math"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
@@ -10,14 +12,6 @@ const (
 	// laneRequestDistance is how far along its path from the mouth of a lane an npc claims
 	// the lane for the way it is going.
 	laneRequestDistance = float32(160)
-
-	// backOutDelayMs is how long an npc in a lane stays stopped by one coming the other way
-	// before one of the two backs out.
-	backOutDelayMs = int64(500)
-
-	// standoffDelayMs is how long two npcs in the open stay stopped by each other before one
-	// of them gets out of the way.
-	standoffDelayMs = int64(1000)
 
 	// laneStandoff is how far short of the mouth of a lane an npc waits while npcs are
 	// coming through the other way, so that they have room to get out past it.
@@ -150,4 +144,75 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 	}
 
 	return closest, found
+}
+
+// negotiateLane claims the lane that the route goes through next, or has the npc wait short
+// of it while others are coming through the other way.
+func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
+	crossing, ok := u.s.laneMap.Next(route)
+	if !ok {
+		return
+	}
+
+	path := append([]math.Vector{u.position}, waypoints...)
+	distance := float32(0)
+	if !crossing.Inside {
+		distance = math.DistanceAlongPath(path, crossing.Entry)
+	}
+	if distance > laneRequestDistance {
+		return
+	}
+
+	// An npc that gives way waits for any npc coming the other way. One that
+	// does not takes turns with the others that do not: it waits for one coming
+	// the other way, and for one about to go in ahead of it.
+	firm := !u.path.Behavior.traits().givesWay
+	counts := u.s.holdsLane
+	if firm {
+		counts = u.s.holdsFirm
+	}
+
+	holder, opposed := u.s.lanes.opposing(u.entity, u.position, crossing, counts)
+	if !opposed && firm && !crossing.Inside {
+		holder, opposed = u.s.lanes.ahead(u.entity, u.position, crossing, counts)
+	}
+	wait := opposed && !crossing.Inside && !u.s.lanes.holds(u.entity, crossing.Legs[0].Lane)
+
+	// An npc that waits where it stops the one it is waiting for would wait
+	// forever. It goes on if that takes it away from the other npc, and
+	// otherwise gets out of its way.
+	if holderPosition, stopped := u.s.stoppedBy(holder, u.entity); wait && stopped && !u.steppingAside && len(waypoints) > 0 {
+		if waypoints[0].Sub(u.position).Dot(holderPosition.Sub(u.position)) <= 0 {
+			wait = false
+		} else if u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+			u.beginStepAside(holder, true)
+		}
+	}
+
+	if wait {
+		u.waitingForLane, u.laneHolderID = true, holder.ID
+		u.path.Waypoints = math.TruncatePath(path, math.Max(0, distance-laneStandoff))
+	} else {
+		u.s.lanes.claim(u.entity, u.position, crossing)
+	}
+
+	if crossing.Inside {
+		retreat, ok := u.s.lanes.retreat(u.entity, crossing.Legs[0].Lane, u.position)
+		if !ok {
+			retreat = stdmath.MaxFloat32
+		}
+		u.path.laneRetreat = retreat
+	}
+}
+
+// holdsLane accepts every npc that holds a lane.
+func (s *npcMovementSystem) holdsLane(entity.Entity) bool {
+	return true
+}
+
+// holdsFirm returns true if an npc is one that does not give way at a lane and is getting
+// somewhere. The claim of one that is stuck is not worth waiting for.
+func (s *npcMovementSystem) holdsFirm(npc entity.Entity) bool {
+	component, ok := s.PathfindingComponentManager.GetComponent(npc)
+	return ok && !component.Behavior.traits().givesWay && !component.Stuck()
 }
