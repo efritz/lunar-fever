@@ -36,12 +36,12 @@ var deterministicPackages = []string{
 	module + "internal/engine/ecs/system",
 	module + "internal/engine/event",
 	module + "internal/engine/physics",
-	module + "internal/gameplay/maps",
-	module + "internal/gameplay/maps/editor/commands",
-	module + "internal/gameplay/maps/loader",
-	module + "internal/gameplay/maps/navmesh",
-	module + "internal/gameplay/world",
-	module + "internal/gameplay/world/simulation",
+	module + "internal/game/maps",
+	module + "internal/game/maps/edits",
+	module + "internal/game/maps/loader",
+	module + "internal/game/maps/navmesh",
+	module + "internal/game/world",
+	module + "internal/game/world/simulation",
 }
 
 var randomConstructors = map[string]bool{

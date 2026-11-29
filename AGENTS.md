@@ -13,12 +13,12 @@ read them, and in skills.
 - **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always. Without it the link fails with Objective-C relocation errors.
 - **In the Claude sandbox the default Go build cache cannot be written.** The scripts move it (`scripts/go-env.sh`); before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl` the first time and opening a window need the sandbox off.
 - `go build ./internal/...` compiles every package without linking and is the quick check.
-- `go test ./internal/gameplay/world/simulation` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
-- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/gameplay/world/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
+- `go test ./internal/game/world/simulation` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
+- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/game/world/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
 
 ## Invariants
 
-- **The world runs without a window.** `internal/gameplay/world`, `internal/gameplay/maps`, and the engine core build and test with `CGO_ENABLED=0`, and `cmd/simulate` is built from them. Which package may import which is in `docs/layering.md`, and lint enforces it. A new package goes in a layer there.
+- **The world runs without a window.** `internal/game/world`, `internal/game/maps`, and the engine core build and test with `CGO_ENABLED=0`, and `cmd/simulate` is built from them. Which package may import which is in `docs/layering.md`, and lint enforces it. A new package goes in a layer there.
 - **The world is deterministic.** No wall clock, no shared random source, no result that depends on map iteration order. The `simulation_determinism` linter reports these.
 - **State lives on the `World`, the `GameContext`, or a system**, never in a package variable (`package_state` linter).
 - **A telemetry span that is started is ended on every path** (`telemetry_span_end`), and is named by a lower_snake_case constant (`telemetry_span_name`).
@@ -35,9 +35,9 @@ read them, and in skills.
 
 ## Layout
 
-- `internal/gameplay/world` is the base and everything in it: entities, components, and the systems that move bodies (`world.AddSystems`). The game and the headless simulator (`world/simulation`, run by `cmd/simulate`) both build their update loop from it.
-- `internal/gameplay` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
-- `internal/gameplay/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `maps/maprender`.
+- `internal/game/world` is the base and everything in it: entities, components, and the systems that move bodies (`world.AddSystems`). The game and the headless simulator (`world/simulation`, run by `cmd/simulate`) both build their update loop from it.
+- `internal/game/client` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
+- `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `client/maprender`.
 - `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.
 - `internal/engine` is the engine, which is told what it needs of the game in an `engine.Config`: `ecs`, `physics`, `telemetry`, and the rest of the core need no window; `rendering`, `input`, `camera`, and `view` do.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.

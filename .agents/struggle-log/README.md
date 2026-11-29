@@ -34,7 +34,7 @@ your own words. One clause is ideal. A second, after a semicolon, can say why it
 
 ```bash
 ts=$(date +%s)
-printf '%s\n' 'go test of internal/gameplay failed at link with Objective-C relocation errors; the external linking flag is only mentioned for go build' > .agents/struggle-log/"$ts"
+printf '%s\n' 'go test of internal/game/client failed at link with Objective-C relocation errors; the external linking flag is only mentioned for go build' > .agents/struggle-log/"$ts"
 git add .agents/struggle-log/"$ts"
 ```
 

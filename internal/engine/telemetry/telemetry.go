@@ -7,7 +7,7 @@
 //	span.End()
 //
 // Spans nest. A span started while another is open becomes its child, so the recorded
-// spans form a tree whose paths read like frame/update/gameplay.Gameplay/systems. Each
+// spans form a tree whose paths read like frame/update/game/client.Gameplay/systems. Each
 // node of the tree keeps how many times it ran, how long it took in total and at worst,
 // the time not spent in child spans (self time), and its most recent durations for
 // percentiles.
@@ -92,7 +92,7 @@ func Start(name string) Span {
 	return Span{node: node, start: time.Now()}
 }
 
-// StartFor begins a span named for the type of the given value, such as gameplay.Gameplay.
+// StartFor begins a span named for the type of the given value, such as game/client.Gameplay.
 // It is how a manager of values behind an interface labels the time spent in each of them.
 func StartFor(value any) Span {
 	if !enabled.Load() {
@@ -131,7 +131,7 @@ func (s Span) End() {
 }
 
 // typeName names a type by its package within this module, so that types with a common name
-// such as System can be told apart: engine/ecs/entity.System, gameplay.Gameplay.
+// such as System can be told apart: engine/ecs/entity.System, game/client.Gameplay.
 func typeName(typ reflect.Type) string {
 	for typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()

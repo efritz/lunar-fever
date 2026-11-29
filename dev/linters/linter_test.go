@@ -19,11 +19,11 @@ var analyzerTests = []struct {
 	{"telemetry_span_name", telemetrySpanNameLinter, []string{module + "spannames"}},
 	{"component_lookup", componentLookupLinter, []string{module + "lookups"}},
 	{"simulation_determinism", simulationDeterminismLinter, []string{
-		module + "internal/gameplay/world",
-		module + "internal/gameplay/maps/editor",
+		module + "internal/game/world",
+		module + "internal/game/client/editor",
 	}},
 	{"package_state", packageStateLinter, []string{
-		module + "internal/gameplay/state",
+		module + "internal/game/state",
 		module + "internal/engine/state",
 	}},
 }

@@ -21,9 +21,9 @@ simulator.
 - The same check fails when one entry of a rule's `allow` or `deny` list is a prefix of
   another. depguard tests an import against a single entry of a list, the nearest that
   sorts before it, so a list holding both `maps` and `maps/navmesh` does not match
-  `maps/zebra` against `maps`. A layer whose packages sit beside packages of another layer
-  in the tree (`maps` and `maps/editor`) allows each of its packages by name, with `$`
-  after one that has others beneath it.
+  `maps/zebra` against `maps`. The layers of the game each have a directory to themselves
+  (`internal/game/maps`, `internal/game/world`, `internal/game/client`), so a rule allows
+  a layer by the one prefix that is its directory.
 
 - A layer marked `**Headless:** yes` builds and tests without cgo. `./scripts/check.sh`
   builds and vets every package of those layers, tests included, with `CGO_ENABLED=0`.
@@ -106,11 +106,11 @@ are given to `engine.Run` in an `engine.Config`, and the sprite shaders are its 
 The tile map, the edits made to it, reading and writing it, and the navigation mesh
 (`maps/navmesh`): building it from a tile map, and what can be asked of it without knowing
 what walks on it (the way from one point to another, the closest point, which stretches
-are too narrow to pass in). May import `common`, `constants`, and itself. The editor's commands are here
-and the editor is not: a command is a snapshot around a `TileMap` method and needs no
-window.
+are too narrow to pass in). May import `common`, `constants`, and itself. The editor's commands
+(`maps/edits`) are here and the editor is not: a command is a snapshot around a `TileMap`
+method and needs no window.
 
-**Packages:** `internal/gameplay/maps`, `internal/gameplay/maps/editor/commands`, `internal/gameplay/maps/loader`, `internal/gameplay/maps/navmesh`.
+**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`.
 **Rule:** `maps-are-headless`
 **Headless:** yes
 **Deterministic:** yes
@@ -124,17 +124,18 @@ the engine core, `maps`, and itself. It knows nothing of the window, the keyboar
 scenarios, measures what the npcs did, and writes pictures of it to PNG files. It uses only
 what `world` exports, and `world` does not import it. `cmd/simulate` is its command line.
 
-**Packages:** `internal/gameplay/world`, `internal/gameplay/world/simulation`.
+**Packages:** `internal/game/world`, `internal/game/world/simulation`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes
 
 ### game
 
-The running game: the gameplay view, the systems that read input, the render systems, the
-menus, the map editor, and drawing a map. May import anything below it.
+The running game, in `internal/game/client`: the gameplay view, the systems that read input,
+the render systems, the menus, the map editor, and drawing a map. May import anything below
+it.
 
-**Packages:** `internal/gameplay`, `internal/gameplay/maps/editor`, `internal/gameplay/maps/maprender`, `internal/gameplay/menu`, `internal/gameplay/updates`.
+**Packages:** `internal/game/client`, `internal/game/client/editor`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/updates`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd
@@ -151,8 +152,8 @@ from `internal`.
 - It moves a body, decides what an npc does, or changes what is on the map: `world`. Take
   what it needs from the `World`, never from a `GameContext`.
 - It reads the keyboard or mouse and turns that into something the world does: a system in
-  `internal/gameplay` that calls into `world`.
-- It draws: a render system in `internal/gameplay`, or `maps/maprender` for the map.
+  `internal/game/client` that calls into `world`.
+- It draws: a render system in `internal/game/client`, or `client/maprender` for the map.
 - It is geometry over tiles or the mesh and knows nothing of entities: `maps`, or
   `maps/navmesh` if it is about the mesh. Geometry that knows nothing of maps either
   (segments, triangles, angles, paths) is `internal/common/math`.
@@ -177,5 +178,5 @@ parts of the engine core that run inside an update:
 
 State that belongs to one game lives on the `World` or the `GameContext`, and state that
 belongs to one system lives on the system. The `package_state` linter reports a package
-variable under `internal/gameplay` that anything writes to. Tables that are built in their
+variable under `internal/game` that anything writes to. Tables that are built in their
 declaration and only read are fine.

@@ -1,0 +1,213 @@
+package client
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/game/client/maprender"
+	"github.com/efritz/lunar-fever/internal/game/client/menu"
+	"github.com/efritz/lunar-fever/internal/game/maps/loader"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/go-gl/glfw/v3.3/glfw"
+)
+
+type Gameplay struct {
+	*GameContext
+
+	screens             *menu.Screens
+	updateSystemManager *system.Manager
+	renderSystemManager *system.Manager
+
+	// updates and renders count the updates and frames of the last second, for the debug
+	// overlay.
+	updates rateWindow
+	renders rateWindow
+}
+
+// rateWindow counts how many times something happened in the last second.
+type rateWindow struct {
+	elapsedMss []int64
+	totalMs    int64
+}
+
+// Add records one more, elapsedMs after the last, and forgets those more than a second old.
+func (w *rateWindow) Add(elapsedMs int64) {
+	w.elapsedMss = append(w.elapsedMss, elapsedMs)
+	w.totalMs += elapsedMs
+
+	for w.totalMs > 1000 {
+		w.totalMs -= w.elapsedMss[0]
+		w.elapsedMss = w.elapsedMss[1:]
+	}
+}
+
+// Count returns how many were recorded in the last second.
+func (w *rateWindow) Count() int {
+	return len(w.elapsedMss)
+}
+
+// setTransitionOnTime(250);
+
+// NewGameplay returns a new game, which opens its menus from the given screens. It plays the
+// map saved from the editor if there is one.
+func NewGameplay(engineCtx *engine.Context, screens *menu.Screens) view.View {
+	return newGameplay(engineCtx, screens, loadLevel())
+}
+
+// defaultMapEnvVar selects the default level even when a map has been saved from the editor.
+const defaultMapEnvVar = "LUNAR_FEVER_MAP"
+
+// loadLevel returns the level over the map saved from the editor. If there is no such map,
+// or the default one is asked for, it returns the default level. Nothing else in the game
+// reads the map file or the environment to decide what is played.
+func loadLevel() world.Level {
+	if os.Getenv(defaultMapEnvVar) == "default" {
+		return world.DefaultLevel()
+	}
+
+	tileMap, err := loader.ReadTileMap()
+	if err != nil {
+		if !os.IsNotExist(err) {
+			panic(err)
+		}
+
+		return world.DefaultLevel()
+	}
+
+	return world.EditedLevel(tileMap)
+}
+
+// newGameplay returns a game over a level: its world, the systems that update and draw it,
+// and everything the level places in it.
+func newGameplay(engineCtx *engine.Context, screens *menu.Screens, level world.Level) *Gameplay {
+	base := navmesh.Construct(level.TileMap)
+	gameCtx := NewGameContext(engineCtx, level.TileMap, base)
+
+	g := &Gameplay{
+		GameContext:         gameCtx,
+		screens:             screens,
+		updateSystemManager: newUpdateSystems(gameCtx),
+		renderSystemManager: newRenderSystems(gameCtx, base),
+	}
+
+	world.Populate(gameCtx.World, level)
+	return g
+}
+
+// newUpdateSystems returns what runs on every update: the systems of the world, with the
+// systems that turn the keyboard and mouse into what the player does in the place the world
+// leaves for them, and then the camera.
+func newUpdateSystems(gameCtx *GameContext) *system.Manager {
+	manager := system.NewManager()
+	world.AddSystems(
+		manager,
+		gameCtx.World,
+		NewPlayerMovementSystem(gameCtx),
+		NewRoverMovementSystem(gameCtx),
+		NewCameraMovementSystem(gameCtx),
+		NewInteractionSystem(gameCtx),
+		NewDamageKeySystem(gameCtx),
+		NewNpcCommandSystem(gameCtx),
+	)
+	manager.Add(gameCtx.CameraDirector, 0)
+
+	return manager
+}
+
+// newRenderSystems returns what draws a frame, from the ground up.
+func newRenderSystems(gameCtx *GameContext, base *navmesh.Base) *system.Manager {
+	manager := system.NewManager()
+	manager.Add(NewRegolithRenderSystem(gameCtx), 0)
+	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, func() bool { return gameCtx.Debug }), 1)
+	manager.Add(NewScientistRenderSystem(gameCtx), 2)
+	manager.Add(NewRoverRenderSystem(gameCtx), 2)
+	manager.Add(NewPhysicsRenderSystem(gameCtx), 3)
+	manager.Add(NewDoorRenderSystem(gameCtx), 4)
+	manager.Add(NewInteractionRenderSystem(gameCtx), 5)
+	manager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
+	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
+
+	return manager
+}
+
+func (g *Gameplay) Init() {
+	g.updateSystemManager.Init()
+	g.renderSystemManager.Init()
+}
+
+func (g *Gameplay) Exit() {
+	g.updateSystemManager.Exit()
+	g.renderSystemManager.Exit()
+}
+
+func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
+	// A view above this one that is not an overlay, such as the pause menu, takes the focus.
+	// The game stands still beneath it, and the keys pressed there are not meant for it.
+	if !hasFocus {
+		return
+	}
+
+	g.updates.Add(elapsedMs)
+
+	// Menu management
+	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+		g.ViewManager.Add(g.screens.PauseMenu())
+	}
+	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
+		g.ViewManager.Add(g.screens.ObjectiveMenu())
+	}
+
+	// Center on player
+	if g.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
+		for _, entity := range g.PlayerCollection.Entities() {
+			component, ok := g.GameContext.PhysicsComponentManager.GetComponent(entity)
+			if !ok {
+				continue
+			}
+
+			center := component.Body.CoverBound().Center()
+			g.GameContext.CameraDirector.LookAt(center.X, center.Y, 1000)
+		}
+	}
+
+	// Explosion camera
+	// if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
+	// 	g.director.AddShake(5)
+	// }
+
+	// Toggle debug flag
+	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
+		g.Debug = !g.Debug
+	}
+
+	g.updateSystemManager.Process(elapsedMs)
+}
+
+func (g *Gameplay) Render(elapsedMs int64) {
+	g.renders.Add(elapsedMs)
+
+	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
+	g.renderSystemManager.Process(elapsedMs)
+	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
+
+	if g.Debug {
+		g.Font.Printf(
+			constants.DisplayWidth-200,
+			30,
+			fmt.Sprintf("%d ups, %d fps", g.updates.Count(), g.renders.Count()),
+			rendering.WithTextScale(0.5),
+			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
+		)
+	}
+}
+
+func (g *Gameplay) IsOverlay() bool {
+	return false
+}

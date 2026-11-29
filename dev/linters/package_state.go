@@ -22,16 +22,16 @@ const packageStateHelp = `
   afterward is fine; build it in its declaration so that nothing assigns to it.
   See dev/linters/package_state.go.`
 
-var gameplayPackages = []string{module + "internal/gameplay"}
+var gamePackages = []string{module + "internal/game"}
 
-// packageStateLinter reports package-level variables in the gameplay packages that code in
+// packageStateLinter reports package-level variables in the game packages that code in
 // the package writes to: by assigning to them or to one of their elements or fields, by
 // incrementing them, by deleting from them, or by taking their address.
 var packageStateLinter = newPassLinter(
 	"package_state",
-	"Reports package-level variables in the gameplay packages that are written to after they are declared.",
+	"Reports package-level variables in the game packages that are written to after they are declared.",
 	func(pass *analysis.Pass) {
-		if !inPackages(pass, gameplayPackages...) {
+		if !inPackages(pass, gamePackages...) {
 			return
 		}
 

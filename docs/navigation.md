@@ -1,21 +1,21 @@
 # Navigation and npc movement
 
 How npcs find their way and get past each other. Read this before changing anything under
-`internal/gameplay/world` that plans a path, steers an npc, or decides who gives way, and
-before changing how `internal/gameplay/maps/navmesh` builds the mesh or answers questions
+`internal/game/world` that plans a path, steers an npc, or decides who gives way, and
+before changing how `internal/game/maps/navmesh` builds the mesh or answers questions
 about it.
 
 A change here is checked with the simulator: run `cmd/simulate` with `-random` and `-crowd`
 before and after and compare the text ([profiling.md](./profiling.md)). The packages named
 here are held to determinism ([layering.md](./layering.md#determinism)).
 
-- `internal/gameplay/maps/navmesh` is the navigation mesh and knows nothing of entities. `navmesh.Construct` builds it from the tile map (`partition.go`): flood fill into rooms, merge tiles into polygons, subtract inflated walls, triangulate. `navigation_graph.go` connects the triangles and adds one node per doorway.
+- `internal/game/maps/navmesh` is the navigation mesh and knows nothing of entities. `navmesh.Construct` builds it from the tile map (`partition.go`): flood fill into rooms, merge tiles into polygons, subtract inflated walls, triangulate. `navigation_graph.go` connects the triangles and adds one node per doorway.
 - `navmesh/search.go` runs A* over that graph and straightens the result with a funnel. `navmesh.Mesh` (`mesh.go`) wraps it with the other questions asked of the mesh (closest point, distance on foot, triangles near a point) and needs only a `navmesh.Base`. A path keeps clear of the `navmesh.Obstruction`s it is given. The `World` builds one `Mesh` and one `LaneMap` when it is made.
-- `internal/gameplay/world/npc_movement_system.go` replans every update and steers toward the first waypoint: `Process` runs one named step per decision for each npc.
+- `internal/game/world/npc_movement_system.go` replans every update and steers toward the first waypoint: `Process` runs one named step per decision for each npc.
 - The mesh and the search are deterministic: triangles are numbered in the order they are built, doorways after them, and the search breaks ties by id.
 - The mesh inset (`obstacleExtents` in `navmesh/dimensions.go`) is derived from the scientist collider and wall sizes in `internal/constants`, which `world/entities.go` builds the bodies from. The avoidance radii are derived from the same collider. Tests in `maps`, `navmesh`, and `world` fail if a body outgrows what the mesh was inset for.
 - A one-tile corridor leaves a navigable strip only 4 units wide, so there is almost no slack for overshoot there.
-- `internal/gameplay/world/avoidance.go` adjusts the velocity an npc is steered toward so that it keeps clear of other scientists. It only turns an npc toward directions the mesh extends in, so in a one-tile corridor or a doorway an npc can slow down or stop but not step aside.
+- `internal/game/world/avoidance.go` adjusts the velocity an npc is steered toward so that it keeps clear of other scientists. It only turns an npc toward directions the mesh extends in, so in a one-tile corridor or a doorway an npc can slow down or stop but not step aside.
 - Each npc is drawn with a badge for its behavior: blue R for reroute, green W for wait, amber H for hold, red S for shove.
 - Each npc has a behavior (`NpcBehavior` on its pathfinding component). What a behavior does is one row of the traits table in `world/npc_behavior.go`, and the movement system asks for traits and never for a particular behavior. Reroute, the default, steps around bodies and looks for another way when one blocks it. Wait steps around bodies and otherwise waits. Hold stops short on its line. Shove walks into them, and leans to its right once one has stopped it so that two shove npcs slide past each other.
 - Several npcs given the same target each walk to a place of their own near it (`destinations.go`). An npc whose place gets taken by a body with nowhere to go picks another, and one stopped for a while by such a body close to its place settles for where it is.

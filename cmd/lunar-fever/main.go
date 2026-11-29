@@ -8,8 +8,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
-	"github.com/efritz/lunar-fever/internal/gameplay"
-	"github.com/efritz/lunar-fever/internal/gameplay/menu"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/client/menu"
 )
 
 func main() {
@@ -25,7 +25,7 @@ func main() {
 	}
 
 	err := engine.Run(config, func(engineCtx *engine.Context) view.View {
-		screens := menu.NewScreens(engineCtx, gameplay.NewGameplay)
+		screens := menu.NewScreens(engineCtx, client.NewGameplay)
 
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
