@@ -20,9 +20,13 @@ const tileSize = float32(constants.TileSize)
 
 type Editor struct {
 	*window.Context
-	tileMap      *maps.TileMap
+	tileMap  *maps.TileMap
+	executor *edits.Executor
+
+	// baseRenderer draws tileMap. It is made by the first Render after the map is loaded or
+	// replaced and not by the update that did so, so that an update needs nothing of the
+	// window but its keyboard and mouse.
 	baseRenderer *maprender.BaseRenderer
-	executor     *edits.Executor
 
 	// camera is the editor's own view of the map, moved by cameraController.
 	camera           *camera.Camera
@@ -71,8 +75,7 @@ func (e *Editor) Init() {
 		tm = maps.NewTileMap(50, 50)
 	}
 	e.tileMap = tm
-
-	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+	e.baseRenderer = nil
 	e.executor = edits.NewExecutor(e.tileMap)
 	e.selected = tools[0]
 	e.camera = camera.NewCamera(e.Width, e.Height)
@@ -131,7 +134,7 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	e.offsetRow += expandTop
 	e.offsetCol += expandLeft
 
-	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+	e.baseRenderer = nil
 	e.executor.SetTileMap(e.tileMap)
 	return true
 }
@@ -277,6 +280,9 @@ func (e *Editor) Render(elapsedMs int64) {
 	combinedMatrix := e.camera.ViewMatrix().Multiply(offsetMatrix)
 	e.SpriteBatch.SetViewMatrix(combinedMatrix)
 
+	if e.baseRenderer == nil {
+		e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+	}
 	e.baseRenderer.Render(e.camera.Bounds().Translate(math.Vector{X: -offsetX, Y: -offsetY}), nil, nil, false)
 
 	var color rendering.Color
@@ -298,7 +304,8 @@ func (e *Editor) Render(elapsedMs int64) {
 		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	if len(e.affectedTileIndexes) == 0 && !e.overUI {
-		x, y, w, h := e.selected.highlight(e.y+e.offsetRow, e.x+e.offsetCol)
+		row, col := e.targetOnMap()
+		x, y, w, h := e.selected.highlight(row, col)
 		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	e.SpriteBatch.End()
