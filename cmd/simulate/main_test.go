@@ -1,0 +1,196 @@
+package main
+
+import (
+	"bytes"
+	"image/png"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world/simulation"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// simulate runs the command with the given flags, writing its images to a directory of the
+// test's own. It returns what the command printed without the last line, which names that
+// directory, and the directory.
+func simulate(t *testing.T, args ...string) (text, outDir string) {
+	t.Helper()
+
+	outDir = t.TempDir()
+	var stdout bytes.Buffer
+	require.NoError(t, run(append([]string{"-out", outDir}, args...), &stdout))
+
+	text, last, ok := strings.Cut(stdout.String(), "images written to ")
+	require.True(t, ok, "the command says where the images went")
+	assert.Equal(t, outDir+"\n", last)
+
+	return text, outDir
+}
+
+// images returns the names of the images in a directory, in order.
+func images(t *testing.T, dir string) []string {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+
+	var names []string
+	for _, entry := range entries {
+		names = append(names, entry.Name())
+	}
+
+	return names
+}
+
+// npcLine is a line of the text that says how one npc of a scenario got on. The first npc
+// of a scenario has the scenario's name before its own.
+var npcLine = regexp.MustCompile(`^(\S*) +(\S+) +(arrived \d+ms|never arrived \(ended \d+ away\)) \| obstacle contact \d+ frames in \d+ episodes \| body contact \d+ frames in \d+ episodes \| stuck \d+ms \| blocked up to \d+ms, rerouted \d+ times \| \d+ off-mesh frames \(max [\d.]+\) \| traveled \d+, planned \d+$`)
+
+// A change to npc movement is checked by comparing the text of two runs, which means
+// nothing unless the same flags print the same text.
+func TestRunPrintsTheSameTextForTheSameFlags(t *testing.T) {
+	flags := []string{"-fixed=false", "-random", "3", "-crowd", "2", "-seed", "7", "-mixed"}
+
+	text, outDir := simulate(t, flags...)
+	again, _ := simulate(t, flags...)
+	assert.Equal(t, text, again)
+
+	otherSeed, _ := simulate(t, "-fixed=false", "-random", "3", "-crowd", "2", "-seed", "8", "-mixed")
+	assert.NotEqual(t, text, otherSeed, "the seed chooses where the npcs walk")
+
+	// Three scenarios of three npcs each, and then the totals
+	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+	require.Greater(t, len(lines), 9)
+
+	var scenarios, npcs []string
+	for _, line := range lines[:9] {
+		match := npcLine.FindStringSubmatch(line)
+		require.NotNil(t, match, "%q is not how an npc got on", line)
+
+		if match[1] != "" {
+			scenarios = append(scenarios, match[1])
+		}
+		npcs = append(npcs, match[2])
+	}
+	assert.Equal(t, []string{"random-01", "random-02", "random-03"}, scenarios)
+	assert.Equal(t, []string{"npc", "npc-2", "npc-3", "npc", "npc-2", "npc-3", "npc", "npc-2", "npc-3"}, npcs)
+
+	totals := strings.Join(lines[9:], "\n")
+	assert.Regexp(t, `^3 scenarios, \d+ arrived`, totals)
+	assert.Regexp(t, `\n9 npcs, \d+ arrived, \d+ obstacle contact frames, \d+ body contact frames, \d+ms stuck in total\n`, totals)
+	assert.Regexp(t, `\n\d+ update steps$`, totals)
+
+	// An overview of each scenario, and closeups of where its npcs touched something
+	names := images(t, outDir)
+	for _, scenario := range scenarios {
+		assert.Contains(t, names, scenario+".png")
+	}
+	for _, name := range names {
+		assert.Regexp(t, `^random-0[123](-npc-\d)?(-contact-[123])?\.png$`, name)
+
+		f, err := os.Open(filepath.Join(outDir, name))
+		require.NoError(t, err)
+		_, err = png.Decode(f)
+		assert.NoError(t, err, "%s is an image", name)
+		f.Close()
+	}
+}
+
+func TestRunFlagsChooseWhatRuns(t *testing.T) {
+	fixed := simulation.FixedScenarios()
+	require.NotEmpty(t, fixed)
+
+	t.Run("one fixed scenario by name", func(t *testing.T) {
+		text, outDir := simulate(t, "-scenario", fixed[0].Name, "-closeups", "0")
+		assert.True(t, strings.HasPrefix(text, fixed[0].Name+" "), "the scenario is the first line")
+		assert.Contains(t, text, "\n1 scenarios, ")
+		assert.Equal(t, []string{fixed[0].Name + ".png"}, images(t, outDir), "no closeups were asked for")
+	})
+
+	t.Run("no scenario of that name", func(t *testing.T) {
+		text, outDir := simulate(t, "-scenario", "no-such-scenario")
+		assert.True(t, strings.HasPrefix(text, "0 scenarios, 0 arrived"))
+		assert.Empty(t, images(t, outDir))
+	})
+
+	t.Run("without the fixed scenarios", func(t *testing.T) {
+		text, _ := simulate(t, "-fixed=false", "-random", "1")
+		assert.True(t, strings.HasPrefix(text, "random-01 "))
+		assert.Contains(t, text, "\n1 scenarios, ")
+	})
+
+	t.Run("a walk between two points", func(t *testing.T) {
+		from, to := maps.TileCenter(1, 1), maps.TileCenter(1, 4)
+		text, outDir := simulate(t, "-walk", "96,96:288,96")
+		require.Equal(t, [4]float32{96, 96, 288, 96}, [4]float32{from.X, from.Y, to.X, to.Y}, "the walk is along room A of the test map")
+
+		assert.Regexp(t, `^walk +npc +arrived \d+ms \| `, text)
+		assert.Contains(t, text, "\n1 scenarios, 1 arrived")
+		assert.Contains(t, images(t, outDir), "walk.png")
+	})
+
+	t.Run("a trace of where every body is", func(t *testing.T) {
+		traced, _ := simulate(t, "-walk", "96,96:288,96", "-trace", "1000")
+		// The first update ends eight milliseconds in, and every 125th after it is traced
+		assert.Regexp(t, `(?m)^ +8ms npc +at +96, +96 speed `, traced)
+		assert.Regexp(t, `(?m)^ +1008ms npc +at `, traced)
+		assert.Equal(t, 2, strings.Count(traced, " speed "), "the walk takes under two seconds")
+
+		// An interval shorter than an update is every update, and not a loop that never ends
+		every, _ := simulate(t, "-walk", "96,96:288,96", "-trace", "1")
+		assert.Regexp(t, `(?m)^ +16ms npc +at `, every)
+		assert.Contains(t, every, "\n"+strconv.Itoa(strings.Count(every, " speed "))+" update steps\n")
+	})
+
+	t.Run("the game's default map", func(t *testing.T) {
+		text, _ := simulate(t, "-map", "default", "-random", "2", "-remove-arrived")
+		assert.True(t, strings.HasPrefix(text, "random-01 "), "the fixed scenarios are of the test map and do not run on another")
+		assert.Contains(t, text, "\n2 scenarios, ")
+	})
+
+	t.Run("a map from a file", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "map.dat")
+		f, err := os.Create(path)
+		require.NoError(t, err)
+		require.NoError(t, maps.WriteTileMap(maps.NewTestMap(), f))
+		require.NoError(t, f.Close())
+
+		fromFile, _ := simulate(t, "-map", path, "-random", "2", "-seed", "3")
+		builtIn, _ := simulate(t, "-fixed=false", "-random", "2", "-seed", "3")
+		assert.Equal(t, builtIn, fromFile, "the same map gives the same run wherever it came from")
+	})
+}
+
+func TestRunReportsWhatItCannotDo(t *testing.T) {
+	garbage := filepath.Join(t.TempDir(), "map.dat")
+	require.NoError(t, os.WriteFile(garbage, []byte("not a map"), 0o644))
+
+	blocked := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(blocked, nil, 0o644))
+
+	for _, tc := range []struct {
+		name     string
+		args     []string
+		expected string
+	}{
+		{"a walk that is not two points", []string{"-walk", "96,96"}, "walk must look like x1,y1:x2,y2"},
+		{"a map that is not there", []string{"-map", filepath.Join(t.TempDir(), "missing.dat")}, "no such file"},
+		{"a map that cannot be read", []string{"-map", garbage}, garbage},
+		{"an argument that is not a flag", []string{"random-01"}, `unexpected argument "random-01"`},
+		{"somewhere images cannot be written", []string{"-out", filepath.Join(blocked, "images")}, "not a directory"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var stdout bytes.Buffer
+			err := run(append([]string{"-out", t.TempDir()}, tc.args...), &stdout)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.expected)
+			assert.NotContains(t, stdout.String(), "images written to")
+		})
+	}
+}
