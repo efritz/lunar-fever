@@ -1,0 +1,1 @@
+golangci-lint stops at three findings with the same text, so the custom linters looked nearly clean on the first run and ten more findings appeared once the cap was lifted

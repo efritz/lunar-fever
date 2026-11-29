@@ -1,0 +1,1 @@
+a depguard files pattern ending in /**/*.go matches nothing directly inside the directory, so the layer rules passed while checking no files; only a planted violation showed it
