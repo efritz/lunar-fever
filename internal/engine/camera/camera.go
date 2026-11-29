@@ -2,7 +2,7 @@ package camera
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/constants"
 )
 
 type Camera struct {
@@ -16,8 +16,8 @@ type Camera struct {
 func NewCamera() *Camera {
 	return &Camera{
 		z: 1,
-		w: rendering.DisplayWidth,
-		h: rendering.DisplayHeight,
+		w: constants.DisplayWidth,
+		h: constants.DisplayHeight,
 	}
 }
 

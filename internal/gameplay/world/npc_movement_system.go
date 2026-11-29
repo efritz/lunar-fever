@@ -4,6 +4,7 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
@@ -27,7 +28,7 @@ const (
 	// The physics system damps velocity every step, so an npc settles at a cruising speed
 	// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).
 	desiredSpeed = float32(0.15)
-	maxSpeed     = float32(0.35)
+	maxSpeed     = constants.WalkSpeed
 
 	// steeringGain is how quickly velocity converges on the desired velocity. A low gain
 	// makes the npc drift in its old direction for a long time after a waypoint changes.
@@ -360,7 +361,7 @@ func (u *npcUpdate) updateBlocked(blocker int) {
 		if outOfPatience {
 			u.path.stepAside.position = nil
 		}
-	} else if u.path.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < RestingSpeed && !u.s.waitsFor(u.entity, by.Entity) {
+	} else if u.path.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < constants.RestingSpeed && !u.s.waitsFor(u.entity, by.Entity) {
 		blockSpot(u.path, by.Position)
 	}
 }
@@ -419,9 +420,9 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 
 	// An npc that keeps clear of other bodies cannot reach a target that one of them
 	// is standing on. It has arrived once it has stopped for that body.
-	if u.path.Behavior.traits().avoids && u.body.LinearVelocity.Len() < RestingSpeed {
+	if u.path.Behavior.traits().avoids && u.body.LinearVelocity.Len() < constants.RestingSpeed {
 		for _, neighbor := range u.neighbors {
-			occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < RestingSpeed
+			occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < constants.RestingSpeed
 			if occupied && neighbor.Position.Sub(u.body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
 				arrived = true
 			}

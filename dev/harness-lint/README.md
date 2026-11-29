@@ -33,7 +33,7 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
   new file counts before it is committed.
 - **`doc-paths` reads little on purpose.** Only inline code, only spans with a slash and no
   spaces or wildcards, and only those whose first segment is a directory at the root or that
-  resolve from the document's own directory. `maps/dimensions.go` is not checked. Paths that
+  resolve from the document's own directory. `maps/tile_map.go` is not checked. Paths that
   are named and deliberately not in the tree are in `docPathAllowlist` in `docs.go`.
 - **The lint configuration is read by indentation**, not parsed as YAML, so the program has
   no dependencies. It expects `linters.settings.depguard.rules.<name>.files` in the shape

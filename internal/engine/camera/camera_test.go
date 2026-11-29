@@ -3,7 +3,7 @@ package camera
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,8 +17,8 @@ func TestNewCamera(t *testing.T) {
 	x1, y1, x2, y2 := c.Bounds()
 	assert.InDelta(t, 0, x1, delta)
 	assert.InDelta(t, 0, y1, delta)
-	assert.InDelta(t, rendering.DisplayWidth, x2, delta)
-	assert.InDelta(t, rendering.DisplayHeight, y2, delta)
+	assert.InDelta(t, constants.DisplayWidth, x2, delta)
+	assert.InDelta(t, constants.DisplayHeight, y2, delta)
 }
 
 func TestTranslate(t *testing.T) {
@@ -30,8 +30,8 @@ func TestTranslate(t *testing.T) {
 	x1, y1, x2, y2 := c.Bounds()
 	assert.InDelta(t, -15, x1, delta)
 	assert.InDelta(t, 15, y1, delta)
-	assert.InDelta(t, rendering.DisplayWidth-15, x2, delta)
-	assert.InDelta(t, rendering.DisplayHeight+15, y2, delta)
+	assert.InDelta(t, constants.DisplayWidth-15, x2, delta)
+	assert.InDelta(t, constants.DisplayHeight+15, y2, delta)
 }
 
 func TestLookAt(t *testing.T) {
@@ -57,8 +57,8 @@ func TestLookAt(t *testing.T) {
 			x1, y1, x2, y2 := c.Bounds()
 			assert.InDelta(t, tc.x, (x1+x2)/2, delta)
 			assert.InDelta(t, tc.y, (y1+y2)/2, delta)
-			assert.InDelta(t, tc.x, c.Unprojectx(rendering.DisplayWidth/2), delta)
-			assert.InDelta(t, tc.y, c.UnprojectY(rendering.DisplayHeight/2), delta)
+			assert.InDelta(t, tc.x, c.Unprojectx(constants.DisplayWidth/2), delta)
+			assert.InDelta(t, tc.y, c.UnprojectY(constants.DisplayHeight/2), delta)
 		})
 	}
 }
@@ -95,10 +95,10 @@ func TestBoundsZoomed(t *testing.T) {
 	c.Zoom(-0.5) // z = 0.5: twice as much world visible, centered on the same point
 
 	x1, y1, x2, y2 := c.Bounds()
-	assert.InDelta(t, -rendering.DisplayWidth/2, x1, delta)
-	assert.InDelta(t, -rendering.DisplayHeight/2, y1, delta)
-	assert.InDelta(t, rendering.DisplayWidth*1.5, x2, delta)
-	assert.InDelta(t, rendering.DisplayHeight*1.5, y2, delta)
+	assert.InDelta(t, -constants.DisplayWidth/2, x1, delta)
+	assert.InDelta(t, -constants.DisplayHeight/2, y1, delta)
+	assert.InDelta(t, constants.DisplayWidth*1.5, x2, delta)
+	assert.InDelta(t, constants.DisplayHeight*1.5, y2, delta)
 }
 
 func TestUnprojectMatchesBounds(t *testing.T) {
@@ -110,8 +110,8 @@ func TestUnprojectMatchesBounds(t *testing.T) {
 		x1, y1, x2, y2 := c.Bounds()
 		assert.InDelta(t, x1, c.Unprojectx(0), delta)
 		assert.InDelta(t, y1, c.UnprojectY(0), delta)
-		assert.InDelta(t, x2, c.Unprojectx(rendering.DisplayWidth), delta)
-		assert.InDelta(t, y2, c.UnprojectY(rendering.DisplayHeight), delta)
+		assert.InDelta(t, x2, c.Unprojectx(constants.DisplayWidth), delta)
+		assert.InDelta(t, y2, c.UnprojectY(constants.DisplayHeight), delta)
 	}
 }
 
@@ -127,7 +127,7 @@ func TestViewMatrixInvertsUnproject(t *testing.T) {
 		{name: "translated and zoomed", tx: -321, ty: 64, zoom: -0.6},
 	}
 
-	screenPoints := [][2]float32{{0, 0}, {100, 200}, {rendering.DisplayWidth, rendering.DisplayHeight}, {-30, 700}}
+	screenPoints := [][2]float32{{0, 0}, {100, 200}, {constants.DisplayWidth, constants.DisplayHeight}, {-30, 700}}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {

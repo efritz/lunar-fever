@@ -3,10 +3,10 @@ package gameplay
 import (
 	stdmath "math"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn
@@ -67,7 +67,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		interacting = interactionComponent.Interacting
 	}
 
-	const spriteSize = 2 * maps.AgentApothem
+	const spriteSize = 2 * constants.AgentApothem
 	w := float32(spriteSize)
 	h := float32(spriteSize)
 	x1 := body.Position.X - w/2

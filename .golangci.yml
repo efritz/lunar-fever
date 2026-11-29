@@ -81,6 +81,16 @@ linters:
       # does not match the files directly inside the directory before it, so a rule written
       # that way silently skips them.
       rules:
+        constants-import-nothing:
+          list-mode: lax
+          files:
+            - "**/internal/constants/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: internal/constants holds values that every layer may read, so it may import nothing of the game (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: internal/constants is headless and may not link the window libraries (docs/layering.md)
+
         common-is-pure:
           list-mode: lax
           files:
@@ -109,13 +119,14 @@ linters:
             - "**/internal/engine/telemetry/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
+              desc: the engine core may import only internal/common, internal/constants, and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/nullboundary/glfont
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/engine/ecs
             - github.com/efritz/lunar-fever/internal/engine/event
             - github.com/efritz/lunar-fever/internal/engine/game
@@ -133,10 +144,11 @@ linters:
             - "**/internal/engine/view/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine knows nothing of the game and may import only assets, internal/common, and itself (docs/layering.md)
+              desc: the engine knows nothing of the game and may import only assets, internal/common, internal/constants, and itself (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/assets
             - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/engine
 
         maps-are-headless:
@@ -148,7 +160,7 @@ linters:
             - "**/internal/gameplay/maps/navmesh/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the tile map and navigation mesh may import only internal/common and the headless map packages (docs/layering.md)
+              desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the headless map packages (docs/layering.md)
             - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
               desc: the editor is part of the windowed game; the headless map packages may import only its commands (docs/layering.md)
             - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
@@ -159,6 +171,7 @@ linters:
               desc: the map packages are headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/gameplay/maps
             - github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands
 
@@ -169,7 +182,7 @@ linters:
             - "**/internal/gameplay/world/simulation/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the world may import only internal/common, the engine core, and the headless map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
+              desc: the world may import only internal/common, internal/constants, the engine core, and the headless map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
             - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
               desc: the editor is part of the windowed game and may not be imported by the world (docs/layering.md)
             - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
@@ -180,6 +193,7 @@ linters:
               desc: the world is headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/engine/ecs
             - github.com/efritz/lunar-fever/internal/engine/event
             - github.com/efritz/lunar-fever/internal/engine/game

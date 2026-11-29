@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
@@ -27,7 +28,7 @@ func testUpdate(t *testing.T, position math.Vector, neighbors ...avoidanceNeighb
 		path:      actor.path,
 		neighbors: neighbors,
 		position:  position,
-		elapsedMs: StepMs,
+		elapsedMs: constants.StepMs,
 	}
 }
 
@@ -85,7 +86,7 @@ func TestSteer(t *testing.T) {
 	t.Run("accelerates no harder than the maximum force", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
 		u.steer(v(1000, 0))
-		assert.InDelta(t, maxForce*float32(StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
+		assert.InDelta(t, maxForce*float32(constants.StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
 	})
 
 	t.Run("never exceeds the maximum speed", func(t *testing.T) {
@@ -97,7 +98,7 @@ func TestSteer(t *testing.T) {
 }
 
 func TestTurn(t *testing.T) {
-	step := maxTurnRate * float32(StepMs) / 1000
+	step := maxTurnRate * float32(constants.StepMs) / 1000
 
 	t.Run("faces the way it is moving", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
@@ -195,11 +196,11 @@ func TestUpdateBlocked(t *testing.T) {
 
 		u.updateBlocked(0)
 		u.updateBlocked(0)
-		assert.Equal(t, 2*StepMs, u.path.BlockedMs)
+		assert.Equal(t, 2*constants.StepMs, u.path.BlockedMs)
 		assert.Equal(t, blocker.Entity, u.path.BlockedBy)
 
 		u.updateBlocked(1)
-		assert.Equal(t, StepMs, u.path.BlockedMs, "starts again for another body")
+		assert.Equal(t, constants.StepMs, u.path.BlockedMs, "starts again for another body")
 		assert.Equal(t, other.Entity, u.path.BlockedBy)
 
 		u.updateBlocked(-1)
@@ -209,7 +210,7 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("a reroute npc marks the spot when its patience runs out", func(t *testing.T) {
 		u := newUpdate(t)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - StepMs
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		require.Len(t, u.path.BlockedSpots(), 1)
@@ -223,7 +224,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u := newUpdate(t)
 		u.path.Behavior = NpcBehaviorWait
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - StepMs
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		assert.Empty(t, u.path.BlockedSpots())
@@ -233,7 +234,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u := newUpdate(t)
 		u.neighbors[0].Velocity = v(desiredSpeed, 0)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - StepMs
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		assert.Empty(t, u.path.BlockedSpots())
@@ -244,7 +245,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u.steppingAside = true
 		u.path.stepAside.position = &goal
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - StepMs
+		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		assert.Nil(t, u.path.stepAside.position)
@@ -257,7 +258,7 @@ func TestUpdateBlocked(t *testing.T) {
 		near := maps.TileCenter(3, 4).Add(v(settleRadius/2, 0))
 		u.goal = &near
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = settlePatience*u.path.patience() - StepMs
+		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		assert.Nil(t, u.path.Target)
@@ -266,7 +267,7 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("does not settle far from its goal", func(t *testing.T) {
 		u := newUpdate(t)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = settlePatience*u.path.patience() - StepMs
+		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
 
 		u.updateBlocked(0)
 		assert.NotNil(t, u.path.Target)

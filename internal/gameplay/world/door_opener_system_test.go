@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/stretchr/testify/assert"
@@ -20,13 +21,13 @@ func TestDoorOpenerSkipsEntitiesWithoutBodies(t *testing.T) {
 	// A scientist without a body, created before the player is looked at, must not stop the
 	// player opening doors.
 	bodiless := ctx.EntityManager.Create()
-	ctx.GroupManager.AddGroup(bodiless, "scientist")
+	ctx.GroupManager.AddGroup(bodiless, constants.GroupScientist)
 
 	addDoor := func(position math.Vector, withBody bool) entity.Entity {
 		door := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(door, "door")
+		ctx.GroupManager.AddGroup(door, constants.GroupDoor)
 		if withBody {
-			body := physics.NewBody("door", []physics.Fixture{physics.NewBasicFixture(0, 0, 32, 2, 0, 0, 0, 0)})
+			body := physics.NewBody(constants.BodyDoor, []physics.Fixture{physics.NewBasicFixture(0, 0, 32, 2, 0, 0, 0, 0)})
 			body.Position = position
 			ctx.PhysicsComponentManager.AddComponent(door, &physics.PhysicsComponent{Body: body})
 		}

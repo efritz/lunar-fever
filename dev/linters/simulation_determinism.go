@@ -28,6 +28,7 @@ const simulationDeterminismHelp = `
 var deterministicPackages = []string{
 	module + "internal/common/datastructures",
 	module + "internal/common/math",
+	module + "internal/constants",
 	module + "internal/engine/ecs/component",
 	module + "internal/engine/ecs/entity",
 	module + "internal/engine/ecs/entity/group",

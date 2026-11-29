@@ -29,7 +29,7 @@ read them, and in skills.
 - World coordinates are in pixels with y pointing down. A tile is 64 units.
 - Sprites face up at zero rotation, so a body facing direction `d` has orientation `atan2(d.Y, d.X) + π/2`.
 - Velocities are in units per millisecond. The physics system damps linear velocity every step, so a body steered toward a speed settles below it.
-- Tile, scientist collider, and wall sizes are defined once in `maps/dimensions.go`. Bodies and the mesh inset (`maps/navmesh`) are both built from them.
+- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`. Bodies and the mesh inset (`maps/navmesh`) are both built from the sizes there.
 - Pressing `p` in gameplay toggles the debug overlay: collider outlines, the navigation mesh, and the navigation graph.
 - A change to npc movement is checked by running `cmd/simulate` with `-random` and `-crowd` before and after and comparing the text.
 
@@ -38,6 +38,7 @@ read them, and in skills.
 - `internal/gameplay/world` is the base and everything in it: entities, components, and the systems that move bodies (`world.AddSystems`). The game and the headless simulator (`world/simulation`, run by `cmd/simulate`) both build their update loop from it.
 - `internal/gameplay` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
 - `internal/gameplay/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `maps/maprender`.
+- `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.
 - `internal/engine` is the engine: `ecs`, `physics`, `telemetry`, and the rest of the core need no window; `rendering`, `input`, `camera`, and `view` do.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.
 

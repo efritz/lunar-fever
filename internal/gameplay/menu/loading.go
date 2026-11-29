@@ -5,6 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
@@ -68,8 +69,8 @@ func (l *Loading) Render(elapsedMs int64) {
 	l.SpriteBatch.Begin()
 	l.SpriteBatch.Draw(
 		l.texture,                  // texture
-		rendering.DisplayWidth-96,  // x
-		rendering.DisplayHeight-96, // y
+		constants.DisplayWidth-96,  // x
+		constants.DisplayHeight-96, // y
 		64,                         // w
 		64,                         // h
 		rendering.WithRotation(rot),

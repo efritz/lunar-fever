@@ -1,6 +1,7 @@
 package gameplay
 
 import (
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 )
@@ -23,7 +24,7 @@ func (s *behaviorBadgeRenderSystem) Init() {
 func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 	// Text is drawn in screen space, so where each letter goes is projected through the camera
 	x1, y1, x2, y2 := s.Camera.Bounds()
-	scale := rendering.DisplayWidth / (x2 - x1)
+	scale := constants.DisplayWidth / (x2 - x1)
 
 	type letter struct {
 		x, y float32

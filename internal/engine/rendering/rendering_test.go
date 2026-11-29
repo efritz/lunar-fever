@@ -4,6 +4,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,9 +16,9 @@ func TestColors(t *testing.T) {
 }
 
 func TestDisplayConstants(t *testing.T) {
-	assert.Equal(t, 1024, DisplayWidth)
-	assert.Equal(t, 576, DisplayHeight)
-	assert.Equal(t, "Lunar Fever", WindowTitle)
+	assert.Equal(t, 1024, constants.DisplayWidth)
+	assert.Equal(t, 576, constants.DisplayHeight)
+	assert.Equal(t, "Lunar Fever", constants.WindowTitle)
 }
 
 func TestVertexAttributes(t *testing.T) {

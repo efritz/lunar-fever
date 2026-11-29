@@ -3,6 +3,7 @@ package editor
 import (
 	"strconv"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
@@ -35,7 +36,7 @@ const (
 	toolbarWidth   = buttonSize + 2*toolbarPadding
 
 	statusBarHeight = float32(24)
-	statusBarY      = rendering.DisplayHeight - statusBarHeight
+	statusBarY      = constants.DisplayHeight - statusBarHeight
 	statusTextScale = float32(0.25)
 )
 
@@ -102,7 +103,7 @@ func (e *Editor) renderUI() {
 
 	e.SpriteBatch.Begin()
 	rect(toolbarX, toolbarY, toolbarWidth, toolbarHeight(), panelColor)
-	rect(0, statusBarY, rendering.DisplayWidth, statusBarHeight, panelColor)
+	rect(0, statusBarY, constants.DisplayWidth, statusBarHeight, panelColor)
 
 	for i, t := range tools {
 		x, y := buttonPosition(i)
@@ -168,7 +169,7 @@ func (e *Editor) renderUI() {
 		status, statusColor = "Unsaved changes", iconDoorColor
 	}
 	keys := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu"
-	statusX := rendering.DisplayWidth - 10 - e.Font.Width(status, statusTextScale)
+	statusX := constants.DisplayWidth - 10 - e.Font.Width(status, statusTextScale)
 	e.Font.Printf(statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
 	e.Font.Printf(statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
 }

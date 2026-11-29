@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
@@ -87,7 +88,7 @@ func TestDestination(t *testing.T) {
 	destination := s.destination(npc, maps.TileCenter(9, 5), target, nil)
 	assert.GreaterOrEqual(t, destination.Sub(target).Len(), float32(destinationSpacing)-1e-3)
 	assert.LessOrEqual(t, destination.Sub(target).Len(), float32(destinationRings)*destinationSpacing)
-	assert.LessOrEqual(t, sim.offMeshDistance(destination), navmesh.WalkableTolerance)
+	assert.LessOrEqual(t, sim.offMeshDistance(destination), constants.WalkableTolerance)
 }
 
 func TestDestinationOccupied(t *testing.T) {
@@ -188,7 +189,7 @@ func TestStepAsidePoint(t *testing.T) {
 	require.True(t, ok)
 	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), minStepAsideClearance)
 	assert.LessOrEqual(t, point.Sub(position).Len(), maxStepAsideDistance)
-	assert.LessOrEqual(t, sim.offMeshDistance(point), navmesh.WalkableTolerance)
+	assert.LessOrEqual(t, sim.offMeshDistance(point), constants.WalkableTolerance)
 
 	// Nothing to make way for without a path
 	askerPath.Waypoints = nil

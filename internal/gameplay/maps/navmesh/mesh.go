@@ -5,11 +5,8 @@ import (
 	"sort"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 )
-
-// WalkableTolerance is how far outside the navigation mesh a point may be and still count as
-// on it.
-const WalkableTolerance = float32(0.5)
 
 // Mesh answers questions about where on a base a body can walk: where the mesh is, how
 // to get from one place on it to another, and how far that is on foot. It depends on
@@ -139,7 +136,7 @@ func (m *Mesh) Within(point math.Vector, distance float32, triangles []Bound) []
 // OnMesh returns true if a point is on one of the given triangles of the navigation mesh.
 func OnMesh(triangles []Bound, point math.Vector) bool {
 	for _, bound := range triangles {
-		if math.PointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= WalkableTolerance {
+		if math.PointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= constants.WalkableTolerance {
 			return true
 		}
 	}

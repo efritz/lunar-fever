@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ func testMesh() *Mesh {
 }
 
 func TestNavMeshOfEmptyBase(t *testing.T) {
-	tileMap := maps.NewTileMap(4, 4, maps.TileSize)
+	tileMap := maps.NewTileMap(4, 4, constants.TileSize)
 	mesh := NewMesh(Construct(tileMap))
 
 	assert.Empty(t, mesh.triangles)
@@ -98,10 +99,10 @@ func TestNavMeshWalk(t *testing.T) {
 		require.True(t, ok)
 
 		// With the straight corridor blocked the only way is through the one with the bend
-		blocked := []Obstruction{{Position: maps.TileCenter(7, 8), Reach: 2*maps.AgentRadius + 4}}
+		blocked := []Obstruction{{Position: maps.TileCenter(7, 8), Reach: 2*constants.AgentRadius + 4}}
 		detour, ok := mesh.Walk(from, to, blocked)
 		require.True(t, ok)
-		assert.Greater(t, detour, direct+maps.TileSize)
+		assert.Greater(t, detour, direct+constants.TileSize)
 	})
 }
 
@@ -119,8 +120,8 @@ func TestNavMeshClosestPoint(t *testing.T) {
 	require.True(t, ok)
 	assert.True(t, OnMesh(mesh.triangles, closest))
 	assert.InDelta(t, outside.Y, closest.Y, 1e-3)
-	assert.Greater(t, closest.X, maps.TileSize+maps.AgentRadius, "an agent standing there does not touch the wall")
-	assert.Less(t, closest.X, float32(1.5*maps.TileSize))
+	assert.Greater(t, closest.X, constants.TileSize+constants.AgentRadius, "an agent standing there does not touch the wall")
+	assert.Less(t, closest.X, float32(1.5*constants.TileSize))
 }
 
 func TestNavMeshWithin(t *testing.T) {
@@ -128,7 +129,7 @@ func TestNavMeshWithin(t *testing.T) {
 	point := maps.TileCenter(3, 3)
 
 	near := mesh.Within(point, float32(24), nil)
-	far := mesh.Within(point, 10*maps.TileSize, nil)
+	far := mesh.Within(point, 10*constants.TileSize, nil)
 	require.NotEmpty(t, near)
 	assert.Greater(t, len(far), len(near))
 	assert.LessOrEqual(t, len(far), len(mesh.triangles))
@@ -150,7 +151,7 @@ func TestOnMeshAndRoomy(t *testing.T) {
 	mesh := testMesh()
 	triangles := mesh.triangles
 
-	room, corridor, wall := maps.TileCenter(3, 3), maps.TileCenter(7, 8), v(maps.TileSize+2, maps.TileCenter(3, 3).Y)
+	room, corridor, wall := maps.TileCenter(3, 3), maps.TileCenter(7, 8), v(constants.TileSize+2, maps.TileCenter(3, 3).Y)
 
 	assert.True(t, OnMesh(triangles, room))
 	assert.True(t, OnMesh(triangles, corridor))

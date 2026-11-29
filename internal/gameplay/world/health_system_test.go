@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
@@ -16,7 +17,7 @@ import (
 func testWorld(t *testing.T) (*World, entity.Entity) {
 	t.Helper()
 
-	tileMap := maps.NewTileMap(4, 4, maps.TileSize)
+	tileMap := maps.NewTileMap(4, 4, constants.TileSize)
 	ctx := New(tileMap, navmesh.Construct(tileMap))
 
 	player := CreatePlayer(ctx, v(100, 100))
@@ -107,18 +108,18 @@ func TestDeathLaysAScientistDown(t *testing.T) {
 	position := standing.Body.Position
 
 	Damage(ctx, player, 50)
-	assert.Equal(t, "scientist", standing.Body.Name, "a hurt scientist stays standing")
+	assert.Equal(t, constants.BodyScientist, standing.Body.Name, "a hurt scientist stays standing")
 
 	Damage(ctx, player, 50)
 	fallen := standing.Body
-	assert.Equal(t, "scientist-dead", fallen.Name)
+	assert.Equal(t, constants.BodyFallenScientist, fallen.Name)
 	assert.InDelta(t, math.Pi/2, fallen.Orient, 1e-6)
-	assert.InDelta(t, position.X+maps.AgentApothem, fallen.Position.X, 1e-3, "the body lies back from where it stood")
+	assert.InDelta(t, position.X+constants.AgentApothem, fallen.Position.X, 1e-3, "the body lies back from where it stood")
 	assert.InDelta(t, position.Y, fallen.Position.Y, 1e-3)
 
 	x1, y1, x2, y2 := fallen.NonorientedBound()
-	assert.InDelta(t, 2*maps.AgentApothem, x2-x1, 1e-3)
-	assert.InDelta(t, 4*maps.AgentApothem, y2-y1, 1e-3)
+	assert.InDelta(t, 2*constants.AgentApothem, x2-x1, 1e-3)
+	assert.InDelta(t, 4*constants.AgentApothem, y2-y1, 1e-3)
 
 	// Further hits leave the fallen body alone, and nothing but a scientist is laid down
 	Damage(ctx, player, 50)

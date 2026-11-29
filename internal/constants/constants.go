@@ -1,0 +1,81 @@
+// Package constants holds the fixed facts of the game that more than one package reads: the
+// size of the window, the length of an update, the sizes of tiles and bodies, and the names
+// entities are found by. Each is defined here once, so that two packages cannot come to
+// disagree about it.
+//
+// A value that only one package reads, such as how hard an npc steers, stays beside the code
+// it tunes. This package imports nothing, and anything may import it.
+package constants
+
+// The window.
+const (
+	WindowTitle = "Lunar Fever"
+
+	// DisplayWidth and DisplayHeight are the size of the window in pixels, and of what the
+	// camera shows at a zoom of one in world units.
+	DisplayWidth  = 1024
+	DisplayHeight = 576
+)
+
+// StepMs is the length in milliseconds of the fixed step the game is updated in, by the game
+// loop and by the headless simulator alike.
+const StepMs = int64(1000 / 120)
+
+// The sizes below are shared by the navigation mesh, the physical bodies made for the map
+// and the things that walk on it. The mesh is inset from walls by an amount worked out from
+// them, so a body built with a literal of its own would quietly stop fitting the mesh.
+const (
+	// TileSize is the width and height of a tile in world units.
+	TileSize = 64
+
+	// AgentApothem is the distance from the center of a scientist's collider, which is an
+	// octagon, to the middle of each of its sides.
+	AgentApothem = 24
+
+	// AgentRadius is the furthest a scientist's collider reaches from its center. The
+	// vertices of the octagon sit AgentApothem / cos(π/8), just under 26 units, out. It is
+	// rounded up to a whole number because the mesh is built on a grid of half units.
+	AgentRadius = float32(26)
+
+	// WallHalfThickness is half the thickness of the physical body of a wall or door.
+	WallHalfThickness = 2
+
+	// WallInset is how far the middle of a wall's body sits from the tile edge the wall is
+	// on, toward the inside of the tile that owns it.
+	WallInset = 1
+)
+
+// Speeds are in world units per millisecond.
+const (
+	// WalkSpeed is the speed that a body walking in a direction of unit length is steered
+	// toward, and the fastest an npc is let go. The physics system damps velocity, so a
+	// walking body settles below it.
+	WalkSpeed = float32(0.35)
+
+	// RestingSpeed is the speed below which a body has come to rest.
+	RestingSpeed = float32(0.02)
+)
+
+// WalkableTolerance is how far outside the navigation mesh a point may be and still count as
+// on it.
+const WalkableTolerance = float32(0.5)
+
+// The names entities are found by. A tag names one entity and a group names many, and the
+// body of an entity carries the name of what it is.
+const (
+	TagPlayer = "player"
+	TagRover  = "rover"
+
+	GroupScientist = "scientist"
+	GroupNpc       = "npc"
+	GroupWall      = "wall"
+	GroupDoor      = "door"
+	GroupBench     = "bench"
+
+	BodyScientist       = "scientist"
+	BodyFallenScientist = "scientist-dead"
+	BodyRover           = "rover"
+	BodyWall            = "wall"
+	BodyDoor            = "door"
+	BodyBench           = "bench"
+)

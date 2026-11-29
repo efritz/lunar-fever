@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/group"
@@ -72,11 +73,11 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager, eventManager),
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager, eventManager),
 
-		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, "player"), eventManager),
-		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, "scientist"), eventManager),
-		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, "npc"), eventManager),
-		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, "rover"), eventManager),
-		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, "door"), eventManager),
+		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), eventManager),
+		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupScientist), eventManager),
+		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), eventManager),
+		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), eventManager),
+		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupDoor), eventManager),
 		PhysicsCollection:   physics.NewCollection(eventManager, componentManager),
 	}
 }

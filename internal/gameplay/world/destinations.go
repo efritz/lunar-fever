@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
@@ -127,7 +128,7 @@ func (s *npcMovementSystem) destinationOccupied(destination math.Vector, neighbo
 
 // standing returns true if a body is at rest and is not an npc on its way somewhere.
 func (s *npcMovementSystem) standing(neighbor avoidanceNeighbor) bool {
-	if neighbor.Velocity.Len() >= RestingSpeed {
+	if neighbor.Velocity.Len() >= constants.RestingSpeed {
 		return false
 	}
 

@@ -2,6 +2,7 @@ package rendering
 
 import (
 	"github.com/efritz/lunar-fever/assets"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
@@ -65,7 +66,7 @@ func initGlfw() (*glfw.Window, error) {
 	glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)
 	glfw.WindowHint(glfw.OpenGLForwardCompatible, glfw.True)
 
-	window, err := glfw.CreateWindow(DisplayWidth, DisplayHeight, WindowTitle, nil, nil)
+	window, err := glfw.CreateWindow(constants.DisplayWidth, constants.DisplayHeight, constants.WindowTitle, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +86,7 @@ func initOpenGL() error {
 
 	gl.MatrixMode(gl.PROJECTION)
 	gl.LoadIdentity()
-	gl.Ortho(0, DisplayWidth, 0, DisplayHeight, 1, -1)
+	gl.Ortho(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1)
 	gl.MatrixMode(gl.MODELVIEW)
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
@@ -15,7 +16,7 @@ import (
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
-const tileSize = float32(maps.TileSize)
+const tileSize = float32(constants.TileSize)
 
 type Editor struct {
 	*engine.Context
@@ -64,7 +65,7 @@ func (e *Editor) Save() error {
 func (e *Editor) Init() {
 	tm, err := loader.ReadTileMap()
 	if err != nil {
-		tm = maps.NewTileMap(50, 50, maps.TileSize)
+		tm = maps.NewTileMap(50, 50, constants.TileSize)
 	}
 	e.tileMap = tm
 

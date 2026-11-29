@@ -2,14 +2,14 @@ package navmesh
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/constants"
 )
 
 const (
 	// LaneWidth is the least width of navigation mesh in which two walkers can pass one
 	// another. A stretch of mesh narrower than this is a lane: it can be gone through only in
 	// single file, so two that enter from opposite ends cannot get past each other.
-	LaneWidth = 2 * maps.AgentRadius
+	LaneWidth = 2 * constants.AgentRadius
 
 	// laneProbeStep is the spacing of the points used to measure the width of the mesh.
 	laneProbeStep = float32(4)

@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
@@ -62,11 +63,11 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	renderSystemManager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
 	renderSystemManager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
 
-	world.CreatePlayer(gameCtx.World, math.Vector{X: rendering.DisplayWidth - 200, Y: 400})
+	world.CreatePlayer(gameCtx.World, math.Vector{X: constants.DisplayWidth - 200, Y: 400})
 	for _, spawn := range npcSpawns {
 		world.CreateScientist(gameCtx.World, spawn)
 	}
-	world.CreateRover(gameCtx.World, math.Vector{X: rendering.DisplayWidth / 4, Y: rendering.DisplayHeight / 4})
+	world.CreateRover(gameCtx.World, math.Vector{X: constants.DisplayWidth / 4, Y: constants.DisplayHeight / 4})
 	world.CreateMapBodies(gameCtx.World)
 
 	return &Gameplay{
@@ -95,7 +96,7 @@ func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
 		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
 	}
 
-	return tileMap, []world.NpcSpawn{{Position: math.Vector{X: rendering.DisplayWidth - 100, Y: 300}}}
+	return tileMap, []world.NpcSpawn{{Position: math.Vector{X: constants.DisplayWidth - 100, Y: 300}}}
 }
 
 func (g *Gameplay) Init() {
@@ -170,7 +171,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 
 	if g.Debug {
 		g.Font.Printf(
-			rendering.DisplayWidth-200,
+			constants.DisplayWidth-200,
 			30,
 			fmt.Sprintf("%d ups, %d fps", len(g.updateMss), len(g.renderMss)),
 			rendering.WithTextScale(0.5),

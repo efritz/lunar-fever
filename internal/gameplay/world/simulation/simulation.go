@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
@@ -12,9 +13,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 )
-
-// StepMs matches the fixed update step of the real game loop.
-const StepMs = world.StepMs
 
 // Simulation runs the gameplay update systems without a window or renderer. It drives
 // the same physics, collision, door, and npc movement systems as the real game. Targets
@@ -213,7 +211,7 @@ func (s *Simulation) addActor(spec Actor) *actorState {
 	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it on the line above
 
 	if spec.Scripted {
-		s.ctx.GroupManager.RemoveGroup(entity, "npc")
+		s.ctx.GroupManager.RemoveGroup(entity, constants.GroupNpc)
 		s.ctx.PathfindingComponentManager.RemoveComponent(entity)
 	} else {
 		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it above
@@ -277,12 +275,12 @@ func (a *actorState) advance(timeMs int64) {
 
 	// A scripted body is steered the way the player movement system steers the player
 	if a.destination == nil {
-		world.BrakeBody(body, StepMs)
+		world.BrakeBody(body, constants.StepMs)
 		return
 	}
 
 	direction := a.destination.Sub(body.Position).Normalize()
-	world.SteerBody(body, direction, StepMs)
+	world.SteerBody(body, direction, constants.StepMs)
 	body.SetOrient(math.Atan232(direction.Y, direction.X) + stdmath.Pi/2) // sprites face up at zero rotation
 }
 
@@ -352,16 +350,16 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	}
 
 	settledMs := int64(0)
-	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += StepMs {
+	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += constants.StepMs {
 		for _, actor := range actors {
 			actor.advance(timeMs)
 		}
 
-		s.systems.Process(StepMs)
+		s.systems.Process(constants.StepMs)
 
 		settled := true
 		for i, actor := range actors {
-			result.Tracks[i].Frames = append(result.Tracks[i].Frames, s.snapshot(actor, actors, timeMs+StepMs))
+			result.Tracks[i].Frames = append(result.Tracks[i].Frames, s.snapshot(actor, actors, timeMs+constants.StepMs))
 			settled = settled && actor.idle()
 
 			if scenario.RemoveArrived && actor.path != nil && len(actor.spec.Inputs) > 0 && actor.idle() {
@@ -371,7 +369,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 
 		// Stop shortly after every body has settled at its final target
 		if settled {
-			settledMs += StepMs
+			settledMs += constants.StepMs
 			if settledMs > 300 {
 				break
 			}
@@ -513,7 +511,7 @@ type Metrics struct {
 }
 
 const (
-	// A body moving slower than world.RestingSpeed for at least minStuckMs is stuck. An npc
+	// A body moving slower than constants.RestingSpeed for at least minStuckMs is stuck. An npc
 	// slows to about 0.03 for a sharp corner and 0.045 before it reaches its target, and it
 	// takes a moment to get moving.
 	minStuckMs = int64(250)
@@ -569,8 +567,8 @@ func (t Track) Metrics() Metrics {
 		}
 		touchingBodies = len(frame.TouchingBodies) > 0
 
-		if frame.Target != nil && frame.Speed < world.RestingSpeed {
-			slowMs += StepMs
+		if frame.Target != nil && frame.Speed < constants.RestingSpeed {
+			slowMs += constants.StepMs
 		} else {
 			if slowMs >= minStuckMs {
 				metrics.StuckMs += slowMs

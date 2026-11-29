@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/profiling"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
@@ -89,8 +90,8 @@ func main() {
 	}
 
 	overview := simulation.View{
-		MaxX:         float32(tileMap.Width() * maps.TileSize),
-		MaxY:         float32(tileMap.Height() * maps.TileSize),
+		MaxX:         float32(tileMap.Width() * constants.TileSize),
+		MaxY:         float32(tileMap.Height() * constants.TileSize),
 		Scale:        1,
 		GhostEveryMs: 250,
 	}
@@ -105,7 +106,7 @@ func main() {
 		summary.Add(result)
 
 		if *trace > 0 {
-			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(simulation.StepMs) {
+			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(constants.StepMs) {
 				for _, track := range result.Tracks {
 					frame := track.Frames[i]
 					fmt.Printf("%6dms %-6s at %4.0f,%4.0f speed %.3f blocked %5dms avoiding %d waypoints %v\n", frame.TimeMs, track.Actor.Name, frame.Position.X, frame.Position.Y, frame.Speed, frame.BlockedMs, frame.Avoiding, frame.Waypoints)

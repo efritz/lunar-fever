@@ -2,6 +2,7 @@ package navmesh
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
@@ -66,10 +67,10 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 			}
 
 			boundsByID[id] = append(boundsByID[id], newBound(
-				math.Vector{float32(col * maps.TileSize), float32(row * maps.TileSize)},
-				math.Vector{float32(col+1) * maps.TileSize, float32(row * maps.TileSize)},
-				math.Vector{float32(col+1) * maps.TileSize, float32(row+1) * maps.TileSize},
-				math.Vector{float32(col * maps.TileSize), float32(row+1) * maps.TileSize},
+				math.Vector{float32(col * constants.TileSize), float32(row * constants.TileSize)},
+				math.Vector{float32(col+1) * constants.TileSize, float32(row * constants.TileSize)},
+				math.Vector{float32(col+1) * constants.TileSize, float32(row+1) * constants.TileSize},
+				math.Vector{float32(col * constants.TileSize), float32(row+1) * constants.TileSize},
 			))
 
 			// vec := func(col, row int) math.Vector {
@@ -202,7 +203,7 @@ outer:
 
 func vec(col, row int) math.Vector {
 	return math.Vector{
-		X: float32(col) * maps.TileSize,
-		Y: float32(row) * maps.TileSize,
+		X: float32(col) * constants.TileSize,
+		Y: float32(row) * constants.TileSize,
 	}
 }

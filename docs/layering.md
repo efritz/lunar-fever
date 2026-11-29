@@ -35,14 +35,28 @@ cmd ──▶ game ──▶ world ──▶ maps ──▶ common
           │         │
           │         └────▶ engine core ──▶ common
           └──▶ engine window ──▶ engine core, assets
+
+every layer ──▶ constants
 ```
 
 ## The layers
 
+### constants
+
+The fixed facts of the game that more than one package reads: the size of the window, the
+length of an update, the sizes of tiles and bodies, shared speeds, and the names entities
+are found by. A value is here so that it is defined once; a value that only one package
+reads stays beside the code it tunes. Imports nothing, and every layer may import it.
+
+**Packages:** `internal/constants`.
+**Rule:** `constants-import-nothing`
+**Headless:** yes
+**Deterministic:** yes
+
 ### common
 
-Helpers that know nothing of the game: vectors and matrices, a few containers. May import
-only itself.
+Helpers that know nothing of the game: vectors and matrices, geometry over points and
+paths, a few containers. May import only itself.
 
 **Packages:** `internal/common/datastructures`, `internal/common/math`.
 **Rule:** `common-is-pure`
@@ -60,7 +74,7 @@ The embedded textures, fonts, and shaders. Imports nothing.
 
 The parts of the engine that need no window: entities, components, and systems (`ecs`),
 events, physics, the fixed-step game loop (`game`), telemetry, and profiling. May import
-`common` and itself. No cgo.
+`common`, `constants`, and itself. No cgo.
 
 **Packages:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/game`, `internal/engine/physics`, `internal/engine/profiling`, `internal/engine/telemetry`.
 **Rule:** `engine-core-is-headless`
@@ -70,8 +84,8 @@ events, physics, the fixed-step game loop (`game`), telemetry, and profiling. Ma
 ### engine window
 
 The window, input, drawing, the camera, and the stack of views. May import `common`,
-`assets`, and any of the engine. It knows nothing of the game: a second game could be built
-on it.
+`assets`, `constants`, and any of the engine. It knows nothing of the game beyond the size
+and title of its window, which it reads from `constants`.
 
 **Packages:** `internal/engine`, `internal/engine/camera`, `internal/engine/input`, `internal/engine/rendering`, `internal/engine/view`.
 **Rule:** `engine-window-is-not-the-game`
@@ -81,7 +95,7 @@ on it.
 The tile map, the edits made to it, reading and writing it, and the navigation mesh
 (`maps/navmesh`): building it from a tile map, and what can be asked of it without knowing
 what walks on it (the way from one point to another, the closest point, which stretches
-are too narrow to pass in). May import `common` and itself. The editor's commands are here
+are too narrow to pass in). May import `common`, `constants`, and itself. The editor's commands are here
 and the editor is not: a command is a snapshot around a `TileMap` method and needs no
 window.
 
@@ -92,8 +106,8 @@ window.
 
 ### world
 
-Entities, components, and the systems that move bodies. May import `common`, the engine
-core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
+Entities, components, and the systems that move bodies. May import `common`, `constants`,
+the engine core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
 
 `world/simulation` is the headless simulator: it runs the world's systems over scripted
 scenarios, measures what the npcs did, and writes pictures of it to PNG files. It uses only
@@ -132,13 +146,14 @@ from `internal`.
   `maps/navmesh` if it is about the mesh. Geometry that knows nothing of maps either
   (segments, triangles, angles, paths) is `internal/common/math`.
 - It would make sense in another game: the engine, core if it needs no window.
+- It is a number or a name that two packages have to agree on: `internal/constants`.
 
 ## Determinism
 
 The world does the same thing on every run with the same input. The fixed scenarios, the
 before-and-after comparison of `cmd/simulate` output, and profiles that can be compared all
 rest on it. The `simulation_determinism` linter (`dev/linters`) reports what breaks it in the
-packages marked `**Deterministic:**` above, which are `common`, `maps`, `world`, and the
+packages marked `**Deterministic:**` above, which are `constants`, `common`, `maps`, `world`, and the
 parts of the engine core that run inside an update:
 
 - **The wall clock.** Simulation time is the `elapsedMs` handed to `Process`.

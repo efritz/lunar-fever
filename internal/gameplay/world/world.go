@@ -4,14 +4,10 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 )
-
-// StepMs is the length of the fixed step the world is updated in, by the game and by the
-// headless simulator alike.
-const StepMs = game.TargetElapsedTimeMs
 
 // AddSystems adds the systems that move bodies around the base to an update manager.
 // The game and the headless simulator both build their update loop with it, so a system
@@ -40,17 +36,10 @@ func CreateMapBodies(ctx *World) {
 }
 
 const (
-	// walkSpeed is the speed in units per millisecond that a body walking in a direction of
-	// unit length is steered toward. The physics system damps velocity, so it settles below it.
-	walkSpeed = float32(0.35)
-
 	// walkBlend and brakeBlend are the fractions of the way a body's velocity moves, per
 	// second, toward its walking velocity and toward a standstill.
 	walkBlend  = float32(4)
 	brakeBlend = float32(8)
-
-	// RestingSpeed is the speed below which a body has come to rest.
-	RestingSpeed = float32(0.02)
 )
 
 // Facing returns the orientation of a body that faces along a direction. Sprites face up at
@@ -71,7 +60,7 @@ func SteerBody(body *physics.Body, direction math.Vector, elapsedMs int64) {
 
 	body.LinearVelocity = body.LinearVelocity.
 		Muls(1 - dt*walkBlend).
-		Add(direction.Muls(walkSpeed * dt * walkBlend))
+		Add(direction.Muls(constants.WalkSpeed * dt * walkBlend))
 }
 
 // BrakeBody blends the velocity and spin of a body toward a standstill.

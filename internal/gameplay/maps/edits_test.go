@@ -3,13 +3,14 @@ package maps_test
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 )
 
 // room returns a map with floor on every tile from (row1, col1) to (row2, col2).
 func room(width, height, row1, col1, row2, col2 int) *maps.TileMap {
-	m := maps.NewTileMap(width, height, maps.TileSize)
+	m := maps.NewTileMap(width, height, constants.TileSize)
 	for row := row1; row <= row2; row++ {
 		for col := col1; col <= col2; col++ {
 			m.AddFloor(row, col)
@@ -34,7 +35,7 @@ func TestAddFloorWallsOffTheOutside(t *testing.T) {
 }
 
 func TestAddFloorAtTheEdgeOfTheMap(t *testing.T) {
-	m := maps.NewTileMap(2, 2, maps.TileSize)
+	m := maps.NewTileMap(2, 2, constants.TileSize)
 	m.AddFloor(0, 0)
 
 	assert.True(t, m.GetAllBits(0, 0, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_E_BIT, maps.INTERIOR_WALL_W_BIT))

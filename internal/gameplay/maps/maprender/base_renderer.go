@@ -4,6 +4,7 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
@@ -32,11 +33,11 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 
 	r.spriteBatch.Begin()
 
-	startCol := math.Max(0, math.PrevMultiple(int(x1), maps.TileSize)/maps.TileSize)
-	startRow := math.Max(0, math.PrevMultiple(int(y1), maps.TileSize)/maps.TileSize)
+	startCol := math.Max(0, math.PrevMultiple(int(x1), constants.TileSize)/constants.TileSize)
+	startRow := math.Max(0, math.PrevMultiple(int(y1), constants.TileSize)/constants.TileSize)
 
-	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(x2), maps.TileSize)/maps.TileSize)
-	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(y2), maps.TileSize)/maps.TileSize)
+	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(x2), constants.TileSize)/constants.TileSize)
+	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(y2), constants.TileSize)/constants.TileSize)
 
 	// Floors
 	for col := startCol; col < endCol; col++ {
@@ -53,9 +54,9 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 				if tileMap.GetBit(row, col, bitIndex) {
 					r.spriteBatch.Draw(
 						baseTexture.texture,
-						float32(col)*maps.TileSize, float32(row)*maps.TileSize, maps.TileSize, maps.TileSize,
+						float32(col)*constants.TileSize, float32(row)*constants.TileSize, constants.TileSize, constants.TileSize,
 						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(maps.TileSize/2, maps.TileSize/2),
+						rendering.WithOrigin(constants.TileSize/2, constants.TileSize/2),
 					)
 				}
 			}
@@ -73,7 +74,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 						float32(fixture.TileWidth)*64,
 						float32(fixture.TileHeight)*64,
 					),
-					float32(col)*maps.TileSize, float32(row)*maps.TileSize, float32(fixture.TileWidth)*maps.TileSize, float32(fixture.TileHeight)*maps.TileSize,
+					float32(col)*constants.TileSize, float32(row)*constants.TileSize, float32(fixture.TileWidth)*constants.TileSize, float32(fixture.TileHeight)*constants.TileSize,
 				)
 			}
 		}
@@ -94,9 +95,9 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 				if tileMap.GetBit(row, col, bitIndex) {
 					r.spriteBatch.Draw(
 						baseTexture.texture,
-						float32(col)*maps.TileSize, float32(row)*maps.TileSize, maps.TileSize, maps.TileSize,
+						float32(col)*constants.TileSize, float32(row)*constants.TileSize, constants.TileSize, constants.TileSize,
 						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(maps.TileSize/2, maps.TileSize/2),
+						rendering.WithOrigin(constants.TileSize/2, constants.TileSize/2),
 					)
 				}
 			}

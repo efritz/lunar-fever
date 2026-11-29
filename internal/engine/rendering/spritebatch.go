@@ -2,6 +2,7 @@ package rendering
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 )
 
@@ -39,7 +40,7 @@ type SpriteBatch struct {
 
 func NewSpriteBatch(program *ShaderProgram) *SpriteBatch {
 	n := SpriteBatchSize * numVerticesPerRect * numValuesPerVertex
-	projectionMatrix := math.OrthoMatrix(0, DisplayWidth, 0, DisplayHeight, 1, -1)
+	projectionMatrix := math.OrthoMatrix(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1)
 
 	return &SpriteBatch{
 		program:          program,

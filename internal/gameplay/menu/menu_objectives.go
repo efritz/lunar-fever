@@ -1,6 +1,7 @@
 package menu
 
 import (
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
@@ -37,10 +38,10 @@ func (m *ObjectiveMenu) Render(elapsedMs int64) {
 	m.SpriteBatch.Begin()
 	m.SpriteBatch.Draw(
 		m.texture,                 // texture
-		rendering.DisplayWidth/4,  // x
-		rendering.DisplayHeight/4, // y
-		rendering.DisplayWidth/2,  // w
-		rendering.DisplayHeight/2, // h
+		constants.DisplayWidth/4,  // x
+		constants.DisplayHeight/4, // y
+		constants.DisplayWidth/2,  // w
+		constants.DisplayHeight/2, // h
 		rendering.WithColor(rendering.Color{1, 1, 1, .75}))
 	m.SpriteBatch.End()
 }

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	imagefont "golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
@@ -126,9 +127,9 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 	for i, outline := range outlines {
 		col := simColorWall
 		switch names[i] {
-		case "door":
+		case constants.BodyDoor:
 			col = simColorDoor
-		case "bench":
+		case constants.BodyBench:
 			col = simColorFixture
 		}
 		canvas.polygon(outline, col, 2)

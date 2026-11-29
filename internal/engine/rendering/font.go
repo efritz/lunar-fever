@@ -2,6 +2,7 @@ package rendering
 
 import (
 	"github.com/efritz/lunar-fever/assets"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/nullboundary/glfont"
 )
@@ -16,7 +17,7 @@ func LoadFont(name string) (*Font, error) {
 		return nil, err
 	}
 
-	font, err := glfont.LoadFontBytes(fontBytes, 50, DisplayWidth, DisplayHeight)
+	font, err := glfont.LoadFontBytes(fontBytes, 50, constants.DisplayWidth, constants.DisplayHeight)
 	if err != nil {
 		return nil, err
 	}

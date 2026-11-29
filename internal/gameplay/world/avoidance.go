@@ -4,8 +4,8 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 // avoidanceNeighbor is a body that an npc should not walk into.
@@ -18,11 +18,11 @@ type avoidanceNeighbor struct {
 const (
 	// avoidanceRadius is how close the centers of two bodies may come. Two scientists touch
 	// when their centers are between 48 and 52 units apart, depending on how they are turned.
-	avoidanceRadius = 2*maps.AgentRadius + 4
+	avoidanceRadius = 2*constants.AgentRadius + 4
 
 	// avoidanceContactRadius is how close the centers of two bodies are when they touch
 	// whichever way they are turned.
-	avoidanceContactRadius = 2*maps.AgentRadius - 4
+	avoidanceContactRadius = 2*constants.AgentRadius - 4
 
 	// avoidanceHorizonMs is how far ahead a collision matters. A velocity that would not
 	// bring the npc within avoidanceRadius of a body in this time is as good as a free one.

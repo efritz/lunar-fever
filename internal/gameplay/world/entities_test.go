@@ -3,12 +3,12 @@ package world
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-// The navigation mesh is inset for a body no larger than maps.AgentRadius.
+// The navigation mesh is inset for a body no larger than constants.AgentRadius.
 func TestScientistBodyFitsTheAgentRadius(t *testing.T) {
 	body := newScientistBody()
 	require.Len(t, body.Fixtures, 1)
@@ -18,24 +18,24 @@ func TestScientistBodyFitsTheAgentRadius(t *testing.T) {
 		furthest = max(furthest, body.Fixtures[0].VertexInWorldSpace(body, i).Sub(body.Position).Len())
 	}
 
-	assert.LessOrEqual(t, furthest, maps.AgentRadius)
-	assert.Greater(t, furthest, float32(maps.AgentApothem))
+	assert.LessOrEqual(t, furthest, constants.AgentRadius)
+	assert.Greater(t, furthest, float32(constants.AgentApothem))
 
 	x1, y1, x2, y2 := body.NonorientedBound()
-	assert.InDelta(t, 2*maps.AgentApothem, x2-x1, 1e-3)
-	assert.InDelta(t, 2*maps.AgentApothem, y2-y1, 1e-3)
+	assert.InDelta(t, 2*constants.AgentApothem, x2-x1, 1e-3)
+	assert.InDelta(t, 2*constants.AgentApothem, y2-y1, 1e-3)
 }
 
 // The mesh is also inset for how far a wall's body reaches past the tile edge it is on.
 func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
 	sim := newTestScene()
-	reach := float32(maps.WallInset + maps.WallHalfThickness)
+	reach := float32(constants.WallInset + constants.WallHalfThickness)
 
 	walls := 0
 	for _, entity := range sim.ctx.PhysicsCollection.Entities() {
 		component, ok := sim.ctx.PhysicsComponentManager.GetComponent(entity)
 		require.True(t, ok)
-		if component.Body.Name != "wall" && component.Body.Name != "door" {
+		if component.Body.Name != constants.BodyWall && component.Body.Name != constants.BodyDoor {
 			continue
 		}
 		walls++
@@ -49,9 +49,9 @@ func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
 			thin1, thin2 = y1, y2
 		}
 
-		assert.InDelta(t, 2*maps.WallHalfThickness, thin2-thin1, 1e-3)
+		assert.InDelta(t, 2*constants.WallHalfThickness, thin2-thin1, 1e-3)
 
-		edge := float32(int((thin1+thin2)/2/maps.TileSize+0.5)) * maps.TileSize
+		edge := float32(int((thin1+thin2)/2/constants.TileSize+0.5)) * constants.TileSize
 		assert.LessOrEqual(t, edge-thin1, reach+1e-3, "%s at %v", component.Body.Name, component.Body.Position)
 		assert.LessOrEqual(t, thin2-edge, reach+1e-3, "%s at %v", component.Body.Name, component.Body.Position)
 	}

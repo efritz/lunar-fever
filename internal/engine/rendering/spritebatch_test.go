@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -60,7 +61,7 @@ func TestNewSpriteBatch(t *testing.T) {
 	assert.Empty(t, sb.vertices)
 	assert.Equal(t, int(SpriteBatchSize*numVerticesPerRect*numValuesPerVertex), cap(sb.vertices))
 	assert.Equal(t, math.IdentityMatrix, sb.viewMatrix)
-	assert.Equal(t, math.OrthoMatrix(0, DisplayWidth, 0, DisplayHeight, 1, -1), sb.projectionMatrix)
+	assert.Equal(t, math.OrthoMatrix(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1), sb.projectionMatrix)
 }
 
 func TestSpriteBatchSetViewMatrixWhenNotDrawing(t *testing.T) {

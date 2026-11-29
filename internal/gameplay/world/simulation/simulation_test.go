@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/stretchr/testify/assert"
@@ -122,7 +123,7 @@ func TestSimulationSharedTarget(t *testing.T) {
 		assert.Less(t, metrics.RemainingDist, float32(3*64), "%s ended near the target", track.Actor.Name)
 		ends = append(ends, track.Frames[len(track.Frames)-1].Position)
 	}
-	assert.GreaterOrEqual(t, ends[0].Sub(ends[1]).Len(), 2*maps.AgentRadius-4, "two bodies that close are touching, so they do not end on top of one another")
+	assert.GreaterOrEqual(t, ends[0].Sub(ends[1]).Len(), 2*constants.AgentRadius-4, "two bodies that close are touching, so they do not end on top of one another")
 }
 
 func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
