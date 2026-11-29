@@ -98,8 +98,8 @@ func TestTextureLoaderCacheHit(t *testing.T) {
 
 func TestTextOptions(t *testing.T) {
 	o := TextOptions{Color: Black, Scale: 1}
-	WithTextColor(White)(&o)
-	WithTextScale(0.5)(&o)
+	o = WithTextColor(White)(o)
+	o = WithTextScale(0.5)(o)
 
 	assert.Equal(t, White, o.Color)
 	assert.InDelta(t, 0.5, o.Scale, 1e-6)
