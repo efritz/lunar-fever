@@ -7,15 +7,10 @@ import (
 
 type interactionRenderSystem struct {
 	*GameContext
-	emptyTexture rendering.Texture
 }
 
 func NewInteractionRenderSystem(ctx *GameContext) system.System {
 	return &interactionRenderSystem{GameContext: ctx}
-}
-
-func (s *interactionRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *interactionRenderSystem) Process(elapsedMs int64) {
@@ -42,7 +37,7 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 			w := float32(15)
 			h := float32(15)
 
-			s.SpriteBatch.Draw(s.emptyTexture, x1, y1, w, h, rendering.WithOrigin(w/2, h/2))
+			s.SpriteBatch.FillRect(x1, y1, w, h, rendering.White, rendering.WithOrigin(w/2, h/2))
 			s.SpriteBatch.End()
 
 			s.Font.Printf(x1+4, y1+12, "e",

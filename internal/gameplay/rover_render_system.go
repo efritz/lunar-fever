@@ -8,10 +8,9 @@ import (
 
 type roverRenderSystem struct {
 	*GameContext
-	emptyTexture rendering.Texture
-	baseTexture  rendering.Texture
-	axleTexture  rendering.Texture
-	tireTexture  rendering.Texture
+	baseTexture rendering.Texture
+	axleTexture rendering.Texture
+	tireTexture rendering.Texture
 
 	animationDelta int64
 	animationIndex int64
@@ -22,7 +21,6 @@ func NewRoverRenderSystem(ctx *GameContext) system.System {
 }
 
 func (s *roverRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.White()
 	s.baseTexture = s.TextureLoader.Load("rover/base").Region(0, 0, 69, 123)
 	s.axleTexture = s.TextureLoader.Load("rover/axle").Region(0, 0, 177, 45)
 	s.tireTexture = s.TextureLoader.Load("rover/tire").Region(0, 0, 22, 45)
@@ -46,7 +44,7 @@ func (s *roverRenderSystem) Process(elapsedMs int64) {
 		x1, y1, x2, y2 := component.Body.NonorientedBound()
 		w := x2 - x1
 		h := y2 - y1
-		// s.SpriteBatch.Draw(s.emptyTexture, x1, y1, w, h, rendering.WithColor(rendering.Color{1, 1, 0, .35}), rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
+		// s.SpriteBatch.FillRect(x1, y1, w, h, rendering.Color{1, 1, 0, .35}, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
 
 		w2 := float32(177)
 		h2 := float32(45)

@@ -13,7 +13,6 @@ type EditorMenu struct {
 	*engine.Context
 	editor       *editor.Editor
 	beginExiting func()
-	texture      rendering.Texture
 	saveErr      error
 }
 
@@ -31,7 +30,6 @@ func NewEditorMenu(engineCtx *engine.Context, editor *editor.Editor, gameplayFac
 }
 
 func (m *EditorMenu) Init() {
-	m.texture = m.TextureLoader.White()
 }
 
 func (m *EditorMenu) Exit() {}
@@ -44,14 +42,7 @@ func (m *EditorMenu) Update(elapsedMs int64, hasFocus bool) {
 
 func (m *EditorMenu) Render(elapsedMs int64) {
 	m.SpriteBatch.Begin()
-	m.SpriteBatch.Draw(
-		m.texture,               // texture
-		0,                       // x
-		0,                       // y
-		constants.DisplayWidth,  // w
-		constants.DisplayHeight, // h
-		rendering.WithColor(rendering.Color{0, 0, 0, 0.75}),
-	)
+	m.SpriteBatch.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, rendering.Color{0, 0, 0, 0.75})
 	m.SpriteBatch.End()
 
 	status := "All changes saved"

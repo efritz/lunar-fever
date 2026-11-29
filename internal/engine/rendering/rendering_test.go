@@ -145,12 +145,3 @@ func TestGlTestSuccess(t *testing.T) {
 		assert.Equal(t, message+"\x00", log)
 	})
 }
-
-func TestTextureLoaderWhite(t *testing.T) {
-	l := NewTextureLoader(nil)
-
-	// Once made, the white texture is handed out again without touching GL
-	cached := NewTexture(42, 1, 1)
-	l.cache[whiteTextureName] = cached
-	assert.Equal(t, cached, l.White())
-}

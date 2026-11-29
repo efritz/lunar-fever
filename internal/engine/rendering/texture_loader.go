@@ -47,25 +47,6 @@ func (l *TextureLoader) LoadFrames(format string, count int, width, height float
 	return frames
 }
 
-// White returns a texture of solid white, for drawing shapes of a single color. Tinting it
-// with a color gives a shape of that color.
-func (l *TextureLoader) White() Texture {
-	if texture, ok := l.cache[whiteTextureName]; ok {
-		return texture
-	}
-
-	// The engine makes this one itself: a single white pixel
-	pixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
-	pixel.Pix = []uint8{0xff, 0xff, 0xff, 0xff}
-
-	texture := uploadTexture(pixel)
-	l.cache[whiteTextureName] = texture
-	return texture
-}
-
-// whiteTextureName is what the white texture is cached under. No file can have this name.
-const whiteTextureName = "\x00white"
-
 var texParameters = map[uint32]int32{
 	gl.TEXTURE_MIN_FILTER: gl.NEAREST,
 	gl.TEXTURE_MAG_FILTER: gl.NEAREST,

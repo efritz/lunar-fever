@@ -7,15 +7,10 @@ import (
 
 type physicsRenderSystem struct {
 	*GameContext
-	emptyTexture rendering.Texture
 }
 
 func NewPhysicsRenderSystem(ctx *GameContext) system.System {
 	return &physicsRenderSystem{GameContext: ctx}
-}
-
-func (s *physicsRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *physicsRenderSystem) Process(elapsedMs int64) {
@@ -35,7 +30,7 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 		w := x02 - x01
 		h := y02 - y01
 
-		s.SpriteBatch.Draw(s.emptyTexture, x01, y01, w, h, rendering.WithColor(rendering.Color{1, 0, 1, .35}))
+		s.SpriteBatch.FillRect(x01, y01, w, h, rendering.Color{1, 0, 1, .35})
 
 		// Outline the actual collision shape of each fixture
 		for _, fixture := range component.Body.Fixtures {
@@ -44,7 +39,7 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 				to := fixture.VertexInWorldSpace(component.Body, (i+1)%len(fixture.Vertices))
 				edge := to.Sub(from)
 
-				s.SpriteBatch.DrawLine(s.emptyTexture, from.X, from.Y-1, edge, 2, rendering.Color{1, 1, 0, 1})
+				s.SpriteBatch.DrawLine(from.X, from.Y-1, edge, 2, rendering.Color{1, 1, 0, 1})
 			}
 		}
 	}

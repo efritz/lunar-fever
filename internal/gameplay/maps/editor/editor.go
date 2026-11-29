@@ -20,7 +20,6 @@ const tileSize = float32(constants.TileSize)
 
 type Editor struct {
 	*engine.Context
-	texture      rendering.Texture
 	tileMap      *maps.TileMap // No need to store
 	baseRenderer *maprender.BaseRenderer
 	executor     *MapCommandExecutor
@@ -73,7 +72,6 @@ func (e *Editor) Init() {
 	}
 	e.tileMap = tm
 
-	e.texture = e.TextureLoader.White()
 	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor = NewMapCommandExecutor(e.tileMap)
 	e.selected = FLOOR_TOOL
@@ -323,11 +321,11 @@ func (e *Editor) Render(elapsedMs int64) {
 	e.SpriteBatch.Begin()
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.highlight(tileIndex.Row, tileIndex.Col)
-		e.SpriteBatch.Draw(e.texture, x, y, w, h, rendering.WithColor(color))
+		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	if len(e.affectedTileIndexes) == 0 && !e.overUI {
 		x, y, w, h := e.highlight(e.y+e.offsetRow, e.x+e.offsetCol)
-		e.SpriteBatch.Draw(e.texture, x, y, w, h, rendering.WithColor(color))
+		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	e.SpriteBatch.End()
 	e.SpriteBatch.SetViewMatrix(math.IdentityMatrix)

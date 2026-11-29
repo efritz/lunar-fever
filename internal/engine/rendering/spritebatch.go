@@ -1,6 +1,8 @@
 package rendering
 
 import (
+	"image"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/go-gl/gl/all-core/gl"
 )
@@ -35,6 +37,9 @@ type SpriteBatch struct {
 	// point at which a GL context is known to exist, and reused for every flush after.
 	vao uint32
 	vbo uint32
+
+	// white is what FillRect and DrawLine draw with (see whiteTexture).
+	white *Texture
 }
 
 // NewSpriteBatch returns a batch that draws to a window of the given size.
@@ -211,21 +216,48 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 	sb.textureID = texture.ID
 }
 
-// DrawLine draws a line of a single color and the given thickness, from (x, y) to the point
-// that lies the given vector away from it. The texture is stretched along the line, so it
-// should be of one color itself: TextureLoader.White gives a line of the color asked for.
+// FillRect draws a rectangle of one color. It takes the options Draw does, such as a
+// rotation, apart from a color.
+func (sb *SpriteBatch) FillRect(x, y, w, h float32, color Color, optionFns ...DrawOptionFunc) {
+	options := DrawOptions{
+		ScaleX: 1,
+		ScaleY: 1,
+	}
+
+	for _, fn := range optionFns {
+		fn(&options)
+	}
+
+	options.Color = color
+	sb.DrawWithOptions(sb.whiteTexture(), x, y, w, h, options)
+}
+
+// DrawLine draws a line of one color from (x, y) along the given vector.
 //
 // The line turns about the point one unit below (x, y), and a line two units thick has the
 // middle of its near end there. Callers that need the line to start exactly on a point pass
 // a y one less than that point's.
-func (sb *SpriteBatch) DrawLine(texture Texture, x, y float32, along math.Vector, thickness float32, color Color) {
-	sb.Draw(
-		texture,
-		x, y, along.Len(), thickness,
+func (sb *SpriteBatch) DrawLine(x, y float32, along math.Vector, thickness float32, color Color) {
+	sb.FillRect(
+		x, y, along.Len(), thickness, color,
 		WithRotation(math.Atan232(along.Y, along.X)),
 		WithOrigin(0, 1),
-		WithColor(color),
 	)
+}
+
+// whiteTexture returns a texture of a single white pixel, which tinted with a color gives a
+// shape of that color. It is made the first time something is filled, which is the first
+// point at which a GL context is known to exist.
+func (sb *SpriteBatch) whiteTexture() Texture {
+	if sb.white == nil {
+		pixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		pixel.Pix = []uint8{0xff, 0xff, 0xff, 0xff}
+
+		texture := uploadTexture(pixel)
+		sb.white = &texture
+	}
+
+	return *sb.white
 }
 
 func (sb *SpriteBatch) flush() {

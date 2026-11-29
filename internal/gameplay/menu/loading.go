@@ -18,7 +18,6 @@ type Loading struct {
 	once           sync.Once
 	done           atomic.Bool
 	loadFn         func()
-	texture        rendering.Texture
 	totalElapsedMs int64
 }
 
@@ -36,9 +35,7 @@ func Load(engineCtx *engine.Context, target view.View, loadFn func()) {
 	engineCtx.ViewManager.Add(loading)
 }
 
-func (l *Loading) Init() {
-	l.texture = l.TextureLoader.White()
-}
+func (l *Loading) Init() {}
 
 func (l *Loading) Exit() {
 	// TODO - cancel loading func
@@ -67,12 +64,8 @@ func (l *Loading) Render(elapsedMs int64) {
 	rot := float32(l.totalElapsedMs/2%360) * math.Pi / 180
 
 	l.SpriteBatch.Begin()
-	l.SpriteBatch.Draw(
-		l.texture,                  // texture
-		constants.DisplayWidth-96,  // x
-		constants.DisplayHeight-96, // y
-		64,                         // w
-		64,                         // h
+	l.SpriteBatch.FillRect(
+		constants.DisplayWidth-96, constants.DisplayHeight-96, 64, 64, rendering.White,
 		rendering.WithRotation(rot),
 		rendering.WithOrigin(32, 32),
 	)

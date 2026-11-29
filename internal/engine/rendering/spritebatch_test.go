@@ -277,7 +277,8 @@ func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
 	along := math.Vector{X: 30, Y: 40}
 
 	a := newDrawingBatch()
-	a.DrawLine(tex, 4, 5, along, 2, color)
+	a.white = &tex
+	a.DrawLine(4, 5, along, 2, color)
 
 	b := newDrawingBatch()
 	b.Draw(tex, 4, 5, 50, 2,
@@ -293,7 +294,9 @@ func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
 // reaches a unit to either side of the line from there.
 func TestSpriteBatchDrawLineSpansItsEndpoints(t *testing.T) {
 	sb := newDrawingBatch()
-	sb.DrawLine(NewTexture(1, 8, 8), 10, 20, math.Vector{X: 0, Y: 6}, 2, White)
+	white := NewTexture(1, 1, 1)
+	sb.white = &white
+	sb.DrawLine(10, 20, math.Vector{X: 0, Y: 6}, 2, White)
 
 	c := corners(t, batchVertices(t, sb))
 
@@ -306,4 +309,19 @@ func TestSpriteBatchDrawLineSpansItsEndpoints(t *testing.T) {
 	for _, v := range batchVertices(t, sb) {
 		assert.Equal(t, White, v.color)
 	}
+}
+
+func TestSpriteBatchFillRectMatchesDrawWithTheWhiteTexture(t *testing.T) {
+	white := NewTexture(7, 1, 1)
+	color := Color{R: 0.2, G: 0.4, B: 0.6, A: 0.8}
+
+	a := newDrawingBatch()
+	a.white = &white
+	a.FillRect(3, 4, 10, 20, color, WithOrigin(5, 10), WithRotation(0.5))
+
+	b := newDrawingBatch()
+	b.Draw(white, 3, 4, 10, 20, WithOrigin(5, 10), WithRotation(0.5), WithColor(color))
+
+	assert.Equal(t, a.vertices, b.vertices)
+	assert.Equal(t, white.ID, a.textureID)
 }

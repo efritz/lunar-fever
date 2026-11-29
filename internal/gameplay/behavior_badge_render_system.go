@@ -10,15 +10,10 @@ import (
 // the behavior's color with its letter on it.
 type behaviorBadgeRenderSystem struct {
 	*GameContext
-	emptyTexture rendering.Texture
 }
 
 func NewBehaviorBadgeRenderSystem(ctx *GameContext) system.System {
 	return &behaviorBadgeRenderSystem{GameContext: ctx}
-}
-
-func (s *behaviorBadgeRenderSystem) Init() {
-	s.emptyTexture = s.TextureLoader.White()
 }
 
 func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
@@ -48,7 +43,7 @@ func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 		}
 
 		x, y := behaviorBadgePosition(physicsComponent.Body.Position)
-		s.SpriteBatch.Draw(s.emptyTexture, x, y, behaviorBadgeSize, behaviorBadgeSize, rendering.WithColor(behaviorColor(pathfindingComponent.Behavior)))
+		s.SpriteBatch.FillRect(x, y, behaviorBadgeSize, behaviorBadgeSize, behaviorColor(pathfindingComponent.Behavior))
 
 		if x+behaviorBadgeSize < x1 || x > x2 || y+behaviorBadgeSize < y1 || y > y2 {
 			continue

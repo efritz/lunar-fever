@@ -14,7 +14,6 @@ type BaseRenderer struct {
 	spriteBatch   *rendering.SpriteBatch
 	tileMap       *maps.TileMap
 	textures      map[maps.TileBitIndex]baseTexture
-	emptyTexture  rendering.Texture
 	fixturesAtlas rendering.Texture
 }
 
@@ -23,7 +22,6 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 		spriteBatch:   spriteBatch,
 		tileMap:       tileMap,
 		textures:      newBaseTextureMap(textureLoader.Load("base"), renderDoors),
-		emptyTexture:  textureLoader.White(),
 		fixturesAtlas: textureLoader.Load("fixtures"),
 	}
 }
@@ -112,27 +110,17 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 			c := roomColor(i)
 			for _, bound := range room.Bounds {
 				for i, vertex := range bound.Vertices {
-					r.spriteBatch.Draw(
-						r.emptyTexture,
-						vertex.X-size/2, vertex.Y-size/2, size, size,
-						rendering.WithOrigin(size/2, size/2),
-						rendering.WithColor(c),
-					)
+					r.spriteBatch.FillRect(vertex.X-size/2, vertex.Y-size/2, size, size, c, rendering.WithOrigin(size/2, size/2))
 
 					to := bound.Vertices[(i+1)%len(bound.Vertices)]
-					r.spriteBatch.DrawLine(r.emptyTexture, vertex.X, vertex.Y, to.Sub(vertex), lineSize, c)
+					r.spriteBatch.DrawLine(vertex.X, vertex.Y, to.Sub(vertex), lineSize, c)
 				}
 			}
 		}
 
 		if true {
 			for _, node := range navigationGraph.Nodes {
-				r.spriteBatch.Draw(
-					r.emptyTexture,
-					node.Center.X-size/2, node.Center.Y-size/2, size, size,
-					rendering.WithOrigin(size/2, size/2),
-					rendering.WithColor(rendering.Color{1, 0, 0, 1}),
-				)
+				r.spriteBatch.FillRect(node.Center.X-size/2, node.Center.Y-size/2, size, size, rendering.Color{1, 0, 0, 1}, rendering.WithOrigin(size/2, size/2))
 			}
 
 			// Draw each connection through the middle of the segment where its two nodes touch,
@@ -141,7 +129,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 				crossing := edge.Crossing.Middle()
 
 				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
-					r.spriteBatch.DrawLine(r.emptyTexture, center.X, center.Y, crossing.Sub(center), 1, rendering.Color{1, 0, 0, 1})
+					r.spriteBatch.DrawLine(center.X, center.Y, crossing.Sub(center), 1, rendering.Color{1, 0, 0, 1})
 				}
 			}
 		}

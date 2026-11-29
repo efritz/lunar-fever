@@ -97,9 +97,7 @@ func (e *Editor) renderUI() {
 	mx, my := float32(e.Mouse.X()), float32(e.Mouse.Y())
 	hovered, isHovering := toolAt(mx, my)
 
-	rect := func(x, y, w, h float32, color rendering.Color) {
-		e.SpriteBatch.Draw(e.texture, x, y, w, h, rendering.WithColor(color))
-	}
+	rect := e.SpriteBatch.FillRect
 
 	e.SpriteBatch.Begin()
 	rect(toolbarX, toolbarY, toolbarWidth, toolbarHeight(), panelColor)
