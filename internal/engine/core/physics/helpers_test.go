@@ -40,17 +40,23 @@ type world struct {
 	componentManager *component.Manager
 	physics          *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	collection       *entity.Collection
+	index            *BodyIndex
 }
 
 func newWorld() *world {
 	entityManager := entity.NewManager()
 	componentManager := component.NewManager(entityManager)
+	collection := NewCollection(entityManager, componentManager)
+
+	// The tests place bodies on both sides of the origin, and some outside this area.
+	area := math.Rect{Min: math.Vector{X: -16, Y: -16}, Max: math.Vector{X: 16, Y: 16}}
 
 	return &world{
 		entityManager:    entityManager,
 		componentManager: componentManager,
 		physics:          component.NewTypedManager[*PhysicsComponent](componentManager),
-		collection:       NewCollection(entityManager, componentManager),
+		collection:       collection,
+		index:            NewBodyIndex(componentManager, collection, area, 4),
 	}
 }
 

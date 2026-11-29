@@ -14,7 +14,7 @@ import (
 // next, so that doors and npcs react in the same update to what they did.
 func AddSystems(manager *system.Manager, ctx *World, controllers ...system.System) {
 	manager.Add(physics.NewMovementSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
-	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.PhysicsCollection), 0)
+	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.PhysicsCollection, ctx.BodyIndex), 0)
 	manager.Add(NewHealthSystem(ctx), 0)
 
 	for _, controller := range controllers {

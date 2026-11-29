@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -49,6 +50,11 @@ type World struct {
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
 	PhysicsCollection *entity.Collection
+
+	// BodyIndex finds the entities whose bodies are near a place. The collision resolution
+	// system keeps it up to date, so a system that runs after it asks the index for the
+	// bodies in an area and does not look at every one.
+	BodyIndex *physics.BodyIndex
 }
 
 func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
@@ -58,6 +64,14 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 	tagManager := tag.NewManager(entityManager, groupManager)
 
 	mesh := navmesh.NewMesh(base)
+	physicsCollection := physics.NewCollection(entityManager, componentManager)
+
+	// Walls and scientists are about the size of a tile, so a body is listed in a few cells
+	// of an index whose cells are tiles.
+	mapArea := math.Rect{Max: math.Vector{
+		X: float32(tileMap.Width() * constants.TileSize),
+		Y: float32(tileMap.Height() * constants.TileSize),
+	}}
 
 	return &World{
 		TileMap: tileMap,
@@ -80,7 +94,8 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
 		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
 		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
-		PhysicsCollection:   physics.NewCollection(entityManager, componentManager),
+		PhysicsCollection:   physicsCollection,
+		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
 }
 

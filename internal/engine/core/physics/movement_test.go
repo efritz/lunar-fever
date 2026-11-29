@@ -133,7 +133,7 @@ func TestPhysicsComponentSystemDispatchesEntityMoved(t *testing.T) {
 func TestPhysicsAndCollisionSystemsEndToEnd(t *testing.T) {
 	w := newWorld()
 	movement := NewMovementSystem(w.componentManager, w.collection, &w.moved)
-	collision := NewCollisionResolutionSystem(w.componentManager, w.collection)
+	collision := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
 
 	// Two boxes slide toward each other along x until they meet, and a third box drifts
 	// into a static wall.
