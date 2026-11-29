@@ -2,20 +2,17 @@ package navmesh
 
 import "github.com/efritz/lunar-fever/internal/common/math"
 
+// Bound is a polygon of the navigation mesh: an area of floor while the mesh is being built,
+// and a triangle or the rectangle of a doorway once it is.
 type Bound struct {
+	// ID is the bound's node in the navigation graph. It is zero while the mesh is being
+	// built; Construct numbers the bounds that are left at the end.
 	ID       int
 	Vertices []math.Vector
 }
 
-var boundID = 0
-
 func newBound(vertices ...math.Vector) Bound {
-	boundID++ //nolint:package_state // only tells bounds apart while one mesh is built; NewBase renumbers them from zero
-
-	return Bound{
-		ID:       boundID,
-		Vertices: vertices,
-	}
+	return Bound{Vertices: vertices}
 }
 
 // DistanceTo returns how far a point is from a triangle of the mesh, which is zero for a

@@ -7,13 +7,17 @@ import "github.com/efritz/lunar-fever/internal/common/math"
 // the bounds that all adjacent edges are equivalent (and not just partially overlapping).
 func splitBoundsAtIntersections(bounds []Bound, doors []Edge) []Bound {
 	for i := range bounds {
-		bounds[i] = splitBoundAtIntersections(bounds, bounds[i], doors)
+		bounds[i] = splitBoundAtIntersections(bounds, i, doors)
 	}
 
 	return bounds
 }
 
-func splitBoundAtIntersections(bounds []Bound, bound Bound, doors []Edge) Bound {
+// splitBoundAtIntersections returns the bound at the given index with a vertex added
+// wherever a door or one of the other bounds meets it.
+func splitBoundAtIntersections(bounds []Bound, index int, doors []Edge) Bound {
+	bound := bounds[index]
+
 	var queue []Edge
 
 	// queue = append(queue, doors...)
@@ -24,10 +28,10 @@ func splitBoundAtIntersections(bounds []Bound, bound Bound, doors []Edge) Bound 
 		}
 	}
 
-	for _, other := range bounds {
-		if bound.ID != other.ID {
-			for i, v := range other.Vertices {
-				queue = append(queue, newEdge(v, other.Vertices[nextVertexIndex(i, len(other.Vertices))]))
+	for i, other := range bounds {
+		if i != index {
+			for j, v := range other.Vertices {
+				queue = append(queue, newEdge(v, other.Vertices[nextVertexIndex(j, len(other.Vertices))]))
 			}
 		}
 	}
