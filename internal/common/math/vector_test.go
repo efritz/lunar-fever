@@ -1,7 +1,7 @@
 package math
 
 import (
-	gomath "math"
+	stdmath "math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +29,7 @@ func TestVectorLen(t *testing.T) {
 		{Vector{3, 4}, 5},
 		{Vector{-3, -4}, 5},
 		{Vector{1, 0}, 1},
-		{Vector{1, 1}, gomath.Sqrt2},
+		{Vector{1, 1}, stdmath.Sqrt2},
 	}
 	for _, tt := range tests {
 		assert.InDelta(t, tt.want, tt.v.Len(), delta, "%v.Len()", tt.v)

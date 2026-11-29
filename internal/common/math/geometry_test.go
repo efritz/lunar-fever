@@ -1,7 +1,7 @@
 package math
 
 import (
-	gomath "math"
+	stdmath "math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -51,7 +51,7 @@ func TestPointToTriangleDistance(t *testing.T) {
 		{"on edge", pt(5, 0), 0},
 		{"below edge", pt(5, -3), 3},
 		{"beyond vertex", pt(-3, -4), 5},
-		{"beyond hypotenuse", pt(10, 10), float32(5 * gomath.Sqrt2)},
+		{"beyond hypotenuse", pt(10, 10), float32(5 * stdmath.Sqrt2)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			assert.InDelta(t, tc.expected, PointToTriangleDistance(tc.p, a, b, c), 1e-3)
@@ -69,7 +69,7 @@ func TestClosestPointOnTriangle(t *testing.T) {
 }
 
 func TestNormalizeAngle(t *testing.T) {
-	const pi = float32(gomath.Pi)
+	const pi = float32(stdmath.Pi)
 
 	for _, tc := range []struct {
 		in, expected float32
@@ -85,7 +85,7 @@ func TestNormalizeAngle(t *testing.T) {
 }
 
 func TestShortestAngleDiff(t *testing.T) {
-	const pi = float32(gomath.Pi)
+	const pi = float32(stdmath.Pi)
 
 	for _, tc := range []struct {
 		from, to, expected float32
@@ -139,12 +139,12 @@ func TestTruncatePath(t *testing.T) {
 }
 
 func TestRotateAndUnitVector(t *testing.T) {
-	assertVectorNear(t, pt(0, 1), pt(1, 0).Rotate(gomath.Pi/2), 1e-6)
-	assertVectorNear(t, pt(-2, 0), pt(2, 0).Rotate(gomath.Pi), 1e-6)
+	assertVectorNear(t, pt(0, 1), pt(1, 0).Rotate(stdmath.Pi/2), 1e-6)
+	assertVectorNear(t, pt(-2, 0), pt(2, 0).Rotate(stdmath.Pi), 1e-6)
 	assertVectorNear(t, pt(3, 4), pt(3, 4).Rotate(0), 1e-6)
 
 	assertVectorNear(t, pt(1, 0), UnitVector(0), 1e-6)
-	assertVectorNear(t, pt(0, 1), UnitVector(gomath.Pi/2), 1e-6)
+	assertVectorNear(t, pt(0, 1), UnitVector(stdmath.Pi/2), 1e-6)
 }
 
 func TestPathLength(t *testing.T) {

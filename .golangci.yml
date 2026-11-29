@@ -17,6 +17,7 @@ linters:
   enable:
     - depguard
     - govet
+    - importas
     - ineffassign
     - nolintlint
     - staticcheck
@@ -31,6 +32,15 @@ linters:
     - telemetry_span_name
 
   settings:
+    importas:
+      # A standard library package that shares its name with one of ours (math, maps) is
+      # imported as std<name> where both are needed. A file that needs only the standard
+      # one imports it bare.
+      no-unaliased: false
+      alias:
+        - pkg: ^(math|maps)$
+          alias: std$1
+
     custom:
       component_lookup:
         type: module

@@ -1,7 +1,7 @@
 package rendering
 
 import (
-	gomath "math"
+	stdmath "math"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -173,7 +173,7 @@ func TestSpriteBatchDraw(t *testing.T) {
 			name:    "rotate quarter turn about center",
 			texture: tex,
 			x:       0, y: 0, w: 20, h: 10,
-			opts:  []DrawOptionFunc{WithOrigin(10, 5), WithRotation(gomath.Pi / 2)},
+			opts:  []DrawOptionFunc{WithOrigin(10, 5), WithRotation(stdmath.Pi / 2)},
 			color: White,
 			// (x, y) -> (-y, x) about (10, 5)
 			want: quad{{15, -5, 0, 0}, {15, 15, 1, 0}, {5, 15, 1, 1}, {5, -5, 0, 1}},
@@ -182,7 +182,7 @@ func TestSpriteBatchDraw(t *testing.T) {
 			name:    "rotate half turn about top left",
 			texture: tex,
 			x:       100, y: 100, w: 10, h: 10,
-			opts:  []DrawOptionFunc{WithRotation(gomath.Pi)},
+			opts:  []DrawOptionFunc{WithRotation(stdmath.Pi)},
 			color: White,
 			want:  quad{{100, 100, 0, 0}, {90, 100, 1, 0}, {90, 90, 1, 1}, {100, 90, 0, 1}},
 		},
@@ -282,7 +282,7 @@ func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
 
 	b := newDrawingBatch()
 	b.Draw(tex, 4, 5, 50, 2,
-		WithRotation(float32(gomath.Atan2(40, 30))),
+		WithRotation(float32(stdmath.Atan2(40, 30))),
 		WithOrigin(0, 1),
 		WithColor(color),
 	)

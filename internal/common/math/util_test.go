@@ -1,7 +1,7 @@
 package math
 
 import (
-	gomath "math"
+	stdmath "math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,19 +14,19 @@ func TestFloatHelpers(t *testing.T) {
 	assert.InDelta(t, 3, Abs32(3), delta)
 	assert.InDelta(t, 0, Abs32(0), delta)
 	assert.InDelta(t, 3, Sqrt32(9), delta)
-	assert.InDelta(t, gomath.Sqrt2, Sqrt32(2), delta)
-	assert.True(t, gomath.IsNaN(float64(Sqrt32(-1))))
+	assert.InDelta(t, stdmath.Sqrt2, Sqrt32(2), delta)
+	assert.True(t, stdmath.IsNaN(float64(Sqrt32(-1))))
 	assert.InDelta(t, 8, Pow32(2, 3), delta)
 	assert.InDelta(t, 0.5, Pow32(4, -0.5), delta)
 	assert.InDelta(t, 1, Pow32(7, 0), delta)
 	assert.InDelta(t, 0, Sin32(0), delta)
-	assert.InDelta(t, 1, Sin32(gomath.Pi/2), delta)
+	assert.InDelta(t, 1, Sin32(stdmath.Pi/2), delta)
 	assert.InDelta(t, 1, Cos32(0), delta)
-	assert.InDelta(t, -1, Cos32(gomath.Pi), delta)
-	assert.InDelta(t, gomath.Pi/4, Atan232(1, 1), delta)
-	assert.InDelta(t, gomath.Pi/2, Atan232(1, 0), delta)
-	assert.InDelta(t, -gomath.Pi/2, Atan232(-1, 0), delta)
-	assert.InDelta(t, gomath.Pi, Atan232(0, -1), delta)
+	assert.InDelta(t, -1, Cos32(stdmath.Pi), delta)
+	assert.InDelta(t, stdmath.Pi/4, Atan232(1, 1), delta)
+	assert.InDelta(t, stdmath.Pi/2, Atan232(1, 0), delta)
+	assert.InDelta(t, -stdmath.Pi/2, Atan232(-1, 0), delta)
+	assert.InDelta(t, stdmath.Pi, Atan232(0, -1), delta)
 }
 
 func TestEqual(t *testing.T) {
@@ -52,7 +52,7 @@ func TestSign(t *testing.T) {
 		want int
 	}{
 		{0, 0},
-		{float32(gomath.Copysign(0, -1)), 0},
+		{float32(stdmath.Copysign(0, -1)), 0},
 		{0.0001, 1},
 		{42, 1},
 		{-0.0001, -1},

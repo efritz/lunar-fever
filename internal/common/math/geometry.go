@@ -1,6 +1,6 @@
 package math
 
-import gomath "math"
+import stdmath "math"
 
 // ClosestPointOnSegment returns the point of the segment from a to b closest to p.
 func ClosestPointOnSegment(p, a, b Vector) Vector {
@@ -84,10 +84,10 @@ func ClosestPointOnTriangle(point, a, b, c Vector) Vector {
 // NormalizeAngle returns the angle in (0, 2π] that points the same way as a.
 func NormalizeAngle(a float32) float32 {
 	for a <= 0 {
-		a += 2 * float32(gomath.Pi)
+		a += 2 * float32(stdmath.Pi)
 	}
-	for a > 2*float32(gomath.Pi) {
-		a -= 2 * float32(gomath.Pi)
+	for a > 2*float32(stdmath.Pi) {
+		a -= 2 * float32(stdmath.Pi)
 	}
 	return a
 }
@@ -97,10 +97,10 @@ func NormalizeAngle(a float32) float32 {
 func ShortestAngleDiff(from, to float32) float32 {
 	diff := NormalizeAngle(to) - NormalizeAngle(from)
 
-	if diff > float32(gomath.Pi) {
-		diff -= 2 * float32(gomath.Pi)
-	} else if diff < -float32(gomath.Pi) {
-		diff += 2 * float32(gomath.Pi)
+	if diff > float32(stdmath.Pi) {
+		diff -= 2 * float32(stdmath.Pi)
+	} else if diff < -float32(stdmath.Pi) {
+		diff += 2 * float32(stdmath.Pi)
 	}
 
 	return diff
