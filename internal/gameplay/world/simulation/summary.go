@@ -1,4 +1,4 @@
-package world
+package simulation
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 // corridor or a doorway is under this far from a wall.
 const blockedConfinedClearance = float32(32)
 
-// SimulationSummary adds up how the npcs of a number of runs behaved.
-type SimulationSummary struct {
+// Summary adds up how the npcs of a number of runs behaved.
+type Summary struct {
 	// Scenarios counts the runs, and Arrived those whose own npc got where it was sent.
 	// TotalArrivalMs is how long those npcs took between them.
 	Scenarios      int
@@ -31,17 +31,17 @@ type SimulationSummary struct {
 	// counts those of them that other npcs were waiting behind.
 	BlockedConfined int
 	BlockedOpen     int
-	Blocked         map[SimulationBlock]int
-	Queued          map[SimulationBlock]int
+	Blocked         map[Block]int
+	Queued          map[Block]int
 
 	Steps int
 }
 
 // Add counts the npcs of one run.
-func (s *SimulationSummary) Add(result SimulationResult) {
+func (s *Summary) Add(result Result) {
 	if s.Blocked == nil {
-		s.Blocked = map[SimulationBlock]int{}
-		s.Queued = map[SimulationBlock]int{}
+		s.Blocked = map[Block]int{}
+		s.Queued = map[Block]int{}
 	}
 
 	s.Steps += len(result.Tracks[0].Frames)
@@ -59,7 +59,7 @@ func (s *SimulationSummary) Add(result SimulationResult) {
 		metrics := track.Metrics()
 
 		// One with nowhere to go may still have moved, to get out of the way of another
-		if metrics.ArrivedAtMs < 0 && metrics.DistanceTraveled > 1 && track.EndBlock != SimulationBlockNone {
+		if metrics.ArrivedAtMs < 0 && metrics.DistanceTraveled > 1 && track.EndBlock != BlockNone {
 			if track.EndClearance < blockedConfinedClearance {
 				s.BlockedConfined++
 			} else {
@@ -87,7 +87,7 @@ func (s *SimulationSummary) Add(result SimulationResult) {
 }
 
 // MeanArrivalMs is how long the runs' own npcs that arrived took on average.
-func (s SimulationSummary) MeanArrivalMs() int64 {
+func (s Summary) MeanArrivalMs() int64 {
 	if s.Arrived == 0 {
 		return 0
 	}
@@ -95,7 +95,7 @@ func (s SimulationSummary) MeanArrivalMs() int64 {
 	return s.TotalArrivalMs / int64(s.Arrived)
 }
 
-func (s SimulationSummary) String() string {
+func (s Summary) String() string {
 	var b strings.Builder
 
 	// The first line follows each scenario's own npc, and the second every npc
@@ -113,10 +113,10 @@ func (s SimulationSummary) String() string {
 	fmt.Fprintf(
 		&b,
 		"of those: %d behind an idle body (%d queued), %d deadlocked (%d queued), %d behind a busy body (%d queued), %d still moving\n",
-		s.Blocked[SimulationBlockIdle], s.Queued[SimulationBlockIdle],
-		s.Blocked[SimulationBlockDeadlock], s.Queued[SimulationBlockDeadlock],
-		s.Blocked[SimulationBlockBusy], s.Queued[SimulationBlockBusy],
-		s.Blocked[SimulationBlockMoving],
+		s.Blocked[BlockIdle], s.Queued[BlockIdle],
+		s.Blocked[BlockDeadlock], s.Queued[BlockDeadlock],
+		s.Blocked[BlockBusy], s.Queued[BlockBusy],
+		s.Blocked[BlockMoving],
 	)
 	fmt.Fprintf(&b, "%d update steps\n", s.Steps)
 

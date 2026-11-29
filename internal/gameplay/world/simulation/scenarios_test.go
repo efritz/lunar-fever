@@ -1,10 +1,11 @@
-package world
+package simulation
 
 import (
 	"sort"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,9 +30,9 @@ func TestFixedScenarios(t *testing.T) {
 		"unreachable",
 	}
 
-	sim := NewSimulation(maps.NewTestMap())
+	sim := New(maps.NewTestMap())
 
-	var summary SimulationSummary
+	var summary Summary
 	var notArrived []string
 	for _, scenario := range FixedScenarios() {
 		result := sim.Run(scenario)
@@ -76,7 +77,7 @@ func TestFixedScenariosHaveDistinctNames(t *testing.T) {
 
 // A scenario plays out the same way whatever was run on the simulation before it.
 func TestSimulationRunsAreRepeatable(t *testing.T) {
-	scenarios := map[string]SimulationScenario{}
+	scenarios := map[string]Scenario{}
 	for _, scenario := range FixedScenarios() {
 		scenarios[scenario.Name] = scenario
 	}
@@ -85,7 +86,7 @@ func TestSimulationRunsAreRepeatable(t *testing.T) {
 	other, ok := scenarios["room-crossing"]
 	require.True(t, ok)
 
-	positions := func(result SimulationResult) (positions [][2]float32) {
+	positions := func(result Result) (positions [][2]float32) {
 		for _, track := range result.Tracks {
 			for _, frame := range track.Frames {
 				positions = append(positions, [2]float32{frame.Position.X, frame.Position.Y})
@@ -94,18 +95,18 @@ func TestSimulationRunsAreRepeatable(t *testing.T) {
 		return positions
 	}
 
-	sim := NewSimulation(maps.NewTestMap())
+	sim := New(maps.NewTestMap())
 	first := positions(sim.Run(headOn))
 	sim.Run(other)
 	again := positions(sim.Run(headOn))
-	fresh := positions(NewSimulation(maps.NewTestMap()).Run(headOn))
+	fresh := positions(New(maps.NewTestMap()).Run(headOn))
 
 	assert.Equal(t, first, again, "after another scenario")
 	assert.Equal(t, first, fresh, "on a new simulation")
 }
 
 func TestRandomScenarios(t *testing.T) {
-	sim := NewSimulation(maps.NewTestMap())
+	sim := New(maps.NewTestMap())
 
 	scenarios := RandomScenarios(sim, 5, 7, 3, true)
 	require.Len(t, scenarios, 5)
@@ -117,7 +118,7 @@ func TestRandomScenarios(t *testing.T) {
 		assert.True(t, sim.IsClear(scenario.Start))
 
 		// Nobody starts on top of anybody else
-		starts := []SimulationActor{{Start: scenario.Start}}
+		starts := []Actor{{Start: scenario.Start}}
 		starts = append(starts, scenario.Others...)
 		for i, a := range starts {
 			for _, b := range starts[i+1:] {
@@ -137,19 +138,19 @@ func TestRandomScenarios(t *testing.T) {
 	// Without a mix every other npc reroutes
 	for _, scenario := range RandomScenarios(sim, 2, 7, 6, false) {
 		for _, other := range scenario.Others {
-			assert.Equal(t, NpcBehaviorReroute, other.Behavior)
+			assert.Equal(t, world.NpcBehaviorReroute, other.Behavior)
 		}
 	}
 }
 
 func TestSimulationSummary(t *testing.T) {
-	sim := NewSimulation(maps.NewTestMap())
+	sim := New(maps.NewTestMap())
 
-	var summary SimulationSummary
+	var summary Summary
 	assert.Zero(t, summary.MeanArrivalMs())
 
-	arrives := SimulationScenario{Name: "arrives", Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 4)}, DurationMs: 10000}
-	stranded := SimulationScenario{Name: "stranded", Start: maps.TileCenter(9, 4), Inputs: []SimulationInput{click(0, 11, 1)}, DurationMs: 2000}
+	arrives := Scenario{Name: "arrives", Start: maps.TileCenter(1, 1), Inputs: []Input{click(0, 1, 4)}, DurationMs: 10000}
+	stranded := Scenario{Name: "stranded", Start: maps.TileCenter(9, 4), Inputs: []Input{click(0, 11, 1)}, DurationMs: 2000}
 
 	first := sim.Run(arrives)
 	summary.Add(first)
@@ -174,12 +175,12 @@ func TestSimulationSummary(t *testing.T) {
 
 // A scripted body stands in for the player and is left out of what the npcs are counted by.
 func TestSimulationSummaryLeavesOutScriptedBodies(t *testing.T) {
-	sim := NewSimulation(maps.NewTestMap())
+	sim := New(maps.NewTestMap())
 
-	var summary SimulationSummary
-	summary.Add(sim.Run(SimulationScenario{
-		Name: "watched", Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 3)}, DurationMs: 5000,
-		Others: []SimulationActor{{Name: "player", Start: maps.TileCenter(4, 4), Scripted: true}},
+	var summary Summary
+	summary.Add(sim.Run(Scenario{
+		Name: "watched", Start: maps.TileCenter(1, 1), Inputs: []Input{click(0, 1, 3)}, DurationMs: 5000,
+		Others: []Actor{{Name: "player", Start: maps.TileCenter(4, 4), Scripted: true}},
 	}))
 
 	assert.Equal(t, 1, summary.Npcs)

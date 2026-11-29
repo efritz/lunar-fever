@@ -58,7 +58,7 @@ func TestPathfindingComponentReset(t *testing.T) {
 	component.stepAside.cooldownMs = 99
 	component.stepAside.forLane = true
 
-	component.reset()
+	component.Reset()
 
 	expected := newPathfindingComponent(NpcBehaviorWait)
 	expected.Patience = 250

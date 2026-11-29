@@ -11,22 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// testMovementSystem returns a simulation of the test map and an npc movement system over the
-// same context, for calling the system's helpers directly.
-func testMovementSystem(t *testing.T) (*Simulation, *npcMovementSystem) {
-	t.Helper()
-
-	sim := NewSimulation(maps.NewTestMap())
-	return sim, &npcMovementSystem{World: sim.ctx}
-}
-
-// placeNpc moves an npc to a position and returns its entity and pathfinding component.
-func placeNpc(actor *simulationActor, position math.Vector) (entity.Entity, *PathfindingComponent) {
-	actor.component.Body.Position = position
-	actor.component.Body.LinearVelocity = math.Vector{}
-	return actor.entity, actor.path
-}
-
 func TestPlan(t *testing.T) {
 	sim, s := testMovementSystem(t)
 
@@ -95,7 +79,7 @@ func TestDestination(t *testing.T) {
 	assertVectorNear(t, target, s.destination(npc, maps.TileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
 
 	// Another npc already walking to the target pushes this one to a place of its own
-	other := sim.addActor(SimulationActor{Name: "other"})
+	other := sim.addNpc()
 	_, otherPath := placeNpc(other, maps.TileCenter(12, 4))
 	otherPath.Target = &target
 	otherPath.destination.position = &target
@@ -110,7 +94,7 @@ func TestDestinationOccupied(t *testing.T) {
 	sim, s := testMovementSystem(t)
 	spot := maps.TileCenter(3, 8)
 
-	other := sim.addActor(SimulationActor{Name: "other"})
+	other := sim.addNpc()
 	otherEntity, otherPath := placeNpc(other, spot)
 
 	idle := []avoidanceNeighbor{{Entity: otherEntity, Position: spot}}
@@ -131,8 +115,8 @@ func TestDestinationOccupied(t *testing.T) {
 func TestAskers(t *testing.T) {
 	sim, s := testMovementSystem(t)
 
-	blocker := sim.addActor(SimulationActor{Name: "blocker"})
-	second := sim.addActor(SimulationActor{Name: "second"})
+	blocker := sim.addNpc()
+	second := sim.addNpc()
 
 	sim.npc.path.BlockedBy, sim.npc.path.BlockedMs = blocker.entity, stepAsideDelayMs-1
 	assert.Empty(t, s.askers(), "not stopped for long enough")
@@ -144,7 +128,7 @@ func TestAskers(t *testing.T) {
 
 func TestYieldsAndWaitsFor(t *testing.T) {
 	sim, s := testMovementSystem(t)
-	other := sim.addActor(SimulationActor{Name: "other"})
+	other := sim.addNpc()
 	first, second := sim.npc, other
 	require.Less(t, first.entity.ID, second.entity.ID)
 
@@ -192,7 +176,7 @@ func TestStepAsidePoint(t *testing.T) {
 	sim, s := testMovementSystem(t)
 
 	// An npc walking east along row 3 of room B finds another standing in its way
-	asker := sim.addActor(SimulationActor{Name: "asker"})
+	asker := sim.addNpc()
 	askerEntity, askerPath := placeNpc(asker, maps.TileCenter(3, 6))
 	askerPath.Waypoints = []math.Vector{maps.TileCenter(3, 10)}
 
@@ -231,8 +215,8 @@ func TestRoomy(t *testing.T) {
 
 func TestSendNpcsTo(t *testing.T) {
 	sim, _ := testMovementSystem(t)
-	first := sim.addActor(SimulationActor{Start: maps.TileCenter(1, 1)})
-	second := sim.addActor(SimulationActor{Start: maps.TileCenter(2, 1)})
+	first := sim.addNpc()
+	second := sim.addNpc()
 
 	target := maps.TileCenter(5, 5)
 	SendNpcsTo(sim.ctx, target)

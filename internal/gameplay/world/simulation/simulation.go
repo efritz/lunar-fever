@@ -1,4 +1,4 @@
-package world
+package simulation
 
 import (
 	stdmath "math"
@@ -7,63 +7,63 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/gameplay/world"
 )
 
-// SimulationStepMs matches the fixed update step of the real game loop.
-const SimulationStepMs = game.TargetElapsedTimeMs
+// StepMs matches the fixed update step of the real game loop.
+const StepMs = world.StepMs
 
 // Simulation runs the gameplay update systems without a window or renderer. It drives
 // the same physics, collision, door, and npc movement systems as the real game. Targets
 // are written to each npc directly, since a click in the real game targets every npc at once.
 type Simulation struct {
-	ctx       *World
+	ctx       *world.World
 	systems   *system.Manager
-	npc       *simulationActor // the scenario's own npc, which persists between runs
-	obstacles []simulationObstacle
+	npc       *actorState // the scenario's own npc, which persists between runs
+	obstacles []staticBody
 }
 
-type simulationObstacle struct {
+type staticBody struct {
 	component *physics.PhysicsComponent
 }
 
-type simulationActor struct {
-	spec        SimulationActor
+type actorState struct {
+	spec        Actor
 	entity      entity.Entity
 	component   *physics.PhysicsComponent
-	path        *PathfindingComponent // nil for scripted bodies
-	inputs      []SimulationInput     // inputs not yet acted on
-	destination *math.Vector          // where a scripted body is currently walking to
+	path        *world.PathfindingComponent // nil for scripted bodies
+	inputs      []Input                     // inputs not yet acted on
+	destination *math.Vector                // where a scripted body is currently walking to
 }
 
-// SimulationInput directs a body to a world position. An npc is given the position as its
+// Input directs a body to a world position. An npc is given the position as its
 // target at the given time, replacing any target it already has. A scripted body walks to
 // its positions in order, leaving for each one no earlier than the given time.
-type SimulationInput struct {
+type Input struct {
 	AtMs   int64
 	Target math.Vector
 }
 
-// SimulationActor is a body sharing the map with the scenario's npc. It is either another
+// Actor is a body sharing the map with the scenario's npc. It is either another
 // npc or a scripted body standing in for the player: one that walks in straight lines, makes
 // no attempt to avoid anything, and stands still once it runs out of inputs.
-type SimulationActor struct {
+type Actor struct {
 	Name     string
 	Start    math.Vector
-	Inputs   []SimulationInput
+	Inputs   []Input
 	Scripted bool
-	Behavior NpcBehavior // ignored by scripted bodies
+	Behavior world.NpcBehavior // ignored by scripted bodies
 }
 
-type SimulationScenario struct {
+type Scenario struct {
 	Name       string
 	Start      math.Vector
-	Inputs     []SimulationInput
-	Behavior   NpcBehavior
-	Others     []SimulationActor
+	Inputs     []Input
+	Behavior   world.NpcBehavior
+	Others     []Actor
 	DurationMs int64
 
 	// RemoveArrived takes an npc off the map once it has nowhere left to go: nothing collides
@@ -72,8 +72,8 @@ type SimulationScenario struct {
 	RemoveArrived bool
 }
 
-// SimulationFrame is a snapshot of one body taken after each update step.
-type SimulationFrame struct {
+// Frame is a snapshot of one body taken after each update step.
+type Frame struct {
 	TimeMs         int64
 	Position       math.Vector
 	Outline        []math.Vector // collider vertices in world space
@@ -87,66 +87,66 @@ type SimulationFrame struct {
 	Avoiding       int   // number of spots an npc is avoiding because it found them blocked
 }
 
-// SimulationTrack is the history of one body over a run.
-type SimulationTrack struct {
-	Actor  SimulationActor
-	Frames []SimulationFrame
+// Track is the history of one body over a run.
+type Track struct {
+	Actor  Actor
+	Frames []Frame
 
 	// EndClearance is the distance from where the body ended up to the nearest obstacle. A
 	// body in the middle of a one-tile corridor or a doorway is under 32 units from a wall.
 	EndClearance float32
 
 	// EndBlock is what stopped an npc that still had somewhere to go when the run ended.
-	EndBlock SimulationBlock
+	EndBlock Block
 
 	// EndQueueDepth is the number of npcs between this one and the body at the head of the
 	// queue it ended in. It is zero for an npc stopped by that body directly.
 	EndQueueDepth int
 }
 
-// SimulationBlock says what an npc that did not arrive was stopped by at the end of a run. An
+// Block says what an npc that did not arrive was stopped by at the end of a run. An
 // npc stopped by another stopped npc is traced back to whatever is at the head of the queue.
-type SimulationBlock int
+type Block int
 
 const (
-	// SimulationBlockNone is an npc that arrived, or was never sent anywhere.
-	SimulationBlockNone SimulationBlock = iota
+	// BlockNone is an npc that arrived, or was never sent anywhere.
+	BlockNone Block = iota
 
-	// SimulationBlockMoving is an npc that was not stopped by a body when the run ended. It
+	// BlockMoving is an npc that was not stopped by a body when the run ended. It
 	// was still on its way, usually by a detour.
-	SimulationBlockMoving
+	BlockMoving
 
-	// SimulationBlockIdle is an npc stopped by a body that had nowhere to go, or queued
+	// BlockIdle is an npc stopped by a body that had nowhere to go, or queued
 	// behind one that was.
-	SimulationBlockIdle
+	BlockIdle
 
-	// SimulationBlockDeadlock is an npc in, or queued behind, a ring of npcs that have each
+	// BlockDeadlock is an npc in, or queued behind, a ring of npcs that have each
 	// stopped for the next.
-	SimulationBlockDeadlock
+	BlockDeadlock
 
-	// SimulationBlockBusy is an npc stopped by, or queued behind, a body that still had
+	// BlockBusy is an npc stopped by, or queued behind, a body that still had
 	// somewhere to go and was not itself stopped by a body.
-	SimulationBlockBusy
+	BlockBusy
 )
 
-func (b SimulationBlock) String() string {
+func (b Block) String() string {
 	return [...]string{"none", "moving", "idle", "deadlock", "busy"}[b]
 }
 
 // endBlock traces what an actor is stopped by through the actors that are stopped in turn.
 // The second value is the number of actors between this one and the head of its queue.
-func endBlock(actor *simulationActor, actors []*simulationActor) (SimulationBlock, int) {
+func endBlock(actor *actorState, actors []*actorState) (Block, int) {
 	if actor.path == nil || actor.target() == nil {
-		return SimulationBlockNone, 0
+		return BlockNone, 0
 	}
 	if actor.path.BlockedMs == 0 {
-		return SimulationBlockMoving, 0
+		return BlockMoving, 0
 	}
 
 	first := actor
-	seen := map[*simulationActor]struct{}{actor: {}}
+	seen := map[*actorState]struct{}{actor: {}}
 	for depth := 0; ; depth++ {
-		var blocker *simulationActor
+		var blocker *actorState
 		for _, other := range actors {
 			if other.entity == actor.path.BlockedBy {
 				blocker = other
@@ -155,42 +155,42 @@ func endBlock(actor *simulationActor, actors []*simulationActor) (SimulationBloc
 
 		switch {
 		case blocker == nil:
-			return SimulationBlockBusy, depth
+			return BlockBusy, depth
 		case blocker.target() == nil:
-			return SimulationBlockIdle, depth
+			return BlockIdle, depth
 		case blocker.path == nil || blocker.path.BlockedMs == 0:
-			return SimulationBlockBusy, depth
+			return BlockBusy, depth
 		}
 
 		if blocker == first {
 			// The actor is part of the ring, not queued behind it
-			return SimulationBlockDeadlock, 0
+			return BlockDeadlock, 0
 		}
 		if _, ok := seen[blocker]; ok {
-			return SimulationBlockDeadlock, depth + 1
+			return BlockDeadlock, depth + 1
 		}
 		seen[blocker] = struct{}{}
 		actor = blocker
 	}
 }
 
-type SimulationResult struct {
-	Scenario SimulationScenario
-	Tracks   []SimulationTrack // the scenario's own npc comes first
+type Result struct {
+	Scenario Scenario
+	Tracks   []Track // the scenario's own npc comes first
 }
 
-func NewSimulation(tileMap *maps.TileMap) *Simulation {
-	ctx := New(tileMap, navmesh.Construct(tileMap))
+func New(tileMap *maps.TileMap) *Simulation {
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
 
 	systems := system.NewManager()
-	AddSystems(systems, ctx)
-	CreateMapBodies(ctx)
+	world.AddSystems(systems, ctx)
+	world.CreateMapBodies(ctx)
 	systems.Init()
 
-	var obstacles []simulationObstacle
+	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {
 		if component, ok := ctx.PhysicsComponentManager.GetComponent(entity); ok {
-			obstacles = append(obstacles, simulationObstacle{component: component})
+			obstacles = append(obstacles, staticBody{component: component})
 		}
 	}
 
@@ -199,30 +199,30 @@ func NewSimulation(tileMap *maps.TileMap) *Simulation {
 		systems:   systems,
 		obstacles: obstacles,
 	}
-	s.npc = s.addActor(SimulationActor{Name: "npc"})
+	s.npc = s.addActor(Actor{Name: "npc"})
 
 	return s
 }
 
 // addActor creates a body with the same collider as every other scientist. A scripted body
 // is a scientist that the npc movement system does not steer.
-func (s *Simulation) addActor(spec SimulationActor) *simulationActor {
-	entity := CreateScientist(s.ctx, NpcSpawn{})
+func (s *Simulation) addActor(spec Actor) *actorState {
+	entity := world.CreateScientist(s.ctx, world.NpcSpawn{})
 
-	actor := &simulationActor{spec: spec, entity: entity}
-	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // CreateScientist adds it on the line above
+	actor := &actorState{spec: spec, entity: entity}
+	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it on the line above
 
 	if spec.Scripted {
 		s.ctx.GroupManager.RemoveGroup(entity, "npc")
 		s.ctx.PathfindingComponentManager.RemoveComponent(entity)
 	} else {
-		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity) //nolint:component_lookup // CreateScientist adds it above
+		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it above
 	}
 
 	return actor
 }
 
-func (a *simulationActor) reset() {
+func (a *actorState) reset() {
 	body := a.component.Body
 	body.Position = a.spec.Start
 	body.LinearVelocity = math.Vector{}
@@ -234,11 +234,11 @@ func (a *simulationActor) reset() {
 	a.destination = nil
 	if a.path != nil {
 		a.path.Behavior = a.spec.Behavior
-		a.path.reset()
+		a.path.Reset()
 	}
 }
 
-func (a *simulationActor) target() *math.Vector {
+func (a *actorState) target() *math.Vector {
 	if a.path != nil {
 		return a.path.Target
 	}
@@ -246,7 +246,7 @@ func (a *simulationActor) target() *math.Vector {
 	return a.destination
 }
 
-func (a *simulationActor) idle() bool {
+func (a *actorState) idle() bool {
 	return len(a.inputs) == 0 && a.target() == nil
 }
 
@@ -254,7 +254,7 @@ func (a *simulationActor) idle() bool {
 const scriptedArrivalRadius = float32(8)
 
 // advance acts on the inputs that have come due, and steers a scripted body.
-func (a *simulationActor) advance(timeMs int64) {
+func (a *actorState) advance(timeMs int64) {
 	if a.path != nil {
 		for len(a.inputs) > 0 && a.inputs[0].AtMs <= timeMs {
 			target := a.inputs[0].Target
@@ -277,12 +277,12 @@ func (a *simulationActor) advance(timeMs int64) {
 
 	// A scripted body is steered the way the player movement system steers the player
 	if a.destination == nil {
-		BrakeBody(body, SimulationStepMs)
+		world.BrakeBody(body, StepMs)
 		return
 	}
 
 	direction := a.destination.Sub(body.Position).Normalize()
-	SteerBody(body, direction, SimulationStepMs)
+	world.SteerBody(body, direction, StepMs)
 	body.SetOrient(math.Atan232(direction.Y, direction.X) + stdmath.Pi/2) // sprites face up at zero rotation
 }
 
@@ -332,10 +332,10 @@ func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []strin
 	return outlines, names
 }
 
-func (s *Simulation) Run(scenario SimulationScenario) SimulationResult {
-	s.npc.spec = SimulationActor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior}
+func (s *Simulation) Run(scenario Scenario) Result {
+	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior}
 
-	actors := []*simulationActor{s.npc}
+	actors := []*actorState{s.npc}
 	for _, spec := range scenario.Others {
 		actors = append(actors, s.addActor(spec))
 	}
@@ -345,23 +345,23 @@ func (s *Simulation) Run(scenario SimulationScenario) SimulationResult {
 		}
 	}()
 
-	result := SimulationResult{Scenario: scenario}
+	result := Result{Scenario: scenario}
 	for _, actor := range actors {
 		actor.reset()
-		result.Tracks = append(result.Tracks, SimulationTrack{Actor: actor.spec})
+		result.Tracks = append(result.Tracks, Track{Actor: actor.spec})
 	}
 
 	settledMs := int64(0)
-	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += SimulationStepMs {
+	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += StepMs {
 		for _, actor := range actors {
 			actor.advance(timeMs)
 		}
 
-		s.systems.Process(SimulationStepMs)
+		s.systems.Process(StepMs)
 
 		settled := true
 		for i, actor := range actors {
-			result.Tracks[i].Frames = append(result.Tracks[i].Frames, s.snapshot(actor, actors, timeMs+SimulationStepMs))
+			result.Tracks[i].Frames = append(result.Tracks[i].Frames, s.snapshot(actor, actors, timeMs+StepMs))
 			settled = settled && actor.idle()
 
 			if scenario.RemoveArrived && actor.path != nil && len(actor.spec.Inputs) > 0 && actor.idle() {
@@ -371,7 +371,7 @@ func (s *Simulation) Run(scenario SimulationScenario) SimulationResult {
 
 		// Stop shortly after every body has settled at its final target
 		if settled {
-			settledMs += SimulationStepMs
+			settledMs += StepMs
 			if settledMs > 300 {
 				break
 			}
@@ -404,10 +404,10 @@ func (s *Simulation) clearance(p math.Vector) float32 {
 	return clearance
 }
 
-func (s *Simulation) snapshot(actor *simulationActor, actors []*simulationActor, timeMs int64) SimulationFrame {
+func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs int64) Frame {
 	body := actor.component.Body
 
-	frame := SimulationFrame{
+	frame := Frame{
 		TimeMs:      timeMs,
 		Position:    body.Position,
 		Outline:     fixtureOutline(body, body.Fixtures[0]),
@@ -417,7 +417,7 @@ func (s *Simulation) snapshot(actor *simulationActor, actors []*simulationActor,
 	if actor.path != nil {
 		frame.Waypoints = append([]math.Vector(nil), actor.path.Waypoints...)
 		frame.BlockedMs = actor.path.BlockedMs
-		frame.Avoiding = len(actor.path.blockedSpots)
+		frame.Avoiding = len(actor.path.BlockedSpots())
 	}
 	if target := actor.target(); target != nil {
 		target := *target
@@ -492,9 +492,9 @@ func fixtureOutline(body *physics.Body, fixture physics.Fixture) []math.Vector {
 //
 //
 
-// SimulationMetrics summarizes one body's part in a run so that two runs can be compared
+// Metrics summarizes one body's part in a run so that two runs can be compared
 // without looking at images.
-type SimulationMetrics struct {
+type Metrics struct {
 	Stationary          bool    // true if the body was never sent anywhere
 	ArrivedAtMs         int64   // -1 if the body still had somewhere to go when the run ended
 	RemainingDist       float32 // distance from where the body ended up to the last position it was sent to
@@ -520,8 +520,8 @@ const (
 	minStuckMs = int64(250)
 )
 
-func (t SimulationTrack) Metrics() SimulationMetrics {
-	metrics := SimulationMetrics{
+func (t Track) Metrics() Metrics {
+	metrics := Metrics{
 		Stationary:        len(t.Actor.Inputs) == 0,
 		ArrivedAtMs:       -1,
 		ContactFrames:     map[string]int{},
@@ -575,7 +575,7 @@ func (t SimulationTrack) Metrics() SimulationMetrics {
 		touchingBodies = len(frame.TouchingBodies) > 0
 
 		if frame.Target != nil && frame.Speed < stuckSpeed {
-			slowMs += SimulationStepMs
+			slowMs += StepMs
 		} else {
 			if slowMs >= minStuckMs {
 				metrics.StuckMs += slowMs

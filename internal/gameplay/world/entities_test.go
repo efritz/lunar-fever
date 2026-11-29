@@ -28,7 +28,7 @@ func TestScientistBodyFitsTheAgentRadius(t *testing.T) {
 
 // The mesh is also inset for how far a wall's body reaches past the tile edge it is on.
 func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
-	sim := NewSimulation(maps.NewTestMap())
+	sim := newTestScene()
 	reach := float32(maps.WallInset + maps.WallHalfThickness)
 
 	walls := 0

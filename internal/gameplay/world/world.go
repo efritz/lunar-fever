@@ -3,8 +3,13 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 )
+
+// StepMs is the length of the fixed step the world is updated in, by the game and by the
+// headless simulator alike.
+const StepMs = game.TargetElapsedTimeMs
 
 // AddSystems adds the systems that move bodies around the base to an update manager.
 // The game and the headless simulator both build their update loop with it, so a system

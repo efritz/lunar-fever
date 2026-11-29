@@ -95,7 +95,11 @@ window.
 Entities, components, and the systems that move bodies. May import `common`, the engine
 core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
 
-**Packages:** `internal/gameplay/world`.
+`world/simulation` is the headless simulator: it runs the world's systems over scripted
+scenarios, measures what the npcs did, and writes pictures of it to PNG files. It uses only
+what `world` exports, and `world` does not import it. `cmd/simulate` is its command line.
+
+**Packages:** `internal/gameplay/world`, `internal/gameplay/world/simulation`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

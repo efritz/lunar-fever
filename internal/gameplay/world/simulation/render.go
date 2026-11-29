@@ -1,4 +1,4 @@
-package world
+package simulation
 
 import (
 	"fmt"
@@ -37,8 +37,8 @@ var (
 	simColorsGhost = []color.RGBA{simColorGhost, {205, 175, 145, 255}, {140, 195, 195, 255}, {180, 180, 200, 255}}
 )
 
-// SimulationView is the world-space region drawn by a simulation image.
-type SimulationView struct {
+// View is the world-space region drawn by a simulation image.
+type View struct {
 	MinX, MinY, MaxX, MaxY float32
 	Scale                  float32 // pixels per world unit
 	GhostEveryMs           int64   // spacing between drawn collider outlines
@@ -46,24 +46,24 @@ type SimulationView struct {
 	FromMs, ToMs           int64   // time range of frames to draw; zero ToMs means all
 }
 
-type simulationCanvas struct {
+type canvas struct {
 	img  *image.RGBA
-	view SimulationView
+	view View
 }
 
-const simulationHeaderHeight = 62
+const headerHeight = 62
 
-func (c *simulationCanvas) px(v math.Vector) (float32, float32) {
-	return (v.X - c.view.MinX) * c.view.Scale, (v.Y-c.view.MinY)*c.view.Scale + simulationHeaderHeight
+func (c *canvas) px(v math.Vector) (float32, float32) {
+	return (v.X - c.view.MinX) * c.view.Scale, (v.Y-c.view.MinY)*c.view.Scale + headerHeight
 }
 
-func (c *simulationCanvas) set(x, y int, col color.RGBA) {
-	if y >= simulationHeaderHeight && image.Pt(x, y).In(c.img.Rect) {
+func (c *canvas) set(x, y int, col color.RGBA) {
+	if y >= headerHeight && image.Pt(x, y).In(c.img.Rect) {
 		c.img.SetRGBA(x, y, col)
 	}
 }
 
-func (c *simulationCanvas) line(from, to math.Vector, col color.RGBA, thickness int) {
+func (c *canvas) line(from, to math.Vector, col color.RGBA, thickness int) {
 	x1, y1 := c.px(from)
 	x2, y2 := c.px(to)
 
@@ -80,19 +80,19 @@ func (c *simulationCanvas) line(from, to math.Vector, col color.RGBA, thickness 
 	}
 }
 
-func (c *simulationCanvas) polygon(vertices []math.Vector, col color.RGBA, thickness int) {
+func (c *canvas) polygon(vertices []math.Vector, col color.RGBA, thickness int) {
 	for i, v := range vertices {
 		c.line(v, vertices[(i+1)%len(vertices)], col, thickness)
 	}
 }
 
-func (c *simulationCanvas) marker(p math.Vector, col color.RGBA) {
+func (c *canvas) marker(p math.Vector, col color.RGBA) {
 	size := 6 / c.view.Scale
 	c.line(math.Vector{X: p.X - size, Y: p.Y - size}, math.Vector{X: p.X + size, Y: p.Y + size}, col, 2)
 	c.line(math.Vector{X: p.X - size, Y: p.Y + size}, math.Vector{X: p.X + size, Y: p.Y - size}, col, 2)
 }
 
-func (c *simulationCanvas) text(x, y int, s string) {
+func (c *canvas) text(x, y int, s string) {
 	drawer := &imagefont.Drawer{
 		Dst:  c.img,
 		Src:  image.NewUniform(simColorText),
@@ -102,13 +102,13 @@ func (c *simulationCanvas) text(x, y int, s string) {
 	drawer.DrawString(s)
 }
 
-// RenderSimulation writes a PNG showing the map, navigation mesh, planned paths, and the
+// Render writes a PNG showing the map, navigation mesh, planned paths, and the
 // trajectory of every body's collider over the given view of a simulation result.
-func RenderSimulation(path string, sim *Simulation, result SimulationResult, view SimulationView, title, subtitle string) error {
+func Render(path string, sim *Simulation, result Result, view View, title, subtitle string) error {
 	width := int((view.MaxX - view.MinX) * view.Scale)
-	height := int((view.MaxY-view.MinY)*view.Scale) + simulationHeaderHeight
+	height := int((view.MaxY-view.MinY)*view.Scale) + headerHeight
 
-	canvas := &simulationCanvas{img: image.NewRGBA(image.Rect(0, 0, width, height)), view: view}
+	canvas := &canvas{img: image.NewRGBA(image.Rect(0, 0, width, height)), view: view}
 	draw.Draw(canvas.img, canvas.img.Rect, image.NewUniform(simColorBackground), image.Point{}, draw.Src)
 
 	// Navigation mesh
@@ -134,7 +134,7 @@ func RenderSimulation(path string, sim *Simulation, result SimulationResult, vie
 		canvas.polygon(outline, col, 2)
 	}
 
-	inView := func(frame SimulationFrame) bool {
+	inView := func(frame Frame) bool {
 		return frame.TimeMs >= view.FromMs && (view.ToMs == 0 || frame.TimeMs <= view.ToMs)
 	}
 
@@ -199,7 +199,7 @@ func RenderSimulation(path string, sim *Simulation, result SimulationResult, vie
 		canvas.marker(track.Actor.Start, simColorStart)
 
 		// Letter each npc with its behavior where it starts
-		if !track.Actor.Scripted && inView(SimulationFrame{TimeMs: view.FromMs}) {
+		if !track.Actor.Scripted && inView(Frame{TimeMs: view.FromMs}) {
 			x, y := canvas.px(track.Actor.Start)
 			canvas.text(int(x)-14, int(y)-6, track.Actor.Behavior.Letter())
 		}
@@ -257,16 +257,16 @@ func RenderSimulation(path string, sim *Simulation, result SimulationResult, vie
 	return png.Encode(f, canvas.img)
 }
 
-// SimulationContactEpisode is a contiguous run of frames in which the collider touches an
+// ContactEpisode is a contiguous run of frames in which the collider touches an
 // obstacle or another body.
-type SimulationContactEpisode struct {
+type ContactEpisode struct {
 	FromMs, ToMs int64
 	Center       math.Vector
 }
 
-func (t SimulationTrack) ContactEpisodes() []SimulationContactEpisode {
-	var episodes []SimulationContactEpisode
-	var current *SimulationContactEpisode
+func (t Track) ContactEpisodes() []ContactEpisode {
+	var episodes []ContactEpisode
+	var current *ContactEpisode
 
 	for _, frame := range t.Frames {
 		if len(frame.Touching) == 0 && len(frame.TouchingBodies) == 0 {
@@ -279,7 +279,7 @@ func (t SimulationTrack) ContactEpisodes() []SimulationContactEpisode {
 		}
 
 		if current == nil {
-			current = &SimulationContactEpisode{FromMs: frame.TimeMs, Center: frame.Position}
+			current = &ContactEpisode{FromMs: frame.TimeMs, Center: frame.Position}
 		}
 		current.ToMs = frame.TimeMs
 	}
@@ -290,7 +290,7 @@ func (t SimulationTrack) ContactEpisodes() []SimulationContactEpisode {
 	return episodes
 }
 
-func (m SimulationMetrics) String() string {
+func (m Metrics) String() string {
 	arrived := fmt.Sprintf("never arrived (ended %.0f away)", m.RemainingDist)
 	if m.ArrivedAtMs >= 0 {
 		arrived = fmt.Sprintf("arrived %dms", m.ArrivedAtMs)
@@ -311,7 +311,7 @@ func (m SimulationMetrics) String() string {
 }
 
 // ScriptedString summarizes a scripted body, which plans no path and is not kept on the mesh.
-func (m SimulationMetrics) ScriptedString() string {
+func (m Metrics) ScriptedString() string {
 	status := "standing"
 	if !m.Stationary {
 		status = fmt.Sprintf("never arrived (ended %.0f away)", m.RemainingDist)

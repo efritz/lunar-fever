@@ -172,8 +172,8 @@ func newPathfindingComponent(behavior NpcBehavior) *PathfindingComponent {
 	return &PathfindingComponent{Behavior: behavior, laneRetreat: -1}
 }
 
-// reset returns the component to how it was when its npc was created. The npc keeps its
+// Reset returns the component to how it was when its npc was created. The npc keeps its
 // behavior and its patience, and forgets everything it has learned on its way.
-func (c *PathfindingComponent) reset() {
+func (c *PathfindingComponent) Reset() {
 	*c = PathfindingComponent{Behavior: c.Behavior, Patience: c.Patience, laneRetreat: -1}
 }

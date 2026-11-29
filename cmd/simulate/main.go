@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/profiling"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
+	"github.com/efritz/lunar-fever/internal/gameplay/world/simulation"
 )
 
 func main() {
@@ -62,13 +63,13 @@ func main() {
 		}
 	}
 
-	sim := world.NewSimulation(tileMap)
+	sim := simulation.New(tileMap)
 
-	scenarios := world.FixedScenarios()
+	scenarios := simulation.FixedScenarios()
 	if *mapPath != "" || !*fixed {
 		scenarios = nil
 	}
-	for _, scenario := range world.RandomScenarios(sim, *random, *seed, *crowd, *mixed) {
+	for _, scenario := range simulation.RandomScenarios(sim, *random, *seed, *crowd, *mixed) {
 		scenario.RemoveArrived = *removeArrived
 		scenarios = append(scenarios, scenario)
 	}
@@ -79,22 +80,22 @@ func main() {
 			panic("walk must look like x1,y1:x2,y2: " + err.Error())
 		}
 
-		scenarios = []world.SimulationScenario{{
+		scenarios = []simulation.Scenario{{
 			Name:       "walk",
 			Start:      from,
-			Inputs:     []world.SimulationInput{{Target: to}},
+			Inputs:     []simulation.Input{{Target: to}},
 			DurationMs: 60000,
 		}}
 	}
 
-	overview := world.SimulationView{
+	overview := simulation.View{
 		MaxX:         float32(tileMap.Width() * maps.TileSize),
 		MaxY:         float32(tileMap.Height() * maps.TileSize),
 		Scale:        1,
 		GhostEveryMs: 250,
 	}
 
-	var summary world.SimulationSummary
+	var summary simulation.Summary
 	for _, scenario := range scenarios {
 		if *only != "" && scenario.Name != *only {
 			continue
@@ -104,7 +105,7 @@ func main() {
 		summary.Add(result)
 
 		if *trace > 0 {
-			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(world.SimulationStepMs) {
+			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(simulation.StepMs) {
 				for _, track := range result.Tracks {
 					frame := track.Frames[i]
 					fmt.Printf("%6dms %-6s at %4.0f,%4.0f speed %.3f blocked %5dms avoiding %d waypoints %v\n", frame.TimeMs, track.Actor.Name, frame.Position.X, frame.Position.Y, frame.Speed, frame.BlockedMs, frame.Avoiding, frame.Waypoints)
@@ -120,7 +121,7 @@ func main() {
 		}
 
 		path := filepath.Join(*outDir, scenario.Name+".png")
-		if err := world.RenderSimulation(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
+		if err := simulation.Render(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
 			panic(err)
 		}
 
@@ -144,7 +145,7 @@ func main() {
 					break
 				}
 
-				view := world.SimulationView{
+				view := simulation.View{
 					MinX:         episode.Center.X - 110,
 					MinY:         episode.Center.Y - 110,
 					MaxX:         episode.Center.X + 110,
@@ -166,7 +167,7 @@ func main() {
 				title := fmt.Sprintf("%s: %s contact %d", scenario.Name, track.Actor.Name, j+1)
 				subtitle := fmt.Sprintf("touching from %dms to %dms", episode.FromMs, episode.ToMs)
 				path := filepath.Join(*outDir, fmt.Sprintf("%s-contact-%d.png", prefix, j+1))
-				if err := world.RenderSimulation(path, sim, result, view, title, subtitle); err != nil {
+				if err := simulation.Render(path, sim, result, view, title, subtitle); err != nil {
 					panic(err)
 				}
 			}

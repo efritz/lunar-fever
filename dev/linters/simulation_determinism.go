@@ -40,6 +40,7 @@ var deterministicPackages = []string{
 	module + "internal/gameplay/maps/loader",
 	module + "internal/gameplay/maps/navmesh",
 	module + "internal/gameplay/world",
+	module + "internal/gameplay/world/simulation",
 }
 
 var randomConstructors = map[string]bool{
