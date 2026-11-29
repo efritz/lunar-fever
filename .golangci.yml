@@ -114,16 +114,16 @@ linters:
         engine-core-is-headless:
           list-mode: lax
           files:
-            - "**/internal/engine/ecs/component/*.go"
-            - "**/internal/engine/ecs/entity/*.go"
-            - "**/internal/engine/ecs/entity/group/*.go"
-            - "**/internal/engine/ecs/entity/tag/*.go"
-            - "**/internal/engine/ecs/system/*.go"
-            - "**/internal/engine/event/*.go"
-            - "**/internal/engine/game/*.go"
-            - "**/internal/engine/physics/*.go"
-            - "**/internal/engine/profiling/*.go"
-            - "**/internal/engine/telemetry/*.go"
+            - "**/internal/engine/core/ecs/component/*.go"
+            - "**/internal/engine/core/ecs/entity/*.go"
+            - "**/internal/engine/core/ecs/entity/group/*.go"
+            - "**/internal/engine/core/ecs/entity/tag/*.go"
+            - "**/internal/engine/core/ecs/system/*.go"
+            - "**/internal/engine/core/event/*.go"
+            - "**/internal/engine/core/loop/*.go"
+            - "**/internal/engine/core/physics/*.go"
+            - "**/internal/engine/core/profiling/*.go"
+            - "**/internal/engine/core/telemetry/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
@@ -133,21 +133,16 @@ linters:
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
-            - github.com/efritz/lunar-fever/internal/engine/ecs
-            - github.com/efritz/lunar-fever/internal/engine/event
-            - github.com/efritz/lunar-fever/internal/engine/game
-            - github.com/efritz/lunar-fever/internal/engine/physics
-            - github.com/efritz/lunar-fever/internal/engine/profiling
-            - github.com/efritz/lunar-fever/internal/engine/telemetry
+            - github.com/efritz/lunar-fever/internal/engine/core
 
         engine-window-is-not-the-game:
           list-mode: lax
           files:
-            - "**/internal/engine/*.go"
-            - "**/internal/engine/camera/*.go"
-            - "**/internal/engine/input/*.go"
-            - "**/internal/engine/rendering/*.go"
-            - "**/internal/engine/view/*.go"
+            - "**/internal/engine/window/*.go"
+            - "**/internal/engine/window/camera/*.go"
+            - "**/internal/engine/window/input/*.go"
+            - "**/internal/engine/window/rendering/*.go"
+            - "**/internal/engine/window/view/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the engine knows nothing of the game, its constants and art included, and may import only internal/common and itself (docs/layering.md)
@@ -189,11 +184,6 @@ linters:
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/constants
-            - github.com/efritz/lunar-fever/internal/engine/ecs
-            - github.com/efritz/lunar-fever/internal/engine/event
-            - github.com/efritz/lunar-fever/internal/engine/game
-            - github.com/efritz/lunar-fever/internal/engine/physics
-            - github.com/efritz/lunar-fever/internal/engine/profiling
-            - github.com/efritz/lunar-fever/internal/engine/telemetry
+            - github.com/efritz/lunar-fever/internal/engine/core
             - github.com/efritz/lunar-fever/internal/game/maps
             - github.com/efritz/lunar-fever/internal/game/world

@@ -5,10 +5,10 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/camera"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/camera"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
@@ -19,7 +19,7 @@ import (
 const tileSize = float32(constants.TileSize)
 
 type Editor struct {
-	*engine.Context
+	*window.Context
 	tileMap      *maps.TileMap
 	baseRenderer *maprender.BaseRenderer
 	executor     *edits.Executor
@@ -45,7 +45,7 @@ type Editor struct {
 // MenuFactory creates the view shown over the editor when escape is pressed.
 type MenuFactory func(e *Editor) view.View
 
-func NewEditor(engineCtx *engine.Context, menuFactory MenuFactory) view.View {
+func NewEditor(engineCtx *window.Context, menuFactory MenuFactory) view.View {
 	return &Editor{
 		Context:     engineCtx,
 		menuFactory: menuFactory,

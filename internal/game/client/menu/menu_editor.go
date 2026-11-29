@@ -2,15 +2,15 @@ package menu
 
 import (
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
 type EditorMenu struct {
-	*engine.Context
+	*window.Context
 	editor     *editor.Editor
 	transition *view.Transition
 	saveErr    error

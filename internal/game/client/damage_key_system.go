@@ -1,7 +1,7 @@
 package client
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )

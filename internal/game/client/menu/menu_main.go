@@ -1,7 +1,7 @@
 package menu
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/updates"
 )
 

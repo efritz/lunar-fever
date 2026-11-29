@@ -4,7 +4,7 @@ import (
 	"strconv"
 
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 

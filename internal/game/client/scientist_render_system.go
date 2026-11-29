@@ -4,9 +4,9 @@ import (
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 )
 
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn

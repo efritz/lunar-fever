@@ -1,8 +1,8 @@
 package menu
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
 )
 
@@ -10,12 +10,12 @@ import (
 // editor they lead to. The menus lead to the game and the game opens menus, so the one
 // value that knows how to make each is built where the program starts and handed to both.
 type Screens struct {
-	engineCtx   *engine.Context
-	newGameplay func(engineCtx *engine.Context, screens *Screens) view.View
+	engineCtx   *window.Context
+	newGameplay func(engineCtx *window.Context, screens *Screens) view.View
 }
 
 // NewScreens returns the screens of a game whose gameplay view is made by newGameplay.
-func NewScreens(engineCtx *engine.Context, newGameplay func(engineCtx *engine.Context, screens *Screens) view.View) *Screens {
+func NewScreens(engineCtx *window.Context, newGameplay func(engineCtx *window.Context, screens *Screens) view.View) *Screens {
 	return &Screens{
 		engineCtx:   engineCtx,
 		newGameplay: newGameplay,

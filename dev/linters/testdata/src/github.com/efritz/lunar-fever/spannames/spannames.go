@@ -3,7 +3,7 @@ package spannames
 import (
 	"fmt"
 
-	"github.com/efritz/lunar-fever/internal/engine/telemetry"
+	"github.com/efritz/lunar-fever/internal/engine/core/telemetry"
 )
 
 const frame = "frame"

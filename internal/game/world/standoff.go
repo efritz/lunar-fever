@@ -2,7 +2,7 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
 
 // A standoff is two npcs that have each stopped for the other. These decide which of the two

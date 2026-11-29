@@ -3,8 +3,8 @@ package client
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/input"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,7 +13,7 @@ import (
 // A game is built over a level without a window: nothing is drawn until it is initialized.
 // Its updates then run every system of the world and of the game over what the level placed.
 func TestNewGameplayPlaysItsLevel(t *testing.T) {
-	engineCtx := &engine.Context{
+	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 	level := world.DefaultLevel()

@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

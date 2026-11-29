@@ -5,7 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/physics"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
 // How a body is walked: steered toward a walking velocity, braked to a standstill, and

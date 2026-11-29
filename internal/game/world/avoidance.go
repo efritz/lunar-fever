@@ -5,7 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
 
 // avoidanceNeighbor is a body that an npc should not walk into.

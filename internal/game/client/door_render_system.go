@@ -3,8 +3,8 @@ package client
 import (
 	stdmath "math"
 
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 )
 
 type doorRenderSystem struct {

@@ -1,6 +1,6 @@
 package spans
 
-import "github.com/efritz/lunar-fever/internal/engine/telemetry"
+import "github.com/efritz/lunar-fever/internal/engine/core/telemetry"
 
 type holder struct{ span telemetry.Span }
 

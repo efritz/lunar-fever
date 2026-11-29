@@ -3,7 +3,7 @@ package world
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -1,6 +1,6 @@
 package lookups
 
-import "github.com/efritz/lunar-fever/internal/engine/ecs/component"
+import "github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
 
 type body struct{ x float32 }
 

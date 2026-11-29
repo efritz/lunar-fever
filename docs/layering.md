@@ -83,22 +83,22 @@ an `assets.Source` to load them from; the engine does not import this package.
 ### engine core
 
 The parts of the engine that need no window: entities, components, and systems (`ecs`),
-events, physics, the fixed-step game loop (`game`), telemetry, and profiling. May import
+events, physics, the fixed-step game loop (`loop`), telemetry, and profiling. May import
 `common` and itself. No cgo.
 
-**Packages:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/game`, `internal/engine/physics`, `internal/engine/profiling`, `internal/engine/telemetry`.
+**Packages:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/loop`, `internal/engine/core/physics`, `internal/engine/core/profiling`, `internal/engine/core/telemetry`.
 **Rule:** `engine-core-is-headless`
 **Headless:** yes
-**Deterministic:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/physics`. The game loop, telemetry, and profiling read the clock.
+**Deterministic:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/physics`. The game loop, telemetry, and profiling read the clock.
 
 ### engine window
 
 The window, input, drawing, the camera, and the stack of views. May import `common`,
 and any of the engine. It knows nothing of the game: a second game could be built on it.
 The title and size of the window, the font, where the art is, and the length of an update
-are given to `engine.Run` in an `engine.Config`, and the sprite shaders are its own.
+are given to `window.Run` in a `window.Config`, and the sprite shaders are its own.
 
-**Packages:** `internal/engine`, `internal/engine/camera`, `internal/engine/input`, `internal/engine/rendering`, `internal/engine/view`.
+**Packages:** `internal/engine/window`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/view`.
 **Rule:** `engine-window-is-not-the-game`
 
 ### maps

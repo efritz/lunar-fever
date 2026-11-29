@@ -2,8 +2,8 @@ package client
 
 import (
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/camera"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/camera"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -12,7 +12,7 @@ import (
 // GameContext is what the systems of the running game work with: the world, and the window,
 // input and camera through which the player sees and acts on it.
 type GameContext struct {
-	*engine.Context
+	*window.Context
 	*world.World
 
 	// Camera is the game's view of the base, and CameraDirector moves it on the game's
@@ -31,7 +31,7 @@ type GameContext struct {
 	TireRotation float32
 }
 
-func NewGameContext(engineCtx *engine.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
+func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
 	camera := camera.NewCamera(constants.DisplayWidth, constants.DisplayHeight)
 
 	return &GameContext{

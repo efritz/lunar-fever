@@ -1,15 +1,15 @@
 package maprender
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/camera"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/camera"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 )
 
 type baseRenderSystem struct {
-	*engine.Context
+	*window.Context
 	camera       *camera.Camera
 	tileMap      *maps.TileMap
 	baseRenderer *BaseRenderer
@@ -19,7 +19,7 @@ type baseRenderSystem struct {
 
 // NewBaseRenderSystem draws the part of the tile map that the camera shows, and the
 // navigation mesh and graph over it whenever debugging reports true.
-func NewBaseRenderSystem(engineCtx *engine.Context, camera *camera.Camera, tileMap *maps.TileMap, base *navmesh.Base, debugging func() bool) system.System {
+func NewBaseRenderSystem(engineCtx *window.Context, camera *camera.Camera, tileMap *maps.TileMap, base *navmesh.Base, debugging func() bool) system.System {
 	return &baseRenderSystem{
 		Context:   engineCtx,
 		camera:    camera,

@@ -1,8 +1,8 @@
 package menu
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
@@ -15,7 +15,7 @@ type MenuDelegate interface {
 }
 
 type Menu struct {
-	*engine.Context
+	*window.Context
 	transition  *view.Transition
 	delegate    MenuDelegate
 	initialized bool
@@ -26,7 +26,7 @@ type Menu struct {
 // NewMenu returns a menu with no entries. Its entries fade with the transition, and are
 // drawn as they are when it is nil. The delegate, when there is one, is updated and drawn
 // beneath the entries.
-func NewMenu(engineCtx *engine.Context, transition *view.Transition, delegate MenuDelegate) *Menu {
+func NewMenu(engineCtx *window.Context, transition *view.Transition, delegate MenuDelegate) *Menu {
 	return &Menu{
 		Context:    engineCtx,
 		transition: transition,

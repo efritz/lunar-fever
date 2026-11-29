@@ -21,8 +21,8 @@ import (
 const module = "github.com/efritz/lunar-fever/"
 
 const (
-	telemetryPkg = module + "internal/engine/telemetry"
-	componentPkg = module + "internal/engine/ecs/component"
+	telemetryPkg = module + "internal/engine/core/telemetry"
+	componentPkg = module + "internal/engine/core/ecs/component"
 )
 
 type passLinter struct {

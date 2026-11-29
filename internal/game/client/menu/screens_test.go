@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/input"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/input"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,15 +29,15 @@ func (v *stubView) IsOverlay() bool                       { return false }
 // testScreens returns the screens of a game whose gameplay view is a stub, and the number
 // of games made from them. No window is opened: the view manager is never started, so no
 // view loads a texture, and nothing is drawn.
-func testScreens() (*Screens, *engine.Context, *stubView, *int) {
-	engineCtx := &engine.Context{
+func testScreens() (*Screens, *window.Context, *stubView, *int) {
+	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 		ViewManager:  view.NewManager(),
 	}
 
 	games := 0
 	gameplay := &stubView{}
-	screens := NewScreens(engineCtx, func(*engine.Context, *Screens) view.View {
+	screens := NewScreens(engineCtx, func(*window.Context, *Screens) view.View {
 		games++
 		return gameplay
 	})
@@ -46,7 +46,7 @@ func testScreens() (*Screens, *engine.Context, *stubView, *int) {
 }
 
 // tapKey presses and releases a key, with an update of every view while it is newly down.
-func tapKey(engineCtx *engine.Context, key glfw.Key) {
+func tapKey(engineCtx *window.Context, key glfw.Key) {
 	engineCtx.Keyboard.OnKeyChange(key, glfw.Press)
 	engineCtx.Keyboard.Update()
 	engineCtx.ViewManager.Update(0)
@@ -57,7 +57,7 @@ func tapKey(engineCtx *engine.Context, key glfw.Key) {
 
 // awaitLoaded waits for the view that Load is building to be shown by itself: the views
 // before it and the loading view have faded out.
-func awaitLoaded(t *testing.T, engineCtx *engine.Context) {
+func awaitLoaded(t *testing.T, engineCtx *window.Context) {
 	t.Helper()
 
 	// The views before fade out, which leaves the loading view alone until the build is done.

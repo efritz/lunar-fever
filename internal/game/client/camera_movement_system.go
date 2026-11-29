@@ -1,8 +1,8 @@
 package client
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/camera"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window/camera"
 )
 
 // cameraMovementSystem lets the player look around the base with the arrow keys and the

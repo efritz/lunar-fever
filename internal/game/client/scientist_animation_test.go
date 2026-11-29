@@ -3,7 +3,7 @@ package client
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/stretchr/testify/assert"
 )
 

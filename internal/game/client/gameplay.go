@@ -6,10 +6,10 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/maps/loader"
@@ -57,7 +57,7 @@ func (w *rateWindow) Count() int {
 
 // NewGameplay returns a new game, which opens its menus from the given screens. It plays the
 // map saved from the editor if there is one.
-func NewGameplay(engineCtx *engine.Context, screens *menu.Screens) view.View {
+func NewGameplay(engineCtx *window.Context, screens *menu.Screens) view.View {
 	return newGameplay(engineCtx, screens, loadLevel())
 }
 
@@ -86,7 +86,7 @@ func loadLevel() world.Level {
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.
-func newGameplay(engineCtx *engine.Context, screens *menu.Screens, level world.Level) *Gameplay {
+func newGameplay(engineCtx *window.Context, screens *menu.Screens, level world.Level) *Gameplay {
 	base := navmesh.Construct(level.TileMap)
 	gameCtx := NewGameContext(engineCtx, level.TileMap, base)
 

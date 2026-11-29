@@ -1,8 +1,8 @@
 package world
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/physics"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
 // AddSystems adds the systems that move bodies around the base to an update manager.

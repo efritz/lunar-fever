@@ -3,7 +3,7 @@ package editor
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

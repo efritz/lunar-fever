@@ -4,7 +4,7 @@ import (
 	"math/rand"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/camera"
+	"github.com/efritz/lunar-fever/internal/engine/window/camera"
 )
 
 type CameraDirector struct {

@@ -1,7 +1,7 @@
 package world
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 )
 
 type doorOpenerSystem struct {

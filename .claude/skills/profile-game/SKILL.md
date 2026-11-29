@@ -12,7 +12,7 @@ Two instruments answer different questions, and the mistake is to use only one:
 
 | Instrument                                 | Answers                                                                        | Blind to                                       |
 | ------------------------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------- |
-| **Telemetry** (`internal/engine/telemetry`) | Which subsystem, how many ms per frame, how bad the worst frames are          | What inside a subsystem; cgo (GL) internals    |
+| **Telemetry** (`internal/engine/core/telemetry`) | Which subsystem, how many ms per frame, how bad the worst frames are          | What inside a subsystem; cgo (GL) internals    |
 | **pprof** (CPU, allocs, heap)              | Which function and which line inside a subsystem; who allocates; what is live | Wall time spent waiting; frames and hitches    |
 
 Start with telemetry to pick the subsystem, then use pprof to pick the function.
@@ -51,7 +51,7 @@ How to read the real game's tree:
 - `sleep` is the loop idling to hit the frame rate. It is headroom, not work.
 - `swap` is the buffer swap. With vsync it waits for the display, so it is mostly waiting.
 - `frame` mean and `p99`/`max` against 8 ms is the verdict: mean says throughput, p99 and max say hitches.
-- A `systems` child with high `self%` is a subsystem to open in pprof. `game/world.npcMovementSystem` and `engine/physics.CollisionResolutionSystem` are the update-path leaders.
+- A `systems` child with high `self%` is a subsystem to open in pprof. `game/world.npcMovementSystem` and `engine/core/physics.collisionResolutionSystem` are the update-path leaders.
 - High `max` with a modest `p99` is a rare spike (GC, a replan, a mesh rebuild). Look at `runtime` GC pause and the `init` span, not the average.
 - `runtime:` line: `allocs/s` and GC pause. Thousands of GC cycles a minute means allocation is the finding.
 

@@ -4,14 +4,14 @@ import (
 	"math"
 
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/engine/view"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
 )
 
 // Loading shows a spinner while the view that comes next is built, then gives way to it.
 type Loading struct {
-	*engine.Context
+	*window.Context
 	transition     *view.Transition
 	build          func() view.View
 	built          chan view.View
@@ -22,7 +22,7 @@ type Loading struct {
 // built. build runs off the game's thread so that the spinner keeps turning: it may read
 // files and compute, but whatever touches the window (loading a texture, drawing) belongs
 // in the Init of the view it returns, which runs on the game's thread.
-func Load(engineCtx *engine.Context, build func() view.View) {
+func Load(engineCtx *window.Context, build func() view.View) {
 	loading := view.NewTransitionView(engineCtx.ViewManager, func(transition *view.Transition) view.View {
 		return &Loading{
 			Context:    engineCtx,

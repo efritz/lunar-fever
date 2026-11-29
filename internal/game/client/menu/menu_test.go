@@ -3,16 +3,16 @@ package menu
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/input"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 )
 
 // testMenu returns a menu with three entries that record being chosen. No window is opened:
 // keys are pressed through the keyboard state directly, and the menu is never drawn.
-func testMenu() (*Menu, *engine.Context, *[]string) {
-	engineCtx := &engine.Context{
+func testMenu() (*Menu, *window.Context, *[]string) {
+	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 
@@ -27,7 +27,7 @@ func testMenu() (*Menu, *engine.Context, *[]string) {
 }
 
 // tap presses and releases a key, with an update of the menu while it is newly down.
-func tap(menu *Menu, engineCtx *engine.Context, key glfw.Key) {
+func tap(menu *Menu, engineCtx *window.Context, key glfw.Key) {
 	engineCtx.Keyboard.OnKeyChange(key, glfw.Press)
 	engineCtx.Keyboard.Update()
 	menu.Update(16, true)
@@ -86,7 +86,7 @@ func (d *recordingDelegate) Update(elapsedMs int64, hasFocus bool) { d.updates++
 func (d *recordingDelegate) Render(elapsedMs int64)                {}
 
 func TestMenuUpdatesItsDelegate(t *testing.T) {
-	engineCtx := &engine.Context{
+	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 

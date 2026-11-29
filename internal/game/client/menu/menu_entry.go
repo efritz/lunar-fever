@@ -3,18 +3,18 @@ package menu
 import (
 	"strings"
 
-	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 )
 
 type MenuEntry struct {
-	*engine.Context
+	*window.Context
 	onSelect func()
 	text     string
 }
 
 // NewMenuEntry returns an entry with the given label that calls onSelect when it is chosen.
-func NewMenuEntry(engineCtx *engine.Context, text string, onSelect func()) *MenuEntry {
+func NewMenuEntry(engineCtx *window.Context, text string, onSelect func()) *MenuEntry {
 	return &MenuEntry{
 		Context:  engineCtx,
 		text:     text,

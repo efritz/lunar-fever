@@ -2,12 +2,12 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/component"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/group"
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/tag"
-	"github.com/efritz/lunar-fever/internal/engine/event"
-	"github.com/efritz/lunar-fever/internal/engine/physics"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity/group"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity/tag"
+	"github.com/efritz/lunar-fever/internal/engine/core/event"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 )

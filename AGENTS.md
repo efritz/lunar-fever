@@ -39,7 +39,7 @@ read them, and in skills.
 - `internal/game/client` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
 - `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `client/maprender`.
 - `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.
-- `internal/engine` is the engine, which is told what it needs of the game in an `engine.Config`: `ecs`, `physics`, `telemetry`, and the rest of the core need no window; `rendering`, `input`, `camera`, and `view` do.
+- `internal/engine` is the engine, told what it needs of the game in a `window.Config`: `core` (`ecs`, `physics`, `telemetry`, the loop) needs no window; `window` (`rendering`, `input`, `camera`, `view`) does.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.
 
 ## Read before you change

@@ -3,7 +3,7 @@
 ## Environment variables (the game)
 
 Nothing is recorded, served, or written unless one of these is set. They are read in
-`engine.Run` through `profiling.OptionsFromEnv` (`internal/engine/profiling`).
+`window.Run` through `profiling.OptionsFromEnv` (`internal/engine/core/profiling`).
 
 | Variable                      | Effect                                                                                                             |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |

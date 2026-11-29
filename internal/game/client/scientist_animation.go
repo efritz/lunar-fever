@@ -3,7 +3,7 @@ package client
 import (
 	"slices"
 
-	"github.com/efritz/lunar-fever/internal/engine/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 )
 
 const (
