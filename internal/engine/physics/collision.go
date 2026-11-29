@@ -1,6 +1,7 @@
 package physics
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
@@ -10,6 +11,16 @@ import (
 type collisionResolutionSystem struct {
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	entityCollection        *entity.Collection
+
+	// colliders holds the bodies of the step being resolved. It is kept between steps so
+	// that gathering them allocates nothing.
+	colliders []collider
+}
+
+// collider is a body that can collide this step, with the bounds it is first tested by.
+type collider struct {
+	body  *Body
+	bound math.Rect
 }
 
 func NewCollisionResolutionSystem(componentManager *component.Manager, collection *entity.Collection) system.System {
@@ -24,27 +35,29 @@ const iterations = 10 // TODO - rename
 func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	var contacts []*Contact
 
-	entities := s.entityCollection.Entities()
-	for i := 0; i < len(entities); i++ {
-		for j := i + 1; j < len(entities); j++ {
-			component1, ok1 := s.physicsComponentManager.GetComponent(entities[i])
-			component2, ok2 := s.physicsComponentManager.GetComponent(entities[j])
-			if !ok1 || !ok2 {
-				continue
-			}
+	// Every pair of bodies is tested below, so each body is looked up and bounded once here
+	// and not once for every pair it is part of. The bodies keep the order of the entities,
+	// which is the order contacts are found and resolved in.
+	s.colliders = s.colliders[:0]
+	for _, entity := range s.entityCollection.Entities() {
+		component, ok := s.physicsComponentManager.GetComponent(entity)
+		if !ok || component.CollisionsDisabled {
+			continue
+		}
 
-			if component1.CollisionsDisabled || component2.CollisionsDisabled {
-				continue
-			}
+		s.colliders = append(s.colliders, collider{body: component.Body, bound: component.Body.CoverBound()})
+	}
 
-			body1 := component1.Body
-			body2 := component2.Body
+	for i, collider1 := range s.colliders {
+		for _, collider2 := range s.colliders[i+1:] {
+			body1 := collider1.body
+			body2 := collider2.body
 
 			if body1.inverseMass == 0 && body2.inverseMass == 0 {
 				continue
 			}
 
-			if !body1.CoverBound().Intersects(body2.CoverBound()) {
+			if !collider1.bound.Intersects(collider2.bound) {
 				continue
 			}
 
