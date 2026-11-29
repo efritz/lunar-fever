@@ -20,28 +20,15 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 		return
 	}
 
-	playerXDir := float32(0)
-	playerYDir := float32(0)
-	if s.Keyboard.IsKeyDown(glfw.KeyS) {
-		playerYDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyW) {
-		playerYDir--
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyD) {
-		playerXDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyA) {
-		playerXDir--
-	}
+	playerXDir := float32(s.Keyboard.Axis(glfw.KeyA, glfw.KeyD))
+	playerYDir := float32(s.Keyboard.Axis(glfw.KeyW, glfw.KeyS))
 
 	if s.Keyboard.IsKeyDown(glfw.KeyLeftShift) {
 		playerXDir *= 1.5
 		playerYDir *= 1.5
 	}
 
-	mx := s.Camera.Unprojectx(float32(s.Mouse.X()))
-	my := s.Camera.UnprojectY(float32(s.Mouse.Y()))
+	mouse := s.Camera.Unproject(s.Mouse.Position())
 
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
@@ -49,13 +36,13 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); !ok || healthComponent.Health <= 0 {
+		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); !ok || !healthComponent.Alive() {
 			physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
 			physicsComponent.Body.AngularVelocity = 0
 			continue
 		}
 
-		angle := world.Facing(math.Vector{mx, my}.Sub(physicsComponent.Body.Position))
+		angle := world.Facing(mouse.Sub(physicsComponent.Body.Position))
 
 		if physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)

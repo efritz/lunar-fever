@@ -77,22 +77,12 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	}
 
 	// The part of the other npc's path to keep clear of
-	path := []math.Vector{askerPhysics.Body.Position}
-	remaining := stepAsidePathLength
-	for _, waypoint := range askerPathfinding.Waypoints {
-		leg := waypoint.Sub(path[len(path)-1])
-		if length := leg.Len(); length > remaining {
-			path = append(path, path[len(path)-1].Add(leg.Muls(remaining/length)))
-			break
-		} else {
-			remaining -= length
-		}
-
-		path = append(path, waypoint)
-	}
-	if len(path) < 2 {
+	if len(askerPathfinding.Waypoints) == 0 {
 		return math.Vector{}, false
 	}
+	start := askerPhysics.Body.Position
+	ahead := math.TruncatePath(append([]math.Vector{start}, askerPathfinding.Waypoints...), stepAsidePathLength)
+	path := append([]math.Vector{start}, ahead...)
 
 	clearance := func(point math.Vector) float32 {
 		return math.DistanceToPath(point, path)
@@ -110,7 +100,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	}
 	for _, bound := range triangles {
 		candidates = append(candidates, bound.Vertices...)
-		candidates = append(candidates, bound.Vertices[0].Add(bound.Vertices[1]).Add(bound.Vertices[2]).Divs(3))
+		candidates = append(candidates, math.Centroid(bound.Vertices))
 	}
 
 	// The npc cannot get past the one it has stopped

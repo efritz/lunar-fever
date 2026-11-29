@@ -1,6 +1,7 @@
 package input
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
@@ -43,6 +44,11 @@ func (s *MouseState) OnButtonChange(button glfw.MouseButton, action glfw.Action)
 
 func (s *MouseState) Update() {
 	s.curr, s.prev = s.next, s.curr
+}
+
+// Position returns where the mouse is in the window.
+func (s *MouseState) Position() math.Vector {
+	return math.Vector{X: float32(s.curr.X), Y: float32(s.curr.Y)}
 }
 
 func (s *MouseState) X() float64                 { return s.curr.X }

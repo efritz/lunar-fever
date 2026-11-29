@@ -456,7 +456,7 @@ func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 
 		var dist float32
 		if len(vertices) == 3 {
-			dist = math.PointToTriangleDistance(p, vertices[0], vertices[1], vertices[2])
+			dist = node.Bound.DistanceTo(p)
 		} else {
 			// Door nodes are axis-aligned rectangles
 			minX, minY, maxX, maxY := vertices[0].X, vertices[0].Y, vertices[0].X, vertices[0].Y

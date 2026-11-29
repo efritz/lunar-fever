@@ -148,7 +148,7 @@ func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 func (m *LaneMap) crossingPoint(from, to int) math.Vector {
 	for _, neighbor := range m.neighbors[from] {
 		if neighbor.id == to {
-			return neighbor.crossing.From.Add(neighbor.crossing.To).Divs(2)
+			return neighbor.crossing.Middle()
 		}
 	}
 

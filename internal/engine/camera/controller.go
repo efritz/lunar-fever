@@ -23,20 +23,9 @@ func NewController(camera *Camera, keyboard *input.KeyboardState, mouse *input.M
 // Update pans by a unit per millisecond for each arrow key held, and zooms by what the
 // scroll wheel has turned since the last update.
 func (c *Controller) Update(elapsedMs int64) {
-	xDir := int64(0)
-	yDir := int64(0)
-	if c.Keyboard.IsKeyDown(glfw.KeyUp) {
-		yDir++
-	}
-	if c.Keyboard.IsKeyDown(glfw.KeyDown) {
-		yDir--
-	}
-	if c.Keyboard.IsKeyDown(glfw.KeyLeft) {
-		xDir++
-	}
-	if c.Keyboard.IsKeyDown(glfw.KeyRight) {
-		xDir--
-	}
+	// The camera moves against the arrow held, which moves the view toward it
+	xDir := -int64(c.Keyboard.Axis(glfw.KeyLeft, glfw.KeyRight))
+	yDir := -int64(c.Keyboard.Axis(glfw.KeyUp, glfw.KeyDown))
 
 	c.Camera.Translate(float32(xDir*elapsedMs), float32(yDir*elapsedMs))
 	c.Camera.Zoom(float32(c.Mouse.ScrollDelta()) * zoomPerScroll)

@@ -43,7 +43,7 @@ func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 		if !ok {
 			continue
 		}
-		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); ok && healthComponent.Health <= 0 {
+		if s.Fallen(entity) {
 			continue
 		}
 

@@ -52,8 +52,10 @@ func (c *Camera) ViewMatrix() math.Matrix4f32 {
 	return math.IdentityMatrix.Translate(c.w/2, c.h/2).Scale(c.z, c.z, 1).Translate(c.x-(c.w/2), c.y-(c.h/2))
 }
 
-func (c *Camera) Unprojectx(value float32) float32 { return c.unproject(value, c.x, c.w) }
-func (c *Camera) UnprojectY(value float32) float32 { return c.unproject(value, c.y, c.h) }
+// Unproject returns the point of the world that is drawn at a point of the window.
+func (c *Camera) Unproject(screen math.Vector) math.Vector {
+	return math.Vector{X: c.unproject(screen.X, c.x, c.w), Y: c.unproject(screen.Y, c.y, c.h)}
+}
 
 func (c *Camera) unproject(value, pos, size float32) float32 {
 	return value/c.z - ((size + 2*pos*c.z - c.z*size) / (2 * c.z))

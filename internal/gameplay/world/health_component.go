@@ -9,6 +9,11 @@ type HealthComponent struct {
 	dead bool
 }
 
+// Alive returns true while the entity has health left.
+func (c *HealthComponent) Alive() bool {
+	return c.Health > 0
+}
+
 type HealthComponentType struct{}
 
 var healthComponentType = HealthComponentType{}

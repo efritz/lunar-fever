@@ -377,9 +377,7 @@ func (u *npcUpdate) steer(preferred math.Vector) {
 	dt := float32(u.elapsedMs) / 1000.0
 	u.body.LinearVelocity = u.body.LinearVelocity.Add(manager.Calculate().Muls(dt))
 
-	if speed := u.body.LinearVelocity.Len(); speed > maxSpeed {
-		u.body.LinearVelocity = u.body.LinearVelocity.Normalize().Muls(maxSpeed)
-	}
+	u.body.LinearVelocity = u.body.LinearVelocity.ClampLen(maxSpeed)
 }
 
 // turn turns the npc toward the direction it is moving in, no faster than maxTurnRate.
@@ -394,12 +392,7 @@ func (u *npcUpdate) turn() {
 	dt := float32(u.elapsedMs) / 1000.0
 	maxDelta := maxTurnRate * dt
 	current := u.body.Orient
-	delta := math.ShortestAngleDiff(current, targetAngle)
-	if delta > maxDelta {
-		delta = maxDelta
-	} else if delta < -maxDelta {
-		delta = -maxDelta
-	}
+	delta, _ := math.Clamp(math.ShortestAngleDiff(current, targetAngle), -maxDelta, maxDelta)
 
 	if newAngle := math.NormalizeAngle(current + delta); u.body.Orient != newAngle {
 		u.body.SetOrient(newAngle)

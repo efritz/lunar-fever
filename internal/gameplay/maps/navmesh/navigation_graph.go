@@ -15,15 +15,10 @@ type NavigationNode struct {
 }
 
 func newNavigationNode(bound Bound, door bool) *NavigationNode {
-	center := math.Vector{}
-	for _, vertex := range bound.Vertices {
-		center = center.Add(vertex)
-	}
-
 	return &NavigationNode{
 		Door:   door,
 		Bound:  bound,
-		Center: center.Divs(float32(len(bound.Vertices))),
+		Center: math.Centroid(bound.Vertices),
 	}
 }
 

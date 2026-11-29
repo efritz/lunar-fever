@@ -15,7 +15,7 @@ func nodeAt(t *testing.T, graph *NavigationGraph, point math.Vector) int {
 	t.Helper()
 
 	for id, node := range graph.Nodes {
-		if !node.Door && len(node.Bound.Vertices) == 3 && math.PointToTriangleDistance(point, node.Bound.Vertices[0], node.Bound.Vertices[1], node.Bound.Vertices[2]) == 0 {
+		if !node.Door && len(node.Bound.Vertices) == 3 && node.Bound.DistanceTo(point) == 0 {
 			return id
 		}
 	}

@@ -43,8 +43,8 @@ func (sm *SteeringManager) Calculate() math.Vector {
 	}
 
 	// Optionally, clamp the steering magnitude to MaxForce
-	if sm.MaxForce > 0 && steering.Len() > sm.MaxForce {
-		steering = steering.Normalize().Muls(sm.MaxForce)
+	if sm.MaxForce > 0 {
+		steering = steering.ClampLen(sm.MaxForce)
 	}
 
 	return steering

@@ -138,7 +138,7 @@ func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navi
 			// Draw each connection through the middle of the segment where its two nodes touch,
 			// rather than straight between their centers, so that it shows where a path crosses.
 			for _, edge := range navigationGraph.Edges {
-				crossing := edge.Crossing.From.Add(edge.Crossing.To).Divs(2)
+				crossing := edge.Crossing.Middle()
 
 				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
 					r.spriteBatch.DrawLine(r.emptyTexture, center.X, center.Y, crossing.Sub(center), 1, rendering.Color{1, 0, 0, 1})

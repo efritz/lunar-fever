@@ -84,6 +84,13 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 	}
 }
 
+// Fallen returns true if an entity has health and has run out of it. An entity without health
+// cannot fall.
+func (w *World) Fallen(e entity.Entity) bool {
+	healthComponent, ok := w.HealthComponentManager.GetComponent(e)
+	return ok && !healthComponent.Alive()
+}
+
 type (
 	// EntityDamagedEvent says that an entity has lost health.
 	EntityDamagedEvent struct{ Entity entity.Entity }

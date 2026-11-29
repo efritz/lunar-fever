@@ -1,7 +1,6 @@
 package gameplay
 
 import (
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 )
@@ -21,8 +20,5 @@ func (s *npcCommandSystem) Process(elapsedMs int64) {
 		return
 	}
 
-	world.SendNpcsTo(s.World, math.Vector{
-		X: s.Camera.Unprojectx(float32(s.Mouse.X())),
-		Y: s.Camera.UnprojectY(float32(s.Mouse.Y())),
-	})
+	world.SendNpcsTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
 }

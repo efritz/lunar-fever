@@ -51,3 +51,17 @@ func (s *KeyboardState) WasKeyDown(key glfw.Key) bool {
 func (s *KeyboardState) IsKeyNewlyDown(key glfw.Key) bool {
 	return s.IsKeyDown(key) && !s.WasKeyDown(key)
 }
+
+// Axis reads a pair of keys as a direction along an axis: -1 while only the first is held,
+// +1 while only the second is, and 0 while neither or both are.
+func (s *KeyboardState) Axis(negative, positive glfw.Key) int {
+	axis := 0
+	if s.IsKeyDown(negative) {
+		axis--
+	}
+	if s.IsKeyDown(positive) {
+		axis++
+	}
+
+	return axis
+}

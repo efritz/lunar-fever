@@ -3,7 +3,6 @@ package navmesh
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
@@ -135,7 +134,7 @@ func TestNavMeshWithin(t *testing.T) {
 	assert.LessOrEqual(t, len(far), len(mesh.triangles))
 
 	for _, triangle := range near {
-		assert.LessOrEqual(t, math.PointToTriangleDistance(point, triangle.Vertices[0], triangle.Vertices[1], triangle.Vertices[2]), float32(24))
+		assert.LessOrEqual(t, triangle.DistanceTo(point), float32(24))
 	}
 
 	// The triangles are appended to the slice given, which is reused when it has the room

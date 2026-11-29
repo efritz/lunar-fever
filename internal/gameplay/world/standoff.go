@@ -71,7 +71,7 @@ func (s *npcMovementSystem) yields(npc entity.Entity, component *PathfindingComp
 
 // canStepAside returns true if an npc is able and willing to move out of another's way.
 func (s *npcMovementSystem) canStepAside(npc entity.Entity, component *PathfindingComponent) bool {
-	if healthComponent, ok := s.HealthComponentManager.GetComponent(npc); ok && healthComponent.Health <= 0 {
+	if s.Fallen(npc) {
 		return false
 	}
 

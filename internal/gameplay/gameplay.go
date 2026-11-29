@@ -25,10 +25,32 @@ type Gameplay struct {
 	updateSystemManager *system.Manager
 	renderSystemManager *system.Manager
 
-	updateMss     []int64
-	updateMsTotal int64
-	renderMss     []int64
-	renderMsTotal int64
+	// updates and renders count the updates and frames of the last second, for the debug
+	// overlay.
+	updates rateWindow
+	renders rateWindow
+}
+
+// rateWindow counts how many times something happened in the last second.
+type rateWindow struct {
+	elapsedMss []int64
+	totalMs    int64
+}
+
+// Add records one more, elapsedMs after the last, and forgets those more than a second old.
+func (w *rateWindow) Add(elapsedMs int64) {
+	w.elapsedMss = append(w.elapsedMss, elapsedMs)
+	w.totalMs += elapsedMs
+
+	for w.totalMs > 1000 {
+		w.totalMs -= w.elapsedMss[0]
+		w.elapsedMss = w.elapsedMss[1:]
+	}
+}
+
+// Count returns how many were recorded in the last second.
+func (w *rateWindow) Count() int {
+	return len(w.elapsedMss)
 }
 
 // setTransitionOnTime(250);
@@ -124,12 +146,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		return
 	}
 
-	g.updateMss = append(g.updateMss, elapsedMs)
-	g.updateMsTotal += elapsedMs
-	for g.updateMsTotal > 1000 {
-		g.updateMsTotal -= g.updateMss[0]
-		g.updateMss = g.updateMss[1:]
-	}
+	g.updates.Add(elapsedMs)
 
 	// Menu management
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
@@ -166,12 +183,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 }
 
 func (g *Gameplay) Render(elapsedMs int64) {
-	g.renderMss = append(g.renderMss, elapsedMs)
-	g.renderMsTotal += elapsedMs
-	for g.renderMsTotal > 1000 {
-		g.renderMsTotal -= g.renderMss[0]
-		g.renderMss = g.renderMss[1:]
-	}
+	g.renders.Add(elapsedMs)
 
 	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
 	g.renderSystemManager.Process(elapsedMs)
@@ -181,7 +193,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 		g.Font.Printf(
 			constants.DisplayWidth-200,
 			30,
-			fmt.Sprintf("%d ups, %d fps", len(g.updateMss), len(g.renderMss)),
+			fmt.Sprintf("%d ups, %d fps", g.updates.Count(), g.renders.Count()),
 			rendering.WithTextScale(0.5),
 			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
 		)

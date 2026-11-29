@@ -44,3 +44,13 @@ func (v Vector) Rotate(radians float32) Vector {
 func UnitVector(radians float32) Vector {
 	return Vector{X: Cos32(radians), Y: Sin32(radians)}
 }
+
+// ClampLen returns the vector shortened to a length, or the vector itself if it is no longer
+// than that.
+func (v Vector) ClampLen(max float32) Vector {
+	if v.Len() > max {
+		return v.Normalize().Muls(max)
+	}
+
+	return v
+}

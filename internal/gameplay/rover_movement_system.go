@@ -25,20 +25,8 @@ func (s *roverMovementSystem) Process(elapsedMs int64) {
 		return
 	}
 
-	roverXDir := int64(0)
-	roverYDir := int64(0)
-	if s.Keyboard.IsKeyDown(glfw.KeyS) {
-		roverYDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyW) {
-		roverYDir--
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyD) {
-		roverXDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyA) {
-		roverXDir--
-	}
+	roverXDir := int64(s.Keyboard.Axis(glfw.KeyA, glfw.KeyD))
+	roverYDir := int64(s.Keyboard.Axis(glfw.KeyW, glfw.KeyS))
 
 	for _, entity := range s.RoverCollection.Entities() {
 		component, ok := s.PhysicsComponentManager.GetComponent(entity)

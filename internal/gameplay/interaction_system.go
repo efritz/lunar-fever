@@ -47,7 +47,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 }
 
 func canInteract(physicsComponent *physics.PhysicsComponent, interactionComponent *world.InteractionComponent, healthComponent *world.HealthComponent) bool {
-	if healthComponent.Health <= 0 {
+	if !healthComponent.Alive() {
 		return false
 	}
 

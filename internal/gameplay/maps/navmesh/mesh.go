@@ -55,11 +55,11 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 	minFromDist, minToDist := float32(stdmath.MaxFloat32), float32(stdmath.MaxFloat32)
 
 	for _, bound := range m.triangles {
-		if fromDist := math.PointToTriangleDistance(position, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]); fromDist < minFromDist {
+		if fromDist := bound.DistanceTo(position); fromDist < minFromDist {
 			minFromDist = fromDist
 			from = bound
 		}
-		if toDist := math.PointToTriangleDistance(target, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]); toDist < minToDist {
+		if toDist := bound.DistanceTo(target); toDist < minToDist {
 			minToDist = toDist
 			to = bound
 		}
@@ -79,7 +79,7 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 
 	// The target may be inside a wall's margin or outside of the base entirely. End the
 	// path at the closest point the npc can actually stand on.
-	destination := math.ClosestPointOnTriangle(target, to.Vertices[0], to.Vertices[1], to.Vertices[2])
+	destination := to.ClosestPoint(target)
 
 	route = search(m.neighbors, from.ID, to.ID, position, destination, blocked)
 	if route == nil {
@@ -111,7 +111,7 @@ func (m *Mesh) Walk(from, to math.Vector, blocked []Obstruction) (length float32
 func (m *Mesh) ClosestPoint(point math.Vector) (math.Vector, bool) {
 	closest, closestDistance, found := math.Vector{}, float32(0), false
 	for _, bound := range m.triangles {
-		candidate := math.ClosestPointOnTriangle(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2])
+		candidate := bound.ClosestPoint(point)
 		if distance := candidate.Sub(point).Len(); !found || distance < closestDistance {
 			closest, closestDistance, found = candidate, distance, true
 		}
@@ -125,7 +125,7 @@ func (m *Mesh) ClosestPoint(point math.Vector) (math.Vector, bool) {
 // no length, to save allocating another.
 func (m *Mesh) Within(point math.Vector, distance float32, triangles []Bound) []Bound {
 	for _, bound := range m.triangles {
-		if math.PointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= distance {
+		if bound.DistanceTo(point) <= distance {
 			triangles = append(triangles, bound)
 		}
 	}
@@ -136,7 +136,7 @@ func (m *Mesh) Within(point math.Vector, distance float32, triangles []Bound) []
 // OnMesh returns true if a point is on one of the given triangles of the navigation mesh.
 func OnMesh(triangles []Bound, point math.Vector) bool {
 	for _, bound := range triangles {
-		if math.PointToTriangleDistance(point, bound.Vertices[0], bound.Vertices[1], bound.Vertices[2]) <= constants.WalkableTolerance {
+		if bound.DistanceTo(point) <= constants.WalkableTolerance {
 			return true
 		}
 	}

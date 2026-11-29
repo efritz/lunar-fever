@@ -33,7 +33,7 @@ func (s *healthSystem) onEntityDamaged(e EntityDamagedEvent) {
 		return
 	}
 
-	if healthComponent.Health <= 0 && !healthComponent.dead {
+	if !healthComponent.Alive() && !healthComponent.dead {
 		healthComponent.dead = true
 		s.layDown(e.Entity)
 		s.EntityDied.Publish(EntityDeathEvent{e.Entity})

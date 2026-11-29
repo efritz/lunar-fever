@@ -236,8 +236,8 @@ func (e *Editor) trackMouse() (moved bool) {
 	}
 
 	oldX, oldY := e.x, e.y
-	screenX, screenY := e.mouseOnScreen()
-	e.x, e.y = e.targetTile(e.camera.Unprojectx(screenX), e.camera.UnprojectY(screenY))
+	onMap := e.camera.Unproject(e.Mouse.Position())
+	e.x, e.y = e.targetTile(onMap.X, onMap.Y)
 
 	// Growing the map shifts its rows and columns, which targetOnMap accounts for
 	e.ensureMapAccommodates(e.targetOnMap())

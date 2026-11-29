@@ -51,7 +51,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		s.animations[entity.ID] = animation
 	}
 
-	if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); ok && healthComponent.Health <= 0 {
+	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over
 		// the whole of it
 		x1, y1, x2, y2 := body.NonorientedBound()

@@ -160,3 +160,13 @@ func TestDistanceToPath(t *testing.T) {
 	assert.InDelta(t, 5, DistanceToPath(pt(-3, -4), path), 1e-4)
 	assert.InDelta(t, 5, DistanceToPath(pt(3, 4), path[:1]), 1e-4, "a path of one point is that point")
 }
+
+func TestCentroid(t *testing.T) {
+	assert.Equal(t, Vector{}, Centroid(nil))
+	assertVectorNear(t, pt(1, 1), Centroid([]Vector{pt(0, 0), pt(3, 0), pt(0, 3)}), 1e-6)
+}
+
+func TestClampLen(t *testing.T) {
+	assert.Equal(t, pt(3, 4), pt(3, 4).ClampLen(5))
+	assertVectorNear(t, pt(3, 4), pt(6, 8).ClampLen(5), 1e-5)
+}

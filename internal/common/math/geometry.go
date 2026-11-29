@@ -100,3 +100,17 @@ func ShortestAngleDiff(from, to float32) float32 {
 
 	return diff
 }
+
+// Centroid returns the average of some points, or the origin if there are none.
+func Centroid(points []Vector) Vector {
+	if len(points) == 0 {
+		return Vector{}
+	}
+
+	sum := Vector{}
+	for _, point := range points {
+		sum = sum.Add(point)
+	}
+
+	return sum.Divs(float32(len(points)))
+}

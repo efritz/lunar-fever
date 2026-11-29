@@ -3,6 +3,7 @@ package camera
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -61,8 +62,8 @@ func TestLookAt(t *testing.T) {
 			x1, y1, x2, y2 := c.Bounds()
 			assert.InDelta(t, tc.x, (x1+x2)/2, delta)
 			assert.InDelta(t, tc.y, (y1+y2)/2, delta)
-			assert.InDelta(t, tc.x, c.Unprojectx(displayWidth/2), delta)
-			assert.InDelta(t, tc.y, c.UnprojectY(displayHeight/2), delta)
+			assert.InDelta(t, tc.x, c.Unproject(math.Vector{X: displayWidth / 2, Y: displayHeight / 2}).X, delta)
+			assert.InDelta(t, tc.y, c.Unproject(math.Vector{X: displayWidth / 2, Y: displayHeight / 2}).Y, delta)
 		})
 	}
 }
@@ -112,10 +113,10 @@ func TestUnprojectMatchesBounds(t *testing.T) {
 		c.Zoom(zoom)
 
 		x1, y1, x2, y2 := c.Bounds()
-		assert.InDelta(t, x1, c.Unprojectx(0), delta)
-		assert.InDelta(t, y1, c.UnprojectY(0), delta)
-		assert.InDelta(t, x2, c.Unprojectx(displayWidth), delta)
-		assert.InDelta(t, y2, c.UnprojectY(displayHeight), delta)
+		assert.InDelta(t, x1, c.Unproject(math.Vector{}).X, delta)
+		assert.InDelta(t, y1, c.Unproject(math.Vector{}).Y, delta)
+		assert.InDelta(t, x2, c.Unproject(math.Vector{X: displayWidth, Y: displayHeight}).X, delta)
+		assert.InDelta(t, y2, c.Unproject(math.Vector{X: displayWidth, Y: displayHeight}).Y, delta)
 	}
 }
 
@@ -141,7 +142,8 @@ func TestViewMatrixInvertsUnproject(t *testing.T) {
 			m := c.ViewMatrix()
 
 			for _, p := range screenPoints {
-				wx, wy := c.Unprojectx(p[0]), c.UnprojectY(p[1])
+				world := c.Unproject(math.Vector{X: p[0], Y: p[1]})
+				wx, wy := world.X, world.Y
 
 				// Row-vector convention: translation lives in the last row.
 				sx := wx*m.M00 + wy*m.M10 + m.M30

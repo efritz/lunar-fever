@@ -166,7 +166,7 @@ func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	ctx.Mouse.Update()
 	s.Process(8)
 	require.NotNil(t, path.Target)
-	assert.Equal(t, math.Vector{X: ctx.Camera.Unprojectx(120), Y: ctx.Camera.UnprojectY(80)}, *path.Target)
+	assert.Equal(t, ctx.Camera.Unproject(math.Vector{X: 120, Y: 80}), *path.Target)
 
 	// Holding the button does not send them again
 	path.Target = nil
