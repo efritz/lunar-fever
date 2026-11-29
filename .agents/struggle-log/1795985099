@@ -1,0 +1,1 @@
+check.sh checks the working tree, so with another session's uncommitted edits in it (a half-done GLFW upgrade) I could not check my own commit. Worked out by hand: export the index with git checkout-index to a scratch tree and run check.sh there. A script or check.sh --staged would do it.
