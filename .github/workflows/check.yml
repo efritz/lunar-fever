@@ -1,0 +1,45 @@
+# Runs ./scripts/check.sh, which is everything a change has to pass (AGENTS.md).
+#
+# The runner is macOS because that is what the game is built and released for, and because
+# the external linking the scripts ask for is what GLFW needs there.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            dev/linters/go.sum
+
+      # scripts/lint.sh builds ./custom-gcl, a golangci-lint holding the linters in
+      # dev/linters, and rebuilds it when its stamp no longer matches. The stamp covers the
+      # Go version, so a restored binary built with another Go is not used.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            custom-gcl
+            custom-gcl.stamp
+            ~/go/bin/golangci-lint-*
+          key: custom-gcl-${{ runner.os }}-${{ hashFiles('.custom-gcl.yml', 'dev/linters/**/*.go', 'dev/linters/go.mod', 'dev/linters/go.sum') }}
+
+      - run: ./scripts/check.sh
