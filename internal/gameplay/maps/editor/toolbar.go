@@ -8,22 +8,10 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-type tool struct {
-	palette Palette
-	name    string
-	hint    string
-	key     glfw.Key
-}
-
-// tools lists the toolbar buttons from top to bottom. Each is selected by clicking it or by
-// pressing the number drawn in its corner.
-var tools = []tool{
-	{FLOOR_TOOL, "Floor", "Drag over empty space to add floor, or over floor to remove it", glfw.Key1},
-	{VWALL_TOOL, "Vertical wall", "Click the edge between two floor tiles to add or remove a wall", glfw.Key2},
-	{HWALL_TOOL, "Horizontal wall", "Click the edge between two floor tiles to add or remove a wall", glfw.Key3},
-	{VDOOR_TOOL, "Vertical door", "Click a wall to make it a door, or a door to make it a wall", glfw.Key4},
-	{HDOOR_TOOL, "Horizontal door", "Click a wall to make it a door, or a door to make it a wall", glfw.Key5},
-	{FIXTURE_TOOL, "Fixture", "Click floor to place a bench, or the top of a bench to remove it", glfw.Key6},
+// toolKey returns the key that selects the tool at an index of tools: the number drawn in
+// the corner of its button.
+func toolKey(i int) glfw.Key {
+	return glfw.Key1 + glfw.Key(i)
 }
 
 const (
@@ -83,66 +71,28 @@ func toolAt(mx, my float32) (int, bool) {
 	return 0, false
 }
 
-func (e *Editor) selectedTool() tool {
-	for _, t := range tools {
-		if t.palette == e.selected {
-			return t
-		}
-	}
-
-	return tools[0]
-}
-
 func (e *Editor) renderUI() {
 	mx, my := float32(e.Mouse.X()), float32(e.Mouse.Y())
 	hovered, isHovering := toolAt(mx, my)
 
-	rect := e.SpriteBatch.FillRect
+	fill := func(x, y, w, h float32, color rendering.Color) { e.SpriteBatch.FillRect(x, y, w, h, color) }
 
 	e.SpriteBatch.Begin()
-	rect(toolbarX, toolbarY, toolbarWidth, toolbarHeight(), panelColor)
-	rect(0, statusBarY, constants.DisplayWidth, statusBarHeight, panelColor)
+	fill(toolbarX, toolbarY, toolbarWidth, toolbarHeight(), panelColor)
+	fill(0, statusBarY, constants.DisplayWidth, statusBarHeight, panelColor)
 
 	for i, t := range tools {
 		x, y := buttonPosition(i)
 
 		color := buttonColor
-		if t.palette == e.selected {
+		if t == e.selected {
 			color = buttonSelectedColor
 		} else if isHovering && hovered == i {
 			color = buttonHoverColor
 		}
-		rect(x, y, buttonSize, buttonSize, color)
+		fill(x, y, buttonSize, buttonSize, color)
 
-		// Each icon is a floor tile with the piece that the tool places drawn over it.
-		var (
-			ix, iy = x + iconInset, y + iconInset
-			size   = buttonSize - 2*iconInset
-			bar    = float32(4)
-			mid    = (size - bar) / 2
-		)
-
-		switch t.palette {
-		case FLOOR_TOOL:
-			rect(ix, iy, size, size, iconFloorColor)
-		case VWALL_TOOL:
-			rect(ix, iy, size, size, iconGroundColor)
-			rect(ix+mid, iy, bar, size, iconWallColor)
-		case HWALL_TOOL:
-			rect(ix, iy, size, size, iconGroundColor)
-			rect(ix, iy+mid, size, bar, iconWallColor)
-		case VDOOR_TOOL:
-			rect(ix, iy, size, size, iconGroundColor)
-			rect(ix+mid, iy, bar, size, iconWallColor)
-			rect(ix+mid, iy+size/4, bar, size/2, iconDoorColor)
-		case HDOOR_TOOL:
-			rect(ix, iy, size, size, iconGroundColor)
-			rect(ix, iy+mid, size, bar, iconWallColor)
-			rect(ix+size/4, iy+mid, size/2, bar, iconDoorColor)
-		case FIXTURE_TOOL:
-			rect(ix, iy, size, size, iconGroundColor)
-			rect(ix+size/4, iy+2, size/2, size-4, iconFixtureColor)
-		}
+		t.icon(fill, x+iconInset, y+iconInset, buttonSize-2*iconInset)
 	}
 	e.SpriteBatch.End()
 
@@ -152,7 +102,7 @@ func (e *Editor) renderUI() {
 	}
 
 	// Describe the tool under the mouse, or the selected one when the mouse is elsewhere.
-	described := e.selectedTool()
+	described := e.selected
 	if isHovering {
 		described = tools[hovered]
 	}

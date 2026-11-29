@@ -20,16 +20,16 @@ const tileSize = float32(constants.TileSize)
 
 type Editor struct {
 	*engine.Context
-	tileMap      *maps.TileMap // No need to store
+	tileMap      *maps.TileMap
 	baseRenderer *maprender.BaseRenderer
-	executor     *MapCommandExecutor
+	executor     *commands.Executor
 
 	// camera is the editor's own view of the map, moved by cameraController.
 	camera           *camera.Camera
 	cameraController *camera.Controller
 
 	x, y                int
-	selected            Palette
+	selected            *tool
 	performingAction    bool
 	affectedTileIndexes []commands.TileIndex
 	isRemoveAction      bool
@@ -73,8 +73,8 @@ func (e *Editor) Init() {
 	e.tileMap = tm
 
 	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
-	e.executor = NewMapCommandExecutor(e.tileMap)
-	e.selected = FLOOR_TOOL
+	e.executor = commands.NewExecutor(e.tileMap)
+	e.selected = tools[0]
 	e.camera = camera.NewCamera(e.Width, e.Height)
 	e.cameraController = camera.NewController(e.camera, e.Keyboard, e.Mouse)
 }
@@ -136,34 +136,9 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	return true
 }
 
-// targetTile returns the tile that the selected tool acts on for a mouse at the given world
-// position. A wall or door sits on the east or south edge of its tile, so those tools pick
-// the tile whose edge is nearest to the mouse rather than the tile under it.
-func (e *Editor) targetTile(mx, my float32) (x, y int) {
-	switch e.selected {
-	case VWALL_TOOL, VDOOR_TOOL:
-		mx -= tileSize / 2
-	case HWALL_TOOL, HDOOR_TOOL:
-		my -= tileSize / 2
-	}
-
-	return int(stdmath.Floor(float64(mx / tileSize))), int(stdmath.Floor(float64(my / tileSize)))
-}
-
-// highlight returns the bounds, in map coordinates, of what the selected tool acts on in
-// the given tile: the edge for a wall or door, and the whole tile otherwise.
-func (e *Editor) highlight(row, col int) (x, y, w, h float32) {
-	const edgeSize = float32(16)
-	x, y = float32(col)*tileSize, float32(row)*tileSize
-
-	switch e.selected {
-	case VWALL_TOOL, VDOOR_TOOL:
-		return x + tileSize - edgeSize/2, y, edgeSize, tileSize
-	case HWALL_TOOL, HDOOR_TOOL:
-		return x, y + tileSize - edgeSize/2, tileSize, edgeSize
-	}
-
-	return x, y, tileSize, tileSize
+// floorTile returns the row or column of the tile that a coordinate of the map is in.
+func floorTile(v float32) int {
+	return int(stdmath.Floor(float64(v / tileSize)))
 }
 
 // Update runs one step of the editor. Each part of it is a method below, in the order they
@@ -199,9 +174,9 @@ func (e *Editor) openMenu() bool {
 
 // selectTool picks the tool whose key was pressed or whose button on the toolbar was clicked.
 func (e *Editor) selectTool() {
-	for _, t := range tools {
-		if e.Keyboard.IsKeyNewlyDown(t.key) {
-			e.selected = t.palette
+	for i, t := range tools {
+		if e.Keyboard.IsKeyNewlyDown(toolKey(i)) {
+			e.selected = t
 		}
 	}
 
@@ -210,7 +185,7 @@ func (e *Editor) selectTool() {
 
 	if e.overUI && e.Mouse.LeftButtonNewlyDown() {
 		if i, ok := toolAt(screenX, screenY); ok {
-			e.selected = tools[i].palette
+			e.selected = tools[i]
 		}
 	}
 }
@@ -235,13 +210,13 @@ func (e *Editor) trackMouse() (moved bool) {
 
 	oldX, oldY := e.x, e.y
 	onMap := e.camera.Unproject(e.Mouse.Position())
-	e.x, e.y = e.targetTile(onMap.X, onMap.Y)
+	e.x, e.y = e.selected.target(onMap.X, onMap.Y)
 
 	// Growing the map shifts its rows and columns, which targetOnMap accounts for
 	e.ensureMapAccommodates(e.targetOnMap())
 
 	row, col := e.targetOnMap()
-	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected, row, col)
+	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected.edits, row, col)
 
 	return e.x != oldX || e.y != oldY
 }
@@ -262,7 +237,7 @@ func (e *Editor) useTool(moved bool) {
 	pressed := e.Mouse.LeftButtonNewlyDown()
 
 	if pressed {
-		e.executor.PrepareAction(e.selected, row, col)
+		e.executor.PrepareAction(e.selected.edits, row, col)
 		e.performingAction = true
 	}
 
@@ -319,11 +294,11 @@ func (e *Editor) Render(elapsedMs int64) {
 
 	e.SpriteBatch.Begin()
 	for _, tileIndex := range e.affectedTileIndexes {
-		x, y, w, h := e.highlight(tileIndex.Row, tileIndex.Col)
+		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)
 		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	if len(e.affectedTileIndexes) == 0 && !e.overUI {
-		x, y, w, h := e.highlight(e.y+e.offsetRow, e.x+e.offsetCol)
+		x, y, w, h := e.selected.highlight(e.y+e.offsetRow, e.x+e.offsetCol)
 		e.SpriteBatch.FillRect(x, y, w, h, color)
 	}
 	e.SpriteBatch.End()

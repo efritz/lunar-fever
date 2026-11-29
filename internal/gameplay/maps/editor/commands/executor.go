@@ -1,46 +1,31 @@
-package editor
+package commands
 
-import (
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
-)
+import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 
-type Palette int
-
-const (
-	FLOOR_TOOL Palette = iota
-	HWALL_TOOL
-	VWALL_TOOL
-	HDOOR_TOOL
-	VDOOR_TOOL
-	FIXTURE_TOOL
-)
-
+// MaxUndoStack is how many edits can be taken back, and how many of those made again.
 const MaxUndoStack = 100
 
-// edits are what each tool does: the edit it makes where there is nothing of its kind, and
-// the edit that takes that back where there is.
-var edits = map[Palette]struct{ add, remove commands.Edit }{
-	FLOOR_TOOL:   {commands.AddFloor(), commands.RemoveFloor()},
-	HWALL_TOOL:   {commands.AddWall(maps.SouthEdge), commands.RemoveWall(maps.SouthEdge)},
-	VWALL_TOOL:   {commands.AddWall(maps.EastEdge), commands.RemoveWall(maps.EastEdge)},
-	HDOOR_TOOL:   {commands.AddDoor(maps.SouthEdge), commands.RemoveDoor(maps.SouthEdge)},
-	VDOOR_TOOL:   {commands.AddDoor(maps.EastEdge), commands.RemoveDoor(maps.EastEdge)},
-	FIXTURE_TOOL: {commands.AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]), commands.RemoveFixture()},
+// Toggle is the pair of edits one tool of the editor makes: the edit it makes where there is
+// nothing of its kind, and the edit that takes that back where there is.
+type Toggle struct {
+	Add    Edit
+	Remove Edit
 }
 
-type MapCommandExecutor struct {
+// Executor makes the edits of the editor's tools on a map and keeps what it takes to undo
+// and redo them.
+type Executor struct {
 	tileMap *maps.TileMap
-	undoLog []commands.Command
-	redoLog []commands.Command
+	undoLog []Command
+	redoLog []Command
 
 	// edit is what a drag in progress does, settled where the drag began. A drag that began
 	// by removing goes on removing, whatever it passes over.
-	edit *commands.Edit
+	edit *Edit
 }
 
-func NewMapCommandExecutor(tileMap *maps.TileMap) *MapCommandExecutor {
-	return &MapCommandExecutor{
+func NewExecutor(tileMap *maps.TileMap) *Executor {
+	return &Executor{
 		tileMap: tileMap,
 	}
 }
@@ -48,27 +33,27 @@ func NewMapCommandExecutor(tileMap *maps.TileMap) *MapCommandExecutor {
 // SetTileMap makes the executor act on a map that replaces the one it was created with. The
 // undo history is dropped, as its commands refer to the old map. An action in progress
 // carries on.
-func (e *MapCommandExecutor) SetTileMap(tileMap *maps.TileMap) {
+func (e *Executor) SetTileMap(tileMap *maps.TileMap) {
 	e.tileMap = tileMap
 	e.ClearUndoState()
 }
 
 // HasAction returns the tiles that the tool would change at a tile, and whether it would do
 // so by removing what is there.
-func (e *MapCommandExecutor) HasAction(tool Palette, row, col int) (_ []commands.TileIndex, isRemoveAction bool) {
+func (e *Executor) HasAction(tool Toggle, row, col int) (_ []TileIndex, isRemoveAction bool) {
 	edit, isRemoveAction := e.editFor(tool, row, col)
 	return edit.Affected(e.tileMap, row, col), isRemoveAction
 }
 
 // PrepareAction begins a drag with the tool at a tile.
-func (e *MapCommandExecutor) PrepareAction(tool Palette, row, col int) {
+func (e *Executor) PrepareAction(tool Toggle, row, col int) {
 	edit, _ := e.editFor(tool, row, col)
 	e.edit = &edit
 }
 
 // ExecuteAction makes the edit of the drag in progress at a tile, if it applies there, and
 // returns whether it did.
-func (e *MapCommandExecutor) ExecuteAction(row, col int) bool {
+func (e *Executor) ExecuteAction(row, col int) bool {
 	if e.edit == nil || len(e.edit.Affected(e.tileMap, row, col)) == 0 {
 		return false
 	}
@@ -85,7 +70,7 @@ func (e *MapCommandExecutor) ExecuteAction(row, col int) bool {
 	return true
 }
 
-func (e *MapCommandExecutor) Undo() bool {
+func (e *Executor) Undo() bool {
 	if len(e.undoLog) == 0 {
 		return false
 	}
@@ -100,7 +85,7 @@ func (e *MapCommandExecutor) Undo() bool {
 	return true
 }
 
-func (e *MapCommandExecutor) Redo() bool {
+func (e *Executor) Redo() bool {
 	if len(e.redoLog) == 0 {
 		return false
 	}
@@ -115,17 +100,17 @@ func (e *MapCommandExecutor) Redo() bool {
 	return true
 }
 
-func (e *MapCommandExecutor) ClearUndoState() {
+func (e *Executor) ClearUndoState() {
 	e.undoLog = nil
 	e.redoLog = nil
 }
 
 // editFor returns the edit a tool makes at a tile: the one that removes if there is
 // something of the tool's kind there, and the one that adds if not.
-func (e *MapCommandExecutor) editFor(tool Palette, row, col int) (_ commands.Edit, isRemoveAction bool) {
-	if remove := edits[tool].remove; len(remove.Affected(e.tileMap, row, col)) > 0 {
-		return remove, true
+func (e *Executor) editFor(tool Toggle, row, col int) (_ Edit, isRemoveAction bool) {
+	if len(tool.Remove.Affected(e.tileMap, row, col)) > 0 {
+		return tool.Remove, true
 	}
 
-	return edits[tool].add, false
+	return tool.Add, false
 }
