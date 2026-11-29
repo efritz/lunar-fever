@@ -10,7 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/telemetry"
 	"github.com/efritz/lunar-fever/internal/engine/view"
 	"github.com/go-gl/gl/all-core/gl"
-	"github.com/go-gl/glfw/v3.2/glfw"
+	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
 // Config is everything about a game that the engine has to be told.

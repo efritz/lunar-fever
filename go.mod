@@ -2,13 +2,11 @@ module github.com/efritz/lunar-fever
 
 go 1.26.0
 
-require (
-	github.com/go-gl/gl v0.0.0-20231021071112-07e5d0ea2e71
-	github.com/go-gl/glfw v0.0.0-20240307211618-a69d953ea142
-)
+require github.com/go-gl/gl v0.0.0-20231021071112-07e5d0ea2e71
 
 require (
 	github.com/engelsjk/polygol v0.0.3
+	github.com/go-gl/glfw/v3.3/glfw v0.0.0-20260823155953-d41da22a9587
 	github.com/nullboundary/glfont v0.0.0-20230301004353-1696e6150876
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/image v0.3.0

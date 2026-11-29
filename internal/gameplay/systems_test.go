@@ -11,7 +11,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
-	"github.com/go-gl/glfw/v3.2/glfw"
+	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

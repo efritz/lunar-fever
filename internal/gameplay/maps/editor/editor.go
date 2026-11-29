@@ -13,7 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
-	"github.com/go-gl/glfw/v3.2/glfw"
+	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
 const tileSize = float32(constants.TileSize)

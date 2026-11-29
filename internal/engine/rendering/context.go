@@ -5,7 +5,7 @@ import (
 	"image"
 
 	"github.com/go-gl/gl/all-core/gl"
-	"github.com/go-gl/glfw/v3.2/glfw"
+	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
 // Config is what a game tells the engine about its window and its art. The engine has no
@@ -100,6 +100,11 @@ func initGlfw(config Config) (*glfw.Window, error) {
 	}
 
 	window.MakeContextCurrent()
+
+	// The game loop paces frames itself. Left to the platform default, the swap waits for the
+	// display, which holds the loop to the display's refresh rate.
+	glfw.SwapInterval(0)
+
 	return window, nil
 }
 

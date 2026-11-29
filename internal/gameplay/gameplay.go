@@ -16,7 +16,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/menu"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
-	"github.com/go-gl/glfw/v3.2/glfw"
+	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
 type Gameplay struct {
