@@ -1,0 +1,4 @@
+version: v2.7.2
+plugins:
+  - module: github.com/efritz/lunar-fever/dev/linters
+    path: ./dev/linters

@@ -2,3 +2,7 @@
 /lunar-fever*
 map.dat
 *.pprof
+
+# The golangci-lint built with the custom linters (scripts/lint.sh).
+/custom-gcl
+/custom-gcl.stamp

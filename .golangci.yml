@@ -1,0 +1,198 @@
+# Run this through ./scripts/lint.sh, which builds a golangci-lint that holds the custom
+# linters in dev/linters. A stock golangci-lint does not know them and rejects this file.
+version: "2"
+
+issues:
+  # Report everything. The defaults stop at three findings with the same text, and the
+  # custom linters say the same thing at every site.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+
+linters:
+  default: none
+  enable:
+    - depguard
+    - govet
+    - ineffassign
+    - nolintlint
+    - staticcheck
+    - unused
+
+    # Custom linters (dev/linters):
+    - component_lookup
+    - package_state
+    - simulation_determinism
+    - telemetry_span_end
+    - telemetry_span_name
+
+  settings:
+    custom:
+      component_lookup:
+        type: module
+      package_state:
+        type: module
+      simulation_determinism:
+        type: module
+      telemetry_span_end:
+        type: module
+      telemetry_span_name:
+        type: module
+
+    govet:
+      disable:
+        # Vectors, matrices, and colors are written positionally throughout.
+        - composites
+
+    staticcheck:
+      checks:
+        - all
+        # The defaults golangci-lint leaves off.
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+        # Naming the embedded context a field comes from is how the game says whose state
+        # it is touching.
+        - -QF1008
+        # Two events with the same fields today are still different events.
+        - -S1016
+
+    nolintlint:
+      # A suppression names the linter it silences and says why.
+      require-specific: true
+      require-explanation: true
+
+    depguard:
+      # Each rule below is one layer of docs/layering.md, which names the rule. The
+      # harness-lint `layering` check fails when the two disagree.
+      #
+      # Every rule has the same shape: lax mode, deny the whole module and the window
+      # libraries, then allow the layers these files may import. Where an allowed and a
+      # denied prefix both match an import, the longer one wins.
+      #
+      # Each files pattern names the files of one package. A pattern ending in /**/*.go
+      # does not match the files directly inside the directory before it, so a rule written
+      # that way silently skips them.
+      rules:
+        common-is-pure:
+          list-mode: lax
+          files:
+            - "**/internal/common/datastructures/*.go"
+            - "**/internal/common/math/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: internal/common holds helpers that know nothing of the game and may import only itself (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: internal/common is headless and may not link the window libraries (docs/layering.md)
+          allow:
+            - github.com/efritz/lunar-fever/internal/common
+
+        engine-core-is-headless:
+          list-mode: lax
+          files:
+            - "**/internal/engine/ecs/component/*.go"
+            - "**/internal/engine/ecs/entity/*.go"
+            - "**/internal/engine/ecs/entity/group/*.go"
+            - "**/internal/engine/ecs/entity/tag/*.go"
+            - "**/internal/engine/ecs/system/*.go"
+            - "**/internal/engine/event/*.go"
+            - "**/internal/engine/game/*.go"
+            - "**/internal/engine/physics/*.go"
+            - "**/internal/engine/profiling/*.go"
+            - "**/internal/engine/telemetry/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: the engine core is headless and may not link the window libraries (docs/layering.md)
+            - pkg: github.com/nullboundary/glfont
+              desc: the engine core is headless and may not link the window libraries (docs/layering.md)
+          allow:
+            - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/engine/ecs
+            - github.com/efritz/lunar-fever/internal/engine/event
+            - github.com/efritz/lunar-fever/internal/engine/game
+            - github.com/efritz/lunar-fever/internal/engine/physics
+            - github.com/efritz/lunar-fever/internal/engine/profiling
+            - github.com/efritz/lunar-fever/internal/engine/telemetry
+
+        engine-window-is-not-the-game:
+          list-mode: lax
+          files:
+            - "**/internal/engine/*.go"
+            - "**/internal/engine/camera/*.go"
+            - "**/internal/engine/input/*.go"
+            - "**/internal/engine/rendering/*.go"
+            - "**/internal/engine/view/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: the engine knows nothing of the game and may import only assets, internal/common, and itself (docs/layering.md)
+          allow:
+            - github.com/efritz/lunar-fever/assets
+            - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/engine
+
+        maps-are-headless:
+          list-mode: lax
+          files:
+            - "**/internal/gameplay/maps/*.go"
+            - "**/internal/gameplay/maps/editor/commands/*.go"
+            - "**/internal/gameplay/maps/loader/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: the tile map and navigation mesh may import only internal/common and the headless map packages (docs/layering.md)
+            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
+              desc: the editor is part of the windowed game; the headless map packages may import only its commands (docs/layering.md)
+            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
+              desc: drawing a map is part of the windowed game and may not be imported by the headless map packages (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: the map packages are headless and may not link the window libraries (docs/layering.md)
+            - pkg: github.com/nullboundary/glfont
+              desc: the map packages are headless and may not link the window libraries (docs/layering.md)
+          allow:
+            - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/gameplay/maps
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands
+
+        world-is-headless:
+          list-mode: lax
+          files:
+            - "**/internal/gameplay/world/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: the world may import only internal/common, the engine core, and the headless map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
+            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
+              desc: the editor is part of the windowed game and may not be imported by the world (docs/layering.md)
+            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
+              desc: drawing a map is part of the windowed game and may not be imported by the world (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: the world is headless and may not link the window libraries (docs/layering.md)
+            - pkg: github.com/nullboundary/glfont
+              desc: the world is headless and may not link the window libraries (docs/layering.md)
+          allow:
+            - github.com/efritz/lunar-fever/internal/common
+            - github.com/efritz/lunar-fever/internal/engine/ecs
+            - github.com/efritz/lunar-fever/internal/engine/event
+            - github.com/efritz/lunar-fever/internal/engine/game
+            - github.com/efritz/lunar-fever/internal/engine/physics
+            - github.com/efritz/lunar-fever/internal/engine/profiling
+            - github.com/efritz/lunar-fever/internal/engine/telemetry
+            - github.com/efritz/lunar-fever/internal/gameplay/maps
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands
+            - github.com/efritz/lunar-fever/internal/gameplay/world
+
+  exclusions:
+    rules:
+      # Tests may read the clock, share fixtures in package variables, and poke at a
+      # component they just added.
+      - path: _test\.go
+        linters:
+          - component_lookup
+          - package_state
+          - simulation_determinism
