@@ -1,6 +1,7 @@
 package world
 
 import (
+	"math"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
@@ -91,6 +92,41 @@ func TestHealthSystemOnEntityDamaged(t *testing.T) {
 
 	s.OnEntityDamaged(EntityDamagedEvent{Entity: entity.Entity{ID: 99999}})
 	assert.Len(t, deaths.deaths, 1, "an entity without health does not die")
+}
+
+func TestDeathLaysAScientistDown(t *testing.T) {
+	ctx, player := testWorld(t)
+	NewHealthSystem(ctx).Init()
+	rover := CreateRover(ctx, v(300, 300))
+
+	standing, ok := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
+	standing.Body.SetOrient(math.Pi / 2) // facing right
+	position := standing.Body.Position
+
+	Damage(ctx, player, 50)
+	assert.Equal(t, "scientist", standing.Body.Name, "a hurt scientist stays standing")
+
+	Damage(ctx, player, 50)
+	fallen := standing.Body
+	assert.Equal(t, "scientist-dead", fallen.Name)
+	assert.InDelta(t, math.Pi/2, fallen.Orient, 1e-6)
+	assert.InDelta(t, position.X+maps.AgentApothem, fallen.Position.X, 1e-3, "the body lies back from where it stood")
+	assert.InDelta(t, position.Y, fallen.Position.Y, 1e-3)
+
+	x1, y1, x2, y2 := fallen.NonorientedBound()
+	assert.InDelta(t, 2*maps.AgentApothem, x2-x1, 1e-3)
+	assert.InDelta(t, 4*maps.AgentApothem, y2-y1, 1e-3)
+
+	// Further hits leave the fallen body alone, and nothing but a scientist is laid down
+	Damage(ctx, player, 50)
+	assert.Same(t, fallen, standing.Body)
+
+	roverBody, _ := ctx.PhysicsComponentManager.GetComponent(rover)
+	before := roverBody.Body
+	ctx.HealthComponentManager.AddComponent(rover, &HealthComponent{Health: 1})
+	Damage(ctx, rover, 5)
+	assert.Same(t, before, roverBody.Body)
 }
 
 func TestCreateEntitiesJoinTheirCollections(t *testing.T) {

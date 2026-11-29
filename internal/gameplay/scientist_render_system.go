@@ -3,7 +3,6 @@ package gameplay
 import (
 	stdmath "math"
 
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
@@ -137,31 +136,6 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	healthComponent, ok := s.HealthComponentManager.GetComponent(entity)
 	if ok {
 		dead = healthComponent.Health <= 0
-	}
-
-	if dead {
-		rotate := func(v math.Vector, angle float32) math.Vector {
-			sinA := math.Sin32(angle)
-			cosA := math.Cos32(angle)
-			return math.Vector{
-				X: v.X*cosA - v.Y*sinA,
-				Y: v.X*sinA + v.Y*cosA,
-			}
-		}
-
-		if physicsComponent.Body.Name == "scientist" {
-			old := physicsComponent.Body
-			physicsComponent.Body = physics.NewBody("scientist-dead", []physics.Fixture{
-				physics.NewBasicFixture(
-					0, 0, maps.AgentApothem, 2*maps.AgentApothem, // bounds
-					0.3, 0.2, // material
-					0, 0, // friction
-				),
-			})
-			physicsComponent.Body.Position = old.Position.Add(rotate(math.Vector{0, -maps.AgentApothem}, old.Orient))
-			physicsComponent.Body.Orient = old.Orient
-			physicsComponent.Body.Rotation = old.Rotation
-		}
 	}
 
 	if dead {

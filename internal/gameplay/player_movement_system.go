@@ -17,9 +17,7 @@ func NewPlayerMovementSystem(ctx *GameContext) system.System {
 	return &playerMovementSystem{GameContext: ctx}
 }
 
-func (s *playerMovementSystem) Init() {
-	world.NewEntityDeathEventManager(s.GameContext.EventManager).AddListener(s)
-}
+func (s *playerMovementSystem) Init() {}
 
 func (s *playerMovementSystem) Exit() {}
 
@@ -79,8 +77,4 @@ func (g *playerMovementSystem) Process(elapsedMs int64) {
 			world.BrakeBody(physicsComponent.Body, elapsedMs)
 		}
 	}
-}
-
-func (s *playerMovementSystem) OnEntityDeath(e world.EntityDeathEvent) {
-	// s.physicsComponentManager.RemoveComponent(e.entity)
 }

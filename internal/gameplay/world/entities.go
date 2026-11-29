@@ -51,6 +51,22 @@ func newScientistBody() *physics.Body {
 	})
 }
 
+// newFallenScientistBody returns the body of a scientist that has died: a collider a body
+// wide and two long, lying back from where the scientist stood and facing the way it faced.
+func newFallenScientistBody(standing *physics.Body) *physics.Body {
+	body := physics.NewBody("scientist-dead", []physics.Fixture{
+		physics.NewBasicFixture(
+			0, 0, maps.AgentApothem, 2*maps.AgentApothem, // bounds
+			0.3, 0.2, // material
+			0, 0, // friction
+		),
+	})
+	body.Position = standing.Position.Add(standing.Rotation.Mul(math.Vector{0, -maps.AgentApothem}))
+	body.SetOrient(standing.Orient)
+
+	return body
+}
+
 // CreateRover creates the rover.
 func CreateRover(ctx *World, position math.Vector) entity.Entity {
 	rover := ctx.EntityManager.Create()
