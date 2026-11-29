@@ -3,7 +3,10 @@ package navmesh
 import "github.com/efritz/lunar-fever/internal/common/math"
 
 type NavigationGraph struct {
-	Nodes     map[int]*NavigationNode
+	// Nodes are the triangles of the mesh, room by room in the order they were built, and
+	// then its doorways. The id of a node is its index here, which is also the ID of its
+	// bound, so ranging over the nodes visits them in the same order on every run.
+	Nodes     []*NavigationNode
 	Edges     []*NavigationEdge
 	Obstacles []Edge
 }
@@ -39,21 +42,22 @@ type doorBound struct {
 
 // constructNavigationGraph returns a graph where each node is a unique bound and each edge
 // denotes two bounds that share an edge without an obstacle between them.
-// Each door becomes a node of its own, numbered from firstDoorID.
-func constructNavigationGraph(rooms []Room, walls []Edge, doors []Edge, firstDoorID int) *NavigationGraph {
-	nodes := map[int]*NavigationNode{}
+// The bounds of the rooms are numbered from zero in the order they are held. Each door
+// becomes a node of its own, numbered after them.
+func constructNavigationGraph(rooms []Room, walls []Edge, doors []Edge) *NavigationGraph {
+	var nodes []*NavigationNode
 	for _, room := range rooms {
 		for _, bound := range room.Bounds {
-			nodes[bound.ID] = newNavigationNode(bound, false)
+			nodes = append(nodes, newNavigationNode(bound, false))
 		}
 	}
 
 	var doorBounds []doorBound
-	for i, door := range doors {
+	for _, door := range doors {
 		bound := expandDoorEdge(door)
-		bound.ID = firstDoorID + i
+		bound.ID = len(nodes)
 		doorBounds = append(doorBounds, doorBound{door, bound})
-		nodes[bound.ID] = newNavigationNode(bound, true)
+		nodes = append(nodes, newNavigationNode(bound, true))
 	}
 
 	return &NavigationGraph{

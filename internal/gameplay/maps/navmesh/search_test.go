@@ -25,7 +25,8 @@ func lGraph() *NavigationGraph {
 		6: {v(10, 10), v(20, 20), v(10, 20)},
 	}
 
-	graph := &NavigationGraph{Nodes: map[int]*NavigationNode{}}
+	// Node 0 is left out, so that the ids are the numbers in the picture above
+	graph := &NavigationGraph{Nodes: make([]*NavigationNode, len(triangles)+1)}
 	for id, vertices := range triangles {
 		center := vertices[0].Add(vertices[1]).Add(vertices[2]).Divs(3)
 		graph.Nodes[id] = &NavigationNode{Bound: Bound{ID: id, Vertices: vertices}, Center: center}
@@ -57,7 +58,7 @@ func TestSearchSameNode(t *testing.T) {
 
 func TestSearchDisconnected(t *testing.T) {
 	graph := lGraph()
-	graph.Nodes[7] = &NavigationNode{Bound: Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}}
+	graph.Nodes = append(graph.Nodes, &NavigationNode{Bound: Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}})
 
 	assert.Nil(t, search(adjacency(graph), 2, 7, v(2, 8), v(102, 102), nil))
 }
@@ -213,7 +214,7 @@ func TestConstructPortals(t *testing.T) {
 // Two routes of exactly the same length lead from node 1 to node 4, one through node 2 above
 // the straight line and one through node 3 below it. The search always takes the lower id.
 func TestSearchBreaksTiesByID(t *testing.T) {
-	graph := &NavigationGraph{Nodes: map[int]*NavigationNode{}}
+	graph := &NavigationGraph{Nodes: make([]*NavigationNode, 5)}
 	for id := 1; id <= 4; id++ {
 		graph.Nodes[id] = &NavigationNode{Bound: Bound{ID: id}}
 	}

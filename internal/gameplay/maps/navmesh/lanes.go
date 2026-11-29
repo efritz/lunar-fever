@@ -19,9 +19,13 @@ const (
 // and so is each set of connected triangles that are too narrow for two npcs to pass, such
 // as those of a one-tile corridor.
 type LaneMap struct {
-	laneOf    map[int]int
-	neighbors map[int][]neighborInfo
+	// laneOf is the lane of each node of the graph, by id, or noLane.
+	laneOf    []int
+	neighbors [][]neighborInfo
 }
+
+// noLane is the lane of a node wide enough for two to pass.
+const noLane = -1
 
 // NewLaneMap finds the lanes of a mesh.
 func NewLaneMap(mesh *Mesh) *LaneMap {
@@ -50,8 +54,9 @@ func NewLaneMap(mesh *Mesh) *LaneMap {
 	}
 
 	// Triangles do not straddle the mouth of a corridor, so one is as narrow as its middle
-	laneOf := map[int]int{}
-	for id, node := range graph.Nodes { //nolint:simulation_determinism // each node is judged by itself and written under its own id
+	laneOf := make([]int, len(graph.Nodes))
+	for id, node := range graph.Nodes {
+		laneOf[id] = noLane
 		if node.Door || (len(node.Bound.Vertices) == 3 && narrow(node.Center)) {
 			laneOf[id] = id
 		}
@@ -63,10 +68,9 @@ func NewLaneMap(mesh *Mesh) *LaneMap {
 	for changed := true; changed; {
 		changed = false
 		for _, edge := range graph.Edges {
-			from, fromOk := laneOf[edge.From]
-			to, toOk := laneOf[edge.To]
-			if fromOk && toOk && from != to && !graph.Nodes[edge.From].Door && !graph.Nodes[edge.To].Door {
-				for id, lane := range laneOf { //nolint:simulation_determinism // relabels every matching entry, whatever order they come in
+			from, to := laneOf[edge.From], laneOf[edge.To]
+			if from != noLane && to != noLane && from != to && !graph.Nodes[edge.From].Door && !graph.Nodes[edge.To].Door {
+				for id, lane := range laneOf {
 					if lane == max(from, to) {
 						laneOf[id] = min(from, to)
 					}
@@ -102,10 +106,16 @@ type LaneLeg struct {
 	Out    math.Vector
 }
 
+// lane returns the lane that a node of the graph is part of, if it is part of one.
+func (m *LaneMap) lane(id int) (int, bool) {
+	lane := m.laneOf[id]
+	return lane, lane != noLane
+}
+
 // Next returns the first lanes that a route through the navigation graph passes through.
 func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 	for i, id := range route {
-		if _, ok := m.laneOf[id]; !ok {
+		if _, ok := m.lane(id); !ok {
 			continue
 		}
 
@@ -115,7 +125,7 @@ func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 		}
 
 		for j := i; j < len(route); j++ {
-			lane, ok := m.laneOf[route[j]]
+			lane, ok := m.lane(route[j])
 			if !ok {
 				break
 			}
@@ -130,7 +140,7 @@ func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 			}
 
 			if j+1 < len(route) {
-				if next, ok := m.laneOf[route[j+1]]; !ok || next != lane {
+				if next, ok := m.lane(route[j+1]); !ok || next != lane {
 					leg := &crossing.Legs[len(crossing.Legs)-1]
 					leg.Leaves = true
 					leg.Out = m.crossingPoint(route[j], route[j+1])

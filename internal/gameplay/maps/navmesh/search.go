@@ -17,10 +17,11 @@ type neighborInfo struct {
 	crossing Edge
 }
 
-// adjacency returns the nodes next to each node of a navigation graph, in the order of the
-// graph's edges, with the segment along which each pair touches. A mesh works it out once.
-func adjacency(navigationGraph *NavigationGraph) map[int][]neighborInfo {
-	neighbors := map[int][]neighborInfo{}
+// adjacency returns the nodes next to each node of a navigation graph, by id and in the
+// order of the graph's edges, with the segment along which each pair touches. A mesh works
+// it out once.
+func adjacency(navigationGraph *NavigationGraph) [][]neighborInfo {
+	neighbors := make([][]neighborInfo, len(navigationGraph.Nodes))
 	for _, edge := range navigationGraph.Edges {
 		neighbors[edge.From] = append(neighbors[edge.From], neighborInfo{id: edge.To, crossing: edge.Crossing})
 		neighbors[edge.To] = append(neighbors[edge.To], neighborInfo{id: edge.From, crossing: edge.Crossing})
@@ -39,7 +40,7 @@ func adjacency(navigationGraph *NavigationGraph) map[int][]neighborInfo {
 //
 // The path stays clear of the obstructions. No path is returned if that leaves no way to
 // the goal.
-func search(neighbors map[int][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction) []int {
+func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction) []int {
 	openSet := map[int]*nodeInfo{}
 	closedSet := map[int]any{}
 	allNodes := map[int]*nodeInfo{}

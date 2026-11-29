@@ -130,8 +130,9 @@ func assertMeshInvariants(t *testing.T, m *maps.TileMap, base *navmesh.Base) {
 			require.Len(t, triangle.Vertices, 3)
 			assert.Greater(t, area(triangle.Vertices), 0.0, "degenerate triangle %v", triangle.Vertices)
 
-			node, ok := graph.Nodes[triangle.ID]
-			require.True(t, ok, "triangle %d has no graph node", triangle.ID)
+			require.Less(t, triangle.ID, len(graph.Nodes), "triangle %d has no graph node", triangle.ID)
+			node := graph.Nodes[triangle.ID]
+			assert.Equal(t, triangle.ID, node.Bound.ID, "a node is held under the id of its bound")
 			assert.False(t, node.Door)
 
 			for _, p := range samplePoints(triangle.Vertices) {
@@ -153,8 +154,8 @@ func assertMeshInvariants(t *testing.T, m *maps.TileMap, base *navmesh.Base) {
 	assert.Equal(t, roomNodes+doorNodes, len(graph.Nodes))
 
 	for _, edge := range graph.Edges {
-		assert.Contains(t, graph.Nodes, edge.From)
-		assert.Contains(t, graph.Nodes, edge.To)
+		assert.Less(t, edge.From, len(graph.Nodes))
+		assert.Less(t, edge.To, len(graph.Nodes))
 		assert.NotEqual(t, edge.From, edge.To)
 	}
 }
@@ -468,7 +469,7 @@ func TestConstructBaseNumbersTrianglesThenDoors(t *testing.T) {
 		verticalDoor(3, 4).
 		m)
 
-	next := 1
+	next := 0
 	for _, room := range base.Rooms {
 		for _, bound := range room.Bounds {
 			assert.Equal(t, next, bound.ID)
@@ -479,5 +480,5 @@ func TestConstructBaseNumbersTrianglesThenDoors(t *testing.T) {
 	doors := doorNodeIDs(base.NavigationGraph)
 	require.Len(t, doors, 1)
 	assert.Equal(t, next, doors[0])
-	assert.Len(t, base.NavigationGraph.Nodes, next)
+	assert.Len(t, base.NavigationGraph.Nodes, next+1)
 }

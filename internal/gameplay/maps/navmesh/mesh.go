@@ -2,7 +2,6 @@ package navmesh
 
 import (
 	stdmath "math"
-	"sort"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -15,13 +14,13 @@ import (
 type Mesh struct {
 	graph *NavigationGraph
 
-	// neighbors are the nodes next to each node of the graph, which every search needs.
-	neighbors map[int][]neighborInfo
+	// neighbors are the nodes next to each node of the graph, by id, which every search needs.
+	neighbors [][]neighborInfo
 
 	// triangles are the triangles of the mesh, room by room in the order they were built.
 	triangles []Bound
 
-	// doors are the doorways of the base in order of id.
+	// doors are the doorways of the base in order of id, as the graph holds them.
 	doors []*NavigationNode
 }
 
@@ -41,7 +40,6 @@ func NewMesh(base *Base) *Mesh {
 			mesh.doors = append(mesh.doors, node)
 		}
 	}
-	sort.Slice(mesh.doors, func(i, j int) bool { return mesh.doors[i].Bound.ID < mesh.doors[j].Bound.ID })
 
 	return mesh
 }

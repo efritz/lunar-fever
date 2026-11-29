@@ -113,8 +113,7 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 	draw.Draw(canvas.img, canvas.img.Rect, image.NewUniform(simColorBackground), image.Point{}, draw.Src)
 
 	// Navigation mesh
-	for _, node := range sim.Base().NavigationGraph.Nodes { //nolint:simulation_determinism // outlines of one color, which look the same drawn in any order
-
+	for _, node := range sim.Base().NavigationGraph.Nodes {
 		col := simColorMesh
 		if node.Door {
 			col = simColorDoorNode

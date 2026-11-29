@@ -41,7 +41,7 @@ func TestNewLaneMap(t *testing.T) {
 	// The triangles of a one-tile corridor are a single lane
 	corridor := map[int]struct{}{}
 	for row := 6; row <= 8; row++ {
-		lane, ok := lanes.laneOf[nodeAt(t, base.NavigationGraph, maps.TileCenter(row, 8))]
+		lane, ok := lanes.lane(nodeAt(t, base.NavigationGraph, maps.TileCenter(row, 8)))
 		require.True(t, ok, "corridor tile at row %d is a lane", row)
 		corridor[lane] = struct{}{}
 	}
@@ -49,7 +49,7 @@ func TestNewLaneMap(t *testing.T) {
 
 	// The middle of a room is not
 	for _, point := range []math.Vector{maps.TileCenter(3, 8), maps.TileCenter(3, 2), maps.TileCenter(11, 8)} {
-		_, ok := lanes.laneOf[nodeAt(t, base.NavigationGraph, point)]
+		_, ok := lanes.lane(nodeAt(t, base.NavigationGraph, point))
 		assert.False(t, ok, "%v is not in a lane", point)
 	}
 }

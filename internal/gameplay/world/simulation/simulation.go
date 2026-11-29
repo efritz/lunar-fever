@@ -451,7 +451,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 
 func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 	minDist := float32(-1)
-	for _, node := range s.ctx.Base.NavigationGraph.Nodes { //nolint:simulation_determinism // a minimum is the same in any order
+	for _, node := range s.ctx.Base.NavigationGraph.Nodes {
 		vertices := node.Bound.Vertices
 
 		var dist float32

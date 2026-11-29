@@ -5,8 +5,8 @@ import "github.com/efritz/lunar-fever/internal/common/math"
 // Bound is a polygon of the navigation mesh: an area of floor while the mesh is being built,
 // and a triangle or the rectangle of a doorway once it is.
 type Bound struct {
-	// ID is the bound's node in the navigation graph. It is zero while the mesh is being
-	// built; Construct numbers the bounds that are left at the end.
+	// ID is the bound's node in the navigation graph. It means nothing while the mesh is
+	// being built; Construct numbers the bounds that are left at the end.
 	ID       int
 	Vertices []math.Vector
 }
