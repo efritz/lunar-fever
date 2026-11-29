@@ -9,7 +9,7 @@ import (
 
 // walledTile returns a map with a single floor tile at (2, 2) with a wall on each side.
 func walledTile() *maps.TileMap {
-	m := maps.NewTileMap(5, 5, 64)
+	m := maps.NewTileMap(5, 5)
 	m.SetBit(2, 2, maps.FLOOR_BIT)
 	m.SetBit(2, 2, maps.INTERIOR_WALL_N_BIT)
 	m.SetBit(2, 2, maps.INTERIOR_WALL_S_BIT)
@@ -68,7 +68,7 @@ func TestWithAestheticBitsRoundsOuterCorners(t *testing.T) {
 }
 
 func TestWithAestheticBitsNoOuterFaceBetweenFloorTiles(t *testing.T) {
-	m := maps.NewTileMap(5, 5, 64)
+	m := maps.NewTileMap(5, 5)
 	m.SetBit(2, 1, maps.FLOOR_BIT)
 	m.SetBit(2, 2, maps.FLOOR_BIT)
 	m.SetBit(2, 1, maps.INTERIOR_WALL_E_BIT)
@@ -81,7 +81,7 @@ func TestWithAestheticBitsNoOuterFaceBetweenFloorTiles(t *testing.T) {
 }
 
 func TestWithAestheticBitsCapsTheEndsOfAWall(t *testing.T) {
-	m := maps.NewTileMap(6, 6, 64)
+	m := maps.NewTileMap(6, 6)
 	for col := 1; col <= 3; col++ {
 		m.SetBit(2, col, maps.FLOOR_BIT)
 		m.SetBit(3, col, maps.FLOOR_BIT)

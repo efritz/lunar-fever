@@ -16,7 +16,7 @@ func testMesh() *Mesh {
 }
 
 func TestNavMeshOfEmptyBase(t *testing.T) {
-	tileMap := maps.NewTileMap(4, 4, constants.TileSize)
+	tileMap := maps.NewTileMap(4, 4)
 	mesh := NewMesh(Construct(tileMap))
 
 	assert.Empty(t, mesh.triangles)

@@ -1,8 +1,6 @@
 package maps
 
-import (
-	"github.com/efritz/lunar-fever/internal/constants"
-)
+import ()
 
 // NewTestMap constructs a small base exercising the awkward cases for npc movement:
 //
@@ -12,7 +10,7 @@ import (
 //	leads from a door in Room A down to Room C. Room C has a wall stub of its own.
 //	A sealed closet (rows 11-12, col 1) is disconnected from the rest of the base.
 func NewTestMap() *TileMap {
-	m := NewTileMap(12, 14, constants.TileSize)
+	m := NewTileMap(12, 14)
 
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {

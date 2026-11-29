@@ -35,7 +35,7 @@ func TestReadTileMapMissingFile(t *testing.T) {
 func TestWriteReadRoundTrip(t *testing.T) {
 	inTempDir(t)
 
-	m := maps.NewTileMap(4, 3, 64)
+	m := maps.NewTileMap(4, 3)
 	m.SetBit(1, 1, maps.FLOOR_BIT)
 	m.SetBit(1, 1, maps.INTERIOR_WALL_N_BIT)
 	m.SetBit(2, 3, maps.DOOR_E_BIT)
@@ -51,7 +51,7 @@ func TestWriteReadRoundTrip(t *testing.T) {
 func TestWriteOverwritesLargerMap(t *testing.T) {
 	inTempDir(t)
 
-	large := maps.NewTileMap(10, 10, 64)
+	large := maps.NewTileMap(10, 10)
 	for col := 0; col < 10; col++ {
 		for row := 0; row < 10; row++ {
 			large.SetBits(row, col, -1)
@@ -59,7 +59,7 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	}
 	require.NoError(t, Write(large))
 
-	small := maps.NewTileMap(2, 2, 64)
+	small := maps.NewTileMap(2, 2)
 	small.SetBit(0, 1, maps.FLOOR_BIT)
 	require.NoError(t, Write(small))
 

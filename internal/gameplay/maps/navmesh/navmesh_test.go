@@ -19,7 +19,7 @@ type mapBuilder struct {
 }
 
 func newMapBuilder(width, height int) *mapBuilder {
-	return &mapBuilder{m: maps.NewTileMap(width, height, tileSize)}
+	return &mapBuilder{m: maps.NewTileMap(width, height)}
 }
 
 func (b *mapBuilder) floor(row1, col1, row2, col2 int) *mapBuilder {
@@ -214,7 +214,7 @@ func meshArea(base *navmesh.Base) float64 {
 }
 
 func TestConstructBaseEmpty(t *testing.T) {
-	base := navmesh.Construct(maps.NewTileMap(4, 4, tileSize))
+	base := navmesh.Construct(maps.NewTileMap(4, 4))
 	assert.Empty(t, base.Rooms)
 	assert.Empty(t, base.NavigationGraph.Nodes)
 	assert.Empty(t, base.NavigationGraph.Edges)

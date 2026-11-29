@@ -26,7 +26,7 @@ func testGameContext(t *testing.T) (*GameContext, entity.Entity) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 		Camera:       camera.NewCamera(),
 	}
-	tileMap := maps.NewTileMap(4, 4, 64)
+	tileMap := maps.NewTileMap(4, 4)
 	ctx := NewGameContext(engineCtx, tileMap, navmesh.Construct(tileMap))
 
 	return ctx, world.CreatePlayer(ctx.World, math.Vector{X: 100, Y: 100})

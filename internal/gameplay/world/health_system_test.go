@@ -17,7 +17,7 @@ import (
 func testWorld(t *testing.T) (*World, entity.Entity) {
 	t.Helper()
 
-	tileMap := maps.NewTileMap(4, 4, constants.TileSize)
+	tileMap := maps.NewTileMap(4, 4)
 	ctx := New(tileMap, navmesh.Construct(tileMap))
 
 	player := CreatePlayer(ctx, v(100, 100))

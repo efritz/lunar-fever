@@ -2,7 +2,6 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
@@ -27,7 +26,7 @@ type NpcSpawn struct {
 //
 // The columns to the left of the base are left empty for the rover.
 func NewDefaultTileMap() *maps.TileMap {
-	m := maps.NewTileMap(33, 23, constants.TileSize)
+	m := maps.NewTileMap(33, 23)
 
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {

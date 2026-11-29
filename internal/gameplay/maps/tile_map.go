@@ -3,8 +3,12 @@ package maps
 import (
 	"bufio"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 	"math"
+
+	"github.com/efritz/lunar-fever/internal/constants"
 )
 
 type TileBitIndex int64
@@ -104,12 +108,17 @@ func BitMask(indexes ...TileBitIndex) int64 {
 	return val
 }
 
+// TileMap is a grid of tiles, each constants.TileSize on a side.
 type TileMap struct {
-	width    int
-	height   int
-	gridSize int
-	data     []int64
+	width  int
+	height int
+	data   []int64
 }
+
+// ErrTileSize is returned for a map that was saved with tiles of another size. The size of a
+// tile is fixed (constants.TileSize): the navigation mesh, the bodies, and the art are all
+// built for it.
+var ErrTileSize = errors.New("the map was saved with a tile size this game does not use")
 
 func ReadTileMap(r io.Reader) (*TileMap, error) {
 	byteReader := bufio.NewReader(r)
@@ -129,7 +138,11 @@ func ReadTileMap(r io.Reader) (*TileMap, error) {
 		return nil, err
 	}
 
-	m := NewTileMap(int(width), int(height), int(gridSize))
+	if gridSize != constants.TileSize {
+		return nil, fmt.Errorf("%w: %d, want %d", ErrTileSize, gridSize, constants.TileSize)
+	}
+
+	m := NewTileMap(int(width), int(height))
 	for i := 0; i < len(m.data); i++ {
 		val, err := binary.ReadVarint(byteReader)
 		if err != nil {
@@ -146,7 +159,8 @@ func WriteTileMap(m *TileMap, w io.Writer) error {
 	var buf []byte
 	buf = binary.AppendVarint(buf, int64(m.width))
 	buf = binary.AppendVarint(buf, int64(m.height))
-	buf = binary.AppendVarint(buf, int64(m.gridSize))
+	// The file has always recorded the size of a tile, so it still does
+	buf = binary.AppendVarint(buf, constants.TileSize)
 
 	for _, val := range m.data {
 		buf = binary.AppendVarint(buf, int64(val))
@@ -156,12 +170,11 @@ func WriteTileMap(m *TileMap, w io.Writer) error {
 	return err
 }
 
-func NewTileMap(width, height, gridSize int) *TileMap {
+func NewTileMap(width, height int) *TileMap {
 	return &TileMap{
-		width:    width,
-		height:   height,
-		gridSize: gridSize,
-		data:     make([]int64, width*height),
+		width:  width,
+		height: height,
+		data:   make([]int64, width*height),
 	}
 }
 
@@ -171,10 +184,6 @@ func (m *TileMap) Width() int {
 
 func (m *TileMap) Height() int {
 	return m.height
-}
-
-func (m *TileMap) GridSize() int {
-	return m.gridSize
 }
 
 func (m *TileMap) GetBit(row, col int, bitIndex TileBitIndex) bool {
@@ -266,17 +275,13 @@ func (m *TileMap) Trim() *TileMap {
 	}
 
 	if maxRow < 0 || maxCol < 0 {
-		return NewTileMap(0, 0, m.GridSize())
+		return NewTileMap(0, 0)
 	}
 
 	const borderSize = 1
 	const padding = 2 * borderSize
 
-	trimmed := NewTileMap(
-		(maxCol-minCol+1)+padding,
-		(maxRow-minRow+1)+padding,
-		m.GridSize(),
-	)
+	trimmed := NewTileMap((maxCol-minCol+1)+padding, (maxRow-minRow+1)+padding)
 
 	for row := minRow; row <= maxRow; row++ {
 		for col := minCol; col <= maxCol; col++ {

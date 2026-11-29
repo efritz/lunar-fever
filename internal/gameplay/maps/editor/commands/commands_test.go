@@ -20,7 +20,7 @@ func snapshot(m *maps.TileMap) []int64 {
 }
 
 func floorMap(width, height int, row1, col1, row2, col2 int) *maps.TileMap {
-	m := maps.NewTileMap(width, height, 64)
+	m := maps.NewTileMap(width, height)
 	for row := row1; row <= row2; row++ {
 		for col := col1; col <= col2; col++ {
 			NewAddFloorMapCommand(m, row, col).Execute()
@@ -43,7 +43,7 @@ func assertRoundTrip(t *testing.T, m *maps.TileMap, command MapCommand, check fu
 }
 
 func TestMapCommandFactory(t *testing.T) {
-	m := maps.NewTileMap(1, 1, 64)
+	m := maps.NewTileMap(1, 1)
 	var created MapCommand = &snapshotCommand{}
 
 	factory := NewMapCommandFactory(
@@ -64,7 +64,7 @@ func TestMapCommandFactory(t *testing.T) {
 
 func TestAddFloor(t *testing.T) {
 	t.Run("isolated tile is walled on every side", func(t *testing.T) {
-		m := maps.NewTileMap(5, 5, 64)
+		m := maps.NewTileMap(5, 5)
 		assertRoundTrip(t, m, NewAddFloorMapCommand(m, 2, 2), func(t *testing.T) {
 			assert.True(t, m.GetAllBits(2, 2,
 				maps.FLOOR_BIT,

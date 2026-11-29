@@ -2,6 +2,7 @@ package maps
 
 import (
 	"bytes"
+	"encoding/binary"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,10 +17,9 @@ func TestBits(t *testing.T) {
 }
 
 func TestTileMapDimensions(t *testing.T) {
-	m := NewTileMap(3, 5, 64)
+	m := NewTileMap(3, 5)
 	assert.Equal(t, 3, m.Width())
 	assert.Equal(t, 5, m.Height())
-	assert.Equal(t, 64, m.GridSize())
 
 	for col := 0; col < m.Width(); col++ {
 		for row := 0; row < m.Height(); row++ {
@@ -29,7 +29,7 @@ func TestTileMapDimensions(t *testing.T) {
 }
 
 func TestTileMapSetGetClearBits(t *testing.T) {
-	m := NewTileMap(4, 3, 64)
+	m := NewTileMap(4, 3)
 
 	m.SetBit(1, 2, FLOOR_BIT)
 	m.SetBit(1, 2, DOOR_S_BIT)
@@ -66,7 +66,7 @@ func TestTileMapSetGetClearBits(t *testing.T) {
 }
 
 func TestTileMapGetBitsOutOfRange(t *testing.T) {
-	m := NewTileMap(2, 2, 64)
+	m := NewTileMap(2, 2)
 	for col := 0; col < 2; col++ {
 		for row := 0; row < 2; row++ {
 			m.SetBits(row, col, -1)
@@ -84,7 +84,7 @@ func TestTileMapGetBitsOutOfRange(t *testing.T) {
 }
 
 func TestTileMapSetBitsOutOfRange(t *testing.T) {
-	m := NewTileMap(2, 2, 64)
+	m := NewTileMap(2, 2)
 
 	for _, index := range [][2]int{{-1, 0}, {-1, 1}, {2, 0}, {0, -1}, {0, 2}, {5, 5}} {
 		assert.NotPanics(t, func() { m.SetBits(index[0], index[1], -1) }, "SetBits(%d, %d)", index[0], index[1])
@@ -99,7 +99,7 @@ func TestTileMapSetBitsOutOfRange(t *testing.T) {
 }
 
 func TestTileMapFixtures(t *testing.T) {
-	m := NewTileMap(3, 3, 64)
+	m := NewTileMap(3, 3)
 
 	_, ok := m.GetFixture(1, 1)
 	assert.False(t, ok)
@@ -125,7 +125,7 @@ func TestTileMapFixtures(t *testing.T) {
 }
 
 func TestTileMapReadWriteRoundTrip(t *testing.T) {
-	m := NewTileMap(4, 3, 64)
+	m := NewTileMap(4, 3)
 	m.SetBit(0, 0, FLOOR_BIT)
 	m.SetBit(2, 3, DOOR_E_BIT)
 	m.SetBits(1, 1, -12345) // negative values exercise zig-zag encoding
@@ -140,7 +140,7 @@ func TestTileMapReadWriteRoundTrip(t *testing.T) {
 }
 
 func TestTileMapReadEmptyRoundTrip(t *testing.T) {
-	m := NewTileMap(0, 0, 32)
+	m := NewTileMap(0, 0)
 
 	var buf bytes.Buffer
 	require.NoError(t, WriteTileMap(m, &buf))
@@ -149,11 +149,21 @@ func TestTileMapReadEmptyRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, read.Width())
 	assert.Equal(t, 0, read.Height())
-	assert.Equal(t, 32, read.GridSize())
+}
+
+func TestTileMapReadRejectsAnotherTileSize(t *testing.T) {
+	// Width and height of zero, then a tile size of 32
+	var buf []byte
+	for _, value := range []int64{0, 0, 32} {
+		buf = binary.AppendVarint(buf, value)
+	}
+
+	_, err := ReadTileMap(bytes.NewReader(buf))
+	assert.ErrorIs(t, err, ErrTileSize)
 }
 
 func TestTileMapReadTruncated(t *testing.T) {
-	m := NewTileMap(3, 3, 64)
+	m := NewTileMap(3, 3)
 	m.SetBit(1, 1, FLOOR_BIT)
 
 	var buf bytes.Buffer
@@ -169,14 +179,13 @@ func TestTileMapReadTruncated(t *testing.T) {
 
 func TestTileMapTrim(t *testing.T) {
 	t.Run("empty", func(t *testing.T) {
-		trimmed := NewTileMap(5, 5, 64).Trim()
+		trimmed := NewTileMap(5, 5).Trim()
 		assert.Equal(t, 0, trimmed.Width())
 		assert.Equal(t, 0, trimmed.Height())
-		assert.Equal(t, 64, trimmed.GridSize())
 	})
 
 	t.Run("content", func(t *testing.T) {
-		m := NewTileMap(10, 8, 64)
+		m := NewTileMap(10, 8)
 		m.SetBit(3, 4, FLOOR_BIT)
 		m.SetBit(5, 6, DOOR_N_BIT)
 
@@ -184,7 +193,6 @@ func TestTileMapTrim(t *testing.T) {
 		// Content spans rows 3-5 and cols 4-6, plus a one-tile border on every side
 		assert.Equal(t, 5, trimmed.Width())
 		assert.Equal(t, 5, trimmed.Height())
-		assert.Equal(t, 64, trimmed.GridSize())
 
 		assert.Equal(t, BitMask(FLOOR_BIT), trimmed.GetBits(1, 1))
 		assert.Equal(t, BitMask(DOOR_N_BIT), trimmed.GetBits(3, 3))

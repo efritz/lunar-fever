@@ -65,7 +65,7 @@ func (e *Editor) Save() error {
 func (e *Editor) Init() {
 	tm, err := loader.ReadTileMap()
 	if err != nil {
-		tm = maps.NewTileMap(50, 50, constants.TileSize)
+		tm = maps.NewTileMap(50, 50)
 	}
 	e.tileMap = tm
 
@@ -115,11 +115,7 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	}
 
 	oldMap := e.tileMap
-	newMap := maps.NewTileMap(
-		oldMap.Width()+expandLeft+expandRight,
-		oldMap.Height()+expandTop+expandBottom,
-		oldMap.GridSize(),
-	)
+	newMap := maps.NewTileMap(oldMap.Width()+expandLeft+expandRight, oldMap.Height()+expandTop+expandBottom)
 
 	for col := 0; col < oldMap.Width(); col++ {
 		for row := 0; row < oldMap.Height(); row++ {
@@ -269,9 +265,8 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 }
 
 func (e *Editor) Render(elapsedMs int64) {
-	gridSize := float32(e.tileMap.GridSize())
-	offsetX := -float32(e.offsetCol) * gridSize
-	offsetY := -float32(e.offsetRow) * gridSize
+	offsetX := -float32(e.offsetCol) * tileSize
+	offsetY := -float32(e.offsetRow) * tileSize
 
 	offsetMatrix := math.IdentityMatrix.Translate(offsetX, offsetY)
 	combinedMatrix := e.Camera.ViewMatrix().Multiply(offsetMatrix)
