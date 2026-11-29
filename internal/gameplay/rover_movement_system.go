@@ -17,31 +17,31 @@ func NewRoverMovementSystem(ctx *GameContext) system.System {
 	return &roverMovementSystem{GameContext: ctx}
 }
 
-func (g *roverMovementSystem) Process(elapsedMs int64) {
-	if g.Keyboard.IsKeyNewlyDown(glfw.KeyR) {
-		g.ControllingRover = !g.ControllingRover
+func (s *roverMovementSystem) Process(elapsedMs int64) {
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyR) {
+		s.ControllingRover = !s.ControllingRover
 	}
-	if !g.ControllingRover {
+	if !s.ControllingRover {
 		return
 	}
 
 	roverXDir := int64(0)
 	roverYDir := int64(0)
-	if g.Keyboard.IsKeyDown(glfw.KeyS) {
+	if s.Keyboard.IsKeyDown(glfw.KeyS) {
 		roverYDir++
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyW) {
+	if s.Keyboard.IsKeyDown(glfw.KeyW) {
 		roverYDir--
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyD) {
+	if s.Keyboard.IsKeyDown(glfw.KeyD) {
 		roverXDir++
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyA) {
+	if s.Keyboard.IsKeyDown(glfw.KeyA) {
 		roverXDir--
 	}
 
-	for _, entity := range g.RoverCollection.Entities() {
-		component, ok := g.PhysicsComponentManager.GetComponent(entity)
+	for _, entity := range s.RoverCollection.Entities() {
+		component, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
 			continue
 		}
@@ -55,16 +55,16 @@ func (g *roverMovementSystem) Process(elapsedMs int64) {
 
 		if roverXDir != 0 {
 			dx := stdmath.Pi * float32(roverXDir) / (128 + 64)
-			g.TireRotation, _ = math.Clamp(g.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
+			s.TireRotation, _ = math.Clamp(s.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
 
 			if roverYDir != 0 {
 				component.Body.SetOrient(component.Body.Orient + dx*-float32(roverYDir))
 			}
 		} else {
-			if g.TireRotation > 0 {
-				g.TireRotation -= stdmath.Pi / 128
+			if s.TireRotation > 0 {
+				s.TireRotation -= stdmath.Pi / 128
 			} else {
-				g.TireRotation += stdmath.Pi / 128
+				s.TireRotation += stdmath.Pi / 128
 			}
 		}
 

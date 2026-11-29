@@ -15,41 +15,41 @@ func NewPlayerMovementSystem(ctx *GameContext) system.System {
 	return &playerMovementSystem{GameContext: ctx}
 }
 
-func (g *playerMovementSystem) Process(elapsedMs int64) {
-	if g.ControllingRover {
+func (s *playerMovementSystem) Process(elapsedMs int64) {
+	if s.ControllingRover {
 		return
 	}
 
 	playerXDir := float32(0)
 	playerYDir := float32(0)
-	if g.Keyboard.IsKeyDown(glfw.KeyS) {
+	if s.Keyboard.IsKeyDown(glfw.KeyS) {
 		playerYDir++
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyW) {
+	if s.Keyboard.IsKeyDown(glfw.KeyW) {
 		playerYDir--
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyD) {
+	if s.Keyboard.IsKeyDown(glfw.KeyD) {
 		playerXDir++
 	}
-	if g.Keyboard.IsKeyDown(glfw.KeyA) {
+	if s.Keyboard.IsKeyDown(glfw.KeyA) {
 		playerXDir--
 	}
 
-	if g.Keyboard.IsKeyDown(glfw.KeyLeftShift) {
+	if s.Keyboard.IsKeyDown(glfw.KeyLeftShift) {
 		playerXDir *= 1.5
 		playerYDir *= 1.5
 	}
 
-	mx := g.Camera.Unprojectx(float32(g.Mouse.X()))
-	my := g.Camera.UnprojectY(float32(g.Mouse.Y()))
+	mx := s.Camera.Unprojectx(float32(s.Mouse.X()))
+	my := s.Camera.UnprojectY(float32(s.Mouse.Y()))
 
-	for _, entity := range g.PlayerCollection.Entities() {
-		physicsComponent, ok := g.PhysicsComponentManager.GetComponent(entity)
+	for _, entity := range s.PlayerCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
 			continue
 		}
 
-		if healthComponent, ok := g.HealthComponentManager.GetComponent(entity); !ok || healthComponent.Health <= 0 {
+		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); !ok || healthComponent.Health <= 0 {
 			physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
 			physicsComponent.Body.AngularVelocity = 0
 			continue

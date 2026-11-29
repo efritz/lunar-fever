@@ -1,6 +1,8 @@
 package rendering
 
 import (
+	"fmt"
+
 	"github.com/efritz/lunar-fever/assets"
 	"github.com/go-gl/gl/all-core/gl"
 )
@@ -23,6 +25,18 @@ func (l *TextureLoader) Load(name string) Texture {
 	texture := loadTexture(name)
 	l.cache[name] = texture
 	return texture
+}
+
+// LoadFrames loads the frames of an animation that are kept one to a file, numbered from
+// one: the format is given each number in turn to make the name. Each frame is the region
+// of the given size at the top left of its file.
+func (l *TextureLoader) LoadFrames(format string, count int, width, height float32) []Texture {
+	frames := make([]Texture, 0, count)
+	for i := 1; i <= count; i++ {
+		frames = append(frames, l.Load(fmt.Sprintf(format, i)).Region(0, 0, width, height))
+	}
+
+	return frames
 }
 
 // White returns a texture of solid white, for drawing shapes of a single color. Tinting it

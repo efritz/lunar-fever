@@ -22,17 +22,17 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
-			return
+			continue
 		}
 
 		interactionComponent, ok := s.InteractionComponentManager.GetComponent(entity)
 		if !ok {
-			return
+			continue
 		}
 
 		healthComponent, ok := s.HealthComponentManager.GetComponent(entity)
 		if !ok {
-			return
+			continue
 		}
 
 		if !interactionComponent.Interacting && canInteract(physicsComponent, interactionComponent, healthComponent) {
