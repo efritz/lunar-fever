@@ -147,6 +147,26 @@ func TestLayering(t *testing.T) {
 			map[string]string{golangciFile: strings.Replace(goodConfig, `"**/internal/common/math/*.go"`, `"**/internal/**/*.go"`, 1)},
 			[]string{"rule-covers-other-layer", "rule-covers-other-layer"},
 		},
+		{
+			// depguard tests an import against the nearest entry before it, so the longer
+			// entry hides the shorter from everything that sorts after it.
+			"allow list holds a prefix of another entry",
+			map[string]string{golangciFile: strings.Replace(goodConfig, "            - example.com/game/internal/common\n",
+				"            - example.com/game/internal/common\n            - example.com/game/internal/common/math\n", 1)},
+			[]string{"rule-prefixes-overlap"},
+		},
+		{
+			"deny list holds a prefix of another entry",
+			map[string]string{golangciFile: strings.Replace(goodConfig, "              desc: no\n",
+				"              desc: no\n            - pkg: example.com/game/internal/world\n              desc: nor this\n", 1)},
+			[]string{"rule-prefixes-overlap"},
+		},
+		{
+			"an entry for one package may sit beside the packages beneath it",
+			map[string]string{golangciFile: strings.Replace(goodConfig, "            - example.com/game/internal/common\n",
+				"            - example.com/game/internal/common$\n            - example.com/game/internal/common/math\n", 1)},
+			nil,
+		},
 	}
 
 	for _, tt := range tests {
@@ -154,6 +174,47 @@ func TestLayering(t *testing.T) {
 			findings := runLayering(repoWith(t, with(goodLayering, tt.changes)))
 			sortFindings(findings)
 			assertCodes(t, findings, tt.codes...)
+		})
+	}
+}
+
+func TestParseDepguardRules(t *testing.T) {
+	rules := parseDepguardRules(goodConfig)
+
+	common, world := rules["common-is-pure"], rules["world-is-headless"]
+	if len(rules) != 2 || common == nil || world == nil {
+		t.Fatalf("got rules %v, want common-is-pure and world-is-headless", rules)
+	}
+
+	if got := strings.Join(common.deny, ","); got != "example.com/game" {
+		t.Errorf("got deny %q of common-is-pure, want the one package and not its desc", got)
+	}
+	if got := strings.Join(world.allow, ","); got != "example.com/game/internal/common" {
+		t.Errorf("got allow %q of world-is-headless", got)
+	}
+	if got := len(world.files); got != 2 {
+		t.Errorf("got %d files patterns of world-is-headless, want 2", got)
+	}
+}
+
+func TestOverlappingPrefixes(t *testing.T) {
+	tests := []struct {
+		name    string
+		entries []string
+		want    int
+	}{
+		{"apart", []string{"a/b", "a/c", "a/bb/c"}, 1},
+		{"siblings", []string{"a/b", "a/c"}, 0},
+		{"nested", []string{"a", "a/b", "a/b/c"}, 3},
+		{"exact above", []string{"a/b$", "a/b/c", "a/b/d"}, 0},
+		{"exact beneath", []string{"a/b", "a/b/c$"}, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := overlappingPrefixes(tt.entries); len(got) != tt.want {
+				t.Errorf("got %v, want %d pairs", got, tt.want)
+			}
 		})
 	}
 }

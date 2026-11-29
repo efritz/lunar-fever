@@ -10,7 +10,7 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 
 | Check          | What it holds                                                                                                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layering`     | Every Go package under `assets`, `cmd`, and `internal` is in exactly one layer of `docs/layering.md`. Every layer's depguard rule exists, and its `files` patterns match the packages of that layer and no others. |
+| `layering`     | Every Go package under `assets`, `cmd`, and `internal` is in exactly one layer of `docs/layering.md`. Every layer's depguard rule exists, and its `files` patterns match the packages of that layer and no others. No entry of a rule's `allow` or `deny` list is a prefix of another, which depguard would read as allowing imports the list means to deny. |
 | `determinism`  | The packages `docs/layering.md` marks on its `**Deterministic:**` lines are exactly the ones listed in `deterministicPackages` in `dev/linters/simulation_determinism.go`. |
 | `linters`      | Every linter registered in `dev/linters` is enabled and configured in `.golangci.yml`, has an entry in `analyzerTests`, and has a row in `dev/linters/README.md`. Nothing is listed that is not registered.     |
 | `skills`       | Every directory under `.claude/skills` has a `SKILL.md` whose frontmatter names it and describes it, and `AGENTS.md` mentions it.                                                                               |

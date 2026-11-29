@@ -74,8 +74,15 @@ linters:
       # harness-lint `layering` check fails when the two disagree.
       #
       # Every rule has the same shape: lax mode, deny the whole module and the window
-      # libraries, then allow the layers these files may import. Where an allowed and a
-      # denied prefix both match an import, the longer one wins.
+      # libraries, then allow the layers these files may import. An import that an allowed
+      # and a denied prefix both match is allowed when the allowed prefix is the longer.
+      #
+      # No entry of an allow or deny list may be a prefix of another entry of the same list.
+      # depguard sorts a list and tests an import against one entry, the last that sorts at
+      # or before it, so with a/b and a/b/c in a list the import a/b/d is tested against
+      # a/b/c alone and is not matched by a/b. To allow or deny one package and not what is
+      # beneath it, end the entry with $. The harness-lint `layering` check fails on a list
+      # that overlaps.
       #
       # Each files pattern names the files of one package. A pattern ending in /**/*.go
       # does not match the files directly inside the directory before it, so a rule written
@@ -157,11 +164,7 @@ linters:
             - "**/internal/gameplay/maps/navmesh/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the headless map packages (docs/layering.md)
-            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
-              desc: the editor is part of the windowed game; the headless map packages may import only its commands (docs/layering.md)
-            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
-              desc: drawing a map is part of the windowed game and may not be imported by the headless map packages (docs/layering.md)
+              desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the headless map packages; the editor and drawing a map are part of the windowed game (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the map packages are headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/nullboundary/glfont
@@ -169,8 +172,12 @@ linters:
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/constants
-            - github.com/efritz/lunar-fever/internal/gameplay/maps
+            # The packages of this layer, each by name: the editor and maprender are beneath
+            # maps in the tree and are not headless.
+            - github.com/efritz/lunar-fever/internal/gameplay/maps$
             - github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/loader
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh
 
         world-is-headless:
           list-mode: lax
@@ -180,10 +187,6 @@ linters:
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the world may import only internal/common, internal/constants, the engine core, and the headless map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
-            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/editor
-              desc: the editor is part of the windowed game and may not be imported by the world (docs/layering.md)
-            - pkg: github.com/efritz/lunar-fever/internal/gameplay/maps/maprender
-              desc: drawing a map is part of the windowed game and may not be imported by the world (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the world is headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/nullboundary/glfont
@@ -197,6 +200,10 @@ linters:
             - github.com/efritz/lunar-fever/internal/engine/physics
             - github.com/efritz/lunar-fever/internal/engine/profiling
             - github.com/efritz/lunar-fever/internal/engine/telemetry
-            - github.com/efritz/lunar-fever/internal/gameplay/maps
+            # The headless map packages, each by name: the editor and maprender are beneath
+            # maps in the tree and are part of the windowed game.
+            - github.com/efritz/lunar-fever/internal/gameplay/maps$
             - github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/loader
+            - github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh
             - github.com/efritz/lunar-fever/internal/gameplay/world

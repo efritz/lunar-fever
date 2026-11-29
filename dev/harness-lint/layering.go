@@ -24,9 +24,11 @@ import (
 //
 // A layer that nothing restricts says `**Rule:** none`. The check fails when a package is in
 // no layer or in two, when a listed package does not exist, when a rule is named by no layer
-// or does not exist, and when the files a rule applies to are not exactly the packages of
-// its layer. The last is the one that matters most: a package that its layer's rule does not
-// cover is not held to anything, and lint passes.
+// or does not exist, when the files a rule applies to are not exactly the packages of its
+// layer, and when one entry of a rule's allow or deny list is a prefix of another. The last
+// two are the ones that matter most, because lint passes either way: a package that its
+// layer's rule does not cover is not held to anything, and a list with overlapping prefixes
+// lets through imports it reads as denying (see overlappingPrefixes).
 const (
 	layeringDoc  = "docs/layering.md"
 	golangciFile = ".golangci.yml"
@@ -102,7 +104,7 @@ func runLayering(repo *Repo) []Finding {
 		}
 		named[l.rule] = true
 
-		globs, ok := rules[l.rule]
+		rule, ok := rules[l.rule]
 		if !ok {
 			findings = append(findings, layeringFinding("rule-missing", golangciFile,
 				fmt.Sprintf("layer %q names the depguard rule %s, which does not exist", l.name, l.rule),
@@ -111,7 +113,7 @@ func runLayering(repo *Repo) []Finding {
 		}
 
 		for _, pkg := range packages {
-			covered := slices.ContainsFunc(globs, func(glob string) bool { return globMatches(glob, pkg+"/file.go") })
+			covered := slices.ContainsFunc(rule.files, func(glob string) bool { return globMatches(glob, pkg+"/file.go") })
 			inLayer := slices.Contains(l.packages, pkg)
 
 			switch {
@@ -128,6 +130,17 @@ func runLayering(repo *Repo) []Finding {
 	}
 
 	for _, rule := range sortedKeys(rules) {
+		for _, list := range []struct {
+			name    string
+			entries []string
+		}{{"allow", rules[rule].allow}, {"deny", rules[rule].deny}} {
+			for _, pair := range overlappingPrefixes(list.entries) {
+				findings = append(findings, layeringFinding("rule-prefixes-overlap", golangciFile,
+					fmt.Sprintf("the %s list of the depguard rule %s holds %s, which is a prefix of %s; depguard tests an import against only the nearest entry before it, so imports that sort after the longer one are not matched by the shorter", list.name, rule, pair[0], pair[1]),
+					fmt.Sprintf("list packages so that no entry is a prefix of another: end %s with $ if it means that one package, or remove the longer entry", pair[0])))
+			}
+		}
+
 		if !named[rule] {
 			findings = append(findings, layeringFinding("rule-missing-from-doc", golangciFile,
 				fmt.Sprintf("the depguard rule %s is named by no layer of %s", rule, layeringDoc),
@@ -221,17 +234,27 @@ func goPackages(repo *Repo) []string {
 
 var (
 	depguardRuleKey = regexp.MustCompile(`^        ([A-Za-z0-9_-]+):\s*$`)
-	listItem        = regexp.MustCompile(`^\s+- "?([^"]+?)"?\s*$`)
+	listItem        = regexp.MustCompile(`^\s+- (?:pkg:\s*)?"?([^"]+?)"?\s*$`)
 )
 
-// parseDepguardRules reads the name and files patterns of each depguard rule. It reads the
-// configuration by its indentation and not as YAML, which holds as long as the file keeps
-// the shape golangci-lint documents: linters.settings.depguard.rules.<name>.files.
-func parseDepguardRules(config string) map[string][]string {
-	rules := map[string][]string{}
+// depguardRule is what the check reads of one rule: the files it applies to and the package
+// prefixes it allows and denies.
+type depguardRule struct {
+	files []string
+	allow []string
+	deny  []string
+}
 
-	var inRules, inFiles bool
-	var current string
+// parseDepguardRules reads the name, files patterns, and package lists of each depguard rule.
+// It reads the configuration by its indentation and not as YAML, which holds as long as the
+// file keeps the shape golangci-lint documents: linters.settings.depguard.rules.<name>, with
+// files, allow, and deny beneath it. A deny entry is `- pkg: <prefix>` followed by its desc.
+func parseDepguardRules(config string) map[string]*depguardRule {
+	rules := map[string]*depguardRule{}
+
+	var inRules bool
+	var current *depguardRule
+	var list *[]string
 	for _, line := range strings.Split(config, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
@@ -245,19 +268,56 @@ func parseDepguardRules(config string) map[string][]string {
 		case indent <= 4:
 			return rules
 		case depguardRuleKey.MatchString(line):
-			current = depguardRuleKey.FindStringSubmatch(line)[1]
-			rules[current] = nil
-			inFiles = false
-		case indent == 10:
-			inFiles = trimmed == "files:"
-		case inFiles && current != "":
+			current = &depguardRule{}
+			rules[depguardRuleKey.FindStringSubmatch(line)[1]] = current
+			list = nil
+		case indent == 10 && current != nil:
+			switch trimmed {
+			case "files:":
+				list = &current.files
+			case "allow:":
+				list = &current.allow
+			case "deny:":
+				list = &current.deny
+			default:
+				list = nil
+			}
+		case list != nil:
 			if item := listItem.FindStringSubmatch(line); item != nil {
-				rules[current] = append(rules[current], item[1])
+				*list = append(*list, item[1])
 			}
 		}
 	}
 
 	return rules
+}
+
+// overlappingPrefixes returns each pair of entries of one depguard package list where the
+// first is a prefix of the second.
+//
+// depguard keeps a list sorted and tests an import against one entry only: the last that
+// sorts at or before it. With a/b and a/b/c in a list, the import a/b/d is tested against
+// a/b/c, fails, and is taken as not in the list, although a/b is a prefix of it. A list
+// where no entry is a prefix of another does not have this problem, because every entry
+// between a prefix and an import that it matches has the prefix as its own.
+//
+// An entry ending in $ matches that one package and nothing beneath it, so it is not a
+// prefix in this sense; it can still sit beneath another entry, which is reported.
+func overlappingPrefixes(entries []string) [][2]string {
+	var pairs [][2]string
+	for _, prefix := range entries {
+		if strings.HasSuffix(prefix, "$") {
+			continue
+		}
+
+		for _, entry := range entries {
+			if entry != prefix && strings.HasPrefix(strings.TrimSuffix(entry, "$"), prefix) {
+				pairs = append(pairs, [2]string{prefix, entry})
+			}
+		}
+	}
+
+	return pairs
 }
 
 // globMatches reports whether a depguard files pattern matches a path beneath the repository

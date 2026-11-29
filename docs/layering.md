@@ -18,6 +18,12 @@ simulator.
   rules disagree: a package in no layer, a rule that does not cover a package of its layer,
   a rule no layer names. It reads the `**Packages:**` and `**Rule:**` lines below, so keep
   their form.
+- The same check fails when one entry of a rule's `allow` or `deny` list is a prefix of
+  another. depguard tests an import against a single entry of a list, the nearest that
+  sorts before it, so a list holding both `maps` and `maps/navmesh` does not match
+  `maps/zebra` against `maps`. A layer whose packages sit beside packages of another layer
+  in the tree (`maps` and `maps/editor`) allows each of its packages by name, with `$`
+  after one that has others beneath it.
 
 - A layer marked `**Headless:** yes` builds and tests without cgo. `./scripts/check.sh`
   builds and vets every package of those layers, tests included, with `CGO_ENABLED=0`.
