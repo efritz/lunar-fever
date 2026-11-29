@@ -89,8 +89,6 @@ func (s *scientistRenderSystem) Init() {
 	}
 }
 
-func (s *scientistRenderSystem) Exit() {}
-
 const (
 	minStartAnimationSpeed    = 0.05 // Minimum speed to start animation
 	minContinueAnimationSpeed = 0.1  // Minimum speed to continue animation

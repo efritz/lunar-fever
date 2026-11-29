@@ -18,8 +18,6 @@ func (s *interactionRenderSystem) Init() {
 	s.emptyTexture = s.TextureLoader.White()
 }
 
-func (s *interactionRenderSystem) Exit() {}
-
 func (s *interactionRenderSystem) Process(elapsedMs int64) {
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)

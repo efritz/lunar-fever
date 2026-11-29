@@ -46,7 +46,6 @@ func TestDamageKeySystem(t *testing.T) {
 	ctx, player := testGameContext(t)
 
 	s := NewDamageKeySystem(ctx)
-	s.Init()
 
 	health, ok := ctx.HealthComponentManager.GetComponent(player)
 	require.True(t, ok)
@@ -99,7 +98,6 @@ func TestCanInteract(t *testing.T) {
 func TestInteractionSystem(t *testing.T) {
 	ctx, player := testGameContext(t)
 	s := NewInteractionSystem(ctx)
-	s.Init()
 
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
 	require.True(t, ok)

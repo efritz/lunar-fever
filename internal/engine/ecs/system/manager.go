@@ -20,7 +20,7 @@ func NewManager() *Manager {
 
 func (m *Manager) Add(system System, layer int) {
 	if m.initialized {
-		system.Init()
+		Init(system)
 	}
 
 	if _, ok := m.systems[layer]; !ok {
@@ -34,7 +34,7 @@ func (m *Manager) Add(system System, layer int) {
 func (m *Manager) Init() {
 	for _, layer := range m.layers {
 		for _, s := range m.systems[layer] {
-			s.Init()
+			Init(s)
 		}
 	}
 
@@ -44,7 +44,7 @@ func (m *Manager) Init() {
 func (m *Manager) Exit() {
 	for _, layer := range m.layers {
 		for _, s := range m.systems[layer] {
-			s.Exit()
+			Exit(s)
 		}
 	}
 

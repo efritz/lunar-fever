@@ -17,9 +17,6 @@ func NewRoverMovementSystem(ctx *GameContext) system.System {
 	return &roverMovementSystem{GameContext: ctx}
 }
 
-func (s *roverMovementSystem) Init() {}
-func (s *roverMovementSystem) Exit() {}
-
 func (g *roverMovementSystem) Process(elapsedMs int64) {
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyR) {
 		g.ControllingRover = !g.ControllingRover

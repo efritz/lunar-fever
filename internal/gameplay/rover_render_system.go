@@ -28,8 +28,6 @@ func (s *roverRenderSystem) Init() {
 	s.tireTexture = s.TextureLoader.Load("rover/tire").Region(0, 0, 22, 45)
 }
 
-func (s *roverRenderSystem) Exit() {}
-
 func (s *roverRenderSystem) Process(elapsedMs int64) {
 	s.animationDelta += elapsedMs
 	for s.animationDelta > 150 {

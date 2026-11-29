@@ -68,6 +68,24 @@ func TestManagerExitRemovesSystems(t *testing.T) {
 	assert.Empty(t, log)
 }
 
+type processOnly struct{ processed int }
+
+func (s *processOnly) Process(elapsedMs int64) { s.processed++ }
+
+func TestManagerRunsASystemWithoutInitOrExit(t *testing.T) {
+	s := &processOnly{}
+	m := NewManager()
+	m.Add(s, 0)
+
+	assert.NotPanics(t, func() {
+		m.Init()
+		m.Process(1)
+		m.Add(&processOnly{}, 0)
+		m.Exit()
+	})
+	assert.Equal(t, 1, s.processed)
+}
+
 func TestManagerEmpty(t *testing.T) {
 	m := NewManager()
 	assert.NotPanics(t, func() {

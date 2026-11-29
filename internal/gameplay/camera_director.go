@@ -24,9 +24,6 @@ func NewCameraDirector(ctx *engine.Context) *CameraDirector {
 	return &CameraDirector{Context: ctx}
 }
 
-func (d *CameraDirector) Init() {}
-func (d *CameraDirector) Exit() {}
-
 func (d *CameraDirector) LookAt(x, y float32, timeMs int64) {
 	x1, y1, x2, y2 := d.Camera.Bounds()
 	d.startX = x1 + (x2-x1)/2

@@ -20,8 +20,6 @@ func (s *npcMovementRenderSystem) Init() {
 	s.emptyTexture = s.TextureLoader.White()
 }
 
-func (s *npcMovementRenderSystem) Exit() {}
-
 func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 

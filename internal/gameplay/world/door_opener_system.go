@@ -12,9 +12,6 @@ func NewDoorOpenerSystem(ctx *World) system.System {
 	return &doorOpenerSystem{World: ctx}
 }
 
-func (s *doorOpenerSystem) Init() {}
-func (s *doorOpenerSystem) Exit() {}
-
 func (s *doorOpenerSystem) Process(elapsedMs int64) {
 
 	for _, entity := range s.DoorCollection.Entities() {

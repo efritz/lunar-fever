@@ -16,9 +16,6 @@ func NewNpcCommandSystem(ctx *GameContext) system.System {
 	return &npcCommandSystem{GameContext: ctx}
 }
 
-func (s *npcCommandSystem) Init() {}
-func (s *npcCommandSystem) Exit() {}
-
 func (s *npcCommandSystem) Process(elapsedMs int64) {
 	if !s.Mouse.LeftButtonNewlyDown() {
 		return

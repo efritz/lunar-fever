@@ -17,10 +17,6 @@ func NewPlayerMovementSystem(ctx *GameContext) system.System {
 	return &playerMovementSystem{GameContext: ctx}
 }
 
-func (s *playerMovementSystem) Init() {}
-
-func (s *playerMovementSystem) Exit() {}
-
 func (g *playerMovementSystem) Process(elapsedMs int64) {
 	if g.ControllingRover {
 		return

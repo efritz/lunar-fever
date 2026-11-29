@@ -28,8 +28,6 @@ func (s *healthSystem) Init() {
 	NewEntityDamagedEventManager(s.EventManager).AddListener(s)
 }
 
-func (s *healthSystem) Exit() {}
-
 func (s *healthSystem) Process(elapsedMs int64) {}
 
 func (s *healthSystem) OnEntityDamaged(e EntityDamagedEvent) {

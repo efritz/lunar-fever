@@ -20,8 +20,6 @@ func (s *doorRenderSystem) Init() {
 	s.texture = s.TextureLoader.Load("base").Region(3*64, 128-2, 64, 2)
 }
 
-func (s *doorRenderSystem) Exit() {}
-
 func (s *doorRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 

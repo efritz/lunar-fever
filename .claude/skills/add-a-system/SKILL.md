@@ -5,8 +5,9 @@ description: Add an ECS system or component to Lunar Fever in the right layer, r
 
 # Skill: add a system or a component
 
-A system is anything with `Init`, `Exit`, and `Process(elapsedMs int64)`
-(`internal/engine/ecs/system`). Where it lives is decided by what it touches, and that
+A system is anything with `Process(elapsedMs int64)` (`internal/engine/ecs/system`). It may
+also have `Init`, which the manager calls before the first `Process`, and `Exit`; leave out
+the ones that would be empty. Where it lives is decided by what it touches, and that
 decision is the one that is expensive to get wrong: `docs/layering.md`.
 
 ## 1. Pick the package

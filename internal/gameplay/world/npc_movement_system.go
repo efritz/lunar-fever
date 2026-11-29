@@ -23,9 +23,6 @@ func NewNpcMovementSystem(ctx *World) system.System {
 	return &npcMovementSystem{World: ctx}
 }
 
-func (s *npcMovementSystem) Init() {}
-func (s *npcMovementSystem) Exit() {}
-
 const (
 	// The physics system damps velocity every step, so an npc settles at a cruising speed
 	// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).

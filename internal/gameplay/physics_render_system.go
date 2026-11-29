@@ -18,8 +18,6 @@ func (s *physicsRenderSystem) Init() {
 	s.emptyTexture = s.TextureLoader.White()
 }
 
-func (s *physicsRenderSystem) Exit() {}
-
 func (s *physicsRenderSystem) Process(elapsedMs int64) {
 	if !s.Debug {
 		return

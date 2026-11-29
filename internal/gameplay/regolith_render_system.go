@@ -22,8 +22,6 @@ func (s *regolithRenderSystem) Init() {
 	s.textures = append(s.textures, texture.Region(0, 71+141, 373, 373))
 }
 
-func (s *regolithRenderSystem) Exit() {}
-
 func (s *regolithRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 	for _, texture := range s.textures {

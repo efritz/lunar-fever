@@ -16,9 +16,6 @@ func NewDamageKeySystem(ctx *GameContext) system.System {
 	return &damageKeySystem{GameContext: ctx}
 }
 
-func (s *damageKeySystem) Init() {}
-func (s *damageKeySystem) Exit() {}
-
 func (s *damageKeySystem) Process(elapsedMs int64) {
 	if !s.Keyboard.IsKeyNewlyDown(glfw.KeyB) {
 		return

@@ -29,8 +29,6 @@ func (s *baseRenderSystem) Init() {
 	s.baseRenderer = NewBaseRenderer(s.SpriteBatch, s.TextureLoader, s.tileMap, false)
 }
 
-func (s *baseRenderSystem) Exit() {}
-
 func (s *baseRenderSystem) Process(elapsedMs int64) {
 	x1, y1, x2, y2 := s.Camera.Bounds()
 	s.baseRenderer.Render(x1, y1, x2, y2, s.base.Rooms, s.base.NavigationGraph, s.debugging())

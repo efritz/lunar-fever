@@ -13,9 +13,6 @@ func NewCameraMovementSystem(ctx *GameContext) system.System {
 	return &cameraMovementSystem{GameContext: ctx}
 }
 
-func (s *cameraMovementSystem) Init() {}
-func (s *cameraMovementSystem) Exit() {}
-
 func (s *cameraMovementSystem) Process(elapsedMs int64) {
 	cameraXDir := int64(0)
 	cameraYDir := int64(0)

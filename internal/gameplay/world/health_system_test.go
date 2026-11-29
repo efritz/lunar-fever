@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -35,7 +36,7 @@ func (r *damageRecorder) OnEntityDamaged(e EntityDamagedEvent) {
 
 func TestDamage(t *testing.T) {
 	ctx, player := testWorld(t)
-	NewHealthSystem(ctx).Init()
+	system.Init(NewHealthSystem(ctx))
 
 	damage := &damageRecorder{}
 	NewEntityDamagedEventManager(ctx.EventManager).AddListener(damage)
@@ -66,7 +67,7 @@ func TestDamage(t *testing.T) {
 
 func TestDamageEntityWithoutHealth(t *testing.T) {
 	ctx, _ := testWorld(t)
-	NewHealthSystem(ctx).Init()
+	system.Init(NewHealthSystem(ctx))
 
 	damage := &damageRecorder{}
 	NewEntityDamagedEventManager(ctx.EventManager).AddListener(damage)
@@ -96,7 +97,7 @@ func TestHealthSystemOnEntityDamaged(t *testing.T) {
 
 func TestDeathLaysAScientistDown(t *testing.T) {
 	ctx, player := testWorld(t)
-	NewHealthSystem(ctx).Init()
+	system.Init(NewHealthSystem(ctx))
 	rover := CreateRover(ctx, v(300, 300))
 
 	standing, ok := ctx.PhysicsComponentManager.GetComponent(player)

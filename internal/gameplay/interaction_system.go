@@ -15,9 +15,6 @@ func NewInteractionSystem(ctx *GameContext) system.System {
 	return &interactionSystem{GameContext: ctx}
 }
 
-func (s *interactionSystem) Init() {}
-func (s *interactionSystem) Exit() {}
-
 var interactionCooldown = 0.5
 
 func (s *interactionSystem) Process(elapsedMs int64) {

@@ -19,7 +19,7 @@ Start with telemetry to pick the subsystem, then use pprof to pick the function.
 
 ## Before you start
 
-- Anything linking GLFW needs `-ldflags -linkmode=external` (see AGENTS.md). Cgo builds fail inside the Claude sandbox (`xcrun` cannot write its cache), so building needs the sandbox off.
+- Anything linking GLFW needs `-ldflags -linkmode=external` (see AGENTS.md). Inside the Claude sandbox the default Go build cache cannot be written, so `source scripts/go-env.sh` before a bare `go` command; opening a window needs the sandbox off.
 - Write profiles to the scratchpad or `$TMPDIR`, never the repo. `*.pprof` is gitignored as a backstop.
 - The frame budget is **8 ms** (`targetElapsedTimeMs` is `1000/120` in integer milliseconds). Judge everything against it. A game that is asleep 65% of the frame has no CPU problem; only its worst frames or its update path do.
 
