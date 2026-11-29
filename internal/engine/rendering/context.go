@@ -1,16 +1,51 @@
 package rendering
 
 import (
-	"github.com/efritz/lunar-fever/assets"
-	"github.com/efritz/lunar-fever/internal/constants"
+	_ "embed"
+	"image"
+
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
-const defaultFontName = "Roboto-Light"
+// Config is what a game tells the engine about its window and its art. The engine has no
+// title, size, font, or texture of its own.
+type Config struct {
+	// Title is the title of the window, and Width and Height its size in pixels.
+	Title  string
+	Width  int
+	Height int
+
+	// Font is the name of the font that all text is drawn in.
+	Font string
+
+	// Assets is where textures and fonts are loaded from by name.
+	Assets Assets
+}
+
+// Assets is where a game keeps its art.
+type Assets interface {
+	LoadTexture(name string) (*image.RGBA, error)
+	LoadFont(name string) ([]byte, error)
+}
+
+// The shaders are the engine's own: a sprite batch draws every sprite with them.
+var (
+	//go:embed shaders/default_vert.glsl
+	vertexShaderSource string
+
+	//go:embed shaders/default_frag.glsl
+	fragmentShaderSource string
+)
 
 type Context struct {
-	Window        *glfw.Window
+	Window *glfw.Window
+
+	// Width and Height are the size of the window, which is also what a camera shows at a
+	// zoom of one.
+	Width  float32
+	Height float32
+
 	ShaderProgram *ShaderProgram
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
@@ -20,42 +55,35 @@ type Context struct {
 	Font *Font
 }
 
-func InitContext() (Context, error) {
-	window, err := initGlfw()
+func InitContext(config Config) (Context, error) {
+	window, err := initGlfw(config)
 	if err != nil {
 		return Context{}, err
 	}
 
-	if err := initOpenGL(); err != nil {
+	if err := initOpenGL(config); err != nil {
 		return Context{}, err
 	}
 
-	// TODO - bundle more closely to this package
-	vertexShaderSource, err := assets.LoadShader("default_vert")
-	if err != nil {
-		panic(err)
-	}
-	fragmentShaderSource, err := assets.LoadShader("default_frag")
-	if err != nil {
-		panic(err)
-	}
 	shaderProgram := NewShaderProgram(vertexShaderSource, fragmentShaderSource)
 
-	font, err := LoadFont(defaultFontName)
+	font, err := LoadFont(config.Assets, config.Font, config.Width, config.Height)
 	if err != nil {
 		return Context{}, err
 	}
 
 	return Context{
 		Window:        window,
+		Width:         float32(config.Width),
+		Height:        float32(config.Height),
 		ShaderProgram: shaderProgram,
-		TextureLoader: NewTextureLoader(),
-		SpriteBatch:   NewSpriteBatch(shaderProgram),
+		TextureLoader: NewTextureLoader(config.Assets),
+		SpriteBatch:   NewSpriteBatch(shaderProgram, float32(config.Width), float32(config.Height)),
 		Font:          font,
 	}, nil
 }
 
-func initGlfw() (*glfw.Window, error) {
+func initGlfw(config Config) (*glfw.Window, error) {
 	if err := glfw.Init(); err != nil {
 		return nil, err
 	}
@@ -66,7 +94,7 @@ func initGlfw() (*glfw.Window, error) {
 	glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)
 	glfw.WindowHint(glfw.OpenGLForwardCompatible, glfw.True)
 
-	window, err := glfw.CreateWindow(constants.DisplayWidth, constants.DisplayHeight, constants.WindowTitle, nil, nil)
+	window, err := glfw.CreateWindow(config.Width, config.Height, config.Title, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +103,7 @@ func initGlfw() (*glfw.Window, error) {
 	return window, nil
 }
 
-func initOpenGL() error {
+func initOpenGL(config Config) error {
 	if err := gl.Init(); err != nil {
 		return err
 	}
@@ -86,7 +114,7 @@ func initOpenGL() error {
 
 	gl.MatrixMode(gl.PROJECTION)
 	gl.LoadIdentity()
-	gl.Ortho(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1)
+	gl.Ortho(0, float64(config.Width), 0, float64(config.Height), 1, -1)
 	gl.MatrixMode(gl.MODELVIEW)
 	return nil
 }

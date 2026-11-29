@@ -54,7 +54,7 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 
 	renderSystemManager := system.NewManager()
 	renderSystemManager.Add(NewRegolithRenderSystem(gameCtx), 0)
-	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, tileMap, base, func() bool { return gameCtx.Debug }), 1)
+	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, gameCtx.Camera, tileMap, base, func() bool { return gameCtx.Debug }), 1)
 	renderSystemManager.Add(NewScientistRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewRoverRenderSystem(gameCtx), 2)
 	renderSystemManager.Add(NewPhysicsRenderSystem(gameCtx), 3)
@@ -63,11 +63,11 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 	renderSystemManager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
 	renderSystemManager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
 
-	world.CreatePlayer(gameCtx.World, math.Vector{X: constants.DisplayWidth - 200, Y: 400})
+	world.CreatePlayer(gameCtx.World, playerSpawn)
 	for _, spawn := range npcSpawns {
 		world.CreateScientist(gameCtx.World, spawn)
 	}
-	world.CreateRover(gameCtx.World, math.Vector{X: constants.DisplayWidth / 4, Y: constants.DisplayHeight / 4})
+	world.CreateRover(gameCtx.World, roverSpawn)
 	world.CreateMapBodies(gameCtx.World)
 
 	return &Gameplay{
@@ -76,6 +76,14 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 		renderSystemManager: renderSystemManager,
 	}
 }
+
+// Where the player, the rover, and the npc of a map saved from the editor start, in world
+// units. They are places on the map, and have nothing to do with the size of the window.
+var (
+	playerSpawn       = math.Vector{X: 824, Y: 400}
+	roverSpawn        = math.Vector{X: 256, Y: 144}
+	editedMapNpcSpawn = math.Vector{X: 924, Y: 300}
+)
 
 // defaultMapEnvVar selects the default map even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"
@@ -96,7 +104,7 @@ func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
 		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
 	}
 
-	return tileMap, []world.NpcSpawn{{Position: math.Vector{X: constants.DisplayWidth - 100, Y: 300}}}
+	return tileMap, []world.NpcSpawn{{Position: editedMapNpcSpawn}}
 }
 
 func (g *Gameplay) Init() {

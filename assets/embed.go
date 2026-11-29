@@ -12,18 +12,12 @@ import (
 //go:embed **/*
 var assets embed.FS
 
-func LoadShader(name string) (string, error) {
-	return decodeAsset("shaders", name, "glsl", func(r io.Reader) (string, error) {
-		bytes, err := io.ReadAll(r)
-		if err != nil {
-			return "", err
-		}
+// Source is the art embedded in the game binary, in the form the engine loads it from
+// (rendering.Assets).
+type Source struct{}
 
-		return string(bytes), nil
-	})
-}
-
-func LoadTexture(name string) (*image.RGBA, error) {
+// LoadTexture decodes textures/<name>.png.
+func (Source) LoadTexture(name string) (*image.RGBA, error) {
 	return decodeAsset("textures", name, "png", func(r io.Reader) (*image.RGBA, error) {
 		img, err := png.Decode(r)
 		if err != nil {
@@ -36,7 +30,8 @@ func LoadTexture(name string) (*image.RGBA, error) {
 	})
 }
 
-func LoadRawFont(name string) ([]byte, error) {
+// LoadFont returns the bytes of fonts/<name>.ttf.
+func (Source) LoadFont(name string) ([]byte, error) {
 	return decodeAsset("fonts", name, "ttf", func(r io.Reader) ([]byte, error) {
 		return io.ReadAll(r)
 	})

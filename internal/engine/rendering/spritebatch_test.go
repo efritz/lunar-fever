@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,7 +13,7 @@ import (
 // Begin also needs GL, so drawing is entered by setting the flag directly.
 
 func newDrawingBatch() *SpriteBatch {
-	sb := NewSpriteBatch(nil)
+	sb := NewSpriteBatch(nil, 1024, 576)
 	sb.drawing = true
 	return sb
 }
@@ -56,23 +55,23 @@ func assertCorner(t *testing.T, v vertex, x, y, u, vv float32) {
 }
 
 func TestNewSpriteBatch(t *testing.T) {
-	sb := NewSpriteBatch(nil)
+	sb := NewSpriteBatch(nil, 1024, 576)
 	assert.False(t, sb.drawing)
 	assert.Empty(t, sb.vertices)
 	assert.Equal(t, int(SpriteBatchSize*numVerticesPerRect*numValuesPerVertex), cap(sb.vertices))
 	assert.Equal(t, math.IdentityMatrix, sb.viewMatrix)
-	assert.Equal(t, math.OrthoMatrix(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1), sb.projectionMatrix)
+	assert.Equal(t, math.OrthoMatrix(0, 1024, 0, 576, 1, -1), sb.projectionMatrix)
 }
 
 func TestSpriteBatchSetViewMatrixWhenNotDrawing(t *testing.T) {
-	sb := NewSpriteBatch(nil)
+	sb := NewSpriteBatch(nil, 1024, 576)
 	m := math.IdentityMatrix.Translate(10, 20).Scale(2, 2, 1)
 	sb.SetViewMatrix(m)
 	assert.Equal(t, m, sb.viewMatrix)
 }
 
 func TestSpriteBatchCombinedMatrix(t *testing.T) {
-	sb := NewSpriteBatch(nil)
+	sb := NewSpriteBatch(nil, 1024, 576)
 	assert.Equal(t, sb.projectionMatrix.Transpose(), sb.combinedMatrix(), "identity view leaves the projection")
 
 	view := math.IdentityMatrix.Translate(5, 6)
@@ -81,7 +80,7 @@ func TestSpriteBatchCombinedMatrix(t *testing.T) {
 }
 
 func TestSpriteBatchPanicsWhenNotDrawing(t *testing.T) {
-	sb := NewSpriteBatch(nil)
+	sb := NewSpriteBatch(nil, 1024, 576)
 	tex := NewTexture(1, 16, 16)
 
 	assert.PanicsWithValue(t, "not drawing", sb.End)

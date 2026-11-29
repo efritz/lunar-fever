@@ -3,7 +3,6 @@ package game
 import (
 	"time"
 
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/telemetry"
 )
 
@@ -23,10 +22,11 @@ type Game struct {
 	slowUpdates     int
 }
 
-func New(delegate Delegate) *Game {
+// New returns a loop that updates its delegate every stepMs milliseconds.
+func New(delegate Delegate, stepMs int64) *Game {
 	return &Game{
 		slowUpdateThreshold: 20,
-		targetElapsedTimeMs: constants.StepMs,
+		targetElapsedTimeMs: stepMs,
 		delegate:            delegate,
 	}
 }

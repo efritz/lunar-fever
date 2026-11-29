@@ -6,11 +6,21 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/profiling"
+	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/telemetry"
 	"github.com/efritz/lunar-fever/internal/engine/view"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
+
+// Config is everything about a game that the engine has to be told.
+type Config struct {
+	// Window says what the window is called, how large it is, and where the game's art is.
+	Window rendering.Config
+
+	// StepMs is the length in milliseconds of the fixed step the game is updated in.
+	StepMs int64
+}
 
 // Run opens the window and runs the game until the window is closed or something calls
 // Context.Quit. The initial view is made once the window exists, from the context every
@@ -18,7 +28,7 @@ import (
 //
 // Profiling is switched on by environment variables, see the profiling package. It starts
 // first so that it sees everything the game does to start up.
-func Run(initialView func(engineCtx *Context) view.View) error {
+func Run(config Config, initialView func(engineCtx *Context) view.View) error {
 	profilingOpts, err := profiling.OptionsFromEnv()
 	if err != nil {
 		return err
@@ -30,13 +40,13 @@ func Run(initialView func(engineCtx *Context) view.View) error {
 		return err
 	}
 
-	engineCtx, err := newContext()
+	engineCtx, err := newContext(config.Window)
 	if err != nil {
 		return err
 	}
 
 	loop := &windowLoop{Context: engineCtx, initialView: initialView, profiler: profiler}
-	loop.game = game.New(loop)
+	loop.game = game.New(loop, config.StepMs)
 	loop.game.Start()
 
 	return nil

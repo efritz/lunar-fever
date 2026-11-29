@@ -25,6 +25,8 @@ type Editor struct {
 	baseRenderer *maprender.BaseRenderer
 	executor     *MapCommandExecutor
 
+	// camera is the editor's own view of the map, moved by cameraController.
+	camera           *camera.Camera
 	cameraController *camera.Controller
 
 	x, y                int
@@ -75,7 +77,8 @@ func (e *Editor) Init() {
 	e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
 	e.executor = NewMapCommandExecutor(e.tileMap)
 	e.selected = FLOOR_TOOL
-	e.cameraController = camera.NewController(e.Camera, e.Keyboard, e.Mouse)
+	e.camera = camera.NewCamera(e.Width, e.Height)
+	e.cameraController = camera.NewController(e.camera, e.Keyboard, e.Mouse)
 }
 
 func (e *Editor) Exit() {}
@@ -234,7 +237,7 @@ func (e *Editor) trackMouse() (moved bool) {
 
 	oldX, oldY := e.x, e.y
 	screenX, screenY := e.mouseOnScreen()
-	e.x, e.y = e.targetTile(e.Camera.Unprojectx(screenX), e.Camera.UnprojectY(screenY))
+	e.x, e.y = e.targetTile(e.camera.Unprojectx(screenX), e.camera.UnprojectY(screenY))
 
 	// Growing the map shifts its rows and columns, which targetOnMap accounts for
 	e.ensureMapAccommodates(e.targetOnMap())
@@ -298,10 +301,10 @@ func (e *Editor) Render(elapsedMs int64) {
 	offsetY := -float32(e.offsetRow) * tileSize
 
 	offsetMatrix := math.IdentityMatrix.Translate(offsetX, offsetY)
-	combinedMatrix := e.Camera.ViewMatrix().Multiply(offsetMatrix)
+	combinedMatrix := e.camera.ViewMatrix().Multiply(offsetMatrix)
 	e.SpriteBatch.SetViewMatrix(combinedMatrix)
 
-	x1, y1, x2, y2 := e.Camera.Bounds()
+	x1, y1, x2, y2 := e.camera.Bounds()
 	e.baseRenderer.Render(x1-offsetX, y1-offsetY, x2-offsetX, y2-offsetY, nil, nil, false)
 
 	var color rendering.Color

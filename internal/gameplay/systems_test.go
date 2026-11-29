@@ -5,7 +5,6 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine"
-	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/input"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
@@ -24,7 +23,6 @@ func testGameContext(t *testing.T) (*GameContext, entity.Entity) {
 
 	engineCtx := &engine.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
-		Camera:       camera.NewCamera(),
 	}
 	tileMap := maps.NewTileMap(4, 4)
 	ctx := NewGameContext(engineCtx, tileMap, navmesh.Construct(tileMap))

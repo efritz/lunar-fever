@@ -2,7 +2,6 @@ package rendering
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 )
 
@@ -38,9 +37,10 @@ type SpriteBatch struct {
 	vbo uint32
 }
 
-func NewSpriteBatch(program *ShaderProgram) *SpriteBatch {
+// NewSpriteBatch returns a batch that draws to a window of the given size.
+func NewSpriteBatch(program *ShaderProgram, width, height float32) *SpriteBatch {
 	n := SpriteBatchSize * numVerticesPerRect * numValuesPerVertex
-	projectionMatrix := math.OrthoMatrix(0, constants.DisplayWidth, 0, constants.DisplayHeight, 1, -1)
+	projectionMatrix := math.OrthoMatrix(0, width, 0, height, 1, -1)
 
 	return &SpriteBatch{
 		program:          program,

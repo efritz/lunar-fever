@@ -1,19 +1,18 @@
 package engine
 
 import (
-	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/input"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
 )
 
 // Context is what the engine hands to every view: the window and what draws to it, the
-// keyboard and mouse, the stack of views, and the camera.
+// keyboard and mouse, and the stack of views. A view that looks around a world makes a
+// camera of its own (the camera package).
 type Context struct {
 	RenderingContext
 	InputContext
 	ViewManager *view.Manager
-	Camera      *camera.Camera // TODO - extract from engine completely?
 
 	// quit is set by Quit and read by the loop at the start of its next update.
 	quit bool
@@ -24,8 +23,8 @@ type (
 	InputContext     = input.Context
 )
 
-func newContext() (*Context, error) {
-	renderingCtx, err := rendering.InitContext()
+func newContext(config rendering.Config) (*Context, error) {
+	renderingCtx, err := rendering.InitContext(config)
 	if err != nil {
 		return nil, err
 	}
@@ -34,7 +33,6 @@ func newContext() (*Context, error) {
 		RenderingContext: renderingCtx,
 		InputContext:     input.InitContext(renderingCtx.Window),
 		ViewManager:      view.NewManager(),
-		Camera:           camera.NewCamera(),
 	}, nil
 }
 

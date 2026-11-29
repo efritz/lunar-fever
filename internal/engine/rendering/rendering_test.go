@@ -4,7 +4,6 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -13,12 +12,6 @@ import (
 func TestColors(t *testing.T) {
 	assert.Equal(t, Color{R: 1, G: 1, B: 1, A: 1}, White)
 	assert.Equal(t, Color{R: 0, G: 0, B: 0, A: 1}, Black)
-}
-
-func TestDisplayConstants(t *testing.T) {
-	assert.Equal(t, 1024, constants.DisplayWidth)
-	assert.Equal(t, 576, constants.DisplayHeight)
-	assert.Equal(t, "Lunar Fever", constants.WindowTitle)
 }
 
 func TestVertexAttributes(t *testing.T) {
@@ -95,7 +88,7 @@ func TestTextureEquals(t *testing.T) {
 }
 
 func TestTextureLoaderCacheHit(t *testing.T) {
-	l := NewTextureLoader()
+	l := NewTextureLoader(nil)
 	require.NotNil(t, l.cache)
 
 	cached := NewTexture(42, 10, 10)
@@ -154,14 +147,10 @@ func TestGlTestSuccess(t *testing.T) {
 }
 
 func TestTextureLoaderWhite(t *testing.T) {
-	l := NewTextureLoader()
-	l.cache["base"] = NewTexture(42, 256, 64)
+	l := NewTextureLoader(nil)
 
-	white := l.White()
-	assert.Equal(t, uint32(42), white.ID)
-
-	// The region is one 32 pixel cell of the base atlas
-	assert.InDelta(t, 32, (white.U2-white.U1)*white.Width, 1e-4)
-	assert.InDelta(t, 32, (white.V2-white.V1)*white.Height, 1e-4)
-	assert.True(t, white.Equals(l.White()), "the same region every time")
+	// Once made, the white texture is handed out again without touching GL
+	cached := NewTexture(42, 1, 1)
+	l.cache[whiteTextureName] = cached
+	assert.Equal(t, cached, l.White())
 }

@@ -1,7 +1,9 @@
 package gameplay
 
 import (
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine"
+	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
@@ -13,6 +15,9 @@ type GameContext struct {
 	*engine.Context
 	*world.World
 
+	// Camera is the game's view of the base, and CameraDirector moves it on the game's
+	// behalf (centering on the player) where the arrow keys move it on the player's.
+	Camera         *camera.Camera
 	CameraDirector *CameraDirector
 
 	// Debug is true while the debug overlay is drawn: collider outlines, the navigation mesh
@@ -27,9 +32,12 @@ type GameContext struct {
 }
 
 func NewGameContext(engineCtx *engine.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
+	camera := camera.NewCamera(constants.DisplayWidth, constants.DisplayHeight)
+
 	return &GameContext{
 		Context:        engineCtx,
 		World:          world.New(tileMap, base),
-		CameraDirector: &CameraDirector{Context: engineCtx},
+		Camera:         camera,
+		CameraDirector: NewCameraDirector(camera),
 	}
 }

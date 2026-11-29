@@ -4,11 +4,11 @@ import (
 	"math/rand"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine"
+	"github.com/efritz/lunar-fever/internal/engine/camera"
 )
 
 type CameraDirector struct {
-	*engine.Context
+	Camera *camera.Camera
 
 	startX            float32
 	startY            float32
@@ -20,8 +20,8 @@ type CameraDirector struct {
 	totalTime         int64
 }
 
-func NewCameraDirector(ctx *engine.Context) *CameraDirector {
-	return &CameraDirector{Context: ctx}
+func NewCameraDirector(camera *camera.Camera) *CameraDirector {
+	return &CameraDirector{Camera: camera}
 }
 
 func (d *CameraDirector) LookAt(x, y float32, timeMs int64) {

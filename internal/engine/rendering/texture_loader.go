@@ -2,18 +2,21 @@ package rendering
 
 import (
 	"fmt"
+	"image"
 
-	"github.com/efritz/lunar-fever/assets"
 	"github.com/go-gl/gl/all-core/gl"
 )
 
+// TextureLoader loads the textures of a game by name, each of them once.
 type TextureLoader struct {
-	cache map[string]Texture
+	assets Assets
+	cache  map[string]Texture
 }
 
-func NewTextureLoader() *TextureLoader {
+func NewTextureLoader(assets Assets) *TextureLoader {
 	return &TextureLoader{
-		cache: map[string]Texture{},
+		assets: assets,
+		cache:  map[string]Texture{},
 	}
 }
 
@@ -22,7 +25,12 @@ func (l *TextureLoader) Load(name string) Texture {
 		return texture
 	}
 
-	texture := loadTexture(name)
+	rgba, err := l.assets.LoadTexture(name)
+	if err != nil {
+		panic(err)
+	}
+
+	texture := uploadTexture(rgba)
 	l.cache[name] = texture
 	return texture
 }
@@ -42,20 +50,29 @@ func (l *TextureLoader) LoadFrames(format string, count int, width, height float
 // White returns a texture of solid white, for drawing shapes of a single color. Tinting it
 // with a color gives a shape of that color.
 func (l *TextureLoader) White() Texture {
-	return l.Load("base").Region(7*32, 1*32, 32, 32)
+	if texture, ok := l.cache[whiteTextureName]; ok {
+		return texture
+	}
+
+	// The engine makes this one itself: a single white pixel
+	pixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	pixel.Pix = []uint8{0xff, 0xff, 0xff, 0xff}
+
+	texture := uploadTexture(pixel)
+	l.cache[whiteTextureName] = texture
+	return texture
 }
+
+// whiteTextureName is what the white texture is cached under. No file can have this name.
+const whiteTextureName = "\x00white"
 
 var texParameters = map[uint32]int32{
 	gl.TEXTURE_MIN_FILTER: gl.NEAREST,
 	gl.TEXTURE_MAG_FILTER: gl.NEAREST,
 }
 
-func loadTexture(name string) Texture {
-	rgba, err := assets.LoadTexture(name)
-	if err != nil {
-		panic(err)
-	}
-
+// uploadTexture hands an image to the graphics card.
+func uploadTexture(rgba *image.RGBA) Texture {
 	var (
 		bounds = rgba.Bounds()
 		width  = bounds.Dx()

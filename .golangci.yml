@@ -119,14 +119,13 @@ linters:
             - "**/internal/engine/telemetry/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine core may import only internal/common, internal/constants, and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
+              desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/nullboundary/glfont
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
-            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/engine/ecs
             - github.com/efritz/lunar-fever/internal/engine/event
             - github.com/efritz/lunar-fever/internal/engine/game
@@ -144,11 +143,9 @@ linters:
             - "**/internal/engine/view/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine knows nothing of the game and may import only assets, internal/common, internal/constants, and itself (docs/layering.md)
+              desc: the engine knows nothing of the game, its constants and art included, and may import only internal/common and itself (docs/layering.md)
           allow:
-            - github.com/efritz/lunar-fever/assets
             - github.com/efritz/lunar-fever/internal/common
-            - github.com/efritz/lunar-fever/internal/constants
             - github.com/efritz/lunar-fever/internal/engine
 
         maps-are-headless:

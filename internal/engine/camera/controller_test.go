@@ -10,7 +10,7 @@ import (
 
 func TestControllerPansAndZooms(t *testing.T) {
 	keyboard, mouse := input.NewKeyboardState(), input.NewMouseState()
-	c := NewCamera()
+	c := NewCamera(displayWidth, displayHeight)
 	controller := NewController(c, keyboard, mouse)
 
 	x1, y1, x2, _ := c.Bounds()

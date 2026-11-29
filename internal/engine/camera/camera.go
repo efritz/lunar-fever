@@ -2,7 +2,6 @@ package camera
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 )
 
 type Camera struct {
@@ -13,11 +12,13 @@ type Camera struct {
 	h float32
 }
 
-func NewCamera() *Camera {
+// NewCamera returns a camera over a window of the given size, showing that much of the
+// world from its top left corner.
+func NewCamera(width, height float32) *Camera {
 	return &Camera{
 		z: 1,
-		w: constants.DisplayWidth,
-		h: constants.DisplayHeight,
+		w: width,
+		h: height,
 	}
 }
 

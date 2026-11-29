@@ -3,26 +3,30 @@ package camera
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-const delta = 1e-3
+const (
+	delta = 1e-3
+
+	displayWidth  = 1024
+	displayHeight = 576
+)
 
 func TestNewCamera(t *testing.T) {
-	c := NewCamera()
+	c := NewCamera(displayWidth, displayHeight)
 	require.NotNil(t, c)
 
 	x1, y1, x2, y2 := c.Bounds()
 	assert.InDelta(t, 0, x1, delta)
 	assert.InDelta(t, 0, y1, delta)
-	assert.InDelta(t, constants.DisplayWidth, x2, delta)
-	assert.InDelta(t, constants.DisplayHeight, y2, delta)
+	assert.InDelta(t, displayWidth, x2, delta)
+	assert.InDelta(t, displayHeight, y2, delta)
 }
 
 func TestTranslate(t *testing.T) {
-	c := NewCamera()
+	c := NewCamera(displayWidth, displayHeight)
 	c.Translate(10, -20)
 	c.Translate(5, 5)
 
@@ -30,8 +34,8 @@ func TestTranslate(t *testing.T) {
 	x1, y1, x2, y2 := c.Bounds()
 	assert.InDelta(t, -15, x1, delta)
 	assert.InDelta(t, 15, y1, delta)
-	assert.InDelta(t, constants.DisplayWidth-15, x2, delta)
-	assert.InDelta(t, constants.DisplayHeight+15, y2, delta)
+	assert.InDelta(t, displayWidth-15, x2, delta)
+	assert.InDelta(t, displayHeight+15, y2, delta)
 }
 
 func TestLookAt(t *testing.T) {
@@ -49,7 +53,7 @@ func TestLookAt(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := NewCamera()
+			c := NewCamera(displayWidth, displayHeight)
 			c.Translate(123, 456) // LookAt overrides any previous position
 			c.Zoom(tc.zoom)
 			c.LookAt(tc.x, tc.y)
@@ -57,8 +61,8 @@ func TestLookAt(t *testing.T) {
 			x1, y1, x2, y2 := c.Bounds()
 			assert.InDelta(t, tc.x, (x1+x2)/2, delta)
 			assert.InDelta(t, tc.y, (y1+y2)/2, delta)
-			assert.InDelta(t, tc.x, c.Unprojectx(constants.DisplayWidth/2), delta)
-			assert.InDelta(t, tc.y, c.UnprojectY(constants.DisplayHeight/2), delta)
+			assert.InDelta(t, tc.x, c.Unprojectx(displayWidth/2), delta)
+			assert.InDelta(t, tc.y, c.UnprojectY(displayHeight/2), delta)
 		})
 	}
 }
@@ -80,7 +84,7 @@ func TestZoomClamps(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := NewCamera()
+			c := NewCamera(displayWidth, displayHeight)
 			for _, s := range tc.steps {
 				c.Zoom(s)
 			}
@@ -91,27 +95,27 @@ func TestZoomClamps(t *testing.T) {
 }
 
 func TestBoundsZoomed(t *testing.T) {
-	c := NewCamera()
+	c := NewCamera(displayWidth, displayHeight)
 	c.Zoom(-0.5) // z = 0.5: twice as much world visible, centered on the same point
 
 	x1, y1, x2, y2 := c.Bounds()
-	assert.InDelta(t, -constants.DisplayWidth/2, x1, delta)
-	assert.InDelta(t, -constants.DisplayHeight/2, y1, delta)
-	assert.InDelta(t, constants.DisplayWidth*1.5, x2, delta)
-	assert.InDelta(t, constants.DisplayHeight*1.5, y2, delta)
+	assert.InDelta(t, -displayWidth/2, x1, delta)
+	assert.InDelta(t, -displayHeight/2, y1, delta)
+	assert.InDelta(t, displayWidth*1.5, x2, delta)
+	assert.InDelta(t, displayHeight*1.5, y2, delta)
 }
 
 func TestUnprojectMatchesBounds(t *testing.T) {
 	for _, zoom := range []float32{-0.75, -0.3, 0, 0.2} {
-		c := NewCamera()
+		c := NewCamera(displayWidth, displayHeight)
 		c.Translate(-200, 75)
 		c.Zoom(zoom)
 
 		x1, y1, x2, y2 := c.Bounds()
 		assert.InDelta(t, x1, c.Unprojectx(0), delta)
 		assert.InDelta(t, y1, c.UnprojectY(0), delta)
-		assert.InDelta(t, x2, c.Unprojectx(constants.DisplayWidth), delta)
-		assert.InDelta(t, y2, c.UnprojectY(constants.DisplayHeight), delta)
+		assert.InDelta(t, x2, c.Unprojectx(displayWidth), delta)
+		assert.InDelta(t, y2, c.UnprojectY(displayHeight), delta)
 	}
 }
 
@@ -127,11 +131,11 @@ func TestViewMatrixInvertsUnproject(t *testing.T) {
 		{name: "translated and zoomed", tx: -321, ty: 64, zoom: -0.6},
 	}
 
-	screenPoints := [][2]float32{{0, 0}, {100, 200}, {constants.DisplayWidth, constants.DisplayHeight}, {-30, 700}}
+	screenPoints := [][2]float32{{0, 0}, {100, 200}, {displayWidth, displayHeight}, {-30, 700}}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := NewCamera()
+			c := NewCamera(displayWidth, displayHeight)
 			c.Translate(tc.tx, tc.ty)
 			c.Zoom(tc.zoom)
 			m := c.ViewMatrix()

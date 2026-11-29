@@ -32,11 +32,12 @@ missing.
 
 ```
 cmd ──▶ game ──▶ world ──▶ maps ──▶ common
-          │         │
-          │         └────▶ engine core ──▶ common
-          └──▶ engine window ──▶ engine core, assets
+ │        │         │
+ │        │         └────▶ engine core ──▶ common
+ │        └──▶ engine window ──▶ engine core
+ └──▶ assets
 
-every layer ──▶ constants
+cmd, game, world, maps ──▶ constants
 ```
 
 ## The layers
@@ -46,7 +47,9 @@ every layer ──▶ constants
 The fixed facts of the game that more than one package reads: the size of the window, the
 length of an update, the sizes of tiles and bodies, shared speeds, and the names entities
 are found by. A value is here so that it is defined once; a value that only one package
-reads stays beside the code it tunes. Imports nothing, and every layer may import it.
+reads stays beside the code it tunes. Imports nothing. The game's layers (`maps`, `world`,
+the game, `cmd`) may import it. The engine may not: what it needs of these, such as the size
+of the window, it is handed.
 
 **Packages:** `internal/constants`.
 **Rule:** `constants-import-nothing`
@@ -65,7 +68,8 @@ paths, a few containers. May import only itself.
 
 ### assets
 
-The embedded textures, fonts, and shaders. Imports nothing.
+The game's embedded textures and fonts. Imports nothing. `cmd/lunar-fever` hands the engine
+an `assets.Source` to load them from; the engine does not import this package.
 
 **Packages:** `assets`.
 **Rule:** none. It is one file with an embed directive.
@@ -74,7 +78,7 @@ The embedded textures, fonts, and shaders. Imports nothing.
 
 The parts of the engine that need no window: entities, components, and systems (`ecs`),
 events, physics, the fixed-step game loop (`game`), telemetry, and profiling. May import
-`common`, `constants`, and itself. No cgo.
+`common` and itself. No cgo.
 
 **Packages:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/game`, `internal/engine/physics`, `internal/engine/profiling`, `internal/engine/telemetry`.
 **Rule:** `engine-core-is-headless`
@@ -84,8 +88,9 @@ events, physics, the fixed-step game loop (`game`), telemetry, and profiling. Ma
 ### engine window
 
 The window, input, drawing, the camera, and the stack of views. May import `common`,
-`assets`, `constants`, and any of the engine. It knows nothing of the game beyond the size
-and title of its window, which it reads from `constants`.
+and any of the engine. It knows nothing of the game: a second game could be built on it.
+The title and size of the window, the font, where the art is, and the length of an update
+are given to `engine.Run` in an `engine.Config`, and the sprite shaders are its own.
 
 **Packages:** `internal/engine`, `internal/engine/camera`, `internal/engine/input`, `internal/engine/rendering`, `internal/engine/view`.
 **Rule:** `engine-window-is-not-the-game`

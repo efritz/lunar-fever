@@ -1,8 +1,6 @@
 package rendering
 
 import (
-	"github.com/efritz/lunar-fever/assets"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/go-gl/gl/all-core/gl"
 	"github.com/nullboundary/glfont"
 )
@@ -11,13 +9,14 @@ type Font struct {
 	font *glfont.Font
 }
 
-func LoadFont(name string) (*Font, error) {
-	fontBytes, err := assets.LoadRawFont(name)
+// LoadFont loads a font by name for a window of the given size.
+func LoadFont(assets Assets, name string, windowWidth, windowHeight int) (*Font, error) {
+	fontBytes, err := assets.LoadFont(name)
 	if err != nil {
 		return nil, err
 	}
 
-	font, err := glfont.LoadFontBytes(fontBytes, 50, constants.DisplayWidth, constants.DisplayHeight)
+	font, err := glfont.LoadFontBytes(fontBytes, 50, windowWidth, windowHeight)
 	if err != nil {
 		return nil, err
 	}

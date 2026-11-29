@@ -38,14 +38,14 @@ func (d *fakeDelegate) Render(elapsedMs int64) {
 }
 
 func newTestGame(d *fakeDelegate) *Game {
-	g := New(d)
+	g := New(d, 8)
 	d.game = g
 	return g
 }
 
 func TestNew(t *testing.T) {
 	d := &fakeDelegate{}
-	g := New(d)
+	g := New(d, 8)
 	require.NotNil(t, g)
 
 	assert.Same(t, d, g.delegate)
@@ -98,7 +98,7 @@ func TestStartTwicePanics(t *testing.T) {
 }
 
 func TestStopBeforeStartPanics(t *testing.T) {
-	g := New(&fakeDelegate{})
+	g := New(&fakeDelegate{}, 8)
 	assert.PanicsWithValue(t, "illegal state", g.Stop)
 }
 
