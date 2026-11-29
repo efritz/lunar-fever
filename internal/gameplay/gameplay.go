@@ -167,8 +167,8 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 				continue
 			}
 
-			x1, y1, x2, y2 := component.Body.CoverBound()
-			g.GameContext.CameraDirector.LookAt(x1+(x2-x1)/2, y1+(y2-y1)/2, 1000)
+			center := component.Body.CoverBound().Center()
+			g.GameContext.CameraDirector.LookAt(center.X, center.Y, 1000)
 		}
 	}
 

@@ -102,9 +102,9 @@ func TestDeathLaysAScientistDown(t *testing.T) {
 	assert.InDelta(t, position.X+constants.AgentApothem, fallen.Position.X, 1e-3, "the body lies back from where it stood")
 	assert.InDelta(t, position.Y, fallen.Position.Y, 1e-3)
 
-	x1, y1, x2, y2 := fallen.NonorientedBound()
-	assert.InDelta(t, 2*constants.AgentApothem, x2-x1, 1e-3)
-	assert.InDelta(t, 4*constants.AgentApothem, y2-y1, 1e-3)
+	bounds := fallen.NonorientedBound()
+	assert.InDelta(t, 2*constants.AgentApothem, bounds.Width(), 1e-3)
+	assert.InDelta(t, 4*constants.AgentApothem, bounds.Height(), 1e-3)
 
 	// Further hits leave the fallen body alone, and nothing but a scientist is laid down
 	Damage(ctx, player, 50)

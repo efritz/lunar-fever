@@ -7,30 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestIntersects(t *testing.T) {
-	for _, tc := range []struct {
-		name     string
-		b        [4]float32
-		expected bool
-	}{
-		{"overlapping", [4]float32{1, 1, 3, 3}, true},
-		{"contained", [4]float32{0.5, 0.5, 1, 1}, true},
-		{"containing", [4]float32{-5, -5, 5, 5}, true},
-		{"touching edge", [4]float32{2, 0, 4, 2}, true},
-		{"touching corner", [4]float32{2, 2, 4, 4}, true},
-		{"right", [4]float32{2.1, 0, 4, 2}, false},
-		{"left", [4]float32{-3, 0, -0.1, 2}, false},
-		{"above", [4]float32{0, -3, 2, -0.1}, false},
-		{"below", [4]float32{0, 2.1, 2, 4}, false},
-		{"diagonal", [4]float32{3, 3, 4, 4}, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			assert.Equal(t, tc.expected, intersects(0, 0, 2, 2, tc.b[0], tc.b[1], tc.b[2], tc.b[3]))
-			assert.Equal(t, tc.expected, intersects(tc.b[0], tc.b[1], tc.b[2], tc.b[3], 0, 0, 2, 2))
-		})
-	}
-}
-
 func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 	w := newWorld()
 	system := NewCollisionResolutionSystem(w.componentManager, w.collection)

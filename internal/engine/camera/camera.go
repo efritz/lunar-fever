@@ -36,7 +36,8 @@ func (c *Camera) Zoom(z float32) {
 	c.z, _ = math.Clamp(c.z+z, 0.25, 1.25)
 }
 
-func (c *Camera) Bounds() (x1, y1, x2, y2 float32) {
+// Bounds returns the part of the world that the camera shows.
+func (c *Camera) Bounds() math.Rect {
 	x := -c.x
 	y := -c.y
 
@@ -45,7 +46,7 @@ func (c *Camera) Bounds() (x1, y1, x2, y2 float32) {
 		y += c.h/2 - c.h/2/c.z
 	}
 
-	return x, y, x + c.w/c.z, y + c.h/c.z
+	return math.Rect{Min: math.Vector{X: x, Y: y}, Max: math.Vector{X: x + c.w/c.z, Y: y + c.h/c.z}}
 }
 
 func (c *Camera) ViewMatrix() math.Matrix4f32 {

@@ -54,11 +54,10 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over
 		// the whole of it
-		x1, y1, x2, y2 := body.NonorientedBound()
-		w := x2 - x1
-		h := y2 - y1
+		bounds := body.NonorientedBound()
+		w, h := bounds.Width(), bounds.Height()
 
-		s.SpriteBatch.Draw(animation.deathFrame(elapsedMs), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+		s.SpriteBatch.Draw(animation.deathFrame(elapsedMs), bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
 		return
 	}
 

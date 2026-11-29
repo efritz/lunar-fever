@@ -302,8 +302,7 @@ func (e *Editor) Render(elapsedMs int64) {
 	combinedMatrix := e.camera.ViewMatrix().Multiply(offsetMatrix)
 	e.SpriteBatch.SetViewMatrix(combinedMatrix)
 
-	x1, y1, x2, y2 := e.camera.Bounds()
-	e.baseRenderer.Render(x1-offsetX, y1-offsetY, x2-offsetX, y2-offsetY, nil, nil, false)
+	e.baseRenderer.Render(e.camera.Bounds().Translate(math.Vector{X: -offsetX, Y: -offsetY}), nil, nil, false)
 
 	var color rendering.Color
 	if len(e.affectedTileIndexes) > 0 {

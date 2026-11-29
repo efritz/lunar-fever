@@ -54,15 +54,6 @@ func TestNewLaneMap(t *testing.T) {
 	}
 }
 
-func TestPointInAxisAlignedBound(t *testing.T) {
-	square := []math.Vector{v(0, 0), v(10, 0), v(10, 10), v(0, 10)}
-
-	assert.True(t, pointInAxisAlignedBound(v(5, 5), square))
-	assert.True(t, pointInAxisAlignedBound(v(0, 10), square), "corners are inside")
-	assert.False(t, pointInAxisAlignedBound(v(-1, 5), square))
-	assert.False(t, pointInAxisAlignedBound(v(5, 11), square))
-}
-
 func TestTriarea2(t *testing.T) {
 	assert.Equal(t, float32(0), triarea2(v(0, 0), v(1, 1), v(2, 2)), "collinear")
 	assert.Equal(t, float32(-triarea2(v(0, 0), v(10, 0), v(0, 10))), triarea2(v(0, 0), v(0, 10), v(10, 0)), "swapping points flips the sign")

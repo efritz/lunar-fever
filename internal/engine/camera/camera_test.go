@@ -19,7 +19,7 @@ func TestNewCamera(t *testing.T) {
 	c := NewCamera(displayWidth, displayHeight)
 	require.NotNil(t, c)
 
-	x1, y1, x2, y2 := c.Bounds()
+	x1, y1, x2, y2 := c.Bounds().Min.X, c.Bounds().Min.Y, c.Bounds().Max.X, c.Bounds().Max.Y
 	assert.InDelta(t, 0, x1, delta)
 	assert.InDelta(t, 0, y1, delta)
 	assert.InDelta(t, displayWidth, x2, delta)
@@ -32,7 +32,7 @@ func TestTranslate(t *testing.T) {
 	c.Translate(5, 5)
 
 	// Translating the camera moves the world, so the visible bounds move the other way.
-	x1, y1, x2, y2 := c.Bounds()
+	x1, y1, x2, y2 := c.Bounds().Min.X, c.Bounds().Min.Y, c.Bounds().Max.X, c.Bounds().Max.Y
 	assert.InDelta(t, -15, x1, delta)
 	assert.InDelta(t, 15, y1, delta)
 	assert.InDelta(t, displayWidth-15, x2, delta)
@@ -59,7 +59,7 @@ func TestLookAt(t *testing.T) {
 			c.Zoom(tc.zoom)
 			c.LookAt(tc.x, tc.y)
 
-			x1, y1, x2, y2 := c.Bounds()
+			x1, y1, x2, y2 := c.Bounds().Min.X, c.Bounds().Min.Y, c.Bounds().Max.X, c.Bounds().Max.Y
 			assert.InDelta(t, tc.x, (x1+x2)/2, delta)
 			assert.InDelta(t, tc.y, (y1+y2)/2, delta)
 			assert.InDelta(t, tc.x, c.Unproject(math.Vector{X: displayWidth / 2, Y: displayHeight / 2}).X, delta)
@@ -99,7 +99,7 @@ func TestBoundsZoomed(t *testing.T) {
 	c := NewCamera(displayWidth, displayHeight)
 	c.Zoom(-0.5) // z = 0.5: twice as much world visible, centered on the same point
 
-	x1, y1, x2, y2 := c.Bounds()
+	x1, y1, x2, y2 := c.Bounds().Min.X, c.Bounds().Min.Y, c.Bounds().Max.X, c.Bounds().Max.Y
 	assert.InDelta(t, -displayWidth/2, x1, delta)
 	assert.InDelta(t, -displayHeight/2, y1, delta)
 	assert.InDelta(t, displayWidth*1.5, x2, delta)
@@ -112,7 +112,7 @@ func TestUnprojectMatchesBounds(t *testing.T) {
 		c.Translate(-200, 75)
 		c.Zoom(zoom)
 
-		x1, y1, x2, y2 := c.Bounds()
+		x1, y1, x2, y2 := c.Bounds().Min.X, c.Bounds().Min.Y, c.Bounds().Max.X, c.Bounds().Max.Y
 		assert.InDelta(t, x1, c.Unproject(math.Vector{}).X, delta)
 		assert.InDelta(t, y1, c.Unproject(math.Vector{}).Y, delta)
 		assert.InDelta(t, x2, c.Unproject(math.Vector{X: displayWidth, Y: displayHeight}).X, delta)

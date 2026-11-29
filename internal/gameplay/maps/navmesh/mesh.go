@@ -69,7 +69,7 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 	// While standing in a doorway the npc is between two rooms. Start from the door itself
 	// so that the path continues out the far side instead of turning back to approach it.
 	for _, node := range m.doors {
-		if pointInAxisAlignedBound(position, node.Bound.Vertices) {
+		if math.BoundsOf(node.Bound.Vertices...).Contains(position) {
 			from = node.Bound
 			break
 		}
@@ -161,15 +161,4 @@ func Roomy(triangles []Bound, point math.Vector) bool {
 	}
 
 	return directions >= minStandingRoomDirections
-}
-
-func pointInAxisAlignedBound(point math.Vector, vertices []math.Vector) bool {
-	minX, minY := vertices[0].X, vertices[0].Y
-	maxX, maxY := minX, minY
-	for _, v := range vertices {
-		minX, minY = math.Min(minX, v.X), math.Min(minY, v.Y)
-		maxX, maxY = math.Max(maxX, v.X), math.Max(maxY, v.Y)
-	}
-
-	return minX <= point.X && point.X <= maxX && minY <= point.Y && point.Y <= maxY
 }

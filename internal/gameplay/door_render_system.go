@@ -29,9 +29,8 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		x01, y01, x02, y02 := component.Body.CoverBound()
-		w := x02 - x01
-		h := y02 - y01
+		bounds := component.Body.CoverBound()
+		w, h := bounds.Width(), bounds.Height()
 
 		opts := []rendering.DrawOptionFunc{}
 		if h > w {
@@ -42,7 +41,7 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 			)
 		}
 
-		s.SpriteBatch.Draw(s.texture, x01, y01, w, h, opts...)
+		s.SpriteBatch.Draw(s.texture, bounds.Min.X, bounds.Min.Y, w, h, opts...)
 	}
 
 	s.SpriteBatch.End()

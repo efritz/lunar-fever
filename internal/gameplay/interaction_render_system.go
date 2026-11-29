@@ -33,7 +33,8 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 		if !interactionComponent.Interacting && canInteract(physicsComponent, interactionComponent, healthComponent) {
 			s.SpriteBatch.Begin()
 
-			x1, y1, _, _ := physicsComponent.Body.NonorientedBound()
+			corner := physicsComponent.Body.NonorientedBound().Min
+			x1, y1 := corner.X, corner.Y
 			w := float32(15)
 			h := float32(15)
 

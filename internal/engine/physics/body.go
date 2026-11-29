@@ -1,8 +1,6 @@
 package physics
 
 import (
-	stdmath "math"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 )
 
@@ -126,42 +124,28 @@ func (b *Body) ApplyImpulse(impulse math.Vector, contact math.Vector, negative b
 	b.AngularVelocity += b.inverseInertia * contact.Cross(impulse)
 }
 
-func (b *Body) NonorientedBound() (x1, y1, x2, y2 float32) {
-	minX := float32(+stdmath.MaxFloat32)
-	maxX := float32(-stdmath.MaxFloat32)
-	minY := float32(+stdmath.MaxFloat32)
-	maxY := float32(-stdmath.MaxFloat32)
-
-	for _, fixture := range b.Fixtures {
-		for _, vertex := range fixture.Vertices {
-			v := vertex.Add(b.Position)
-
-			minX = math.Min(minX, v.X)
-			maxX = math.Max(maxX, v.X)
-			minY = math.Min(minY, v.Y)
-			maxY = math.Max(maxY, v.Y)
-		}
-	}
-
-	return minX, minY, maxX, maxY
+// NonorientedBound returns the bounds of the body where it is, as if it had not been turned.
+// Something drawn over these bounds and turned by the body's orientation covers the body.
+func (b *Body) NonorientedBound() math.Rect {
+	return b.bound(false)
 }
 
-func (b *Body) CoverBound() (x1, y1, x2, y2 float32) {
-	minX := float32(+stdmath.MaxFloat32)
-	maxX := float32(-stdmath.MaxFloat32)
-	minY := float32(+stdmath.MaxFloat32)
-	maxY := float32(-stdmath.MaxFloat32)
+// CoverBound returns the bounds of the body as it lies in the world, turned as it is.
+func (b *Body) CoverBound() math.Rect {
+	return b.bound(true)
+}
 
+func (b *Body) bound(oriented bool) math.Rect {
+	bounds := math.BoundsOf()
 	for _, fixture := range b.Fixtures {
-		for i := range fixture.Vertices {
-			v := fixture.VertexInWorldSpace(b, i)
-
-			minX = math.Min(minX, v.X)
-			maxX = math.Max(maxX, v.X)
-			minY = math.Min(minY, v.Y)
-			maxY = math.Max(maxY, v.Y)
+		for i, vertex := range fixture.Vertices {
+			if oriented {
+				bounds = bounds.Including(fixture.VertexInWorldSpace(b, i))
+			} else {
+				bounds = bounds.Including(vertex.Add(b.Position))
+			}
 		}
 	}
 
-	return minX, minY, maxX, maxY
+	return bounds
 }

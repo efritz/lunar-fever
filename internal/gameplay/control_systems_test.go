@@ -179,14 +179,14 @@ func TestCameraMovementSystem(t *testing.T) {
 	ctx, _ := testGameContext(t)
 	s := NewCameraMovementSystem(ctx)
 
-	x1, y1, _, _ := ctx.Camera.Bounds()
+	x1, y1 := ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
 	s.Process(8)
-	x, y, _, _ := ctx.Camera.Bounds()
+	x, y := ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
 	assert.Equal(t, [2]float32{x1, y1}, [2]float32{x, y}, "no keys")
 
 	press(ctx, glfw.KeyRight)
 	s.Process(8)
-	x, y, _, _ = ctx.Camera.Bounds()
+	x, y = ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
 	assert.NotEqual(t, x1, x, "the view moves sideways")
 	assert.Equal(t, y1, y)
 }

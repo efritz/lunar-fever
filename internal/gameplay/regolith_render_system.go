@@ -31,16 +31,16 @@ func (s *regolithRenderSystem) Process(elapsedMs int64) {
 }
 
 func (s *regolithRenderSystem) drawRegolith(texture rendering.Texture) {
-	x1, y1, x2, y2 := s.Camera.Bounds()
+	view := s.Camera.Bounds()
 
 	w := int((texture.U2 - texture.U1) * texture.Width)
 	h := int((texture.V2 - texture.V1) * texture.Height)
 
-	startX := math.PrevMultiple(int(x1), int(w))
-	startY := math.PrevMultiple(int(y1), int(h))
+	startX := math.PrevMultiple(int(view.Min.X), int(w))
+	startY := math.PrevMultiple(int(view.Min.Y), int(h))
 
-	for i := 0; startX+i <= int(x2); i += w {
-		for j := 0; startY+j <= int(y2); j += h {
+	for i := 0; startX+i <= int(view.Max.X); i += w {
+		for j := 0; startY+j <= int(view.Max.Y); j += h {
 			s.SpriteBatch.Draw(texture, float32(startX+i), float32(startY+j), float32(w), float32(h))
 		}
 	}

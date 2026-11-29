@@ -1,6 +1,7 @@
 package gameplay
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
@@ -18,8 +19,8 @@ func NewBehaviorBadgeRenderSystem(ctx *GameContext) system.System {
 
 func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 	// Text is drawn in screen space, so where each letter goes is projected through the camera
-	x1, y1, x2, y2 := s.Camera.Bounds()
-	scale := constants.DisplayWidth / (x2 - x1)
+	view := s.Camera.Bounds()
+	scale := constants.DisplayWidth / view.Width()
 
 	type letter struct {
 		x, y float32
@@ -45,14 +46,15 @@ func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 		x, y := behaviorBadgePosition(physicsComponent.Body.Position)
 		s.SpriteBatch.FillRect(x, y, behaviorBadgeSize, behaviorBadgeSize, behaviorColor(pathfindingComponent.Behavior))
 
-		if x+behaviorBadgeSize < x1 || x > x2 || y+behaviorBadgeSize < y1 || y > y2 {
+		badge := math.Rect{Min: math.Vector{X: x, Y: y}, Max: math.Vector{X: x + behaviorBadgeSize, Y: y + behaviorBadgeSize}}
+		if !view.Intersects(badge) {
 			continue
 		}
 
 		// Text is placed by the left end of its baseline
 		letters = append(letters, letter{
-			x:    (x + 3 - x1) * scale,
-			y:    (y + behaviorBadgeSize - 3 - y1) * scale,
+			x:    (x + 3 - view.Min.X) * scale,
+			y:    (y + behaviorBadgeSize - 3 - view.Min.Y) * scale,
 			text: pathfindingComponent.Behavior.Letter(),
 		})
 	}

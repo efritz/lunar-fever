@@ -44,10 +44,7 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 				continue
 			}
 
-			x1a, y1a, x2a, y2a := body1.CoverBound()
-			x1b, y1b, x2b, y2b := body2.CoverBound()
-
-			if !intersects(x1a, y1a, x2a, y2a, x1b, y1b, x2b, y2b) {
+			if !body1.CoverBound().Intersects(body2.CoverBound()) {
 				continue
 			}
 
@@ -70,16 +67,4 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	for _, contact := range contacts {
 		contact.Correct()
 	}
-}
-
-func intersects(x1a, y1a, x2a, y2a, x1b, y1b, x2b, y2b float32) bool {
-	if x1a > x2b || x2a < x1b {
-		return false
-	}
-
-	if y1a > y2b || y2a < y1b {
-		return false
-	}
-
-	return true
 }

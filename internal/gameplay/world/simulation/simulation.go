@@ -459,15 +459,7 @@ func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 			dist = node.Bound.DistanceTo(p)
 		} else {
 			// Door nodes are axis-aligned rectangles
-			minX, minY, maxX, maxY := vertices[0].X, vertices[0].Y, vertices[0].X, vertices[0].Y
-			for _, v := range vertices {
-				minX, minY = math.Min(minX, v.X), math.Min(minY, v.Y)
-				maxX, maxY = math.Max(maxX, v.X), math.Max(maxY, v.Y)
-			}
-
-			dx := math.Max(0, math.Max(minX-p.X, p.X-maxX))
-			dy := math.Max(0, math.Max(minY-p.Y, p.Y-maxY))
-			dist = math.Vector{X: dx, Y: dy}.Len()
+			dist = math.BoundsOf(vertices...).DistanceTo(p)
 		}
 
 		if minDist < 0 || dist < minDist {

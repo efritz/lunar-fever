@@ -26,11 +26,8 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		x01, y01, x02, y02 := component.Body.CoverBound()
-		w := x02 - x01
-		h := y02 - y01
-
-		s.SpriteBatch.FillRect(x01, y01, w, h, rendering.Color{1, 0, 1, .35})
+		bounds := component.Body.CoverBound()
+		s.SpriteBatch.FillRect(bounds.Min.X, bounds.Min.Y, bounds.Width(), bounds.Height(), rendering.Color{1, 0, 1, .35})
 
 		// Outline the actual collision shape of each fixture
 		for _, fixture := range component.Body.Fixtures {

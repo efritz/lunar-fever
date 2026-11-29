@@ -26,16 +26,17 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 	}
 }
 
-func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph, debugging bool) {
+// Render draws the tiles of the map that lie in the part of the world in view.
+func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph, debugging bool) {
 	tileMap := maps.WithAestheticBits(r.tileMap) // TODO - cache
 
 	r.spriteBatch.Begin()
 
-	startCol := math.Max(0, math.PrevMultiple(int(x1), constants.TileSize)/constants.TileSize)
-	startRow := math.Max(0, math.PrevMultiple(int(y1), constants.TileSize)/constants.TileSize)
+	startCol := math.Max(0, math.PrevMultiple(int(view.Min.X), constants.TileSize)/constants.TileSize)
+	startRow := math.Max(0, math.PrevMultiple(int(view.Min.Y), constants.TileSize)/constants.TileSize)
 
-	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(x2), constants.TileSize)/constants.TileSize)
-	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(y2), constants.TileSize)/constants.TileSize)
+	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(view.Max.X), constants.TileSize)/constants.TileSize)
+	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(view.Max.Y), constants.TileSize)/constants.TileSize)
 
 	// Floors
 	for col := startCol; col < endCol; col++ {

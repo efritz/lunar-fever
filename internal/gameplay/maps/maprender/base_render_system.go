@@ -34,6 +34,5 @@ func (s *baseRenderSystem) Init() {
 }
 
 func (s *baseRenderSystem) Process(elapsedMs int64) {
-	x1, y1, x2, y2 := s.camera.Bounds()
-	s.baseRenderer.Render(x1, y1, x2, y2, s.base.Rooms, s.base.NavigationGraph, s.debugging())
+	s.baseRenderer.Render(s.camera.Bounds(), s.base.Rooms, s.base.NavigationGraph, s.debugging())
 }

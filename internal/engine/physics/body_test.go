@@ -204,7 +204,7 @@ func TestBounds(t *testing.T) {
 	body := newBox(10, 20, 2, 1, 1)
 
 	type bound struct{ x1, y1, x2, y2 float32 }
-	toBound := func(x1, y1, x2, y2 float32) bound { return bound{x1, y1, x2, y2} }
+	toBound := func(r math.Rect) bound { return bound{r.Min.X, r.Min.Y, r.Max.X, r.Max.Y} }
 	check := func(t *testing.T, expected, actual bound) {
 		t.Helper()
 		assert.InDelta(t, expected.x1, actual.x1, delta)

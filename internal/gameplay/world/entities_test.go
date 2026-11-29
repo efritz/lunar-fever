@@ -22,9 +22,9 @@ func TestScientistBodyFitsTheAgentRadius(t *testing.T) {
 	assert.LessOrEqual(t, furthest, constants.AgentRadius)
 	assert.Greater(t, furthest, float32(constants.AgentApothem))
 
-	x1, y1, x2, y2 := body.NonorientedBound()
-	assert.InDelta(t, 2*constants.AgentApothem, x2-x1, 1e-3)
-	assert.InDelta(t, 2*constants.AgentApothem, y2-y1, 1e-3)
+	bounds := body.NonorientedBound()
+	assert.InDelta(t, 2*constants.AgentApothem, bounds.Width(), 1e-3)
+	assert.InDelta(t, 2*constants.AgentApothem, bounds.Height(), 1e-3)
 }
 
 // The mesh is also inset for how far a wall's body reaches past the tile edge it is on.
@@ -44,7 +44,8 @@ func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
 		// A wall runs along one tile edge. Across its thickness it reaches the same distance
 		// to either side of the middle of its body, and one side of it lies on that edge's
 		// far side by no more than the protrusion.
-		x1, y1, x2, y2 := component.Body.CoverBound()
+		bounds := component.Body.CoverBound()
+		x1, y1, x2, y2 := bounds.Min.X, bounds.Min.Y, bounds.Max.X, bounds.Max.Y
 		thin1, thin2 := x1, x2
 		if x2-x1 > y2-y1 {
 			thin1, thin2 = y1, y2

@@ -25,9 +25,9 @@ func NewCameraDirector(camera *camera.Camera) *CameraDirector {
 }
 
 func (d *CameraDirector) LookAt(x, y float32, timeMs int64) {
-	x1, y1, x2, y2 := d.Camera.Bounds()
-	d.startX = x1 + (x2-x1)/2
-	d.startY = y1 + (y2-y1)/2
+	center := d.Camera.Bounds().Center()
+	d.startX = center.X
+	d.startY = center.Y
 
 	d.targetX = x
 	d.targetY = y
