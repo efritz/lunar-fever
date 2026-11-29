@@ -1,18 +1,14 @@
-package world
+package maps
 
-import (
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
-)
-
-// NewSimulationTestMap constructs a small base exercising the awkward cases for npc movement:
+// NewTestMap constructs a small base exercising the awkward cases for npc movement:
 //
 //	Room A (rows 1-5, cols 1-5) with a wall stub, joined by a door to
 //	Room B (rows 1-5, cols 6-10). A straight one-tile corridor leads from a door in
 //	Room B down to Room C (rows 9-12, cols 3-10), and a one-tile corridor with a bend
 //	leads from a door in Room A down to Room C. Room C has a wall stub of its own.
 //	A sealed closet (rows 11-12, col 1) is disconnected from the rest of the base.
-func NewSimulationTestMap() *maps.TileMap {
-	m := maps.NewTileMap(12, 14, maps.TileSize)
+func NewTestMap() *TileMap {
+	m := NewTileMap(12, 14, TileSize)
 
 	floor := func(row1, col1, row2, col2 int) {
 		for row := row1; row <= row2; row++ {
@@ -31,21 +27,21 @@ func NewSimulationTestMap() *maps.TileMap {
 
 	// Split rooms A and B, joined by a door
 	for row := 1; row <= 5; row++ {
-		m.SetEdge(row, 5, maps.EastEdge, maps.EdgeWall)
+		m.SetEdge(row, 5, EastEdge, EdgeWall)
 	}
-	m.SetEdge(3, 5, maps.EastEdge, maps.EdgeDoor)
+	m.SetEdge(3, 5, EastEdge, EdgeDoor)
 
 	// Doors from rooms A and B into their corridors
 	for _, col := range []int{2, 8} {
-		m.SetEdge(5, col, maps.SouthEdge, maps.EdgeDoor)
+		m.SetEdge(5, col, SouthEdge, EdgeDoor)
 	}
 
 	// Wall stubs to walk around
 	for col := 1; col <= 3; col++ {
-		m.SetEdge(2, col, maps.SouthEdge, maps.EdgeWall)
+		m.SetEdge(2, col, SouthEdge, EdgeWall)
 	}
 	for row := 9; row <= 10; row++ {
-		m.SetEdge(row, 6, maps.EastEdge, maps.EdgeWall)
+		m.SetEdge(row, 6, EastEdge, EdgeWall)
 	}
 
 	return m

@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/game"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 // SimulationStepMs matches the fixed update step of the real game loop.
@@ -179,7 +180,7 @@ type SimulationResult struct {
 }
 
 func NewSimulation(tileMap *maps.TileMap) *Simulation {
-	ctx := New(tileMap, maps.ConstructBase(tileMap))
+	ctx := New(tileMap, navmesh.Construct(tileMap))
 
 	systems := system.NewManager()
 	AddSystems(systems, ctx)
@@ -285,7 +286,7 @@ func (a *simulationActor) advance(timeMs int64) {
 	body.SetOrient(math.Atan232(direction.Y, direction.X) + stdmath.Pi/2) // sprites face up at zero rotation
 }
 
-func (s *Simulation) Base() *maps.Base {
+func (s *Simulation) Base() *navmesh.Base {
 	return s.ctx.Base
 }
 
@@ -395,7 +396,7 @@ func (s *Simulation) clearance(p math.Vector) float32 {
 		for _, fixture := range body.Fixtures {
 			outline := fixtureOutline(body, fixture)
 			for i, v := range outline {
-				clearance = math.Min(clearance, pointToSegmentDistance(p, v, outline[(i+1)%len(outline)]))
+				clearance = math.Min(clearance, math.PointToSegmentDistance(p, v, outline[(i+1)%len(outline)]))
 			}
 		}
 	}
@@ -457,7 +458,7 @@ func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 
 		var dist float32
 		if len(vertices) == 3 {
-			dist = pointToTriangleDistance(p, vertices[0], vertices[1], vertices[2])
+			dist = math.PointToTriangleDistance(p, vertices[0], vertices[1], vertices[2])
 		} else {
 			// Door nodes are axis-aligned rectangles
 			minX, minY, maxX, maxY := vertices[0].X, vertices[0].Y, vertices[0].X, vertices[0].Y
@@ -609,7 +610,7 @@ func distanceToRoute(p math.Vector, route []math.Vector) float32 {
 	dist := p.Sub(route[0]).Len()
 	for i := 1; i < len(route); i++ {
 		if !route[i-1].Equal(route[i]) {
-			dist = math.Min(dist, pointToSegmentDistance(p, route[i-1], route[i]))
+			dist = math.Min(dist, math.PointToSegmentDistance(p, route[i-1], route[i]))
 		}
 	}
 

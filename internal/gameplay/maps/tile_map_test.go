@@ -9,10 +9,10 @@ import (
 )
 
 func TestBits(t *testing.T) {
-	assert.Equal(t, int64(0), bits())
-	assert.Equal(t, int64(1), bits(FLOOR_BIT))
-	assert.Equal(t, int64(1|1<<DOOR_E_BIT), bits(FLOOR_BIT, DOOR_E_BIT))
-	assert.Equal(t, int64(1), bits(FLOOR_BIT, FLOOR_BIT))
+	assert.Equal(t, int64(0), BitMask())
+	assert.Equal(t, int64(1), BitMask(FLOOR_BIT))
+	assert.Equal(t, int64(1|1<<DOOR_E_BIT), BitMask(FLOOR_BIT, DOOR_E_BIT))
+	assert.Equal(t, int64(1), BitMask(FLOOR_BIT, FLOOR_BIT))
 }
 
 func TestTileMapDimensions(t *testing.T) {
@@ -40,7 +40,7 @@ func TestTileMapSetGetClearBits(t *testing.T) {
 	assert.True(t, m.GetAllBits(1, 2, FLOOR_BIT, DOOR_S_BIT))
 	assert.False(t, m.GetAllBits(1, 2, FLOOR_BIT, DOOR_N_BIT))
 	assert.True(t, m.GetAllBits(1, 2), "no bits requested is vacuously true")
-	assert.Equal(t, bits(FLOOR_BIT, DOOR_S_BIT), m.GetBits(1, 2))
+	assert.Equal(t, BitMask(FLOOR_BIT, DOOR_S_BIT), m.GetBits(1, 2))
 
 	// Neighbors are untouched (row-major vs column-major mix-ups would show here)
 	assert.Zero(t, m.GetBits(2, 1))
@@ -121,7 +121,7 @@ func TestTileMapFixtures(t *testing.T) {
 	m.SetFixture(1, 1, Fixtures[FIXTURE_NONE])
 	_, ok = m.GetFixture(1, 1)
 	assert.False(t, ok)
-	assert.Equal(t, bits(FLOOR_BIT, FIXTURE_WALL_N_BIT), m.GetBits(1, 1))
+	assert.Equal(t, BitMask(FLOOR_BIT, FIXTURE_WALL_N_BIT), m.GetBits(1, 1))
 }
 
 func TestTileMapReadWriteRoundTrip(t *testing.T) {
@@ -186,8 +186,8 @@ func TestTileMapTrim(t *testing.T) {
 		assert.Equal(t, 5, trimmed.Height())
 		assert.Equal(t, 64, trimmed.GridSize())
 
-		assert.Equal(t, bits(FLOOR_BIT), trimmed.GetBits(1, 1))
-		assert.Equal(t, bits(DOOR_N_BIT), trimmed.GetBits(3, 3))
+		assert.Equal(t, BitMask(FLOOR_BIT), trimmed.GetBits(1, 1))
+		assert.Equal(t, BitMask(DOOR_N_BIT), trimmed.GetBits(3, 3))
 
 		nonZero := 0
 		for col := 0; col < trimmed.Width(); col++ {

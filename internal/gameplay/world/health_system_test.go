@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +17,7 @@ func testWorld(t *testing.T) (*World, entity.Entity) {
 	t.Helper()
 
 	tileMap := maps.NewTileMap(4, 4, maps.TileSize)
-	ctx := New(tileMap, maps.ConstructBase(tileMap))
+	ctx := New(tileMap, navmesh.Construct(tileMap))
 
 	player := CreatePlayer(ctx, v(100, 100))
 	require.Equal(t, []entity.Entity{player}, ctx.PlayerCollection.Entities())

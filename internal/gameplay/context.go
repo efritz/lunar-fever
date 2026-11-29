@@ -3,6 +3,7 @@ package gameplay
 import (
 	"github.com/efritz/lunar-fever/internal/engine"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 )
 
@@ -25,7 +26,7 @@ type GameContext struct {
 	TireRotation float32
 }
 
-func NewGameContext(engineCtx *engine.Context, tileMap *maps.TileMap, base *maps.Base) *GameContext {
+func NewGameContext(engineCtx *engine.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
 	return &GameContext{
 		Context:        engineCtx,
 		World:          world.New(tileMap, base),

@@ -1,8 +1,7 @@
-package world
+package navmesh
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 type nodeInfo struct {
@@ -15,7 +14,7 @@ type nodeInfo struct {
 
 type neighborInfo struct {
 	id       int
-	crossing maps.Edge
+	crossing Edge
 }
 
 // search finds a sequence of adjacent nodes leading from the node containing startPoint to the
@@ -28,7 +27,7 @@ type neighborInfo struct {
 //
 // The path stays clear of the blocked spots. No path is returned if that leaves no way to
 // the goal.
-func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goalPoint math.Vector, blocked []blockedSpot) []int {
+func search(navigationGraph *NavigationGraph, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction) []int {
 	neighbors := map[int][]neighborInfo{}
 	for _, edge := range navigationGraph.Edges {
 		neighbors[edge.From] = append(neighbors[edge.From], neighborInfo{id: edge.To, crossing: edge.Crossing})
@@ -105,7 +104,7 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 // one point to another. This is the point that makes the path shortest, unless walking to
 // it would bring an npc within reach of a blocked spot. In that case it is the best of a
 // few points spread along the segment that can be walked to, if there are any.
-func clearCrossingPoint(from, to math.Vector, crossing maps.Edge, blocked []blockedSpot) (math.Vector, bool) {
+func clearCrossingPoint(from, to math.Vector, crossing Edge, blocked []Obstruction) (math.Vector, bool) {
 	point := crossingPoint(from, to, crossing)
 	if !legBlocked(from, point, blocked) {
 		return point, true
@@ -134,7 +133,7 @@ const clearCrossingSamples = 8
 
 // crossingPoint returns the point on the given segment that a path from one point to another
 // would pass through if it were as short as possible.
-func crossingPoint(from, to math.Vector, crossing maps.Edge) math.Vector {
+func crossingPoint(from, to math.Vector, crossing Edge) math.Vector {
 	if crossing.From.Equal(crossing.To) {
 		return crossing.From
 	}
@@ -173,7 +172,7 @@ func reconstructPath(goal *nodeInfo, nodes map[int]*nodeInfo) []int {
 //
 //
 
-func smoothPath(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
+func smoothPath(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	// The funnel can emit the same corner more than once, and consecutive segments share
 	// the door they meet at. Collapse these so each waypoint appears once.
 	var waypoints []math.Vector
@@ -189,7 +188,7 @@ func smoothPath(navigationGraph *maps.NavigationGraph, path []int, startPoint, e
 // smoothPathsBetweenDoors smooths each run of triangles between doors independently. Each door
 // is crossed between two approach points, one on either side, so that the path passes straight
 // through the doorway rather than cutting across it at an angle.
-func smoothPathsBetweenDoors(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
+func smoothPathsBetweenDoors(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	points := []math.Vector{startPoint}
 	segmentStart := 0
 	segmentFrom := startPoint
@@ -242,8 +241,8 @@ const doorAxisTolerance = float32(2)
 
 // doorApproachPoint returns the point directly in front of a doorway on the side of the given
 // neighboring node. This point lies on the boundary of the neighbor.
-func doorApproachPoint(door, neighbor *maps.NavigationNode) math.Vector {
-	if point, ok := maps.DoorApproachPoint(door.Bound, neighbor.Bound); ok {
+func doorApproachPoint(door, neighbor *NavigationNode) math.Vector {
+	if point, ok := DoorApproachPoint(door.Bound, neighbor.Bound); ok {
 		return point
 	}
 
@@ -251,7 +250,7 @@ func doorApproachPoint(door, neighbor *maps.NavigationNode) math.Vector {
 }
 
 // smoothPathSegment smooths a run of triangles within a single room.
-func smoothPathSegment(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
+func smoothPathSegment(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	portals := constructPortals(navigationGraph, path, startPoint, endPoint)
 	if len(portals) == 0 {
 		return []math.Vector{startPoint, endPoint}
@@ -320,13 +319,13 @@ func smoothPathSegment(navigationGraph *maps.NavigationGraph, path []int, startP
 	return points
 }
 
-func constructPortals(navigationGraph *maps.NavigationGraph, path []int, startPoint, endPoint math.Vector) []Portal {
+func constructPortals(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []portal {
 	if len(path) == 0 {
 		return nil
 	}
 
 	// Initialize portals list with start portal
-	portals := []Portal{{
+	portals := []portal{{
 		Left:  startPoint,
 		Right: startPoint,
 	}}
@@ -353,14 +352,14 @@ func constructPortals(navigationGraph *maps.NavigationGraph, path []int, startPo
 
 		// Orient the edge relative to the path direction
 		left, right := orientPortalPoints(sharedEdge[0], sharedEdge[1], currentNode.Center, nextNode.Center)
-		portals = append(portals, Portal{
+		portals = append(portals, portal{
 			Left:  left,
 			Right: right,
 		})
 	}
 
 	// Add end portal
-	portals = append(portals, Portal{
+	portals = append(portals, portal{
 		Left:  endPoint,
 		Right: endPoint,
 	})
@@ -404,7 +403,7 @@ func triarea2(a, b, c math.Vector) float32 {
 	return (c.X-a.X)*(b.Y-a.Y) - (b.X-a.X)*(c.Y-a.Y)
 }
 
-type Portal struct {
+type portal struct {
 	Left  math.Vector
 	Right math.Vector
 }

@@ -89,15 +89,15 @@ func NewDefaultTileMap() *maps.TileMap {
 // least one that does not step around anything.
 func DefaultNpcSpawns() []NpcSpawn {
 	return []NpcSpawn{
-		{Position: tileCenter(5, 16), Behavior: NpcBehaviorReroute},  // hub
-		{Position: tileCenter(8, 16), Behavior: NpcBehaviorHold},     // hub
-		{Position: tileCenter(5, 23), Behavior: NpcBehaviorReroute},  // lab
-		{Position: tileCenter(6, 27), Behavior: NpcBehaviorWait},     // lab
-		{Position: tileCenter(8, 26), Behavior: NpcBehaviorShove},    // lab
-		{Position: tileCenter(2, 18), Behavior: NpcBehaviorWait},     // gallery
-		{Position: tileCenter(16, 10), Behavior: NpcBehaviorReroute}, // store
-		{Position: tileCenter(19, 13), Behavior: NpcBehaviorHold},    // store
-		{Position: tileCenter(16, 23), Behavior: NpcBehaviorReroute}, // hangar
-		{Position: tileCenter(19, 27), Behavior: NpcBehaviorShove},   // hangar
+		{Position: maps.TileCenter(5, 16), Behavior: NpcBehaviorReroute},  // hub
+		{Position: maps.TileCenter(8, 16), Behavior: NpcBehaviorHold},     // hub
+		{Position: maps.TileCenter(5, 23), Behavior: NpcBehaviorReroute},  // lab
+		{Position: maps.TileCenter(6, 27), Behavior: NpcBehaviorWait},     // lab
+		{Position: maps.TileCenter(8, 26), Behavior: NpcBehaviorShove},    // lab
+		{Position: maps.TileCenter(2, 18), Behavior: NpcBehaviorWait},     // gallery
+		{Position: maps.TileCenter(16, 10), Behavior: NpcBehaviorReroute}, // store
+		{Position: maps.TileCenter(19, 13), Behavior: NpcBehaviorHold},    // store
+		{Position: maps.TileCenter(16, 23), Behavior: NpcBehaviorReroute}, // hangar
+		{Position: maps.TileCenter(19, 27), Behavior: NpcBehaviorShove},   // hangar
 	}
 }

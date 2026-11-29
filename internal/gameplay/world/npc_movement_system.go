@@ -7,20 +7,20 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 type npcMovementSystem struct {
 	*World
-	lanes laneReservations
+	lanes *laneReservations
 
 	// nearby is scratch space for the triangles of the navigation mesh within reach of the
 	// npc being moved, kept from one npc to the next to save allocating it.
-	nearby []maps.Bound
+	nearby []navmesh.Bound
 }
 
 func NewNpcMovementSystem(ctx *World) system.System {
-	return &npcMovementSystem{World: ctx}
+	return &npcMovementSystem{World: ctx, lanes: newLaneReservations()}
 }
 
 const (
@@ -62,7 +62,7 @@ const (
 
 func (s *npcMovementSystem) Process(elapsedMs int64) {
 	askers := s.askers()
-	s.lanes.advance(s.Base)
+	s.lanes.advance()
 
 	for _, entity := range s.NpcCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
@@ -218,9 +218,9 @@ func (u *npcUpdate) planRoute() {
 
 	// Stay away from the places where the npc found its way blocked. If that leaves no
 	// way to the target, take the shortest way and wait at whatever blocks it.
-	waypoints, route, ok := u.s.mesh.plan(u.position, *u.goal, u.path.blockedSpots)
+	waypoints, route, ok := u.s.mesh.Plan(u.position, *u.goal, u.path.obstructions)
 	if !ok && len(u.path.blockedSpots) > 0 {
-		waypoints, route, ok = u.s.mesh.plan(u.position, *u.goal, nil)
+		waypoints, route, ok = u.s.mesh.Plan(u.position, *u.goal, nil)
 	}
 
 	if !ok {
@@ -246,15 +246,15 @@ func (u *npcUpdate) planRoute() {
 // negotiateLane claims the lane that the route goes through next, or has the npc wait short
 // of it while others are coming through the other way.
 func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
-	crossing, ok := u.s.lanes.lanes.next(route)
+	crossing, ok := u.s.laneMap.Next(route)
 	if !ok {
 		return
 	}
 
 	path := append([]math.Vector{u.position}, waypoints...)
 	distance := float32(0)
-	if !crossing.inside {
-		distance = distanceAlong(path, crossing.entry)
+	if !crossing.Inside {
+		distance = math.DistanceAlongPath(path, crossing.Entry)
 	}
 	if distance > laneRequestDistance {
 		return
@@ -270,10 +270,10 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	}
 
 	holder, opposed := u.s.lanes.opposing(u.entity, u.position, crossing, counts)
-	if !opposed && firm && !crossing.inside {
+	if !opposed && firm && !crossing.Inside {
 		holder, opposed = u.s.lanes.ahead(u.entity, u.position, crossing, counts)
 	}
-	wait := opposed && !crossing.inside && !u.s.lanes.holds(u.entity, crossing.legs[0].lane)
+	wait := opposed && !crossing.Inside && !u.s.lanes.holds(u.entity, crossing.Legs[0].Lane)
 
 	// An npc that waits where it stops the one it is waiting for would wait
 	// forever. It goes on if that takes it away from the other npc, and
@@ -288,13 +288,13 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 
 	if wait {
 		u.waitingForLane, u.laneHolderID = true, holder.ID
-		u.path.Waypoints = truncatePath(path, math.Max(0, distance-laneStandoff))
+		u.path.Waypoints = math.TruncatePath(path, math.Max(0, distance-laneStandoff))
 	} else {
 		u.s.lanes.claim(u.entity, u.position, crossing)
 	}
 
-	if crossing.inside {
-		retreat, ok := u.s.lanes.retreat(u.entity, crossing.legs[0].lane, u.position)
+	if crossing.Inside {
+		retreat, ok := u.s.lanes.retreat(u.entity, crossing.Legs[0].Lane, u.position)
 		if !ok {
 			retreat = stdmath.MaxFloat32
 		}
@@ -333,11 +333,11 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 	blocker = -1
 
 	if u.path.Behavior.traits().avoids {
-		nearby := u.s.mesh.within(u.position, avoidanceLookahead, u.s.nearby[:0])
+		nearby := u.s.mesh.Within(u.position, avoidanceLookahead, u.s.nearby[:0])
 		u.s.nearby = nearby
 
 		walkable := func(point math.Vector) bool {
-			return onMesh(nearby, point)
+			return navmesh.OnMesh(nearby, point)
 		}
 
 		avoiding := avoid(
@@ -375,8 +375,8 @@ func (u *npcUpdate) lean(preferred math.Vector, blocker int) math.Vector {
 	sin, cos := math.Sin32(shoveLeanAngle), math.Cos32(shoveLeanAngle)
 	lean := math.Vector{X: preferred.X*cos - preferred.Y*sin, Y: preferred.X*sin + preferred.Y*cos}
 
-	u.s.nearby = u.s.mesh.within(u.position, avoidanceLookahead, u.s.nearby[:0])
-	if onMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
+	u.s.nearby = u.s.mesh.Within(u.position, avoidanceLookahead, u.s.nearby[:0])
+	if navmesh.OnMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
 		return lean
 	}
 
@@ -464,14 +464,14 @@ func (u *npcUpdate) turn() {
 	dt := float32(u.elapsedMs) / 1000.0
 	maxDelta := maxTurnRate * dt
 	current := u.body.Orient
-	delta := shortestAngleDiff(current, targetAngle)
+	delta := math.ShortestAngleDiff(current, targetAngle)
 	if delta > maxDelta {
 		delta = maxDelta
 	} else if delta < -maxDelta {
 		delta = -maxDelta
 	}
 
-	if newAngle := normalizeAngle(current + delta); u.body.Orient != newAngle {
+	if newAngle := math.NormalizeAngle(current + delta); u.body.Orient != newAngle {
 		u.body.SetOrient(newAngle)
 	}
 }

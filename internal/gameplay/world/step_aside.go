@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 const (
@@ -96,13 +97,13 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	clearance := func(point math.Vector) float32 {
 		clearance := float32(stdmath.MaxFloat32)
 		for i := 1; i < len(path); i++ {
-			clearance = math.Min(clearance, pointToSegmentDistance(point, path[i-1], path[i]))
+			clearance = math.Min(clearance, math.PointToSegmentDistance(point, path[i-1], path[i]))
 		}
 
 		return clearance
 	}
 
-	triangles := s.mesh.within(position, maxStepAsideDistance, nil)
+	triangles := s.mesh.Within(position, maxStepAsideDistance, nil)
 
 	// Look around the npc, and at the corners and middles of the triangles near it
 	var candidates []math.Vector
@@ -118,7 +119,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	}
 
 	// The npc cannot get past the one it has stopped
-	blocked := []blockedSpot{{position: askerPhysics.Body.Position, reach: avoidanceRadius}}
+	blocked := []navmesh.Obstruction{{Position: askerPhysics.Body.Position, Reach: avoidanceRadius}}
 
 	best, bestCost, found := math.Vector{}, float32(0), false
 
@@ -142,12 +143,12 @@ candidates:
 			}
 		}
 
-		if !onMesh(triangles, candidate) || !roomy(triangles, candidate) {
+		if !navmesh.OnMesh(triangles, candidate) || !navmesh.Roomy(triangles, candidate) {
 			continue
 		}
 
 		// The mesh may not reach all the way to the place
-		length, ok := s.mesh.walk(position, candidate, blocked)
+		length, ok := s.mesh.Walk(position, candidate, blocked)
 		if !ok || length > maxStepAsideLength {
 			continue
 		}

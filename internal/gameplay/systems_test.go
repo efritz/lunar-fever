@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/input"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
 	"github.com/stretchr/testify/assert"
@@ -26,7 +27,7 @@ func testGameContext(t *testing.T) (*GameContext, entity.Entity) {
 		Camera:       camera.NewCamera(),
 	}
 	tileMap := maps.NewTileMap(4, 4, 64)
-	ctx := NewGameContext(engineCtx, tileMap, maps.ConstructBase(tileMap))
+	ctx := NewGameContext(engineCtx, tileMap, navmesh.Construct(tileMap))
 
 	return ctx, world.CreatePlayer(ctx.World, math.Vector{X: 100, Y: 100})
 }

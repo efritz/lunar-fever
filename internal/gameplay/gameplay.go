@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/gameplay/menu"
 	"github.com/efritz/lunar-fever/internal/gameplay/world"
 	"github.com/go-gl/glfw/v3.2/glfw"
@@ -33,7 +34,7 @@ type Gameplay struct {
 
 func NewGameplay(engineCtx *engine.Context) view.View {
 	tileMap, npcSpawns := loadLevel()
-	base := maps.ConstructBase(tileMap)
+	base := navmesh.Construct(tileMap)
 
 	gameCtx := NewGameContext(engineCtx, tileMap, base)
 

@@ -1,5 +1,7 @@
 package maps
 
+import "github.com/efritz/lunar-fever/internal/common/math"
+
 // The sizes below are shared by the navigation mesh, the physical bodies made for the map
 // and the things that walk on it. The mesh is inset from walls by an amount worked out from
 // them, so a body built with a literal of its own would quietly stop fitting the mesh.
@@ -22,12 +24,9 @@ const (
 	// WallInset is how far the middle of a wall's body sits from the tile edge the wall is
 	// on, toward the inside of the tile that owns it.
 	WallInset = 1
-
-	// wallProtrusion is how far a wall's physical body extends past the tile edge it sits on.
-	wallProtrusion = float32(WallInset + WallHalfThickness)
-
-	// obstacleExtents is how far the navigation mesh is kept from the tile edge of every wall,
-	// so that an agent whose center is anywhere on the mesh does not touch a wall. A one-tile
-	// corridor is TileSize wide, which leaves a navigable strip 4 units wide down its middle.
-	obstacleExtents = AgentRadius + wallProtrusion + 1
 )
+
+// TileCenter returns the world position of the center of a tile.
+func TileCenter(row, col int) math.Vector {
+	return math.Vector{X: float32(col*TileSize + TileSize/2), Y: float32(row*TileSize + TileSize/2)}
+}

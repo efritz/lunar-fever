@@ -3,6 +3,7 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 // PathfindingComponent is what an npc knows about where it is going. Target, Behavior, and
@@ -29,6 +30,10 @@ type PathfindingComponent struct {
 	// blockedSpots are the places where the npc found a body blocking its way. Its path
 	// stays clear of them for as long as it can.
 	blockedSpots []blockedSpot
+
+	// obstructions are the blocked spots as the navigation mesh takes them. It is kept in
+	// step with blockedSpots so that planning a path does not have to build it.
+	obstructions []navmesh.Obstruction
 }
 
 // NpcProgress is how an npc is getting on: what has stopped it and for how long. These are
@@ -141,10 +146,17 @@ func (c *PathfindingComponent) patience() int64 {
 func (c *PathfindingComponent) BlockedSpots() []math.Vector {
 	spots := make([]math.Vector, 0, len(c.blockedSpots))
 	for _, spot := range c.blockedSpots {
-		spots = append(spots, spot.position)
+		spots = append(spots, spot.Position)
 	}
 
 	return spots
+}
+
+func (c *PathfindingComponent) syncObstructions() {
+	c.obstructions = c.obstructions[:0]
+	for _, spot := range c.blockedSpots {
+		c.obstructions = append(c.obstructions, spot.Obstruction)
+	}
 }
 
 type PathfindingComponentType struct{}

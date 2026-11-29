@@ -78,11 +78,14 @@ on it.
 
 ### maps
 
-The tile map, the edits made to it, the navigation mesh built from it, and reading and
-writing it. May import `common` and itself. The editor's commands are here and the editor
-is not: a command is a snapshot around a `TileMap` method and needs no window.
+The tile map, the edits made to it, reading and writing it, and the navigation mesh
+(`maps/navmesh`): building it from a tile map, and what can be asked of it without knowing
+what walks on it (the way from one point to another, the closest point, which stretches
+are too narrow to pass in). May import `common` and itself. The editor's commands are here
+and the editor is not: a command is a snapshot around a `TileMap` method and needs no
+window.
 
-**Packages:** `internal/gameplay/maps`, `internal/gameplay/maps/editor/commands`, `internal/gameplay/maps/loader`.
+**Packages:** `internal/gameplay/maps`, `internal/gameplay/maps/editor/commands`, `internal/gameplay/maps/loader`, `internal/gameplay/maps/navmesh`.
 **Rule:** `maps-are-headless`
 **Headless:** yes
 **Deterministic:** yes
@@ -121,7 +124,9 @@ from `internal`.
 - It reads the keyboard or mouse and turns that into something the world does: a system in
   `internal/gameplay` that calls into `world`.
 - It draws: a render system in `internal/gameplay`, or `maps/maprender` for the map.
-- It is geometry over tiles or the mesh and knows nothing of entities: `maps`.
+- It is geometry over tiles or the mesh and knows nothing of entities: `maps`, or
+  `maps/navmesh` if it is about the mesh. Geometry that knows nothing of maps either
+  (segments, triangles, angles, paths) is `internal/common/math`.
 - It would make sense in another game: the engine, core if it needs no window.
 
 ## Determinism

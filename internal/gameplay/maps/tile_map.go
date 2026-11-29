@@ -94,7 +94,8 @@ var Fixtures = []Fixture{
 	{4, 0, 2, 2, FIXTURE_GIANT_THING},
 }
 
-func bits(indexes ...TileBitIndex) int64 {
+// BitMask returns the tile bits with each of the given indexes set.
+func BitMask(indexes ...TileBitIndex) int64 {
 	var val int64
 	for _, index := range indexes {
 		val |= 1 << index

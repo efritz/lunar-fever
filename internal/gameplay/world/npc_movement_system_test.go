@@ -5,6 +5,8 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,7 +16,7 @@ import (
 func testMovementSystem(t *testing.T) (*Simulation, *npcMovementSystem) {
 	t.Helper()
 
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 	return sim, &npcMovementSystem{World: sim.ctx}
 }
 
@@ -29,8 +31,8 @@ func TestPlan(t *testing.T) {
 	sim, s := testMovementSystem(t)
 
 	t.Run("across the base", func(t *testing.T) {
-		target := tileCenter(12, 10)
-		waypoints, route, ok := s.mesh.plan(tileCenter(1, 1), target, nil)
+		target := maps.TileCenter(12, 10)
+		waypoints, route, ok := s.mesh.Plan(maps.TileCenter(1, 1), target, nil)
 		require.True(t, ok)
 		require.NotEmpty(t, waypoints)
 		assert.NotEmpty(t, route)
@@ -42,23 +44,23 @@ func TestPlan(t *testing.T) {
 	})
 
 	t.Run("to the sealed closet", func(t *testing.T) {
-		_, _, ok := s.mesh.plan(tileCenter(9, 4), tileCenter(11, 1), nil)
+		_, _, ok := s.mesh.Plan(maps.TileCenter(9, 4), maps.TileCenter(11, 1), nil)
 		assert.False(t, ok)
 	})
 
 	t.Run("to a point outside the base", func(t *testing.T) {
 		target := v(760, 420)
-		waypoints, _, ok := s.mesh.plan(tileCenter(10, 5), target, nil)
+		waypoints, _, ok := s.mesh.Plan(maps.TileCenter(10, 5), target, nil)
 		require.True(t, ok)
 
-		closest, ok := s.mesh.closestPoint(target)
+		closest, ok := s.mesh.ClosestPoint(target)
 		require.True(t, ok)
 		assertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
 		assert.LessOrEqual(t, sim.offMeshDistance(closest), float32(1))
 	})
 
 	t.Run("within one room", func(t *testing.T) {
-		waypoints, _, ok := s.mesh.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
+		waypoints, _, ok := s.mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
 		require.True(t, ok)
 		assert.Len(t, waypoints, 1, "a straight walk needs no corners")
 	})
@@ -67,58 +69,58 @@ func TestPlan(t *testing.T) {
 func TestPlanThroughCorridorClaimsLanes(t *testing.T) {
 	_, s := testMovementSystem(t)
 
-	_, route, ok := s.mesh.plan(tileCenter(4, 8), tileCenter(10, 8), nil)
+	_, route, ok := s.mesh.Plan(maps.TileCenter(4, 8), maps.TileCenter(10, 8), nil)
 	require.True(t, ok)
 
-	lanes := newLaneMap(s.Base)
-	crossing, ok := lanes.next(route)
+	lanes := s.laneMap
+	crossing, ok := lanes.Next(route)
 	require.True(t, ok, "the path from room B to room C goes through the door and corridor")
-	assert.False(t, crossing.inside)
-	require.NotEmpty(t, crossing.legs)
-	assert.True(t, crossing.legs[0].enters)
-	assert.True(t, crossing.legs[len(crossing.legs)-1].leaves)
+	assert.False(t, crossing.Inside)
+	require.NotEmpty(t, crossing.Legs)
+	assert.True(t, crossing.Legs[0].Enters)
+	assert.True(t, crossing.Legs[len(crossing.Legs)-1].Leaves)
 
 	// A route within a room passes through no lanes
-	_, route, ok = s.mesh.plan(tileCenter(1, 6), tileCenter(1, 10), nil)
+	_, route, ok = s.mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
 	require.True(t, ok)
-	_, ok = lanes.next(route)
+	_, ok = lanes.Next(route)
 	assert.False(t, ok)
 }
 
 func TestDestination(t *testing.T) {
 	sim, s := testMovementSystem(t)
-	target := tileCenter(11, 8)
+	target := maps.TileCenter(11, 8)
 
-	npc, _ := placeNpc(sim.npc, tileCenter(9, 5))
-	assertVectorNear(t, target, s.destination(npc, tileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
+	npc, _ := placeNpc(sim.npc, maps.TileCenter(9, 5))
+	assertVectorNear(t, target, s.destination(npc, maps.TileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
 
 	// Another npc already walking to the target pushes this one to a place of its own
 	other := sim.addActor(SimulationActor{Name: "other"})
-	_, otherPath := placeNpc(other, tileCenter(12, 4))
+	_, otherPath := placeNpc(other, maps.TileCenter(12, 4))
 	otherPath.Target = &target
 	otherPath.destination.position = &target
 
-	destination := s.destination(npc, tileCenter(9, 5), target, nil)
+	destination := s.destination(npc, maps.TileCenter(9, 5), target, nil)
 	assert.GreaterOrEqual(t, destination.Sub(target).Len(), float32(destinationSpacing)-1e-3)
 	assert.LessOrEqual(t, destination.Sub(target).Len(), float32(destinationRings)*destinationSpacing)
-	assert.LessOrEqual(t, sim.offMeshDistance(destination), walkableTolerance)
+	assert.LessOrEqual(t, sim.offMeshDistance(destination), navmesh.WalkableTolerance)
 }
 
 func TestDestinationOccupied(t *testing.T) {
 	sim, s := testMovementSystem(t)
-	spot := tileCenter(3, 8)
+	spot := maps.TileCenter(3, 8)
 
 	other := sim.addActor(SimulationActor{Name: "other"})
 	otherEntity, otherPath := placeNpc(other, spot)
 
 	idle := []avoidanceNeighbor{{Entity: otherEntity, Position: spot}}
 	assert.True(t, s.destinationOccupied(spot, idle), "an idle npc is standing there")
-	assert.False(t, s.destinationOccupied(tileCenter(1, 10), idle), "nobody is standing over there")
+	assert.False(t, s.destinationOccupied(maps.TileCenter(1, 10), idle), "nobody is standing over there")
 
 	moving := []avoidanceNeighbor{{Entity: otherEntity, Position: spot, Velocity: v(0.2, 0)}}
 	assert.False(t, s.destinationOccupied(spot, moving), "a moving body is passing through")
 
-	target := tileCenter(1, 1)
+	target := maps.TileCenter(1, 1)
 	otherPath.Target = &target
 	assert.False(t, s.destinationOccupied(spot, idle), "an npc on its way somewhere is not standing")
 
@@ -191,18 +193,18 @@ func TestStepAsidePoint(t *testing.T) {
 
 	// An npc walking east along row 3 of room B finds another standing in its way
 	asker := sim.addActor(SimulationActor{Name: "asker"})
-	askerEntity, askerPath := placeNpc(asker, tileCenter(3, 6))
-	askerPath.Waypoints = []math.Vector{tileCenter(3, 10)}
+	askerEntity, askerPath := placeNpc(asker, maps.TileCenter(3, 6))
+	askerPath.Waypoints = []math.Vector{maps.TileCenter(3, 10)}
 
-	position := tileCenter(3, 8)
+	position := maps.TileCenter(3, 8)
 	placeNpc(sim.npc, position)
-	neighbors := []avoidanceNeighbor{{Entity: askerEntity, Position: tileCenter(3, 6)}}
+	neighbors := []avoidanceNeighbor{{Entity: askerEntity, Position: maps.TileCenter(3, 6)}}
 
 	point, ok := s.stepAsidePoint(position, askerEntity, neighbors)
 	require.True(t, ok)
-	assert.GreaterOrEqual(t, pointToSegmentDistance(point, tileCenter(3, 6), tileCenter(3, 10)), minStepAsideClearance)
+	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), minStepAsideClearance)
 	assert.LessOrEqual(t, point.Sub(position).Len(), maxStepAsideDistance)
-	assert.LessOrEqual(t, sim.offMeshDistance(point), walkableTolerance)
+	assert.LessOrEqual(t, sim.offMeshDistance(point), navmesh.WalkableTolerance)
 
 	// Nothing to make way for without a path
 	askerPath.Waypoints = nil
@@ -217,22 +219,22 @@ func TestStepAsidePoint(t *testing.T) {
 func TestRoomy(t *testing.T) {
 	_, s := testMovementSystem(t)
 
-	room := tileCenter(3, 8)
-	assert.True(t, roomy(s.mesh.within(room, 100, nil), room))
+	room := maps.TileCenter(3, 8)
+	assert.True(t, navmesh.Roomy(s.mesh.Within(room, 100, nil), room))
 
-	corridor := tileCenter(7, 8)
-	assert.True(t, onMesh(s.mesh.within(corridor, 100, nil), corridor))
-	assert.False(t, roomy(s.mesh.within(corridor, 100, nil), corridor), "a one-tile corridor has no room to stand aside")
+	corridor := maps.TileCenter(7, 8)
+	assert.True(t, navmesh.OnMesh(s.mesh.Within(corridor, 100, nil), corridor))
+	assert.False(t, navmesh.Roomy(s.mesh.Within(corridor, 100, nil), corridor), "a one-tile corridor has no room to stand aside")
 
-	assert.False(t, onMesh(s.mesh.within(room, 100, nil), v(-500, -500)))
+	assert.False(t, navmesh.OnMesh(s.mesh.Within(room, 100, nil), v(-500, -500)))
 }
 
 func TestSendNpcsTo(t *testing.T) {
 	sim, _ := testMovementSystem(t)
-	first := sim.addActor(SimulationActor{Start: tileCenter(1, 1)})
-	second := sim.addActor(SimulationActor{Start: tileCenter(2, 1)})
+	first := sim.addActor(SimulationActor{Start: maps.TileCenter(1, 1)})
+	second := sim.addActor(SimulationActor{Start: maps.TileCenter(2, 1)})
 
-	target := tileCenter(5, 5)
+	target := maps.TileCenter(5, 5)
 	SendNpcsTo(sim.ctx, target)
 
 	require.NotNil(t, first.path.Target)

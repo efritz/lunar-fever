@@ -1,4 +1,4 @@
-package maps
+package navmesh
 
 import (
 	stdmath "math"
@@ -90,22 +90,4 @@ func orientation(a, b, p math.Vector) float64 {
 	apX, apY := float64(p.X)-float64(a.X), float64(p.Y)-float64(a.Y)
 
 	return abX*apY - abY*apX
-}
-
-func PointInTriangle(a, b, c, p math.Vector) bool {
-	v0 := c.Sub(a)
-	v1 := b.Sub(a)
-	v2 := p.Sub(a)
-
-	dot00 := v0.Dot(v0)
-	dot01 := v0.Dot(v1)
-	dot02 := v0.Dot(v2)
-	dot11 := v1.Dot(v1)
-	dot12 := v1.Dot(v2)
-
-	denom := (dot00*dot11 - dot01*dot01)
-	u := (dot11*dot02 - dot01*dot12) / denom
-	v := (dot00*dot12 - dot01*dot02) / denom
-
-	return (u >= 0) && (v >= 0) && (u+v < 1)
 }

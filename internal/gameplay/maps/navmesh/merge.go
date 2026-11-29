@@ -1,4 +1,4 @@
-package maps
+package navmesh
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"

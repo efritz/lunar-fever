@@ -47,7 +47,7 @@ func main() {
 		panic(err)
 	}
 
-	tileMap := world.NewSimulationTestMap()
+	tileMap := maps.NewTestMap()
 	if *mapPath == "default" {
 		tileMap = world.NewDefaultTileMap()
 	} else if *mapPath != "" {

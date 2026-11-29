@@ -1,11 +1,16 @@
-package maps
+package navmesh
 
+import "github.com/efritz/lunar-fever/internal/gameplay/maps"
+
+// Base is the navigation mesh of a tile map: its rooms, each a set of triangles a body can
+// stand in, and the graph that says which triangles and doorways are next to which.
 type Base struct {
 	Rooms           []Room
 	NavigationGraph *NavigationGraph
 }
 
-func ConstructBase(tileMap *TileMap) *Base {
+// Construct builds the rooms and the navigation graph of a tile map.
+func Construct(tileMap *maps.TileMap) *Base {
 	rooms, walls, doors := partitionRooms(tileMap)
 
 	// The bounds made along the way take ids from a counter shared by every map built by the

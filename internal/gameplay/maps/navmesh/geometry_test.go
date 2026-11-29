@@ -1,4 +1,4 @@
-package maps
+package navmesh
 
 import (
 	stdmath "math"
@@ -10,6 +10,12 @@ import (
 )
 
 func v(x, y float32) math.Vector { return math.Vector{X: x, Y: y} }
+
+func assertVectorNear(t *testing.T, expected, actual math.Vector, delta float32, msgAndArgs ...any) {
+	t.Helper()
+	assert.InDelta(t, expected.X, actual.X, float64(delta), msgAndArgs...)
+	assert.InDelta(t, expected.Y, actual.Y, float64(delta), msgAndArgs...)
+}
 
 // polygonArea returns the unsigned area of the given polygon (shoelace formula).
 func polygonArea(vertices []math.Vector) float64 {
@@ -202,11 +208,11 @@ func TestTriangulatePolygonTooFewVertices(t *testing.T) {
 func TestPointInTriangle(t *testing.T) {
 	a, b, c := v(0, 0), v(10, 0), v(0, 10)
 
-	assert.True(t, PointInTriangle(a, b, c, v(2, 2)))
-	assert.True(t, PointInTriangle(a, b, c, v(1, 1)))
-	assert.False(t, PointInTriangle(a, b, c, v(6, 6)))
-	assert.False(t, PointInTriangle(a, b, c, v(-1, 1)))
-	assert.False(t, PointInTriangle(a, b, c, v(1, -1)))
+	assert.True(t, math.PointInTriangle(a, b, c, v(2, 2)))
+	assert.True(t, math.PointInTriangle(a, b, c, v(1, 1)))
+	assert.False(t, math.PointInTriangle(a, b, c, v(6, 6)))
+	assert.False(t, math.PointInTriangle(a, b, c, v(-1, 1)))
+	assert.False(t, math.PointInTriangle(a, b, c, v(1, -1)))
 }
 
 func TestMergeAdjoiningEdges(t *testing.T) {
@@ -335,7 +341,7 @@ func TestSubtractFixture(t *testing.T) {
 	assert.Len(t, result, 2)
 	center := v(100, 100)
 	for _, triangle := range triangulate(result) {
-		assert.False(t, PointInTriangle(triangle.Vertices[0], triangle.Vertices[1], triangle.Vertices[2], center), "triangle %v covers the hole", triangle.Vertices)
+		assert.False(t, math.PointInTriangle(triangle.Vertices[0], triangle.Vertices[1], triangle.Vertices[2], center), "triangle %v covers the hole", triangle.Vertices)
 	}
 }
 

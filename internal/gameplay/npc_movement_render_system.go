@@ -4,7 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 type npcMovementRenderSystem struct {
@@ -51,7 +51,7 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 			from := prev
 			to := math.Vector{waypoint.X - size/2, waypoint.Y - size/2}
 
-			var collisions []maps.Edge
+			var collisions []navmesh.Edge
 			for _, obstacle := range s.Base.NavigationGraph.Obstacles {
 				if waypoint.Equal(obstacle.From) || waypoint.Equal(obstacle.To) {
 					collisions = append(collisions, obstacle)

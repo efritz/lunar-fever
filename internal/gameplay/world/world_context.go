@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/event"
 	"github.com/efritz/lunar-fever/internal/engine/physics"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 // World is the base and everything in it: the tile map and its navigation mesh, the entities
@@ -15,10 +16,13 @@ import (
 // drawn, so it can be run and tested without them.
 type World struct {
 	TileMap *maps.TileMap
-	Base    *maps.Base
+	Base    *navmesh.Base
 
-	// mesh answers questions about where on the base a body can walk
-	mesh *navMesh
+	// mesh answers questions about where on the base a body can walk, and laneMap says which
+	// parts of it are too narrow for two bodies to pass. Both are worked out from the base
+	// once, here.
+	mesh    *navmesh.Mesh
+	laneMap *navmesh.LaneMap
 
 	EventManager     *event.Manager
 	EntityManager    *entity.Manager
@@ -42,17 +46,20 @@ type World struct {
 	PhysicsCollection *entity.Collection
 }
 
-func New(tileMap *maps.TileMap, base *maps.Base) *World {
+func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 	eventManager := event.NewManager()
 	entityManager := entity.NewManager(eventManager)
 	componentManager := component.NewManager(eventManager)
 	tagManager := tag.NewManager(eventManager)
 	groupManager := group.NewManager(eventManager)
 
+	mesh := navmesh.NewMesh(base)
+
 	return &World{
 		TileMap: tileMap,
 		Base:    base,
-		mesh:    newNavMesh(base),
+		mesh:    mesh,
+		laneMap: navmesh.NewLaneMap(mesh),
 
 		EventManager:     eventManager,
 		EntityManager:    entityManager,

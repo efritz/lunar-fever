@@ -1,7 +1,8 @@
-package maps
+package navmesh
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
 type Room struct {
@@ -16,7 +17,7 @@ func newRoom(bounds []Bound) Room {
 
 // partitionRooms takes a tile map and returns a rooms and lists of edges representing
 // the bounds of walls and doors. Each room's bounds are triangulated.
-func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
+func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge) {
 	// First, we'll traverse the tile map to find connected components. Each group of
 	// mutually navigable floor tiles will be given a unique integer ID in the following
 	// two-dimensional board.
@@ -65,10 +66,10 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 			}
 
 			boundsByID[id] = append(boundsByID[id], newBound(
-				math.Vector{float32(col * TileSize), float32(row * TileSize)},
-				math.Vector{float32(col+1) * TileSize, float32(row * TileSize)},
-				math.Vector{float32(col+1) * TileSize, float32(row+1) * TileSize},
-				math.Vector{float32(col * TileSize), float32(row+1) * TileSize},
+				math.Vector{float32(col * maps.TileSize), float32(row * maps.TileSize)},
+				math.Vector{float32(col+1) * maps.TileSize, float32(row * maps.TileSize)},
+				math.Vector{float32(col+1) * maps.TileSize, float32(row+1) * maps.TileSize},
+				math.Vector{float32(col * maps.TileSize), float32(row+1) * maps.TileSize},
 			))
 
 			// vec := func(col, row int) math.Vector {
@@ -83,27 +84,27 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 			// ll := newBound(vec(col*64+0*32, row*64+1*32), vec(col*64+1*32, row*64+1*32), vec(col*64+1*32, row*64+2*32), vec(col*64+0*32, row*64+2*32))
 			// lr := newBound(vec(col*64+1*32, row*64+1*32), vec(col*64+2*32, row*64+1*32), vec(col*64+2*32, row*64+2*32), vec(col*64+1*32, row*64+2*32))
 
-			// if tileMap.GetBit(row, col, DOOR_N_BIT) || tileMap.GetBit(row, col, DOOR_W_BIT) ||
-			// 	(!tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) &&
-			// 		!tileMap.GetBit(row, col-1, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row-1, col, INTERIOR_WALL_W_BIT)) {
+			// if tileMap.GetBit(row, col, maps.DOOR_N_BIT) || tileMap.GetBit(row, col, DOOR_W_BIT) ||
+			// 	(!tileMap.GetBit(row, col, maps.INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col, maps.INTERIOR_WALL_W_BIT) &&
+			// 		!tileMap.GetBit(row, col-1, maps.INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row-1, col, maps.INTERIOR_WALL_W_BIT)) {
 			// 	boundsByID[id] = append(boundsByID[id], ul)
 			// }
 
-			// if tileMap.GetBit(row, col, DOOR_N_BIT) || tileMap.GetBit(row, col, DOOR_E_BIT) ||
-			// 	(!tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) &&
-			// 		!tileMap.GetBit(row, col+1, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row-1, col, INTERIOR_WALL_E_BIT)) {
+			// if tileMap.GetBit(row, col, maps.DOOR_N_BIT) || tileMap.GetBit(row, col, maps.DOOR_E_BIT) ||
+			// 	(!tileMap.GetBit(row, col, maps.INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col, maps.INTERIOR_WALL_E_BIT) &&
+			// 		!tileMap.GetBit(row, col+1, maps.INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row-1, col, maps.INTERIOR_WALL_E_BIT)) {
 			// 	boundsByID[id] = append(boundsByID[id], ur)
 			// }
 
 			// if tileMap.GetBit(row, col, DOOR_S_BIT) || tileMap.GetBit(row, col, DOOR_W_BIT) ||
-			// 	(!tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) &&
-			// 		!tileMap.GetBit(row, col-1, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row+1, col, INTERIOR_WALL_W_BIT)) {
+			// 	(!tileMap.GetBit(row, col, maps.INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col, maps.INTERIOR_WALL_W_BIT) &&
+			// 		!tileMap.GetBit(row, col-1, maps.INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row+1, col, maps.INTERIOR_WALL_W_BIT)) {
 			// 	boundsByID[id] = append(boundsByID[id], ll)
 			// }
 
-			// if tileMap.GetBit(row, col, DOOR_S_BIT) || tileMap.GetBit(row, col, DOOR_E_BIT) ||
-			// 	(!tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) &&
-			// 		!tileMap.GetBit(row, col+1, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row+1, col, INTERIOR_WALL_E_BIT)) {
+			// if tileMap.GetBit(row, col, DOOR_S_BIT) || tileMap.GetBit(row, col, maps.DOOR_E_BIT) ||
+			// 	(!tileMap.GetBit(row, col, maps.INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col, maps.INTERIOR_WALL_E_BIT) &&
+			// 		!tileMap.GetBit(row, col+1, maps.INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row+1, col, maps.INTERIOR_WALL_E_BIT)) {
 			// 	boundsByID[id] = append(boundsByID[id], lr)
 			// }
 		}
@@ -151,26 +152,26 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 	return rooms, walls, doors
 }
 
-func extractWallsAndDoors(tileMap *TileMap) (walls []Edge, doors []Edge) {
+func extractWallsAndDoors(tileMap *maps.TileMap) (walls []Edge, doors []Edge) {
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
-			if tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) || tileMap.GetBit(row, col, FIXTURE_WALL_N_BIT) {
+			if tileMap.GetBit(row, col, maps.INTERIOR_WALL_N_BIT) || tileMap.GetBit(row, col, maps.FIXTURE_WALL_N_BIT) {
 				walls = append(walls, newEdge(vec(col, row), vec(col+1, row)))
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) || tileMap.GetBit(row, col, FIXTURE_WALL_E_BIT) {
+			if tileMap.GetBit(row, col, maps.INTERIOR_WALL_E_BIT) || tileMap.GetBit(row, col, maps.FIXTURE_WALL_E_BIT) {
 				walls = append(walls, newEdge(vec(col+1, row), vec(col+1, row+1)))
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) || tileMap.GetBit(row, col, FIXTURE_WALL_S_BIT) {
+			if tileMap.GetBit(row, col, maps.INTERIOR_WALL_S_BIT) || tileMap.GetBit(row, col, maps.FIXTURE_WALL_S_BIT) {
 				walls = append(walls, newEdge(vec(col, row+1), vec(col+1, row+1)))
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) || tileMap.GetBit(row, col, FIXTURE_WALL_W_BIT) {
+			if tileMap.GetBit(row, col, maps.INTERIOR_WALL_W_BIT) || tileMap.GetBit(row, col, maps.FIXTURE_WALL_W_BIT) {
 				walls = append(walls, newEdge(vec(col, row), vec(col, row+1)))
 			}
 
-			if tileMap.GetBit(row, col, DOOR_N_BIT) {
+			if tileMap.GetBit(row, col, maps.DOOR_N_BIT) {
 				doors = append(doors, newEdge(vec(col, row), vec(col+1, row)))
 			}
-			if tileMap.GetBit(row, col, DOOR_E_BIT) {
+			if tileMap.GetBit(row, col, maps.DOOR_E_BIT) {
 				doors = append(doors, newEdge(vec(col+1, row), vec(col+1, row+1)))
 			}
 		}
@@ -201,7 +202,7 @@ outer:
 
 func vec(col, row int) math.Vector {
 	return math.Vector{
-		X: float32(col) * TileSize,
-		Y: float32(row) * TileSize,
+		X: float32(col) * maps.TileSize,
+		Y: float32(row) * maps.TileSize,
 	}
 }

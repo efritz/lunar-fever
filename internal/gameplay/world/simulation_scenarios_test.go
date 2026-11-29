@@ -4,6 +4,7 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +29,7 @@ func TestFixedScenarios(t *testing.T) {
 		"unreachable",
 	}
 
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	var summary SimulationSummary
 	var notArrived []string
@@ -93,18 +94,18 @@ func TestSimulationRunsAreRepeatable(t *testing.T) {
 		return positions
 	}
 
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 	first := positions(sim.Run(headOn))
 	sim.Run(other)
 	again := positions(sim.Run(headOn))
-	fresh := positions(NewSimulation(NewSimulationTestMap()).Run(headOn))
+	fresh := positions(NewSimulation(maps.NewTestMap()).Run(headOn))
 
 	assert.Equal(t, first, again, "after another scenario")
 	assert.Equal(t, first, fresh, "on a new simulation")
 }
 
 func TestRandomScenarios(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	scenarios := RandomScenarios(sim, 5, 7, 3, true)
 	require.Len(t, scenarios, 5)
@@ -142,13 +143,13 @@ func TestRandomScenarios(t *testing.T) {
 }
 
 func TestSimulationSummary(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	var summary SimulationSummary
 	assert.Zero(t, summary.MeanArrivalMs())
 
-	arrives := SimulationScenario{Name: "arrives", Start: tileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 4)}, DurationMs: 10000}
-	stranded := SimulationScenario{Name: "stranded", Start: tileCenter(9, 4), Inputs: []SimulationInput{click(0, 11, 1)}, DurationMs: 2000}
+	arrives := SimulationScenario{Name: "arrives", Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 4)}, DurationMs: 10000}
+	stranded := SimulationScenario{Name: "stranded", Start: maps.TileCenter(9, 4), Inputs: []SimulationInput{click(0, 11, 1)}, DurationMs: 2000}
 
 	first := sim.Run(arrives)
 	summary.Add(first)
@@ -173,12 +174,12 @@ func TestSimulationSummary(t *testing.T) {
 
 // A scripted body stands in for the player and is left out of what the npcs are counted by.
 func TestSimulationSummaryLeavesOutScriptedBodies(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	var summary SimulationSummary
 	summary.Add(sim.Run(SimulationScenario{
-		Name: "watched", Start: tileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 3)}, DurationMs: 5000,
-		Others: []SimulationActor{{Name: "player", Start: tileCenter(4, 4), Scripted: true}},
+		Name: "watched", Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 1, 3)}, DurationMs: 5000,
+		Others: []SimulationActor{{Name: "player", Start: maps.TileCenter(4, 4), Scripted: true}},
 	}))
 
 	assert.Equal(t, 1, summary.Npcs)

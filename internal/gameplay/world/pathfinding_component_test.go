@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -52,7 +53,7 @@ func TestPathfindingComponentReset(t *testing.T) {
 	component.destination.target = target
 	component.destination.cooldownMs = 99
 	component.laneRetreat = 12
-	component.blockedSpots = []blockedSpot{{position: target}}
+	component.blockedSpots = []blockedSpot{{Obstruction: navmesh.Obstruction{Position: target}}}
 	component.stepAside.position = &target
 	component.stepAside.cooldownMs = 99
 	component.stepAside.forLane = true
@@ -115,4 +116,21 @@ func TestDestinationState(t *testing.T) {
 
 	destination.position = nil
 	assert.False(t, destination.chosenFor(target), "an npc that lost its target chooses again for the same one")
+}
+
+func TestPathfindingComponentPatience(t *testing.T) {
+	component := &PathfindingComponent{}
+	assert.Equal(t, DefaultNpcPatienceMs, component.patience())
+	assert.False(t, component.Blocked())
+	assert.False(t, component.Stuck())
+
+	component.BlockedMs = DefaultNpcPatienceMs
+	component.StuckMs = DefaultNpcPatienceMs - 1
+	assert.True(t, component.Blocked())
+	assert.False(t, component.Stuck())
+
+	component = &PathfindingComponent{Patience: 100, NpcProgress: NpcProgress{BlockedMs: 99, StuckMs: 100}}
+	assert.Equal(t, int64(100), component.patience())
+	assert.False(t, component.Blocked())
+	assert.True(t, component.Stuck())
 }

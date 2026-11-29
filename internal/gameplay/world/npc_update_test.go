@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -146,7 +147,7 @@ func TestLaneBlocker(t *testing.T) {
 }
 
 func TestLean(t *testing.T) {
-	u := testUpdate(t, tileCenter(3, 3), neighborAt(7, tileCenter(3, 4)))
+	u := testUpdate(t, maps.TileCenter(3, 3), neighborAt(7, maps.TileCenter(3, 4)))
 	preferred := v(desiredSpeed, 0)
 
 	u.path.Behavior = NpcBehaviorShove
@@ -169,7 +170,7 @@ func TestLean(t *testing.T) {
 
 func TestLeanStaysOnTheMesh(t *testing.T) {
 	// In the straight one-tile corridor there is nowhere to lean to
-	u := testUpdate(t, tileCenter(7, 8), neighborAt(7, tileCenter(8, 8)))
+	u := testUpdate(t, maps.TileCenter(7, 8), neighborAt(7, maps.TileCenter(8, 8)))
 	u.path.Behavior = NpcBehaviorShove
 	u.path.BlockedMs = shoveLeanDelayMs
 
@@ -178,12 +179,12 @@ func TestLeanStaysOnTheMesh(t *testing.T) {
 }
 
 func TestUpdateBlocked(t *testing.T) {
-	goal := tileCenter(3, 9)
-	blocker := neighborAt(7, tileCenter(3, 4))
-	other := neighborAt(9, tileCenter(4, 3))
+	goal := maps.TileCenter(3, 9)
+	blocker := neighborAt(7, maps.TileCenter(3, 4))
+	other := neighborAt(9, maps.TileCenter(4, 3))
 
 	newUpdate := func(t *testing.T) *npcUpdate {
-		u := testUpdate(t, tileCenter(3, 3), blocker, other)
+		u := testUpdate(t, maps.TileCenter(3, 3), blocker, other)
 		u.goal = &goal
 		u.path.Target = &goal
 		return u
@@ -253,7 +254,7 @@ func TestUpdateBlocked(t *testing.T) {
 
 	t.Run("settles for where it is behind a body standing near its goal", func(t *testing.T) {
 		u := newUpdate(t)
-		near := tileCenter(3, 4).Add(v(settleRadius/2, 0))
+		near := maps.TileCenter(3, 4).Add(v(settleRadius/2, 0))
 		u.goal = &near
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = settlePatience*u.path.patience() - SimulationStepMs
@@ -350,18 +351,18 @@ func TestCheckArrival(t *testing.T) {
 }
 
 func TestChooseGoal(t *testing.T) {
-	destination := tileCenter(3, 9)
-	aside := tileCenter(4, 3)
+	destination := maps.TileCenter(3, 9)
+	aside := maps.TileCenter(4, 3)
 
 	t.Run("nowhere to go", func(t *testing.T) {
-		u := testUpdate(t, tileCenter(3, 3))
+		u := testUpdate(t, maps.TileCenter(3, 3))
 		u.chooseGoal(nil)
 		assert.Nil(t, u.goal)
 		assert.False(t, u.steppingAside)
 	})
 
 	t.Run("its destination", func(t *testing.T) {
-		u := testUpdate(t, tileCenter(3, 3))
+		u := testUpdate(t, maps.TileCenter(3, 3))
 		u.path.destination.position = &destination
 		u.path.stepAside.position = &aside
 
@@ -372,7 +373,7 @@ func TestChooseGoal(t *testing.T) {
 	})
 
 	t.Run("out of a lane's way on the way to its destination", func(t *testing.T) {
-		u := testUpdate(t, tileCenter(3, 3))
+		u := testUpdate(t, maps.TileCenter(3, 3))
 		u.path.destination.position = &destination
 		u.path.stepAside.position = &aside
 		u.path.stepAside.forLane = true
@@ -383,7 +384,7 @@ func TestChooseGoal(t *testing.T) {
 	})
 
 	t.Run("keeps stepping aside", func(t *testing.T) {
-		u := testUpdate(t, tileCenter(3, 3))
+		u := testUpdate(t, maps.TileCenter(3, 3))
 		u.path.stepAside.position = &aside
 		u.path.stepAside.forLane = true
 
@@ -395,9 +396,9 @@ func TestChooseGoal(t *testing.T) {
 }
 
 func TestPlanRouteUnreachable(t *testing.T) {
-	closet := tileCenter(11, 1)
+	closet := maps.TileCenter(11, 1)
 
-	u := testUpdate(t, tileCenter(9, 4))
+	u := testUpdate(t, maps.TileCenter(9, 4))
 	u.path.Target = &closet
 	u.goal = &closet
 	u.path.Waypoints = []math.Vector{closet}
@@ -409,8 +410,8 @@ func TestPlanRouteUnreachable(t *testing.T) {
 }
 
 func TestPlanRouteWithoutGoal(t *testing.T) {
-	u := testUpdate(t, tileCenter(9, 4))
-	u.path.Waypoints = []math.Vector{tileCenter(9, 5)}
+	u := testUpdate(t, maps.TileCenter(9, 4))
+	u.path.Waypoints = []math.Vector{maps.TileCenter(9, 5)}
 
 	u.planRoute()
 	assert.Empty(t, u.path.Waypoints)

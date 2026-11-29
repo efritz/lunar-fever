@@ -1,10 +1,9 @@
-package world
+package navmesh
 
 import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +15,7 @@ import (
 //	                  C (10,10)-(20,20)
 //
 // The only way from A to C turns the corner at (10,10).
-func lGraph() *maps.NavigationGraph {
+func lGraph() *NavigationGraph {
 	triangles := map[int][]math.Vector{
 		1: {v(0, 0), v(10, 0), v(10, 10)},   // A, upper right
 		2: {v(0, 0), v(10, 10), v(0, 10)},   // A, lower left
@@ -26,14 +25,14 @@ func lGraph() *maps.NavigationGraph {
 		6: {v(10, 10), v(20, 20), v(10, 20)},
 	}
 
-	graph := &maps.NavigationGraph{Nodes: map[int]*maps.NavigationNode{}}
+	graph := &NavigationGraph{Nodes: map[int]*NavigationNode{}}
 	for id, vertices := range triangles {
 		center := vertices[0].Add(vertices[1]).Add(vertices[2]).Divs(3)
-		graph.Nodes[id] = &maps.NavigationNode{Bound: maps.Bound{ID: id, Vertices: vertices}, Center: center}
+		graph.Nodes[id] = &NavigationNode{Bound: Bound{ID: id, Vertices: vertices}, Center: center}
 	}
 
 	connect := func(from, to int, a, b math.Vector) {
-		graph.Edges = append(graph.Edges, &maps.NavigationEdge{From: from, To: to, Crossing: maps.Edge{From: a, To: b}})
+		graph.Edges = append(graph.Edges, &NavigationEdge{From: from, To: to, Crossing: Edge{From: a, To: b}})
 	}
 	connect(1, 2, v(0, 0), v(10, 10))
 	connect(1, 4, v(10, 0), v(10, 10))
@@ -58,7 +57,7 @@ func TestSearchSameNode(t *testing.T) {
 
 func TestSearchDisconnected(t *testing.T) {
 	graph := lGraph()
-	graph.Nodes[7] = &maps.NavigationNode{Bound: maps.Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}}
+	graph.Nodes[7] = &NavigationNode{Bound: Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}}
 
 	assert.Nil(t, search(graph, 2, 7, v(2, 8), v(102, 102), nil))
 }
@@ -67,16 +66,16 @@ func TestSearchAvoidsBlockedSpots(t *testing.T) {
 	graph := lGraph()
 
 	// A spot covering all of square B leaves no way from A to C
-	blocked := []blockedSpot{{position: v(15, 5), reach: 12}}
+	blocked := []Obstruction{{Position: v(15, 5), Reach: 12}}
 	assert.Nil(t, search(graph, 2, 6, v(2, 8), v(12, 19), blocked))
 
 	// A spot far away from the strip changes nothing
-	far := []blockedSpot{{position: v(500, 500), reach: 12}}
+	far := []Obstruction{{Position: v(500, 500), Reach: 12}}
 	assert.Equal(t, []int{2, 1, 4, 5, 6}, search(graph, 2, 6, v(2, 8), v(12, 19), far))
 }
 
 func TestLegBlocked(t *testing.T) {
-	spot := []blockedSpot{{position: v(10, 0), reach: 3}}
+	spot := []Obstruction{{Position: v(10, 0), Reach: 3}}
 
 	for _, tc := range []struct {
 		name     string
@@ -99,7 +98,7 @@ func TestLegBlocked(t *testing.T) {
 }
 
 func TestCrossingPoint(t *testing.T) {
-	crossing := maps.Edge{From: v(10, -10), To: v(10, 10)}
+	crossing := Edge{From: v(10, -10), To: v(10, 10)}
 
 	// A straight line crosses the segment where it meets it
 	assertVectorNear(t, v(10, 2.5), crossingPoint(v(0, 0), v(20, 5), crossing), 0.01)
@@ -108,36 +107,28 @@ func TestCrossingPoint(t *testing.T) {
 	assertVectorNear(t, v(10, 10), crossingPoint(v(0, 30), v(20, 30), crossing), 0.01)
 
 	// A degenerate segment is its only point
-	point := maps.Edge{From: v(3, 4), To: v(3, 4)}
+	point := Edge{From: v(3, 4), To: v(3, 4)}
 	assert.Equal(t, v(3, 4), crossingPoint(v(0, 0), v(10, 10), point))
 }
 
 func TestClearCrossingPoint(t *testing.T) {
-	crossing := maps.Edge{From: v(10, -16), To: v(10, 16)}
+	crossing := Edge{From: v(10, -16), To: v(10, 16)}
 
 	point, ok := clearCrossingPoint(v(0, 0), v(20, 0), crossing, nil)
 	require.True(t, ok)
 	assertVectorNear(t, v(10, 0), point, 0.01)
 
 	// A spot in the middle of the crossing pushes the point toward one of its ends
-	blocked := []blockedSpot{{position: v(10, 0), reach: 6}}
+	blocked := []Obstruction{{Position: v(10, 0), Reach: 6}}
 	point, ok = clearCrossingPoint(v(0, 0), v(20, 0), crossing, blocked)
 	require.True(t, ok)
 	assert.False(t, legBlocked(v(0, 0), point, blocked))
 	assert.InDelta(t, 10, point.X, 0.01)
-	assert.GreaterOrEqual(t, abs32(point.Y), float32(6))
+	assert.GreaterOrEqual(t, math.Abs32(point.Y), float32(6))
 
 	// A spot covering the whole crossing leaves nothing
-	_, ok = clearCrossingPoint(v(0, 0), v(20, 0), crossing, []blockedSpot{{position: v(10, 0), reach: 40}})
+	_, ok = clearCrossingPoint(v(0, 0), v(20, 0), crossing, []Obstruction{{Position: v(10, 0), Reach: 40}})
 	assert.False(t, ok)
-}
-
-func abs32(f float32) float32 {
-	if f < 0 {
-		return -f
-	}
-
-	return f
 }
 
 func TestReconstructPath(t *testing.T) {
@@ -211,88 +202,24 @@ func TestConstructPortals(t *testing.T) {
 
 	portals := constructPortals(graph, []int{2, 1, 4, 5, 6}, v(2, 8), v(12, 19))
 	require.Len(t, portals, 6, "start, four shared edges, end")
-	assert.Equal(t, Portal{Left: v(2, 8), Right: v(2, 8)}, portals[0])
-	assert.Equal(t, Portal{Left: v(12, 19), Right: v(12, 19)}, portals[len(portals)-1])
+	assert.Equal(t, portal{Left: v(2, 8), Right: v(2, 8)}, portals[0])
+	assert.Equal(t, portal{Left: v(12, 19), Right: v(12, 19)}, portals[len(portals)-1])
 
 	for i, portal := range portals[1 : len(portals)-1] {
 		assert.False(t, portal.Left.Equal(portal.Right), "portal %d is an edge", i+1)
 	}
 }
 
-func TestPathfindingComponentPatience(t *testing.T) {
-	component := &PathfindingComponent{}
-	assert.Equal(t, DefaultNpcPatienceMs, component.patience())
-	assert.False(t, component.Blocked())
-	assert.False(t, component.Stuck())
-
-	component.BlockedMs = DefaultNpcPatienceMs
-	component.StuckMs = DefaultNpcPatienceMs - 1
-	assert.True(t, component.Blocked())
-	assert.False(t, component.Stuck())
-
-	component = &PathfindingComponent{Patience: 100, NpcProgress: NpcProgress{BlockedMs: 99, StuckMs: 100}}
-	assert.Equal(t, int64(100), component.patience())
-	assert.False(t, component.Blocked())
-	assert.True(t, component.Stuck())
-}
-
-func TestPathfindingComponentBlockedSpots(t *testing.T) {
-	component := &PathfindingComponent{}
-	assert.Empty(t, component.BlockedSpots())
-
-	blockSpot(component, v(100, 100))
-	require.Len(t, component.blockedSpots, 1)
-	assert.Equal(t, blockedSpotReach, component.blockedSpots[0].reach)
-	assert.Equal(t, blockedSpotGraceMs, component.blockedSpots[0].remainingMs)
-
-	// Blocked again near the same place widens the spot and follows the body
-	blockSpot(component, v(110, 100))
-	require.Len(t, component.blockedSpots, 1)
-	assert.Equal(t, blockedSpotReach+blockedSpotReachStep, component.blockedSpots[0].reach)
-	assert.Equal(t, v(110, 100), component.blockedSpots[0].position)
-
-	// The reach stops growing
-	for i := 0; i < 20; i++ {
-		blockSpot(component, v(110, 100))
-	}
-	assert.Equal(t, maxBlockedSpotReach, component.blockedSpots[0].reach)
-
-	// Somewhere else is a spot of its own
-	blockSpot(component, v(300, 100))
-	assert.Equal(t, []math.Vector{v(110, 100), v(300, 100)}, component.BlockedSpots())
-}
-
-func TestReleaseSpots(t *testing.T) {
-	component := &PathfindingComponent{}
-	blockSpot(component, v(100, 100))
-	blockSpot(component, v(300, 100))
-
-	// A body standing at the first spot keeps it while the other runs out
-	occupied := []avoidanceNeighbor{{Position: v(105, 100)}}
-	releaseSpots(component, occupied, blockedSpotGraceMs/2)
-	assert.Len(t, component.blockedSpots, 2)
-
-	releaseSpots(component, occupied, blockedSpotGraceMs/2)
-	assert.Equal(t, []math.Vector{v(100, 100)}, component.BlockedSpots())
-	assert.Equal(t, blockedSpotGraceMs, component.blockedSpots[0].remainingMs)
-
-	// Once the body leaves the spot is released after the grace period
-	releaseSpots(component, nil, blockedSpotGraceMs-1)
-	assert.Len(t, component.blockedSpots, 1)
-	releaseSpots(component, nil, 1)
-	assert.Empty(t, component.blockedSpots)
-}
-
 // Two routes of exactly the same length lead from node 1 to node 4, one through node 2 above
 // the straight line and one through node 3 below it. The search always takes the lower id.
 func TestSearchBreaksTiesByID(t *testing.T) {
-	graph := &maps.NavigationGraph{Nodes: map[int]*maps.NavigationNode{}}
+	graph := &NavigationGraph{Nodes: map[int]*NavigationNode{}}
 	for id := 1; id <= 4; id++ {
-		graph.Nodes[id] = &maps.NavigationNode{Bound: maps.Bound{ID: id}}
+		graph.Nodes[id] = &NavigationNode{Bound: Bound{ID: id}}
 	}
 
 	connect := func(from, to int, p math.Vector) {
-		graph.Edges = append(graph.Edges, &maps.NavigationEdge{From: from, To: to, Crossing: maps.Edge{From: p, To: p}})
+		graph.Edges = append(graph.Edges, &NavigationEdge{From: from, To: to, Crossing: Edge{From: p, To: p}})
 	}
 	connect(1, 3, v(10, -5))
 	connect(1, 2, v(10, 5))

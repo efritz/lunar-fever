@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -15,7 +16,7 @@ import (
 const maxOffMesh = float32(8)
 
 func click(atMs int64, row, col int) SimulationInput {
-	return SimulationInput{AtMs: atMs, Target: tileCenter(row, col)}
+	return SimulationInput{AtMs: atMs, Target: maps.TileCenter(row, col)}
 }
 
 func assertArrived(t *testing.T, track SimulationTrack, withinMs int64) {
@@ -30,12 +31,12 @@ func assertArrived(t *testing.T, track SimulationTrack, withinMs int64) {
 }
 
 func TestSimulationLoneNpcArrives(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	for _, scenario := range []SimulationScenario{
-		{Name: "across-the-base", Start: tileCenter(1, 1), Inputs: []SimulationInput{click(0, 12, 10)}, DurationMs: 30000},
-		{Name: "through-door", Start: tileCenter(1, 5), Inputs: []SimulationInput{click(0, 5, 6)}, DurationMs: 20000},
-		{Name: "around-bend", Start: tileCenter(4, 1), Inputs: []SimulationInput{click(0, 12, 3)}, DurationMs: 30000},
+		{Name: "across-the-base", Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 12, 10)}, DurationMs: 30000},
+		{Name: "through-door", Start: maps.TileCenter(1, 5), Inputs: []SimulationInput{click(0, 5, 6)}, DurationMs: 20000},
+		{Name: "around-bend", Start: maps.TileCenter(4, 1), Inputs: []SimulationInput{click(0, 12, 3)}, DurationMs: 30000},
 	} {
 		t.Run(scenario.Name, func(t *testing.T) {
 			result := sim.Run(scenario)
@@ -46,10 +47,10 @@ func TestSimulationLoneNpcArrives(t *testing.T) {
 }
 
 func TestSimulationUnreachableTarget(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	// The sealed closet cannot be reached, so the npc never gets there
-	result := sim.Run(SimulationScenario{Start: tileCenter(9, 4), Inputs: []SimulationInput{click(0, 11, 1)}, DurationMs: 3000})
+	result := sim.Run(SimulationScenario{Start: maps.TileCenter(9, 4), Inputs: []SimulationInput{click(0, 11, 1)}, DurationMs: 3000})
 	metrics := result.Tracks[0].Metrics()
 	assert.Less(t, metrics.ArrivedAtMs, int64(0))
 	assert.Greater(t, metrics.RemainingDist, float32(64))
@@ -57,25 +58,25 @@ func TestSimulationUnreachableTarget(t *testing.T) {
 }
 
 func TestSimulationTargetOutsideBase(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	// A target outside the base is reached by walking to the nearest point of the mesh
-	result := sim.Run(SimulationScenario{Start: tileCenter(10, 5), Inputs: []SimulationInput{{Target: v(760, 420)}}, DurationMs: 20000})
+	result := sim.Run(SimulationScenario{Start: maps.TileCenter(10, 5), Inputs: []SimulationInput{{Target: v(760, 420)}}, DurationMs: 20000})
 	metrics := result.Tracks[0].Metrics()
 	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics.String())
 	assert.LessOrEqual(t, metrics.MaxOffMeshDist, maxOffMesh)
 }
 
 func TestSimulationHeadOnInCorridor(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	for _, behavior := range []NpcBehavior{NpcBehaviorReroute, NpcBehaviorWait} {
 		t.Run(behavior.Letter(), func(t *testing.T) {
 			result := sim.Run(SimulationScenario{
-				Start:      tileCenter(4, 8),
+				Start:      maps.TileCenter(4, 8),
 				Inputs:     []SimulationInput{click(0, 10, 8)},
 				Behavior:   behavior,
-				Others:     []SimulationActor{{Name: "npc-2", Start: tileCenter(10, 8), Inputs: []SimulationInput{click(0, 4, 8)}, Behavior: behavior}},
+				Others:     []SimulationActor{{Name: "npc-2", Start: maps.TileCenter(10, 8), Inputs: []SimulationInput{click(0, 4, 8)}, Behavior: behavior}},
 				DurationMs: 40000,
 			})
 
@@ -88,12 +89,12 @@ func TestSimulationHeadOnInCorridor(t *testing.T) {
 }
 
 func TestSimulationHeadOnInRoom(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	result := sim.Run(SimulationScenario{
-		Start:      tileCenter(2, 6),
+		Start:      maps.TileCenter(2, 6),
 		Inputs:     []SimulationInput{click(0, 2, 10)},
-		Others:     []SimulationActor{{Name: "npc-2", Start: tileCenter(2, 10), Inputs: []SimulationInput{click(0, 2, 6)}}},
+		Others:     []SimulationActor{{Name: "npc-2", Start: maps.TileCenter(2, 10), Inputs: []SimulationInput{click(0, 2, 6)}}},
 		DurationMs: 20000,
 	})
 
@@ -103,12 +104,12 @@ func TestSimulationHeadOnInRoom(t *testing.T) {
 }
 
 func TestSimulationSharedTarget(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	result := sim.Run(SimulationScenario{
-		Start:      tileCenter(9, 8),
+		Start:      maps.TileCenter(9, 8),
 		Inputs:     []SimulationInput{click(0, 12, 9)},
-		Others:     []SimulationActor{{Name: "npc-2", Start: tileCenter(12, 7), Inputs: []SimulationInput{click(0, 12, 9)}}},
+		Others:     []SimulationActor{{Name: "npc-2", Start: maps.TileCenter(12, 7), Inputs: []SimulationInput{click(0, 12, 9)}}},
 		DurationMs: 20000,
 	})
 
@@ -124,19 +125,19 @@ func TestSimulationSharedTarget(t *testing.T) {
 }
 
 func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
-	sim := NewSimulation(NewSimulationTestMap())
+	sim := NewSimulation(maps.NewTestMap())
 
 	// Npcs of every behavior criss-crossing the test map through its doors and corridors.
 	// Whether they all arrive depends on how they sort themselves out, so only the coarse
 	// outcomes are checked.
 	others := []SimulationActor{
-		{Name: "wait", Start: tileCenter(4, 9), Inputs: []SimulationInput{click(0, 2, 2)}, Behavior: NpcBehaviorWait},
-		{Name: "hold", Start: tileCenter(10, 4), Inputs: []SimulationInput{click(0, 3, 7)}, Behavior: NpcBehaviorHold},
-		{Name: "shove", Start: tileCenter(12, 10), Inputs: []SimulationInput{click(0, 4, 4)}, Behavior: NpcBehaviorShove},
+		{Name: "wait", Start: maps.TileCenter(4, 9), Inputs: []SimulationInput{click(0, 2, 2)}, Behavior: NpcBehaviorWait},
+		{Name: "hold", Start: maps.TileCenter(10, 4), Inputs: []SimulationInput{click(0, 3, 7)}, Behavior: NpcBehaviorHold},
+		{Name: "shove", Start: maps.TileCenter(12, 10), Inputs: []SimulationInput{click(0, 4, 4)}, Behavior: NpcBehaviorShove},
 	}
 
 	start := time.Now()
-	result := sim.Run(SimulationScenario{Start: tileCenter(1, 1), Inputs: []SimulationInput{click(0, 12, 9)}, Others: others, DurationMs: 30000})
+	result := sim.Run(SimulationScenario{Start: maps.TileCenter(1, 1), Inputs: []SimulationInput{click(0, 12, 9)}, Others: others, DurationMs: 30000})
 	t.Logf("simulated %d steps in %s", len(result.Tracks[0].Frames), time.Since(start))
 
 	arrived := 0

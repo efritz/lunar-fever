@@ -1,4 +1,4 @@
-package maps
+package navmesh
 
 import (
 	stdmath "math"

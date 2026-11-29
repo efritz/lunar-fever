@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 type BaseRenderer struct {
@@ -26,7 +27,7 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 	}
 }
 
-func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []maps.Room, navigationGraph *maps.NavigationGraph, debugging bool) {
+func (r *BaseRenderer) Render(x1, y1, x2, y2 float32, rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph, debugging bool) {
 	tileMap := maps.WithAestheticBits(r.tileMap) // TODO - cache
 
 	r.spriteBatch.Begin()

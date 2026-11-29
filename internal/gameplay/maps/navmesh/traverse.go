@@ -1,4 +1,6 @@
-package maps
+package navmesh
+
+import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 
 type point struct {
 	row int
@@ -12,10 +14,10 @@ type neighborMeta struct {
 }
 
 var neighborMetas = []neighborMeta{
-	{delta: point{row: -1, col: +0}, obstacleBitsSelf: bits(INTERIOR_WALL_N_BIT, FIXTURE_WALL_N_BIT, DOOR_N_BIT), obstacleBitsNeighbor: bits(INTERIOR_WALL_S_BIT, FIXTURE_WALL_S_BIT, DOOR_S_BIT)},
-	{delta: point{row: +1, col: +0}, obstacleBitsSelf: bits(INTERIOR_WALL_S_BIT, FIXTURE_WALL_S_BIT, DOOR_S_BIT), obstacleBitsNeighbor: bits(INTERIOR_WALL_N_BIT, FIXTURE_WALL_N_BIT, DOOR_N_BIT)},
-	{delta: point{row: +0, col: -1}, obstacleBitsSelf: bits(INTERIOR_WALL_W_BIT, FIXTURE_WALL_W_BIT, DOOR_W_BIT), obstacleBitsNeighbor: bits(INTERIOR_WALL_E_BIT, FIXTURE_WALL_E_BIT, DOOR_E_BIT)},
-	{delta: point{row: +0, col: +1}, obstacleBitsSelf: bits(INTERIOR_WALL_E_BIT, FIXTURE_WALL_E_BIT, DOOR_E_BIT), obstacleBitsNeighbor: bits(INTERIOR_WALL_W_BIT, FIXTURE_WALL_W_BIT, DOOR_W_BIT)},
+	{delta: point{row: -1, col: +0}, obstacleBitsSelf: maps.BitMask(maps.INTERIOR_WALL_N_BIT, maps.FIXTURE_WALL_N_BIT, maps.DOOR_N_BIT), obstacleBitsNeighbor: maps.BitMask(maps.INTERIOR_WALL_S_BIT, maps.FIXTURE_WALL_S_BIT, maps.DOOR_S_BIT)},
+	{delta: point{row: +1, col: +0}, obstacleBitsSelf: maps.BitMask(maps.INTERIOR_WALL_S_BIT, maps.FIXTURE_WALL_S_BIT, maps.DOOR_S_BIT), obstacleBitsNeighbor: maps.BitMask(maps.INTERIOR_WALL_N_BIT, maps.FIXTURE_WALL_N_BIT, maps.DOOR_N_BIT)},
+	{delta: point{row: +0, col: -1}, obstacleBitsSelf: maps.BitMask(maps.INTERIOR_WALL_W_BIT, maps.FIXTURE_WALL_W_BIT, maps.DOOR_W_BIT), obstacleBitsNeighbor: maps.BitMask(maps.INTERIOR_WALL_E_BIT, maps.FIXTURE_WALL_E_BIT, maps.DOOR_E_BIT)},
+	{delta: point{row: +0, col: +1}, obstacleBitsSelf: maps.BitMask(maps.INTERIOR_WALL_E_BIT, maps.FIXTURE_WALL_E_BIT, maps.DOOR_E_BIT), obstacleBitsNeighbor: maps.BitMask(maps.INTERIOR_WALL_W_BIT, maps.FIXTURE_WALL_W_BIT, maps.DOOR_W_BIT)},
 }
 
 // traverse assigns the given identifier into the given two-dimensional boolean array representing
@@ -23,9 +25,9 @@ var neighborMetas = []neighborMeta{
 // all traversals so that the entire tile map can be efficiently processed into connected components.
 // If the starting point is not a floor tile or has already been visited, a false-valued flag is
 // returned.
-func traverse(tileMap *TileMap, board [][]int, p point, id int) bool {
+func traverse(tileMap *maps.TileMap, board [][]int, p point, id int) bool {
 	// Skip the traversal entirely if the source tile is not a floor tile or has been visited
-	if !tileMap.GetBit(p.row, p.col, FLOOR_BIT) || board[p.row][p.col] != 0 {
+	if !tileMap.GetBit(p.row, p.col, maps.FLOOR_BIT) || board[p.row][p.col] != 0 {
 		return false
 	}
 
@@ -56,7 +58,7 @@ func traverse(tileMap *TileMap, board [][]int, p point, id int) bool {
 			neighborBits := tileMap.GetBits(neighbor.row, neighbor.col)
 
 			// If neighbor is a floor tile and there is no obstacle between the two tiles, continue traversal
-			if neighborBits&bits(FLOOR_BIT) != 0 && selfBits&neighborMeta.obstacleBitsSelf == 0 && neighborBits&neighborMeta.obstacleBitsNeighbor == 0 {
+			if neighborBits&maps.BitMask(maps.FLOOR_BIT) != 0 && selfBits&neighborMeta.obstacleBitsSelf == 0 && neighborBits&neighborMeta.obstacleBitsNeighbor == 0 {
 				queue = append(queue, neighbor)
 				board[neighbor.row][neighbor.col] = id
 			}

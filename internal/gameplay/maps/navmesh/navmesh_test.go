@@ -1,4 +1,4 @@
-package maps_test
+package navmesh_test
 
 import (
 	stdmath "math"
@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/editor/commands"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -69,8 +70,8 @@ func tileRect(row, col int) rect {
 
 // inflatedWall returns the part of a wall's obstacle that is always subtracted from the mesh,
 // whatever doors sit at its ends: the wall pushed out by the inset on both sides.
-func inflatedWall(wall maps.Edge) rect {
-	e := float32(maps.ObstacleExtents)
+func inflatedWall(wall navmesh.Edge) rect {
+	e := float32(navmesh.ObstacleExtents)
 	return rect{
 		float32(stdmath.Min(float64(wall.From.X), float64(wall.To.X))) - e,
 		float32(stdmath.Min(float64(wall.From.Y), float64(wall.To.Y))) - e,
@@ -117,7 +118,7 @@ func onFloor(m *maps.TileMap, p math.Vector) bool {
 }
 
 // assertMeshInvariants checks properties that should hold for any generated base.
-func assertMeshInvariants(t *testing.T, m *maps.TileMap, base *maps.Base) {
+func assertMeshInvariants(t *testing.T, m *maps.TileMap, base *navmesh.Base) {
 	t.Helper()
 
 	graph := base.NavigationGraph
@@ -159,7 +160,7 @@ func assertMeshInvariants(t *testing.T, m *maps.TileMap, base *maps.Base) {
 	}
 }
 
-func doorNodeIDs(graph *maps.NavigationGraph) []int {
+func doorNodeIDs(graph *navmesh.NavigationGraph) []int {
 	var ids []int
 	for id, node := range graph.Nodes {
 		if node.Door {
@@ -169,7 +170,7 @@ func doorNodeIDs(graph *maps.NavigationGraph) []int {
 	return ids
 }
 
-func reachable(graph *maps.NavigationGraph, from int) map[int]bool {
+func reachable(graph *navmesh.NavigationGraph, from int) map[int]bool {
 	adjacent := map[int][]int{}
 	for _, edge := range graph.Edges {
 		adjacent[edge.From] = append(adjacent[edge.From], edge.To)
@@ -191,7 +192,7 @@ func reachable(graph *maps.NavigationGraph, from int) map[int]bool {
 	return seen
 }
 
-func roomOf(base *maps.Base, id int) int {
+func roomOf(base *navmesh.Base, id int) int {
 	for i, room := range base.Rooms {
 		for _, b := range room.Bounds {
 			if b.ID == id {
@@ -202,7 +203,7 @@ func roomOf(base *maps.Base, id int) int {
 	return -1
 }
 
-func meshArea(base *maps.Base) float64 {
+func meshArea(base *navmesh.Base) float64 {
 	var total float64
 	for _, room := range base.Rooms {
 		for _, b := range room.Bounds {
@@ -213,7 +214,7 @@ func meshArea(base *maps.Base) float64 {
 }
 
 func TestConstructBaseEmpty(t *testing.T) {
-	base := maps.ConstructBase(maps.NewTileMap(4, 4, tileSize))
+	base := navmesh.Construct(maps.NewTileMap(4, 4, tileSize))
 	assert.Empty(t, base.Rooms)
 	assert.Empty(t, base.NavigationGraph.Nodes)
 	assert.Empty(t, base.NavigationGraph.Edges)
@@ -221,14 +222,14 @@ func TestConstructBaseEmpty(t *testing.T) {
 
 func TestConstructBaseOneRoom(t *testing.T) {
 	m := newMapBuilder(5, 5).floor(1, 1, 3, 3).m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 1)
 	assertMeshInvariants(t, m, base)
 	assert.Empty(t, doorNodeIDs(base.NavigationGraph))
 
 	// The mesh is the room shrunk by the inset on every side
-	side := float64(3*tileSize - 2*maps.ObstacleExtents)
+	side := float64(3*tileSize - 2*navmesh.ObstacleExtents)
 	assert.InDelta(t, side*side, meshArea(base), 1e-2)
 
 	// All of the room's triangles are mutually reachable
@@ -240,7 +241,7 @@ func TestConstructBaseOneRoom(t *testing.T) {
 func TestConstructBaseOneRoomWithWallStub(t *testing.T) {
 	// A wall sticking into the room from its north side
 	m := newMapBuilder(6, 6).floor(1, 1, 4, 4).verticalWall(1, 2, 2).m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 1)
 	assertMeshInvariants(t, m, base)
@@ -271,7 +272,7 @@ func TestConstructBaseTwoRoomsJoinedByDoor(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			m := testCase.build()
-			base := maps.ConstructBase(m)
+			base := navmesh.Construct(m)
 			graph := base.NavigationGraph
 
 			// Doors split connected components, so each side is its own room
@@ -299,7 +300,7 @@ func TestConstructBaseTwoRoomsJoinedByDoor(t *testing.T) {
 
 func TestConstructBaseTwoRoomsWithoutDoor(t *testing.T) {
 	m := newMapBuilder(8, 5).floor(1, 1, 3, 6).verticalWall(1, 3, 3).m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 2)
 	assertMeshInvariants(t, m, base)
@@ -316,7 +317,7 @@ func TestConstructBaseTwoRoomsWithoutDoor(t *testing.T) {
 func TestConstructBaseWideDoorway(t *testing.T) {
 	// Two doors side by side form one doorway with a single node
 	m := newMapBuilder(8, 6).floor(1, 1, 4, 6).verticalWall(1, 4, 3).verticalDoor(2, 3).verticalDoor(3, 3).m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 2)
 	assertMeshInvariants(t, m, base)
@@ -345,12 +346,12 @@ func TestConstructBaseOneTileCorridor(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			m := testCase.build()
-			base := maps.ConstructBase(m)
+			base := navmesh.Construct(m)
 
 			require.Len(t, base.Rooms, 1)
 			assertMeshInvariants(t, m, base)
 
-			e := float32(maps.ObstacleExtents)
+			e := float32(navmesh.ObstacleExtents)
 			lo, hi := float32(tileSize)+e, float32(2*tileSize)-e
 
 			// The navigable strip runs down the middle of the corridor
@@ -365,8 +366,8 @@ func TestConstructBaseOneTileCorridor(t *testing.T) {
 				}
 			}
 
-			width := float64(tileSize - 2*maps.ObstacleExtents)
-			length := float64(5*tileSize - 2*maps.ObstacleExtents)
+			width := float64(tileSize - 2*navmesh.ObstacleExtents)
+			length := float64(5*tileSize - 2*navmesh.ObstacleExtents)
 			assert.InDelta(t, width*length, meshArea(base), 1e-2)
 
 			bounds := base.Rooms[0].Bounds
@@ -386,7 +387,7 @@ func TestConstructBaseCorridorBetweenRooms(t *testing.T) {
 		horizontalWall(6, 1, 3).
 		horizontalDoor(6, 2).
 		m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 3)
 	assertMeshInvariants(t, m, base)
@@ -403,7 +404,7 @@ func TestConstructBaseFixture(t *testing.T) {
 	fixture, ok := m.GetFixture(2, 2)
 	require.True(t, ok)
 
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 	require.Len(t, base.Rooms, 1, "tiles under the fixture are left out of the mesh")
 	assertMeshInvariants(t, m, base)
 
@@ -432,15 +433,15 @@ func TestConstructBaseFreeStandingWall(t *testing.T) {
 	// A one-tile wall in the middle of a room touches no other wall, so its inflated
 	// obstacle punches a hole in the room's polygon.
 	m := newMapBuilder(7, 7).floor(1, 1, 5, 5).verticalWall(3, 3, 2).m
-	base := maps.ConstructBase(m)
+	base := navmesh.Construct(m)
 
 	require.Len(t, base.Rooms, 1)
 	assertMeshInvariants(t, m, base)
 }
 
 func TestConstructBaseIsRepeatable(t *testing.T) {
-	build := func() *maps.Base {
-		return maps.ConstructBase(newMapBuilder(12, 8).
+	build := func() *navmesh.Base {
+		return navmesh.Construct(newMapBuilder(12, 8).
 			floor(1, 1, 5, 4).
 			floor(1, 5, 5, 9).
 			floor(6, 2, 6, 2).
@@ -461,7 +462,7 @@ func TestConstructBaseIsRepeatable(t *testing.T) {
 }
 
 func TestConstructBaseNumbersTrianglesThenDoors(t *testing.T) {
-	base := maps.ConstructBase(newMapBuilder(12, 8).
+	base := navmesh.Construct(newMapBuilder(12, 8).
 		floor(1, 1, 5, 4).
 		floor(1, 5, 5, 9).
 		verticalWall(1, 5, 4).

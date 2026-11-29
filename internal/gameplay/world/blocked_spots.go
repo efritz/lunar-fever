@@ -1,13 +1,15 @@
 package world
 
-import "github.com/efritz/lunar-fever/internal/common/math"
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
+)
 
 // A blocked spot is a place where an npc found a body blocking its way. An npc that reroutes
 // keeps its path clear of the spots it has found for as long as there is a path that is.
 type blockedSpot struct {
-	position    math.Vector
-	reach       float32 // how close to the spot a path may come
-	remainingMs int64   // how much longer the spot is avoided once nothing is standing there
+	navmesh.Obstruction       // where the spot is, and how close to it a path may come
+	remainingMs         int64 // how much longer the spot is avoided once nothing is standing there
 }
 
 const (
@@ -38,21 +40,21 @@ const (
 // avoiding that place has found its way around blocked as well, and gives it a wider berth.
 func blockSpot(component *PathfindingComponent, body math.Vector) {
 	for i, spot := range component.blockedSpots {
-		if spot.position.Sub(body).Len() <= blockedSpotRadius {
+		if spot.Position.Sub(body).Len() <= blockedSpotRadius {
 			component.blockedSpots[i] = blockedSpot{
-				position:    body,
-				reach:       math.Min(spot.reach+blockedSpotReachStep, maxBlockedSpotReach),
+				Obstruction: navmesh.Obstruction{Position: body, Reach: math.Min(spot.Reach+blockedSpotReachStep, maxBlockedSpotReach)},
 				remainingMs: blockedSpotGraceMs,
 			}
+			component.syncObstructions()
 			return
 		}
 	}
 
 	component.blockedSpots = append(component.blockedSpots, blockedSpot{
-		position:    body,
-		reach:       blockedSpotReach,
+		Obstruction: navmesh.Obstruction{Position: body, Reach: blockedSpotReach},
 		remainingMs: blockedSpotGraceMs,
 	})
+	component.syncObstructions()
 }
 
 // releaseSpots stops an npc avoiding the spots that have had no body at them for a while.
@@ -60,7 +62,7 @@ func releaseSpots(component *PathfindingComponent, neighbors []avoidanceNeighbor
 	spots := component.blockedSpots[:0]
 	for _, spot := range component.blockedSpots {
 		for _, neighbor := range neighbors {
-			if neighbor.Position.Sub(spot.position).Len() <= blockedSpotRadius {
+			if neighbor.Position.Sub(spot.Position).Len() <= blockedSpotRadius {
 				spot.remainingMs = blockedSpotGraceMs + elapsedMs
 			}
 		}
@@ -71,23 +73,5 @@ func releaseSpots(component *PathfindingComponent, neighbors []avoidanceNeighbor
 	}
 
 	component.blockedSpots = spots
-}
-
-// legBlocked returns true if walking in a straight line from one point to another would
-// bring an npc within reach of a blocked spot. A leg that starts within reach of a spot and
-// only gets further from it is not blocked, as otherwise an npc standing near one could not
-// leave.
-func legBlocked(from, to math.Vector, blocked []blockedSpot) bool {
-	if from.Equal(to) {
-		return false
-	}
-
-	for _, spot := range blocked {
-		closest := closestPointOnSegment(spot.position, from, to)
-		if !closest.Equal(from) && spot.position.Sub(closest).Len() <= spot.reach {
-			return true
-		}
-	}
-
-	return false
+	component.syncObstructions()
 }

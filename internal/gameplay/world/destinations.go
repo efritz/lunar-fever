@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
 const (
@@ -41,7 +42,7 @@ const (
 // sent to one target spread out around it instead of crowding onto a point that only one of
 // them can reach.
 func (s *npcMovementSystem) destination(npc entity.Entity, position, target math.Vector, neighbors []avoidanceNeighbor) math.Vector {
-	anchor, ok := s.mesh.closestPoint(target)
+	anchor, ok := s.mesh.ClosestPoint(target)
 	if !ok {
 		return target
 	}
@@ -95,15 +96,15 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].cost < candidates[j].cost })
 
-	triangles := s.mesh.within(anchor, float32(destinationRings+1)*destinationSpacing, nil)
+	triangles := s.mesh.Within(anchor, float32(destinationRings+1)*destinationSpacing, nil)
 
 	for _, candidate := range candidates {
 		point := candidate.point
-		if !free(point) || !onMesh(triangles, point) || !roomy(triangles, point) {
+		if !free(point) || !navmesh.OnMesh(triangles, point) || !navmesh.Roomy(triangles, point) {
 			continue
 		}
 
-		if length, ok := s.mesh.walk(anchor, point, nil); ok && length <= destinationDetourFactor*point.Sub(anchor).Len()+destinationDetourSlack {
+		if length, ok := s.mesh.Walk(anchor, point, nil); ok && length <= destinationDetourFactor*point.Sub(anchor).Len()+destinationDetourSlack {
 			return point
 		}
 	}
