@@ -5,6 +5,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -17,36 +18,53 @@ import (
 )
 
 func main() {
-	outDir := flag.String("out", filepath.Join(os.TempDir(), "lunar-fever-simulation"), "directory to write images to")
-	only := flag.String("scenario", "", "run only the scenario with this name")
-	closeups := flag.Int("closeups", 3, "maximum number of contact closeups per scenario")
-	mapPath := flag.String("map", "", "tile map file to simulate instead of the built-in test map, or \"default\" for the game's default map (random scenarios only)")
-	random := flag.Int("random", 0, "number of additional scenarios between random points of the navigation mesh")
-	seed := flag.Int64("seed", 1, "seed for random scenarios")
-	crowd := flag.Int("crowd", 0, "number of additional npcs walking between random points in each random scenario")
-	mixed := flag.Bool("mixed", false, "give the npcs of each random scenario a mix of behaviors instead of having them all reroute")
-	removeArrived := flag.Bool("remove-arrived", false, "take each npc of a random scenario off the map once it has nowhere left to go")
-	fixed := flag.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
-	walk := flag.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
-	trace := flag.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
-	cpuProfile := flag.String("cpuprofile", "", "file to write a cpu profile of the run to")
-	memProfile := flag.String("memprofile", "", "file to write an allocation profile of the run to")
-	telemetry := flag.Bool("telemetry", false, "print how much time each system took once the run is over")
-	flag.Parse()
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "simulate:", err)
+		os.Exit(1)
+	}
+}
+
+// run is the whole of the command: it reads the flags in args, runs the scenarios they ask
+// for, writes an image of each, and prints how every npc got on to stdout. What it prints
+// is the same on every run of the same flags apart from the last line, which names the
+// directory the images went to, so the text of two runs can be compared.
+func run(args []string, stdout io.Writer) (err error) {
+	flags := flag.NewFlagSet("simulate", flag.ContinueOnError)
+	outDir := flags.String("out", filepath.Join(os.TempDir(), "lunar-fever-simulation"), "directory to write images to")
+	only := flags.String("scenario", "", "run only the scenario with this name")
+	closeups := flags.Int("closeups", 3, "maximum number of contact closeups per scenario")
+	mapPath := flags.String("map", "", "tile map file to simulate instead of the built-in test map, or \"default\" for the game's default map (random scenarios only)")
+	random := flags.Int("random", 0, "number of additional scenarios between random points of the navigation mesh")
+	seed := flags.Int64("seed", 1, "seed for random scenarios")
+	crowd := flags.Int("crowd", 0, "number of additional npcs walking between random points in each random scenario")
+	mixed := flags.Bool("mixed", false, "give the npcs of each random scenario a mix of behaviors instead of having them all reroute")
+	removeArrived := flags.Bool("remove-arrived", false, "take each npc of a random scenario off the map once it has nowhere left to go")
+	fixed := flags.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
+	walk := flags.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
+	trace := flags.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
+	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
+	memProfile := flags.String("memprofile", "", "file to write an allocation profile of the run to")
+	telemetry := flags.Bool("telemetry", false, "print how much time each system took once the run is over")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
 
 	// Profiling covers the whole run, including building the navigation mesh
 	profiler, err := profiling.Start(profiling.Options{CPUProfile: *cpuProfile, MemProfile: *memProfile, Telemetry: *telemetry})
 	if err != nil {
-		panic(err)
+		return err
 	}
 	defer func() {
-		if err := profiler.Stop(); err != nil {
-			panic(err)
+		if stopErr := profiler.Stop(); err == nil {
+			err = stopErr
 		}
 	}()
 
 	if err := os.MkdirAll(*outDir, 0755); err != nil {
-		panic(err)
+		return err
 	}
 
 	tileMap := maps.NewTestMap()
@@ -55,12 +73,12 @@ func main() {
 	} else if *mapPath != "" {
 		f, err := os.Open(*mapPath)
 		if err != nil {
-			panic(err)
+			return err
 		}
 		defer f.Close()
 
 		if tileMap, err = maps.ReadTileMap(f); err != nil {
-			panic(err)
+			return fmt.Errorf("reading %s: %w", *mapPath, err)
 		}
 	}
 
@@ -78,7 +96,7 @@ func main() {
 	if *walk != "" {
 		var from, to math.Vector
 		if _, err := fmt.Sscanf(*walk, "%f,%f:%f,%f", &from.X, &from.Y, &to.X, &to.Y); err != nil {
-			panic("walk must look like x1,y1:x2,y2: " + err.Error())
+			return fmt.Errorf("walk must look like x1,y1:x2,y2: %w", err)
 		}
 
 		scenarios = []simulation.Scenario{{
@@ -106,10 +124,13 @@ func main() {
 		summary.Add(result)
 
 		if *trace > 0 {
-			for i := 0; i < len(result.Tracks[0].Frames); i += *trace / int(constants.StepMs) {
+			// An interval shorter than an update prints every update
+			every := max(1, *trace/int(constants.StepMs))
+
+			for i := 0; i < len(result.Tracks[0].Frames); i += every {
 				for _, track := range result.Tracks {
 					frame := track.Frames[i]
-					fmt.Printf("%6dms %-6s at %4.0f,%4.0f speed %.3f blocked %5dms avoiding %d waypoints %v\n", frame.TimeMs, track.Actor.Name, frame.Position.X, frame.Position.Y, frame.Speed, frame.BlockedMs, frame.Avoiding, frame.Waypoints)
+					fmt.Fprintf(stdout, "%6dms %-6s at %4.0f,%4.0f speed %.3f blocked %5dms avoiding %d waypoints %v\n", frame.TimeMs, track.Actor.Name, frame.Position.X, frame.Position.Y, frame.Speed, frame.BlockedMs, frame.Avoiding, frame.Waypoints)
 				}
 			}
 		}
@@ -123,7 +144,7 @@ func main() {
 
 		path := filepath.Join(*outDir, scenario.Name+".png")
 		if err := simulation.Render(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
-			panic(err)
+			return err
 		}
 
 		for i, track := range result.Tracks {
@@ -136,10 +157,10 @@ func main() {
 
 			// The totals describe how the npcs behave, so they leave out scripted bodies
 			if track.Actor.Scripted {
-				fmt.Printf("%-22s %-8s %s\n", name, track.Actor.Name, metrics.ScriptedString())
+				fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, metrics.ScriptedString())
 				continue
 			}
-			fmt.Printf("%-22s %-8s %s\n", name, track.Actor.Name, metrics)
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, metrics)
 
 			for j, episode := range track.ContactEpisodes() {
 				if j >= *closeups {
@@ -169,12 +190,13 @@ func main() {
 				subtitle := fmt.Sprintf("touching from %dms to %dms", episode.FromMs, episode.ToMs)
 				path := filepath.Join(*outDir, fmt.Sprintf("%s-contact-%d.png", prefix, j+1))
 				if err := simulation.Render(path, sim, result, view, title, subtitle); err != nil {
-					panic(err)
+					return err
 				}
 			}
 		}
 	}
 
-	fmt.Print(summary.String())
-	fmt.Println("images written to", *outDir)
+	fmt.Fprint(stdout, summary.String())
+	fmt.Fprintln(stdout, "images written to", *outDir)
+	return nil
 }
