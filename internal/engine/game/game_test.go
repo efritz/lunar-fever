@@ -9,7 +9,6 @@ import (
 
 type fakeDelegate struct {
 	game      *Game
-	active    bool
 	stopAfter int // stop the game during this many-th update (0 = never)
 
 	log           []string
@@ -38,8 +37,6 @@ func (d *fakeDelegate) Render(elapsedMs int64) {
 	d.log = append(d.log, "render")
 }
 
-func (d *fakeDelegate) Active() bool { return d.active }
-
 func newTestGame(d *fakeDelegate) *Game {
 	g := New(d)
 	d.game = g
@@ -53,16 +50,13 @@ func TestNew(t *testing.T) {
 
 	assert.Same(t, d, g.delegate)
 	assert.Equal(t, 20, g.slowUpdateThreshold)
-	assert.True(t, g.isFixedTimeStep)
 	assert.Equal(t, int64(8), g.targetElapsedTimeMs)
-	assert.True(t, g.alwaysUpdate)
-	assert.True(t, g.alwaysRender)
 	assert.False(t, g.isStarted)
 	assert.False(t, g.isRunning)
 }
 
 func TestStartRunsLoopUntilStopped(t *testing.T) {
-	d := &fakeDelegate{active: true, stopAfter: 3}
+	d := &fakeDelegate{stopAfter: 3}
 	g := newTestGame(d)
 
 	g.Start()
@@ -71,11 +65,10 @@ func TestStartRunsLoopUntilStopped(t *testing.T) {
 	assert.Equal(t, []string{"init", "update", "render", "update", "render", "update", "exit"}, d.log)
 	assert.True(t, g.isStarted)
 	assert.False(t, g.isRunning)
-	assert.NotZero(t, g.startTimeMs)
 }
 
 func TestFirstTickReportsZeroElapsed(t *testing.T) {
-	d := &fakeDelegate{active: true, stopAfter: 2}
+	d := &fakeDelegate{stopAfter: 2}
 	g := newTestGame(d)
 	g.Start()
 
@@ -86,7 +79,7 @@ func TestFirstTickReportsZeroElapsed(t *testing.T) {
 }
 
 func TestFixedTimeStepWaitsBetweenUpdates(t *testing.T) {
-	d := &fakeDelegate{active: true, stopAfter: 3}
+	d := &fakeDelegate{stopAfter: 3}
 	g := newTestGame(d)
 	g.Start()
 
@@ -97,7 +90,7 @@ func TestFixedTimeStepWaitsBetweenUpdates(t *testing.T) {
 }
 
 func TestStartTwicePanics(t *testing.T) {
-	d := &fakeDelegate{active: true, stopAfter: 1}
+	d := &fakeDelegate{stopAfter: 1}
 	g := newTestGame(d)
 	g.Start()
 
@@ -109,56 +102,20 @@ func TestStopBeforeStartPanics(t *testing.T) {
 	assert.PanicsWithValue(t, "illegal state", g.Stop)
 }
 
-func TestTickActivity(t *testing.T) {
-	testCases := []struct {
-		name         string
-		active       bool
-		alwaysUpdate bool
-		alwaysRender bool
-		wantUpdates  int
-		wantRenders  int
-	}{
-		{name: "active", active: true, wantUpdates: 1, wantRenders: 1},
-		{name: "inactive", active: false, wantUpdates: 0, wantRenders: 0},
-		{name: "inactive always update", alwaysUpdate: true, wantUpdates: 1, wantRenders: 0},
-		{name: "inactive always render", alwaysRender: true, wantUpdates: 0, wantRenders: 1},
-		{name: "inactive always both", alwaysUpdate: true, alwaysRender: true, wantUpdates: 1, wantRenders: 1},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			d := &fakeDelegate{active: tc.active}
-			g := newTestGame(d)
-			g.isRunning = true
-			g.alwaysUpdate = tc.alwaysUpdate
-			g.alwaysRender = tc.alwaysRender
-
-			g.tick()
-			assert.Equal(t, tc.wantUpdates, d.updates)
-			assert.Equal(t, tc.wantRenders, d.renders)
-			assert.Equal(t, tc.wantUpdates > 0, g.hasCalledUpdate)
-			assert.Equal(t, tc.wantRenders > 0, g.hasCalledRender)
-		})
-	}
-}
-
-func TestTickRenderSuppressed(t *testing.T) {
-	d := &fakeDelegate{active: true}
+func TestTickUpdatesAndRenders(t *testing.T) {
+	d := &fakeDelegate{}
 	g := newTestGame(d)
 	g.isRunning = true
 
-	g.isRenderSuppressed = true
 	g.tick()
 	assert.Equal(t, 1, d.updates)
-	assert.Zero(t, d.renders)
-	assert.False(t, g.isRenderSuppressed, "suppression lasts a single tick")
-
-	g.tick()
 	assert.Equal(t, 1, d.renders)
+	assert.True(t, g.hasCalledUpdate)
+	assert.True(t, g.hasCalledRender)
 }
 
 func TestTickRunningSlowly(t *testing.T) {
-	d := &fakeDelegate{active: true}
+	d := &fakeDelegate{}
 	g := newTestGame(d)
 	g.isRunning = true
 	g.slowUpdateThreshold = 3
@@ -168,21 +125,22 @@ func TestTickRunningSlowly(t *testing.T) {
 	for i := 1; i <= 2; i++ {
 		g.tick()
 		assert.Equal(t, i, g.slowUpdates)
-		assert.False(t, g.isRunningSlowly)
+		assert.False(t, g.runningSlowly())
 	}
 	assert.Equal(t, 2, d.renders)
 
 	g.tick()
 	g.tick()
 	assert.Equal(t, 4, g.slowUpdates)
-	assert.True(t, g.isRunningSlowly)
+	assert.True(t, g.runningSlowly())
 	assert.Equal(t, 4, d.updates)
 	assert.Equal(t, 2, d.renders, "rendering is skipped while running slowly")
 
-	// Without a fixed time step the slow counter resets.
-	g.isFixedTimeStep = false
+	// An update that is on time resets the counter.
+	g.targetElapsedTimeMs = 1000
+	g.hasCalledUpdate = false
 	g.tick()
 	assert.Zero(t, g.slowUpdates)
-	assert.False(t, g.isRunningSlowly)
+	assert.False(t, g.runningSlowly())
 	assert.Equal(t, 3, d.renders)
 }

@@ -12,48 +12,46 @@ import (
 	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
-type delegate struct {
+// Run opens the window and runs the game until the window is closed or something calls
+// Context.Quit. The initial view is made once the window exists, from the context every
+// view is given.
+//
+// Profiling is switched on by environment variables, see the profiling package. It starts
+// first so that it sees everything the game does to start up.
+func Run(initialView func(engineCtx *Context) view.View) error {
+	profilingOpts, err := profiling.OptionsFromEnv()
+	if err != nil {
+		return err
+	}
+	profilingOpts.HandleInterrupt = true
+
+	profiler, err := profiling.Start(profilingOpts)
+	if err != nil {
+		return err
+	}
+
+	engineCtx, err := newContext()
+	if err != nil {
+		return err
+	}
+
+	loop := &windowLoop{Context: engineCtx, initialView: initialView, profiler: profiler}
+	loop.game = game.New(loop)
+	loop.game.Start()
+
+	return nil
+}
+
+// windowLoop is what the fixed-step loop of the game package drives when there is a window:
+// it reads input, updates and renders the views, and swaps buffers.
+type windowLoop struct {
 	*Context
+	game        *game.Game
 	initialView func(engineCtx *Context) view.View
 	profiler    *profiling.Session
 }
 
-type DelegateOption func(*delegate)
-
-func WithInitialView(f func(engineCtx *Context) view.View) DelegateOption {
-	return func(d *delegate) { d.initialView = f }
-}
-
-func InitGame(opts ...DelegateOption) (*game.Game, error) {
-	delegate := &delegate{}
-	for _, opt := range opts {
-		opt(delegate)
-	}
-
-	// Profiling is switched on by environment variables, see the profiling package. It
-	// starts first so that it sees everything the game does to start up.
-	profilingOpts, err := profiling.OptionsFromEnv()
-	if err != nil {
-		return nil, err
-	}
-	profilingOpts.HandleInterrupt = true
-
-	delegate.profiler, err = profiling.Start(profilingOpts)
-	if err != nil {
-		return nil, err
-	}
-
-	game := game.New(delegate)
-	engineCtx, err := InitContext(game)
-	if err != nil {
-		return nil, err
-	}
-
-	delegate.Context = engineCtx
-	return game, nil
-}
-
-func (d *delegate) Init() {
+func (d *windowLoop) Init() {
 	init := telemetry.Start("init")
 	defer init.End()
 
@@ -61,7 +59,7 @@ func (d *delegate) Init() {
 	d.ViewManager.Init()
 }
 
-func (d *delegate) Exit() {
+func (d *windowLoop) Exit() {
 	d.ViewManager.Exit()
 	glfw.Terminate()
 
@@ -70,13 +68,9 @@ func (d *delegate) Exit() {
 	}
 }
 
-func (d *delegate) Active() bool {
-	return true
-}
-
-func (d *delegate) Update(elapsedMs int64) {
-	if d.Window.ShouldClose() || d.profiler.ShouldStop() {
-		d.Game.Stop()
+func (d *windowLoop) Update(elapsedMs int64) {
+	if d.shouldStop() {
+		d.game.Stop()
 		return
 	}
 
@@ -88,7 +82,11 @@ func (d *delegate) Update(elapsedMs int64) {
 	d.ViewManager.Update(elapsedMs)
 }
 
-func (d *delegate) Render(elapsedMs int64) {
+func (d *windowLoop) shouldStop() bool {
+	return d.quit || d.Window.ShouldClose() || d.profiler.ShouldStop()
+}
+
+func (d *windowLoop) Render(elapsedMs int64) {
 	clear := telemetry.Start("clear")
 	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
 	gl.LoadIdentity()

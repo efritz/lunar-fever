@@ -38,7 +38,7 @@ func NewMainMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context
 
 		Load(engineCtx, editor.NewEditor(engineCtx, menuFactory), fakeLoader)
 	})
-	menu.AddEntry("Exit", engineCtx.Game.Stop)
+	menu.AddEntry("Exit", engineCtx.Quit)
 
 	return menu
 }

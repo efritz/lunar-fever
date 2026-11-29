@@ -23,7 +23,7 @@ func NewPauseMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Contex
 
 	menu.AddEntry("Resume", v.BeginExiting)
 	menu.AddEntry("Main menu", loadMainMenu(engineCtx, gameplayFactory))
-	menu.AddEntry("Exit", engineCtx.Game.Stop)
+	menu.AddEntry("Exit", engineCtx.Quit)
 
 	return v
 }

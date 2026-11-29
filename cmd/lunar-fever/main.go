@@ -10,21 +10,15 @@ import (
 )
 
 func main() {
-	opts := []engine.DelegateOption{
-		engine.WithInitialView(func(engineCtx *engine.Context) view.View {
-			// An unattended profiling run has no one to click through the menu
-			if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
-				return gameplay.NewGameplay(engineCtx)
-			}
+	err := engine.Run(func(engineCtx *engine.Context) view.View {
+		// An unattended profiling run has no one to click through the menu
+		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
+			return gameplay.NewGameplay(engineCtx)
+		}
 
-			return view.NewTransitionView(menu.NewMainMenu(engineCtx, gameplay.NewGameplay), engineCtx.ViewManager)
-		}),
-	}
-
-	game, err := engine.InitGame(opts...)
+		return view.NewTransitionView(menu.NewMainMenu(engineCtx, gameplay.NewGameplay), engineCtx.ViewManager)
+	})
 	if err != nil {
 		panic(err)
 	}
-
-	game.Start()
 }
