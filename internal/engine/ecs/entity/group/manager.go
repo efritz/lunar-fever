@@ -3,22 +3,22 @@ package group
 import (
 	"github.com/efritz/lunar-fever/internal/common/datastructures"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/event"
 )
 
+// Manager keeps the groups each entity is in. A group is a name that any number of entities
+// may carry.
 type Manager struct {
-	entityChangedEventManager *entity.EntityChangedEventManager
-	groupsByEntityID          map[int64]datastructures.Set[string]
+	entities         *entity.Manager
+	groupsByEntityID map[int64]datastructures.Set[string]
 }
 
-func NewManager(eventManager *event.Manager) *Manager {
+func NewManager(entities *entity.Manager) *Manager {
 	m := &Manager{
-		entityChangedEventManager: entity.NewEntityChangedEventManager(eventManager),
-		groupsByEntityID:          map[int64]datastructures.Set[string]{},
+		entities:         entities,
+		groupsByEntityID: map[int64]datastructures.Set[string]{},
 	}
 
-	entityRemovedEventManager := entity.NewEntityRemovedEventManager(eventManager)
-	entityRemovedEventManager.AddListener(m)
+	entities.Removed.Subscribe(m.onEntityRemoved)
 	return m
 }
 
@@ -36,7 +36,7 @@ func (m *Manager) AddGroup(e entity.Entity, group string) {
 
 	if _, ok := groups[group]; !ok {
 		groups[group] = struct{}{}
-		m.entityChangedEventManager.Dispatch(entity.EntityChangedEvent{Entity: e})
+		m.entities.Changed.Publish(entity.ChangedEvent{Entity: e})
 	}
 }
 
@@ -48,10 +48,10 @@ func (m *Manager) RemoveGroup(e entity.Entity, group string) {
 
 	if _, ok := groups[group]; ok {
 		delete(groups, group)
-		m.entityChangedEventManager.Dispatch(entity.EntityChangedEvent{Entity: e})
+		m.entities.Changed.Publish(entity.ChangedEvent{Entity: e})
 	}
 }
 
-func (m *Manager) OnEntityRemoved(e entity.EntityRemovedEvent) {
+func (m *Manager) onEntityRemoved(e entity.RemovedEvent) {
 	delete(m.groupsByEntityID, e.Entity.ID)
 }

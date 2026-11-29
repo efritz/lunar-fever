@@ -17,8 +17,8 @@ import (
 // decides where bodies go from outside the world (the keyboard and mouse in the game), run
 // next, so that doors and npcs react in the same update to what they did.
 func AddSystems(manager *system.Manager, ctx *World, controllers ...system.System) {
-	manager.Add(physics.NewPhysicsComponentSystem(ctx.EventManager, ctx.ComponentManager, ctx.PhysicsCollection), 0)
-	manager.Add(physics.NewCollisionResolution(ctx.EventManager, ctx.ComponentManager, ctx.PhysicsCollection), 0)
+	manager.Add(physics.NewPhysicsComponentSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
+	manager.Add(physics.NewCollisionResolution(ctx.ComponentManager, ctx.PhysicsCollection), 0)
 	manager.Add(NewHealthSystem(ctx), 0)
 
 	for _, controller := range controllers {

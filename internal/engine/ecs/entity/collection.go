@@ -1,10 +1,6 @@
 package entity
 
-import (
-	"sort"
-
-	"github.com/efritz/lunar-fever/internal/engine/event"
-)
+import "sort"
 
 // Collection is the set of entities accepted by a matcher. The entities are kept ordered by
 // id so that systems process them in the same order on every update and on every run.
@@ -13,15 +9,13 @@ type Collection struct {
 	entities []Entity
 }
 
-func NewCollection(matcher Matcher, eventManager *event.Manager) *Collection {
+func NewCollection(matcher Matcher, entities *Manager) *Collection {
 	c := &Collection{
 		matcher: matcher,
 	}
 
-	entityChangedEventManager := NewEntityChangedEventManager(eventManager)
-	entityChangedEventManager.AddListener(c)
-	entityRemovedEventManager := NewEntityRemovedEventManager(eventManager)
-	entityRemovedEventManager.AddListener(c)
+	entities.Changed.Subscribe(c.onEntityChanged)
+	entities.Removed.Subscribe(c.onEntityRemoved)
 	return c
 }
 
@@ -30,7 +24,7 @@ func (c *Collection) Entities() []Entity {
 	return append(make([]Entity, 0, len(c.entities)), c.entities...)
 }
 
-func (c *Collection) OnEntityChanged(e EntityChangedEvent) {
+func (c *Collection) onEntityChanged(e ChangedEvent) {
 	if c.matcher.Matches(e.Entity) {
 		c.add(e.Entity)
 	} else {
@@ -38,7 +32,7 @@ func (c *Collection) OnEntityChanged(e EntityChangedEvent) {
 	}
 }
 
-func (c *Collection) OnEntityRemoved(e EntityRemovedEvent) {
+func (c *Collection) onEntityRemoved(e RemovedEvent) {
 	c.remove(e.Entity)
 }
 

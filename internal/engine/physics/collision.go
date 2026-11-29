@@ -4,7 +4,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/event"
 )
 
 // collisionResolutionSystem pushes apart the bodies that overlap.
@@ -13,9 +12,9 @@ type collisionResolutionSystem struct {
 	entityCollection        *entity.Collection
 }
 
-func NewCollisionResolution(eventManager *event.Manager, componentManager *component.Manager, collection *entity.Collection) system.System {
+func NewCollisionResolution(componentManager *component.Manager, collection *entity.Collection) system.System {
 	return &collisionResolutionSystem{
-		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
+		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager),
 		entityCollection:        collection,
 	}
 }

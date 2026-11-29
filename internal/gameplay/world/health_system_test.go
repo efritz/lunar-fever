@@ -28,11 +28,11 @@ func testWorld(t *testing.T) (*World, entity.Entity) {
 
 type deathRecorder struct{ deaths []entity.Entity }
 
-func (r *deathRecorder) OnEntityDeath(e EntityDeathEvent) { r.deaths = append(r.deaths, e.Entity) }
+func (r *deathRecorder) onEntityDeath(e EntityDeathEvent) { r.deaths = append(r.deaths, e.Entity) }
 
 type damageRecorder struct{ damaged []entity.Entity }
 
-func (r *damageRecorder) OnEntityDamaged(e EntityDamagedEvent) {
+func (r *damageRecorder) onEntityDamaged(e EntityDamagedEvent) {
 	r.damaged = append(r.damaged, e.Entity)
 }
 
@@ -41,9 +41,9 @@ func TestDamage(t *testing.T) {
 	system.Init(NewHealthSystem(ctx))
 
 	damage := &damageRecorder{}
-	NewEntityDamagedEventManager(ctx.EventManager).AddListener(damage)
+	ctx.EntityDamaged.Subscribe(damage.onEntityDamaged)
 	deaths := &deathRecorder{}
-	NewEntityDeathEventManager(ctx.EventManager).AddListener(deaths)
+	ctx.EntityDied.Subscribe(deaths.onEntityDeath)
 
 	health, ok := ctx.HealthComponentManager.GetComponent(player)
 	require.True(t, ok)
@@ -72,7 +72,7 @@ func TestDamageEntityWithoutHealth(t *testing.T) {
 	system.Init(NewHealthSystem(ctx))
 
 	damage := &damageRecorder{}
-	NewEntityDamagedEventManager(ctx.EventManager).AddListener(damage)
+	ctx.EntityDamaged.Subscribe(damage.onEntityDamaged)
 
 	Damage(ctx, ctx.EntityManager.Create(), 15)
 	assert.Empty(t, damage.damaged)
@@ -83,17 +83,17 @@ func TestHealthSystemOnEntityDamaged(t *testing.T) {
 	s := newHealthSystem(ctx)
 
 	deaths := &deathRecorder{}
-	NewEntityDeathEventManager(ctx.EventManager).AddListener(deaths)
+	ctx.EntityDied.Subscribe(deaths.onEntityDeath)
 
-	s.OnEntityDamaged(EntityDamagedEvent{Entity: player})
+	s.onEntityDamaged(EntityDamagedEvent{Entity: player})
 	assert.Empty(t, deaths.deaths, "still healthy")
 
 	health, _ := ctx.HealthComponentManager.GetComponent(player)
 	health.Health = 0
-	s.OnEntityDamaged(EntityDamagedEvent{Entity: player})
+	s.onEntityDamaged(EntityDamagedEvent{Entity: player})
 	assert.Equal(t, []entity.Entity{player}, deaths.deaths)
 
-	s.OnEntityDamaged(EntityDamagedEvent{Entity: entity.Entity{ID: 99999}})
+	s.onEntityDamaged(EntityDamagedEvent{Entity: entity.Entity{ID: 99999}})
 	assert.Len(t, deaths.deaths, 1, "an entity without health does not die")
 }
 

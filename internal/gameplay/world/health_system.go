@@ -11,7 +11,6 @@ import (
 // the next: it acts when something is damaged.
 type healthSystem struct {
 	*World
-	entityDeathEventManager *EntityDeathEventManager
 }
 
 func NewHealthSystem(ctx *World) system.System {
@@ -19,19 +18,16 @@ func NewHealthSystem(ctx *World) system.System {
 }
 
 func newHealthSystem(ctx *World) *healthSystem {
-	return &healthSystem{
-		World:                   ctx,
-		entityDeathEventManager: NewEntityDeathEventManager(ctx.EventManager),
-	}
+	return &healthSystem{World: ctx}
 }
 
 func (s *healthSystem) Init() {
-	NewEntityDamagedEventManager(s.EventManager).AddListener(s)
+	s.EntityDamaged.Subscribe(s.onEntityDamaged)
 }
 
 func (s *healthSystem) Process(elapsedMs int64) {}
 
-func (s *healthSystem) OnEntityDamaged(e EntityDamagedEvent) {
+func (s *healthSystem) onEntityDamaged(e EntityDamagedEvent) {
 	healthComponent, ok := s.HealthComponentManager.GetComponent(e.Entity)
 	if !ok {
 		return
@@ -40,7 +36,7 @@ func (s *healthSystem) OnEntityDamaged(e EntityDamagedEvent) {
 	if healthComponent.Health <= 0 && !healthComponent.dead {
 		healthComponent.dead = true
 		s.layDown(e.Entity)
-		s.entityDeathEventManager.Dispatch(EntityDeathEvent{e.Entity})
+		s.EntityDied.Publish(EntityDeathEvent{e.Entity})
 	}
 }
 
@@ -66,5 +62,5 @@ func Damage(ctx *World, entity entity.Entity, amount float32) {
 	}
 
 	healthComponent.Health -= amount
-	NewEntityDamagedEventManager(ctx.EventManager).Dispatch(EntityDamagedEvent{entity})
+	ctx.EntityDamaged.Publish(EntityDamagedEvent{entity})
 }

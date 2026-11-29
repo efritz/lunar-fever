@@ -33,7 +33,7 @@ func TestIntersects(t *testing.T) {
 
 func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
+	system := NewCollisionResolution(w.componentManager, w.collection)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -54,7 +54,7 @@ func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 
 func TestCollisionResolutionAgainstStaticWall(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
+	system := NewCollisionResolution(w.componentManager, w.collection)
 
 	body := newBox(0, 0, 1, 1, 1)
 	wall := newBox(1.5, 0, 1, 4, 0)
@@ -86,7 +86,7 @@ func TestCollisionResolutionSkips(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
-			system := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
+			system := NewCollisionResolution(w.componentManager, w.collection)
 
 			body1 := newBox(0, 0, 1, 1, tc.density1)
 			body2 := newBox(tc.x2, 0, 1, 1, tc.density2)
@@ -107,7 +107,7 @@ func TestCollisionResolutionSkips(t *testing.T) {
 
 func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
+	system := NewCollisionResolution(w.componentManager, w.collection)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -123,7 +123,7 @@ func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 
 func TestCollisionResolutionManyBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolution(w.eventManager, w.componentManager, w.collection)
+	system := NewCollisionResolution(w.componentManager, w.collection)
 
 	// A row of three overlapping boxes between two static walls. Each pair is resolved,
 	// and the middle box, pushed equally from both sides, stays put.

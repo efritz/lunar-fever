@@ -35,7 +35,7 @@ func assertVectorInDelta(t *testing.T, expected, actual math.Vector, msgAndArgs 
 // world wires up an event manager, entity manager, and component manager the way the game
 // does so that the physics systems can be driven end to end.
 type world struct {
-	eventManager     *event.Manager
+	moved            event.Topic[EntityMovedEvent]
 	entityManager    *entity.Manager
 	componentManager *component.Manager
 	physics          *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
@@ -43,15 +43,14 @@ type world struct {
 }
 
 func newWorld() *world {
-	eventManager := event.NewManager()
-	componentManager := component.NewManager(eventManager)
+	entityManager := entity.NewManager()
+	componentManager := component.NewManager(entityManager)
 
 	return &world{
-		eventManager:     eventManager,
-		entityManager:    entity.NewManager(eventManager),
+		entityManager:    entityManager,
 		componentManager: componentManager,
-		physics:          component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
-		collection:       NewCollection(eventManager, componentManager),
+		physics:          component.NewTypedManager[*PhysicsComponent](componentManager),
+		collection:       NewCollection(entityManager, componentManager),
 	}
 }
 
@@ -65,6 +64,6 @@ type movedRecorder struct {
 	moved []entity.Entity
 }
 
-func (r *movedRecorder) OnEntityMoved(e EntityMovedEvent) {
+func (r *movedRecorder) onEntityMoved(e EntityMovedEvent) {
 	r.moved = append(r.moved, e.Entity)
 }

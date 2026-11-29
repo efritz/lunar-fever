@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/event"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -22,19 +21,19 @@ func (*velocity) ComponentType() velocityType { return velocityType{} }
 
 type changeCounter struct{ changed []int64 }
 
-func (c *changeCounter) OnEntityChanged(e entity.EntityChangedEvent) {
+func (c *changeCounter) onEntityChanged(e entity.ChangedEvent) {
 	c.changed = append(c.changed, e.Entity.ID)
 }
 
-func setup() (*event.Manager, *entity.Manager, *Manager, *changeCounter) {
-	eventManager := event.NewManager()
+func setup() (*entity.Manager, *Manager, *changeCounter) {
+	entities := entity.NewManager()
 	counter := &changeCounter{}
-	entity.NewEntityChangedEventManager(eventManager).AddListener(counter)
-	return eventManager, entity.NewManager(eventManager), NewManager(eventManager), counter
+	entities.Changed.Subscribe(counter.onEntityChanged)
+	return entities, NewManager(entities), counter
 }
 
 func TestManagerAddGetRemove(t *testing.T) {
-	_, entities, m, counter := setup()
+	entities, m, counter := setup()
 	a := entities.Create()
 	b := entities.Create()
 
@@ -71,7 +70,7 @@ func TestManagerAddGetRemove(t *testing.T) {
 }
 
 func TestEntityRemovalClearsComponents(t *testing.T) {
-	_, entities, m, counter := setup()
+	entities, m, counter := setup()
 	a := entities.Create()
 	b := entities.Create()
 	m.AddComponent(a, &position{}, positionType{})
@@ -87,7 +86,7 @@ func TestEntityRemovalClearsComponents(t *testing.T) {
 }
 
 func TestEntityMatcher(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 
 	tests := []struct {
@@ -113,9 +112,9 @@ func TestEntityMatcher(t *testing.T) {
 }
 
 func TestTypedManager(t *testing.T) {
-	eventManager, entities, m, counter := setup()
-	positions := NewTypedManager[*position, positionType](m, eventManager)
-	velocities := NewTypedManager[*velocity, velocityType](m, eventManager)
+	entities, m, counter := setup()
+	positions := NewTypedManager[*position, positionType](m)
+	velocities := NewTypedManager[*velocity, velocityType](m)
 	a := entities.Create()
 
 	assert.False(t, positions.HasComponent(a))
@@ -142,8 +141,8 @@ func TestTypedManager(t *testing.T) {
 }
 
 func TestTypedManagerPanicsOnMismatchedComponent(t *testing.T) {
-	eventManager, entities, m, _ := setup()
-	positions := NewTypedManager[*position, positionType](m, eventManager)
+	entities, m, _ := setup()
+	positions := NewTypedManager[*position, positionType](m)
 	a := entities.Create()
 
 	m.AddComponent(a, &velocity{}, positionType{})
@@ -151,10 +150,10 @@ func TestTypedManagerPanicsOnMismatchedComponent(t *testing.T) {
 }
 
 func TestComponentCollection(t *testing.T) {
-	eventManager, entities, m, _ := setup()
-	positions := NewTypedManager[*position, positionType](m, eventManager)
-	velocities := NewTypedManager[*velocity, velocityType](m, eventManager)
-	c := entity.NewCollection(NewEntityMatcher(m, positionType{}, velocityType{}), eventManager)
+	entities, m, _ := setup()
+	positions := NewTypedManager[*position, positionType](m)
+	velocities := NewTypedManager[*velocity, velocityType](m)
+	c := entity.NewCollection(NewEntityMatcher(m, positionType{}, velocityType{}), entities)
 
 	a := entities.Create()
 	b := entities.Create()

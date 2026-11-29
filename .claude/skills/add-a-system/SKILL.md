@@ -33,7 +33,9 @@ Follow `internal/gameplay/world/health_system.go` for the world and
   `system.System`.
 - State the system needs between updates is a field on the struct. Not a package variable:
   the tests and the simulator build many worlds in one process (`package_state` linter).
-- Load textures and add event listeners in `Init`, not in the constructor.
+- Load textures and subscribe to events in `Init`, not in the constructor. An event is an
+  `event.Topic` field on whatever it is about (`World.EntityDamaged`, `EntityManager.Removed`):
+  `s.EntityDamaged.Subscribe(s.onEntityDamaged)`.
 - Iterate a collection from the context (`s.NpcCollection.Entities()`), and check the second
   result of every `GetComponent` (`component_lookup` linter):
 

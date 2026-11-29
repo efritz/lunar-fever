@@ -25,7 +25,6 @@ type World struct {
 	mesh    *navmesh.Mesh
 	laneMap *navmesh.LaneMap
 
-	EventManager     *event.Manager
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
 	TagManager       *tag.Manager
@@ -42,17 +41,21 @@ type World struct {
 	RoverCollection     *entity.Collection
 	DoorCollection      *entity.Collection
 
+	// What happens in the world is announced on these.
+	EntityMoved   event.Topic[physics.EntityMovedEvent]
+	EntityDamaged event.Topic[EntityDamagedEvent]
+	EntityDied    event.Topic[EntityDeathEvent]
+
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
 	PhysicsCollection *entity.Collection
 }
 
 func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
-	eventManager := event.NewManager()
-	entityManager := entity.NewManager(eventManager)
-	componentManager := component.NewManager(eventManager)
-	tagManager := tag.NewManager(eventManager)
-	groupManager := group.NewManager(eventManager)
+	entityManager := entity.NewManager()
+	componentManager := component.NewManager(entityManager)
+	groupManager := group.NewManager(entityManager)
+	tagManager := tag.NewManager(entityManager, groupManager)
 
 	mesh := navmesh.NewMesh(base)
 
@@ -62,22 +65,29 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		mesh:    mesh,
 		laneMap: navmesh.NewLaneMap(mesh),
 
-		EventManager:     eventManager,
 		EntityManager:    entityManager,
 		ComponentManager: componentManager,
 		TagManager:       tagManager,
 		GroupManager:     groupManager,
 
-		PhysicsComponentManager:     component.NewTypedManager[*physics.PhysicsComponent](componentManager, eventManager),
-		PathfindingComponentManager: component.NewTypedManager[*PathfindingComponent](componentManager, eventManager),
-		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager, eventManager),
-		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager, eventManager),
+		PhysicsComponentManager:     component.NewTypedManager[*physics.PhysicsComponent](componentManager),
+		PathfindingComponentManager: component.NewTypedManager[*PathfindingComponent](componentManager),
+		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager),
+		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
 
-		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), eventManager),
-		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupScientist), eventManager),
-		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), eventManager),
-		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), eventManager),
-		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupDoor), eventManager),
-		PhysicsCollection:   physics.NewCollection(eventManager, componentManager),
+		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
+		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupScientist), entityManager),
+		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
+		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
+		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupDoor), entityManager),
+		PhysicsCollection:   physics.NewCollection(entityManager, componentManager),
 	}
 }
+
+type (
+	// EntityDamagedEvent says that an entity has lost health.
+	EntityDamagedEvent struct{ Entity entity.Entity }
+
+	// EntityDeathEvent says that an entity has run out of health. It is announced once.
+	EntityDeathEvent struct{ Entity entity.Entity }
+)

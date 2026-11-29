@@ -4,25 +4,24 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/event"
 	"github.com/stretchr/testify/assert"
 )
 
 type changeCounter struct{ changed []int64 }
 
-func (c *changeCounter) OnEntityChanged(e entity.EntityChangedEvent) {
+func (c *changeCounter) onEntityChanged(e entity.ChangedEvent) {
 	c.changed = append(c.changed, e.Entity.ID)
 }
 
-func setup() (*event.Manager, *entity.Manager, *Manager, *changeCounter) {
-	eventManager := event.NewManager()
+func setup() (*entity.Manager, *Manager, *changeCounter) {
+	entities := entity.NewManager()
 	counter := &changeCounter{}
-	entity.NewEntityChangedEventManager(eventManager).AddListener(counter)
-	return eventManager, entity.NewManager(eventManager), NewManager(eventManager), counter
+	entities.Changed.Subscribe(counter.onEntityChanged)
+	return entities, NewManager(entities), counter
 }
 
 func TestAddAndRemoveGroup(t *testing.T) {
-	_, entities, m, counter := setup()
+	entities, m, counter := setup()
 	a := entities.Create()
 	b := entities.Create()
 
@@ -51,7 +50,7 @@ func TestAddAndRemoveGroup(t *testing.T) {
 }
 
 func TestEntityRemovalClearsGroups(t *testing.T) {
-	_, entities, m, counter := setup()
+	entities, m, counter := setup()
 	a := entities.Create()
 	b := entities.Create()
 	m.AddGroup(a, "enemies")
@@ -65,9 +64,9 @@ func TestEntityRemovalClearsGroups(t *testing.T) {
 }
 
 func TestEntityMatcherWithCollection(t *testing.T) {
-	eventManager, entities, m, _ := setup()
+	entities, m, _ := setup()
 	matcher := NewEntityMatcher(m, "enemies")
-	c := entity.NewCollection(matcher, eventManager)
+	c := entity.NewCollection(matcher, entities)
 
 	a := entities.Create()
 	b := entities.Create()

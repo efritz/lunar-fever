@@ -3,7 +3,6 @@ package entity
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/engine/event"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,13 +13,13 @@ func (m setMatcher) Matches(e Entity) bool { return m[e.ID] }
 
 type createdRecorder struct{ created []Entity }
 
-func (r *createdRecorder) OnEntityCreated(e EntityCreatedEvent) {
+func (r *createdRecorder) onEntityCreated(e CreatedEvent) {
 	r.created = append(r.created, e.Entity)
 }
 
 type removedRecorder struct{ removed []Entity }
 
-func (r *removedRecorder) OnEntityRemoved(e EntityRemovedEvent) {
+func (r *removedRecorder) onEntityRemoved(e RemovedEvent) {
 	r.removed = append(r.removed, e.Entity)
 }
 
@@ -33,11 +32,10 @@ func ids(entities []Entity) []int64 {
 }
 
 func TestManagerCreateAssignsIncreasingIDs(t *testing.T) {
-	eventManager := event.NewManager()
 	created := &createdRecorder{}
-	NewEntityCreatedEventManager(eventManager).AddListener(created)
+	m := NewManager()
+	m.Created.Subscribe(created.onEntityCreated)
 
-	m := NewManager(eventManager)
 	a := m.Create()
 	b := m.Create()
 	c := m.Create()
@@ -47,29 +45,26 @@ func TestManagerCreateAssignsIncreasingIDs(t *testing.T) {
 }
 
 func TestManagerRemoveDispatches(t *testing.T) {
-	eventManager := event.NewManager()
 	removed := &removedRecorder{}
-	NewEntityRemovedEventManager(eventManager).AddListener(removed)
+	m := NewManager()
+	m.Removed.Subscribe(removed.onEntityRemoved)
 
-	m := NewManager(eventManager)
 	a := m.Create()
 	m.Remove(a)
 	assert.Equal(t, []Entity{a}, removed.removed)
 }
 
 func TestManagersHaveIndependentIDs(t *testing.T) {
-	a := NewManager(event.NewManager())
-	b := NewManager(event.NewManager())
+	a := NewManager()
+	b := NewManager()
 	assert.Equal(t, int64(1), a.Create().ID)
 	assert.Equal(t, int64(1), b.Create().ID)
 }
 
 func TestCollectionTracksMatchingEntities(t *testing.T) {
-	eventManager := event.NewManager()
+	m := NewManager()
 	matcher := setMatcher{}
-	c := NewCollection(matcher, eventManager)
-	changed := NewEntityChangedEventManager(eventManager)
-	m := NewManager(eventManager)
+	c := NewCollection(matcher, m)
 
 	entities := []Entity{m.Create(), m.Create(), m.Create(), m.Create(), m.Create()}
 	assert.Empty(t, c.Entities(), "creation alone does not add to the collection")
@@ -77,21 +72,21 @@ func TestCollectionTracksMatchingEntities(t *testing.T) {
 	// Changes arrive out of id order; the collection stays sorted by id.
 	for _, i := range []int{3, 0, 4, 1} {
 		matcher[entities[i].ID] = true
-		changed.Dispatch(EntityChangedEvent{Entity: entities[i]})
+		m.Changed.Publish(ChangedEvent{Entity: entities[i]})
 	}
 	assert.Equal(t, []int64{1, 2, 4, 5}, ids(c.Entities()))
 
 	// A change for an already-matching entity does not duplicate it.
-	changed.Dispatch(EntityChangedEvent{Entity: entities[0]})
+	m.Changed.Publish(ChangedEvent{Entity: entities[0]})
 	assert.Equal(t, []int64{1, 2, 4, 5}, ids(c.Entities()))
 
 	// A change for an entity that no longer matches removes it.
 	matcher[entities[3].ID] = false
-	changed.Dispatch(EntityChangedEvent{Entity: entities[3]})
+	m.Changed.Publish(ChangedEvent{Entity: entities[3]})
 	assert.Equal(t, []int64{1, 2, 5}, ids(c.Entities()))
 
 	// A change for a non-matching entity that is absent is a no-op.
-	changed.Dispatch(EntityChangedEvent{Entity: entities[2]})
+	m.Changed.Publish(ChangedEvent{Entity: entities[2]})
 	assert.Equal(t, []int64{1, 2, 5}, ids(c.Entities()))
 
 	// Removing the entity removes it from the collection even if it still matches.
@@ -106,17 +101,16 @@ func TestCollectionTracksMatchingEntities(t *testing.T) {
 }
 
 func TestCollectionEntitiesReturnsCopy(t *testing.T) {
-	eventManager := event.NewManager()
+	m := NewManager()
 	matcher := setMatcher{1: true, 2: true}
-	c := NewCollection(matcher, eventManager)
-	changed := NewEntityChangedEventManager(eventManager)
-	changed.Dispatch(EntityChangedEvent{Entity: Entity{ID: 1}})
-	changed.Dispatch(EntityChangedEvent{Entity: Entity{ID: 2}})
+	c := NewCollection(matcher, m)
+	m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 1}})
+	m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 2}})
 
 	snapshot := c.Entities()
 	require.Len(t, snapshot, 2)
 	snapshot[0] = Entity{ID: 99}
-	NewEntityRemovedEventManager(eventManager).Dispatch(EntityRemovedEvent{Entity: Entity{ID: 1}})
+	m.Removed.Publish(RemovedEvent{Entity: Entity{ID: 1}})
 
 	assert.Equal(t, []int64{99, 2}, ids(snapshot))
 	assert.Equal(t, []int64{2}, ids(c.Entities()))

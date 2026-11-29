@@ -11,21 +11,26 @@ import (
 
 // NewCollection returns the entities that have a physics component, which is what both
 // physics systems run over. A world makes one and hands it to both.
-func NewCollection(eventManager *event.Manager, componentManager *component.Manager) *entity.Collection {
-	return entity.NewCollection(component.NewEntityMatcher(componentManager, physicsComponentType), eventManager)
+func NewCollection(entities *entity.Manager, componentManager *component.Manager) *entity.Collection {
+	return entity.NewCollection(component.NewEntityMatcher(componentManager, physicsComponentType), entities)
 }
+
+// EntityMovedEvent says that the movement system has moved the body of an entity.
+type EntityMovedEvent struct{ Entity entity.Entity }
 
 // movementSystem moves every body by its velocity and damps the velocity.
 type movementSystem struct {
-	entityMovedEventManager *EntityMovedEventManager
+	moved                   *event.Topic[EntityMovedEvent]
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	collection              *entity.Collection
 }
 
-func NewPhysicsComponentSystem(eventManager *event.Manager, componentManager *component.Manager, collection *entity.Collection) system.System {
+// NewPhysicsComponentSystem returns the system that moves bodies. It publishes to the given
+// topic for each body it moves.
+func NewPhysicsComponentSystem(componentManager *component.Manager, collection *entity.Collection, moved *event.Topic[EntityMovedEvent]) system.System {
 	return &movementSystem{
-		entityMovedEventManager: NewEntityMovedEventManager(eventManager),
-		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager, eventManager),
+		moved:                   moved,
+		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager),
 		collection:              collection,
 	}
 }
@@ -68,7 +73,7 @@ func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
 	body.LinearVelocity = body.LinearVelocity.Muls(linearDecay)
 	body.AngularVelocity = body.AngularVelocity * angularDecay
 	// TODO - only if position or orient actually changed
-	s.entityMovedEventManager.Dispatch(EntityMovedEvent{entity})
+	s.moved.Publish(EntityMovedEvent{entity})
 
 	// TODO - can do before dispatch?
 	body.ClearForces()

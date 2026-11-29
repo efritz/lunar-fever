@@ -1,15 +1,12 @@
 package component
 
-import (
-	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/event"
-)
+import "github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 
 type TypedManager[C Component[T], T ComponentType] struct {
 	manager *Manager
 }
 
-func NewTypedManager[C Component[T], T ComponentType](manager *Manager, eventManager *event.Manager) *TypedManager[C, T] {
+func NewTypedManager[C Component[T], T ComponentType](manager *Manager) *TypedManager[C, T] {
 	return &TypedManager[C, T]{
 		manager: manager,
 	}

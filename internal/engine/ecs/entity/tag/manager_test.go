@@ -4,26 +4,26 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
-	"github.com/efritz/lunar-fever/internal/engine/event"
+	"github.com/efritz/lunar-fever/internal/engine/ecs/entity/group"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 type changeCounter struct{ changed []int64 }
 
-func (c *changeCounter) OnEntityChanged(e entity.EntityChangedEvent) {
+func (c *changeCounter) onEntityChanged(e entity.ChangedEvent) {
 	c.changed = append(c.changed, e.Entity.ID)
 }
 
-func setup() (*event.Manager, *entity.Manager, *Manager, *changeCounter) {
-	eventManager := event.NewManager()
+func setup() (*entity.Manager, *Manager, *changeCounter) {
+	entities := entity.NewManager()
 	counter := &changeCounter{}
-	entity.NewEntityChangedEventManager(eventManager).AddListener(counter)
-	return eventManager, entity.NewManager(eventManager), NewManager(eventManager), counter
+	entities.Changed.Subscribe(counter.onEntityChanged)
+	return entities, NewManager(entities, group.NewManager(entities)), counter
 }
 
 func TestSetAndRemoveTag(t *testing.T) {
-	_, entities, m, counter := setup()
+	entities, m, counter := setup()
 	a := entities.Create()
 	b := entities.Create()
 
@@ -46,7 +46,7 @@ func TestSetAndRemoveTag(t *testing.T) {
 }
 
 func TestSetTagPanicsWhenTagInUse(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 	b := entities.Create()
 
@@ -57,7 +57,7 @@ func TestSetTagPanicsWhenTagInUse(t *testing.T) {
 }
 
 func TestRemovedTagCanBeReused(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 	b := entities.Create()
 	c := entities.Create()
@@ -75,7 +75,7 @@ func TestRemovedTagCanBeReused(t *testing.T) {
 }
 
 func TestRetaggedEntityReleasesOldTag(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 	b := entities.Create()
 	m.SetTag(a, "old")
@@ -87,7 +87,7 @@ func TestRetaggedEntityReleasesOldTag(t *testing.T) {
 }
 
 func TestSetSameTagAgainIsNoop(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 	m.SetTag(a, "player")
 	assert.NotPanics(t, func() { m.SetTag(a, "player") })
@@ -95,9 +95,9 @@ func TestSetSameTagAgainIsNoop(t *testing.T) {
 }
 
 func TestEntityMatcherWithCollection(t *testing.T) {
-	eventManager, entities, m, _ := setup()
+	entities, m, _ := setup()
 	matcher := NewEntityMatcher(m, "player")
-	c := entity.NewCollection(matcher, eventManager)
+	c := entity.NewCollection(matcher, entities)
 
 	a := entities.Create()
 	b := entities.Create()
@@ -118,7 +118,7 @@ func TestEntityMatcherWithCollection(t *testing.T) {
 }
 
 func TestUntaggedEntityDoesNotHaveEmptyTag(t *testing.T) {
-	_, entities, m, _ := setup()
+	entities, m, _ := setup()
 	a := entities.Create()
 	assert.False(t, m.HasTag(a, ""))
 }
