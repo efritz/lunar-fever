@@ -191,7 +191,7 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 
 	if wait {
 		u.waitingForLane, u.laneHolderID = true, holder.ID
-		u.path.Waypoints = math.TruncatePath(path, math.Max(0, distance-laneStandoff))
+		u.path.Waypoints = math.TruncatePath(path, max(0, distance-laneStandoff))
 	} else {
 		u.s.lanes.claim(u.entity, u.position, crossing)
 	}

@@ -153,7 +153,7 @@ func crossingPoint(from, to math.Vector, crossing Edge) math.Vector {
 
 	// The length of the path is convex in the position along the segment
 	lo, hi := float32(0), float32(1)
-	for i := 0; i < 24; i++ {
+	for range 24 {
 		t1 := lo + (hi-lo)/3
 		t2 := hi - (hi-lo)/3
 
@@ -380,8 +380,8 @@ func findSharedEdge(tri1, tri2 []math.Vector) []math.Vector {
 		panic("findSharedEdge called with non-triangle")
 	}
 
-	for i := 0; i < 3; i++ {
-		for j := 0; j < 3; j++ {
+	for i := range 3 {
+		for j := range 3 {
 			if (tri1[i].Equal(tri2[j]) && tri1[(i+1)%3].Equal(tri2[(j+1)%3])) ||
 				(tri1[i].Equal(tri2[(j+1)%3]) && tri1[(i+1)%3].Equal(tri2[j])) {
 				return []math.Vector{tri1[i], tri1[(i+1)%3]}

@@ -1,8 +1,9 @@
 package simulation
 
 import (
+	"cmp"
 	stdmath "math"
-	"sort"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -297,11 +298,8 @@ func (s *Simulation) MeshCentroids() []math.Vector {
 		}
 	}
 
-	sort.Slice(centroids, func(i, j int) bool {
-		if centroids[i].X != centroids[j].X {
-			return centroids[i].X < centroids[j].X
-		}
-		return centroids[i].Y < centroids[j].Y
+	slices.SortFunc(centroids, func(a, b math.Vector) int {
+		return cmp.Or(cmp.Compare(a.X, b.X), cmp.Compare(a.Y, b.Y))
 	})
 
 	return centroids
@@ -394,7 +392,7 @@ func (s *Simulation) clearance(p math.Vector) float32 {
 		for _, fixture := range body.Fixtures {
 			outline := fixtureOutline(body, fixture)
 			for i, v := range outline {
-				clearance = math.Min(clearance, math.PointToSegmentDistance(p, v, outline[(i+1)%len(outline)]))
+				clearance = min(clearance, math.PointToSegmentDistance(p, v, outline[(i+1)%len(outline)]))
 			}
 		}
 	}
@@ -577,10 +575,10 @@ func (t Track) Metrics() Metrics {
 		if frame.OffMeshDist > 0.5 {
 			metrics.OffMeshFrames++
 		}
-		metrics.MaxOffMeshDist = math.Max(metrics.MaxOffMeshDist, frame.OffMeshDist)
+		metrics.MaxOffMeshDist = max(metrics.MaxOffMeshDist, frame.OffMeshDist)
 
 		if t.Actor.Scripted {
-			metrics.Displacement = math.Max(metrics.Displacement, math.DistanceToPath(frame.Position, route))
+			metrics.Displacement = max(metrics.Displacement, math.DistanceToPath(frame.Position, route))
 		}
 	}
 	if slowMs >= minStuckMs {

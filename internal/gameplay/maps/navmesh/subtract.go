@@ -107,10 +107,10 @@ func subtract(bounds []Bound, walls []Edge, doors []Edge, fixtures []Bound) []Bo
 		maxX, maxY := float32(-stdmath.MaxFloat32), float32(-stdmath.MaxFloat32)
 
 		for _, vertex := range fixture.Vertices {
-			minX = math.Min(minX, vertex.X)
-			minY = math.Min(minY, vertex.Y)
-			maxX = math.Max(maxX, vertex.X)
-			maxY = math.Max(maxY, vertex.Y)
+			minX = min(minX, vertex.X)
+			minY = min(minY, vertex.Y)
+			maxX = max(maxX, vertex.X)
+			maxY = max(maxY, vertex.Y)
 		}
 
 		obstacleBounds = append(obstacleBounds, newBound(
@@ -163,8 +163,8 @@ func splitAtX(a Bound, x float32) []Bound {
 	minY, maxY := a.Vertices[0].Y, a.Vertices[0].Y
 	minX, maxX := a.Vertices[0].X, a.Vertices[0].X
 	for _, v := range a.Vertices[1:] {
-		minX, maxX = math.Min(minX, v.X), math.Max(maxX, v.X)
-		minY, maxY = math.Min(minY, v.Y), math.Max(maxY, v.Y)
+		minX, maxX = min(minX, v.X), max(maxX, v.X)
+		minY, maxY = min(minY, v.Y), max(maxY, v.Y)
 	}
 
 	var bs []Bound
@@ -186,7 +186,7 @@ func splitAtX(a Bound, x float32) []Bound {
 func centerX(b Bound) float32 {
 	minX, maxX := b.Vertices[0].X, b.Vertices[0].X
 	for _, v := range b.Vertices[1:] {
-		minX, maxX = math.Min(minX, v.X), math.Max(maxX, v.X)
+		minX, maxX = min(minX, v.X), max(maxX, v.X)
 	}
 
 	return (minX + maxX) / 2

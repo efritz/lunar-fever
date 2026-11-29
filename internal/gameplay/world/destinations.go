@@ -1,8 +1,9 @@
 package world
 
 import (
+	"cmp"
 	stdmath "math"
-	"sort"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -95,7 +96,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 			candidates = append(candidates, candidate{point, point.Sub(anchor).Len() + destinationWalkCost*point.Sub(position).Len()})
 		}
 	}
-	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].cost < candidates[j].cost })
+	slices.SortStableFunc(candidates, func(a, b candidate) int { return cmp.Compare(a.cost, b.cost) })
 
 	triangles := s.mesh.Within(anchor, float32(destinationRings+1)*destinationSpacing, nil)
 

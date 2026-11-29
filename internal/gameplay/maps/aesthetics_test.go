@@ -21,8 +21,8 @@ func walledTile() *maps.TileMap {
 func TestWithAestheticBitsLeavesTheMapAlone(t *testing.T) {
 	m := walledTile()
 	before := make([]int64, 0, 25)
-	for row := 0; row < 5; row++ {
-		for col := 0; col < 5; col++ {
+	for row := range 5 {
+		for col := range 5 {
 			before = append(before, m.GetBits(row, col))
 		}
 	}
@@ -30,8 +30,8 @@ func TestWithAestheticBitsLeavesTheMapAlone(t *testing.T) {
 	decorated := maps.WithAestheticBits(m)
 
 	after := make([]int64, 0, 25)
-	for row := 0; row < 5; row++ {
-		for col := 0; col < 5; col++ {
+	for row := range 5 {
+		for col := range 5 {
 			after = append(after, m.GetBits(row, col))
 		}
 	}

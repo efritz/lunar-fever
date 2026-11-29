@@ -38,7 +38,7 @@ func TestSpansNest(t *testing.T) {
 	Enable()
 	defer Disable()
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		frame := Start("frame")
 		update := Start("update")
 		time.Sleep(2 * time.Millisecond)
@@ -86,7 +86,7 @@ func TestFrameRates(t *testing.T) {
 	Enable()
 	defer Disable()
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		frame := Start("frame")
 		update := Start("update")
 		update.End()
@@ -119,7 +119,7 @@ func TestPercentilesOnlyCoverRecentCalls(t *testing.T) {
 	slow := Start("work")
 	time.Sleep(5 * time.Millisecond)
 	slow.End()
-	for i := 0; i < sampleCount; i++ {
+	for range sampleCount {
 		Start("work").End()
 	}
 

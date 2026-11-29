@@ -255,7 +255,7 @@ func parseDepguardRules(config string) map[string]*depguardRule {
 	var inRules bool
 	var current *depguardRule
 	var list *[]string
-	for _, line := range strings.Split(config, "\n") {
+	for line := range strings.SplitSeq(config, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue

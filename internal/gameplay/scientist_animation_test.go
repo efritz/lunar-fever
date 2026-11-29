@@ -13,7 +13,7 @@ func testScientistSprites() *scientistSprites {
 	next := uint32(0)
 	frames := func(n int) []rendering.Texture {
 		var frames []rendering.Texture
-		for i := 0; i < n; i++ {
+		for range n {
 			next++
 			frames = append(frames, rendering.Texture{ID: next})
 		}
@@ -45,7 +45,7 @@ func TestScientistAnimationWalksAndRuns(t *testing.T) {
 
 	// A stride frame lasts frameInterval of distance, so each second at this speed is ten frames
 	seen := map[uint32]bool{}
-	for i := 0; i < 125; i++ {
+	for range 125 {
 		seen[a.bodyFrame(0.2, false, 8).ID] = true
 	}
 	for _, frame := range sprites.walk {
@@ -64,7 +64,7 @@ func TestScientistAnimationSettlesIntoStanding(t *testing.T) {
 	a := newScientistAnimation(sprites)
 
 	a.bodyFrame(0.2, false, 8)
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		a.bodyFrame(0, false, 8)
 	}
 
@@ -86,7 +86,7 @@ func TestScientistAnimationDies(t *testing.T) {
 	a := newScientistAnimation(sprites)
 
 	var shown []rendering.Texture
-	for i := 0; i < 200; i++ {
+	for range 200 {
 		frame := a.deathFrame(8)
 		if len(shown) == 0 || !shown[len(shown)-1].Equals(frame) {
 			shown = append(shown, frame)

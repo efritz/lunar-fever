@@ -13,7 +13,7 @@ func TestSteerBodySettlesAtWalkingVelocity(t *testing.T) {
 	direction := v(0.6, -0.8)
 
 	previous := float32(0)
-	for i := 0; i < 2000; i++ {
+	for range 2000 {
 		SteerBody(body, direction, constants.StepMs)
 
 		speed := body.LinearVelocity.Len()
@@ -26,7 +26,7 @@ func TestSteerBodySettlesAtWalkingVelocity(t *testing.T) {
 
 func TestSteerBodyWalksFasterInALongerDirection(t *testing.T) {
 	body := newScientistBody()
-	for i := 0; i < 2000; i++ {
+	for range 2000 {
 		SteerBody(body, v(1.5, 0), constants.StepMs)
 	}
 
@@ -52,7 +52,7 @@ func TestBrakeBodyComesToAStandstill(t *testing.T) {
 	assert.Less(t, body.AngularVelocity, float32(1))
 	assert.Greater(t, body.AngularVelocity, float32(0))
 
-	for i := 0; i < 2000; i++ {
+	for range 2000 {
 		BrakeBody(body, constants.StepMs)
 	}
 	assertVectorNear(t, math.Vector{}, body.LinearVelocity, 1e-6)

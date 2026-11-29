@@ -67,8 +67,8 @@ func TestTileMapSetGetClearBits(t *testing.T) {
 
 func TestTileMapGetBitsOutOfRange(t *testing.T) {
 	m := NewTileMap(2, 2)
-	for col := 0; col < 2; col++ {
-		for row := 0; row < 2; row++ {
+	for col := range 2 {
+		for row := range 2 {
 			m.SetBits(row, col, -1)
 		}
 	}
@@ -91,8 +91,8 @@ func TestTileMapSetBitsOutOfRange(t *testing.T) {
 		assert.NotPanics(t, func() { m.SetBit(index[0], index[1], FLOOR_BIT) }, "SetBit(%d, %d)", index[0], index[1])
 	}
 
-	for col := 0; col < 2; col++ {
-		for row := 0; row < 2; row++ {
+	for col := range 2 {
+		for row := range 2 {
 			assert.Zero(t, m.GetBits(row, col), "tile (%d, %d) is untouched", row, col)
 		}
 	}
@@ -171,7 +171,7 @@ func TestTileMapReadTruncated(t *testing.T) {
 	data := buf.Bytes()
 
 	// Every strict prefix of the encoding is missing at least one value
-	for n := 0; n < len(data); n++ {
+	for n := range data {
 		_, err := ReadTileMap(bytes.NewReader(data[:n]))
 		assert.Error(t, err, "prefix of length %d", n)
 	}

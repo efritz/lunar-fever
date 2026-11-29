@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,9 +34,7 @@ func repoWith(t *testing.T, files map[string]string) *Repo {
 // with returns a copy of files with some replaced. An empty value removes the file.
 func with(files map[string]string, changes map[string]string) map[string]string {
 	merged := map[string]string{}
-	for name, contents := range files {
-		merged[name] = contents
-	}
+	maps.Copy(merged, files)
 	for name, contents := range changes {
 		if contents == "" {
 			delete(merged, name)

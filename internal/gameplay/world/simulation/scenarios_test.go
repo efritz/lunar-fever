@@ -1,7 +1,7 @@
 package simulation
 
 import (
-	"sort"
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
@@ -55,7 +55,7 @@ func TestFixedScenarios(t *testing.T) {
 		}
 	}
 
-	sort.Strings(notArrived)
+	slices.Sort(notArrived)
 	assert.Equal(t, stranded, notArrived)
 
 	assert.Equal(t, len(FixedScenarios()), summary.Scenarios)

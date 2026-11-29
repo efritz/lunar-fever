@@ -56,7 +56,7 @@ func TestPhysicsComponentSystemDampingIsFrameRateIndependent(t *testing.T) {
 	coarseSystem := NewMovementSystem(other.componentManager, other.collection, &other.moved)
 	other.add(&PhysicsComponent{Body: coarse})
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		system.Process(10)
 	}
 	coarseSystem.Process(100)
@@ -150,7 +150,7 @@ func TestPhysicsAndCollisionSystemsEndToEnd(t *testing.T) {
 		w.add(&PhysicsComponent{Body: body})
 	}
 
-	for i := 0; i < 300; i++ {
+	for i := range 300 {
 		movement.Process(16)
 		collision.Process(16)
 

@@ -43,7 +43,7 @@ func (s *roverMovementSystem) Process(elapsedMs int64) {
 
 		if roverXDir != 0 {
 			dx := stdmath.Pi * float32(roverXDir) / (128 + 64)
-			s.TireRotation, _ = math.Clamp(s.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
+			s.TireRotation = math.Clamp(s.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
 
 			if roverYDir != 0 {
 				component.Body.SetOrient(component.Body.Orient + dx*-float32(roverYDir))

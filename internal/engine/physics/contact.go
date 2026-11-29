@@ -105,7 +105,7 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 			contacts:        contacts,
 			penetration:     penetration / float32(len(contacts)),
 			normal:          refFaceNormal,
-			restitution:     math.Max(inc.restitution, ref.restitution),
+			restitution:     max(inc.restitution, ref.restitution),
 			staticFriction:  math.Sqrt32(inc.staticFriction * ref.staticFriction),
 			dynamicFriction: math.Sqrt32(inc.dynamicFriction * ref.dynamicFriction),
 		}
@@ -118,7 +118,7 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 			contacts:        contacts,
 			penetration:     penetration / float32(len(contacts)),
 			normal:          refFaceNormal.Neg(),
-			restitution:     math.Max(inc.restitution, ref.restitution),
+			restitution:     max(inc.restitution, ref.restitution),
 			staticFriction:  math.Sqrt32(inc.staticFriction * ref.staticFriction),
 			dynamicFriction: math.Sqrt32(inc.dynamicFriction * ref.dynamicFriction),
 		}

@@ -239,7 +239,7 @@ func RandomScenarios(sim *Simulation, count int, seed int64, crowd int, mixed bo
 	crowdRng := rand.New(rand.NewSource(seed + 1))
 
 	var scenarios []Scenario
-	for i := 0; i < count; i++ {
+	for i := range count {
 		scenario := Scenario{
 			Name:       fmt.Sprintf("random-%02d", i+1),
 			Start:      centroids[rng.Intn(len(centroids))],
@@ -248,7 +248,7 @@ func RandomScenarios(sim *Simulation, count int, seed int64, crowd int, mixed bo
 		}
 
 		starts := []math.Vector{scenario.Start}
-		for j := 0; j < crowd; j++ {
+		for j := range crowd {
 			start, ok := separatedPoint(crowdRng, centroids, starts)
 			if !ok {
 				break
@@ -283,7 +283,7 @@ func RandomScenarios(sim *Simulation, count int, seed int64, crowd int, mixed bo
 func separatedPoint(rng *rand.Rand, candidates, taken []math.Vector) (math.Vector, bool) {
 	const minSeparation = 60
 
-	for attempt := 0; attempt < 100; attempt++ {
+	for range 100 {
 		candidate := candidates[rng.Intn(len(candidates))]
 
 		separated := true

@@ -64,7 +64,7 @@ func DistanceToPath(point Vector, path []Vector) float32 {
 	distance := point.Sub(path[0]).Len()
 	for i := 1; i < len(path); i++ {
 		if !path[i-1].Equal(path[i]) {
-			distance = Min(distance, PointToSegmentDistance(point, path[i-1], path[i]))
+			distance = min(distance, PointToSegmentDistance(point, path[i-1], path[i]))
 		}
 	}
 

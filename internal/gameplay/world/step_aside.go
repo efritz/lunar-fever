@@ -93,7 +93,7 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 	// Look around the npc, and at the corners and middles of the triangles near it
 	var candidates []math.Vector
 	for _, radius := range stepAsideRingRadii {
-		for i := 0; i < stepAsideRingDirections; i++ {
+		for i := range stepAsideRingDirections {
 			angle := float32(i) * 2 * stdmath.Pi / float32(stepAsideRingDirections)
 			candidates = append(candidates, position.Add(math.UnitVector(angle).Muls(radius)))
 		}
@@ -117,7 +117,7 @@ candidates:
 
 		// Walking there costs at least the straight line distance
 		pathClearance := clearance(candidate)
-		clearanceCost := stepAsideClearanceCost * math.Max(0, stepAsideClearance-pathClearance)
+		clearanceCost := stepAsideClearanceCost * max(0, stepAsideClearance-pathClearance)
 		if pathClearance < minStepAsideClearance || (found && distance+clearanceCost >= bestCost) {
 			continue
 		}

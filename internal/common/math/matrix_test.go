@@ -76,9 +76,9 @@ func TestMultiply(t *testing.T) {
 	b := [4][4]float32{{2, 0, 0, 1}, {0, 3, 0, 0}, {1, 0, 1, 0}, {0, 0, 0, 1}}
 
 	var product [4][4]float32
-	for i := 0; i < 4; i++ {
-		for j := 0; j < 4; j++ {
-			for k := 0; k < 4; k++ {
+	for i := range 4 {
+		for j := range 4 {
+			for k := range 4 {
 				product[i][j] += a[i][k] * b[k][j]
 			}
 		}

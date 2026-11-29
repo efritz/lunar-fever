@@ -126,7 +126,7 @@ func TestRoverTiresTurnAndStraighten(t *testing.T) {
 	ctx.Keyboard.Update()
 
 	press(ctx, glfw.KeyD)
-	for i := 0; i < 200; i++ {
+	for range 200 {
 		s.Process(8)
 	}
 	assert.InDelta(t, stdmath.Pi/6, ctx.TireRotation, 1e-5, "the tires turn no further than this")

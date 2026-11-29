@@ -7,9 +7,14 @@ func ClosestPointOnSegment(p, a, b Vector) Vector {
 	ab := b.Sub(a)
 	ap := p.Sub(a)
 
+	// A segment of no length is its one point, and has no direction to project onto
+	if ab.Dot(ab) == 0 {
+		return a
+	}
+
 	// Project p onto ab, but limit to [0,1] to stay on the segment
 	t := ap.Dot(ab) / ab.Dot(ab)
-	t = Max(0, Min(1, t))
+	t = max(0, min(1, t))
 
 	return a.Add(ab.Muls(t))
 }
@@ -56,7 +61,7 @@ func PointToTriangleDistance(point, a, b, c Vector) float32 {
 	vertexDist3 := point.Sub(c).Len()
 
 	// Return the smallest distance
-	return Min(Min(edgeDist1, edgeDist2), Min(edgeDist3, Min(vertexDist1, Min(vertexDist2, vertexDist3))))
+	return min(min(edgeDist1, edgeDist2), min(edgeDist3, min(vertexDist1, min(vertexDist2, vertexDist3))))
 }
 
 // ClosestPointOnTriangle returns the point of a triangle closest to the given point, which is

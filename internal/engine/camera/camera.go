@@ -33,7 +33,7 @@ func (c *Camera) LookAt(x, y float32) {
 }
 
 func (c *Camera) Zoom(z float32) {
-	c.z, _ = math.Clamp(c.z+z, 0.25, 1.25)
+	c.z = math.Clamp(c.z+z, 0.25, 1.25)
 }
 
 // Bounds returns the part of the world that the camera shows.

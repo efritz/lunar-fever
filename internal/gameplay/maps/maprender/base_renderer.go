@@ -32,11 +32,11 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 
 	r.spriteBatch.Begin()
 
-	startCol := math.Max(0, math.PrevMultiple(int(view.Min.X), constants.TileSize)/constants.TileSize)
-	startRow := math.Max(0, math.PrevMultiple(int(view.Min.Y), constants.TileSize)/constants.TileSize)
+	startCol := max(0, math.PrevMultiple(int(view.Min.X), constants.TileSize)/constants.TileSize)
+	startRow := max(0, math.PrevMultiple(int(view.Min.Y), constants.TileSize)/constants.TileSize)
 
-	endCol := math.Min(tileMap.Width(), math.NextMultiple(int(view.Max.X), constants.TileSize)/constants.TileSize)
-	endRow := math.Min(tileMap.Height(), math.NextMultiple(int(view.Max.Y), constants.TileSize)/constants.TileSize)
+	endCol := min(tileMap.Width(), math.NextMultiple(int(view.Max.X), constants.TileSize)/constants.TileSize)
+	endRow := min(tileMap.Height(), math.NextMultiple(int(view.Max.Y), constants.TileSize)/constants.TileSize)
 
 	// Floors
 	for col := startCol; col < endCol; col++ {

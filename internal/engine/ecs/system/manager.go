@@ -1,7 +1,7 @@
 package system
 
 import (
-	"sort"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/engine/telemetry"
 )
@@ -25,7 +25,7 @@ func (m *Manager) Add(system System, layer int) {
 
 	if _, ok := m.systems[layer]; !ok {
 		m.layers = append(m.layers, layer)
-		sort.Ints(m.layers)
+		slices.Sort(m.layers)
 	}
 
 	m.systems[layer] = append(m.systems[layer], system)

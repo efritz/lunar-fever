@@ -227,7 +227,7 @@ func TestSearchBreaksTiesByID(t *testing.T) {
 	connect(3, 4, v(15, -5))
 	connect(2, 4, v(15, 5))
 
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		require.Equal(t, []int{1, 2, 4}, search(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil))
 	}
 }

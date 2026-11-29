@@ -139,13 +139,13 @@ func DoorApproachPoint(door, neighbor Bound) (math.Vector, bool) {
 			v2 := neighbor.Vertices[nextVertexIndex(j, m)]
 
 			if d1.X == d2.X && v1.X == v2.X && v1.X == d1.X && v1.Y != v2.Y {
-				if math.Min(v1.Y, v2.Y) <= middle.Y && middle.Y <= math.Max(v1.Y, v2.Y) {
+				if min(v1.Y, v2.Y) <= middle.Y && middle.Y <= max(v1.Y, v2.Y) {
 					return middle, true
 				}
 			}
 
 			if d1.Y == d2.Y && v1.Y == v2.Y && v1.Y == d1.Y && v1.X != v2.X {
-				if math.Min(v1.X, v2.X) <= middle.X && middle.X <= math.Max(v1.X, v2.X) {
+				if min(v1.X, v2.X) <= middle.X && middle.X <= max(v1.X, v2.X) {
 					return middle, true
 				}
 			}

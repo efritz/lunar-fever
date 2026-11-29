@@ -91,7 +91,7 @@ func avoid(
 		if t := timeToCollision(position, candidate.Muls(cruiseFactor), neighbors); t < avoidanceHorizonMs {
 			penalty := float32(avoidanceMaxCollision)
 			if t >= avoidanceMinTimeMs {
-				penalty = math.Min(penalty, avoidanceHorizonMs/t-1)
+				penalty = min(penalty, avoidanceHorizonMs/t-1)
 			}
 			cost += avoidanceCollisionWeight * penalty
 		}
@@ -177,7 +177,7 @@ func firstCollision(position, velocity math.Vector, neighbors []avoidanceNeighbo
 		gap := offset.Dot(offset) - avoidanceRadius*avoidanceRadius
 		if gap <= 0 {
 			distance := offset.Len()
-			consider(math.Max(0, distance-avoidanceContactRadius)/(approach/distance), i)
+			consider(max(0, distance-avoidanceContactRadius)/(approach/distance), i)
 			continue
 		}
 

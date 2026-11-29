@@ -63,48 +63,28 @@ func TestSign(t *testing.T) {
 	}
 }
 
-func TestMinMax(t *testing.T) {
-	assert.Equal(t, 1, Min(1, 2))
-	assert.Equal(t, 1, Min(2, 1))
-	assert.Equal(t, -5, Min(-5, -5))
-	assert.Equal(t, int64(-3), Min[int64](-3, 4))
-	assert.Equal(t, float32(1.5), Min[float32](1.5, 2.5))
-	assert.Equal(t, 2.5, Min(3.5, 2.5))
-
-	assert.Equal(t, 2, Max(1, 2))
-	assert.Equal(t, 2, Max(2, 1))
-	assert.Equal(t, -5, Max(-5, -5))
-	assert.Equal(t, int32(4), Max[int32](-3, 4))
-	assert.Equal(t, float32(2.5), Max[float32](1.5, 2.5))
-	assert.Equal(t, 3.5, Max(3.5, 2.5))
-}
-
 func TestClamp(t *testing.T) {
 	tests := []struct {
-		name        string
-		v           float32
-		wantValue   float32
-		wantClamped bool
+		name      string
+		v         float32
+		wantValue float32
 	}{
-		{"inside", 5, 5, false},
-		{"below", -1, 0, true},
-		{"above", 11, 10, true},
-		{"just inside min", 0.001, 0.001, false},
-		{"just inside max", 9.999, 9.999, false},
+		{"inside", 5, 5},
+		{"below", -1, 0},
+		{"above", 11, 10},
+		{"just inside min", 0.001, 0.001},
+		{"just inside max", 9.999, 9.999},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			v, clamped := Clamp[float32](tt.v, 0, 10)
-			assert.InDelta(t, tt.wantValue, v, delta)
-			assert.Equal(t, tt.wantClamped, clamped)
+			assert.InDelta(t, tt.wantValue, Clamp[float32](tt.v, 0, 10), delta)
 		})
 	}
 
 	// Values on the boundary come back unchanged.
-	v, _ := Clamp[int64](0, 0, 10)
-	assert.Equal(t, int64(0), v)
-	v, _ = Clamp[int64](10, 0, 10)
-	assert.Equal(t, int64(10), v)
+	assert.Equal(t, int64(0), Clamp[int64](0, 0, 10))
+	assert.Equal(t, int64(10), Clamp[int64](10, 0, 10))
+	assert.Equal(t, 3, Clamp(7, 0, 3), "integers too")
 }
 
 func TestNextMultiple(t *testing.T) {

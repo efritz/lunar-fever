@@ -24,7 +24,7 @@ func TestPathfindingComponentBlockedSpots(t *testing.T) {
 	assert.Equal(t, v(110, 100), component.blockedSpots[0].Position)
 
 	// The reach stops growing
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		blockSpot(component, v(110, 100))
 	}
 	assert.Equal(t, maxBlockedSpotReach, component.blockedSpots[0].Reach)

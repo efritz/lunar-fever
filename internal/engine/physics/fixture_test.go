@@ -60,7 +60,7 @@ func TestFixtureNormalsAreOutwardUnitEdgeNormals(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			require.Len(t, fixture.normals, len(fixture.Vertices))
-			c := centroid(fixture.Vertices)
+			c := math.Centroid(fixture.Vertices)
 
 			for i, n := range fixture.normals {
 				v1 := fixture.Vertices[i]
@@ -86,8 +86,8 @@ func TestNewOctagonFixture(t *testing.T) {
 	maxX, maxY := -minX, -minY
 	for _, v := range fixture.Vertices {
 		assert.InDelta(t, circumradius, v.Sub(center).Len(), delta)
-		minX, maxX = math.Min(minX, v.X), math.Max(maxX, v.X)
-		minY, maxY = math.Min(minY, v.Y), math.Max(maxY, v.Y)
+		minX, maxX = min(minX, v.X), max(maxX, v.X)
+		minY, maxY = min(minY, v.Y), max(maxY, v.Y)
 	}
 
 	// The unrotated bound matches a box with half-extents equal to the apothem.
@@ -123,5 +123,5 @@ func TestFixtureWorldSpace(t *testing.T) {
 }
 
 func TestCentroid(t *testing.T) {
-	assert.Equal(t, math.Vector{X: 1, Y: 2}, centroid([]math.Vector{{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 4}, {X: 0, Y: 4}}))
+	assert.Equal(t, math.Vector{X: 1, Y: 2}, math.Centroid([]math.Vector{{X: 0, Y: 0}, {X: 2, Y: 0}, {X: 2, Y: 4}, {X: 0, Y: 4}}))
 }

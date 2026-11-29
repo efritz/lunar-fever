@@ -105,8 +105,8 @@ func TestNewBodyRecentersFixturesOnCentroid(t *testing.T) {
 		})
 
 		require.Len(t, body.Fixtures, 2)
-		assertVectorInDelta(t, math.Vector{X: -2, Y: 0}, centroid(body.Fixtures[0].Vertices))
-		assertVectorInDelta(t, math.Vector{X: 6, Y: 0}, centroid(body.Fixtures[1].Vertices))
+		assertVectorInDelta(t, math.Vector{X: -2, Y: 0}, math.Centroid(body.Fixtures[0].Vertices))
+		assertVectorInDelta(t, math.Vector{X: 6, Y: 0}, math.Centroid(body.Fixtures[1].Vertices))
 		assert.InDelta(t, 1.0/16, body.inverseMass, delta)
 	})
 }

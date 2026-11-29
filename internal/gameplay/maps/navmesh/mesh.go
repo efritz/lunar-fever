@@ -153,7 +153,7 @@ const (
 // doorways.
 func Roomy(triangles []Bound, point math.Vector) bool {
 	directions := 0
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		angle := float32(i) * stdmath.Pi / 4
 		if OnMesh(triangles, point.Add(math.UnitVector(angle).Muls(standingRoom))) {
 			directions++

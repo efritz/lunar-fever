@@ -33,7 +33,7 @@ func LoadRepo(dir string) (*Repo, error) {
 	}
 
 	var files []string
-	for _, file := range strings.Split(string(out), "\x00") {
+	for file := range strings.SplitSeq(string(out), "\x00") {
 		if file == "" {
 			continue
 		}

@@ -453,7 +453,7 @@ func TestConstructBaseIsRepeatable(t *testing.T) {
 	}
 
 	first := build()
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		again := build()
 		require.Equal(t, first.Rooms, again.Rooms)
 		require.Equal(t, first.NavigationGraph.Edges, again.NavigationGraph.Edges)

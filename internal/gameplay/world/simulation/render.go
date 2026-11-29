@@ -68,13 +68,13 @@ func (c *canvas) line(from, to math.Vector, col color.RGBA, thickness int) {
 	x1, y1 := c.px(from)
 	x2, y2 := c.px(to)
 
-	steps := int(math.Max(math.Abs32(x2-x1), math.Abs32(y2-y1))) + 1
+	steps := int(max(math.Abs32(x2-x1), math.Abs32(y2-y1))) + 1
 	for i := 0; i <= steps; i++ {
 		t := float32(i) / float32(steps)
 		x, y := int(x1+(x2-x1)*t), int(y1+(y2-y1)*t)
 
-		for dx := 0; dx < thickness; dx++ {
-			for dy := 0; dy < thickness; dy++ {
+		for dx := range thickness {
+			for dy := range thickness {
 				c.set(x+dx-thickness/2, y+dy-thickness/2, col)
 			}
 		}

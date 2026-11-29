@@ -156,10 +156,10 @@ func sharedEdgeVertexIndexes(b1, b2 Bound, obstacles []Edge) (b1Start, b1End, b2
 func axisAlignedSegmentsOverlap(i, ii, j, jj math.Vector) bool {
 	if i.X == ii.X {
 		if j.X == jj.X && i.X == j.X {
-			minI := math.Min(i.Y, ii.Y)
-			maxI := math.Max(i.Y, ii.Y)
-			minJ := math.Min(j.Y, jj.Y)
-			maxJ := math.Max(j.Y, jj.Y)
+			minI := min(i.Y, ii.Y)
+			maxI := max(i.Y, ii.Y)
+			minJ := min(j.Y, jj.Y)
+			maxJ := max(j.Y, jj.Y)
 
 			return minI < maxJ && maxI > minJ
 		}
@@ -167,10 +167,10 @@ func axisAlignedSegmentsOverlap(i, ii, j, jj math.Vector) bool {
 
 	if i.Y == ii.Y {
 		if j.Y == jj.Y && i.Y == j.Y {
-			minI := math.Min(i.X, ii.X)
-			maxI := math.Max(i.X, ii.X)
-			minJ := math.Min(j.X, jj.X)
-			maxJ := math.Max(j.X, jj.X)
+			minI := min(i.X, ii.X)
+			maxI := max(i.X, ii.X)
+			minJ := min(j.X, jj.X)
+			maxJ := max(j.X, jj.X)
 
 			return minI < maxJ && maxI > minJ
 		}

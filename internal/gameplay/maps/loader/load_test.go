@@ -52,8 +52,8 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	inTempDir(t)
 
 	large := maps.NewTileMap(10, 10)
-	for col := 0; col < 10; col++ {
-		for row := 0; row < 10; row++ {
+	for col := range 10 {
+		for row := range 10 {
 			large.SetBits(row, col, -1)
 		}
 	}

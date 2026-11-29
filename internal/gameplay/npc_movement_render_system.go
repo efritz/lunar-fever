@@ -54,10 +54,10 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 			}
 
 			for _, co := range collisions {
-				minX := math.Min(co.From.X, co.To.X)
-				maxX := math.Max(co.From.X, co.To.X)
-				minY := math.Min(co.From.Y, co.To.Y)
-				maxY := math.Max(co.From.Y, co.To.Y)
+				minX := min(co.From.X, co.To.X)
+				maxX := max(co.From.X, co.To.X)
+				minY := min(co.From.Y, co.To.Y)
+				maxY := max(co.From.Y, co.To.Y)
 
 				s.SpriteBatch.FillRect(minX, minY, maxX-minX+5, maxY-minY+5, rendering.Color{1, 0, 0, 1})
 			}

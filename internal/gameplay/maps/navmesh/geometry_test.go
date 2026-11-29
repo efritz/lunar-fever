@@ -144,8 +144,8 @@ func TestMergeBoundsStrip(t *testing.T) {
 
 func TestMergeBoundsSquare(t *testing.T) {
 	var bounds []Bound
-	for row := 0; row < 3; row++ {
-		for col := 0; col < 3; col++ {
+	for row := range 3 {
+		for col := range 3 {
 			bounds = append(bounds, tileBound(row, col))
 		}
 	}

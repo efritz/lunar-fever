@@ -1,11 +1,12 @@
 package telemetry
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"runtime"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -108,11 +109,8 @@ func Take() Snapshot {
 				children = append(children, child)
 			}
 		}
-		sort.Slice(children, func(i, j int) bool {
-			if children[i].totalNs != children[j].totalNs {
-				return children[i].totalNs > children[j].totalNs
-			}
-			return children[i].name < children[j].name
+		slices.SortFunc(children, func(a, b *node) int {
+			return cmp.Or(cmp.Compare(b.totalNs, a.totalNs), cmp.Compare(a.name, b.name))
 		})
 
 		for _, child := range children {

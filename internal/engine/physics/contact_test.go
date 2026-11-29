@@ -260,7 +260,7 @@ func TestContactApplyImpulseHeadOnInelastic(t *testing.T) {
 	require.NotNil(t, contact)
 	require.Len(t, contact.contacts, 2)
 
-	for i := 0; i < iterations; i++ {
+	for range iterations {
 		contact.ApplyImpulse()
 	}
 
@@ -295,7 +295,7 @@ func TestContactApplyImpulseRestitutionSingleContact(t *testing.T) {
 			require.NotNil(t, contact)
 			require.Len(t, contact.contacts, 1)
 
-			for i := 0; i < iterations; i++ {
+			for range iterations {
 				contact.ApplyImpulse()
 			}
 
@@ -328,7 +328,7 @@ func TestContactApplyImpulseRestitutionTwoContacts(t *testing.T) {
 			require.NotNil(t, contact)
 			require.Len(t, contact.contacts, 2)
 
-			for i := 0; i < iterations; i++ {
+			for range iterations {
 				contact.ApplyImpulse()
 			}
 
@@ -363,7 +363,7 @@ func TestContactApplyImpulseAgainstStaticBody(t *testing.T) {
 
 	contact := newContactBetween(body, wall)
 	require.NotNil(t, contact)
-	for i := 0; i < iterations; i++ {
+	for range iterations {
 		contact.ApplyImpulse()
 	}
 
@@ -391,7 +391,7 @@ func TestContactApplyImpulseFriction(t *testing.T) {
 			contact := newContactBetween(body, floor)
 			require.NotNil(t, contact)
 			assertVectorInDelta(t, math.Vector{X: 0, Y: 1}, contact.normal)
-			for i := 0; i < iterations; i++ {
+			for range iterations {
 				contact.ApplyImpulse()
 			}
 

@@ -88,8 +88,8 @@ func splitPolygonEdge(vertices []math.Vector, v1, v2 math.Vector, i int, edge Ed
 }
 
 func insertVertex(vertices []math.Vector, v1, v2 math.Vector, i int, newV math.Vector) ([]math.Vector, bool) {
-	splitX := v1.Y == v2.Y && math.Min(v1.X, v2.X) < newV.X && newV.X < math.Max(v1.X, v2.X)
-	splitY := v1.X == v2.X && math.Min(v1.Y, v2.Y) < newV.Y && newV.Y < math.Max(v1.Y, v2.Y)
+	splitX := v1.Y == v2.Y && min(v1.X, v2.X) < newV.X && newV.X < max(v1.X, v2.X)
+	splitY := v1.X == v2.X && min(v1.Y, v2.Y) < newV.Y && newV.Y < max(v1.Y, v2.Y)
 
 	if !splitX && !splitY {
 		return nil, false

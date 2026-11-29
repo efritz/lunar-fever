@@ -77,7 +77,7 @@ func (f Fixture) NormalInWorldSpace(body *Body, index int) math.Vector {
 }
 
 func sortByPolarAngle(vertices []math.Vector) {
-	centroid := centroid(vertices)
+	centroid := math.Centroid(vertices)
 
 	polarAngleByVector := map[math.Vector]float32{}
 	for _, v := range vertices {
@@ -87,13 +87,4 @@ func sortByPolarAngle(vertices []math.Vector) {
 	slices.SortFunc(vertices, func(a, b math.Vector) int {
 		return math.Sign(polarAngleByVector[a] - polarAngleByVector[b])
 	})
-}
-
-func centroid(vertices []math.Vector) math.Vector {
-	centroid := math.Vector{}
-	for _, v := range vertices {
-		centroid = centroid.Add(v)
-	}
-
-	return centroid.Divs(float32(len(vertices)))
 }

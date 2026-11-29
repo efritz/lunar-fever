@@ -39,7 +39,7 @@ func TestDamage(t *testing.T) {
 	assert.Empty(t, deaths.deaths)
 
 	// Seven hits take the player from 100 to below zero, and only the last one kills
-	for i := 0; i < 6; i++ {
+	for range 6 {
 		Damage(ctx, player, 15)
 	}
 	assert.Equal(t, float32(100-7*15), health.Health)

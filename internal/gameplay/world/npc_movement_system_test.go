@@ -77,7 +77,7 @@ func TestApproachVelocity(t *testing.T) {
 func TestSteer(t *testing.T) {
 	t.Run("settles at the preferred velocity", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
-		for i := 0; i < 1000; i++ {
+		for range 1000 {
 			u.steer(v(0, desiredSpeed))
 		}
 		assertVectorNear(t, v(0, desiredSpeed), u.body.LinearVelocity, 1e-4)

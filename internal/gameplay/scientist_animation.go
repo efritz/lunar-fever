@@ -1,6 +1,10 @@
 package gameplay
 
-import "github.com/efritz/lunar-fever/internal/engine/rendering"
+import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/engine/rendering"
+)
 
 const (
 	minStartAnimationSpeed    = 0.05 // Minimum speed to start animation
@@ -40,13 +44,7 @@ func (s *scientistSprites) standing() rendering.Texture {
 
 // isInteracting returns true if a frame is one of those of a scientist reaching for something.
 func (s *scientistSprites) isInteracting(frame rendering.Texture) bool {
-	for _, candidate := range s.interact {
-		if frame.Equals(candidate) {
-			return true
-		}
-	}
-
-	return false
+	return slices.ContainsFunc(s.interact, frame.Equals)
 }
 
 // scientistAnimation chooses the frame that one scientist's body is drawn with from how fast

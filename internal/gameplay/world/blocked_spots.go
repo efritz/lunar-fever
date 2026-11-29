@@ -42,7 +42,7 @@ func blockSpot(component *PathfindingComponent, body math.Vector) {
 	for i, spot := range component.blockedSpots {
 		if spot.Position.Sub(body).Len() <= blockedSpotRadius {
 			component.blockedSpots[i] = blockedSpot{
-				Obstruction: navmesh.Obstruction{Position: body, Reach: math.Min(spot.Reach+blockedSpotReachStep, maxBlockedSpotReach)},
+				Obstruction: navmesh.Obstruction{Position: body, Reach: min(spot.Reach+blockedSpotReachStep, maxBlockedSpotReach)},
 				remainingMs: blockedSpotGraceMs,
 			}
 			component.syncObstructions()

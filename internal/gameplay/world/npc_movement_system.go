@@ -244,7 +244,7 @@ func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
 	} else if distance := toWaypoint.Len(); distance < cornerRadius {
 		afterCorner := u.path.Waypoints[1].Sub(waypoint)
 		alignment := toWaypoint.Normalize().Dot(afterCorner.Normalize())
-		cornerFactor := math.Max(minCornerSpeedFactor, alignment)
+		cornerFactor := max(minCornerSpeedFactor, alignment)
 		speed *= cornerFactor + (1-cornerFactor)*(distance/cornerRadius)
 	}
 
@@ -392,7 +392,7 @@ func (u *npcUpdate) turn() {
 	dt := float32(u.elapsedMs) / 1000.0
 	maxDelta := maxTurnRate * dt
 	current := u.body.Orient
-	delta, _ := math.Clamp(math.ShortestAngleDiff(current, targetAngle), -maxDelta, maxDelta)
+	delta := math.Clamp(math.ShortestAngleDiff(current, targetAngle), -maxDelta, maxDelta)
 
 	if newAngle := math.NormalizeAngle(current + delta); u.body.Orient != newAngle {
 		u.body.SetOrient(newAngle)

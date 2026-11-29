@@ -54,8 +54,8 @@ func TestRemoveFloorIsTheReverseOfAddFloor(t *testing.T) {
 	assert.True(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
 
 	m.AddFloor(2, 2)
-	for row := 0; row < 5; row++ {
-		for col := 0; col < 5; col++ {
+	for row := range 5 {
+		for col := range 5 {
 			assert.Equal(t, before.GetBits(row, col), m.GetBits(row, col), "tile (%d, %d)", row, col)
 		}
 	}
@@ -177,8 +177,8 @@ func TestPlaceAndRemoveFixture(t *testing.T) {
 	m.RemoveFixture(3, 3)
 	_, ok = m.GetFixture(3, 3)
 	assert.False(t, ok)
-	for row := 0; row < 8; row++ {
-		for col := 0; col < 8; col++ {
+	for row := range 8 {
+		for col := range 8 {
 			assert.Equal(t, before.GetBits(row, col), m.GetBits(row, col), "tile (%d, %d)", row, col)
 		}
 	}
@@ -201,8 +201,8 @@ func TestRemoveFixtureWhereThereIsNone(t *testing.T) {
 	before := room(5, 5, 1, 1, 3, 3)
 
 	m.RemoveFixture(2, 2)
-	for row := 0; row < 5; row++ {
-		for col := 0; col < 5; col++ {
+	for row := range 5 {
+		for col := range 5 {
 			assert.Equal(t, before.GetBits(row, col), m.GetBits(row, col))
 		}
 	}

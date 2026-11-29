@@ -1,6 +1,6 @@
 package component
 
-type ComponentType interface{}
+type ComponentType any
 
 type Component[T ComponentType] interface {
 	ComponentType() T
