@@ -1,0 +1,7 @@
+{
+    // Claude Code leaves an empty .claude directory in each directory it works from. Only the
+    // one at the root holds anything.
+    "files.exclude": {
+        "*/**/.claude": true
+    }
+}
