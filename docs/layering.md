@@ -1,0 +1,129 @@
+# Layering
+
+Which package may import which. The directory tree is the architecture: every Go package
+under `assets`, `cmd`, and `internal` belongs to exactly one layer below, and a layer may
+import only the layers its section names.
+
+The reason for most of it is one property: **the world runs without a window.** The headless
+simulator (`cmd/simulate`) and the tests build the same update loop as the game, without cgo,
+and their output is how a change to npc movement is checked. One import of a render package
+from the world would take that away, and the build would keep working until someone ran the
+simulator.
+
+## How it is enforced
+
+- Each layer names a depguard rule in `.golangci.yml`. `./scripts/lint.sh` fails on an
+  import the rule does not allow, and the message says which layer was crossed.
+- `./scripts/harness-lint.sh --check layering` fails when this document, the tree, and the
+  rules disagree: a package in no layer, a rule that does not cover a package of its layer,
+  a rule no layer names. It reads the `**Packages:**` and `**Rule:**` lines below, so keep
+  their form.
+
+Adding a package means adding it to a `**Packages:**` line and, if the layer's rule lists
+directories, to the `files` of the rule. The check says which is missing.
+
+```
+cmd ──▶ game ──▶ world ──▶ maps ──▶ common
+          │         │
+          │         └────▶ engine core ──▶ common
+          └──▶ engine window ──▶ engine core, assets
+```
+
+## The layers
+
+### common
+
+Helpers that know nothing of the game: vectors and matrices, a few containers. May import
+only itself.
+
+**Packages:** `internal/common/datastructures`, `internal/common/math`.
+**Rule:** `common-is-pure`
+
+### assets
+
+The embedded textures, fonts, and shaders. Imports nothing.
+
+**Packages:** `assets`.
+**Rule:** none. It is one file with an embed directive.
+
+### engine core
+
+The parts of the engine that need no window: entities, components, and systems (`ecs`),
+events, physics, the fixed-step game loop (`game`), telemetry, and profiling. May import
+`common` and itself. No cgo.
+
+**Packages:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/game`, `internal/engine/physics`, `internal/engine/profiling`, `internal/engine/telemetry`.
+**Rule:** `engine-core-is-headless`
+
+### engine window
+
+The window, input, drawing, the camera, and the stack of views. May import `common`,
+`assets`, and any of the engine. It knows nothing of the game: a second game could be built
+on it.
+
+**Packages:** `internal/engine`, `internal/engine/camera`, `internal/engine/input`, `internal/engine/rendering`, `internal/engine/view`.
+**Rule:** `engine-window-is-not-the-game`
+
+### maps
+
+The tile map, the edits made to it, the navigation mesh built from it, and reading and
+writing it. May import `common` and itself. The editor's commands are here and the editor
+is not: a command is a snapshot around a `TileMap` method and needs no window.
+
+**Packages:** `internal/gameplay/maps`, `internal/gameplay/maps/editor/commands`, `internal/gameplay/maps/loader`.
+**Rule:** `maps-are-headless`
+
+### world
+
+Entities, components, and the systems that move bodies. May import `common`, the engine
+core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
+
+**Packages:** `internal/gameplay/world`.
+**Rule:** `world-is-headless`
+
+### game
+
+The running game: the gameplay view, the systems that read input, the render systems, the
+menus, the map editor, and drawing a map. May import anything below it.
+
+**Packages:** `internal/gameplay`, `internal/gameplay/maps/editor`, `internal/gameplay/maps/maprender`, `internal/gameplay/menu`, `internal/gameplay/updates`.
+**Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
+
+### cmd
+
+The programs. `cmd/lunar-fever` is the game, `cmd/simulate` is the headless simulator and
+must build with `CGO_ENABLED=0`, and `cmd/server` serves release files and imports nothing
+from `internal`.
+
+**Packages:** `cmd/lunar-fever`, `cmd/server`, `cmd/simulate`.
+**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` without cgo is what holds it to the headless layers.
+
+## Where new code goes
+
+- It moves a body, decides what an npc does, or changes what is on the map: `world`. Take
+  what it needs from the `World`, never from a `GameContext`.
+- It reads the keyboard or mouse and turns that into something the world does: a system in
+  `internal/gameplay` that calls into `world`.
+- It draws: a render system in `internal/gameplay`, or `maps/maprender` for the map.
+- It is geometry over tiles or the mesh and knows nothing of entities: `maps`.
+- It would make sense in another game: the engine, core if it needs no window.
+
+## Determinism
+
+The world does the same thing on every run with the same input. The fixed scenarios, the
+before-and-after comparison of `cmd/simulate` output, and profiles that can be compared all
+rest on it. The `simulation_determinism` linter (`dev/linters`) reports what breaks it in the
+`world`, `maps`, and engine core packages:
+
+- **The wall clock.** Simulation time is the `elapsedMs` handed to `Process`.
+- **The shared random source.** Take a `*rand.Rand` made from a seed.
+- **Map iteration order.** Range over sorted keys or keep a slice. Entities are numbered in
+  the order they are created, so creating them in map order gives them different ids on
+  every run.
+
+## State
+
+State that belongs to one game lives on the `World` or the `GameContext`, and state that
+belongs to one system lives on the system. The `package_state` linter reports a package
+variable under `internal/gameplay` that anything writes to. Tables that are built in their
+declaration and only read are fine.
