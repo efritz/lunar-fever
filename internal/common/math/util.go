@@ -1,13 +1,6 @@
 package math
 
-import (
-	"math"
-	"math/rand"
-)
-
-func Random(min, max float32) float32 {
-	return min + rand.Float32()*(max-min)
-}
+import "math"
 
 func Abs32(v float32) float32 {
 	return float32(math.Abs(float64(v)))

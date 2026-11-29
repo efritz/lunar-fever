@@ -1,6 +1,8 @@
 package gameplay
 
 import (
+	"math/rand"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine"
 )
@@ -58,8 +60,14 @@ func (d *CameraDirector) Process(elapsedMs int64) {
 		max := float32(-3*elapsedMs) * d.currentMagnitude / d.startingMagnitude
 
 		d.currentMagnitude -= float32(elapsedMs)
-		d.Camera.Translate(math.Random(min, max), math.Random(min, max))
+		d.Camera.Translate(jitter(min, max), jitter(min, max))
 	}
+}
+
+// jitter draws from the shared random source. A camera shake is not part of the world, which
+// may not use it (docs/layering.md, "Determinism").
+func jitter(min, max float32) float32 {
+	return min + rand.Float32()*(max-min)
 }
 
 func ease(min, max, percent float32) float32 {

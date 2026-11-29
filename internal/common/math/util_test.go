@@ -9,16 +9,6 @@ import (
 
 const delta = 1e-5
 
-func TestRandom(t *testing.T) {
-	for i := 0; i < 1000; i++ {
-		v := Random(-3, 5)
-		assert.GreaterOrEqual(t, v, float32(-3))
-		assert.Less(t, v, float32(5))
-	}
-
-	assert.Equal(t, float32(2), Random(2, 2))
-}
-
 func TestFloatHelpers(t *testing.T) {
 	assert.InDelta(t, 3, Abs32(-3), delta)
 	assert.InDelta(t, 3, Abs32(3), delta)

@@ -158,6 +158,66 @@ func TestLayering(t *testing.T) {
 	}
 }
 
+const goodDeterminismLinter = "package linters\n\nvar deterministicPackages = []string{\n" +
+	"\tmodule + \"internal/common/math\",\n" +
+	"\tmodule + \"internal/world\",\n" +
+	"}\n"
+
+var goodDeterminismDoc = strings.NewReplacer(
+	"**Rule:** `common-is-pure`\n", "**Rule:** `common-is-pure`\n**Headless:** yes\n**Deterministic:** yes\n",
+	"**Rule:** `world-is-headless`\n", "**Rule:** `world-is-headless`\n**Headless:** yes\n**Deterministic:** `internal/world`\n",
+).Replace(goodLayeringDoc)
+
+func TestDeterminism(t *testing.T) {
+	good := with(goodLayering, map[string]string{layeringDoc: goodDeterminismDoc, determinismLinter: goodDeterminismLinter})
+
+	tests := []struct {
+		name    string
+		changes map[string]string
+		codes   []string
+	}{
+		{"agrees", nil, nil},
+		{"linter has no list", map[string]string{determinismLinter: "package linters\n"}, []string{"linter-list-missing"}},
+		{
+			"linter misses a package",
+			map[string]string{determinismLinter: strings.Replace(goodDeterminismLinter, "\tmodule + \"internal/world\",\n", "", 1)},
+			[]string{"package-not-covered-by-linter"},
+		},
+		{
+			"document misses a package",
+			map[string]string{determinismLinter: strings.Replace(goodDeterminismLinter, "}\n", "\tmodule + \"internal/world/sub\",\n}\n", 1)},
+			[]string{"package-not-marked-deterministic"},
+		},
+		{
+			"document names a package of another layer",
+			map[string]string{layeringDoc: strings.Replace(goodDeterminismDoc, "**Deterministic:** `internal/world`", "**Deterministic:** `internal/world`, `cmd/game`", 1)},
+			[]string{"deterministic-package-not-in-layer"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			findings := runDeterminism(repoWith(t, with(good, tt.changes)))
+			sortFindings(findings)
+			assertCodes(t, findings, tt.codes...)
+		})
+	}
+
+	t.Run("headless packages", func(t *testing.T) {
+		var out strings.Builder
+		if err := printHeadlessPackages(repoWith(t, good), &out); err != nil {
+			t.Fatal(err)
+		}
+		if want := "./internal/common/math\n./internal/world\n./internal/world/sub\n"; out.String() != want {
+			t.Errorf("got %q, want %q", out.String(), want)
+		}
+
+		if err := printHeadlessPackages(repoWith(t, goodLayering), &out); err == nil {
+			t.Error("expected an error when no layer is marked headless")
+		}
+	})
+}
+
 func TestGlobMatches(t *testing.T) {
 	tests := []struct {
 		glob, file string

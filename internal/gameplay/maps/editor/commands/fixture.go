@@ -1,6 +1,10 @@
 package commands
 
-import "github.com/efritz/lunar-fever/internal/gameplay/maps"
+import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/gameplay/maps"
+)
 
 // fixtureExtents is the furthest up or to the left of a tile that a fixture covering the
 // tile can be anchored.
@@ -12,9 +16,9 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 	}
 
 	return NewMapCommandFactory(create, func(m *maps.TileMap, row, col int) []TileIndex {
-		set := pointsForFixture(row, col, fixture)
+		tiles := pointsForFixture(row, col, fixture)
 
-		for tileIndex := range set {
+		for _, tileIndex := range tiles {
 			// TODO - ooh also no floor bits in between
 			if !m.GetBit(tileIndex.Row, tileIndex.Col, maps.FLOOR_BIT) {
 				return nil
@@ -30,8 +34,8 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 				}
 
 				if fixture, ok := m.GetFixture(row+rowOffset, col+colOffset); ok {
-					for tileIndex := range pointsForFixture(row+rowOffset, col+colOffset, fixture) {
-						if _, ok := set[tileIndex]; ok {
+					for _, tileIndex := range pointsForFixture(row+rowOffset, col+colOffset, fixture) {
+						if slices.Contains(tiles, tileIndex) {
 							return nil
 						}
 					}
@@ -39,12 +43,7 @@ func NewAddFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 			}
 		}
 
-		var tileIndexes []TileIndex
-		for p := range set {
-			tileIndexes = append(tileIndexes, p)
-		}
-
-		return tileIndexes
+		return tiles
 	})
 }
 
@@ -56,12 +55,7 @@ func NewAddFixtureMapCommand(m *maps.TileMap, row, col int, fixture maps.Fixture
 func NewRemoveFixtureMapCommandFactory(fixture maps.Fixture) MapCommandFactory {
 	return NewMapCommandFactory(NewRemoveFixtureMapCommand, func(m *maps.TileMap, row, col int) []TileIndex {
 		if fixture, ok := m.GetFixture(row, col); ok {
-			var tileIndexes []TileIndex
-			for tileIndex := range pointsForFixture(row, col, fixture) {
-				tileIndexes = append(tileIndexes, tileIndex)
-			}
-
-			return tileIndexes
+			return pointsForFixture(row, col, fixture)
 		}
 
 		return nil
@@ -93,11 +87,12 @@ func fixtureTiles(m *maps.TileMap, row, col int, fixture maps.Fixture) []TileInd
 	return tiles
 }
 
-func pointsForFixture(row, col int, fixture maps.Fixture) map[TileIndex]any {
-	points := map[TileIndex]any{}
+// pointsForFixture returns the tiles a fixture anchored at (row, col) covers, row by row.
+func pointsForFixture(row, col int, fixture maps.Fixture) []TileIndex {
+	var points []TileIndex
 	for rowOffset := 0; rowOffset < fixture.TileHeight; rowOffset++ {
 		for colOffset := 0; colOffset < fixture.TileWidth; colOffset++ {
-			points[TileIndex{row + rowOffset, col + colOffset}] = struct{}{}
+			points = append(points, TileIndex{row + rowOffset, col + colOffset})
 		}
 	}
 

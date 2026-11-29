@@ -1,6 +1,6 @@
 // Command harness-lint checks the parts of the repository that agents and people read and
 // that nothing else compiles: the layering document against the tree and the depguard rules,
-// the registration of the custom linters, the struggle log, the size of AGENTS.md, the skills
+// the packages the determinism linter covers, the registration of the custom linters, the struggle log, the size of AGENTS.md, the skills
 // index, and repository paths quoted in Markdown.
 //
 // Run it through scripts/harness-lint.sh. It reads the files git tracks plus the untracked
@@ -9,6 +9,7 @@
 //
 //	harness-lint [--check name]...   run the checks; exit 1 if any reports a finding
 //	harness-lint struggle-log        print the struggle log, newest entry first
+//	harness-lint headless-packages   print the packages of the layers that build without cgo
 //
 // Exit codes: 0 = ran and found nothing, 1 = ran and reported findings, 2 = could not run.
 package main
@@ -43,6 +44,7 @@ type check struct {
 // unregistered linter is not enforced and nothing else says so.
 var checks = []check{
 	{"layering", "docs/layering.md, the package tree, and the depguard rules agree", runLayering},
+	{"determinism", "the simulation_determinism linter covers the packages docs/layering.md marks deterministic", runDeterminism},
 	{"linters", "every custom linter is enabled, configured, tested, and documented", runLinters},
 	{"skills", "every skill has a name and a description and is listed in AGENTS.md", runSkills},
 	{"budget", "AGENTS.md, which is loaded into every session, stays small", runBudget},
@@ -63,10 +65,22 @@ func main() {
 		return
 	}
 
+	if len(os.Args) > 1 && os.Args[1] == "headless-packages" {
+		repo, err := LoadRepo(".")
+		if err != nil {
+			fail(err)
+		}
+		if err := printHeadlessPackages(repo, os.Stdout); err != nil {
+			fail(err)
+		}
+
+		return
+	}
+
 	var selected multiFlag
 	flag.Var(&selected, "check", "run only the named check (may be repeated)")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: harness-lint [--check name]... | harness-lint struggle-log")
+		fmt.Fprintln(os.Stderr, "usage: harness-lint [--check name]... | harness-lint struggle-log | harness-lint headless-packages")
 		fmt.Fprintln(os.Stderr, "checks:")
 		for _, c := range checks {
 			fmt.Fprintf(os.Stderr, "  %-13s %s\n", c.name, c.doc)

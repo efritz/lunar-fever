@@ -73,7 +73,7 @@ func checkSpansEnd(pass *analysis.Pass, body *ast.BlockStmt) {
 			if !ok {
 				return
 			}
-			if ident.Name == "_" {
+			if isBlank(ident) {
 				pass.Reportf(call.Pos(), "telemetry span is started and dropped, so it is never ended."+telemetrySpanEndHelp)
 				return
 			}

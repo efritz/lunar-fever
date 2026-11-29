@@ -20,20 +20,25 @@ const simulationDeterminismHelp = `
   before-and-after comparison of cmd/simulate output, and profiles that can be compared all
   depend on it (docs/layering.md, "Determinism").`
 
-// deterministicPackages are the packages the headless simulation is built from.
+// deterministicPackages are the packages the headless simulation is built from, and the
+// helpers they may import. Each is named exactly: a package beneath one of these is not
+// covered until it is listed. docs/layering.md marks the same packages on its
+// **Deterministic:** lines, and the harness-lint `determinism` check fails when the two
+// disagree.
 var deterministicPackages = []string{
-	module + "internal/gameplay/world",
-	module + "internal/gameplay/maps",
-	module + "internal/engine/physics",
-	module + "internal/engine/ecs",
+	module + "internal/common/datastructures",
+	module + "internal/common/math",
+	module + "internal/engine/ecs/component",
+	module + "internal/engine/ecs/entity",
+	module + "internal/engine/ecs/entity/group",
+	module + "internal/engine/ecs/entity/tag",
+	module + "internal/engine/ecs/system",
 	module + "internal/engine/event",
-}
-
-// editorPackages lie beneath internal/gameplay/maps but never run in the simulation: the
-// editor, the commands it applies, and the code that draws a map.
-var editorPackages = []string{
-	module + "internal/gameplay/maps/editor",
-	module + "internal/gameplay/maps/maprender",
+	module + "internal/engine/physics",
+	module + "internal/gameplay/maps",
+	module + "internal/gameplay/maps/editor/commands",
+	module + "internal/gameplay/maps/loader",
+	module + "internal/gameplay/world",
 }
 
 var randomConstructors = map[string]bool{
@@ -80,7 +85,8 @@ var simulationDeterminismLinter = newFileLinter(
 )
 
 func isDeterministicPackage(pass *analysis.Pass) bool {
-	return inPackages(pass, deterministicPackages...) && !inPackages(pass, editorPackages...)
+	// A test variant of a package has the path of the package it tests.
+	return slices.Contains(deterministicPackages, strings.TrimSuffix(pass.Pkg.Path(), "_test"))
 }
 
 func checkDeterministicCall(pass *analysis.Pass, call *ast.CallExpr) {
@@ -182,7 +188,7 @@ func (c commutativeChecker) stmt(stmt ast.Stmt, ranged []string) bool {
 	case *ast.ExprStmt:
 		// delete(m, key) where m is a map being ranged over.
 		call, ok := s.X.(*ast.CallExpr)
-		return ok && c.isBuiltin(call, "delete") && slices.Contains(ranged, types.ExprString(call.Args[0]))
+		return ok && isBuiltin(c.pass, call, "delete") && slices.Contains(ranged, types.ExprString(call.Args[0]))
 
 	case *ast.AssignStmt:
 		if len(s.Lhs) != 1 || len(s.Rhs) != 1 {
@@ -198,7 +204,7 @@ func (c commutativeChecker) stmt(stmt ast.Stmt, ranged []string) bool {
 			// s = append(s, ...) where s is sorted once the loop is over.
 			call, ok := s.Rhs[0].(*ast.CallExpr)
 			target := types.ExprString(s.Lhs[0])
-			return ok && c.isBuiltin(call, "append") && types.ExprString(call.Args[0]) == target && c.sortedLater(target)
+			return ok && isBuiltin(c.pass, call, "append") && types.ExprString(call.Args[0]) == target && c.sortedLater(target)
 		}
 	}
 
@@ -213,16 +219,6 @@ func (c commutativeChecker) isInteger(expr ast.Expr) bool {
 
 	basic, ok := typ.Underlying().(*types.Basic)
 	return ok && basic.Info()&types.IsInteger != 0
-}
-
-func (c commutativeChecker) isBuiltin(call *ast.CallExpr, name string) bool {
-	ident, ok := call.Fun.(*ast.Ident)
-	if !ok || ident.Name != name || len(call.Args) == 0 {
-		return false
-	}
-
-	_, ok = c.pass.TypesInfo.Uses[ident].(*types.Builtin)
-	return ok
 }
 
 // sortedLater reports whether the enclosing function, after the loop, hands the target to a
@@ -246,13 +242,4 @@ func (c commutativeChecker) sortedLater(target string) bool {
 	})
 
 	return sorted
-}
-
-func isBlank(expr ast.Expr) bool {
-	if expr == nil {
-		return true
-	}
-
-	ident, ok := expr.(*ast.Ident)
-	return ok && ident.Name == "_"
 }

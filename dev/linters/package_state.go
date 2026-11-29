@@ -71,10 +71,8 @@ var packageStateLinter = newPassLinter(
 						}
 
 					case *ast.CallExpr:
-						if ident, ok := n.Fun.(*ast.Ident); ok && len(n.Args) > 0 {
-							if _, builtin := pass.TypesInfo.Uses[ident].(*types.Builtin); builtin && (ident.Name == "delete" || ident.Name == "clear") {
-								report(n.Args[0], n.Pos())
-							}
+						if isBuiltin(pass, n, "delete", "clear") {
+							report(n.Args[0], n.Pos())
 						}
 					}
 				})

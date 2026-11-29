@@ -9,6 +9,7 @@ package linters
 import (
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/golangci/plugin-module-register/register"
@@ -129,4 +130,26 @@ func inspectShallow(body *ast.BlockStmt, visit func(n ast.Node, stack []ast.Node
 		stack = append(stack, n)
 		return true
 	})
+}
+
+// isBlank reports whether an expression is absent or the blank identifier.
+func isBlank(expr ast.Expr) bool {
+	if expr == nil {
+		return true
+	}
+
+	ident, ok := expr.(*ast.Ident)
+	return ok && ident.Name == "_"
+}
+
+// isBuiltin reports whether a call with at least one argument is to one of the named
+// builtin functions, and not to something that shadows it.
+func isBuiltin(pass *analysis.Pass, call *ast.CallExpr, names ...string) bool {
+	ident, ok := call.Fun.(*ast.Ident)
+	if !ok || len(call.Args) == 0 || !slices.Contains(names, ident.Name) {
+		return false
+	}
+
+	_, ok = pass.TypesInfo.Uses[ident].(*types.Builtin)
+	return ok
 }

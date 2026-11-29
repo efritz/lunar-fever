@@ -11,6 +11,7 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 | Check          | What it holds                                                                                                                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `layering`     | Every Go package under `assets`, `cmd`, and `internal` is in exactly one layer of `docs/layering.md`. Every layer's depguard rule exists, and its `files` patterns match the packages of that layer and no others. |
+| `determinism`  | The packages `docs/layering.md` marks on its `**Deterministic:**` lines are exactly the ones listed in `deterministicPackages` in `dev/linters/simulation_determinism.go`. |
 | `linters`      | Every linter registered in `dev/linters` is enabled and configured in `.golangci.yml`, has an entry in `analyzerTests`, and has a row in `dev/linters/README.md`. Nothing is listed that is not registered.     |
 | `skills`       | Every directory under `.claude/skills` has a `SKILL.md` whose frontmatter names it and describes it, and `AGENTS.md` mentions it.                                                                               |
 | `budget`       | `AGENTS.md` is at most 6000 bytes. It is loaded into every session.                                                                                                                                             |
@@ -18,6 +19,8 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 | `doc-paths`    | A repository path quoted in backticks in a Markdown file names something that exists.                                                                                                                           |
 
 `./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first.
+`./scripts/harness-lint.sh headless-packages` prints the packages of the layers marked
+`**Headless:** yes`, which `./scripts/check.sh` builds and vets with `CGO_ENABLED=0`.
 
 ## How it behaves
 

@@ -17,6 +17,11 @@ import (
 //	**Packages:** `internal/common/math`, `internal/common/datastructures`.
 //	**Rule:** `common-is-pure`
 //
+// and may carry two more, which determinism.go reads:
+//
+//	**Headless:** yes
+//	**Deterministic:** yes            (or the packages of the layer that are, in backticks)
+//
 // A layer that nothing restricts says `**Rule:** none`. The check fails when a package is in
 // no layer or in two, when a listed package does not exist, when a rule is named by no layer
 // or does not exist, and when the files a rule applies to are not exactly the packages of
@@ -35,6 +40,8 @@ var (
 	layerHeading = regexp.MustCompile("(?m)^### (.+)$")
 	packagesLine = regexp.MustCompile(`(?m)^\*\*Packages:\*\*(.*)$`)
 	ruleLine     = regexp.MustCompile(`(?m)^\*\*Rule:\*\*(.*)$`)
+	headlessLine = regexp.MustCompile(`(?m)^\*\*Headless:\*\*(.*)$`)
+	determinLine = regexp.MustCompile(`(?m)^\*\*Deterministic:\*\*(.*)$`)
 	codeSpan     = regexp.MustCompile("`([^`]+)`")
 )
 
@@ -42,6 +49,12 @@ type layer struct {
 	name     string
 	packages []string
 	rule     string // empty when the layer has none
+
+	// headless says that the layer builds and tests without cgo, and deterministic holds
+	// the packages of the layer that the simulation_determinism linter covers. Both come
+	// from optional lines, read by the determinism check and the headless-packages command.
+	headless      bool
+	deterministic []string
 }
 
 func runLayering(repo *Repo) []Finding {
@@ -169,6 +182,20 @@ func parseLayers(doc string) (layers []layer, findings []Finding) {
 			findings = append(findings, layeringFinding("layer-without-rule-line", layeringDoc,
 				fmt.Sprintf("the **Rule:** line of layer %q names no rule", name),
 				"put the depguard rule in backticks, or write none and why nothing restricts the layer"))
+		}
+
+		if line := headlessLine.FindStringSubmatch(section); line != nil {
+			l.headless = strings.HasPrefix(strings.TrimSpace(line[1]), "yes")
+		}
+
+		if line := determinLine.FindStringSubmatch(section); line != nil {
+			if strings.HasPrefix(strings.TrimSpace(line[1]), "yes") {
+				l.deterministic = l.packages
+			} else {
+				for _, span := range codeSpan.FindAllStringSubmatch(line[1], -1) {
+					l.deterministic = append(l.deterministic, strings.TrimSuffix(span[1], "/"))
+				}
+			}
 		}
 
 		layers = append(layers, l)

@@ -19,8 +19,16 @@ simulator.
   a rule no layer names. It reads the `**Packages:**` and `**Rule:**` lines below, so keep
   their form.
 
+- A layer marked `**Headless:** yes` builds and tests without cgo. `./scripts/check.sh`
+  builds and vets every package of those layers, tests included, with `CGO_ENABLED=0`.
+- A `**Deterministic:**` line names the packages of a layer that the
+  `simulation_determinism` linter covers (`yes` for all of them). `./scripts/harness-lint.sh
+  --check determinism` fails when the linter's list and these lines disagree.
+
 Adding a package means adding it to a `**Packages:**` line and, if the layer's rule lists
-directories, to the `files` of the rule. The check says which is missing.
+directories, to the `files` of the rule. If its layer is deterministic, it also goes in
+`deterministicPackages` in `dev/linters/simulation_determinism.go`. The checks say which is
+missing.
 
 ```
 cmd ──▶ game ──▶ world ──▶ maps ──▶ common
@@ -38,6 +46,8 @@ only itself.
 
 **Packages:** `internal/common/datastructures`, `internal/common/math`.
 **Rule:** `common-is-pure`
+**Headless:** yes
+**Deterministic:** yes
 
 ### assets
 
@@ -54,6 +64,8 @@ events, physics, the fixed-step game loop (`game`), telemetry, and profiling. Ma
 
 **Packages:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/game`, `internal/engine/physics`, `internal/engine/profiling`, `internal/engine/telemetry`.
 **Rule:** `engine-core-is-headless`
+**Headless:** yes
+**Deterministic:** `internal/engine/ecs/component`, `internal/engine/ecs/entity`, `internal/engine/ecs/entity/group`, `internal/engine/ecs/entity/tag`, `internal/engine/ecs/system`, `internal/engine/event`, `internal/engine/physics`. The game loop, telemetry, and profiling read the clock.
 
 ### engine window
 
@@ -72,6 +84,8 @@ is not: a command is a snapshot around a `TileMap` method and needs no window.
 
 **Packages:** `internal/gameplay/maps`, `internal/gameplay/maps/editor/commands`, `internal/gameplay/maps/loader`.
 **Rule:** `maps-are-headless`
+**Headless:** yes
+**Deterministic:** yes
 
 ### world
 
@@ -80,6 +94,8 @@ core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawi
 
 **Packages:** `internal/gameplay/world`.
 **Rule:** `world-is-headless`
+**Headless:** yes
+**Deterministic:** yes
 
 ### game
 
@@ -96,7 +112,7 @@ must build with `CGO_ENABLED=0`, and `cmd/server` serves release files and impor
 from `internal`.
 
 **Packages:** `cmd/lunar-fever`, `cmd/server`, `cmd/simulate`.
-**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` without cgo is what holds it to the headless layers.
+**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` without cgo is what holds it to the headless layers. `./scripts/check.sh` links all three; `cmd/server` is deployed.
 
 ## Where new code goes
 
@@ -113,7 +129,8 @@ from `internal`.
 The world does the same thing on every run with the same input. The fixed scenarios, the
 before-and-after comparison of `cmd/simulate` output, and profiles that can be compared all
 rest on it. The `simulation_determinism` linter (`dev/linters`) reports what breaks it in the
-`world`, `maps`, and engine core packages:
+packages marked `**Deterministic:**` above, which are `common`, `maps`, `world`, and the
+parts of the engine core that run inside an update:
 
 - **The wall clock.** Simulation time is the `elapsedMs` handed to `Process`.
 - **The shared random source.** Take a `*rand.Rand` made from a seed.
