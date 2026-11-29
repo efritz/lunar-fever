@@ -115,3 +115,32 @@ func TestCollectionEntitiesReturnsCopy(t *testing.T) {
 	assert.Equal(t, []int64{99, 2}, ids(snapshot))
 	assert.Equal(t, []int64{2}, ids(c.Entities()))
 }
+
+func TestCollectionVersion(t *testing.T) {
+	manager := NewManager()
+	matcher := setMatcher{}
+	collection := NewCollection(matcher, manager)
+
+	version := collection.Version()
+	changed := func() bool {
+		previous := version
+		version = collection.Version()
+		return version != previous
+	}
+
+	e := manager.Create()
+	matcher[e.ID] = true
+	manager.Changed.Publish(ChangedEvent{Entity: e})
+	assert.True(t, changed(), "an entity joined")
+
+	manager.Changed.Publish(ChangedEvent{Entity: e})
+	assert.False(t, changed(), "an entity that is in the collection changed and still matches")
+
+	matcher[e.ID] = false
+	manager.Changed.Publish(ChangedEvent{Entity: e})
+	assert.True(t, changed(), "an entity left")
+
+	manager.Changed.Publish(ChangedEvent{Entity: e})
+	manager.Remove(e)
+	assert.False(t, changed(), "an entity that is not in the collection changed and was removed")
+}
