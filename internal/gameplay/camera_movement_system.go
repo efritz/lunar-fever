@@ -1,36 +1,20 @@
 package gameplay
 
 import (
+	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
-	"github.com/go-gl/glfw/v3.2/glfw"
 )
 
+// cameraMovementSystem lets the player look around the base with the arrow keys and the
+// scroll wheel.
 type cameraMovementSystem struct {
-	*GameContext
+	controller *camera.Controller
 }
 
 func NewCameraMovementSystem(ctx *GameContext) system.System {
-	return &cameraMovementSystem{GameContext: ctx}
+	return &cameraMovementSystem{controller: camera.NewController(ctx.Camera, ctx.Keyboard, ctx.Mouse)}
 }
 
 func (s *cameraMovementSystem) Process(elapsedMs int64) {
-	cameraXDir := int64(0)
-	cameraYDir := int64(0)
-	if s.Keyboard.IsKeyDown(glfw.KeyUp) {
-		cameraYDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyDown) {
-		cameraYDir--
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyLeft) {
-		cameraXDir++
-	}
-	if s.Keyboard.IsKeyDown(glfw.KeyRight) {
-		cameraXDir--
-	}
-
-	mod := float32(500) // TODO - why so slow?
-	s.Camera.Translate(float32(cameraXDir*elapsedMs), float32(cameraYDir*elapsedMs))
-	s.Camera.Zoom(float32(s.Mouse.ScrollDelta()) / mod)
-
+	s.controller.Update(elapsedMs)
 }

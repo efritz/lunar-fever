@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine"
+	"github.com/efritz/lunar-fever/internal/engine/camera"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
@@ -200,24 +201,7 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	//
 	// Camera controls
 
-	cameraXDir := int64(0)
-	cameraYDir := int64(0)
-	if e.Keyboard.IsKeyDown(glfw.KeyUp) {
-		cameraYDir++
-	}
-	if e.Keyboard.IsKeyDown(glfw.KeyDown) {
-		cameraYDir--
-	}
-	if e.Keyboard.IsKeyDown(glfw.KeyLeft) {
-		cameraXDir++
-	}
-	if e.Keyboard.IsKeyDown(glfw.KeyRight) {
-		cameraXDir--
-	}
-
-	mod := float32(500)
-	e.Camera.Translate(float32(cameraXDir*elapsedMs), float32(cameraYDir*elapsedMs))
-	e.Camera.Zoom(float32(e.Mouse.ScrollDelta()) / mod)
+	camera.NewController(e.Camera, e.Keyboard, e.Mouse).Update(elapsedMs)
 
 	//
 	// Update position
