@@ -325,3 +325,16 @@ func TestSpriteBatchFillRectMatchesDrawWithTheWhiteTexture(t *testing.T) {
 	assert.Equal(t, a.vertices, b.vertices)
 	assert.Equal(t, white.ID, a.textureID)
 }
+
+func TestSpriteBatchDrawDoesNotAllocate(t *testing.T) {
+	sb := newDrawingBatch()
+	texture := Texture{ID: 1, U2: 1, V2: 1}
+	sb.white = &texture // Making the white texture needs GL
+
+	allocs := testing.AllocsPerRun(100, func() {
+		sb.vertices = sb.vertices[:0]
+		sb.Draw(texture, 10, 20, 30, 40, WithColor(Color{1, 0, 0, 1}), WithRotation(1), WithOrigin(15, 20))
+		sb.FillRect(10, 20, 30, 40, White, WithRotation(1))
+	})
+	assert.Zero(t, allocs, "a sprite is drawn many hundreds of times a frame")
+}

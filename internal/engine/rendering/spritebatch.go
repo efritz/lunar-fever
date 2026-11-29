@@ -107,26 +107,29 @@ const (
 	SpriteEffectFlipVertical
 )
 
-type DrawOptionFunc func(o *DrawOptions)
+// DrawOptionFunc returns the given options with one of them changed. It takes and returns
+// them by value so that they stay on the stack of the draw call: options handed to a
+// function value by pointer are moved to the heap, once for every sprite drawn.
+type DrawOptionFunc func(o DrawOptions) DrawOptions
 
 func WithColor(color Color) DrawOptionFunc {
-	return func(o *DrawOptions) { o.Color = color }
+	return func(o DrawOptions) DrawOptions { o.Color = color; return o }
 }
 
 func WithRotation(rotation float32) DrawOptionFunc {
-	return func(o *DrawOptions) { o.Rotation = rotation }
+	return func(o DrawOptions) DrawOptions { o.Rotation = rotation; return o }
 }
 
 func WithOrigin(originX, originY float32) DrawOptionFunc {
-	return func(o *DrawOptions) { o.OriginX = originX; o.OriginY = originY }
+	return func(o DrawOptions) DrawOptions { o.OriginX = originX; o.OriginY = originY; return o }
 }
 
 func WithScale(scaleX, scaleY float32) DrawOptionFunc {
-	return func(o *DrawOptions) { o.ScaleX = scaleX; o.ScaleY = scaleY }
+	return func(o DrawOptions) DrawOptions { o.ScaleX = scaleX; o.ScaleY = scaleY; return o }
 }
 
 func WithSpriteEffects(spriteEffects SpriteEffects) DrawOptionFunc {
-	return func(o *DrawOptions) { o.SpriteEffects = spriteEffects }
+	return func(o DrawOptions) DrawOptions { o.SpriteEffects = spriteEffects; return o }
 }
 
 func (sb *SpriteBatch) Draw(texture Texture, x, y, w, h float32, optionFns ...DrawOptionFunc) {
@@ -137,7 +140,7 @@ func (sb *SpriteBatch) Draw(texture Texture, x, y, w, h float32, optionFns ...Dr
 	}
 
 	for _, fn := range optionFns {
-		fn(&options)
+		options = fn(options)
 	}
 
 	sb.DrawWithOptions(texture, x, y, w, h, options)
@@ -225,7 +228,7 @@ func (sb *SpriteBatch) FillRect(x, y, w, h float32, color Color, optionFns ...Dr
 	}
 
 	for _, fn := range optionFns {
-		fn(&options)
+		options = fn(options)
 	}
 
 	options.Color = color
