@@ -4,7 +4,6 @@ import (
 	"sort"
 
 	"github.com/efritz/lunar-fever/internal/engine/telemetry"
-	"golang.org/x/exp/maps"
 )
 
 type Manager struct {
@@ -49,7 +48,7 @@ func (m *Manager) Exit() {
 		}
 	}
 
-	maps.Clear(m.systems)
+	clear(m.systems)
 	m.layers = nil
 }
 

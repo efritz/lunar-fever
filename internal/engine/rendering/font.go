@@ -47,7 +47,7 @@ func (f Font) Printf(x, y float32, text string, optionFns ...TextOptionFunc) {
 	}
 
 	f.font.SetColor(options.Color.R, options.Color.G, options.Color.B, options.Color.A)
-	f.font.Printf(x, y, options.Scale, text)
+	f.font.Printf(x, y, options.Scale, "%s", text)
 	gl.Enable(gl.BLEND)
 }
 

@@ -3,7 +3,7 @@ package input
 import (
 	"github.com/efritz/lunar-fever/internal/common/datastructures"
 	"github.com/go-gl/glfw/v3.2/glfw"
-	"golang.org/x/exp/maps"
+	"maps"
 )
 
 type KeyboardState struct {
@@ -34,7 +34,7 @@ func (s *KeyboardState) OnKeyChange(key glfw.Key, action glfw.Action) {
 
 func (s *KeyboardState) Update() {
 	s.curr, s.prev, s.next = s.next, s.curr, s.prev
-	maps.Clear(s.next)
+	clear(s.next)
 	maps.Copy(s.next, s.curr)
 }
 
