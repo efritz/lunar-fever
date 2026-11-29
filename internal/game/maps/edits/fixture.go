@@ -19,7 +19,7 @@ func AddFixture(fixture maps.Fixture) Edit {
 
 			for _, tileIndex := range covered {
 				// TODO - ooh also no floor bits in between
-				if !m.GetBit(tileIndex.Row, tileIndex.Col, maps.FLOOR_BIT) {
+				if !m.GetBit(tileIndex.Row, tileIndex.Col, maps.FloorBit) {
 					return nil
 				}
 			}

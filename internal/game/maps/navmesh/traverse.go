@@ -14,7 +14,7 @@ type point struct {
 // returned.
 func traverse(tileMap *maps.TileMap, board [][]int, p point, id int) bool {
 	// Skip the traversal entirely if the source tile is not a floor tile or has been visited
-	if !tileMap.GetBit(p.row, p.col, maps.FLOOR_BIT) || board[p.row][p.col] != 0 {
+	if !tileMap.GetBit(p.row, p.col, maps.FloorBit) || board[p.row][p.col] != 0 {
 		return false
 	}
 

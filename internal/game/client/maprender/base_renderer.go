@@ -42,7 +42,7 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 	for col := startCol; col < endCol; col++ {
 		for row := startRow; row < endRow; row++ {
 			for _, bitIndex := range maps.TileBitIndexes {
-				if bitIndex != maps.FLOOR_BIT {
+				if bitIndex != maps.FloorBit {
 					continue
 				}
 				baseTexture, ok := r.textures[bitIndex]
@@ -83,7 +83,7 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 	for col := startCol; col < endCol; col++ {
 		for row := startRow; row < endRow; row++ {
 			for _, bitIndex := range maps.TileBitIndexes {
-				if bitIndex == maps.FLOOR_BIT {
+				if bitIndex == maps.FloorBit {
 					continue
 				}
 				baseTexture, ok := r.textures[bitIndex]
@@ -153,34 +153,34 @@ func newBaseTexture(texture rendering.Texture, x, y int, rotation float32) baseT
 
 func newBaseTextureMap(texture rendering.Texture, renderDoors bool) map[maps.TileBitIndex]baseTexture {
 	m := map[maps.TileBitIndex]baseTexture{
-		maps.FLOOR_BIT:                      newBaseTexture(texture, 0, 1, 0),
-		maps.INTERIOR_WALL_N_BIT:            newBaseTexture(texture, 2, 1, 0),
-		maps.INTERIOR_WALL_S_BIT:            newBaseTexture(texture, 2, 1, 180),
-		maps.INTERIOR_WALL_E_BIT:            newBaseTexture(texture, 2, 1, 90),
-		maps.INTERIOR_WALL_W_BIT:            newBaseTexture(texture, 2, 1, 270),
-		maps.EXTERIOR_WALL_N_BIT:            newBaseTexture(texture, 1, 1, 0),
-		maps.EXTERIOR_WALL_S_BIT:            newBaseTexture(texture, 1, 1, 180),
-		maps.EXTERIOR_WALL_E_BIT:            newBaseTexture(texture, 1, 1, 90),
-		maps.EXTERIOR_WALL_W_BIT:            newBaseTexture(texture, 1, 1, 270),
-		maps.EXTERIOR_CORNER_CONVEX_NE_BIT:  newBaseTexture(texture, 1, 0, 90),
-		maps.EXTERIOR_CORNER_CONVEX_NW_BIT:  newBaseTexture(texture, 1, 0, 0),
-		maps.EXTERIOR_CORNER_CONVEX_SE_BIT:  newBaseTexture(texture, 1, 0, 180),
-		maps.EXTERIOR_CORNER_CONVEX_SW_BIT:  newBaseTexture(texture, 1, 0, 270),
-		maps.EXTERIOR_CORNER_CONCAVE_NE_BIT: newBaseTexture(texture, 2, 0, 90),
-		maps.EXTERIOR_CORNER_CONCAVE_NW_BIT: newBaseTexture(texture, 2, 0, 0),
-		maps.EXTERIOR_CORNER_CONCAVE_SE_BIT: newBaseTexture(texture, 2, 0, 180),
-		maps.EXTERIOR_CORNER_CONCAVE_SW_BIT: newBaseTexture(texture, 2, 0, 270),
-		maps.TERMINUS_SW_BIT:                newBaseTexture(texture, 0, 0, 270),
-		maps.TERMINUS_SE_BIT:                newBaseTexture(texture, 0, 0, 180),
-		maps.TERMINUS_NW_BIT:                newBaseTexture(texture, 0, 0, 0),
-		maps.TERMINUS_NE_BIT:                newBaseTexture(texture, 0, 0, 90),
+		maps.FloorBit:                   newBaseTexture(texture, 0, 1, 0),
+		maps.InteriorWallNBit:           newBaseTexture(texture, 2, 1, 0),
+		maps.InteriorWallSBit:           newBaseTexture(texture, 2, 1, 180),
+		maps.InteriorWallEBit:           newBaseTexture(texture, 2, 1, 90),
+		maps.InteriorWallWBit:           newBaseTexture(texture, 2, 1, 270),
+		maps.ExteriorWallNBit:           newBaseTexture(texture, 1, 1, 0),
+		maps.ExteriorWallSBit:           newBaseTexture(texture, 1, 1, 180),
+		maps.ExteriorWallEBit:           newBaseTexture(texture, 1, 1, 90),
+		maps.ExteriorWallWBit:           newBaseTexture(texture, 1, 1, 270),
+		maps.ExteriorCornerConvexNEBit:  newBaseTexture(texture, 1, 0, 90),
+		maps.ExteriorCornerConvexNWBit:  newBaseTexture(texture, 1, 0, 0),
+		maps.ExteriorCornerConvexSEBit:  newBaseTexture(texture, 1, 0, 180),
+		maps.ExteriorCornerConvexSWBit:  newBaseTexture(texture, 1, 0, 270),
+		maps.ExteriorCornerConcaveNEBit: newBaseTexture(texture, 2, 0, 90),
+		maps.ExteriorCornerConcaveNWBit: newBaseTexture(texture, 2, 0, 0),
+		maps.ExteriorCornerConcaveSEBit: newBaseTexture(texture, 2, 0, 180),
+		maps.ExteriorCornerConcaveSWBit: newBaseTexture(texture, 2, 0, 270),
+		maps.TerminusSWBit:              newBaseTexture(texture, 0, 0, 270),
+		maps.TerminusSEBit:              newBaseTexture(texture, 0, 0, 180),
+		maps.TerminusNWBit:              newBaseTexture(texture, 0, 0, 0),
+		maps.TerminusNEBit:              newBaseTexture(texture, 0, 0, 90),
 	}
 
 	if renderDoors {
-		m[maps.DOOR_N_BIT] = newBaseTexture(texture, 3, 1, 0)
-		m[maps.DOOR_S_BIT] = newBaseTexture(texture, 3, 1, 180)
-		m[maps.DOOR_E_BIT] = newBaseTexture(texture, 3, 1, 90)
-		m[maps.DOOR_W_BIT] = newBaseTexture(texture, 3, 1, 270)
+		m[maps.DoorNBit] = newBaseTexture(texture, 3, 1, 0)
+		m[maps.DoorSBit] = newBaseTexture(texture, 3, 1, 180)
+		m[maps.DoorEBit] = newBaseTexture(texture, 3, 1, 90)
+		m[maps.DoorWBit] = newBaseTexture(texture, 3, 1, 270)
 	}
 
 	return m

@@ -17,7 +17,7 @@ func floorTiles(row, col int) func() []TileIndex {
 func AddFloor() Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []TileIndex {
-			return only(!m.GetBit(row, col, maps.FLOOR_BIT), row, col)
+			return only(!m.GetBit(row, col, maps.FloorBit), row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
 			return newSnapshotCommand(m, floorTiles(row, col), func() { m.AddFloor(row, col) })
@@ -29,7 +29,7 @@ func AddFloor() Edit {
 func RemoveFloor() Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []TileIndex {
-			return only(m.GetBit(row, col, maps.FLOOR_BIT), row, col)
+			return only(m.GetBit(row, col, maps.FloorBit), row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
 			return newSnapshotCommand(m, floorTiles(row, col), func() { m.RemoveFloor(row, col) })

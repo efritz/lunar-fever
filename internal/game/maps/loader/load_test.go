@@ -36,10 +36,10 @@ func TestWriteReadRoundTrip(t *testing.T) {
 	inTempDir(t)
 
 	m := maps.NewTileMap(4, 3)
-	m.SetBit(1, 1, maps.FLOOR_BIT)
-	m.SetBit(1, 1, maps.INTERIOR_WALL_N_BIT)
-	m.SetBit(2, 3, maps.DOOR_E_BIT)
-	m.SetFixture(1, 1, maps.Fixtures[maps.FIXTURE_BENCH])
+	m.SetBit(1, 1, maps.FloorBit)
+	m.SetBit(1, 1, maps.InteriorWallNBit)
+	m.SetBit(2, 3, maps.DoorEBit)
+	m.SetFixture(1, 1, maps.Fixtures[maps.FixtureBench])
 
 	require.NoError(t, Write(m))
 
@@ -60,7 +60,7 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	require.NoError(t, Write(large))
 
 	small := maps.NewTileMap(2, 2)
-	small.SetBit(0, 1, maps.FLOOR_BIT)
+	small.SetBit(0, 1, maps.FloorBit)
 	require.NoError(t, Write(small))
 
 	// The file holds only the smaller map, with nothing of the larger one left after it.

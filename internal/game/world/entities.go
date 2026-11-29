@@ -129,14 +129,14 @@ func createWalls(ctx *World) {
 		bit  maps.TileBitIndex
 		opts Options
 	}{
-		{maps.INTERIOR_WALL_N_BIT, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
-		{maps.INTERIOR_WALL_S_BIT, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
-		{maps.INTERIOR_WALL_W_BIT, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
-		{maps.INTERIOR_WALL_E_BIT, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
-		{maps.DOOR_N_BIT, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
-		{maps.DOOR_S_BIT, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
-		{maps.DOOR_W_BIT, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
-		{maps.DOOR_E_BIT, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
+		{maps.InteriorWallNBit, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
+		{maps.InteriorWallSBit, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
+		{maps.InteriorWallWBit, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
+		{maps.InteriorWallEBit, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
+		{maps.DoorNBit, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
+		{maps.DoorSBit, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
+		{maps.DoorWBit, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
+		{maps.DoorEBit, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
 	}
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {

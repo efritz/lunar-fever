@@ -57,7 +57,7 @@ func TestExecutorDragKeepsDoingWhatItBeganWith(t *testing.T) {
 
 	assert.Equal(t, 2, changed)
 	for col := 1; col <= 3; col++ {
-		assert.False(t, m.GetBit(2, col, maps.FLOOR_BIT), "col %d", col)
+		assert.False(t, m.GetBit(2, col, maps.FloorBit), "col %d", col)
 	}
 }
 
@@ -93,8 +93,8 @@ func TestExecutorNewEditForgetsWhatWasUndone(t *testing.T) {
 	drag(e, floorTool, TileIndex{2, 3})
 
 	assert.False(t, e.Redo())
-	assert.False(t, m.GetBit(2, 1, maps.FLOOR_BIT))
-	assert.True(t, m.GetBit(2, 3, maps.FLOOR_BIT))
+	assert.False(t, m.GetBit(2, 1, maps.FloorBit))
+	assert.True(t, m.GetBit(2, 3, maps.FloorBit))
 }
 
 func TestExecutorKeepsOnlySoManyEdits(t *testing.T) {
@@ -123,5 +123,5 @@ func TestExecutorSetTileMapDropsTheHistory(t *testing.T) {
 	assert.False(t, e.Undo(), "the commands were made for the old map")
 
 	require.Equal(t, 1, drag(e, floorTool, TileIndex{6, 6}))
-	assert.True(t, grown.GetBit(6, 6, maps.FLOOR_BIT), "edits go to the new map")
+	assert.True(t, grown.GetBit(6, 6, maps.FloorBit), "edits go to the new map")
 }

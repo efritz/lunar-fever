@@ -16,10 +16,10 @@ type TileSide struct {
 }
 
 var (
-	northSide = TileSide{-1, 0, INTERIOR_WALL_N_BIT, INTERIOR_WALL_S_BIT, DOOR_N_BIT, DOOR_S_BIT, FIXTURE_WALL_N_BIT, FIXTURE_WALL_S_BIT}
-	southSide = TileSide{+1, 0, INTERIOR_WALL_S_BIT, INTERIOR_WALL_N_BIT, DOOR_S_BIT, DOOR_N_BIT, FIXTURE_WALL_S_BIT, FIXTURE_WALL_N_BIT}
-	westSide  = TileSide{0, -1, INTERIOR_WALL_W_BIT, INTERIOR_WALL_E_BIT, DOOR_W_BIT, DOOR_E_BIT, FIXTURE_WALL_W_BIT, FIXTURE_WALL_E_BIT}
-	eastSide  = TileSide{0, +1, INTERIOR_WALL_E_BIT, INTERIOR_WALL_W_BIT, DOOR_E_BIT, DOOR_W_BIT, FIXTURE_WALL_E_BIT, FIXTURE_WALL_W_BIT}
+	northSide = TileSide{-1, 0, InteriorWallNBit, InteriorWallSBit, DoorNBit, DoorSBit, FixtureWallNBit, FixtureWallSBit}
+	southSide = TileSide{+1, 0, InteriorWallSBit, InteriorWallNBit, DoorSBit, DoorNBit, FixtureWallSBit, FixtureWallNBit}
+	westSide  = TileSide{0, -1, InteriorWallWBit, InteriorWallEBit, DoorWBit, DoorEBit, FixtureWallWBit, FixtureWallEBit}
+	eastSide  = TileSide{0, +1, InteriorWallEBit, InteriorWallWBit, DoorEBit, DoorWBit, FixtureWallEBit, FixtureWallWBit}
 
 	// TileSides are the sides of a tile in the order north, south, west, east. Whatever
 	// walks a map by them, such as the flood fill that finds its rooms, visits tiles in an
@@ -38,7 +38,7 @@ func (s TileSide) Neighbor(row, col int) (int, int) {
 // the two, as recorded on either tile.
 func (m *TileMap) CanStep(row, col int, side TileSide) bool {
 	nRow, nCol := side.Neighbor(row, col)
-	if !m.GetBit(nRow, nCol, FLOOR_BIT) {
+	if !m.GetBit(nRow, nCol, FloorBit) {
 		return false
 	}
 
@@ -96,7 +96,7 @@ func (m *TileMap) EdgeIs(row, col int, edge TileEdge, kind EdgeKind) bool {
 	side := edge.side()
 	nRow, nCol := edge.Neighbor(row, col)
 
-	if !m.GetBit(row, col, FLOOR_BIT) || !m.GetBit(nRow, nCol, FLOOR_BIT) {
+	if !m.GetBit(row, col, FloorBit) || !m.GetBit(nRow, nCol, FloorBit) {
 		return false
 	}
 
@@ -134,14 +134,14 @@ func (m *TileMap) SetEdge(row, col int, edge TileEdge, kind EdgeKind) {
 // that are not floor, and opened to those that are.
 func (m *TileMap) AddFloor(row, col int) {
 	for _, side := range TileSides {
-		if nRow, nCol := side.Neighbor(row, col); m.GetBit(nRow, nCol, FLOOR_BIT) {
+		if nRow, nCol := side.Neighbor(row, col); m.GetBit(nRow, nCol, FloorBit) {
 			m.ClearBit(nRow, nCol, side.facingWall)
 		} else {
 			m.SetBit(row, col, side.wall)
 		}
 	}
 
-	m.SetBit(row, col, FLOOR_BIT)
+	m.SetBit(row, col, FloorBit)
 }
 
 // RemoveFloor takes the floor away from the tile at (row, col), along with its walls and
@@ -149,7 +149,7 @@ func (m *TileMap) AddFloor(row, col int) {
 func (m *TileMap) RemoveFloor(row, col int) {
 	for _, side := range TileSides {
 		nRow, nCol := side.Neighbor(row, col)
-		if m.GetBit(nRow, nCol, FLOOR_BIT) {
+		if m.GetBit(nRow, nCol, FloorBit) {
 			m.SetBit(nRow, nCol, side.facingWall)
 		}
 
@@ -158,7 +158,7 @@ func (m *TileMap) RemoveFloor(row, col int) {
 		m.ClearBit(nRow, nCol, side.facingDoor)
 	}
 
-	m.ClearBit(row, col, FLOOR_BIT)
+	m.ClearBit(row, col, FloorBit)
 }
 
 // PlaceFixture puts a fixture on the map with its top left corner on the tile at (row, col).
@@ -169,7 +169,7 @@ func (m *TileMap) PlaceFixture(row, col int, fixture Fixture) {
 	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
 		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {
 			for _, side := range TileSides {
-				if nRow, nCol := side.Neighbor(fixtureRow, fixtureCol); m.GetBit(nRow, nCol, FLOOR_BIT) {
+				if nRow, nCol := side.Neighbor(fixtureRow, fixtureCol); m.GetBit(nRow, nCol, FloorBit) {
 					m.SetBit(nRow, nCol, side.facingFixtureWall)
 					m.SetBit(fixtureRow, fixtureCol, side.fixtureWall)
 				}
@@ -182,7 +182,7 @@ func (m *TileMap) PlaceFixture(row, col int, fixture Fixture) {
 // along with the walls it put up. It does nothing if there is no fixture there.
 func (m *TileMap) RemoveFixture(row, col int) {
 	fixture, _ := m.GetFixture(row, col)
-	m.SetFixture(row, col, Fixtures[FIXTURE_NONE])
+	m.SetFixture(row, col, Fixtures[FixtureNone])
 
 	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
 		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {

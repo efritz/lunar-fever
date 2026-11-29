@@ -23,10 +23,10 @@ func TestAddFloorWallsOffTheOutside(t *testing.T) {
 	m := room(5, 5, 2, 2, 2, 3)
 
 	// The two tiles are open to each other and walled everywhere else
-	assert.True(t, m.GetAllBits(2, 2, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_W_BIT))
-	assert.True(t, m.GetAllBits(2, 3, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_E_BIT))
-	assert.False(t, m.GetBit(2, 2, maps.INTERIOR_WALL_E_BIT))
-	assert.False(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
+	assert.True(t, m.GetAllBits(2, 2, maps.FloorBit, maps.InteriorWallNBit, maps.InteriorWallSBit, maps.InteriorWallWBit))
+	assert.True(t, m.GetAllBits(2, 3, maps.FloorBit, maps.InteriorWallNBit, maps.InteriorWallSBit, maps.InteriorWallEBit))
+	assert.False(t, m.GetBit(2, 2, maps.InteriorWallEBit))
+	assert.False(t, m.GetBit(2, 3, maps.InteriorWallWBit))
 
 	// Nothing is written to the tiles around them
 	assert.Zero(t, m.GetBits(1, 2))
@@ -37,7 +37,7 @@ func TestAddFloorAtTheEdgeOfTheMap(t *testing.T) {
 	m := maps.NewTileMap(2, 2)
 	m.AddFloor(0, 0)
 
-	assert.True(t, m.GetAllBits(0, 0, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_E_BIT, maps.INTERIOR_WALL_W_BIT))
+	assert.True(t, m.GetAllBits(0, 0, maps.FloorBit, maps.InteriorWallNBit, maps.InteriorWallSBit, maps.InteriorWallEBit, maps.InteriorWallWBit))
 	assert.Zero(t, m.GetBits(0, 1))
 	assert.Zero(t, m.GetBits(1, 0))
 }
@@ -48,10 +48,10 @@ func TestRemoveFloorIsTheReverseOfAddFloor(t *testing.T) {
 
 	m.RemoveFloor(2, 2)
 	assert.Zero(t, m.GetBits(2, 2))
-	assert.True(t, m.GetBit(1, 2, maps.INTERIOR_WALL_S_BIT))
-	assert.True(t, m.GetBit(3, 2, maps.INTERIOR_WALL_N_BIT))
-	assert.True(t, m.GetBit(2, 1, maps.INTERIOR_WALL_E_BIT))
-	assert.True(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
+	assert.True(t, m.GetBit(1, 2, maps.InteriorWallSBit))
+	assert.True(t, m.GetBit(3, 2, maps.InteriorWallNBit))
+	assert.True(t, m.GetBit(2, 1, maps.InteriorWallEBit))
+	assert.True(t, m.GetBit(2, 3, maps.InteriorWallWBit))
 
 	m.AddFloor(2, 2)
 	for row := range 5 {
@@ -68,10 +68,10 @@ func TestRemoveFloorTakesItsDoorsWithIt(t *testing.T) {
 
 	m.RemoveFloor(2, 2)
 	assert.Zero(t, m.GetBits(2, 2))
-	assert.False(t, m.GetBit(3, 2, maps.DOOR_N_BIT))
-	assert.False(t, m.GetBit(2, 1, maps.DOOR_E_BIT))
-	assert.True(t, m.GetBit(3, 2, maps.INTERIOR_WALL_N_BIT))
-	assert.True(t, m.GetBit(2, 1, maps.INTERIOR_WALL_E_BIT))
+	assert.False(t, m.GetBit(3, 2, maps.DoorNBit))
+	assert.False(t, m.GetBit(2, 1, maps.DoorEBit))
+	assert.True(t, m.GetBit(3, 2, maps.InteriorWallNBit))
+	assert.True(t, m.GetBit(2, 1, maps.InteriorWallEBit))
 }
 
 func TestSetEdge(t *testing.T) {
@@ -82,8 +82,8 @@ func TestSetEdge(t *testing.T) {
 		wall, facingWall maps.TileBitIndex
 		door, facingDoor maps.TileBitIndex
 	}{
-		{"south", maps.SouthEdge, 3, 2, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_N_BIT, maps.DOOR_S_BIT, maps.DOOR_N_BIT},
-		{"east", maps.EastEdge, 2, 3, maps.INTERIOR_WALL_E_BIT, maps.INTERIOR_WALL_W_BIT, maps.DOOR_E_BIT, maps.DOOR_W_BIT},
+		{"south", maps.SouthEdge, 3, 2, maps.InteriorWallSBit, maps.InteriorWallNBit, maps.DoorSBit, maps.DoorNBit},
+		{"east", maps.EastEdge, 2, 3, maps.InteriorWallEBit, maps.InteriorWallWBit, maps.DoorEBit, maps.DoorWBit},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := room(6, 6, 1, 1, 4, 4)
@@ -145,14 +145,14 @@ func TestEdgeIsNeedsFloorOnBothSides(t *testing.T) {
 // An edge with a wall recorded on one side only is not open, and is not a wall either.
 func TestEdgeIsWithAOneSidedWall(t *testing.T) {
 	m := room(5, 5, 2, 2, 3, 2)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_S_BIT)
+	m.SetBit(2, 2, maps.InteriorWallSBit)
 
 	assert.False(t, m.EdgeIs(2, 2, maps.SouthEdge, maps.EdgeOpen))
 	assert.False(t, m.EdgeIs(2, 2, maps.SouthEdge, maps.EdgeWall))
 }
 
 func TestPlaceAndRemoveFixture(t *testing.T) {
-	bench := maps.Fixtures[maps.FIXTURE_BENCH]
+	bench := maps.Fixtures[maps.FixtureBench]
 	m := room(8, 8, 1, 1, 6, 6)
 	before := room(8, 8, 1, 1, 6, 6)
 
@@ -163,16 +163,16 @@ func TestPlaceAndRemoveFixture(t *testing.T) {
 	assert.Equal(t, bench, fixture)
 
 	// The fixture is walled off from the floor around it, on both sides of each edge
-	assert.True(t, m.GetBit(3, 3, maps.FIXTURE_WALL_N_BIT))
-	assert.True(t, m.GetBit(2, 3, maps.FIXTURE_WALL_S_BIT))
-	assert.True(t, m.GetBit(3, 3, maps.FIXTURE_WALL_W_BIT))
-	assert.True(t, m.GetBit(3, 2, maps.FIXTURE_WALL_E_BIT))
+	assert.True(t, m.GetBit(3, 3, maps.FixtureWallNBit))
+	assert.True(t, m.GetBit(2, 3, maps.FixtureWallSBit))
+	assert.True(t, m.GetBit(3, 3, maps.FixtureWallWBit))
+	assert.True(t, m.GetBit(3, 2, maps.FixtureWallEBit))
 
 	lastRow, lastCol := 3+bench.TileHeight-1, 3+bench.TileWidth-1
-	assert.True(t, m.GetBit(lastRow, lastCol, maps.FIXTURE_WALL_S_BIT))
-	assert.True(t, m.GetBit(lastRow+1, lastCol, maps.FIXTURE_WALL_N_BIT))
-	assert.True(t, m.GetBit(lastRow, lastCol, maps.FIXTURE_WALL_E_BIT))
-	assert.True(t, m.GetBit(lastRow, lastCol+1, maps.FIXTURE_WALL_W_BIT))
+	assert.True(t, m.GetBit(lastRow, lastCol, maps.FixtureWallSBit))
+	assert.True(t, m.GetBit(lastRow+1, lastCol, maps.FixtureWallNBit))
+	assert.True(t, m.GetBit(lastRow, lastCol, maps.FixtureWallEBit))
+	assert.True(t, m.GetBit(lastRow, lastCol+1, maps.FixtureWallWBit))
 
 	m.RemoveFixture(3, 3)
 	_, ok = m.GetFixture(3, 3)
@@ -185,13 +185,13 @@ func TestPlaceAndRemoveFixture(t *testing.T) {
 }
 
 func TestPlaceFixtureAgainstTheEdgeOfTheFloor(t *testing.T) {
-	bench := maps.Fixtures[maps.FIXTURE_BENCH]
+	bench := maps.Fixtures[maps.FixtureBench]
 	m := room(8, 8, 1, 1, 6, 6)
 
 	// Nothing beyond the floor is walled, and nothing is written off the map
 	m.PlaceFixture(1, 1, bench)
-	assert.False(t, m.GetBit(1, 1, maps.FIXTURE_WALL_N_BIT))
-	assert.False(t, m.GetBit(1, 1, maps.FIXTURE_WALL_W_BIT))
+	assert.False(t, m.GetBit(1, 1, maps.FixtureWallNBit))
+	assert.False(t, m.GetBit(1, 1, maps.FixtureWallWBit))
 	assert.Zero(t, m.GetBits(0, 1))
 	assert.Zero(t, m.GetBits(1, 0))
 }

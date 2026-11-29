@@ -10,11 +10,11 @@ import (
 // walledTile returns a map with a single floor tile at (2, 2) with a wall on each side.
 func walledTile() *maps.TileMap {
 	m := maps.NewTileMap(5, 5)
-	m.SetBit(2, 2, maps.FLOOR_BIT)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_N_BIT)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_S_BIT)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_E_BIT)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_W_BIT)
+	m.SetBit(2, 2, maps.FloorBit)
+	m.SetBit(2, 2, maps.InteriorWallNBit)
+	m.SetBit(2, 2, maps.InteriorWallSBit)
+	m.SetBit(2, 2, maps.InteriorWallEBit)
+	m.SetBit(2, 2, maps.InteriorWallWBit)
 	return m
 }
 
@@ -45,14 +45,14 @@ func TestWithAestheticBitsFacesWallsOutward(t *testing.T) {
 	decorated := maps.WithAestheticBits(walledTile())
 
 	// The tile on the far side of each wall shows the wall's outer face
-	assert.True(t, decorated.GetBit(1, 2, maps.EXTERIOR_WALL_S_BIT))
-	assert.True(t, decorated.GetBit(3, 2, maps.EXTERIOR_WALL_N_BIT))
-	assert.True(t, decorated.GetBit(2, 3, maps.EXTERIOR_WALL_W_BIT))
-	assert.True(t, decorated.GetBit(2, 1, maps.EXTERIOR_WALL_E_BIT))
+	assert.True(t, decorated.GetBit(1, 2, maps.ExteriorWallSBit))
+	assert.True(t, decorated.GetBit(3, 2, maps.ExteriorWallNBit))
+	assert.True(t, decorated.GetBit(2, 3, maps.ExteriorWallWBit))
+	assert.True(t, decorated.GetBit(2, 1, maps.ExteriorWallEBit))
 
 	// The floor tile itself has no outer face
 	for _, bit := range []maps.TileBitIndex{
-		maps.EXTERIOR_WALL_N_BIT, maps.EXTERIOR_WALL_S_BIT, maps.EXTERIOR_WALL_E_BIT, maps.EXTERIOR_WALL_W_BIT,
+		maps.ExteriorWallNBit, maps.ExteriorWallSBit, maps.ExteriorWallEBit, maps.ExteriorWallWBit,
 	} {
 		assert.False(t, decorated.GetBit(2, 2, bit))
 	}
@@ -61,45 +61,45 @@ func TestWithAestheticBitsFacesWallsOutward(t *testing.T) {
 func TestWithAestheticBitsRoundsOuterCorners(t *testing.T) {
 	decorated := maps.WithAestheticBits(walledTile())
 
-	assert.True(t, decorated.GetBit(1, 3, maps.EXTERIOR_CORNER_CONCAVE_SW_BIT))
-	assert.True(t, decorated.GetBit(1, 1, maps.EXTERIOR_CORNER_CONCAVE_SE_BIT))
-	assert.True(t, decorated.GetBit(3, 3, maps.EXTERIOR_CORNER_CONCAVE_NW_BIT))
-	assert.True(t, decorated.GetBit(3, 1, maps.EXTERIOR_CORNER_CONCAVE_NE_BIT))
+	assert.True(t, decorated.GetBit(1, 3, maps.ExteriorCornerConcaveSWBit))
+	assert.True(t, decorated.GetBit(1, 1, maps.ExteriorCornerConcaveSEBit))
+	assert.True(t, decorated.GetBit(3, 3, maps.ExteriorCornerConcaveNWBit))
+	assert.True(t, decorated.GetBit(3, 1, maps.ExteriorCornerConcaveNEBit))
 }
 
 func TestWithAestheticBitsNoOuterFaceBetweenFloorTiles(t *testing.T) {
 	m := maps.NewTileMap(5, 5)
-	m.SetBit(2, 1, maps.FLOOR_BIT)
-	m.SetBit(2, 2, maps.FLOOR_BIT)
-	m.SetBit(2, 1, maps.INTERIOR_WALL_E_BIT)
-	m.SetBit(2, 2, maps.INTERIOR_WALL_W_BIT)
+	m.SetBit(2, 1, maps.FloorBit)
+	m.SetBit(2, 2, maps.FloorBit)
+	m.SetBit(2, 1, maps.InteriorWallEBit)
+	m.SetBit(2, 2, maps.InteriorWallWBit)
 
 	decorated := maps.WithAestheticBits(m)
 
-	assert.False(t, decorated.GetBit(2, 2, maps.EXTERIOR_WALL_W_BIT))
-	assert.False(t, decorated.GetBit(2, 1, maps.EXTERIOR_WALL_E_BIT))
+	assert.False(t, decorated.GetBit(2, 2, maps.ExteriorWallWBit))
+	assert.False(t, decorated.GetBit(2, 1, maps.ExteriorWallEBit))
 }
 
 func TestWithAestheticBitsCapsTheEndsOfAWall(t *testing.T) {
 	m := maps.NewTileMap(6, 6)
 	for col := 1; col <= 3; col++ {
-		m.SetBit(2, col, maps.FLOOR_BIT)
-		m.SetBit(3, col, maps.FLOOR_BIT)
+		m.SetBit(2, col, maps.FloorBit)
+		m.SetBit(3, col, maps.FloorBit)
 	}
 	// A wall between the two rows that stops short of the last column
 	for col := 1; col <= 2; col++ {
-		m.SetBit(2, col, maps.INTERIOR_WALL_S_BIT)
-		m.SetBit(3, col, maps.INTERIOR_WALL_N_BIT)
+		m.SetBit(2, col, maps.InteriorWallSBit)
+		m.SetBit(3, col, maps.InteriorWallNBit)
 	}
 
 	decorated := maps.WithAestheticBits(m)
 
 	// The four tiles around the wall's open end each carry a quarter of the cap
-	assert.True(t, decorated.GetBit(3, 2, maps.TERMINUS_NE_BIT))
-	assert.True(t, decorated.GetBit(3, 3, maps.TERMINUS_NW_BIT))
-	assert.True(t, decorated.GetBit(2, 2, maps.TERMINUS_SE_BIT))
-	assert.True(t, decorated.GetBit(2, 3, maps.TERMINUS_SW_BIT))
+	assert.True(t, decorated.GetBit(3, 2, maps.TerminusNEBit))
+	assert.True(t, decorated.GetBit(3, 3, maps.TerminusNWBit))
+	assert.True(t, decorated.GetBit(2, 2, maps.TerminusSEBit))
+	assert.True(t, decorated.GetBit(2, 3, maps.TerminusSWBit))
 
 	// The middle of the wall has none
-	assert.False(t, decorated.GetBit(3, 1, maps.TERMINUS_NE_BIT))
+	assert.False(t, decorated.GetBit(3, 1, maps.TerminusNEBit))
 }

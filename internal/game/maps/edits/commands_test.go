@@ -47,11 +47,11 @@ func TestAddFloor(t *testing.T) {
 		m := maps.NewTileMap(5, 5)
 		assertRoundTrip(t, m, AddFloor().Command(m, 2, 2), func(t *testing.T) {
 			assert.True(t, m.GetAllBits(2, 2,
-				maps.FLOOR_BIT,
-				maps.INTERIOR_WALL_N_BIT,
-				maps.INTERIOR_WALL_S_BIT,
-				maps.INTERIOR_WALL_E_BIT,
-				maps.INTERIOR_WALL_W_BIT,
+				maps.FloorBit,
+				maps.InteriorWallNBit,
+				maps.InteriorWallSBit,
+				maps.InteriorWallEBit,
+				maps.InteriorWallWBit,
 			))
 		})
 	})
@@ -59,10 +59,10 @@ func TestAddFloor(t *testing.T) {
 	t.Run("adjacent tiles share no wall", func(t *testing.T) {
 		m := floorMap(6, 5, 2, 2, 2, 2)
 		assertRoundTrip(t, m, AddFloor().Command(m, 2, 3), func(t *testing.T) {
-			assert.False(t, m.GetBit(2, 2, maps.INTERIOR_WALL_E_BIT))
-			assert.False(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
-			assert.True(t, m.GetAllBits(2, 3, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_E_BIT))
-			assert.True(t, m.GetAllBits(2, 2, maps.FLOOR_BIT, maps.INTERIOR_WALL_N_BIT, maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_W_BIT))
+			assert.False(t, m.GetBit(2, 2, maps.InteriorWallEBit))
+			assert.False(t, m.GetBit(2, 3, maps.InteriorWallWBit))
+			assert.True(t, m.GetAllBits(2, 3, maps.FloorBit, maps.InteriorWallNBit, maps.InteriorWallSBit, maps.InteriorWallEBit))
+			assert.True(t, m.GetAllBits(2, 2, maps.FloorBit, maps.InteriorWallNBit, maps.InteriorWallSBit, maps.InteriorWallWBit))
 		})
 	})
 
@@ -71,11 +71,11 @@ func TestAddFloor(t *testing.T) {
 		RemoveFloor().Command(m, 2, 2).Execute()
 
 		assertRoundTrip(t, m, AddFloor().Command(m, 2, 2), func(t *testing.T) {
-			assert.Equal(t, int64(1<<maps.FLOOR_BIT), m.GetBits(2, 2))
-			assert.False(t, m.GetBit(1, 2, maps.INTERIOR_WALL_S_BIT))
-			assert.False(t, m.GetBit(3, 2, maps.INTERIOR_WALL_N_BIT))
-			assert.False(t, m.GetBit(2, 1, maps.INTERIOR_WALL_E_BIT))
-			assert.False(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
+			assert.Equal(t, int64(1<<maps.FloorBit), m.GetBits(2, 2))
+			assert.False(t, m.GetBit(1, 2, maps.InteriorWallSBit))
+			assert.False(t, m.GetBit(3, 2, maps.InteriorWallNBit))
+			assert.False(t, m.GetBit(2, 1, maps.InteriorWallEBit))
+			assert.False(t, m.GetBit(2, 3, maps.InteriorWallWBit))
 		})
 	})
 
@@ -91,10 +91,10 @@ func TestRemoveFloor(t *testing.T) {
 		m := floorMap(5, 5, 1, 1, 3, 3)
 		assertRoundTrip(t, m, RemoveFloor().Command(m, 2, 2), func(t *testing.T) {
 			assert.Zero(t, m.GetBits(2, 2))
-			assert.True(t, m.GetBit(1, 2, maps.INTERIOR_WALL_S_BIT))
-			assert.True(t, m.GetBit(3, 2, maps.INTERIOR_WALL_N_BIT))
-			assert.True(t, m.GetBit(2, 1, maps.INTERIOR_WALL_E_BIT))
-			assert.True(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
+			assert.True(t, m.GetBit(1, 2, maps.InteriorWallSBit))
+			assert.True(t, m.GetBit(3, 2, maps.InteriorWallNBit))
+			assert.True(t, m.GetBit(2, 1, maps.InteriorWallEBit))
+			assert.True(t, m.GetBit(2, 3, maps.InteriorWallWBit))
 		})
 	})
 
@@ -105,8 +105,8 @@ func TestRemoveFloor(t *testing.T) {
 
 		assertRoundTrip(t, m, RemoveFloor().Command(m, 2, 3), func(t *testing.T) {
 			assert.Zero(t, m.GetBits(2, 3))
-			assert.False(t, m.GetBit(2, 2, maps.DOOR_E_BIT))
-			assert.True(t, m.GetBit(2, 2, maps.INTERIOR_WALL_E_BIT))
+			assert.False(t, m.GetBit(2, 2, maps.DoorEBit))
+			assert.True(t, m.GetBit(2, 2, maps.InteriorWallEBit))
 		})
 	})
 
@@ -135,13 +135,13 @@ type edgeCase struct {
 var edgeCases = []edgeCase{
 	{
 		name: "horizontal", dRow: 1,
-		wall: [2]maps.TileBitIndex{maps.INTERIOR_WALL_S_BIT, maps.INTERIOR_WALL_N_BIT},
-		door: [2]maps.TileBitIndex{maps.DOOR_S_BIT, maps.DOOR_N_BIT},
+		wall: [2]maps.TileBitIndex{maps.InteriorWallSBit, maps.InteriorWallNBit},
+		door: [2]maps.TileBitIndex{maps.DoorSBit, maps.DoorNBit},
 	},
 	{
 		name: "vertical", dCol: 1,
-		wall: [2]maps.TileBitIndex{maps.INTERIOR_WALL_E_BIT, maps.INTERIOR_WALL_W_BIT},
-		door: [2]maps.TileBitIndex{maps.DOOR_E_BIT, maps.DOOR_W_BIT},
+		wall: [2]maps.TileBitIndex{maps.InteriorWallEBit, maps.InteriorWallWBit},
+		door: [2]maps.TileBitIndex{maps.DoorEBit, maps.DoorWBit},
 	},
 }
 
@@ -186,10 +186,10 @@ func TestAddWallReplacesDoor(t *testing.T) {
 	AddDoor(maps.EastEdge).Command(m, 2, 2).Execute()
 
 	assertRoundTrip(t, m, AddWall(maps.EastEdge).Command(m, 2, 2), func(t *testing.T) {
-		assert.True(t, m.GetBit(2, 2, maps.INTERIOR_WALL_E_BIT))
-		assert.False(t, m.GetBit(2, 2, maps.DOOR_E_BIT))
-		assert.True(t, m.GetBit(2, 3, maps.INTERIOR_WALL_W_BIT))
-		assert.False(t, m.GetBit(2, 3, maps.DOOR_W_BIT))
+		assert.True(t, m.GetBit(2, 2, maps.InteriorWallEBit))
+		assert.False(t, m.GetBit(2, 2, maps.DoorEBit))
+		assert.True(t, m.GetBit(2, 3, maps.InteriorWallWBit))
+		assert.False(t, m.GetBit(2, 3, maps.DoorWBit))
 	})
 
 	m = floorMap(6, 6, 1, 1, 4, 4)
@@ -197,10 +197,10 @@ func TestAddWallReplacesDoor(t *testing.T) {
 	AddDoor(maps.SouthEdge).Command(m, 2, 2).Execute()
 
 	assertRoundTrip(t, m, AddWall(maps.SouthEdge).Command(m, 2, 2), func(t *testing.T) {
-		assert.True(t, m.GetBit(2, 2, maps.INTERIOR_WALL_S_BIT))
-		assert.False(t, m.GetBit(2, 2, maps.DOOR_S_BIT))
-		assert.True(t, m.GetBit(3, 2, maps.INTERIOR_WALL_N_BIT))
-		assert.False(t, m.GetBit(3, 2, maps.DOOR_N_BIT))
+		assert.True(t, m.GetBit(2, 2, maps.InteriorWallSBit))
+		assert.False(t, m.GetBit(2, 2, maps.DoorSBit))
+		assert.True(t, m.GetBit(3, 2, maps.InteriorWallNBit))
+		assert.False(t, m.GetBit(3, 2, maps.DoorNBit))
 	})
 }
 
@@ -249,17 +249,17 @@ func TestRemoveWallAlsoRemovesHorizontalDoorBits(t *testing.T) {
 	// The horizontal remove factory requires a wall, but Execute also clears door bits
 	m := floorMap(6, 6, 1, 1, 4, 4)
 	AddWall(maps.SouthEdge).Command(m, 2, 2).Execute()
-	m.SetBit(2, 2, maps.DOOR_S_BIT)
-	m.SetBit(3, 2, maps.DOOR_N_BIT)
+	m.SetBit(2, 2, maps.DoorSBit)
+	m.SetBit(3, 2, maps.DoorNBit)
 
 	assertRoundTrip(t, m, RemoveWall(maps.SouthEdge).Command(m, 2, 2), func(t *testing.T) {
-		assert.False(t, m.GetBit(2, 2, maps.DOOR_S_BIT))
-		assert.False(t, m.GetBit(3, 2, maps.DOOR_N_BIT))
+		assert.False(t, m.GetBit(2, 2, maps.DoorSBit))
+		assert.False(t, m.GetBit(3, 2, maps.DoorNBit))
 	})
 }
 
 func TestAddFixture(t *testing.T) {
-	bench := maps.Fixtures[maps.FIXTURE_BENCH]
+	bench := maps.Fixtures[maps.FixtureBench]
 	factory := AddFixture(bench)
 
 	t.Run("affected tiles", func(t *testing.T) {
@@ -270,7 +270,7 @@ func TestAddFixture(t *testing.T) {
 		assert.Nil(t, factory.Affected(m, 4, 2))
 		assert.Nil(t, factory.Affected(m, 0, 0))
 
-		AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
 		assert.Nil(t, factory.Affected(m, 2, 2), "same tiles")
 		assert.Nil(t, factory.Affected(m, 1, 2), "overlaps the bench's top tile")
 		assert.Nil(t, factory.Affected(m, 3, 2), "overlaps the bench's bottom tile")
@@ -287,14 +287,14 @@ func TestAddFixture(t *testing.T) {
 		assert.Equal(t, bench, fixture)
 
 		// Fixture walls enclose both tiles of the bench
-		assert.True(t, m.GetBit(2, 2, maps.FIXTURE_WALL_N_BIT))
-		assert.True(t, m.GetBit(1, 2, maps.FIXTURE_WALL_S_BIT))
-		assert.True(t, m.GetBit(3, 2, maps.FIXTURE_WALL_S_BIT))
-		assert.True(t, m.GetBit(4, 2, maps.FIXTURE_WALL_N_BIT))
+		assert.True(t, m.GetBit(2, 2, maps.FixtureWallNBit))
+		assert.True(t, m.GetBit(1, 2, maps.FixtureWallSBit))
+		assert.True(t, m.GetBit(3, 2, maps.FixtureWallSBit))
+		assert.True(t, m.GetBit(4, 2, maps.FixtureWallNBit))
 		for _, row := range []int{2, 3} {
-			assert.True(t, m.GetAllBits(row, 2, maps.FIXTURE_WALL_E_BIT, maps.FIXTURE_WALL_W_BIT))
-			assert.True(t, m.GetBit(row, 1, maps.FIXTURE_WALL_E_BIT))
-			assert.True(t, m.GetBit(row, 3, maps.FIXTURE_WALL_W_BIT))
+			assert.True(t, m.GetAllBits(row, 2, maps.FixtureWallEBit, maps.FixtureWallWBit))
+			assert.True(t, m.GetBit(row, 1, maps.FixtureWallEBit))
+			assert.True(t, m.GetBit(row, 3, maps.FixtureWallWBit))
 		}
 
 		command.Unexecute()
@@ -315,40 +315,40 @@ func TestAddFixture(t *testing.T) {
 		maps.Fixtures = append(append([]maps.Fixture{}, original...), wide)
 
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		AddFixture(maps.Fixtures[maps.FIXTURE_CHAIR]).Command(m, 2, 4).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureChair]).Command(m, 2, 4).Execute()
 		assert.Nil(t, AddFixture(wide).Affected(m, 2, 1))
 		assert.Len(t, AddFixture(wide).Affected(m, 3, 1), 4)
 	})
 
 	t.Run("places the factory's fixture", func(t *testing.T) {
-		chair := maps.Fixtures[maps.FIXTURE_CHAIR]
+		chair := maps.Fixtures[maps.FixtureChair]
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		AddFixture(chair).Command(m, 4, 2).Execute()
 
 		fixture, ok := m.GetFixture(4, 2)
 		require.True(t, ok)
 		assert.Equal(t, chair, fixture)
-		assert.True(t, m.GetBit(3, 2, maps.FIXTURE_WALL_S_BIT))
-		assert.True(t, m.GetBit(4, 2, maps.FIXTURE_WALL_N_BIT))
+		assert.True(t, m.GetBit(3, 2, maps.FixtureWallSBit))
+		assert.True(t, m.GetBit(4, 2, maps.FixtureWallNBit))
 	})
 }
 
 func TestRemoveFixture(t *testing.T) {
-	bench := maps.Fixtures[maps.FIXTURE_BENCH]
+	bench := maps.Fixtures[maps.FixtureBench]
 	factory := RemoveFixture()
 
 	t.Run("affected tiles", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		assert.Nil(t, factory.Affected(m, 2, 2))
 
-		AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
 		assert.ElementsMatch(t, []TileIndex{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
 	})
 
 	t.Run("execute clears the fixture and its walls", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		before := snapshot(m)
-		AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
 
 		command := factory.Command(m, 2, 2)
 		command.Execute()
@@ -367,7 +367,7 @@ func TestRemoveFixture(t *testing.T) {
 
 	t.Run("unexecute restores the map", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
 		assertRoundTrip(t, m, factory.Command(m, 2, 2), func(t *testing.T) {})
 	})
 }

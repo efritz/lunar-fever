@@ -19,20 +19,20 @@ func WithAestheticBits(tileMap *TileMap) *TileMap {
 func setExternalWallTiles(tileMap *TileMap) {
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
-			if tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row-1, col, FLOOR_BIT) {
-				tileMap.SetBit(row-1, col, EXTERIOR_WALL_S_BIT)
+			if tileMap.GetBit(row, col, InteriorWallNBit) && !tileMap.GetBit(row-1, col, FloorBit) {
+				tileMap.SetBit(row-1, col, ExteriorWallSBit)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row+1, col, FLOOR_BIT) {
-				tileMap.SetBit(row+1, col, EXTERIOR_WALL_N_BIT)
+			if tileMap.GetBit(row, col, InteriorWallSBit) && !tileMap.GetBit(row+1, col, FloorBit) {
+				tileMap.SetBit(row+1, col, ExteriorWallNBit)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) && !tileMap.GetBit(row, col+1, FLOOR_BIT) {
-				tileMap.SetBit(row, col+1, EXTERIOR_WALL_W_BIT)
+			if tileMap.GetBit(row, col, InteriorWallEBit) && !tileMap.GetBit(row, col+1, FloorBit) {
+				tileMap.SetBit(row, col+1, ExteriorWallWBit)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) && !tileMap.GetBit(row, col-1, FLOOR_BIT) {
-				tileMap.SetBit(row, col-1, EXTERIOR_WALL_E_BIT)
+			if tileMap.GetBit(row, col, InteriorWallWBit) && !tileMap.GetBit(row, col-1, FloorBit) {
+				tileMap.SetBit(row, col-1, ExteriorWallEBit)
 			}
 		}
 	}
@@ -41,67 +41,67 @@ func setExternalWallTiles(tileMap *TileMap) {
 func setCornerTiles(tileMap *TileMap) {
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
-			if tileMap.GetBit(row-1, col, EXTERIOR_WALL_S_BIT) && tileMap.GetBit(row, col+1, EXTERIOR_WALL_W_BIT) && !tileMap.GetBit(row, col+1, FLOOR_BIT) {
-				tileMap.SetBit(row-1, col+1, EXTERIOR_CORNER_CONCAVE_SW_BIT)
+			if tileMap.GetBit(row-1, col, ExteriorWallSBit) && tileMap.GetBit(row, col+1, ExteriorWallWBit) && !tileMap.GetBit(row, col+1, FloorBit) {
+				tileMap.SetBit(row-1, col+1, ExteriorCornerConcaveSWBit)
 			}
 
-			if tileMap.GetBit(row-1, col, EXTERIOR_WALL_S_BIT) && tileMap.GetBit(row, col-1, EXTERIOR_WALL_E_BIT) && !tileMap.GetBit(row, col-1, FLOOR_BIT) {
-				tileMap.SetBit(row-1, col-1, EXTERIOR_CORNER_CONCAVE_SE_BIT)
+			if tileMap.GetBit(row-1, col, ExteriorWallSBit) && tileMap.GetBit(row, col-1, ExteriorWallEBit) && !tileMap.GetBit(row, col-1, FloorBit) {
+				tileMap.SetBit(row-1, col-1, ExteriorCornerConcaveSEBit)
 			}
 
-			if tileMap.GetBit(row+1, col, EXTERIOR_WALL_N_BIT) && tileMap.GetBit(row, col+1, EXTERIOR_WALL_W_BIT) && !tileMap.GetBit(row, col+1, FLOOR_BIT) {
-				tileMap.SetBit(row+1, col+1, EXTERIOR_CORNER_CONCAVE_NW_BIT)
+			if tileMap.GetBit(row+1, col, ExteriorWallNBit) && tileMap.GetBit(row, col+1, ExteriorWallWBit) && !tileMap.GetBit(row, col+1, FloorBit) {
+				tileMap.SetBit(row+1, col+1, ExteriorCornerConcaveNWBit)
 			}
 
-			if tileMap.GetBit(row+1, col, EXTERIOR_WALL_N_BIT) && tileMap.GetBit(row, col-1, EXTERIOR_WALL_E_BIT) && !tileMap.GetBit(row, col-1, FLOOR_BIT) {
-				tileMap.SetBit(row+1, col-1, EXTERIOR_CORNER_CONCAVE_NE_BIT)
+			if tileMap.GetBit(row+1, col, ExteriorWallNBit) && tileMap.GetBit(row, col-1, ExteriorWallEBit) && !tileMap.GetBit(row, col-1, FloorBit) {
+				tileMap.SetBit(row+1, col-1, ExteriorCornerConcaveNEBit)
 			}
 
-			if tileMap.GetBit(row, col, FLOOR_BIT) && tileMap.GetBit(row-1, col+1, EXTERIOR_WALL_W_BIT) && tileMap.GetBit(row-1, col+1, EXTERIOR_WALL_S_BIT) {
-				tileMap.SetBit(row-1, col+1, EXTERIOR_CORNER_CONVEX_SW_BIT)
+			if tileMap.GetBit(row, col, FloorBit) && tileMap.GetBit(row-1, col+1, ExteriorWallWBit) && tileMap.GetBit(row-1, col+1, ExteriorWallSBit) {
+				tileMap.SetBit(row-1, col+1, ExteriorCornerConvexSWBit)
 			}
 
-			if tileMap.GetBit(row, col, FLOOR_BIT) && tileMap.GetBit(row-1, col-1, EXTERIOR_WALL_E_BIT) && tileMap.GetBit(row-1, col-1, EXTERIOR_WALL_S_BIT) {
-				tileMap.SetBit(row-1, col-1, EXTERIOR_CORNER_CONVEX_SE_BIT)
+			if tileMap.GetBit(row, col, FloorBit) && tileMap.GetBit(row-1, col-1, ExteriorWallEBit) && tileMap.GetBit(row-1, col-1, ExteriorWallSBit) {
+				tileMap.SetBit(row-1, col-1, ExteriorCornerConvexSEBit)
 			}
 
-			if tileMap.GetBit(row, col, FLOOR_BIT) && tileMap.GetBit(row+1, col+1, EXTERIOR_WALL_W_BIT) && tileMap.GetBit(row+1, col+1, EXTERIOR_WALL_N_BIT) {
-				tileMap.SetBit(row+1, col+1, EXTERIOR_CORNER_CONVEX_NW_BIT)
+			if tileMap.GetBit(row, col, FloorBit) && tileMap.GetBit(row+1, col+1, ExteriorWallWBit) && tileMap.GetBit(row+1, col+1, ExteriorWallNBit) {
+				tileMap.SetBit(row+1, col+1, ExteriorCornerConvexNWBit)
 			}
 
-			if tileMap.GetBit(row, col, FLOOR_BIT) && tileMap.GetBit(row+1, col-1, EXTERIOR_WALL_E_BIT) && tileMap.GetBit(row+1, col-1, EXTERIOR_WALL_N_BIT) {
-				tileMap.SetBit(row+1, col-1, EXTERIOR_CORNER_CONVEX_NE_BIT)
+			if tileMap.GetBit(row, col, FloorBit) && tileMap.GetBit(row+1, col-1, ExteriorWallEBit) && tileMap.GetBit(row+1, col-1, ExteriorWallNBit) {
+				tileMap.SetBit(row+1, col-1, ExteriorCornerConvexNEBit)
 			}
 		}
 	}
 
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
-			if tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col+1, INTERIOR_WALL_N_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallNBit) && !tileMap.GetBit(row, col+1, InteriorWallNBit) {
 				setTerminus(tileMap, row, col)
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_N_BIT) && !tileMap.GetBit(row, col-1, INTERIOR_WALL_N_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallNBit) && !tileMap.GetBit(row, col-1, InteriorWallNBit) {
 				setTerminus(tileMap, row, col-1)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col+1, INTERIOR_WALL_S_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallSBit) && !tileMap.GetBit(row, col+1, InteriorWallSBit) {
 				setTerminus(tileMap, row+1, col)
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_S_BIT) && !tileMap.GetBit(row, col-1, INTERIOR_WALL_S_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallSBit) && !tileMap.GetBit(row, col-1, InteriorWallSBit) {
 				setTerminus(tileMap, row+1, col-1)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) && !tileMap.GetBit(row+1, col, INTERIOR_WALL_E_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallEBit) && !tileMap.GetBit(row+1, col, InteriorWallEBit) {
 				setTerminus(tileMap, row+1, col)
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_E_BIT) && !tileMap.GetBit(row-1, col, INTERIOR_WALL_E_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallEBit) && !tileMap.GetBit(row-1, col, InteriorWallEBit) {
 				setTerminus(tileMap, row, col)
 			}
 
-			if tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) && !tileMap.GetBit(row+1, col, INTERIOR_WALL_W_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallWBit) && !tileMap.GetBit(row+1, col, InteriorWallWBit) {
 				setTerminus(tileMap, row+1, col-1)
 			}
-			if tileMap.GetBit(row, col, INTERIOR_WALL_W_BIT) && !tileMap.GetBit(row-1, col, INTERIOR_WALL_W_BIT) {
+			if tileMap.GetBit(row, col, InteriorWallWBit) && !tileMap.GetBit(row-1, col, InteriorWallWBit) {
 				setTerminus(tileMap, row, col-1)
 			}
 		}
@@ -109,8 +109,8 @@ func setCornerTiles(tileMap *TileMap) {
 }
 
 func setTerminus(tileMap *TileMap, row, col int) {
-	tileMap.SetBit(row, col, TERMINUS_NE_BIT)
-	tileMap.SetBit(row, col+1, TERMINUS_NW_BIT)
-	tileMap.SetBit(row-1, col, TERMINUS_SE_BIT)
-	tileMap.SetBit(row-1, col+1, TERMINUS_SW_BIT)
+	tileMap.SetBit(row, col, TerminusNEBit)
+	tileMap.SetBit(row, col+1, TerminusNWBit)
+	tileMap.SetBit(row-1, col, TerminusSEBit)
+	tileMap.SetBit(row-1, col+1, TerminusSWBit)
 }

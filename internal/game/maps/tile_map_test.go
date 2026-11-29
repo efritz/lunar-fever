@@ -11,9 +11,9 @@ import (
 
 func TestBits(t *testing.T) {
 	assert.Equal(t, int64(0), BitMask())
-	assert.Equal(t, int64(1), BitMask(FLOOR_BIT))
-	assert.Equal(t, int64(1|1<<DOOR_E_BIT), BitMask(FLOOR_BIT, DOOR_E_BIT))
-	assert.Equal(t, int64(1), BitMask(FLOOR_BIT, FLOOR_BIT))
+	assert.Equal(t, int64(1), BitMask(FloorBit))
+	assert.Equal(t, int64(1|1<<DoorEBit), BitMask(FloorBit, DoorEBit))
+	assert.Equal(t, int64(1), BitMask(FloorBit, FloorBit))
 }
 
 func TestTileMapDimensions(t *testing.T) {
@@ -31,32 +31,32 @@ func TestTileMapDimensions(t *testing.T) {
 func TestTileMapSetGetClearBits(t *testing.T) {
 	m := NewTileMap(4, 3)
 
-	m.SetBit(1, 2, FLOOR_BIT)
-	m.SetBit(1, 2, DOOR_S_BIT)
+	m.SetBit(1, 2, FloorBit)
+	m.SetBit(1, 2, DoorSBit)
 
-	assert.True(t, m.GetBit(1, 2, FLOOR_BIT))
-	assert.True(t, m.GetBit(1, 2, DOOR_S_BIT))
-	assert.False(t, m.GetBit(1, 2, DOOR_N_BIT))
-	assert.True(t, m.GetAllBits(1, 2, FLOOR_BIT, DOOR_S_BIT))
-	assert.False(t, m.GetAllBits(1, 2, FLOOR_BIT, DOOR_N_BIT))
+	assert.True(t, m.GetBit(1, 2, FloorBit))
+	assert.True(t, m.GetBit(1, 2, DoorSBit))
+	assert.False(t, m.GetBit(1, 2, DoorNBit))
+	assert.True(t, m.GetAllBits(1, 2, FloorBit, DoorSBit))
+	assert.False(t, m.GetAllBits(1, 2, FloorBit, DoorNBit))
 	assert.True(t, m.GetAllBits(1, 2), "no bits requested is vacuously true")
-	assert.Equal(t, BitMask(FLOOR_BIT, DOOR_S_BIT), m.GetBits(1, 2))
+	assert.Equal(t, BitMask(FloorBit, DoorSBit), m.GetBits(1, 2))
 
 	// Neighbors are untouched (row-major vs column-major mix-ups would show here)
 	assert.Zero(t, m.GetBits(2, 1))
 	assert.Zero(t, m.GetBits(1, 1))
 	assert.Zero(t, m.GetBits(1, 3))
 
-	m.ClearBit(1, 2, FLOOR_BIT)
-	assert.False(t, m.GetBit(1, 2, FLOOR_BIT))
-	assert.True(t, m.GetBit(1, 2, DOOR_S_BIT))
+	m.ClearBit(1, 2, FloorBit)
+	assert.False(t, m.GetBit(1, 2, FloorBit))
+	assert.True(t, m.GetBit(1, 2, DoorSBit))
 
 	m.SetBits(0, 0, 0x1234)
 	assert.Equal(t, int64(0x1234), m.GetBits(0, 0))
 	m.ClearBits(0, 0)
 	assert.Zero(t, m.GetBits(0, 0))
 
-	m.SetBit(2, 3, FLOOR_BIT)
+	m.SetBit(2, 3, FloorBit)
 	m.ClearAll()
 	for col := 0; col < m.Width(); col++ {
 		for row := 0; row < m.Height(); row++ {
@@ -80,7 +80,7 @@ func TestTileMapGetBitsOutOfRange(t *testing.T) {
 	assert.Zero(t, m.GetBits(2, 0))
 	assert.Zero(t, m.GetBits(0, 2))
 	assert.Zero(t, m.GetBits(2, 1))
-	assert.False(t, m.GetBit(0, 5, FLOOR_BIT))
+	assert.False(t, m.GetBit(0, 5, FloorBit))
 }
 
 func TestTileMapSetBitsOutOfRange(t *testing.T) {
@@ -88,7 +88,7 @@ func TestTileMapSetBitsOutOfRange(t *testing.T) {
 
 	for _, index := range [][2]int{{-1, 0}, {-1, 1}, {2, 0}, {0, -1}, {0, 2}, {5, 5}} {
 		assert.NotPanics(t, func() { m.SetBits(index[0], index[1], -1) }, "SetBits(%d, %d)", index[0], index[1])
-		assert.NotPanics(t, func() { m.SetBit(index[0], index[1], FLOOR_BIT) }, "SetBit(%d, %d)", index[0], index[1])
+		assert.NotPanics(t, func() { m.SetBit(index[0], index[1], FloorBit) }, "SetBit(%d, %d)", index[0], index[1])
 	}
 
 	for col := range 2 {
@@ -104,8 +104,8 @@ func TestTileMapFixtures(t *testing.T) {
 	_, ok := m.GetFixture(1, 1)
 	assert.False(t, ok)
 
-	m.SetBit(1, 1, FLOOR_BIT)
-	m.SetBit(1, 1, FIXTURE_WALL_N_BIT)
+	m.SetBit(1, 1, FloorBit)
+	m.SetBit(1, 1, FixtureWallNBit)
 
 	for _, fixture := range Fixtures[1:] {
 		m.SetFixture(1, 1, fixture)
@@ -115,21 +115,21 @@ func TestTileMapFixtures(t *testing.T) {
 		assert.Equal(t, fixture, got)
 
 		// Low tile bits survive setting a fixture
-		assert.True(t, m.GetAllBits(1, 1, FLOOR_BIT, FIXTURE_WALL_N_BIT))
+		assert.True(t, m.GetAllBits(1, 1, FloorBit, FixtureWallNBit))
 	}
 
-	m.SetFixture(1, 1, Fixtures[FIXTURE_NONE])
+	m.SetFixture(1, 1, Fixtures[FixtureNone])
 	_, ok = m.GetFixture(1, 1)
 	assert.False(t, ok)
-	assert.Equal(t, BitMask(FLOOR_BIT, FIXTURE_WALL_N_BIT), m.GetBits(1, 1))
+	assert.Equal(t, BitMask(FloorBit, FixtureWallNBit), m.GetBits(1, 1))
 }
 
 func TestTileMapReadWriteRoundTrip(t *testing.T) {
 	m := NewTileMap(4, 3)
-	m.SetBit(0, 0, FLOOR_BIT)
-	m.SetBit(2, 3, DOOR_E_BIT)
+	m.SetBit(0, 0, FloorBit)
+	m.SetBit(2, 3, DoorEBit)
 	m.SetBits(1, 1, -12345) // negative values exercise zig-zag encoding
-	m.SetFixture(1, 2, Fixtures[FIXTURE_GIANT_THING])
+	m.SetFixture(1, 2, Fixtures[FixtureGiantThing])
 
 	var buf bytes.Buffer
 	require.NoError(t, WriteTileMap(m, &buf))
@@ -164,7 +164,7 @@ func TestTileMapReadRejectsAnotherTileSize(t *testing.T) {
 
 func TestTileMapReadTruncated(t *testing.T) {
 	m := NewTileMap(3, 3)
-	m.SetBit(1, 1, FLOOR_BIT)
+	m.SetBit(1, 1, FloorBit)
 
 	var buf bytes.Buffer
 	require.NoError(t, WriteTileMap(m, &buf))
@@ -186,16 +186,16 @@ func TestTileMapTrim(t *testing.T) {
 
 	t.Run("content", func(t *testing.T) {
 		m := NewTileMap(10, 8)
-		m.SetBit(3, 4, FLOOR_BIT)
-		m.SetBit(5, 6, DOOR_N_BIT)
+		m.SetBit(3, 4, FloorBit)
+		m.SetBit(5, 6, DoorNBit)
 
 		trimmed := m.Trim()
 		// Content spans rows 3-5 and cols 4-6, plus a one-tile border on every side
 		assert.Equal(t, 5, trimmed.Width())
 		assert.Equal(t, 5, trimmed.Height())
 
-		assert.Equal(t, BitMask(FLOOR_BIT), trimmed.GetBits(1, 1))
-		assert.Equal(t, BitMask(DOOR_N_BIT), trimmed.GetBits(3, 3))
+		assert.Equal(t, BitMask(FloorBit), trimmed.GetBits(1, 1))
+		assert.Equal(t, BitMask(DoorNBit), trimmed.GetBits(3, 3))
 
 		nonZero := 0
 		for col := 0; col < trimmed.Width(); col++ {

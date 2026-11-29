@@ -14,64 +14,63 @@ import (
 type TileBitIndex int64
 
 const (
-	// TODO - rename
-	FLOOR_BIT TileBitIndex = iota
-	INTERIOR_WALL_N_BIT
-	INTERIOR_WALL_S_BIT
-	INTERIOR_WALL_E_BIT
-	INTERIOR_WALL_W_BIT
-	EXTERIOR_WALL_N_BIT
-	EXTERIOR_WALL_S_BIT
-	EXTERIOR_WALL_E_BIT
-	EXTERIOR_WALL_W_BIT
-	EXTERIOR_CORNER_CONVEX_NW_BIT
-	EXTERIOR_CORNER_CONVEX_NE_BIT
-	EXTERIOR_CORNER_CONVEX_SW_BIT
-	EXTERIOR_CORNER_CONVEX_SE_BIT
-	EXTERIOR_CORNER_CONCAVE_NW_BIT
-	EXTERIOR_CORNER_CONCAVE_NE_BIT
-	EXTERIOR_CORNER_CONCAVE_SE_BIT
-	EXTERIOR_CORNER_CONCAVE_SW_BIT
-	TERMINUS_SW_BIT
-	TERMINUS_NW_BIT
-	TERMINUS_SE_BIT
-	TERMINUS_NE_BIT
-	DOOR_N_BIT
-	DOOR_E_BIT
-	DOOR_S_BIT
-	DOOR_W_BIT
-	FIXTURE_WALL_N_BIT
-	FIXTURE_WALL_S_BIT
-	FIXTURE_WALL_E_BIT
-	FIXTURE_WALL_W_BIT
+	FloorBit TileBitIndex = iota
+	InteriorWallNBit
+	InteriorWallSBit
+	InteriorWallEBit
+	InteriorWallWBit
+	ExteriorWallNBit
+	ExteriorWallSBit
+	ExteriorWallEBit
+	ExteriorWallWBit
+	ExteriorCornerConvexNWBit
+	ExteriorCornerConvexNEBit
+	ExteriorCornerConvexSWBit
+	ExteriorCornerConvexSEBit
+	ExteriorCornerConcaveNWBit
+	ExteriorCornerConcaveNEBit
+	ExteriorCornerConcaveSEBit
+	ExteriorCornerConcaveSWBit
+	TerminusSWBit
+	TerminusNWBit
+	TerminusSEBit
+	TerminusNEBit
+	DoorNBit
+	DoorEBit
+	DoorSBit
+	DoorWBit
+	FixtureWallNBit
+	FixtureWallSBit
+	FixtureWallEBit
+	FixtureWallWBit
 )
 
 var TileBitIndexes = []TileBitIndex{
-	FLOOR_BIT,
-	INTERIOR_WALL_N_BIT,
-	INTERIOR_WALL_S_BIT,
-	INTERIOR_WALL_E_BIT,
-	INTERIOR_WALL_W_BIT,
-	EXTERIOR_WALL_N_BIT,
-	EXTERIOR_WALL_S_BIT,
-	EXTERIOR_WALL_E_BIT,
-	EXTERIOR_WALL_W_BIT,
-	EXTERIOR_CORNER_CONVEX_NW_BIT,
-	EXTERIOR_CORNER_CONVEX_NE_BIT,
-	EXTERIOR_CORNER_CONVEX_SW_BIT,
-	EXTERIOR_CORNER_CONVEX_SE_BIT,
-	EXTERIOR_CORNER_CONCAVE_NW_BIT,
-	EXTERIOR_CORNER_CONCAVE_NE_BIT,
-	EXTERIOR_CORNER_CONCAVE_SE_BIT,
-	EXTERIOR_CORNER_CONCAVE_SW_BIT,
-	DOOR_N_BIT,
-	DOOR_E_BIT,
-	DOOR_S_BIT,
-	DOOR_W_BIT,
-	TERMINUS_SW_BIT,
-	TERMINUS_NW_BIT,
-	TERMINUS_SE_BIT,
-	TERMINUS_NE_BIT,
+	FloorBit,
+	InteriorWallNBit,
+	InteriorWallSBit,
+	InteriorWallEBit,
+	InteriorWallWBit,
+	ExteriorWallNBit,
+	ExteriorWallSBit,
+	ExteriorWallEBit,
+	ExteriorWallWBit,
+	ExteriorCornerConvexNWBit,
+	ExteriorCornerConvexNEBit,
+	ExteriorCornerConvexSWBit,
+	ExteriorCornerConvexSEBit,
+	ExteriorCornerConcaveNWBit,
+	ExteriorCornerConcaveNEBit,
+	ExteriorCornerConcaveSEBit,
+	ExteriorCornerConcaveSWBit,
+	DoorNBit,
+	DoorEBit,
+	DoorSBit,
+	DoorWBit,
+	TerminusSWBit,
+	TerminusNWBit,
+	TerminusSEBit,
+	TerminusNEBit,
 }
 
 type Fixture struct {
@@ -85,17 +84,17 @@ type Fixture struct {
 type FixtureBit int64
 
 const (
-	FIXTURE_NONE FixtureBit = iota
-	FIXTURE_BENCH
-	FIXTURE_CHAIR
-	FIXTURE_GIANT_THING
+	FixtureNone FixtureBit = iota
+	FixtureBench
+	FixtureChair
+	FixtureGiantThing
 )
 
 var Fixtures = []Fixture{
-	{0, 0, 1, 1, FIXTURE_NONE},
-	{0, 0, 1, 2, FIXTURE_BENCH},
-	{2, 0, 1, 1, FIXTURE_CHAIR},
-	{4, 0, 2, 2, FIXTURE_GIANT_THING},
+	{0, 0, 1, 1, FixtureNone},
+	{0, 0, 1, 2, FixtureBench},
+	{2, 0, 1, 1, FixtureChair},
+	{4, 0, 2, 2, FixtureGiantThing},
 }
 
 // BitMask returns the tile bits with each of the given indexes set.

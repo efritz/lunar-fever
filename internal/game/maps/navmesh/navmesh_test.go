@@ -113,7 +113,7 @@ func onFloor(m *maps.TileMap, p math.Vector) bool {
 	if row < 0 || row >= m.Height() || col < 0 || col >= m.Width() {
 		return false
 	}
-	return m.GetBit(row, col, maps.FLOOR_BIT)
+	return m.GetBit(row, col, maps.FloorBit)
 }
 
 // assertMeshInvariants checks properties that should hold for any generated base.
@@ -399,7 +399,7 @@ func TestConstructBaseCorridorBetweenRooms(t *testing.T) {
 
 func TestConstructBaseFixture(t *testing.T) {
 	m := newMapBuilder(6, 6).floor(1, 1, 4, 4).m
-	m.PlaceFixture(2, 2, maps.Fixtures[maps.FIXTURE_BENCH])
+	m.PlaceFixture(2, 2, maps.Fixtures[maps.FixtureBench])
 
 	fixture, ok := m.GetFixture(2, 2)
 	require.True(t, ok)

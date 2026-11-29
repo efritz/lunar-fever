@@ -86,7 +86,7 @@ var tools = []*tool{
 	{
 		name:  "Fixture",
 		hint:  "Click floor to place a bench, or the top of a bench to remove it",
-		edits: edits.Toggle{Add: edits.AddFixture(maps.Fixtures[maps.FIXTURE_BENCH]), Remove: edits.RemoveFixture()},
+		edits: edits.Toggle{Add: edits.AddFixture(maps.Fixtures[maps.FixtureBench]), Remove: edits.RemoveFixture()},
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x+size/4, y+2, size/2, size-4, iconFixtureColor)
