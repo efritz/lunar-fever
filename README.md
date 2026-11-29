@@ -1,5 +1,5 @@
 # Lunar Fever
 
-Run via `./run.sh`.
+Run via `./scripts/run.sh`.
 
 Enjoy :woozy-face:!

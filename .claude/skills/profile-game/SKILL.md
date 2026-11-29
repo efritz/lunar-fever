@@ -31,8 +31,8 @@ the HTTP endpoints: [references/collecting.md](./references/collecting.md).
 | Question                                          | Workload                                                                              |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Update path: physics, pathfinding, avoidance, npcs | **Headless simulator**, deterministic, no window: `bash .claude/skills/profile-game/scripts/collect-headless.sh <out-dir>` |
-| Render path, GL, swap, hitches, load time          | **Real game, unattended**: `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./run.sh` (opens a window) |
-| Something a person does (clicking, editor, menus)  | **Real game, live**: `LUNAR_FEVER_PPROF=1 ./run.sh`, then pull from `localhost:6060` while they play |
+| Render path, GL, swap, hitches, load time          | **Real game, unattended**: `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh` (opens a window) |
+| Something a person does (clicking, editor, menus)  | **Real game, live**: `LUNAR_FEVER_PPROF=1 ./scripts/run.sh`, then pull from `localhost:6060` while they play |
 
 The headless script runs the simulator twice with the same seed: once for CPU and allocation
 profiles with telemetry **off** (so measuring does not pollute the profile), once for

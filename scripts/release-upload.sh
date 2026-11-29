@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# purpose: Upload one release file to lunarfever.com.
+# usage:   AUTH_PASSWORD=... ./scripts/release-upload.sh <file>
 
 set -eu -o pipefail
 
@@ -12,7 +14,7 @@ if [ ! -f "$1" ]; then
     exit 1
 fi
 
-if [ -z "$AUTH_PASSWORD" ]; then
+if [ -z "${AUTH_PASSWORD:-}" ]; then
     echo "Error: AUTH_PASSWORD environment variable is not set."
     exit 1
 fi

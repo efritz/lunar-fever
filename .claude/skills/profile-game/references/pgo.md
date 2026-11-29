@@ -29,7 +29,7 @@ beat the noise is not worth a binary in the repository.
    `scripts/collect-headless.sh`. Telemetry must be off, or `telemetry.Start` and `time.Now` end up
    in the profile and PGO optimizes the instrument.
 2. **A CPU profile of the render path**: an unattended game run that writes a pure profile,
-   `LUNAR_FEVER_START=gameplay LUNAR_FEVER_MAP=default LUNAR_FEVER_PROFILE_SECONDS=30 LUNAR_FEVER_CPUPROFILE=<out>/game.pprof ./run.sh`.
+   `LUNAR_FEVER_START=gameplay LUNAR_FEVER_MAP=default LUNAR_FEVER_PROFILE_SECONDS=30 LUNAR_FEVER_CPUPROFILE=<out>/game.pprof ./scripts/run.sh`.
    Most of it is `runtime.cgocall` into GL, which PGO cannot do much with, so this one is optional.
 3. **Merge** them. pprof sums samples, so a longer profile weighs more; keep the two comparable in length:
 
@@ -72,5 +72,5 @@ or timing the difference.
 ## Notes
 
 - A changed profile invalidates the build cache of every package, so the first build after one is slow.
-- `go run` of a main package that has a `default.pgo` uses it too; `./run.sh` does.
+- `go run` of a main package that has a `default.pgo` uses it too; `./scripts/run.sh` does.
 - Do not profile for PGO from a build that already used a different profile when you want to know what the code does without it; build with `-pgo=off` first.

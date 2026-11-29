@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+# purpose: Build the release binary and its checksum.
+# usage:   ./scripts/release-build.sh [output-dir]     # default: the repository root
+# outputs: lunar-fever-darwin-arm64_<timestamp> and its .sum256 in the output directory
 
 set -eu -o pipefail
-SCRATCH_DIR="${1:-.}"
-cd "$(dirname "$0")/.."
+SCRATCH_DIR="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Add timestamp to filenames
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")

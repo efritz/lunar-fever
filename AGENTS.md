@@ -1,6 +1,6 @@
 # Lunar Fever
 
-A top-down game written in Go on OpenGL/GLFW. Run it with `./run.sh`.
+A top-down game written in Go on OpenGL/GLFW. Run it with `./scripts/run.sh`.
 
 This file is loaded into every session, so it holds only what every task needs and is capped
 at 6000 bytes (`harness-lint --check budget`). The rest is in `docs`, which each say when to
@@ -14,7 +14,7 @@ read them, and in skills.
 - **Cgo does not build inside the Claude sandbox.** Lint, `check.sh`, and anything windowed need the sandbox off. The headless packages and `harness-lint.sh` do not.
 - `go build ./internal/...` compiles every package without linking and is the quick check.
 - `go test ./internal/gameplay/world` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
-- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/gameplay/world/default_map.go`. `LUNAR_FEVER_MAP=default ./run.sh` uses the default map even when `map.dat` exists.
+- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/gameplay/world/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
 
 ## Invariants
 
