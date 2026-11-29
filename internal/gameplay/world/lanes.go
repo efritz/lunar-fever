@@ -72,7 +72,7 @@ func newLaneMap(base *maps.Base) *laneMap {
 
 	// Triangles do not straddle the mouth of a corridor, so one is as narrow as its middle
 	laneOf := map[int]int{}
-	for id, node := range graph.Nodes {
+	for id, node := range graph.Nodes { //nolint:simulation_determinism // each node is judged by itself and written under its own id
 		if node.Door || (len(node.Bound.Vertices) == 3 && narrow(node.Center)) {
 			laneOf[id] = id
 		}
@@ -92,7 +92,7 @@ func newLaneMap(base *maps.Base) *laneMap {
 			from, fromOk := laneOf[edge.From]
 			to, toOk := laneOf[edge.To]
 			if fromOk && toOk && from != to && !graph.Nodes[edge.From].Door && !graph.Nodes[edge.To].Door {
-				for id, lane := range laneOf {
+				for id, lane := range laneOf { //nolint:simulation_determinism // relabels every matching entry, whatever order they come in
 					if lane == max(from, to) {
 						laneOf[id] = min(from, to)
 					}
@@ -257,7 +257,7 @@ func (r *laneReservations) ahead(npc entity.Entity, position math.Vector, crossi
 	closestDistance, found := float32(0), false
 
 	leg := crossing.legs[0]
-	for other, holder := range r.holders[leg.lane] {
+	for other, holder := range r.holders[leg.lane] { //nolint:simulation_determinism // picks the closest, and the lower id of two equally close
 		if other == npc || holder.inside || !holder.leg.enters || !leg.enters || !sameLanePoint(holder.leg.in, leg.in) || !counts(other) {
 			continue
 		}
@@ -280,7 +280,7 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 	closestDistance, found := float32(0), false
 
 	for _, leg := range crossing.legs {
-		for other, holder := range r.holders[leg.lane] {
+		for other, holder := range r.holders[leg.lane] { //nolint:simulation_determinism // picks the closest, and the lower id of two equally close
 			if other == npc || !counts(other) {
 				continue
 			}

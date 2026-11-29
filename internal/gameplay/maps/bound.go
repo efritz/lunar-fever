@@ -10,7 +10,7 @@ type Bound struct {
 var boundID = 0
 
 func newBound(vertices ...math.Vector) Bound {
-	boundID++
+	boundID++ //nolint:package_state // only tells bounds apart while one mesh is built; NewBase renumbers them from zero
 
 	return Bound{
 		ID:       boundID,

@@ -104,22 +104,27 @@ func createWalls(ctx *World) {
 		far           = maps.TileSize - maps.WallInset
 	)
 
-	parametersByBit := map[maps.TileBitIndex]Options{
-		maps.INTERIOR_WALL_N_BIT: {"wall", halfLength, halfThickness, near, halfLength},
-		maps.INTERIOR_WALL_S_BIT: {"wall", halfLength, halfThickness, far, halfLength},
-		maps.INTERIOR_WALL_W_BIT: {"wall", halfThickness, halfLength, halfLength, near},
-		maps.INTERIOR_WALL_E_BIT: {"wall", halfThickness, halfLength, halfLength, far},
-		maps.DOOR_N_BIT:          {"door", halfLength, halfThickness, near, halfLength},
-		maps.DOOR_S_BIT:          {"door", halfLength, halfThickness, far, halfLength},
-		maps.DOOR_W_BIT:          {"door", halfThickness, halfLength, halfLength, near},
-		maps.DOOR_E_BIT:          {"door", halfThickness, halfLength, halfLength, far},
+	// Bodies are made in this order on every tile, so that entities get the same ids on every
+	// run.
+	parameters := []struct {
+		bit  maps.TileBitIndex
+		opts Options
+	}{
+		{maps.INTERIOR_WALL_N_BIT, Options{"wall", halfLength, halfThickness, near, halfLength}},
+		{maps.INTERIOR_WALL_S_BIT, Options{"wall", halfLength, halfThickness, far, halfLength}},
+		{maps.INTERIOR_WALL_W_BIT, Options{"wall", halfThickness, halfLength, halfLength, near}},
+		{maps.INTERIOR_WALL_E_BIT, Options{"wall", halfThickness, halfLength, halfLength, far}},
+		{maps.DOOR_N_BIT, Options{"door", halfLength, halfThickness, near, halfLength}},
+		{maps.DOOR_S_BIT, Options{"door", halfLength, halfThickness, far, halfLength}},
+		{maps.DOOR_W_BIT, Options{"door", halfThickness, halfLength, halfLength, near}},
+		{maps.DOOR_E_BIT, Options{"door", halfThickness, halfLength, halfLength, far}},
 	}
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {
 		for j := 0; j < ctx.TileMap.Width(); j++ {
-			for bit, opts := range parametersByBit {
-				if ctx.TileMap.GetBit(i, j, bit) {
-					build(i, j, opts)
+			for _, p := range parameters {
+				if ctx.TileMap.GetBit(i, j, p.bit) {
+					build(i, j, p.opts)
 				}
 			}
 		}

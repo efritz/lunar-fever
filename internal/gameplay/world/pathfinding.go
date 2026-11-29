@@ -51,7 +51,7 @@ func search(navigationGraph *maps.NavigationGraph, from, to int, startPoint, goa
 		var current *nodeInfo
 		var currentID int
 		var currentCost float32
-		for id, node := range openSet {
+		for id, node := range openSet { //nolint:simulation_determinism // picks the cheapest, and the lower id of two equally cheap
 			cost := node.g + node.h
 			if current == nil || cost < currentCost || (cost == currentCost && id < currentID) {
 				current, currentID, currentCost = node, id, cost

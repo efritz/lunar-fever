@@ -39,7 +39,6 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 	// components of their own. Nothing can stand on them, so they are left out of the mesh.
 	fixtureTiles := map[point]struct{}{}
 
-	fixtures := []Bound{}
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {
@@ -48,13 +47,6 @@ func partitionRooms(tileMap *TileMap) (_ []Room, walls []Edge, doors []Edge) {
 						fixtureTiles[point{row: row + dr, col: col + dc}] = struct{}{}
 					}
 				}
-
-				fixtures = append(fixtures, newBound(
-					math.Vector{float32(col * TileSize), float32(row * TileSize)},
-					math.Vector{float32(col+fixture.TileWidth) * TileSize, float32(row * TileSize)},
-					math.Vector{float32(col+fixture.TileWidth) * TileSize, float32(row+fixture.TileHeight) * TileSize},
-					math.Vector{float32(col * TileSize), float32(row+fixture.TileHeight) * TileSize},
-				))
 			}
 		}
 	}

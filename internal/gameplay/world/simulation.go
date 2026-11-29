@@ -209,13 +209,13 @@ func (s *Simulation) addActor(spec SimulationActor) *simulationActor {
 	entity := CreateScientist(s.ctx, NpcSpawn{})
 
 	actor := &simulationActor{spec: spec, entity: entity}
-	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity)
+	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // CreateScientist adds it on the line above
 
 	if spec.Scripted {
 		s.ctx.GroupManager.RemoveGroup(entity, "npc")
 		s.ctx.PathfindingComponentManager.RemoveComponent(entity)
 	} else {
-		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity)
+		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity) //nolint:component_lookup // CreateScientist adds it above
 	}
 
 	return actor
@@ -452,7 +452,7 @@ func (s *Simulation) snapshot(actor *simulationActor, actors []*simulationActor,
 
 func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 	minDist := float32(-1)
-	for _, node := range s.ctx.Base.NavigationGraph.Nodes {
+	for _, node := range s.ctx.Base.NavigationGraph.Nodes { //nolint:simulation_determinism // a minimum is the same in any order
 		vertices := node.Bound.Vertices
 
 		var dist float32

@@ -36,8 +36,11 @@ func (d *CollisionResolutionSystem) Process(elapsedMs int64) {
 	entities := d.entityCollection.Entities()
 	for i := 0; i < len(entities); i++ {
 		for j := i + 1; j < len(entities); j++ {
-			component1, _ := d.physicsComponentManager.GetComponent(entities[i])
-			component2, _ := d.physicsComponentManager.GetComponent(entities[j])
+			component1, ok1 := d.physicsComponentManager.GetComponent(entities[i])
+			component2, ok2 := d.physicsComponentManager.GetComponent(entities[j])
+			if !ok1 || !ok2 {
+				continue
+			}
 
 			if component1.CollisionsDisabled || component2.CollisionsDisabled {
 				continue
