@@ -5,13 +5,25 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 )
 
-// NpcSpawn is where an npc starts and how it deals with the bodies in its way.
-type NpcSpawn struct {
-	Position math.Vector
-	Behavior NpcBehavior
+// Where the player and the rover start on the default map: the player in the hub, and the
+// rover in the columns left empty for it.
+var (
+	defaultPlayerSpawn = math.Vector{X: 824, Y: 400}
+	defaultRoverSpawn  = math.Vector{X: 256, Y: 144}
+)
+
+// DefaultLevel returns the level played when no map has been saved from the editor: the
+// default map and everyone on it.
+func DefaultLevel() Level {
+	return Level{
+		TileMap: NewDefaultTileMap(),
+		Player:  defaultPlayerSpawn,
+		Rover:   defaultRoverSpawn,
+		Npcs:    DefaultNpcSpawns(),
+	}
 }
 
-// NewDefaultTileMap constructs the base used when no map has been saved from the editor. It
+// NewDefaultTileMap constructs the base of the default level. It
 // has passages of every width an npc has to deal with, and more than one way between most
 // pairs of rooms:
 //

@@ -10,7 +10,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/view"
-	"github.com/efritz/lunar-fever/internal/gameplay/maps"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/loader"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/maprender"
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
@@ -56,68 +55,21 @@ func (w *rateWindow) Count() int {
 
 // setTransitionOnTime(250);
 
-// NewGameplay returns a new game, which opens its menus from the given screens.
+// NewGameplay returns a new game, which opens its menus from the given screens. It plays the
+// map saved from the editor if there is one.
 func NewGameplay(engineCtx *engine.Context, screens *menu.Screens) view.View {
-	tileMap, npcSpawns := loadLevel()
-	base := navmesh.Construct(tileMap)
-
-	gameCtx := NewGameContext(engineCtx, tileMap, base)
-
-	updateSystemManager := system.NewManager()
-	world.AddSystems(
-		updateSystemManager,
-		gameCtx.World,
-		NewPlayerMovementSystem(gameCtx),
-		NewRoverMovementSystem(gameCtx),
-		NewCameraMovementSystem(gameCtx),
-		NewInteractionSystem(gameCtx),
-		NewDamageKeySystem(gameCtx),
-		NewNpcCommandSystem(gameCtx),
-	)
-	updateSystemManager.Add(gameCtx.CameraDirector, 0)
-
-	renderSystemManager := system.NewManager()
-	renderSystemManager.Add(NewRegolithRenderSystem(gameCtx), 0)
-	renderSystemManager.Add(maprender.NewBaseRenderSystem(engineCtx, gameCtx.Camera, tileMap, base, func() bool { return gameCtx.Debug }), 1)
-	renderSystemManager.Add(NewScientistRenderSystem(gameCtx), 2)
-	renderSystemManager.Add(NewRoverRenderSystem(gameCtx), 2)
-	renderSystemManager.Add(NewPhysicsRenderSystem(gameCtx), 3)
-	renderSystemManager.Add(NewDoorRenderSystem(gameCtx), 4)
-	renderSystemManager.Add(NewInteractionRenderSystem(gameCtx), 5)
-	renderSystemManager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
-	renderSystemManager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
-
-	world.CreatePlayer(gameCtx.World, playerSpawn)
-	for _, spawn := range npcSpawns {
-		world.CreateScientist(gameCtx.World, spawn)
-	}
-	world.CreateRover(gameCtx.World, roverSpawn)
-	world.CreateMapBodies(gameCtx.World)
-
-	return &Gameplay{
-		GameContext:         gameCtx,
-		screens:             screens,
-		updateSystemManager: updateSystemManager,
-		renderSystemManager: renderSystemManager,
-	}
+	return newGameplay(engineCtx, screens, loadLevel())
 }
 
-// Where the player, the rover, and the npc of a map saved from the editor start, in world
-// units. They are places on the map, and have nothing to do with the size of the window.
-var (
-	playerSpawn       = math.Vector{X: 824, Y: 400}
-	roverSpawn        = math.Vector{X: 256, Y: 144}
-	editedMapNpcSpawn = math.Vector{X: 924, Y: 300}
-)
-
-// defaultMapEnvVar selects the default map even when a map has been saved from the editor.
+// defaultMapEnvVar selects the default level even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"
 
-// loadLevel returns the map saved from the editor along with a single npc. If there is no
-// such map, or the default one is asked for, it returns the default map and its npcs.
-func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
+// loadLevel returns the level over the map saved from the editor. If there is no such map,
+// or the default one is asked for, it returns the default level. Nothing else in the game
+// reads the map file or the environment to decide what is played.
+func loadLevel() world.Level {
 	if os.Getenv(defaultMapEnvVar) == "default" {
-		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
+		return world.DefaultLevel()
 	}
 
 	tileMap, err := loader.ReadTileMap()
@@ -126,10 +78,63 @@ func loadLevel() (*maps.TileMap, []world.NpcSpawn) {
 			panic(err)
 		}
 
-		return world.NewDefaultTileMap(), world.DefaultNpcSpawns()
+		return world.DefaultLevel()
 	}
 
-	return tileMap, []world.NpcSpawn{{Position: editedMapNpcSpawn}}
+	return world.EditedLevel(tileMap)
+}
+
+// newGameplay returns a game over a level: its world, the systems that update and draw it,
+// and everything the level places in it.
+func newGameplay(engineCtx *engine.Context, screens *menu.Screens, level world.Level) *Gameplay {
+	base := navmesh.Construct(level.TileMap)
+	gameCtx := NewGameContext(engineCtx, level.TileMap, base)
+
+	g := &Gameplay{
+		GameContext:         gameCtx,
+		screens:             screens,
+		updateSystemManager: newUpdateSystems(gameCtx),
+		renderSystemManager: newRenderSystems(gameCtx, base),
+	}
+
+	world.Populate(gameCtx.World, level)
+	return g
+}
+
+// newUpdateSystems returns what runs on every update: the systems of the world, with the
+// systems that turn the keyboard and mouse into what the player does in the place the world
+// leaves for them, and then the camera.
+func newUpdateSystems(gameCtx *GameContext) *system.Manager {
+	manager := system.NewManager()
+	world.AddSystems(
+		manager,
+		gameCtx.World,
+		NewPlayerMovementSystem(gameCtx),
+		NewRoverMovementSystem(gameCtx),
+		NewCameraMovementSystem(gameCtx),
+		NewInteractionSystem(gameCtx),
+		NewDamageKeySystem(gameCtx),
+		NewNpcCommandSystem(gameCtx),
+	)
+	manager.Add(gameCtx.CameraDirector, 0)
+
+	return manager
+}
+
+// newRenderSystems returns what draws a frame, from the ground up.
+func newRenderSystems(gameCtx *GameContext, base *navmesh.Base) *system.Manager {
+	manager := system.NewManager()
+	manager.Add(NewRegolithRenderSystem(gameCtx), 0)
+	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, func() bool { return gameCtx.Debug }), 1)
+	manager.Add(NewScientistRenderSystem(gameCtx), 2)
+	manager.Add(NewRoverRenderSystem(gameCtx), 2)
+	manager.Add(NewPhysicsRenderSystem(gameCtx), 3)
+	manager.Add(NewDoorRenderSystem(gameCtx), 4)
+	manager.Add(NewInteractionRenderSystem(gameCtx), 5)
+	manager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
+	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
+
+	return manager
 }
 
 func (g *Gameplay) Init() {
