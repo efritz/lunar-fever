@@ -17,7 +17,7 @@ func testMenu() (*Menu, *engine.Context, *[]string) {
 	}
 
 	var chosen []string
-	menu := NewMenu(engineCtx, nil)
+	menu := NewMenu(engineCtx, nil, nil)
 	for _, name := range []string{"first", "second", "third"} {
 		name := name
 		menu.AddEntry(name, func() { chosen = append(chosen, name) })
@@ -91,7 +91,7 @@ func TestMenuUpdatesItsDelegate(t *testing.T) {
 	}
 
 	delegate := &recordingDelegate{}
-	menu := NewMenu(engineCtx, delegate)
+	menu := NewMenu(engineCtx, nil, delegate)
 	menu.AddEntry("only", func() {})
 
 	menu.Update(16, true)

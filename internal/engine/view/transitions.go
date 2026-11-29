@@ -1,38 +1,44 @@
 package view
 
-import "github.com/efritz/lunar-fever/internal/common/math"
+// transitionMs is how long a view takes to fade in when it is added and to fade out once
+// it is closed.
+const transitionMs = 150
 
-type TransitionableView interface {
-	View
-	BeginExiting()
+// Transition is the handle a view has on its own fade when it is shown through a
+// TransitionView: how visible it is, and the way to dismiss itself.
+type Transition struct {
+	position float32
+	closing  bool
 }
 
+// Alpha returns how visible the view is, from 0 when it has just been added or has faded
+// out to 1 when it is fully shown. A view multiplies the alpha of what it draws by it.
+func (t *Transition) Alpha() float32 {
+	return t.position
+}
+
+// Close begins fading the view out. It is removed from its manager once it is invisible.
+func (t *Transition) Close() {
+	t.closing = true
+}
+
+// TransitionView fades the view it wraps in when it is added to a manager and out when it
+// is closed, and removes it once it has faded out.
 type TransitionView struct {
-	view               View
-	viewManager        *Manager
-	transitionOnTime   int64
-	transitionOffTime  int64
-	state              ViewState
-	isExiting          bool
-	transitionPosition float64
+	view        View
+	viewManager *Manager
+	transition  *Transition
 }
 
-type ViewState int
+// NewTransitionView returns a view that fades in and out around the one build returns.
+// build is given the transition so that the view can draw with its alpha and close itself.
+func NewTransitionView(viewManager *Manager, build func(transition *Transition) View) View {
+	transition := &Transition{}
 
-const (
-	ViewStateActive ViewState = iota
-	ViewStateHidden
-	ViewStateTransitionOn
-	ViewStateTransitionOff
-)
-
-func NewTransitionView(view View, viewManager *Manager) TransitionableView {
 	return &TransitionView{
-		view:              view,
-		viewManager:       viewManager,
-		state:             ViewStateTransitionOn,
-		transitionOnTime:  500,
-		transitionOffTime: 500,
+		view:        build(transition),
+		viewManager: viewManager,
+		transition:  transition,
 	}
 }
 
@@ -40,8 +46,9 @@ func (v *TransitionView) InnerView() View {
 	return v.view
 }
 
-func (v *TransitionView) BeginExiting() {
-	v.isExiting = true
+// Close begins fading the view out, as the wrapped view does through its transition.
+func (v *TransitionView) Close() {
+	v.transition.Close()
 }
 
 func (v *TransitionView) Init() {
@@ -53,60 +60,32 @@ func (v *TransitionView) Exit() {
 }
 
 func (v *TransitionView) Update(elapsedMs int64, hasFocus bool) {
-	if v.isExiting {
-		v.state = ViewStateTransitionOff
+	step := float32(elapsedMs) / transitionMs
 
-		if v.transitionOff(elapsedMs) {
+	// A view that is closing no longer acts on input; it only fades.
+	if v.transition.closing {
+		v.transition.position = max(v.transition.position-step, 0)
+		if v.transition.position == 0 {
 			v.viewManager.Remove(v)
-			v.Exit()
 		}
-	} else {
-		if !hasFocus {
-			if v.transitionOff(elapsedMs) {
-				v.state = ViewStateHidden
-			} else {
-				v.state = ViewStateTransitionOff
-			}
-		} else {
-			if v.transitionOn(elapsedMs) {
-				v.state = ViewStateActive
-			} else {
-				v.state = ViewStateTransitionOn
-			}
 
-			v.view.Update(elapsedMs, hasFocus)
-		}
-	}
-}
-
-func (v *TransitionView) transitionOn(elapsedMs int64) (finished bool) {
-	delta := 1.0
-	if v.transitionOnTime != 0 {
-		delta = float64(elapsedMs) / float64(v.transitionOnTime)
+		return
 	}
 
-	return v.transition(delta) >= 1
-}
+	v.transition.position = min(v.transition.position+step, 1)
 
-func (v *TransitionView) transitionOff(elapsedMs int64) (finished bool) {
-	delta := 1.0
-	if v.transitionOffTime != 0 {
-		delta = float64(elapsedMs) / float64(v.transitionOffTime)
+	if hasFocus {
+		v.view.Update(elapsedMs, hasFocus)
 	}
-
-	return v.transition(-delta) <= 0
-}
-
-// transition moves the transition position by delta and returns the new position.
-func (v *TransitionView) transition(delta float64) float64 {
-	v.transitionPosition, _ = math.Clamp(v.transitionPosition+delta, 0, 1)
-	return v.transitionPosition
 }
 
 func (v *TransitionView) Render(elapsedMs int64) {
 	v.view.Render(elapsedMs)
 }
 
+// IsOverlay reports whether the views beneath keep the focus. They do beneath a view that
+// is closing, whatever it wraps, so that the game resumes as its pause menu fades and does
+// not wait for it to be gone.
 func (v *TransitionView) IsOverlay() bool {
-	return v.view.IsOverlay()
+	return v.transition.closing || v.view.IsOverlay()
 }

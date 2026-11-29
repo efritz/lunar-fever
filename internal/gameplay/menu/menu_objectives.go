@@ -10,15 +10,15 @@ import (
 
 type ObjectiveMenu struct {
 	*engine.Context
-	beginExiting func()
-	texture      rendering.Texture
+	transition *view.Transition
+	texture    rendering.Texture
 }
 
-func NewObjectiveMenu(engineCtx *engine.Context) view.View {
-	m := &ObjectiveMenu{Context: engineCtx}
-	v := view.NewTransitionView(m, engineCtx.ViewManager)
-	m.beginExiting = v.BeginExiting
-	return v
+// ObjectiveMenu returns the panel shown over the game for as long as tab is held.
+func (s *Screens) ObjectiveMenu() view.View {
+	return s.transition(func(transition *view.Transition) view.View {
+		return &ObjectiveMenu{Context: s.engineCtx, transition: transition}
+	})
 }
 
 func (m *ObjectiveMenu) Init() {
@@ -29,7 +29,7 @@ func (m *ObjectiveMenu) Exit() {}
 
 func (m *ObjectiveMenu) Update(elapsedMs int64, hasFocus bool) {
 	if !m.Keyboard.IsKeyDown(glfw.KeyTab) {
-		m.beginExiting()
+		m.transition.Close()
 		return
 	}
 }
@@ -42,7 +42,7 @@ func (m *ObjectiveMenu) Render(elapsedMs int64) {
 		constants.DisplayHeight/4, // y
 		constants.DisplayWidth/2,  // w
 		constants.DisplayHeight/2, // h
-		rendering.WithColor(rendering.Color{1, 1, 1, .75}))
+		rendering.WithColor(rendering.Color{1, 1, 1, .75 * m.transition.Alpha()}))
 	m.SpriteBatch.End()
 }
 

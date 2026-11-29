@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -62,8 +63,9 @@ func TestManagerRemove(t *testing.T) {
 			for i, j := range tc.remaining {
 				assert.Same(t, views[j], m.views[i])
 			}
-			for _, v := range views {
-				assert.Zero(t, v.exits, "Remove does not exit views")
+			for i, v := range views {
+				removed := slices.Contains(tc.remove, i)
+				assert.Equal(t, removed, v.exits == 1, "Remove exits the views it removes, and only those")
 			}
 		})
 	}
@@ -82,8 +84,8 @@ func TestManagerRemoveUnwrapsTransitionViews(t *testing.T) {
 	m := NewManager()
 	inner := newFakeView("inner", false, nil)
 	other := newFakeView("other", false, nil)
-	tv := NewTransitionView(inner, m)
-	m.Add(tv)
+	wrap := func() View { return NewTransitionView(m, func(*Transition) View { return inner }) }
+	m.Add(wrap())
 	m.Add(other)
 
 	// Removing by the inner view removes the wrapper.
@@ -93,7 +95,7 @@ func TestManagerRemoveUnwrapsTransitionViews(t *testing.T) {
 
 	// Removing by a wrapper removes the wrapped view.
 	m.Add(inner)
-	m.Remove(NewTransitionView(inner, m))
+	m.Remove(wrap())
 	require.Equal(t, 1, m.NumViews())
 	assert.Same(t, other, m.views[0])
 }
@@ -102,16 +104,18 @@ func TestManagerClear(t *testing.T) {
 	m := NewManager()
 	plain := newFakeView("plain", false, nil)
 	inner := newFakeView("inner", false, nil)
-	tv := NewTransitionView(inner, m).(*TransitionView)
+	tv := NewTransitionView(m, func(*Transition) View { return inner }).(*TransitionView)
 	m.Add(tv)
 	m.Add(plain)
 
 	m.Clear()
 
-	// Plain views are removed immediately; transition views begin exiting instead.
+	// Plain views are removed and exited at once; transition views begin closing instead.
 	require.Equal(t, 1, m.NumViews())
 	assert.Same(t, tv, m.views[0])
-	assert.True(t, tv.isExiting)
+	assert.True(t, tv.transition.closing)
+	assert.Equal(t, 1, plain.exits)
+	assert.Zero(t, inner.exits)
 }
 
 func TestManagerClearMultiplePlainViews(t *testing.T) {

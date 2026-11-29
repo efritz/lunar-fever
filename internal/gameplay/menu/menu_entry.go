@@ -33,10 +33,12 @@ func (e *MenuEntry) Exit() {}
 
 func (e *MenuEntry) Update(elapsedMs int64, selected bool) {}
 
-func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool) {
-	a := float32(0.5)
-	if selected {
-		a = 1
+// Render draws the entry on the line of the given index, dimmed unless it is selected, at
+// the given alpha of the menu it belongs to.
+func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha float32) {
+	a := alpha
+	if !selected {
+		a *= 0.5
 	}
 
 	// e.SpriteBatch.Begin()

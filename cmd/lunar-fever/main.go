@@ -25,12 +25,14 @@ func main() {
 	}
 
 	err := engine.Run(config, func(engineCtx *engine.Context) view.View {
+		screens := menu.NewScreens(engineCtx, gameplay.NewGameplay)
+
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
-			return gameplay.NewGameplay(engineCtx)
+			return screens.Gameplay()
 		}
 
-		return view.NewTransitionView(menu.NewMainMenu(engineCtx, gameplay.NewGameplay), engineCtx.ViewManager)
+		return screens.MainMenu()
 	})
 	if err != nil {
 		panic(err)

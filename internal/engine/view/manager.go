@@ -27,29 +27,50 @@ func (m *Manager) Add(view View) {
 	m.views = append(m.views, view)
 }
 
+// Remove takes the view out of the manager and exits it.
 func (m *Manager) Remove(view View) {
+	var removed []View
 	filtered := m.views[:0]
 	for _, v := range m.views {
-		if !areViewsEqual(v, view) {
+		if areViewsEqual(v, view) {
+			removed = append(removed, v)
+		} else {
 			filtered = append(filtered, v)
 		}
 	}
 
 	m.views = filtered
+
+	for _, v := range removed {
+		v.Exit()
+	}
 }
 
+// closer is a view that leaves by itself once it is asked to, such as a TransitionView
+// that fades out first.
+type closer interface {
+	Close()
+}
+
+// Clear empties the manager. A view that can close itself is asked to, and stays until it
+// has; every other view is removed and exited at once.
 func (m *Manager) Clear() {
+	var removed []View
 	remaining := m.views[:0]
 	for _, v := range m.views {
-		if tv, ok := v.(*TransitionView); ok {
-			tv.BeginExiting()
+		if c, ok := v.(closer); ok {
+			c.Close()
 			remaining = append(remaining, v)
 		} else {
-			v.Exit()
+			removed = append(removed, v)
 		}
 	}
 
 	m.views = remaining
+
+	for _, v := range removed {
+		v.Exit()
+	}
 }
 
 func (m *Manager) Init() {

@@ -22,6 +22,7 @@ import (
 type Gameplay struct {
 	*GameContext
 
+	screens             *menu.Screens
 	updateSystemManager *system.Manager
 	renderSystemManager *system.Manager
 
@@ -55,7 +56,8 @@ func (w *rateWindow) Count() int {
 
 // setTransitionOnTime(250);
 
-func NewGameplay(engineCtx *engine.Context) view.View {
+// NewGameplay returns a new game, which opens its menus from the given screens.
+func NewGameplay(engineCtx *engine.Context, screens *menu.Screens) view.View {
 	tileMap, npcSpawns := loadLevel()
 	base := navmesh.Construct(tileMap)
 
@@ -94,6 +96,7 @@ func NewGameplay(engineCtx *engine.Context) view.View {
 
 	return &Gameplay{
 		GameContext:         gameCtx,
+		screens:             screens,
 		updateSystemManager: updateSystemManager,
 		renderSystemManager: renderSystemManager,
 	}
@@ -150,10 +153,10 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 
 	// Menu management
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
-		g.ViewManager.Add(menu.NewPauseMenu(g.Context, NewGameplay))
+		g.ViewManager.Add(g.screens.PauseMenu())
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
-		g.ViewManager.Add(menu.NewObjectiveMenu(g.Context))
+		g.ViewManager.Add(g.screens.ObjectiveMenu())
 	}
 
 	// Center on player

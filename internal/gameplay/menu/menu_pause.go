@@ -10,23 +10,20 @@ import (
 
 type PauseMenu struct {
 	*engine.Context
-	beginExiting func()
-	texture      rendering.Texture
+	transition *view.Transition
+	texture    rendering.Texture
 }
 
-// setTransitionOnTime(250);
+// PauseMenu returns the menu shown over a game that is paused.
+func (s *Screens) PauseMenu() view.View {
+	return s.transition(func(transition *view.Transition) view.View {
+		menu := NewMenu(s.engineCtx, transition, &PauseMenu{Context: s.engineCtx, transition: transition})
+		menu.AddEntry("Resume", transition.Close)
+		menu.AddEntry("Main menu", s.load(s.MainMenu))
+		menu.AddEntry("Exit", s.engineCtx.Quit)
 
-func NewPauseMenu(engineCtx *engine.Context, gameplayFactory func(*engine.Context) view.View) view.View {
-	delegate := &PauseMenu{Context: engineCtx}
-	menu := NewMenu(engineCtx, delegate)
-	v := view.NewTransitionView(menu, engineCtx.ViewManager)
-	delegate.beginExiting = v.BeginExiting
-
-	menu.AddEntry("Resume", v.BeginExiting)
-	menu.AddEntry("Main menu", loadMainMenu(engineCtx, gameplayFactory))
-	menu.AddEntry("Exit", engineCtx.Quit)
-
-	return v
+		return menu
+	})
 }
 
 func (m *PauseMenu) Init() {
@@ -37,13 +34,11 @@ func (m *PauseMenu) Exit() {}
 
 func (m *PauseMenu) Update(elapsedMs int64, hasFocus bool) {
 	if m.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
-		m.beginExiting()
+		m.transition.Close()
 	}
 }
 
 func (m *PauseMenu) Render(elapsedMs int64) {
-	color := rendering.White // color.a = (float) getTransitionPosition();
-
 	m.SpriteBatch.Begin()
 	m.SpriteBatch.Draw(
 		m.texture,               // texture
@@ -51,7 +46,7 @@ func (m *PauseMenu) Render(elapsedMs int64) {
 		0,                       // y
 		constants.DisplayWidth,  // w
 		constants.DisplayHeight, // h
-		rendering.WithColor(color),
+		rendering.WithColor(rendering.Color{1, 1, 1, m.transition.Alpha()}),
 	)
 	m.SpriteBatch.End()
 
