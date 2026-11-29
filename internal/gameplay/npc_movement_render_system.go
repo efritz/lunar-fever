@@ -7,6 +7,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/gameplay/maps/navmesh"
 )
 
+// npcMovementRenderSystem is part of the debug overlay: it draws the path each npc is
+// following and the spots it is avoiding.
 type npcMovementRenderSystem struct {
 	*GameContext
 	emptyTexture rendering.Texture
@@ -21,6 +23,10 @@ func (s *npcMovementRenderSystem) Init() {
 }
 
 func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
+	if !s.Debug {
+		return
+	}
+
 	s.SpriteBatch.Begin()
 
 	for _, entity := range s.NpcCollection.Entities() {
@@ -34,15 +40,13 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		// In debug mode, mark the spots that the npc is avoiding because it found them blocked
-		if s.Debug {
-			for _, spot := range pathfindingComponent.BlockedSpots() {
-				s.SpriteBatch.Draw(
-					s.emptyTexture,
-					spot.X-6, spot.Y-6, 12, 12,
-					rendering.WithColor(rendering.Color{R: 1, G: 0, B: 0, A: 1}),
-				)
-			}
+		// Mark the spots that the npc is avoiding because it found them blocked
+		for _, spot := range pathfindingComponent.BlockedSpots() {
+			s.SpriteBatch.Draw(
+				s.emptyTexture,
+				spot.X-6, spot.Y-6, 12, 12,
+				rendering.WithColor(rendering.Color{R: 1, G: 0, B: 0, A: 1}),
+			)
 		}
 
 		prev := physicsComponent.Body.Position
