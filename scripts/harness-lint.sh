@@ -4,6 +4,7 @@
 #          repository paths quoted in Markdown.
 # usage:   ./scripts/harness-lint.sh [--check name]...
 #          ./scripts/harness-lint.sh struggle-log     # print the struggle log, newest first
+#          ./scripts/harness-lint.sh headless-packages   # print the packages that build without cgo
 # outputs: findings on stdout, each with the fix
 #
 # Exit codes: 0 = ran and found nothing, 1 = ran and reported findings, 2 = could not run.
@@ -12,6 +13,7 @@
 
 set -eo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source scripts/go-env.sh
 
 # mktemp on macOS ignores TMPDIR unless it is given a template.
 DIR="$(mktemp -d "${TMPDIR:-/tmp}/harness-lint.XXXXXX")" || {

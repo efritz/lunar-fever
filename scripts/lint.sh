@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # purpose: Lint the Go code with golangci-lint and the custom linters in dev/linters.
 # usage:   ./scripts/lint.sh [package-path...]
+#          ./scripts/lint.sh --linters     # lint dev/linters, which is a module of its own
 # inputs:  packages as positional args, ./... by default; reads .golangci.yml and .custom-gcl.yml
 # outputs: findings on stdout
 #
 # Exit codes: 0 = lint ran and found nothing, 1 = lint ran and reported findings, 2 = the
 # linter could not be built or run, so nothing is known about the tree.
 #
-# The linter type-checks the packages that link GLFW, which needs cgo, so inside the Claude
-# sandbox this has to run with the sandbox off (see AGENTS.md).
+# This runs inside the Claude sandbox once ./custom-gcl is built: scripts/go-env.sh moves
+# the caches when the default ones cannot be written. Building ./custom-gcl the first time
+# installs golangci-lint, which needs the network.
 
 set -eo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -20,6 +22,14 @@ incomplete() {
 }
 
 command -v go >/dev/null || incomplete "go is not installed"
+source scripts/go-env.sh
+
+# shasum is a Perl script, which the Claude sandbox does not let run; sha256sum is not.
+if command -v sha256sum >/dev/null; then
+    sha256() { sha256sum "$@"; }
+else
+    sha256() { shasum -a 256 "$@"; }
+fi
 
 GCL_VERSION="$(sed -n 's/^version: *//p' .custom-gcl.yml)"
 [[ -n "${GCL_VERSION}" ]] || incomplete "no version in .custom-gcl.yml"
@@ -31,8 +41,8 @@ stamp() {
     {
         go env GOVERSION
         cat .custom-gcl.yml
-        find dev/linters -type f \( -name '*.go' -o -name 'go.mod' -o -name 'go.sum' \) -not -path '*/testdata/*' -not -name '*_test.go' | LC_ALL=C sort | xargs shasum -a 256
-    } | shasum -a 256 | cut -d' ' -f1
+        find dev/linters -type f \( -name '*.go' -o -name 'go.mod' -o -name 'go.sum' \) -not -path '*/testdata/*' -not -name '*_test.go' | LC_ALL=C sort | xargs cat
+    } | sha256 | cut -d' ' -f1
 }
 
 EXPECTED="$(stamp)" || incomplete "could not hash the linter sources"
@@ -57,13 +67,24 @@ if [[ ! -x ./custom-gcl || "$(cat ./custom-gcl.stamp 2>/dev/null)" != "${EXPECTE
     echo "${EXPECTED}" > ./custom-gcl.stamp
 fi
 
-PACKAGES=("./...")
-if [[ $# -gt 0 ]]; then
-    PACKAGES=("$@")
+# dev/linters is a module of its own, so it is linted from inside it with the same
+# configuration. The layer rules and the custom linters name packages of the game and find
+# nothing to say there; what it gets is vet, staticcheck, and unused.
+if [[ "${1:-}" == "--linters" ]]; then
+    [[ $# -eq 1 ]] || incomplete "--linters takes no packages"
+    RUN=(./custom-gcl run --config "${PWD}/.golangci.yml" ./...)
+    cd dev/linters
+    RUN[0]="../../custom-gcl"
+else
+    PACKAGES=("./...")
+    if [[ $# -gt 0 ]]; then
+        PACKAGES=("$@")
+    fi
+    RUN=(./custom-gcl run "${PACKAGES[@]}")
 fi
 
 status=0
-./custom-gcl run "${PACKAGES[@]}" || status=$?
+"${RUN[@]}" || status=$?
 
 # golangci-lint exits 1 for findings and with other codes when it could not run.
 case "${status}" in

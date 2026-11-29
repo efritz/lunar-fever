@@ -8,10 +8,10 @@ read them, and in skills.
 
 ## Building and checking
 
-- **`./scripts/check.sh` is what a change has to pass**: harness-lint, build, lint, and tests. `--short` skips the fixed simulator scenarios (about ten seconds). `./scripts/lint.sh` and `./scripts/harness-lint.sh` run alone.
+- **`./scripts/check.sh` is what a change has to pass**, and what CI runs (`.github/workflows/check.yml`): harness-lint, build, lint, and tests. `--short` skips the fixed simulator scenarios (about ten seconds). `./scripts/lint.sh` and `./scripts/harness-lint.sh` run alone.
 - **Exit 0 is the only pass.** The scripts exit 1 when they found something and 2 when they could not run. A 2, or a failed command, says nothing about the tree: report it, do not read it as clean.
-- **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run` of the windowed packages (`internal/gameplay`, its `menu`, `maps/editor`, `maps/maprender`). Without it the link fails with Objective-C relocation errors.
-- **Cgo does not build inside the Claude sandbox.** Lint, `check.sh`, and anything windowed need the sandbox off. The headless packages and `harness-lint.sh` do not.
+- **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always. Without it the link fails with Objective-C relocation errors.
+- **In the Claude sandbox the default Go build cache cannot be written.** The scripts move it (`scripts/go-env.sh`); before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl` the first time and opening a window need the sandbox off.
 - `go build ./internal/...` compiles every package without linking and is the quick check.
 - `go test ./internal/gameplay/world` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
 - `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/gameplay/world/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
