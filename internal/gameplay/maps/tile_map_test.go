@@ -208,3 +208,28 @@ func TestTileMapTrim(t *testing.T) {
 		assert.Equal(t, 2, nonZero)
 	})
 }
+
+func TestCanStep(t *testing.T) {
+	m := NewTileMap(3, 1)
+	m.AddFloor(0, 0)
+	m.AddFloor(0, 1)
+
+	north, south, west, east := TileSides[0], TileSides[1], TileSides[2], TileSides[3]
+
+	assert.True(t, m.CanStep(0, 0, east), "two floor tiles side by side")
+	assert.True(t, m.CanStep(0, 1, west))
+	assert.False(t, m.CanStep(0, 1, east), "the neighbor is not floor")
+	assert.False(t, m.CanStep(0, 0, west), "the neighbor is off the map")
+	assert.False(t, m.CanStep(0, 0, north))
+	assert.False(t, m.CanStep(0, 0, south))
+
+	m.SetEdge(0, 0, EastEdge, EdgeWall)
+	assert.False(t, m.CanStep(0, 0, east), "a wall stands between them")
+	assert.False(t, m.CanStep(0, 1, west), "from either side")
+
+	m.SetEdge(0, 0, EastEdge, EdgeDoor)
+	assert.False(t, m.CanStep(0, 0, east), "a door is not walked through here: it is a node of its own in the mesh")
+
+	m.SetEdge(0, 0, EastEdge, EdgeOpen)
+	assert.True(t, m.CanStep(0, 0, east))
+}

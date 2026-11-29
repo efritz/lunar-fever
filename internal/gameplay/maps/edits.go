@@ -1,9 +1,13 @@
 package maps
 
-// tileSide describes one of the four sides of a tile: which way its neighbor lies, and the
-// bits that say what is on that side, on the tile itself and on the neighbor that faces it.
-// A wall or door between two tiles is recorded on both.
-type tileSide struct {
+// TileSide is one of the four sides of a tile: which way its neighbor lies, and the bits
+// that say what is on that side, on the tile itself and on the neighbor that faces it. A
+// wall or door between two tiles is recorded on both.
+//
+// This is the one description of how tiles sit beside each other. Edits to a map use it to
+// keep both tiles of a side in step, and the navigation mesh uses it to find which tiles
+// can be walked between.
+type TileSide struct {
 	dRow, dCol int
 
 	wall, facingWall               TileBitIndex
@@ -12,13 +16,45 @@ type tileSide struct {
 }
 
 var (
-	northSide = tileSide{-1, 0, INTERIOR_WALL_N_BIT, INTERIOR_WALL_S_BIT, DOOR_N_BIT, DOOR_S_BIT, FIXTURE_WALL_N_BIT, FIXTURE_WALL_S_BIT}
-	southSide = tileSide{+1, 0, INTERIOR_WALL_S_BIT, INTERIOR_WALL_N_BIT, DOOR_S_BIT, DOOR_N_BIT, FIXTURE_WALL_S_BIT, FIXTURE_WALL_N_BIT}
-	westSide  = tileSide{0, -1, INTERIOR_WALL_W_BIT, INTERIOR_WALL_E_BIT, DOOR_W_BIT, DOOR_E_BIT, FIXTURE_WALL_W_BIT, FIXTURE_WALL_E_BIT}
-	eastSide  = tileSide{0, +1, INTERIOR_WALL_E_BIT, INTERIOR_WALL_W_BIT, DOOR_E_BIT, DOOR_W_BIT, FIXTURE_WALL_E_BIT, FIXTURE_WALL_W_BIT}
+	northSide = TileSide{-1, 0, INTERIOR_WALL_N_BIT, INTERIOR_WALL_S_BIT, DOOR_N_BIT, DOOR_S_BIT, FIXTURE_WALL_N_BIT, FIXTURE_WALL_S_BIT}
+	southSide = TileSide{+1, 0, INTERIOR_WALL_S_BIT, INTERIOR_WALL_N_BIT, DOOR_S_BIT, DOOR_N_BIT, FIXTURE_WALL_S_BIT, FIXTURE_WALL_N_BIT}
+	westSide  = TileSide{0, -1, INTERIOR_WALL_W_BIT, INTERIOR_WALL_E_BIT, DOOR_W_BIT, DOOR_E_BIT, FIXTURE_WALL_W_BIT, FIXTURE_WALL_E_BIT}
+	eastSide  = TileSide{0, +1, INTERIOR_WALL_E_BIT, INTERIOR_WALL_W_BIT, DOOR_E_BIT, DOOR_W_BIT, FIXTURE_WALL_E_BIT, FIXTURE_WALL_W_BIT}
 
-	tileSides = [...]tileSide{northSide, southSide, westSide, eastSide}
+	// TileSides are the sides of a tile in the order north, south, west, east. Whatever
+	// walks a map by them, such as the flood fill that finds its rooms, visits tiles in an
+	// order that this fixes.
+	TileSides = [...]TileSide{northSide, southSide, westSide, eastSide}
 )
+
+// Neighbor returns the tile on the far side of this side of the tile at (row, col), which may
+// lie off the map.
+func (s TileSide) Neighbor(row, col int) (int, int) {
+	return row + s.dRow, col + s.dCol
+}
+
+// CanStep returns true if a body can walk from the tile at (row, col) to its neighbor on the
+// given side: the neighbor is floor, and no wall, door, or wall of a fixture stands between
+// the two, as recorded on either tile.
+func (m *TileMap) CanStep(row, col int, side TileSide) bool {
+	nRow, nCol := side.Neighbor(row, col)
+	if !m.GetBit(nRow, nCol, FLOOR_BIT) {
+		return false
+	}
+
+	for _, bit := range []TileBitIndex{side.wall, side.door, side.fixtureWall} {
+		if m.GetBit(row, col, bit) {
+			return false
+		}
+	}
+	for _, bit := range []TileBitIndex{side.facingWall, side.facingDoor, side.facingFixtureWall} {
+		if m.GetBit(nRow, nCol, bit) {
+			return false
+		}
+	}
+
+	return true
+}
 
 // TileEdge is one of the two edges of a tile that a wall or door is addressed by. The other
 // two edges belong to the tiles above and to the left.
@@ -32,7 +68,7 @@ const (
 	EastEdge
 )
 
-func (e TileEdge) side() tileSide {
+func (e TileEdge) side() TileSide {
 	if e == EastEdge {
 		return eastSide
 	}
@@ -42,8 +78,7 @@ func (e TileEdge) side() tileSide {
 
 // Neighbor returns the tile on the far side of this edge of the tile at (row, col).
 func (e TileEdge) Neighbor(row, col int) (int, int) {
-	side := e.side()
-	return row + side.dRow, col + side.dCol
+	return e.side().Neighbor(row, col)
 }
 
 // EdgeKind is what stands on the edge between two tiles.
@@ -98,8 +133,8 @@ func (m *TileMap) SetEdge(row, col int, edge TileEdge, kind EdgeKind) {
 // AddFloor makes the tile at (row, col) floor. It is walled off from the tiles around it
 // that are not floor, and opened to those that are.
 func (m *TileMap) AddFloor(row, col int) {
-	for _, side := range tileSides {
-		if nRow, nCol := row+side.dRow, col+side.dCol; m.GetBit(nRow, nCol, FLOOR_BIT) {
+	for _, side := range TileSides {
+		if nRow, nCol := side.Neighbor(row, col); m.GetBit(nRow, nCol, FLOOR_BIT) {
 			m.ClearBit(nRow, nCol, side.facingWall)
 		} else {
 			m.SetBit(row, col, side.wall)
@@ -112,8 +147,8 @@ func (m *TileMap) AddFloor(row, col int) {
 // RemoveFloor takes the floor away from the tile at (row, col), along with its walls and
 // doors. The floor tiles around it are walled off from it.
 func (m *TileMap) RemoveFloor(row, col int) {
-	for _, side := range tileSides {
-		nRow, nCol := row+side.dRow, col+side.dCol
+	for _, side := range TileSides {
+		nRow, nCol := side.Neighbor(row, col)
 		if m.GetBit(nRow, nCol, FLOOR_BIT) {
 			m.SetBit(nRow, nCol, side.facingWall)
 		}
@@ -133,8 +168,8 @@ func (m *TileMap) PlaceFixture(row, col int, fixture Fixture) {
 
 	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
 		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {
-			for _, side := range tileSides {
-				if nRow, nCol := fixtureRow+side.dRow, fixtureCol+side.dCol; m.GetBit(nRow, nCol, FLOOR_BIT) {
+			for _, side := range TileSides {
+				if nRow, nCol := side.Neighbor(fixtureRow, fixtureCol); m.GetBit(nRow, nCol, FLOOR_BIT) {
 					m.SetBit(nRow, nCol, side.facingFixtureWall)
 					m.SetBit(fixtureRow, fixtureCol, side.fixtureWall)
 				}
@@ -151,9 +186,10 @@ func (m *TileMap) RemoveFixture(row, col int) {
 
 	for fixtureRow := row; fixtureRow < row+fixture.TileHeight; fixtureRow++ {
 		for fixtureCol := col; fixtureCol < col+fixture.TileWidth; fixtureCol++ {
-			for _, side := range tileSides {
+			for _, side := range TileSides {
 				m.ClearBit(fixtureRow, fixtureCol, side.fixtureWall)
-				m.ClearBit(fixtureRow+side.dRow, fixtureCol+side.dCol, side.facingFixtureWall)
+				nRow, nCol := side.Neighbor(fixtureRow, fixtureCol)
+				m.ClearBit(nRow, nCol, side.facingFixtureWall)
 			}
 		}
 	}

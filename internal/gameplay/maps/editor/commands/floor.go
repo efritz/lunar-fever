@@ -4,7 +4,13 @@ import "github.com/efritz/lunar-fever/internal/gameplay/maps"
 
 // Adding or removing floor changes the walls between the tile and the four around it.
 func floorTiles(row, col int) func() []TileIndex {
-	return tiles(TileIndex{row, col}, TileIndex{row - 1, col}, TileIndex{row + 1, col}, TileIndex{row, col - 1}, TileIndex{row, col + 1})
+	touched := []TileIndex{{row, col}}
+	for _, side := range maps.TileSides {
+		nRow, nCol := side.Neighbor(row, col)
+		touched = append(touched, TileIndex{nRow, nCol})
+	}
+
+	return tiles(touched...)
 }
 
 // AddFloor puts floor on a tile that has none.
