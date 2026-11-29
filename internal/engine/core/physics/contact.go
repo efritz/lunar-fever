@@ -287,8 +287,8 @@ func (c Contact) Correct() {
 }
 
 func getRelativeVelocity(body1, body2 *Body, r1, r2 math.Vector) math.Vector {
-	r1c := r1.Crosss(body1.AngularVelocity)
-	r2c := r2.Crosss(body2.AngularVelocity)
+	r1c := r1.CrossScalar(body1.AngularVelocity)
+	r2c := r2.CrossScalar(body2.AngularVelocity)
 
 	return body2.LinearVelocity.Add(r2c).Sub(body1.LinearVelocity).Sub(r1c)
 }

@@ -73,18 +73,18 @@ func TestVectorBinaryOps(t *testing.T) {
 func TestVectorScalarOps(t *testing.T) {
 	v := Vector{2, -3}
 
-	assertVector(t, Vector{6, 4}, v.Crosss(2))
+	assertVector(t, Vector{6, 4}, v.CrossScalar(2))
 	assertVector(t, Vector{4.5, -0.5}, v.Adds(2.5))
 	assertVector(t, Vector{-0.5, -5.5}, v.Subs(2.5))
 	assertVector(t, Vector{-4, 6}, v.Muls(-2))
 	assertVector(t, Vector{1, -1.5}, v.Divs(2))
 }
 
-func TestVectorCrosssMatchesScalarCross(t *testing.T) {
-	// Crosss(n) is the 2D cross product of v with a vector of length n along z (v x n*z),
+func TestVectorCrossScalarMatchesCross(t *testing.T) {
+	// CrossScalar(n) is the 2D cross product of v with a vector of length n along z (v x n*z),
 	// which is the vector w such that w.Cross(v) == n*|v|^2 and w is perpendicular to v.
 	v := Vector{2, -3}
-	w := v.Crosss(1.5)
+	w := v.CrossScalar(1.5)
 	assert.InDelta(t, 0, v.Dot(w), delta)
 	assert.InDelta(t, 1.5*v.Dot(v), v.Cross(w), delta)
 }

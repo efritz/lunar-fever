@@ -27,11 +27,16 @@ func (v Vector) Add(other Vector) Vector    { return Vector{v.X + other.X, v.Y +
 func (v Vector) Sub(other Vector) Vector    { return Vector{v.X - other.X, v.Y - other.Y} }
 func (v Vector) Mul(other Vector) Vector    { return Vector{v.X * other.X, v.Y * other.Y} }
 
-func (v Vector) Crosss(n float32) Vector { return Vector{v.Y * -n, v.X * +n} }
-func (v Vector) Adds(n float32) Vector   { return Vector{v.X + n, v.Y + n} }
-func (v Vector) Subs(n float32) Vector   { return Vector{v.X - n, v.Y - n} }
-func (v Vector) Muls(n float32) Vector   { return Vector{v.X * n, v.Y * n} }
-func (v Vector) Divs(n float32) Vector   { return Vector{v.X / n, v.Y / n} }
+// CrossScalar returns the cross product of the vector with one of length n along the axis
+// out of the plane, which is the vector turned a quarter turn and scaled by n. It is how
+// far a point at v from the center of a body spinning at n moves: Cross takes two vectors
+// in the plane and returns the size of what points out of it, and this goes the other way.
+func (v Vector) CrossScalar(n float32) Vector { return Vector{v.Y * -n, v.X * +n} }
+
+func (v Vector) Adds(n float32) Vector { return Vector{v.X + n, v.Y + n} }
+func (v Vector) Subs(n float32) Vector { return Vector{v.X - n, v.Y - n} }
+func (v Vector) Muls(n float32) Vector { return Vector{v.X * n, v.Y * n} }
+func (v Vector) Divs(n float32) Vector { return Vector{v.X / n, v.Y / n} }
 
 // Rotate returns the vector turned by an angle in radians. With y pointing down, as it does
 // on screen, a positive angle turns it clockwise.
