@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 	"github.com/stretchr/testify/assert"
 )
@@ -47,18 +48,71 @@ func TestPathfindingComponentReset(t *testing.T) {
 	component.BlockedBy = entity.Entity{ID: 5}
 	component.Waypoints = append(component.Waypoints, target)
 	component.stuckAnchor = target
-	component.destination = &target
-	component.destinationTarget = target
-	component.destinationCooldownMs = 99
+	component.destination.position = &target
+	component.destination.target = target
+	component.destination.cooldownMs = 99
 	component.laneRetreat = 12
 	component.blockedSpots = []blockedSpot{{position: target}}
-	component.stepAside = &target
-	component.stepAsideCooldownMs = 99
-	component.stepAsideForLane = true
+	component.stepAside.position = &target
+	component.stepAside.cooldownMs = 99
+	component.stepAside.forLane = true
 
 	component.reset()
 
 	expected := newPathfindingComponent(NpcBehaviorWait)
 	expected.Patience = 250
 	assert.Equal(t, expected, component)
+}
+
+func TestNpcProgressStoppedBy(t *testing.T) {
+	first, second := entity.Entity{ID: 1}, entity.Entity{ID: 2}
+	var progress NpcProgress
+
+	assert.Equal(t, int64(0), progress.stoppedBy(first, 16))
+	assert.Equal(t, int64(16), progress.stoppedBy(first, 16))
+	assert.Equal(t, int64(32), progress.BlockedMs)
+	assert.Equal(t, first, progress.BlockedBy)
+
+	assert.Equal(t, int64(0), progress.stoppedBy(second, 16), "a different body starts the count over")
+	assert.Equal(t, int64(16), progress.BlockedMs)
+	assert.Equal(t, second, progress.BlockedBy)
+}
+
+func TestNpcProgressTrack(t *testing.T) {
+	start := math.Vector{100, 100}
+	var progress NpcProgress
+
+	progress.track(start, true, 16)
+	assert.Equal(t, int64(0), progress.StuckMs, "an npc with a new place to go is not stuck")
+
+	progress.track(start.Add(math.Vector{stuckRadius / 2, 0}), false, 16)
+	progress.track(start.Add(math.Vector{0, stuckRadius / 2}), false, 16)
+	assert.Equal(t, int64(32), progress.StuckMs, "shuffling about where it was does not count as getting somewhere")
+
+	away := start.Add(math.Vector{stuckRadius + 1, 0})
+	progress.track(away, false, 16)
+	assert.Equal(t, int64(0), progress.StuckMs)
+
+	progress.track(away.Add(math.Vector{-stuckRadius / 2, 0}), false, 16)
+	assert.Equal(t, int64(16), progress.StuckMs, "the distance is measured from where it last got to")
+
+	progress.track(away, true, 16)
+	assert.Equal(t, int64(0), progress.StuckMs)
+}
+
+func TestDestinationState(t *testing.T) {
+	target, other, place := math.Vector{10, 20}, math.Vector{30, 40}, math.Vector{12, 20}
+	var destination destinationState
+
+	assert.False(t, destination.chosenFor(target))
+	assert.False(t, destination.chosenFor(math.Vector{}), "no place has been chosen for the zero target either")
+
+	destination.choose(place, target)
+	assert.Equal(t, place, *destination.position)
+	assert.Equal(t, destinationCooldownMs, destination.cooldownMs)
+	assert.True(t, destination.chosenFor(target))
+	assert.False(t, destination.chosenFor(other))
+
+	destination.position = nil
+	assert.False(t, destination.chosenFor(target), "an npc that lost its target chooses again for the same one")
 }

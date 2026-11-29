@@ -49,8 +49,8 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 	// The places already spoken for
 	var taken []math.Vector
 	for _, other := range s.NpcCollection.Entities() {
-		if component, ok := s.PathfindingComponentManager.GetComponent(other); ok && other != npc && component.Target != nil && component.destination != nil {
-			taken = append(taken, *component.destination)
+		if component, ok := s.PathfindingComponentManager.GetComponent(other); ok && other != npc && component.Target != nil && component.destination.position != nil {
+			taken = append(taken, *component.destination.position)
 		}
 	}
 	for _, neighbor := range neighbors {
@@ -131,7 +131,7 @@ func (s *npcMovementSystem) standing(neighbor avoidanceNeighbor) bool {
 	}
 
 	component, ok := s.PathfindingComponentManager.GetComponent(neighbor.Entity)
-	return !ok || (component.Target == nil && component.stepAside == nil)
+	return !ok || (component.Target == nil && component.stepAside.position == nil)
 }
 
 func abs(v int) int {

@@ -230,7 +230,7 @@ func TestPathfindingComponentPatience(t *testing.T) {
 	assert.True(t, component.Blocked())
 	assert.False(t, component.Stuck())
 
-	component = &PathfindingComponent{Patience: 100, BlockedMs: 99, StuckMs: 100}
+	component = &PathfindingComponent{Patience: 100, NpcProgress: NpcProgress{BlockedMs: 99, StuckMs: 100}}
 	assert.Equal(t, int64(100), component.patience())
 	assert.False(t, component.Blocked())
 	assert.True(t, component.Stuck())

@@ -96,7 +96,7 @@ func TestDestination(t *testing.T) {
 	other := sim.addActor(SimulationActor{Name: "other"})
 	_, otherPath := placeNpc(other, tileCenter(12, 4))
 	otherPath.Target = &target
-	otherPath.destination = &target
+	otherPath.destination.position = &target
 
 	destination := s.destination(npc, tileCenter(9, 5), target, nil)
 	assert.GreaterOrEqual(t, destination.Sub(target).Len(), float32(destinationSpacing)-1e-3)

@@ -148,59 +148,51 @@ func (u *npcUpdate) chooseDestination() {
 	releaseSpots(u.path, u.neighbors, u.elapsedMs)
 
 	// An npc with nowhere to go moves out of the way of one that it has stopped
-	u.path.stepAsideCooldownMs = max(0, u.path.stepAsideCooldownMs-u.elapsedMs)
+	u.path.stepAside.cooldownMs = max(0, u.path.stepAside.cooldownMs-u.elapsedMs)
 
 	// Several npcs sent to one target each walk to a place of their own near it
-	u.path.destinationCooldownMs = max(0, u.path.destinationCooldownMs-u.elapsedMs)
+	u.path.destination.cooldownMs = max(0, u.path.destination.cooldownMs-u.elapsedMs)
 
 	target := u.path.Target
 	if target == nil {
-		u.path.destination = nil
+		u.path.destination.position = nil
 		u.path.StuckMs = 0
 		return
 	}
 
-	retargeted := u.path.destination == nil || u.path.destinationTarget != *target
-	occupied := !retargeted && u.path.destinationCooldownMs == 0 && u.s.destinationOccupied(*u.path.destination, u.neighbors)
+	retargeted := !u.path.destination.chosenFor(*target)
+	occupied := !retargeted && u.path.destination.cooldownMs == 0 && u.s.destinationOccupied(*u.path.destination.position, u.neighbors)
 
 	if retargeted || occupied {
-		destination := u.s.destination(u.entity, u.position, *target, u.neighbors)
-		u.path.destination = &destination
-		u.path.destinationTarget = *target
-		u.path.destinationCooldownMs = destinationCooldownMs
+		u.path.destination.choose(u.s.destination(u.entity, u.position, *target, u.neighbors), *target)
 	}
 
 	// An npc that has not left the place where it last got somewhere is stuck
-	if retargeted || u.position.Sub(u.path.stuckAnchor).Len() > stuckRadius {
-		u.path.stuckAnchor = u.position
-		u.path.StuckMs = 0
-	} else {
-		u.path.StuckMs += u.elapsedMs
-	}
+	u.path.track(u.position, retargeted, u.elapsedMs)
 }
 
 // chooseGoal decides where the npc walks to in this update: its destination, or a spot out
 // of the way of another npc. The askers are the npcs that each npc has stopped.
 func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
-	u.goal = u.path.destination
+	u.goal = u.path.destination.position
 	if u.goal != nil {
 		// One with somewhere to go only steps aside for an npc coming out of a lane
-		if !u.path.stepAsideForLane {
-			u.path.stepAside = nil
+		if !u.path.stepAside.forLane {
+			u.path.stepAside.position = nil
 		}
-		if u.path.stepAside != nil {
-			u.goal = u.path.stepAside
+		if u.path.stepAside.position != nil {
+			u.goal = u.path.stepAside.position
 		}
 	} else {
-		u.path.stepAsideForLane = false
-		if asker, ok := askers[u.entity]; ok && u.path.stepAside == nil && u.path.stepAsideCooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+		u.path.stepAside.forLane = false
+		if asker, ok := askers[u.entity]; ok && u.path.stepAside.position == nil && u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
 			u.beginStepAside(asker, false)
 		}
 
-		u.goal = u.path.stepAside
+		u.goal = u.path.stepAside.position
 	}
 
-	u.steppingAside = u.goal != nil && u.goal == u.path.stepAside
+	u.steppingAside = u.goal != nil && u.goal == u.path.stepAside.position
 }
 
 // beginStepAside looks for a spot out of the way of another npc for this one to walk to
@@ -208,13 +200,13 @@ func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
 // its cooldown has run out.
 func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
 	if point, ok := u.s.stepAsidePoint(u.position, asker, u.neighbors); ok {
-		u.path.stepAside = &point
+		u.path.stepAside.position = &point
 		if forLane {
-			u.path.stepAsideForLane = true
+			u.path.stepAside.forLane = true
 		}
 	}
 
-	u.path.stepAsideCooldownMs = stepAsideCooldownMs
+	u.path.stepAside.cooldownMs = stepAsideCooldownMs
 }
 
 // planRoute plans the way to the goal and leaves its waypoints on the pathfinding component.
@@ -239,7 +231,7 @@ func (u *npcUpdate) planRoute() {
 		if !u.steppingAside {
 			u.path.Target = nil
 		}
-		u.path.stepAside = nil
+		u.path.stepAside.position = nil
 		u.path.Waypoints = nil
 		return
 	}
@@ -249,7 +241,7 @@ func (u *npcUpdate) planRoute() {
 
 	// Two npcs that have stopped for each other get nowhere, and two that meet in
 	// a lane cannot pass. One of them gets out of the way and lets the other by.
-	if !u.steppingAside && u.path.Target != nil && u.path.stepAsideCooldownMs == 0 && u.s.yields(u.entity, u.path) {
+	if !u.steppingAside && u.path.Target != nil && u.path.stepAside.cooldownMs == 0 && u.s.yields(u.entity, u.path) {
 		u.beginStepAside(u.path.BlockedBy, true)
 	}
 }
@@ -292,7 +284,7 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	if holderPosition, stopped := u.s.stoppedBy(holder, u.entity); wait && stopped && !u.steppingAside && len(waypoints) > 0 {
 		if waypoints[0].Sub(u.position).Dot(holderPosition.Sub(u.position)) <= 0 {
 			wait = false
-		} else if u.path.stepAsideCooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+		} else if u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
 			u.beginStepAside(holder, true)
 		}
 	}
@@ -420,13 +412,7 @@ func (u *npcUpdate) updateBlocked(blocker int) {
 	}
 
 	by := u.neighbors[blocker]
-	if u.path.BlockedBy != by.Entity {
-		u.path.BlockedMs = 0
-	}
-
-	previousMs := u.path.BlockedMs
-	u.path.BlockedMs += u.elapsedMs
-	u.path.BlockedBy = by.Entity
+	previousMs := u.path.stoppedBy(by.Entity, u.elapsedMs)
 
 	// Each time its patience runs out, an npc that reroutes gives up on getting past
 	// a body that is not going anywhere. A body that is moving is left to avoidance.
@@ -442,7 +428,7 @@ func (u *npcUpdate) updateBlocked(blocker int) {
 	if u.steppingAside {
 		// An npc stepping aside that cannot get to where it was going stays put
 		if outOfPatience {
-			u.path.stepAside = nil
+			u.path.stepAside.position = nil
 		}
 	} else if u.path.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < restingSpeed && !u.s.waitsFor(u.entity, by.Entity) {
 		blockSpot(u.path, by.Position)
@@ -520,7 +506,7 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 		if !u.steppingAside {
 			u.path.Target = nil
 		}
-		u.path.stepAside = nil
+		u.path.stepAside.position = nil
 	}
 }
 
@@ -590,7 +576,7 @@ func (s *npcMovementSystem) yields(npc entity.Entity, component *PathfindingComp
 		return false
 	}
 
-	if !other.Behavior.traits().stepsAside || (other.stepAsideForLane && other.stepAside != nil) {
+	if !other.Behavior.traits().stepsAside || (other.stepAside.forLane && other.stepAside.position != nil) {
 		return true
 	}
 

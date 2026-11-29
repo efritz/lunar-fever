@@ -5,8 +5,10 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/ecs/entity"
 )
 
+// PathfindingComponent is what an npc knows about where it is going. Target, Behavior, and
+// Patience are set from outside. The rest is kept by the movement system: how the npc is
+// getting on (NpcProgress), and what it has decided along the way.
 type PathfindingComponent struct {
-	// NextWaypoint []math.Vector
 	Target    *math.Vector
 	Waypoints []math.Vector
 	Behavior  NpcBehavior
@@ -15,9 +17,26 @@ type PathfindingComponent struct {
 	// counts as blocked. Zero means DefaultNpcPatienceMs.
 	Patience int64
 
+	NpcProgress
+
+	destination destinationState
+	stepAside   stepAsideState
+
+	// laneRetreat is how far the npc is from where it came into the lane that it is in, or
+	// negative if it is not in a lane.
+	laneRetreat float32
+
+	// blockedSpots are the places where the npc found a body blocking its way. Its path
+	// stays clear of them for as long as it can.
+	blockedSpots []blockedSpot
+}
+
+// NpcProgress is how an npc is getting on: what has stopped it and for how long. These are
+// the signals for whatever chooses an npc's behavior.
+type NpcProgress struct {
 	// BlockedMs is how long the npc has been stopped by the body BlockedBy, which is only
 	// meaningful while BlockedMs is positive. These are kept up to date for every npc that
-	// stops for other bodies, so that whatever chooses its behavior can react to them.
+	// stops for other bodies.
 	//
 	// A shove npc does not stop for a body, so for one these say which body it is pushing
 	// against while it is making less than half its speed.
@@ -31,30 +50,69 @@ type PathfindingComponent struct {
 
 	// stuckAnchor is where the npc was when StuckMs was last zero.
 	stuckAnchor math.Vector
+}
 
-	// destination is where the npc is walking to in order to reach Target: the target itself,
-	// or a place near it if the target is taken. destinationTarget is the target that it was
-	// chosen for, and destinationCooldownMs how long until the npc checks it again.
-	destination           *math.Vector
-	destinationTarget     math.Vector
-	destinationCooldownMs int64
+// stoppedBy counts the time of one update toward how long the npc has been stopped by the
+// given body, starting over if a different body stopped it before. It returns how long the
+// npc had been stopped by this body before the update.
+func (p *NpcProgress) stoppedBy(body entity.Entity, elapsedMs int64) (previousMs int64) {
+	if p.BlockedBy != body {
+		p.BlockedMs = 0
+	}
 
-	// laneRetreat is how far the npc is from where it came into the lane that it is in, or
-	// negative if it is not in a lane.
-	laneRetreat float32
+	previousMs = p.BlockedMs
+	p.BlockedMs += elapsedMs
+	p.BlockedBy = body
+	return previousMs
+}
 
-	// blockedSpots are the places where the npc found a body blocking its way. Its path
-	// stays clear of them for as long as it can.
-	blockedSpots []blockedSpot
+// track counts the time of one update toward how long the npc has been stuck, starting over
+// if it has a new place to go or has left the place where it last got somewhere.
+func (p *NpcProgress) track(position math.Vector, retargeted bool, elapsedMs int64) {
+	if retargeted || position.Sub(p.stuckAnchor).Len() > stuckRadius {
+		p.stuckAnchor = position
+		p.StuckMs = 0
+	} else {
+		p.StuckMs += elapsedMs
+	}
+}
 
-	// stepAside is where an npc with no target is walking to in order to get out of the way
-	// of another npc, and stepAsideCooldownMs how long until it may choose such a place again.
-	stepAside           *math.Vector
-	stepAsideCooldownMs int64
+// destinationState is where an npc is walking to in order to reach its target.
+type destinationState struct {
+	// position is the target itself, or a place near it if the target is taken. It is nil
+	// for an npc with no target.
+	position *math.Vector
 
-	// stepAsideForLane is true if the npc is stepping aside for one that it met at or in a
-	// lane on the way to its target. It goes on to its target afterward.
-	stepAsideForLane bool
+	// target is the target that the position was chosen for.
+	target math.Vector
+
+	// cooldownMs is how long until the npc checks whether its place has been taken.
+	cooldownMs int64
+}
+
+// chosenFor returns true if the npc has a place to walk to that was chosen for the given target.
+func (d *destinationState) chosenFor(target math.Vector) bool {
+	return d.position != nil && d.target == target
+}
+
+// choose makes the given position the place that the npc walks to for the given target.
+func (d *destinationState) choose(position, target math.Vector) {
+	d.position = &position
+	d.target = target
+	d.cooldownMs = destinationCooldownMs
+}
+
+// stepAsideState is where an npc is walking to in order to get out of the way of another.
+type stepAsideState struct {
+	// position is the place out of the way, or nil if the npc is not stepping aside.
+	position *math.Vector
+
+	// cooldownMs is how long until the npc may choose such a place again.
+	cooldownMs int64
+
+	// forLane is true if the npc is stepping aside for one that it met at or in a lane on
+	// the way to its target. It goes on to its target afterward.
+	forLane bool
 }
 
 // DefaultNpcPatienceMs is how long an npc stays stopped by another body before it counts as

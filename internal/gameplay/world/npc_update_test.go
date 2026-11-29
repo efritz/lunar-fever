@@ -241,12 +241,12 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("an npc stepping aside gives up", func(t *testing.T) {
 		u := newUpdate(t)
 		u.steppingAside = true
-		u.path.stepAside = &goal
+		u.path.stepAside.position = &goal
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = u.path.patience() - SimulationStepMs
 
 		u.updateBlocked(0)
-		assert.Nil(t, u.path.stepAside)
+		assert.Nil(t, u.path.stepAside.position)
 		assert.Empty(t, u.path.BlockedSpots())
 		assert.NotNil(t, u.path.Target)
 	})
@@ -332,20 +332,20 @@ func TestCheckArrival(t *testing.T) {
 	t.Run("stepping aside keeps the target", func(t *testing.T) {
 		u := newUpdate(t, v(200-stepAsideArrivalRadius+1, 100))
 		u.steppingAside = true
-		u.path.stepAside = &target
+		u.path.stepAside.position = &target
 
 		u.checkArrival(target)
 		assert.NotNil(t, u.path.Target)
-		assert.Nil(t, u.path.stepAside)
+		assert.Nil(t, u.path.stepAside.position)
 	})
 
 	t.Run("stepping aside gets closer than walking somewhere", func(t *testing.T) {
 		u := newUpdate(t, v(200-arrivalRadius+1, 100))
 		u.steppingAside = true
-		u.path.stepAside = &target
+		u.path.stepAside.position = &target
 
 		u.checkArrival(target)
-		assert.NotNil(t, u.path.stepAside)
+		assert.NotNil(t, u.path.stepAside.position)
 	})
 }
 
@@ -362,20 +362,20 @@ func TestChooseGoal(t *testing.T) {
 
 	t.Run("its destination", func(t *testing.T) {
 		u := testUpdate(t, tileCenter(3, 3))
-		u.path.destination = &destination
-		u.path.stepAside = &aside
+		u.path.destination.position = &destination
+		u.path.stepAside.position = &aside
 
 		u.chooseGoal(nil)
 		assert.Same(t, &destination, u.goal)
 		assert.False(t, u.steppingAside)
-		assert.Nil(t, u.path.stepAside, "one with somewhere to go does not step aside")
+		assert.Nil(t, u.path.stepAside.position, "one with somewhere to go does not step aside")
 	})
 
 	t.Run("out of a lane's way on the way to its destination", func(t *testing.T) {
 		u := testUpdate(t, tileCenter(3, 3))
-		u.path.destination = &destination
-		u.path.stepAside = &aside
-		u.path.stepAsideForLane = true
+		u.path.destination.position = &destination
+		u.path.stepAside.position = &aside
+		u.path.stepAside.forLane = true
 
 		u.chooseGoal(nil)
 		assert.Same(t, &aside, u.goal)
@@ -384,13 +384,13 @@ func TestChooseGoal(t *testing.T) {
 
 	t.Run("keeps stepping aside", func(t *testing.T) {
 		u := testUpdate(t, tileCenter(3, 3))
-		u.path.stepAside = &aside
-		u.path.stepAsideForLane = true
+		u.path.stepAside.position = &aside
+		u.path.stepAside.forLane = true
 
 		u.chooseGoal(nil)
 		assert.Same(t, &aside, u.goal)
 		assert.True(t, u.steppingAside)
-		assert.False(t, u.path.stepAsideForLane, "with nowhere to go it steps aside for anyone")
+		assert.False(t, u.path.stepAside.forLane, "with nowhere to go it steps aside for anyone")
 	})
 }
 
