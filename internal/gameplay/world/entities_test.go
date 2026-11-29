@@ -36,7 +36,7 @@ func TestWallBodiesStayWithinTheirProtrusion(t *testing.T) {
 	for _, entity := range sim.ctx.PhysicsCollection.Entities() {
 		component, ok := sim.ctx.PhysicsComponentManager.GetComponent(entity)
 		require.True(t, ok)
-		if component.Body.Name != constants.BodyWall && component.Body.Name != constants.BodyDoor {
+		if component.Body.Name != constants.KindWall && component.Body.Name != constants.KindDoor {
 			continue
 		}
 		walls++

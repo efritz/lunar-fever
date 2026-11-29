@@ -76,10 +76,10 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
-		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupScientist), entityManager),
+		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
 		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
 		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
-		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupDoor), entityManager),
+		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
 		PhysicsCollection:   physics.NewCollection(entityManager, componentManager),
 	}
 }

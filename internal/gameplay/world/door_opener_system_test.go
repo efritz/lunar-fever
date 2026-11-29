@@ -21,13 +21,13 @@ func TestDoorOpenerSkipsEntitiesWithoutBodies(t *testing.T) {
 	// A scientist without a body, created before the player is looked at, must not stop the
 	// player opening doors.
 	bodiless := ctx.EntityManager.Create()
-	ctx.GroupManager.AddGroup(bodiless, constants.GroupScientist)
+	ctx.GroupManager.AddGroup(bodiless, constants.KindScientist)
 
 	addDoor := func(position math.Vector, withBody bool) entity.Entity {
 		door := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(door, constants.GroupDoor)
+		ctx.GroupManager.AddGroup(door, constants.KindDoor)
 		if withBody {
-			body := physics.NewBody(constants.BodyDoor, []physics.Fixture{physics.NewBasicFixture(0, 0, 32, 2, 0, 0, 0, 0)})
+			body := physics.NewBody(constants.KindDoor, []physics.Fixture{physics.NewBasicFixture(0, 0, 32, 2, 0, 0, 0, 0)})
 			body.Position = position
 			ctx.PhysicsComponentManager.AddComponent(door, &physics.PhysicsComponent{Body: body})
 		}

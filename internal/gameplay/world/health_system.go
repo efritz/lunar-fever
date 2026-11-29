@@ -44,7 +44,7 @@ func (s *healthSystem) onEntityDamaged(e EntityDamagedEvent) {
 // done here, where the death is decided, so that the body is the same whether or not
 // anything is drawing it.
 func (s *healthSystem) layDown(entity entity.Entity) {
-	if !s.GroupManager.HasGroup(entity, constants.GroupScientist) {
+	if !s.GroupManager.HasGroup(entity, constants.KindScientist) {
 		return
 	}
 

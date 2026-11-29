@@ -93,7 +93,7 @@ func TestDeathLaysAScientistDown(t *testing.T) {
 	position := standing.Body.Position
 
 	Damage(ctx, player, 50)
-	assert.Equal(t, constants.BodyScientist, standing.Body.Name, "a hurt scientist stays standing")
+	assert.Equal(t, constants.KindScientist, standing.Body.Name, "a hurt scientist stays standing")
 
 	Damage(ctx, player, 50)
 	fallen := standing.Body

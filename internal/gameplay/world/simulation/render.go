@@ -127,9 +127,9 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 	for i, outline := range outlines {
 		col := simColorWall
 		switch names[i] {
-		case constants.BodyDoor:
+		case constants.KindDoor:
 			col = simColorDoor
-		case constants.BodyBench:
+		case constants.KindBench:
 			col = simColorFixture
 		}
 		canvas.polygon(outline, col, 2)

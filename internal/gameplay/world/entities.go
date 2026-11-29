@@ -18,7 +18,7 @@ func CreateMapBodies(ctx *World) {
 func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	player := ctx.EntityManager.Create()
 	ctx.TagManager.SetTag(player, constants.TagPlayer)
-	ctx.GroupManager.AddGroup(player, constants.GroupScientist)
+	ctx.GroupManager.AddGroup(player, constants.KindScientist)
 
 	body := newScientistBody()
 	body.Position = position
@@ -32,7 +32,7 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 // CreateScientist creates an npc.
 func CreateScientist(ctx *World, spawn NpcSpawn) entity.Entity {
 	player := ctx.EntityManager.Create()
-	ctx.GroupManager.AddGroup(player, constants.GroupScientist)
+	ctx.GroupManager.AddGroup(player, constants.KindScientist)
 	ctx.GroupManager.AddGroup(player, constants.GroupNpc)
 
 	body := newScientistBody()
@@ -47,7 +47,7 @@ func CreateScientist(ctx *World, spawn NpcSpawn) entity.Entity {
 // newScientistBody returns the body of a scientist, whether the player or an npc. The
 // navigation mesh and the distances npcs keep from one another are sized for this collider.
 func newScientistBody() *physics.Body {
-	return physics.NewBody(constants.BodyScientist, []physics.Fixture{
+	return physics.NewBody(constants.KindScientist, []physics.Fixture{
 		physics.NewOctagonFixture(
 			0, 0, constants.AgentApothem, // bounds
 			0.3, 0.2, // material
@@ -92,7 +92,7 @@ func CreateRover(ctx *World, position math.Vector) entity.Entity {
 
 func createWalls(ctx *World) {
 	type Options struct {
-		name    string // of the group the entity joins, which is also the name of its body
+		kind    string // the group the entity joins and the name of its body
 		w       float32
 		h       float32
 		iOffset float32
@@ -101,9 +101,9 @@ func createWalls(ctx *World) {
 
 	build := func(i, j int, opts Options) {
 		entity := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(entity, opts.name)
+		ctx.GroupManager.AddGroup(entity, opts.kind)
 
-		body := physics.NewBody(opts.name, []physics.Fixture{
+		body := physics.NewBody(opts.kind, []physics.Fixture{
 			physics.NewBasicFixture(
 				0, 0, opts.w, opts.h, // bounds
 				0.0, 0.5, // material
@@ -129,14 +129,14 @@ func createWalls(ctx *World) {
 		bit  maps.TileBitIndex
 		opts Options
 	}{
-		{maps.INTERIOR_WALL_N_BIT, Options{constants.GroupWall, halfLength, halfThickness, near, halfLength}},
-		{maps.INTERIOR_WALL_S_BIT, Options{constants.GroupWall, halfLength, halfThickness, far, halfLength}},
-		{maps.INTERIOR_WALL_W_BIT, Options{constants.GroupWall, halfThickness, halfLength, halfLength, near}},
-		{maps.INTERIOR_WALL_E_BIT, Options{constants.GroupWall, halfThickness, halfLength, halfLength, far}},
-		{maps.DOOR_N_BIT, Options{constants.GroupDoor, halfLength, halfThickness, near, halfLength}},
-		{maps.DOOR_S_BIT, Options{constants.GroupDoor, halfLength, halfThickness, far, halfLength}},
-		{maps.DOOR_W_BIT, Options{constants.GroupDoor, halfThickness, halfLength, halfLength, near}},
-		{maps.DOOR_E_BIT, Options{constants.GroupDoor, halfThickness, halfLength, halfLength, far}},
+		{maps.INTERIOR_WALL_N_BIT, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
+		{maps.INTERIOR_WALL_S_BIT, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
+		{maps.INTERIOR_WALL_W_BIT, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
+		{maps.INTERIOR_WALL_E_BIT, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
+		{maps.DOOR_N_BIT, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
+		{maps.DOOR_S_BIT, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
+		{maps.DOOR_W_BIT, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
+		{maps.DOOR_E_BIT, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
 	}
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {
@@ -153,9 +153,9 @@ func createWalls(ctx *World) {
 func createFixtures(ctx *World) {
 	build := func(i, j, w, h int) {
 		entity := ctx.EntityManager.Create()
-		ctx.GroupManager.AddGroup(entity, constants.GroupBench)
+		ctx.GroupManager.AddGroup(entity, constants.KindBench)
 
-		body := physics.NewBody(constants.BodyBench, []physics.Fixture{
+		body := physics.NewBody(constants.KindBench, []physics.Fixture{
 			physics.NewBasicFixture(
 				0, 0, constants.TileSize/2*float32(w), constants.TileSize/2*float32(h), // bounds
 				0.0, 0.5, // material

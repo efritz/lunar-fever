@@ -60,22 +60,23 @@ const (
 // on it.
 const WalkableTolerance = float32(0.5)
 
-// The names entities are found by. A tag names one entity and a group names many, and the
-// body of an entity carries the name of what it is.
+// The names entities are found by. A tag names one entity. A kind says what an entity is: it
+// is both the group that the entities of the kind are in and the name of their bodies, so
+// that whoever holds a body and whoever holds an entity ask the same question.
 const (
 	TagPlayer = "player"
 	TagRover  = "rover"
 
-	GroupScientist = "scientist"
-	GroupNpc       = "npc"
-	GroupWall      = "wall"
-	GroupDoor      = "door"
-	GroupBench     = "bench"
+	KindScientist = "scientist"
+	KindWall      = "wall"
+	KindDoor      = "door"
+	KindBench     = "bench"
 
-	BodyScientist       = "scientist"
+	// GroupNpc holds the scientists that walk by themselves.
+	GroupNpc = "npc"
+
+	// These bodies are of no group: a scientist that has fallen is still a scientist, and
+	// the one rover is found by its tag.
 	BodyFallenScientist = "scientist-dead"
 	BodyRover           = "rover"
-	BodyWall            = "wall"
-	BodyDoor            = "door"
-	BodyBench           = "bench"
 )
