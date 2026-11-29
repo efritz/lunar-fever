@@ -1,0 +1,165 @@
+package main
+
+import (
+	"fmt"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+const (
+	agentsFile = "AGENTS.md"
+	skillsDir  = ".claude/skills"
+
+	// maxAgentsBytes bounds AGENTS.md. It is loaded into every session whatever the task,
+	// so what only some tasks need belongs in docs or in a skill, which load when asked for.
+	// The limit is in bytes because a limit in lines cannot see one line holding a whole
+	// policy.
+	maxAgentsBytes = 6000
+)
+
+func runBudget(repo *Repo) []Finding {
+	size := len(repo.Read(agentsFile))
+	if size <= maxAgentsBytes {
+		return nil
+	}
+
+	return []Finding{{
+		Check:   "budget",
+		Code:    "agents-too-large",
+		Path:    agentsFile,
+		Problem: fmt.Sprintf("the file is %d bytes; the limit is %d, because every session loads all of it", size, maxAgentsBytes),
+		Fix:     "move what only some tasks need into a document under docs or into a skill, and leave a one-line pointer",
+	}}
+}
+
+var (
+	frontmatter     = regexp.MustCompile(`(?s)\A---\n(.*?)\n---\n`)
+	frontmatterName = regexp.MustCompile(`(?m)^name: *(\S+) *$`)
+	frontmatterDesc = regexp.MustCompile(`(?m)^description: *\S`)
+)
+
+// runSkills checks that each skill can be found: Claude Code picks a skill by the name and
+// description in its frontmatter, and people and other agents find it through AGENTS.md.
+func runSkills(repo *Repo) []Finding {
+	var findings []Finding
+	add := func(code, file, problem, fix string) {
+		findings = append(findings, Finding{Check: "skills", Code: code, Path: file, Problem: problem, Fix: fix})
+	}
+
+	agents := repo.Read(agentsFile)
+
+	var dirs []string
+	for _, file := range repo.Files(skillsDir, "") {
+		rest := strings.TrimPrefix(file, skillsDir+"/")
+		if dir, _, ok := strings.Cut(rest, "/"); ok && !slices.Contains(dirs, dir) {
+			dirs = append(dirs, dir)
+		}
+	}
+
+	for _, dir := range dirs {
+		file := path.Join(skillsDir, dir, "SKILL.md")
+		if !repo.Exists(file) {
+			add("skill-file-missing", path.Join(skillsDir, dir), "the skill directory has no SKILL.md", "add one, or remove the directory")
+			continue
+		}
+
+		header := frontmatter.FindStringSubmatch(repo.Read(file))
+		if header == nil {
+			add("frontmatter-missing", file, "the file does not start with frontmatter, so the skill is never offered", "start it with ---, a name, a description, and ---")
+			continue
+		}
+
+		if name := frontmatterName.FindStringSubmatch(header[1]); name == nil || name[1] != dir {
+			add("name-differs-from-directory", file, "the name in the frontmatter is not the name of the directory", "set `name: "+dir+"`")
+		}
+		if !frontmatterDesc.MatchString(header[1]) {
+			add("description-missing", file, "the frontmatter has no description, which is what a skill is chosen by", "add a description that says what the skill does and when to use it")
+		}
+		if !strings.Contains(agents, "`"+dir+"`") {
+			add("skill-not-listed", agentsFile, "the skill "+dir+" is not mentioned in AGENTS.md", "add it to the list of skills with the task it is for")
+		}
+	}
+
+	return findings
+}
+
+var (
+	inlineCode = regexp.MustCompile("`([^`\n]+)`")
+	codeFence  = regexp.MustCompile("(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$")
+	lineSuffix = regexp.MustCompile(`:\d+(-\d+)?$`)
+)
+
+// docPathAllowlist holds paths that documents name and that are deliberately not in the
+// tree, each with the reason.
+var docPathAllowlist = map[string]string{
+	"cmd/lunar-fever/default.pgo": "built by the profile-game skill; go build picks it up when it is there",
+	"cmd/simulate/default.pgo":    "built by the profile-game skill; go build picks it up when it is there",
+}
+
+// runDocPaths checks that a repository path quoted in Markdown names something that exists.
+// It reads inline code only, and only spans that read as a path from the root: no spaces,
+// wildcards, or placeholders, a slash, and a first segment that is a directory at the root.
+// A path may also be relative to the document's directory or one above it, so a skill can
+// name its own scripts. A path whose first segment is not at the root, such as
+// `maps/dimensions.go`, is not checked.
+func runDocPaths(repo *Repo) []Finding {
+	top := repo.TopLevel()
+
+	var findings []Finding
+	for _, file := range repo.Files("", ".md") {
+		if strings.HasPrefix(file, struggleLogDir+"/") && path.Base(file) != "README.md" {
+			continue
+		}
+
+		text := codeFence.ReplaceAllString(repo.Read(file), "")
+
+		var seen []string
+		for _, span := range inlineCode.FindAllStringSubmatch(text, -1) {
+			quoted := span[1]
+			if strings.ContainsAny(quoted, " *<>{}$=()\"'|,") || !strings.Contains(quoted, "/") {
+				continue
+			}
+
+			target := strings.TrimPrefix(quoted, "./")
+			target = strings.TrimSuffix(target, "/...")
+			target = lineSuffix.ReplaceAllString(target, "")
+			target = strings.TrimSuffix(target, "/")
+
+			first, _, _ := strings.Cut(target, "/")
+			if !slices.Contains(top, first) || strings.Contains(target, "...") {
+				continue
+			}
+			if _, allowed := docPathAllowlist[target]; allowed || existsFrom(repo, path.Dir(file), target) || slices.Contains(seen, target) {
+				continue
+			}
+
+			seen = append(seen, target)
+			findings = append(findings, Finding{
+				Check:   "doc-paths",
+				Code:    "path-does-not-exist",
+				Path:    file,
+				Problem: fmt.Sprintf("`%s` names nothing in the repository", quoted),
+				Fix:     "correct the path, or if it names something that is deliberately not checked in, add it to docPathAllowlist in dev/harness-lint/docs.go",
+			})
+		}
+	}
+
+	return findings
+}
+
+// existsFrom reports whether target exists relative to the root, to dir, or to a directory
+// above dir.
+func existsFrom(repo *Repo, dir, target string) bool {
+	for {
+		if repo.Exists(path.Join(dir, target)) {
+			return true
+		}
+		if dir == "." {
+			return false
+		}
+
+		dir = path.Dir(dir)
+	}
+}

@@ -1,0 +1,43 @@
+# harness-lint
+
+Checks the parts of the repository that agents and people read and that nothing compiles:
+documents, lint configuration, skills, and the struggle log. Each check exists because the
+failure it catches is silent. A package left out of a layer is simply not held to anything.
+A linter that is not enabled does not run. A skill with no description is never offered.
+
+Run it with `./scripts/harness-lint.sh`, or one check with `--check <name>`. It needs
+neither cgo nor the network. `./scripts/check.sh` runs it first.
+
+| Check          | What it holds                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layering`     | Every Go package under `assets`, `cmd`, and `internal` is in exactly one layer of `docs/layering.md`. Every layer's depguard rule exists, and its `files` patterns match the packages of that layer and no others. |
+| `linters`      | Every linter registered in `dev/linters` is enabled and configured in `.golangci.yml`, has an entry in `analyzerTests`, and has a row in `dev/linters/README.md`. Nothing is listed that is not registered.     |
+| `skills`       | Every directory under `.claude/skills` has a `SKILL.md` whose frontmatter names it and describes it, and `AGENTS.md` mentions it.                                                                               |
+| `budget`       | `AGENTS.md` is at most 6000 bytes. It is loaded into every session.                                                                                                                                             |
+| `struggle-log` | Each entry is one line of at most 300 characters in a file named for a unix time, and is not a report (`.agents/struggle-log/README.md`).                                                                        |
+| `doc-paths`    | A repository path quoted in backticks in a Markdown file names something that exists.                                                                                                                           |
+
+`./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first.
+
+## How it behaves
+
+- **Exit 0 means it ran and found nothing, 1 means findings, 2 means it could not run.** A 2
+  says nothing about the tree.
+- **The same tree gives the same output.** Findings are sorted and nothing reads the clock.
+- **A finding carries its fix.** Each prints the check, a code, the path, what is wrong, and
+  what to change. If acting on one needs this source open, the message is wrong.
+- **It reads what git would.** Tracked files, and untracked files that are not ignored, so a
+  new file counts before it is committed.
+- **`doc-paths` reads little on purpose.** Only inline code, only spans with a slash and no
+  spaces or wildcards, and only those whose first segment is a directory at the root or that
+  resolve from the document's own directory. `maps/dimensions.go` is not checked. Paths that
+  are named and deliberately not in the tree are in `docPathAllowlist` in `docs.go`.
+- **The lint configuration is read by indentation**, not parsed as YAML, so the program has
+  no dependencies. It expects `linters.settings.depguard.rules.<name>.files` in the shape
+  golangci-lint documents.
+
+## Adding a check
+
+Add a `run` function and a row in `checks` in `main.go`, and tests in both directions: that
+it reports the bad input, and that it stays quiet on good input. The second matters more. A
+check that reports correct input teaches everyone to ignore the tool.

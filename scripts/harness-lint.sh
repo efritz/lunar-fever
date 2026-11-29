@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# purpose: Check the harness: the layering document against the tree and the lint rules, the
+#          registration of the custom linters, the skills, AGENTS.md, the struggle log, and
+#          repository paths quoted in Markdown.
+# usage:   ./scripts/harness-lint.sh [--check name]...
+#          ./scripts/harness-lint.sh struggle-log     # print the struggle log, newest first
+# outputs: findings on stdout, each with the fix
+#
+# Exit codes: 0 = ran and found nothing, 1 = ran and reported findings, 2 = could not run.
+#
+# This needs neither cgo nor the network, so it runs inside the Claude sandbox.
+
+set -eo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# mktemp on macOS ignores TMPDIR unless it is given a template.
+DIR="$(mktemp -d "${TMPDIR:-/tmp}/harness-lint.XXXXXX")" || {
+    echo "harness-lint.sh: could not make a temporary directory, so nothing was checked." >&2
+    exit 2
+}
+trap 'rm -rf "${DIR}"' EXIT
+
+BIN="${DIR}/harness-lint"
+if ! CGO_ENABLED=0 go build -o "${BIN}" ./dev/harness-lint; then
+    echo "harness-lint.sh: could not build dev/harness-lint, so nothing was checked." >&2
+    exit 2
+fi
+
+"${BIN}" "$@"

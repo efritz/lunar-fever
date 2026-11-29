@@ -1,0 +1,318 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// repoWith writes the given files into a temporary directory and loads it.
+func repoWith(t *testing.T, files map[string]string) *Repo {
+	t.Helper()
+
+	root := t.TempDir()
+	for name, contents := range files {
+		full := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	repo, err := WalkRepo(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return repo
+}
+
+// with returns a copy of files with some replaced. An empty value removes the file.
+func with(files map[string]string, changes map[string]string) map[string]string {
+	merged := map[string]string{}
+	for name, contents := range files {
+		merged[name] = contents
+	}
+	for name, contents := range changes {
+		if contents == "" {
+			delete(merged, name)
+		} else {
+			merged[name] = contents
+		}
+	}
+
+	return merged
+}
+
+// assertCodes checks that the findings have exactly the given codes, in order.
+func assertCodes(t *testing.T, findings []Finding, codes ...string) {
+	t.Helper()
+
+	var got []string
+	for _, f := range findings {
+		got = append(got, f.Code)
+		if f.Problem == "" || f.Fix == "" || f.Path == "" {
+			t.Errorf("finding %s is missing its path, problem, or fix: %+v", f.Code, f)
+		}
+	}
+
+	if strings.Join(got, ",") != strings.Join(codes, ",") {
+		t.Errorf("got findings %v, want %v\n%+v", got, codes, findings)
+	}
+}
+
+const goodLayeringDoc = "# Layering\n\n## The layers\n\n" +
+	"### common\n\nHelpers.\n\n**Packages:** `internal/common/math`.\n**Rule:** `common-is-pure`\n\n" +
+	"### world\n\nThe world.\n\n**Packages:** `internal/world`, `internal/world/sub`.\n**Rule:** `world-is-headless`\n\n" +
+	"### cmd\n\nPrograms.\n\n**Packages:** `cmd/game`.\n**Rule:** none. Nothing imports a `main` package.\n\n" +
+	"## Notes\n\n### not a layer\n\nNo packages line here.\n"
+
+const goodConfig = `linters:
+  settings:
+    nolintlint:
+      require-specific: true
+
+    depguard:
+      # A comment.
+      rules:
+        common-is-pure:
+          list-mode: lax
+          files:
+            - "**/internal/common/math/*.go"
+          deny:
+            - pkg: example.com/game
+              desc: no
+        world-is-headless:
+          list-mode: lax
+          files:
+            - "**/internal/world/*.go"
+            - "**/internal/world/sub/*.go"
+          allow:
+            - example.com/game/internal/common
+
+  exclusions:
+    rules:
+      - path: _test\.go
+`
+
+var goodLayering = map[string]string{
+	layeringDoc:                      goodLayeringDoc,
+	golangciFile:                     goodConfig,
+	"internal/common/math/vector.go": "package math\n",
+	"internal/world/world.go":        "package world\n",
+	"internal/world/world_test.go":   "package world\n",
+	"internal/world/sub/sub.go":      "package sub\n",
+	"internal/world/testdata/x/x.go": "package x\n",
+	"cmd/game/main.go":               "package main\n",
+	"dev/tool/main.go":               "package main\n",
+}
+
+func TestLayering(t *testing.T) {
+	tests := []struct {
+		name    string
+		changes map[string]string
+		codes   []string
+	}{
+		{"agrees", nil, nil},
+		{"document missing", map[string]string{layeringDoc: ""}, []string{"doc-missing"}},
+		{"package in no layer", map[string]string{"internal/audio/audio.go": "package audio\n"}, []string{"package-missing-from-doc"}},
+		{"listed package gone", map[string]string{"internal/world/sub/sub.go": ""}, []string{"package-missing-from-tree"}},
+		{
+			"package in two layers",
+			map[string]string{layeringDoc: strings.Replace(goodLayeringDoc, "`cmd/game`", "`cmd/game`, `internal/world`", 1)},
+			[]string{"package-in-two-layers"},
+		},
+		{
+			"rule does not exist",
+			map[string]string{layeringDoc: strings.Replace(goodLayeringDoc, "`world-is-headless`", "`world-is-pure`", 1)},
+			[]string{"rule-missing", "rule-missing-from-doc"},
+		},
+		{
+			"layer has no rule line",
+			map[string]string{layeringDoc: strings.Replace(goodLayeringDoc, "**Rule:** `common-is-pure`\n", "", 1)},
+			[]string{"rule-missing-from-doc", "layer-without-rule-line"},
+		},
+		{
+			// The mistake this check exists for: the pattern needs a directory between world
+			// and the file, so it skips the files of the world package itself.
+			"rule pattern skips the package",
+			map[string]string{golangciFile: strings.Replace(goodConfig, `"**/internal/world/*.go"`, `"**/internal/world/**/*.go"`, 1)},
+			[]string{"package-not-covered-by-rule"},
+		},
+		{
+			"rule reaches into another layer",
+			map[string]string{golangciFile: strings.Replace(goodConfig, `"**/internal/common/math/*.go"`, `"**/internal/**/*.go"`, 1)},
+			[]string{"rule-covers-other-layer", "rule-covers-other-layer"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			findings := runLayering(repoWith(t, with(goodLayering, tt.changes)))
+			sortFindings(findings)
+			assertCodes(t, findings, tt.codes...)
+		})
+	}
+}
+
+func TestGlobMatches(t *testing.T) {
+	tests := []struct {
+		glob, file string
+		want       bool
+	}{
+		{"**/internal/world/*.go", "internal/world/world.go", true},
+		{"**/internal/world/*.go", "internal/world/sub/sub.go", false},
+		{"**/internal/world/**/*.go", "internal/world/sub/sub.go", true},
+		{"**/internal/world/**/*.go", "internal/world/world.go", false},
+		{"**/internal/world/*.go", "internal/worldly/world.go", false},
+		{"**/*.go", "cmd/game/main.go", true},
+	}
+
+	for _, tt := range tests {
+		if got := globMatches(tt.glob, tt.file); got != tt.want {
+			t.Errorf("globMatches(%q, %q) = %v, want %v", tt.glob, tt.file, got, tt.want)
+		}
+	}
+}
+
+const goodLinterConfig = `linters:
+  enable:
+    - govet
+    - span_end
+
+  settings:
+    custom:
+      span_end:
+        type: module
+`
+
+var goodLinters = map[string]string{
+	"dev/linters/span_end.go":                  "package linters\n\nfunc init() {\n\tregister.Plugin(\"span_end\", newFactory(spanEnd))\n}\n",
+	"dev/linters/testdata/src/a/a.go":          "package a\n\nfunc init() { register.Plugin(\"fixture\", nil) }\n",
+	lintersTest:                                "var analyzerTests = []struct{}{\n\t{\"span_end\", spanEnd, nil},\n}\n",
+	lintersReadme:                              "| Name | What |\n| --- | --- |\n| `span_end` | Spans end. |\n",
+	golangciFile:                               goodLinterConfig,
+	"dev/linters/README.unrelated.md":          "| `govet` | not ours |\n",
+	"dev/linters/linter.go":                    "package linters\n",
+	"dev/linters/testdata/src/a/unrelated.txt": "",
+}
+
+func TestLinters(t *testing.T) {
+	tests := []struct {
+		name    string
+		changes map[string]string
+		codes   []string
+	}{
+		{"agrees", nil, nil},
+		{"not enabled", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "    - span_end\n", "", 1)}, []string{"linter-not-enabled"}},
+		{"not configured", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "      span_end:\n        type: module\n", "", 1)}, []string{"linter-not-configured"}},
+		{"not tested", map[string]string{lintersTest: "var analyzerTests = []struct{}{}\n"}, []string{"linter-not-tested"}},
+		{"not documented", map[string]string{lintersReadme: "| Name | What |\n"}, []string{"linter-not-documented"}},
+		{
+			"documented and tested but gone",
+			map[string]string{"dev/linters/span_end.go": "package linters\n"},
+			[]string{"linter-not-registered", "linter-not-registered", "linter-not-registered"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertCodes(t, runLinters(repoWith(t, with(goodLinters, tt.changes))), tt.codes...)
+		})
+	}
+}
+
+func TestStruggleLog(t *testing.T) {
+	long := strings.Repeat("x", maxStruggleChars+1)
+
+	repo := repoWith(t, map[string]string{
+		struggleLogReadme:                     "# Struggle log\n\nhttps://example.com\nFix: nothing\n",
+		struggleLogDir + "/.gitkeep":          "",
+		struggleLogDir + "/1780000001":        "lint could not build because the sandbox blocks cgo; the script said so only after a minute\n",
+		struggleLogDir + "/1780000002":        strings.Repeat("x", maxStruggleChars) + "\n",
+		struggleLogDir + "/1780000003":        "first line\nsecond line\n",
+		struggleLogDir + "/1780000004":        long + "\n",
+		struggleLogDir + "/1780000005":        "see https://example.com for what happened\n",
+		struggleLogDir + "/1780000006":        "the flag was missing. Fix: add it to the script\n",
+		struggleLogDir + "/1780000007":        "\n",
+		struggleLogDir + "/2026-11-28":        "named for a date\n",
+		struggleLogDir + "/nested/1780000008": "in a subdirectory\n",
+	})
+
+	findings := runStruggleLog(repo)
+	sortFindings(findings)
+	assertCodes(t, findings,
+		"more-than-one-line", "too-long", "reads-as-a-report", "reads-as-a-report", "empty", "name-is-not-a-time", "name-is-not-a-time")
+
+	var out strings.Builder
+	if err := dumpStruggleLog(repoWith(t, map[string]string{
+		struggleLogReadme:              "# Struggle log\n",
+		struggleLogDir + "/1780000001": "older\n",
+		struggleLogDir + "/1790000000": "newer\n",
+	}), &out); err != nil {
+		t.Fatal(err)
+	}
+	if want := "2026-09-21  newer\n2026-05-28  older\n"; out.String() != want {
+		t.Errorf("dump = %q, want %q", out.String(), want)
+	}
+}
+
+func TestBudget(t *testing.T) {
+	assertCodes(t, runBudget(repoWith(t, map[string]string{agentsFile: strings.Repeat("x", maxAgentsBytes)})))
+	assertCodes(t, runBudget(repoWith(t, map[string]string{agentsFile: strings.Repeat("x", maxAgentsBytes+1)})), "agents-too-large")
+}
+
+func TestSkills(t *testing.T) {
+	good := "---\nname: profile-game\ndescription: Find where the frame time goes. Use when the game is slow.\n---\n\n# Skill\n"
+
+	tests := []struct {
+		name  string
+		files map[string]string
+		codes []string
+	}{
+		{"agrees", map[string]string{agentsFile: "- Slow → `profile-game`\n", skillsDir + "/profile-game/SKILL.md": good, skillsDir + "/profile-game/scripts/run.sh": ""}, nil},
+		{"not listed", map[string]string{agentsFile: "nothing\n", skillsDir + "/profile-game/SKILL.md": good}, []string{"skill-not-listed"}},
+		{"no skill file", map[string]string{agentsFile: "`profile-game`", skillsDir + "/profile-game/notes.md": "notes"}, []string{"skill-file-missing"}},
+		{"no frontmatter", map[string]string{agentsFile: "`profile-game`", skillsDir + "/profile-game/SKILL.md": "# Skill\n"}, []string{"frontmatter-missing"}},
+		{
+			"wrong name and no description",
+			map[string]string{agentsFile: "`profile-game`", skillsDir + "/profile-game/SKILL.md": "---\nname: profiler\n---\n"},
+			[]string{"name-differs-from-directory", "description-missing"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertCodes(t, runSkills(repoWith(t, tt.files)), tt.codes...)
+		})
+	}
+}
+
+func TestDocPaths(t *testing.T) {
+	repo := repoWith(t, map[string]string{
+		"internal/world/world.go":                "package world\n",
+		"scripts/check.sh":                       "",
+		".claude/skills/profile/scripts/run.sh":  "",
+		".claude/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
+		".agents/struggle-log/1780000001":        "`internal/gone` is not checked in an entry\n",
+		"docs/good.md": "Paths that exist: `internal/world/world.go`, `internal/world`, `./scripts/check.sh`,\n" +
+			"`internal/world/...`, `internal/world/world.go:12`, `internal/world/`.\n\n" +
+			"Not paths from the root: `world/world.go`, `go build ./internal/...`, `a/b`, `internal/*/x.go`,\n" +
+			"`**/internal/world/*.go`, `internal/<layer>/x.go`, `cmd/lunar-fever/default.pgo`.\n\n" +
+			"```\ninternal/gone/in/a/fence.go and `internal/gone/too.go`\n```\n",
+		"docs/bad.md": "Gone: `internal/world/gone.go` and `scripts/gone.sh`, and again `scripts/gone.sh`.\n",
+	})
+
+	findings := runDocPaths(repo)
+	sortFindings(findings)
+	assertCodes(t, findings, "path-does-not-exist", "path-does-not-exist", "path-does-not-exist")
+
+	for i, path := range []string{".claude/skills/profile/references/a.md", "docs/bad.md", "docs/bad.md"} {
+		if findings[i].Path != path {
+			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
+		}
+	}
+}
