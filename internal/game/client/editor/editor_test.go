@@ -1,0 +1,459 @@
+package editor
+
+import (
+	"os"
+	"reflect"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/input"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/engine/window/view"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/loader"
+	"github.com/go-gl/glfw/v3.3/glfw"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The tools the tests select, by their place in tools.
+const (
+	floorTool        = 0
+	verticalWallTool = 1
+)
+
+// menuView stands in for the menu the editor opens on escape.
+type menuView struct{ editor *Editor }
+
+func (*menuView) Init()              {}
+func (*menuView) Exit()              {}
+func (*menuView) Update(int64, bool) {}
+func (*menuView) Render(int64)       {}
+func (*menuView) IsOverlay() bool    { return true }
+
+// inMapDir runs the test from an empty temporary directory, as the map is read from and
+// saved to the working directory.
+func inMapDir(t *testing.T) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+}
+
+// openEditor returns an editor over the map in the working directory. No window is opened:
+// an editor needs one only to draw, and the tests drive its keyboard and mouse directly.
+func openEditor(t *testing.T) *Editor {
+	t.Helper()
+
+	engineCtx := &window.Context{
+		RenderingContext: rendering.Context{Width: constants.DisplayWidth, Height: constants.DisplayHeight},
+		InputContext:     input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
+		ViewManager:      view.NewManager(),
+	}
+
+	e, ok := NewEditor(engineCtx, func(e *Editor) view.View { return &menuView{editor: e} }).(*Editor)
+	require.True(t, ok)
+	e.Init()
+
+	return e
+}
+
+// step runs one update of the editor over the input given since the last, as the game's
+// loop does.
+func step(e *Editor) {
+	e.Keyboard.Update()
+	e.Mouse.Update()
+	e.Update(16, true)
+}
+
+// pointAt moves the mouse to the middle of the tile drawn at a row and column of the
+// window. With the camera where it starts, that is the same row and column of the map
+// until the map grows up or to the left.
+func pointAt(e *Editor, row, col int) {
+	e.Mouse.OnPositionChange(float64(col)*constants.TileSize+constants.TileSize/2, float64(row)*constants.TileSize+constants.TileSize/2)
+}
+
+func holdMouse(e *Editor)    { e.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press) }
+func releaseMouse(e *Editor) { e.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release) }
+
+// click presses and releases the mouse where it is, with an update for each.
+func click(e *Editor) {
+	holdMouse(e)
+	step(e)
+	releaseMouse(e)
+	step(e)
+}
+
+// tap presses and releases a key, with an update for each.
+func tap(e *Editor, key glfw.Key) {
+	e.Keyboard.OnKeyChange(key, glfw.Press)
+	step(e)
+	e.Keyboard.OnKeyChange(key, glfw.Release)
+	step(e)
+}
+
+// command taps a key with the command key held.
+func command(e *Editor, key glfw.Key) {
+	e.Keyboard.OnKeyChange(glfw.KeyLeftSuper, glfw.Press)
+	tap(e, key)
+	e.Keyboard.OnKeyChange(glfw.KeyLeftSuper, glfw.Release)
+	step(e)
+}
+
+// isEmpty reports whether nothing has been drawn on the map.
+func isEmpty(e *Editor) bool {
+	return e.tileMap.Trim().Width() == 0
+}
+
+// sameMap reports whether two maps are the same size and hold the same tiles. A failed
+// assertion over the maps themselves prints every tile of both.
+func sameMap(a, b *maps.TileMap) bool {
+	return reflect.DeepEqual(a, b)
+}
+
+func hasFloor(e *Editor, row, col int) bool {
+	return e.tileMap.GetBit(row, col, maps.FloorBit)
+}
+
+func TestEditorOpensAnEmptyMapWhenNoneIsSaved(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	assert.Equal(t, [2]int{50, 50}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
+	assert.True(t, isEmpty(e))
+	assert.Same(t, tools[floorTool], e.selected)
+	assert.False(t, e.HasUnsavedChanges())
+	assert.False(t, e.IsOverlay())
+}
+
+func TestEditorDragPaintsFloor(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	step(e)
+	assert.Equal(t, [2]int{3, 3}, [2]int{e.y, e.x})
+	assert.Len(t, e.affectedTileIndexes, 1, "the tile the tool would change is highlighted")
+	assert.False(t, e.isRemoveAction)
+	assert.False(t, hasFloor(e, 3, 3), "pointing changes nothing")
+	assert.False(t, e.HasUnsavedChanges())
+
+	holdMouse(e)
+	step(e)
+	assert.True(t, hasFloor(e, 3, 3))
+	assert.True(t, e.HasUnsavedChanges())
+
+	pointAt(e, 3, 4)
+	step(e)
+	pointAt(e, 4, 4)
+	step(e)
+	assert.True(t, hasFloor(e, 3, 4), "the drag paints each tile it reaches")
+	assert.True(t, hasFloor(e, 4, 4))
+
+	releaseMouse(e)
+	pointAt(e, 5, 4)
+	step(e)
+	assert.False(t, hasFloor(e, 5, 4), "the drag ended when the button was released")
+	assert.False(t, e.performingAction)
+
+	// A drag that begins on floor removes it, and goes on removing
+	pointAt(e, 3, 3)
+	step(e)
+	assert.True(t, e.isRemoveAction)
+	holdMouse(e)
+	step(e)
+	pointAt(e, 3, 4)
+	step(e)
+	pointAt(e, 3, 5)
+	step(e)
+	releaseMouse(e)
+	step(e)
+	assert.False(t, hasFloor(e, 3, 3))
+	assert.False(t, hasFloor(e, 3, 4))
+	assert.False(t, hasFloor(e, 3, 5), "there was nothing to remove, and nothing was added")
+	assert.True(t, hasFloor(e, 4, 4))
+}
+
+func TestEditorHeldMouseEditsEachTileOnce(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	holdMouse(e)
+	step(e)
+	require.True(t, hasFloor(e, 3, 3))
+
+	// Holding still does not toggle the tile back
+	step(e)
+	step(e)
+	assert.True(t, hasFloor(e, 3, 3))
+
+	releaseMouse(e)
+	step(e)
+	command(e, glfw.KeyZ)
+	assert.False(t, hasFloor(e, 3, 3), "one edit was made, so one undo takes it back")
+}
+
+func TestEditorSelectsAToolByKeyOrButton(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	tap(e, toolKey(verticalWallTool))
+	assert.Same(t, tools[verticalWallTool], e.selected)
+
+	for i, tool := range tools {
+		x, y := buttonPosition(i)
+		e.Mouse.OnPositionChange(float64(x+buttonSize/2), float64(y+buttonSize/2))
+		click(e)
+		assert.Same(t, tool, e.selected, "the button of the %s tool", tool.name)
+		assert.True(t, e.overUI)
+		assert.Empty(t, e.affectedTileIndexes, "nothing on the map is highlighted beneath the toolbar")
+	}
+
+	// The gap between two buttons is toolbar that selects nothing
+	x, y := buttonPosition(1)
+	e.Mouse.OnPositionChange(float64(x), float64(y-buttonGap/2))
+	click(e)
+	assert.Same(t, tools[len(tools)-1], e.selected)
+
+	assert.True(t, isEmpty(e), "a click on the toolbar does not reach the map beneath it")
+	assert.False(t, e.HasUnsavedChanges())
+}
+
+func TestEditorDragPausesOverTheToolbar(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	// The tile at row 2, column 1 is beside the toolbar, and the one left of it beneath it
+	pointAt(e, 2, 2)
+	holdMouse(e)
+	step(e)
+	pointAt(e, 2, 0)
+	step(e)
+	require.True(t, e.overUI)
+	assert.Same(t, tools[floorTool], e.selected, "a drag onto a button does not press it")
+
+	pointAt(e, 2, 3)
+	step(e)
+	assert.True(t, hasFloor(e, 2+e.offsetRow, 2+e.offsetCol))
+	assert.True(t, hasFloor(e, 2+e.offsetRow, 3+e.offsetCol), "the drag picks up again when it leaves the toolbar")
+	assert.False(t, hasFloor(e, 2+e.offsetRow, 0+e.offsetCol))
+
+	// The status bar along the bottom of the window is not the map either
+	releaseMouse(e)
+	e.Mouse.OnPositionChange(400, float64(statusBarY+1))
+	click(e)
+	assert.True(t, e.overUI)
+}
+
+func TestEditorUndoAndRedo(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	click(e)
+	pointAt(e, 3, 5)
+	click(e)
+	require.True(t, hasFloor(e, 3, 3))
+	require.True(t, hasFloor(e, 3, 5))
+
+	tap(e, glfw.KeyZ)
+	assert.True(t, hasFloor(e, 3, 5), "the key alone does nothing")
+
+	command(e, glfw.KeyS)
+	require.False(t, e.HasUnsavedChanges())
+
+	command(e, glfw.KeyZ)
+	assert.False(t, hasFloor(e, 3, 5))
+	assert.True(t, hasFloor(e, 3, 3))
+	assert.True(t, e.HasUnsavedChanges(), "taking an edit back changes the map that was saved")
+
+	command(e, glfw.KeyY)
+	assert.True(t, hasFloor(e, 3, 5))
+
+	command(e, glfw.KeyZ)
+	command(e, glfw.KeyZ)
+	assert.True(t, isEmpty(e))
+
+	// With nothing left to take back, the map is not marked as changed again
+	command(e, glfw.KeyS)
+	require.False(t, e.HasUnsavedChanges())
+	command(e, glfw.KeyZ)
+	assert.False(t, e.HasUnsavedChanges())
+
+	command(e, glfw.KeyY)
+	assert.True(t, hasFloor(e, 3, 3))
+	assert.True(t, e.HasUnsavedChanges(), "the saved map no longer matches")
+}
+
+func TestEditorGrowsTheMapUpAndLeft(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	click(e)
+	require.True(t, hasFloor(e, 3, 3))
+
+	// Two tiles from the edge is as near as the mouse gets without the map growing
+	pointAt(e, 2, 2)
+	step(e)
+	require.Equal(t, 50, e.tileMap.Width())
+	require.Equal(t, [2]int{0, 0}, [2]int{e.offsetRow, e.offsetCol})
+
+	pointAt(e, 3, 1)
+	step(e)
+	assert.Equal(t, [2]int{50 + 1 + mapGrowth, 50}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
+	assert.Equal(t, [2]int{0, 1 + mapGrowth}, [2]int{e.offsetRow, e.offsetCol})
+	assert.True(t, hasFloor(e, 3, 3+e.offsetCol), "what was drawn moves with the map")
+	assert.False(t, hasFloor(e, 3, 3))
+
+	row, col := e.targetOnMap()
+	assert.Equal(t, [2]int{3, 1 + e.offsetCol}, [2]int{row, col}, "the mouse is over the same tile as before")
+	assert.True(t, e.HasUnsavedChanges())
+
+	// The edits made before the map grew are of the old map, and cannot be taken back
+	command(e, glfw.KeyZ)
+	assert.True(t, hasFloor(e, 3, 3+e.offsetCol))
+
+	click(e)
+	assert.True(t, hasFloor(e, 3, 1+e.offsetCol), "the tool acts where the mouse is")
+
+	pointAt(e, 1, 3)
+	step(e)
+	assert.Equal(t, [2]int{50 + 1 + mapGrowth, 50 + 1 + mapGrowth}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
+	assert.Equal(t, [2]int{1 + mapGrowth, 1 + mapGrowth}, [2]int{e.offsetRow, e.offsetCol})
+	assert.True(t, hasFloor(e, 3+e.offsetRow, 3+e.offsetCol))
+	assert.True(t, hasFloor(e, 3+e.offsetRow, 1+e.offsetCol))
+
+	// Having grown, the map has room around the mouse and stays as it is
+	width, height := e.tileMap.Width(), e.tileMap.Height()
+	pointAt(e, 0, 3)
+	step(e)
+	assert.Equal(t, [2]int{width, height}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
+}
+
+func TestEditorDragCarriesOnAsTheMapGrows(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	holdMouse(e)
+	step(e)
+	for col := 2; col >= 1; col-- {
+		pointAt(e, 3, col)
+		step(e)
+	}
+	releaseMouse(e)
+	step(e)
+
+	require.NotZero(t, e.offsetCol, "the drag reached the edge of the map")
+	for col := 1; col <= 3; col++ {
+		assert.True(t, hasFloor(e, 3, col+e.offsetCol), "column %d", col)
+	}
+
+	// The edit made after the map grew is of the new map
+	command(e, glfw.KeyZ)
+	assert.False(t, hasFloor(e, 3, 1+e.offsetCol))
+	assert.True(t, hasFloor(e, 3, 2+e.offsetCol))
+}
+
+func TestEditorSavesAndReopensTheMap(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	for _, col := range []int{3, 4, 5} {
+		pointAt(e, 3, col)
+		click(e)
+	}
+
+	// A wall on the edge between the second and third tiles
+	tap(e, toolKey(verticalWallTool))
+	e.Mouse.OnPositionChange(5*constants.TileSize, 3*constants.TileSize+constants.TileSize/2)
+	click(e)
+	require.True(t, e.tileMap.GetBit(3, 4, maps.InteriorWallEBit))
+	require.True(t, e.HasUnsavedChanges())
+
+	_, err := loader.ReadTileMap()
+	require.Error(t, err, "nothing is written until the map is saved")
+
+	command(e, glfw.KeyS)
+	assert.False(t, e.HasUnsavedChanges())
+
+	saved, err := loader.ReadTileMap()
+	require.NoError(t, err)
+	assert.True(t, sameMap(e.tileMap.Trim(), saved))
+	assert.Equal(t, [2]int{5, 3}, [2]int{saved.Width(), saved.Height()}, "three tiles of floor with a border of one")
+
+	tap(e, toolKey(floorTool))
+	pointAt(e, 4, 3)
+	click(e)
+	require.True(t, e.HasUnsavedChanges())
+	require.NoError(t, e.Save())
+	assert.False(t, e.HasUnsavedChanges())
+
+	// The saved map is smaller than the window, so it grows down and right, and not up or
+	// left, as soon as the mouse is over it
+	reopened := openEditor(t)
+	assert.Equal(t, [2]int{5, 4}, [2]int{reopened.tileMap.Width(), reopened.tileMap.Height()})
+	assert.False(t, reopened.HasUnsavedChanges())
+
+	pointAt(reopened, 3, 4)
+	step(reopened)
+	assert.Equal(t, [2]int{0, 0}, [2]int{reopened.offsetRow, reopened.offsetCol})
+	assert.Equal(t, [2]int{4 + mapPadding + 1 + mapGrowth, 3 + mapPadding + 1 + mapGrowth}, [2]int{reopened.tileMap.Width(), reopened.tileMap.Height()})
+	assert.True(t, sameMap(e.tileMap.Trim(), reopened.tileMap.Trim()), "growing keeps what was saved")
+	assert.False(t, reopened.HasUnsavedChanges(), "growing the map changes nothing that is saved")
+}
+
+func TestEditorSaveFailure(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	click(e)
+
+	// A directory where the map file goes cannot be written over
+	require.NoError(t, os.Mkdir("map.dat", 0o755))
+	assert.Error(t, e.Save())
+	assert.True(t, e.HasUnsavedChanges(), "what could not be saved is still unsaved")
+}
+
+func TestEditorEscapeOpensTheMenu(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	holdMouse(e)
+	step(e)
+	require.True(t, e.performingAction)
+
+	e.Keyboard.OnKeyChange(glfw.KeyEscape, glfw.Press)
+	pointAt(e, 3, 4)
+	step(e)
+	require.Equal(t, 1, e.ViewManager.NumViews())
+	assert.False(t, hasFloor(e, 3, 4), "the update that opens the menu does nothing else")
+
+	// The drag ended with the menu, though the button is still held when it closes
+	e.Keyboard.OnKeyChange(glfw.KeyEscape, glfw.Release)
+	pointAt(e, 3, 5)
+	step(e)
+	assert.False(t, hasFloor(e, 3, 5))
+	assert.Equal(t, 1, e.ViewManager.NumViews())
+}
+
+func TestEditorWithoutFocusIgnoresInput(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	holdMouse(e)
+	e.Keyboard.OnKeyChange(glfw.KeyEscape, glfw.Press)
+	e.Keyboard.OnKeyChange(toolKey(verticalWallTool), glfw.Press)
+	e.Keyboard.Update()
+	e.Mouse.Update()
+	e.Update(16, false)
+
+	assert.True(t, isEmpty(e))
+	assert.Equal(t, 50, e.tileMap.Width(), "the map did not grow around the mouse")
+	assert.Same(t, tools[floorTool], e.selected)
+	assert.Zero(t, e.ViewManager.NumViews())
+}
