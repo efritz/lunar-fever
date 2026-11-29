@@ -281,7 +281,7 @@ func (a *actorState) advance(timeMs int64) {
 
 	direction := a.destination.Sub(body.Position).Normalize()
 	world.SteerBody(body, direction, constants.StepMs)
-	body.SetOrient(math.Atan232(direction.Y, direction.X) + stdmath.Pi/2) // sprites face up at zero rotation
+	body.SetOrient(world.Facing(direction))
 }
 
 func (s *Simulation) Base() *navmesh.Base {
