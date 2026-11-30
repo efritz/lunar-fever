@@ -99,8 +99,9 @@ func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
 	p.board = make([]ID, len(before))
 
 	// Number the rooms as they are found, and then give each the id it is to be known by.
-	// A found room takes the lowest id that any of its tiles had. Should two take the same
-	// one, which is a room that a new wall has split, the first found keeps it.
+	// A found room takes the lowest id that any of its tiles had and that no room found
+	// before it has taken, which is a room that a new wall has split. One whose tiles had
+	// no id that is still free is new.
 	var (
 		found int
 		queue []Tile
@@ -119,12 +120,12 @@ func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
 
 			lowest := Outside
 			for _, tile := range queue {
-				if id := before[p.index(tile.Row, tile.Col)]; id != Outside && (lowest == Outside || id < lowest) {
+				if id := before[p.index(tile.Row, tile.Col)]; id != Outside && !taken[id] && (lowest == Outside || id < lowest) {
 					lowest = id
 				}
 			}
 
-			if lowest == Outside || taken[lowest] {
+			if lowest == Outside {
 				p.rooms = append(p.rooms, Room{})
 				lowest = ID(len(p.rooms))
 				taken = append(taken, false)

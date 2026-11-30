@@ -207,3 +207,21 @@ func TestAHoleInTheHullIsAnOpening(t *testing.T) {
 	row, col := opening.Side.Neighbor(opening.Tile.Row, opening.Tile.Col)
 	assert.Equal(t, rooms.Tile{Row: 0, Col: 1}, rooms.Tile{Row: row, Col: col})
 }
+
+func TestUpdateKeepsTheIdOfARoomWhoseTilesJoinPartOfAnother(t *testing.T) {
+	// A row of six tiles: room 1 is the first four and room 2 the last two.
+	m := maps.NewTileMap(8, 3)
+	floor(m, 1, 1, 1, 6)
+	m.SetEdge(1, 4, maps.EastEdge, maps.EdgeWall)
+	p := rooms.Build(m)
+	require.Equal(t, rooms.ID(2), p.At(1, 5))
+
+	// The wall moves one tile to the left, so that room 2 gains a tile of room 1.
+	m.SetEdge(1, 4, maps.EastEdge, maps.EdgeOpen)
+	m.SetEdge(1, 3, maps.EastEdge, maps.EdgeWall)
+
+	assert.Empty(t, p.Update(m))
+	assert.Equal(t, rooms.ID(1), p.At(1, 3))
+	assert.Equal(t, rooms.ID(2), p.At(1, 4))
+	assert.Equal(t, rooms.ID(2), p.At(1, 6))
+}
