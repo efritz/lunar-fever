@@ -75,7 +75,7 @@ Two systems of the debug overlay run as controllers too: the `x` key that breach
 the one that shakes the camera when anything is breached.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
-`world.SteerBody`, and the rule about what happens is in the world, where the simulator and
+`walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
 the tests of the world have it too. Three things do not hold to this yet, and a change near
 one of them is the time to move the rule:
 

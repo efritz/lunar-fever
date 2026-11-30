@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
 type npcMovementSystem struct {
@@ -77,7 +78,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 
 			if swept {
 				physicsComponent.Body.LinearVelocity = velocity
-				world.BrakeBody(physicsComponent.Body, elapsedMs)
+				walking.BrakeBody(physicsComponent.Body, elapsedMs)
 			}
 			continue
 		}
@@ -98,7 +99,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 
 		if len(u.path.Waypoints) == 0 {
 			if swept {
-				world.BrakeBody(u.body, elapsedMs)
+				walking.BrakeBody(u.body, elapsedMs)
 			} else {
 				u.body.LinearVelocity = math.Vector{0, 0}
 			}

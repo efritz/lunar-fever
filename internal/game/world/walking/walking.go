@@ -1,4 +1,7 @@
-package world
+// Package walking is how a body is walked: steered toward a walking velocity, braked to a
+// standstill, and turned to face the way it is going. The player, scripted bodies, and npcs
+// all move by these. It needs a body and nothing else of the world.
+package walking
 
 import (
 	stdmath "math"
@@ -7,10 +10,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
-
-// How a body is walked: steered toward a walking velocity, braked to a standstill, and
-// turned to face the way it is going. The player, scripted bodies, and npcs all move by
-// these.
 
 const (
 	// walkBlend and brakeBlend are the fractions of the way a body's velocity moves, per

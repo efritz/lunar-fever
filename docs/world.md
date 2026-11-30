@@ -167,8 +167,8 @@ update to what the player did.
 - A system that the world needs goes in `systems.Add`. One that reads the keyboard is a
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:
-  `SteerBody`, `BrakeBody`, and `Facing` to move a body, `Damage`, `Breach`, and the
-  functions of [interaction.md](./interaction.md).
+  `SteerBody`, `BrakeBody`, and `Facing` of `world/walking` to move a body, `Damage`,
+  `Breach`, and the functions of [interaction.md](./interaction.md).
 - Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
   physics damps it, so it settles below the speed asked for: a player walking settles at
   two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.

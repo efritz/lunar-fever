@@ -43,7 +43,7 @@ The one statement of each. Other documents and comments point here and do not re
 | a speed           | units per millisecond. `constants.WalkSpeed` is 0.35: 350 units, about five tiles, a second               |
 | a rate of change  | per second, where a comment says so (`LinearDamping`, `walkBlend`): the code divides by 1000              |
 | an angle          | radians, `float32`. With y down, **a positive angle turns clockwise** on screen                           |
-| an orientation    | zero faces up the screen. A body facing `d` has `atan2(d.Y, d.X) + π/2` (`world.Facing`)                  |
+| an orientation    | zero faces up the screen. A body facing `d` has `atan2(d.Y, d.X) + π/2` (`walking.Facing`)                  |
 | the size of a box | its middle and its half-extents (`NewBasicFixture`). An octagon is given by its apothem                   |
 | a color           | `rendering.Color`, red, green, blue, and alpha from 0 to 1, written by position                           |
 | pressure          | 1 in a sealed room, 0 outside                                                                             |

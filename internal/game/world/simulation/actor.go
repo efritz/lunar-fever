@@ -5,8 +5,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
-	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
 type actorState struct {
@@ -73,11 +73,11 @@ func (a *actorState) advance(timeMs int64) {
 
 	// A scripted body is steered the way the player movement system steers the player
 	if a.destination == nil {
-		world.BrakeBody(body, constants.StepMs)
+		walking.BrakeBody(body, constants.StepMs)
 		return
 	}
 
 	direction := a.destination.Sub(body.Position).Normalize()
-	world.SteerBody(body, direction, constants.StepMs)
-	body.SetOrient(world.Facing(direction))
+	walking.SteerBody(body, direction, constants.StepMs)
+	body.SetOrient(walking.Facing(direction))
 }

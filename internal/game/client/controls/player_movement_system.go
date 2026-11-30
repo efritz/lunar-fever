@@ -4,7 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/client"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
@@ -47,7 +47,7 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 			// A burst of air carries a body off, which is braked against it where it would
 			// otherwise lie still.
 			if s.Swept(physicsComponent.Body.Position) {
-				world.BrakeBody(physicsComponent.Body, elapsedMs)
+				walking.BrakeBody(physicsComponent.Body, elapsedMs)
 			} else {
 				physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
 				physicsComponent.Body.AngularVelocity = 0
@@ -55,16 +55,16 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		angle := world.Facing(facing.Sub(physicsComponent.Body.Position))
+		angle := walking.Facing(facing.Sub(physicsComponent.Body.Position))
 
 		if physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)
 		}
 
 		if playerXDir != 0 || playerYDir != 0 {
-			world.SteerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
+			walking.SteerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
 		} else {
-			world.BrakeBody(physicsComponent.Body, elapsedMs)
+			walking.BrakeBody(physicsComponent.Body, elapsedMs)
 		}
 	}
 }

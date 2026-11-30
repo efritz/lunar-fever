@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -181,10 +182,10 @@ func TestPlayerStandsAndFacesWhatTheMenuIsOpenOn(t *testing.T) {
 	clienttest.Press(ctx, glfw.KeyW)
 	s.Process(8)
 	assert.Equal(t, math.Vector{}, physics.Body.LinearVelocity, "the keys do not walk them off")
-	assert.InDelta(t, world.Facing(math.Vector{X: 1}), physics.Body.Orient, 1e-4, "they face the door")
+	assert.InDelta(t, walking.Facing(math.Vector{X: 1}), physics.Body.Orient, 1e-4, "they face the door")
 
 	ctx.InteractionMenu.Close()
 	s.Process(8)
 	assert.Less(t, physics.Body.LinearVelocity.Y, float32(0))
-	assert.InDelta(t, world.Facing(math.Vector{Y: -1}), physics.Body.Orient, 1e-4, "and the mouse again")
+	assert.InDelta(t, walking.Facing(math.Vector{Y: -1}), physics.Body.Orient, 1e-4, "and the mouse again")
 }

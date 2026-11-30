@@ -148,8 +148,14 @@ Entities, components, and the systems that move bodies. May import `common`, `co
 the engine core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
 
 `world` itself is the `World` and what is true of any base: its rooms and their air, breaches,
-the bodies of the map, health, doors, how a body is walked, and what a scientist can work
-at. The rest imports it and is not imported by it:
+the bodies of the map, health, doors, and what a scientist can work at.
+
+A concern that needs nothing of the `World` is a package beneath it that does not import
+`world`:
+
+- `world/walking` is how a body is walked: steered, braked, and turned to face its way.
+
+The rest imports `world` and is not imported by it:
 
 - `world/npc` is the npcs: the pathfinding component and the system that walks them.
 - `world/level` is somewhere to play: a map, who starts where on it, and the default one.
@@ -169,7 +175,7 @@ does not import it. `simulation/report` presents what was measured, as pictures 
 PNG files and as the lines of text that two runs are compared by; the simulator does not
 import it. `cmd/simulate` is the command line of both.
 
-**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`, `internal/game/world/worldtest`.
+**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`, `internal/game/world/walking`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

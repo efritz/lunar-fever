@@ -9,7 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
 // npcUpdate moves one npc through one update. The steps run in the order that Process calls
@@ -358,7 +358,7 @@ func (u *npcUpdate) turn() {
 		return
 	}
 
-	targetAngle := world.Facing(v)
+	targetAngle := walking.Facing(v)
 
 	dt := float32(u.elapsedMs) / 1000.0
 	maxDelta := maxTurnRate * dt
