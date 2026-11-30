@@ -10,3 +10,6 @@ map.dat
 # Binaries that a bare go build of a command writes at the root.
 /simulate
 /server
+
+# Scratch directories that Claude Code leaves beside the files it writes.
+**/.claude/.cc-writes/
