@@ -9,6 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 type npcMovementSystem struct {
@@ -246,6 +247,23 @@ func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
 	u.steppingAside = u.goal != nil && u.goal == u.path.stepAside.position
 }
 
+// entering returns which nodes of the navigation graph an npc may plan its way through,
+// which is nil for one that may go anywhere. A doorway is in no room and is open to all:
+// one that leads only to a room the npc may not enter leads it nowhere. The room that the
+// npc is standing in is open to it too, whatever room that is, so that it can walk out.
+func (s *npcMovementSystem) entering(path *PathfindingComponent, position math.Vector) func(node int) bool {
+	if path.CanEnter == nil {
+		return nil
+	}
+
+	here := s.Rooms.AtPoint(position)
+
+	return func(node int) bool {
+		room := s.nodeRooms[node]
+		return room == rooms.Outside || room == here || path.CanEnter(room)
+	}
+}
+
 // planRoute plans the way to the goal and leaves its waypoints on the pathfinding component.
 // An npc with no goal, or with no way to it, is left with none.
 func (u *npcUpdate) planRoute() {
@@ -258,9 +276,10 @@ func (u *npcUpdate) planRoute() {
 
 	// Stay away from the places where the npc found its way blocked. If that leaves no
 	// way to the target, take the shortest way and wait at whatever blocks it.
-	waypoints, route, ok := u.s.mesh.Plan(u.position, *u.goal, u.path.obstructions)
+	enter := u.s.entering(u.path, u.position)
+	waypoints, route, ok := u.s.mesh.PlanWhere(u.position, *u.goal, u.path.obstructions, enter)
 	if !ok && len(u.path.blockedSpots) > 0 {
-		waypoints, route, ok = u.s.mesh.Plan(u.position, *u.goal, nil)
+		waypoints, route, ok = u.s.mesh.PlanWhere(u.position, *u.goal, nil, enter)
 	}
 
 	if !ok {

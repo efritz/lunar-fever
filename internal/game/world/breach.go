@@ -67,6 +67,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	ctx.Base = navmesh.Construct(ctx.TileMap)
 	ctx.mesh = navmesh.NewMesh(ctx.Base)
 	ctx.laneMap = navmesh.NewLaneMap(ctx.mesh)
+	ctx.nodeRooms = roomsOfNodes(ctx.Base, ctx.Rooms)
 	ctx.navigation++
 
 	ctx.WallBreached.Publish(WallBreachedEvent{Row: row, Col: col, Edge: edge, Sides: sides, Merges: merges})

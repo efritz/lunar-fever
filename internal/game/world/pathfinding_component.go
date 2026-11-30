@@ -4,13 +4,19 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // PathfindingComponent is what an npc knows about where it is going. Target, Behavior, and
 // Patience are set from outside. The rest is kept by the movement system: how the npc is
 // getting on (NpcProgress), and what it has decided along the way.
 type PathfindingComponent struct {
-	Target    *math.Vector
+	Target *math.Vector
+
+	// CanEnter says which rooms the npc may go into, or is nil for one that may go
+	// anywhere. Its way to its target keeps out of the rooms it may not enter, and it gives
+	// up a target that it cannot reach without them. It may always leave the room it is in.
+	CanEnter  func(rooms.ID) bool
 	Waypoints []math.Vector
 	Behavior  NpcBehavior
 
@@ -179,5 +185,5 @@ func newPathfindingComponent(behavior NpcBehavior) *PathfindingComponent {
 // Reset returns the component to how it was when its npc was created. The npc keeps its
 // behavior and its patience, and forgets everything it has learned on its way.
 func (c *PathfindingComponent) Reset() {
-	*c = PathfindingComponent{Behavior: c.Behavior, Patience: c.Patience, laneRetreat: -1}
+	*c = PathfindingComponent{Behavior: c.Behavior, Patience: c.Patience, CanEnter: c.CanEnter, laneRetreat: -1}
 }

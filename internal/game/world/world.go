@@ -34,6 +34,10 @@ type World struct {
 	// Rooms says which room every tile is in, and so which room a body is in.
 	Rooms *rooms.Partition
 
+	// nodeRooms holds the room that each triangle of the navigation graph is in, by the id
+	// of its node. A doorway is in no room.
+	nodeRooms []rooms.ID
+
 	// roomStates holds what is recorded of each room, at the index that is its id.
 	roomStates []RoomState
 
@@ -101,6 +105,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		laneMap: navmesh.NewLaneMap(mesh),
 		Rooms:   partition,
 
+		nodeRooms:  roomsOfNodes(base, partition),
 		roomStates: newRoomStates(partition),
 
 		edgeBodies: map[tileEdge][]entity.Entity{},
@@ -123,6 +128,19 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		PhysicsCollection:   physicsCollection,
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
+}
+
+// roomsOfNodes returns the room that each node of a navigation graph is in. The middle of a
+// triangle is inside it, and so inside the room it was cut from.
+func roomsOfNodes(base *navmesh.Base, partition *rooms.Partition) []rooms.ID {
+	nodeRooms := make([]rooms.ID, len(base.NavigationGraph.Nodes))
+	for i, node := range base.NavigationGraph.Nodes {
+		if !node.Door {
+			nodeRooms[i] = partition.AtPoint(node.Center)
+		}
+	}
+
+	return nodeRooms
 }
 
 // Fallen returns true if an entity has health and has run out of it. An entity without health
