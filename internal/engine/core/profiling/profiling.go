@@ -69,8 +69,9 @@ func OptionsFromEnv() (Options, error) {
 		Telemetry:  os.Getenv("LUNAR_FEVER_TELEMETRY") != "",
 	}
 
-	// Anything that is not an address still turns serving on, at the usual place. The server
-	// exposes the process, so it only ever listens on the loopback interface by default.
+	// A value that only says yes turns serving on at the usual place, and any other is taken
+	// as the address to listen on. The server exposes the process, so the usual place is on
+	// the loopback interface.
 	if opts.Addr == "1" || opts.Addr == "true" {
 		opts.Addr = "localhost:6060"
 	}

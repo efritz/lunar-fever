@@ -42,12 +42,11 @@ type behaviorTraits struct {
 	reroutes bool
 
 	// givesWay is true if the npc stays out of a lane that any other npc is coming through
-	// the other way, and gets out of the way of one that it is in a standoff with. One that
-	// does not takes turns only with others like it.
+	// the other way. One that does not takes turns only with others like it.
 	givesWay bool
 
-	// stepsAside is true if the npc moves out of the way of another npc when it has nowhere
-	// to go itself.
+	// stepsAside is true if the npc moves out of the way of another npc: when it has nowhere
+	// to go itself, and when it is on its way somewhere and in a standoff with one.
 	stepsAside bool
 
 	// leans is true if the npc turns to its right once a body has stopped it, so that two

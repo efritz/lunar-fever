@@ -104,8 +104,8 @@ func (l *windowLoop) Render(elapsedMs int64) {
 
 	l.ViewManager.Render(elapsedMs)
 
-	// Swapping buffers waits for the display when vsync is on, so time here is time spent
-	// waiting rather than working.
+	// Vsync is off (rendering.InitContext), so a swap hands the frame over and does not wait
+	// for the display.
 	swap := telemetry.Start("swap")
 	l.Window.SwapBuffers()
 	swap.End()

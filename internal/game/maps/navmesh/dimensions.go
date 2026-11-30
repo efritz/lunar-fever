@@ -5,7 +5,7 @@ import (
 )
 
 // The mesh is inset from walls by an amount worked out from the sizes of the bodies in
-// maps/dimensions.go, so that a body built from the same sizes fits it.
+// internal/constants, so that a body built from the same sizes fits it.
 const (
 	// wallProtrusion is how far a wall's physical body extends past the tile edge it sits on.
 	wallProtrusion = float32(constants.WallInset + constants.WallHalfThickness)

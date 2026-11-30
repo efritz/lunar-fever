@@ -17,8 +17,8 @@
 // Recording allocates only the first time a span of a given name is seen.
 //
 // Spans are not safe to interleave. They must be started and ended from the goroutine that
-// runs the game loop, and must end in the opposite order they were started. Snapshot and
-// Reset can be called from any goroutine.
+// runs the game loop, and must end in the opposite order they were started. Take and Reset
+// can be called from any goroutine.
 package telemetry
 
 import (

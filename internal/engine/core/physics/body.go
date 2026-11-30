@@ -89,7 +89,8 @@ func NewBody(name string, fixtures []Fixture) *Body {
 	}
 }
 
-// TODO - why are these unused?
+// SetOrient turns the body to an angle in radians and keeps its rotation matrix in step,
+// which setting Orient alone does not.
 func (b *Body) SetOrient(radians float32) {
 	c := math.Cos32(radians)
 	s := math.Sin32(radians)

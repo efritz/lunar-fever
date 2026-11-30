@@ -18,7 +18,8 @@ const (
 )
 
 // StepMs is the length in milliseconds of the fixed step the game is updated in, by the game
-// loop and by the headless simulator alike.
+// loop and by the headless simulator alike. A step is a whole number of milliseconds, so it
+// is 8, and the game is updated 125 times a second.
 const StepMs = int64(1000 / 120)
 
 // The sizes below are shared by the navigation mesh, the physical bodies made for the map

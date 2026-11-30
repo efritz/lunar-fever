@@ -23,7 +23,7 @@ type World struct {
 
 	// mesh answers questions about where on the base a body can walk, and laneMap says which
 	// parts of it are too narrow for two bodies to pass. Both are worked out from the base
-	// once, here.
+	// when the world is made, and again by a breach, which puts a new base in its place.
 	mesh    *navmesh.Mesh
 	laneMap *navmesh.LaneMap
 

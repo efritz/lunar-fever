@@ -9,7 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
-// FixedScenarios returns the scenarios that are run on the map built by NewSimulationTestMap.
+// FixedScenarios returns the scenarios that are run on the map built by maps.NewTestMap.
 // Their positions only mean something on that map.
 func FixedScenarios() []Scenario {
 	click := func(atMs int64, row, col int) Input {

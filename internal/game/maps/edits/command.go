@@ -1,4 +1,4 @@
-// Package commands holds the edits the map editor can make to a tile map, each of which can
+// Package edits holds the edits the map editor can make to a tile map, each of which can
 // be undone.
 package edits
 

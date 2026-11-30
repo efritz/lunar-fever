@@ -116,7 +116,8 @@ func Release(ctx *client.GameContext, key glfw.Key) {
 	ctx.Keyboard.Update()
 }
 
-// Point puts the mouse on a point of the world.
+// Point puts the mouse on a point of the window, which is the same point of the world while
+// the camera is where it starts.
 func Point(ctx *client.GameContext, x, y float32) {
 	ctx.Mouse.OnPositionChange(float64(x), float64(y))
 	ctx.Mouse.Update()
