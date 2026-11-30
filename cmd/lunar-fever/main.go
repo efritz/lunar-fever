@@ -9,6 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
+	"github.com/efritz/lunar-fever/internal/game/client/debug"
 	"github.com/efritz/lunar-fever/internal/game/client/gameplay"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 )
@@ -24,8 +25,14 @@ func main() {
 		},
 	}
 
+	// The terminal the game was started in takes the debug commands, for as long as the
+	// program runs: every game is handed the same one.
+	terminal := debug.OpenTerminal(os.Stdin, os.Stdout)
+
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
-		screens := menu.NewScreens(engineCtx, gameplay.New)
+		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
+			return gameplay.New(engineCtx, screens, terminal)
+		})
 
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
@@ -40,6 +47,10 @@ func main() {
 
 		return screens.MainMenu()
 	})
+
+	// Before anything is printed and before any exit, so that neither meets a raw terminal.
+	terminal.Close()
+
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "lunar-fever:", err)
 		os.Exit(1)

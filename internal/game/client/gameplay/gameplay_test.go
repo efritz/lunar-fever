@@ -23,7 +23,7 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 	level := level.Default()
-	g := newGameplay(engineCtx, nil, level)
+	g := newGameplay(engineCtx, nil, nil, level)
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
 	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs))
@@ -52,10 +52,10 @@ func TestGameplayUpdateWithoutFocusDoesNothing(t *testing.T) {
 // The systems of a game are wired so that the key breaches and the breach shakes.
 func TestGameplayBreachesWithTheKey(t *testing.T) {
 	tileMap := clienttest.BreachMap()
-	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(tileMap))
+	g := newGameplay(clienttest.EngineContext(), nil, nil, clienttest.BreachLevel(tileMap))
 	g.updateSystemManager.Init()
 
-	g.Debug = true
+	g.Debug.Show(client.DebugBreach)
 	g.Mouse.OnPositionChange(61, 32)
 	g.Mouse.Update()
 	g.Keyboard.OnKeyChange(glfw.KeyX, glfw.Press)
@@ -73,7 +73,7 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 // the game losing the focus.
 func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 	tileMap := clienttest.DoorMap()
-	g := newGameplay(clienttest.EngineContext(), nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+	g := newGameplay(clienttest.EngineContext(), nil, nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
 	g.updateSystemManager.Init()
 
 	player := g.PlayerCollection.Entities()[0]
@@ -135,7 +135,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 	require.Error(t, err)
 
 	engineCtx := clienttest.EngineContext()
-	v := New(engineCtx, nil)
+	v := New(engineCtx, nil, nil)
 	require.NoError(t, engineCtx.Err(), "a game is built off the game's thread, and does not end the game from there")
 
 	v.Init()
@@ -154,7 +154,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
 	for _, elapsedMs := range []int64{1, 3, 8} {
 		tileMap := clienttest.DoorMap()
-		g := newGameplay(clienttest.EngineContext(), nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+		g := newGameplay(clienttest.EngineContext(), nil, nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
 		g.updateSystemManager.Init()
 
 		player := g.PlayerCollection.Entities()[0]

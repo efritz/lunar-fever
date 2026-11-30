@@ -51,7 +51,7 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
-	g := newGameplay(engineCtx, nil, openRoomLevel())
+	g := newGameplay(engineCtx, nil, nil, openRoomLevel())
 	g.updateSystemManager.Init()
 
 	var deaths []entity.Entity

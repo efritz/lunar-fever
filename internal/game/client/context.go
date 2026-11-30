@@ -24,10 +24,10 @@ type GameContext struct {
 	Camera         *camera.Camera
 	CameraDirector *CameraDirector
 
-	// Debug is true while the debug overlay is drawn: collider outlines, the rooms, the
-	// portals between them and the graph they make, the navigation mesh and graph, and for
-	// each npc its way through the rooms and the spots it has found blocked.
-	Debug bool
+	// Debug is which displays of the debug overlay are drawn. Each is shown and hidden on
+	// its own from the terminal the game was started in (debug.NewConsoleSystem), and p
+	// shows and hides them together.
+	Debug DebugOverlay
 
 	// InteractionMenu is the radial menu of what the player can do to the thing in their
 	// reach. The world runs slowly while it is open.

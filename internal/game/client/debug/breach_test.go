@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -100,7 +101,7 @@ func TestBreachKeySystem(t *testing.T) {
 	assert.True(t, ctx.TileMap.EdgeIs(0, 0, maps.EastEdge, maps.EdgeWall))
 
 	// With the overlay on and no key, nothing either
-	ctx.Debug = true
+	ctx.Debug.Show(client.DebugBreach)
 	clienttest.Release(ctx, breachKey)
 	s.Process(8)
 	assert.Empty(t, events)
@@ -135,7 +136,7 @@ func TestBreachKeySystem(t *testing.T) {
 // The wall on the north of the top row is the south edge of a row that is off the map.
 func TestBreachKeySystemBreachesTheHullAtTheSideOfTheMap(t *testing.T) {
 	ctx := clienttest.BreachGameContext(t)
-	ctx.Debug = true
+	ctx.Debug.Show(client.DebugBreach)
 	s := NewBreachKeySystem(ctx)
 
 	var events []world.WallBreachedEvent

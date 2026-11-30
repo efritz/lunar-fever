@@ -26,7 +26,7 @@ func NewPressureFlowRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *pressureFlowRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug || len(s.Bursts) == 0 {
+	if !s.Debug.Shows(client.DebugPressure) || len(s.Bursts) == 0 {
 		return
 	}
 
@@ -83,7 +83,7 @@ func NewBurstHoleRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *burstHoleRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug || len(s.Bursts) == 0 {
+	if !s.Debug.Shows(client.DebugPressure) || len(s.Bursts) == 0 {
 		return
 	}
 
@@ -133,7 +133,7 @@ func NewPressureForceRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *pressureForceRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug || len(s.Bursts) == 0 {
+	if !s.Debug.Shows(client.DebugPressure) || len(s.Bursts) == 0 {
 		return
 	}
 

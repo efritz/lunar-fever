@@ -23,7 +23,7 @@ func NewRoomTintRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *roomTintRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugRooms) {
 		return
 	}
 
@@ -89,7 +89,7 @@ func NewRoomLabelRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugRooms) {
 		return
 	}
 
