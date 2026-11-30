@@ -152,13 +152,8 @@ func TestInteractionMenuNeedsSomethingInReach(t *testing.T) {
 	assert.False(t, openMenu(ctx, s), "nothing in reach")
 	clienttest.Release(ctx, glfw.KeyE)
 
-	// Nor does it come up for a player who is driving the rover, or who has died
+	// Nor does it stay up for a player who has died
 	physics.Body.Position = math.Vector{X: 96, Y: 96}
-	ctx.ControllingRover = true
-	assert.False(t, openMenu(ctx, s))
-	clienttest.Release(ctx, glfw.KeyE)
-	ctx.ControllingRover = false
-
 	require.True(t, openMenu(ctx, s))
 	world.Damage(ctx.World, player, 1000)
 	ctx.Keyboard.Update()
@@ -188,4 +183,65 @@ func TestPlayerStandsAndFacesWhatTheMenuIsOpenOn(t *testing.T) {
 	s.Process(8)
 	assert.Less(t, physics.Body.LinearVelocity.Y, float32(0))
 	assert.InDelta(t, walking.Facing(math.Vector{Y: -1}), physics.Body.Orient, 1e-4, "and the mouse again")
+}
+
+// The player gets into the rover from the menu and out of it again, and the menu stays on
+// the rover as it rolls.
+func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
+	ctx, player := clienttest.GameContext(t)
+	rover := world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
+	s := NewInteractionSystem(ctx)
+	rovers := world.NewRoverSystem(ctx.World)
+
+	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
+	require.True(t, ok)
+	playerPhysics, ok := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
+	roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	require.True(t, ok)
+
+	assert.False(t, openMenu(ctx, s), "the rover is out of reach")
+	clienttest.Release(ctx, glfw.KeyE)
+
+	// Enter is the first choice, at the top of the ring, and Exit is at the bottom
+	playerPhysics.Body.Position = math.Vector{X: 280, Y: 400}
+	require.True(t, openMenu(ctx, s))
+	assert.Equal(t, rover, ctx.InteractionMenu.Target.Rover)
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionExitRover, false}}, ctx.InteractionMenu.Choices)
+
+	choose(ctx, s, 400, 440)
+	_, driving := world.Driving(ctx.World, player)
+	assert.False(t, driving, "Exit does nothing for a player on foot")
+
+	interaction.CooldownTimer = 0
+	require.True(t, openMenu(ctx, s))
+	choose(ctx, s, 400, 360)
+	_, driving = world.Driving(ctx.World, player)
+	require.True(t, driving)
+	assert.True(t, interaction.Interacting)
+
+	// The menu comes up for a driver whose rover is rolling, with nothing to choose until
+	// the rover has stopped, and follows the rover meanwhile
+	interaction.CooldownTimer = 0
+	roverPhysics.Body.LinearVelocity = math.Vector{Y: -0.3}
+	require.True(t, openMenu(ctx, s))
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, false}, {world.ActionExitRover, false}}, ctx.InteractionMenu.Choices)
+
+	roverPhysics.Body.Position = math.Vector{X: 400, Y: 300}
+	roverPhysics.Body.LinearVelocity = math.Vector{}
+	rovers.Process(8)
+	clienttest.Point(ctx, 400, 340)
+	ctx.Keyboard.Update()
+	s.Process(8)
+	require.True(t, ctx.InteractionMenu.Open())
+	assert.Equal(t, math.Vector{X: 400, Y: 300}, ctx.InteractionMenu.Target.Position)
+	assert.Equal(t, 1, ctx.InteractionMenu.Highlighted)
+	assert.True(t, ctx.InteractionMenu.Choices[1].Enabled, "it has stopped")
+
+	clienttest.Release(ctx, glfw.KeyE)
+	s.Process(8)
+	_, driving = world.Driving(ctx.World, player)
+	assert.False(t, driving)
+	assert.False(t, ctx.InteractionMenu.Open())
+	assert.Less(t, playerPhysics.Body.Position.X, float32(400-69), "the player stands beside it")
 }

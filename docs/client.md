@@ -11,8 +11,8 @@ editor in [editor.md](./editor.md), and the update check in [releases.md](./rele
 
 `internal/game/client/context.go`. It embeds the `World` and the engine's `window.Context`,
 and adds what only the running game has: the camera and its director, whether the debug
-overlay is on, whether the player is driving the rover and how far its tires are turned,
-the open radial menu, and the manager of the npcs' pathfinding components.
+overlay is on, the open radial menu, and the manager of the npcs' pathfinding components.
+Whether the player is driving the rover is the world's to say (`world.Driving`).
 
 - A system of the client takes the `GameContext`. Anything that could be decided without a
   window is decided in the world and called from here, so that it is tested there.
@@ -65,7 +65,7 @@ world, and runs as a controller ([world.md](./world.md)).
 | System            | Does                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | player movement   | `w` `a` `s` `d` walk, left shift walks half again as fast, and the player faces the mouse |
-| rover movement    | `r` takes and gives back the wheel of the rover, and `w` `a` `s` `d` then drive it        |
+| rover movement    | while the player is in the rover, `w` `s` are its throttle and `a` `d` turn its tires     |
 | camera movement   | the arrow keys pan and the wheel zooms (`camera.Controller`, [engine.md](./engine.md))    |
 | interaction       | pressing `e` opens the radial menu on what is in reach, and letting go chooses            |
 | damage key        | `b` takes 15 of the player's 100 health, standing in for hazards that do not exist yet    |
@@ -76,16 +76,17 @@ the one that shakes the camera when anything is breached.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
-the tests of the world have it too. Three things do not hold to this yet, and a change near
-one of them is the time to move the rule:
+the tests of the world have it too. One thing does not hold to this yet, and a change near
+it is the time to move the rule:
 
 - The time a scientist takes to get over an interaction is counted down in
   `controls/interaction_system.go`, though `world.CanInteract` reads it
   ([interaction.md](./interaction.md)).
-- How the rover turns is in `controls/rover_movement_system.go`. It turns, and its tires
-  straighten, by the time that has passed, at rates that are radians per millisecond.
-- `r` moves nobody. The player's body stays where it was and is not steered while the rover
-  is driven, and the wheel can be taken from anywhere on the map.
+
+The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
+keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
+while the radial menu is open. How that drives the rover, and getting in and out of it, are
+the world's ([world.md](./world.md#the-rover)).
 
 ## The camera
 

@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn
@@ -33,6 +34,11 @@ func (s *scientistRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 
 	for _, entity := range s.ScientistCollection.Entities() {
+		// A scientist in the rover is not seen
+		if _, driving := world.Driving(s.World, entity); driving {
+			continue
+		}
+
 		s.render(elapsedMs, entity)
 	}
 

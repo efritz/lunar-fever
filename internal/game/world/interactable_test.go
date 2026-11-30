@@ -58,6 +58,7 @@ func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
 
+	player := CreatePlayer(ctx, maps.TileCenter(3, 5))
 	target, ok := InteractableInReach(ctx, maps.TileCenter(3, 5))
 	require.True(t, ok)
 
@@ -65,13 +66,13 @@ func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 	locked := []Choice{{ActionLockDoor, false}, {ActionUnlockDoor, true}}
 	assert.Equal(t, unlocked, Choices(ctx, target))
 
-	assert.False(t, Interact(ctx, target, ActionUnlockDoor), "it is not locked")
-	assert.True(t, Interact(ctx, target, ActionLockDoor))
+	assert.False(t, Interact(ctx, player, target, ActionUnlockDoor), "it is not locked")
+	assert.True(t, Interact(ctx, player, target, ActionLockDoor))
 	assert.True(t, ctx.DoorLocked(doorAB))
 	assert.Equal(t, locked, Choices(ctx, target), "the same actions in the same places")
 
-	assert.False(t, Interact(ctx, target, ActionLockDoor), "it is locked already")
-	assert.True(t, Interact(ctx, target, ActionUnlockDoor))
+	assert.False(t, Interact(ctx, player, target, ActionLockDoor), "it is locked already")
+	assert.True(t, Interact(ctx, player, target, ActionUnlockDoor))
 	assert.False(t, ctx.DoorLocked(doorAB))
 
 	assert.Equal(t, "Lock", ActionLockDoor.Label())

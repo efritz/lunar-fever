@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
@@ -17,10 +18,6 @@ func NewPlayerMovementSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *playerMovementSystem) Process(elapsedMs int64) {
-	if s.ControllingRover {
-		return
-	}
-
 	playerXDir := float32(s.Keyboard.Axis(glfw.KeyA, glfw.KeyD))
 	playerYDir := float32(s.Keyboard.Axis(glfw.KeyW, glfw.KeyS))
 
@@ -40,6 +37,11 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
+			continue
+		}
+
+		// A player in the rover goes where it does, and the keys drive it
+		if _, driving := world.Driving(s.World, entity); driving {
 			continue
 		}
 

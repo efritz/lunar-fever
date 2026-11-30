@@ -84,58 +84,50 @@ func TestRoverTakesOverTheMovementKeys(t *testing.T) {
 	roverSystem := NewRoverMovementSystem(ctx)
 
 	playerPhysics, _ := ctx.PhysicsComponentManager.GetComponent(player)
-	roverPhysics, _ := ctx.PhysicsComponentManager.GetComponent(rover)
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	require.True(t, ok)
 
 	process := func() {
 		playerSystem.Process(8)
 		roverSystem.Process(8)
 	}
 
-	// On foot the rover stays where it is
+	// On foot nothing is asked of the rover
 	clienttest.Press(ctx, glfw.KeyW)
 	process()
 	assert.NotZero(t, playerPhysics.Body.LinearVelocity.Len())
-	assert.Zero(t, roverPhysics.Body.LinearVelocity.Len())
-	assert.False(t, ctx.ControllingRover)
+	assert.Zero(t, roverComponent.Throttle)
 
-	// The rover is driven with the same keys once the player takes control of it
-	clienttest.Press(ctx, glfw.KeyR)
-	roverSystem.Process(8)
-	require.True(t, ctx.ControllingRover)
-	assert.Less(t, roverPhysics.Body.LinearVelocity.Y, float32(0), "forward is up the screen for a rover facing up")
-
+	// The same keys drive the rover once the player is at its wheel
+	require.True(t, world.EnterRover(ctx.World, player, rover))
 	playerPhysics.Body.LinearVelocity = math.Vector{}
-	ctx.Keyboard.Update()
-	process()
-	assert.Zero(t, playerPhysics.Body.LinearVelocity.Len(), "the player stands still while driving")
-
-	// Holding the key does not hand control back and forth
-	assert.True(t, ctx.ControllingRover)
-
-	clienttest.Release(ctx, glfw.KeyR)
-	clienttest.Press(ctx, glfw.KeyR)
-	roverSystem.Process(8)
-	assert.False(t, ctx.ControllingRover)
-}
-
-func TestRoverTiresTurnAndStraighten(t *testing.T) {
-	ctx, _ := clienttest.GameContext(t)
-	world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
-	s := NewRoverMovementSystem(ctx)
-
-	clienttest.Press(ctx, glfw.KeyR)
-	s.Process(8)
-	ctx.Keyboard.Update()
-
 	clienttest.Press(ctx, glfw.KeyD)
-	for range 200 {
-		s.Process(8)
-	}
-	assert.InDelta(t, stdmath.Pi/6, ctx.TireRotation, 1e-5, "the tires turn no further than this")
+	process()
+	assert.Equal(t, float32(1), roverComponent.Throttle, "up the screen is ahead")
+	assert.Equal(t, float32(1), roverComponent.Steer)
+	assert.False(t, roverComponent.Brake)
+	assert.Zero(t, playerPhysics.Body.LinearVelocity.Len(), "the keys do not walk a player who is driving")
 
+	clienttest.Release(ctx, glfw.KeyW)
 	clienttest.Release(ctx, glfw.KeyD)
-	s.Process(8)
-	assert.Less(t, ctx.TireRotation, float32(stdmath.Pi/6), "they straighten once the key is released")
+	clienttest.Press(ctx, glfw.KeyS)
+	clienttest.Press(ctx, glfw.KeyA)
+	process()
+	assert.Equal(t, float32(-1), roverComponent.Throttle)
+	assert.Equal(t, float32(-1), roverComponent.Steer)
+
+	// A driver who has the menu open is braked while they choose from it
+	target, ok := world.InteractableFor(ctx.World, player)
+	require.True(t, ok)
+	ctx.InteractionMenu.Show(target, world.Choices(ctx.World, target))
+	process()
+	assert.True(t, roverComponent.Brake)
+
+	// On foot again the keys are the player's
+	ctx.InteractionMenu.Close()
+	require.True(t, world.ExitRover(ctx.World, rover))
+	process()
+	assert.NotZero(t, playerPhysics.Body.LinearVelocity.Len())
 }
 
 func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
@@ -178,60 +170,4 @@ func TestCameraMovementSystem(t *testing.T) {
 	x, y = ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
 	assert.NotEqual(t, x1, x, "the view moves sideways")
 	assert.Equal(t, y1, y)
-}
-
-// The rover turns by the time it is told, so that it steers the same however long an
-// update is: the game is updated as fast as the machine allows.
-func TestRoverTurnsTheSameAtAnyUpdateRate(t *testing.T) {
-	turned := func(elapsedMs int64, updates int) (orient, tires float32) {
-		ctx, _ := clienttest.GameContext(t)
-		rover := world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
-		s := NewRoverMovementSystem(ctx)
-
-		clienttest.Press(ctx, glfw.KeyR)
-		s.Process(elapsedMs)
-		ctx.Keyboard.Update()
-
-		clienttest.Press(ctx, glfw.KeyD)
-		clienttest.Press(ctx, glfw.KeyW)
-		for range updates {
-			s.Process(elapsedMs)
-		}
-
-		roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
-		require.True(t, ok)
-		return roverPhysics.Body.Orient, ctx.TireRotation
-	}
-
-	orient, tires := turned(8, 5)
-	require.NotZero(t, orient)
-	require.NotZero(t, tires)
-
-	for _, elapsedMs := range []int64{1, 2, 4, 40} {
-		gotOrient, gotTires := turned(elapsedMs, int(40/elapsedMs))
-		assert.InDelta(t, orient, gotOrient, 1e-4, "updates of %dms", elapsedMs)
-		assert.InDelta(t, tires, gotTires, 1e-4, "updates of %dms", elapsedMs)
-	}
-
-	_, tires = turned(0, 100)
-	assert.Zero(t, tires, "an update of no time turns nothing")
-}
-
-func TestRoverTiresComeToRestStraight(t *testing.T) {
-	ctx, _ := clienttest.GameContext(t)
-	world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
-	s := NewRoverMovementSystem(ctx)
-
-	clienttest.Press(ctx, glfw.KeyR)
-	s.Process(8)
-	ctx.Keyboard.Update()
-
-	ctx.TireRotation = stdmath.Pi / 6
-	for range 100 {
-		s.Process(3)
-	}
-	assert.Zero(t, ctx.TireRotation)
-
-	s.Process(3)
-	assert.Zero(t, ctx.TireRotation, "they do not turn back and forth about straight")
 }

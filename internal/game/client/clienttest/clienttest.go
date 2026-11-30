@@ -47,13 +47,14 @@ func BreachGameContext(t *testing.T) *client.GameContext {
 }
 
 // DoorGameContext returns a game context over the door map, with its walls built and a
-// player in the bottom left tile, beside the door.
+// player in the bottom left tile, beside the door. The rover is far off the map, out of
+// the player's reach.
 func DoorGameContext(t *testing.T) (*client.GameContext, entity.Entity) {
 	t.Helper()
 
 	tileMap := DoorMap()
 	ctx := client.NewGameContext(EngineContext(), tileMap, navmesh.Construct(tileMap))
-	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rover: math.Vector{X: 1000, Y: 1000}})
 
 	return ctx, ctx.PlayerCollection.Entities()[0]
 }

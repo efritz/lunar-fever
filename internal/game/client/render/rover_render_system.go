@@ -42,9 +42,16 @@ func (s *roverRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		bounds := component.Body.NonorientedBound()
-		x1, y1 := bounds.Min.X, bounds.Min.Y
-		w, h := bounds.Width(), bounds.Height()
+		tireRotation := float32(0)
+		if roverComponent, ok := s.RoverComponentManager.GetComponent(entity); ok {
+			tireRotation = roverComponent.Steering
+		}
+
+		// The hull is drawn at twice the size of its art, about the middle of the body. The
+		// collider is made to these sizes (world/rover.go) and not the other way around:
+		// its bounds take in the tires.
+		w, h := float32(138), float32(246)
+		x1, y1 := component.Body.Position.X-w/2, component.Body.Position.Y-h/2
 		// s.SpriteBatch.FillRect(x1, y1, w, h, rendering.Color{1, 1, 0, .35}, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
 
 		w2 := float32(177)
@@ -62,8 +69,8 @@ func (s *roverRenderSystem) Process(elapsedMs int64) {
 		s.SpriteBatch.Draw(s.baseTexture, x1, y1, w, h, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w/2, h/2))
 
 		// Front tires
-		s.SpriteBatch.Draw(s.tireTexture, v2.X, v2.Y, w3, h3, rendering.WithRotation(component.Body.Orient+s.TireRotation), rendering.WithOrigin(w3, h3/2))
-		s.SpriteBatch.Draw(s.tireTexture, v3.X, v3.Y, w3, h3, rendering.WithRotation(component.Body.Orient+s.TireRotation), rendering.WithOrigin(0, h3/2), rendering.WithSpriteEffects(rendering.SpriteEffectFlipHorizontal))
+		s.SpriteBatch.Draw(s.tireTexture, v2.X, v2.Y, w3, h3, rendering.WithRotation(component.Body.Orient+tireRotation), rendering.WithOrigin(w3, h3/2))
+		s.SpriteBatch.Draw(s.tireTexture, v3.X, v3.Y, w3, h3, rendering.WithRotation(component.Body.Orient+tireRotation), rendering.WithOrigin(0, h3/2), rendering.WithSpriteEffects(rendering.SpriteEffectFlipHorizontal))
 
 		// Back tires
 		s.SpriteBatch.Draw(s.tireTexture, (x1+w/2)-w2/2-w3, (y1+h/2)-h3/2+axleOffset, w3, h3, rendering.WithRotation(component.Body.Orient), rendering.WithOrigin(w2/2+w3, h3/2-axleOffset))

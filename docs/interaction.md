@@ -10,19 +10,26 @@ slows the game.
 everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
-  is and what it is. Today it is a doorway.
+  is and what it is (`Kind`), a doorway or the rover. `Same` says whether two are the same
+  thing: the rover moves, so its `Position` is only where it was when it was found.
 - `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
   of a scientist who is free to interact (`CanInteract`: alive, slower than
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
-  The reach is measured to the nearest part of a door and not to the middle of its
-  doorway, and of two doors as near as each other the one made first is taken.
+  The reach is measured to the nearest part of a door or of the rover's collider and not to
+  a middle. Of two doors as near as each other the one made first is taken, and of a door
+  and the rover, the door.
+- **A scientist who is driving the rover has the rover in reach and nothing else**
+  (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
 - Only an entity with an `InteractionComponent` can interact, and only the player is given
   one. An npc cannot work at anything yet.
 - `Choices(ctx, target)` is the actions it offers, each with whether it can be done as
   things stand. **What a thing offers does not change with its state**: a door always
   offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is
-  then always in the same place on the menu.
-- `Interact(ctx, target, action)` does one, and refuses one that is disabled.
+  then always in the same place on the menu. The rover offers `Enter` then `Exit`. `Exit`
+  is disabled until the rover has stopped where there is room to stand beside it
+  ([world.md](./world.md#the-rover)).
+- `Interact(ctx, scientist, target, action)` has a scientist do one, and refuses one that is
+  disabled.
 
 To add something to work at, give `Interactable` what names it, find it in
 `InteractableInReach`, and list its actions in `Choices` and `Interact`. To add an action,
@@ -37,8 +44,10 @@ add an `Action` with a `Label` and handle it in those two.
   into: only its direction matters, however far out it is, and nearer the middle than
   `InteractionMenuDeadRadius` it points at none.
 - `controls/interaction_system.go` works it. `e` newly down opens it on
-  `InteractableFor` the player, unless the player is driving the rover. While the key is
-  held the wedge toward the mouse is highlighted. Letting the key go does the highlighted
+  `InteractableFor` the player. While the key is held the wedge toward the mouse is
+  highlighted, and the menu is kept on what it was opened on, where that is now and with
+  what it offers now (`InteractionMenu.Follow`): the rover rolls on under an open menu, and
+  `Exit` becomes possible when it stops. Letting the key go does the highlighted
   choice, if it is enabled. If the world did it, the player's reach is played
   (`InteractionComponent.Interacting`, for one update) and half a second has to pass before
   the next (`CooldownTimer`, in milliseconds). Letting go on the middle or on a disabled
@@ -51,21 +60,21 @@ add an `Action` with a `Label` and handle it in those two.
   longer the nearest thing in reach, and when the game loses the focus to another view.
 - While it is open the player stands and faces what it is open on
   (`controls/player_movement_system.go`): the mouse is choosing, and the keys would walk
-  them out of reach.
+  them out of reach. A driver's rover is braked for the same reason
+  (`controls/rover_movement_system.go`).
 - **The world runs `InteractionMenuSlowdown` times slower while the menu is open.**
   `Gameplay.Update` hands the systems a shorter `elapsedMs`. Every system still runs on
   every update, so no key press is missed, and everything in the world is worked out from
   the time it is handed, so nothing else has to know. The camera slows with it. The time
   is divided in whole milliseconds and is never less than one. What is drawn is told the
-  time as it passed, so sprites animate at their usual rate. The turning of the rover is
-  not worked out from the time at all ([client.md](./client.md#controls)).
+  time as it passed, so sprites animate at their usual rate.
 - `render/interaction_menu_render_system.go` draws it in the world, centered on what it is
   open on, so its size follows the camera's zoom. The sprite batch draws rectangles, so a
   wedge is a fan of them along the radii of the ring, in opaque colors: the slices overlap
   toward the middle, and a color that let the ground through would be darker there.
   `render/interaction_render_system.go` draws the `e` beside the player while there is
-  something to open the menu on, the menu is not already open, and the player is not
-  driving the rover.
+  something to open the menu on that offers a choice that can be made, and the menu is not
+  already open. A driver sees it once the rover has stopped where they can get out.
 - The sizes of the menu are in world units, as it is drawn in the world: nothing points
   nearer the middle than 14, and the ring is from 22 to 72. The outside of the ring and
   `InteractionReach` are both 72 and nothing ties them.

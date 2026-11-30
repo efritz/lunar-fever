@@ -14,7 +14,8 @@ strike it.
 
 A top-down game about a base on the moon. This is what can be done in it today:
 
-- The player is a scientist who walks the base, and gets in and out of a rover to drive it.
+- The player is a scientist who walks the base, and gets in and out of the rover in the
+  hangar to drive it ([../world.md](../world.md#the-rover)).
 - The other scientists are sent to a point with a click and find their own way there,
   around each other and through doors ([../navigation.md](../navigation.md)).
 - A door can be locked and unlocked from a radial menu, and a locked door is planned around

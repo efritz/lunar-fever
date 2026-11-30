@@ -60,6 +60,7 @@ type World struct {
 	HealthComponentManager      *component.TypedManager[*HealthComponent, HealthComponentType]
 	InteractionComponentManager *component.TypedManager[*InteractionComponent, InteractionComponentType]
 	DoorComponentManager        *component.TypedManager[*DoorComponent, DoorComponentType]
+	RoverComponentManager       *component.TypedManager[*RoverComponent, RoverComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -122,6 +123,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager),
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
 		DoorComponentManager:        component.NewTypedManager[*DoorComponent](componentManager),
+		RoverComponentManager:       component.NewTypedManager[*RoverComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),

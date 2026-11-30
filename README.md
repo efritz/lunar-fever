@@ -15,7 +15,7 @@ Enjoy :woozy-face:!
 | ----------------- | -------------------------------------------------------------------- |
 | `w` `a` `s` `d`   | walk, faster with left shift; the scientist faces the mouse          |
 | hold `e`          | open the menu of what can be done with the thing in reach            |
-| `r`               | take the wheel of the rover, which `w` `a` `s` `d` then drive        |
+| `e` at the rover  | get into it, and `w` `a` `s` `d` then drive it; `e` again to get out |
 | left click        | send the others to that point                                        |
 | arrows, the wheel | move and zoom the camera                                             |
 | space             | bring the camera back to the scientist                               |
