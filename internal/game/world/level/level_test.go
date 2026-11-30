@@ -46,15 +46,27 @@ func TestPopulate(t *testing.T) {
 	require.Len(t, rovers, 1)
 	assert.Equal(t, level.Rover, position(1+len(level.Npcs)))
 
-	// The rest are the bodies of the map
-	walls := 0
-	for _, entity := range ctx.PhysicsCollection.Entities()[2+len(level.Npcs):] {
+	// Then the bodies of the map, and last the objects
+	bodies := ctx.PhysicsCollection.Entities()[2+len(level.Npcs):]
+	require.Greater(t, len(bodies), len(level.Objects))
+
+	walls := bodies[:len(bodies)-len(level.Objects)]
+	for _, entity := range walls {
 		component, ok := ctx.PhysicsComponentManager.GetComponent(entity)
 		require.True(t, ok)
 		assert.Contains(t, []string{constants.KindWall, constants.KindDoor, constants.KindBench}, component.Body.Name)
-		walls++
 	}
-	assert.NotZero(t, walls)
+	assert.NotEmpty(t, walls)
+
+	require.NotEmpty(t, level.Objects)
+	assert.Equal(t, bodies[len(walls):], ctx.ObjectCollection.Entities())
+	for i, spawn := range level.Objects {
+		assert.Equal(t, spawn.Position, position(2+len(level.Npcs)+len(walls)+i), "object %d", i)
+
+		object, ok := ctx.ObjectComponentManager.GetComponent(ctx.ObjectCollection.Entities()[i])
+		require.True(t, ok)
+		assert.Equal(t, spawn.Kind, object.Kind, "object %d", i)
+	}
 }
 
 func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
@@ -69,6 +81,19 @@ func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
 		closest, ok := mesh.ClosestPoint(spawn.Position)
 		require.True(t, ok)
 		assert.InDelta(t, 0, closest.Sub(spawn.Position).Len(), 1e-3, "npc %d starts on the floor", i)
+	}
+
+	// An object lies where a scientist can walk to it, with the whole of it on the floor
+	// that the mesh covers: clear of the walls, and not under anybody.
+	for i, spawn := range level.Objects {
+		closest, ok := mesh.ClosestPoint(spawn.Position)
+		require.True(t, ok)
+		assert.InDelta(t, 0, closest.Sub(spawn.Position).Len(), 1e-3, "object %d lies on the floor", i)
+
+		assert.Greater(t, spawn.Position.Sub(level.Player).Len(), 2*constants.AgentRadius, "object %d is not under the player", i)
+		for j, other := range level.Npcs {
+			assert.Greater(t, spawn.Position.Sub(other.Position).Len(), 2*constants.AgentRadius, "object %d is not under npc %d", i, j)
+		}
 	}
 }
 

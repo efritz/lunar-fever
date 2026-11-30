@@ -52,6 +52,7 @@ constants in `internal/constants`.
 | a wall       | `world.CreateMapBodies` | wall                 | physics                              |
 | a door       | `world.CreateMapBodies` | door                 | physics, door                        |
 | a fixture    | `world.CreateMapBodies` | bench                | physics                              |
+| an object    | `world.CreateObject`    | object               | physics, object                      |
 
 - A scientist is the player or an npc. What is true of both, such as health and doors
   opening, is written against the scientist group.
@@ -77,6 +78,23 @@ constants in `internal/constants`.
 - **The rover is the one body of more than one fixture**: its hull, an octagon, and a box
   for each axle and tire, measured from its art. Its bounds take in the tires, so what is
   drawn of it is placed from the middle of its body and not from its bounds.
+
+## Objects
+
+`internal/game/world/object.go`.
+
+- **An object is a thing of the world that is neither part of the base nor a scientist**,
+  and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. The one
+  kind today is the explosive charge (`ObjectCharge`), which nothing sets off yet.
+- An object on the floor has a body: a square of 16 units, about a seventh of the mass of
+  a scientist. It collides like anything else, so a scientist who walks into one pushes it
+  along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
+  (`world/systems/object_test.go`). Npcs do not plan around objects or keep clear of them.
+- **A burst of air does not move an object.** The decompression system passes them over: a
+  body this light would be carried through a wall between two updates. Carrying them is a
+  feature of its own ([plans/goals.md](./plans/goals.md)).
+- A level lists the objects it starts with (`Level.Objects`). The default one has four
+  charges, and a map from the editor one beside the player.
 
 ## The rover
 
@@ -161,9 +179,10 @@ and nothing checks that those places are floor on it.
 
 - **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
   order every collection ([engine.md](./engine.md)), so a change to the order changes what
-  every system meets first. `level.Populate` makes the player, the npcs, the rover, and
-  then the bodies of the map. `world.CreateMapBodies` makes every wall and door, tile by
-  tile, and then every fixture.
+  every system meets first. `level.Populate` makes the player, the npcs, the rover, the
+  bodies of the map, and then the objects, which are last so that a level with more or
+  fewer of them gives everything else the ids it had. `world.CreateMapBodies` makes every
+  wall and door, tile by tile, and then every fixture.
 - The simulator does not use a `Level`. It makes the bodies of the map first and then its
   own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with
   `Populate`.

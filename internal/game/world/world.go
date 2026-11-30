@@ -65,12 +65,14 @@ type World struct {
 	InteractionComponentManager *component.TypedManager[*InteractionComponent, InteractionComponentType]
 	DoorComponentManager        *component.TypedManager[*DoorComponent, DoorComponentType]
 	RoverComponentManager       *component.TypedManager[*RoverComponent, RoverComponentType]
+	ObjectComponentManager      *component.TypedManager[*ObjectComponent, ObjectComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
 	NpcCollection       *entity.Collection
 	RoverCollection     *entity.Collection
 	DoorCollection      *entity.Collection
+	ObjectCollection    *entity.Collection
 
 	// What happens in the world is announced on these.
 	EntityMoved      event.Topic[physics.EntityMovedEvent]
@@ -129,12 +131,14 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
 		DoorComponentManager:        component.NewTypedManager[*DoorComponent](componentManager),
 		RoverComponentManager:       component.NewTypedManager[*RoverComponent](componentManager),
+		ObjectComponentManager:      component.NewTypedManager[*ObjectComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
 		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
 		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
 		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
+		ObjectCollection:    entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
 		PhysicsCollection:   physicsCollection,
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}

@@ -73,6 +73,7 @@ const (
 	KindWall      = "wall"
 	KindDoor      = "door"
 	KindBench     = "bench"
+	KindObject    = "object"
 
 	// GroupNpc holds the scientists that walk by themselves.
 	GroupNpc = "npc"

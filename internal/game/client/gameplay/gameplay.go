@@ -170,6 +170,7 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, debugging), 1)
 	manager.Add(debug.NewRoomTintRenderSystem(gameCtx), 2)
 	manager.Add(debug.NewPressureFlowRenderSystem(gameCtx), 2)
+	manager.Add(render.NewObjectRenderSystem(gameCtx), 3)
 	manager.Add(render.NewScientistRenderSystem(gameCtx), 3)
 	manager.Add(render.NewRoverRenderSystem(gameCtx), 3)
 	manager.Add(debug.NewPhysicsRenderSystem(gameCtx), 4)

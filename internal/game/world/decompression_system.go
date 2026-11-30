@@ -43,6 +43,12 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// An object is light enough that a burst would carry it through a wall between
+		// two updates, so nothing pushes on one until something holds it back.
+		if s.ObjectComponentManager.HasComponent(entity) {
+			continue
+		}
+
 		if force := s.PressureForce(physicsComponent.Body.Position); force != (math.Vector{}) {
 			physicsComponent.Body.ApplyForce(force)
 		}

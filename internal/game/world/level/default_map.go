@@ -3,6 +3,7 @@ package level
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
@@ -22,6 +23,7 @@ func Default() Level {
 		Player:  defaultPlayerSpawn,
 		Rover:   defaultRoverSpawn,
 		Npcs:    DefaultNpcSpawns(),
+		Objects: defaultObjectSpawns(),
 	}
 }
 
@@ -114,5 +116,17 @@ func DefaultNpcSpawns() []npc.Spawn {
 		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},    // store
 		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute}, // hangar
 		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove},   // hangar
+	}
+}
+
+// defaultObjectSpawns returns the objects that the default level starts with: a charge
+// across the room from the player, and one in a corner of the room above, of the room
+// below, and of the hangar. Each lies clear of the doors and of where the npcs start.
+func defaultObjectSpawns() []ObjectSpawn {
+	return []ObjectSpawn{
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 1568, Y: 96}},
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 544, Y: 1312}},
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 1952, Y: 1312}},
 	}
 }

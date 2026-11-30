@@ -54,6 +54,7 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
   `x` in the debug overlay starts a breach. This is also the way into the two below.
 - **Objects and an inventory.** Things in the world that are not bodies of the base or
   scientists, which the player can carry. The charge is the first.
+  [active/the-player-carries-objects.md](./active/the-player-carries-objects.md)
 - **Objects are carried by a decompression.** Quickly, as they are light.
 
 ## Not wanted for now

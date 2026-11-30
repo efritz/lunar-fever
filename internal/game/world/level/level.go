@@ -14,6 +14,13 @@ type Level struct {
 	Player  math.Vector
 	Rover   math.Vector
 	Npcs    []npc.Spawn
+	Objects []ObjectSpawn
+}
+
+// ObjectSpawn is an object that a level starts with, and where it lies.
+type ObjectSpawn struct {
+	Kind     world.ObjectKind
+	Position math.Vector
 }
 
 // Edited returns a level over a map saved from the editor. Such a map says nothing of
@@ -25,12 +32,14 @@ func Edited(tileMap *maps.TileMap) Level {
 		Player:  defaultPlayerSpawn,
 		Rover:   defaultRoverSpawn,
 		Npcs:    []npc.Spawn{{Position: math.Vector{X: 924, Y: 300}}},
+		Objects: []ObjectSpawn{{Kind: world.ObjectCharge, Position: math.Vector{X: 724, Y: 400}}},
 	}
 }
 
 // Populate creates everything a level places in the world made over its map: the player, the
-// npcs, the rover, and the bodies of the map itself. They are created in that order, so that
-// entities get the same ids on every run.
+// npcs, the rover, the bodies of the map itself, and the objects. They are created in that
+// order, so that entities get the same ids on every run. The objects are last, so that a
+// level with more or fewer of them gives everything else the ids it had.
 func Populate(w *world.World, level Level) {
 	world.CreatePlayer(w, level.Player)
 	for _, spawn := range level.Npcs {
@@ -38,4 +47,7 @@ func Populate(w *world.World, level Level) {
 	}
 	world.CreateRover(w, level.Rover)
 	world.CreateMapBodies(w)
+	for _, spawn := range level.Objects {
+		world.CreateObject(w, spawn.Kind, spawn.Position)
+	}
 }

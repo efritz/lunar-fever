@@ -1,0 +1,74 @@
+package world
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+)
+
+// ObjectHalfSize is half the width and height of the body of an object lying on the floor,
+// which is a square. It is small beside a scientist, whose body reaches 26 from its middle.
+const ObjectHalfSize = float32(8)
+
+// ObjectKind is what sort of thing an object is.
+type ObjectKind int
+
+const (
+	// ObjectCharge is an explosive charge. Nothing sets one off yet.
+	ObjectCharge ObjectKind = iota
+)
+
+// Name returns the word for a kind of object that a player is shown.
+func (k ObjectKind) Name() string {
+	switch k {
+	case ObjectCharge:
+		return "Charge"
+	default:
+		return ""
+	}
+}
+
+// ObjectComponent is what is recorded of an object: a thing of the world that is neither
+// part of the base nor a scientist, and that a scientist can carry.
+type ObjectComponent struct {
+	Kind ObjectKind
+
+	// Carried is true while the object is in an inventory, and Carrier is then whose. A
+	// carried object has no body: it is nowhere in the world until it is set down.
+	Carried bool
+	Carrier entity.Entity
+}
+
+type ObjectComponentType struct{}
+
+var objectComponentType = ObjectComponentType{}
+
+func (c *ObjectComponent) ComponentType() ObjectComponentType {
+	return objectComponentType
+}
+
+// CreateObject creates an object of a kind, lying on the floor at a position.
+func CreateObject(ctx *World, kind ObjectKind, position math.Vector) entity.Entity {
+	object := ctx.EntityManager.Create()
+	ctx.GroupManager.AddGroup(object, constants.KindObject)
+	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind})
+	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(position)})
+
+	return object
+}
+
+// newObjectBody returns the body of an object lying on the floor at a position. It is
+// about a seventh of the mass of a scientist, so one who walks into it pushes it along.
+func newObjectBody(position math.Vector) *physics.Body {
+	body := physics.NewBody(constants.KindObject, []physics.Fixture{
+		physics.NewBasicFixture(
+			0, 0, ObjectHalfSize, ObjectHalfSize, // bounds
+			0.3, 0.2, // material
+			0, 0, // friction
+		),
+	})
+	body.Position = position
+
+	return body
+}
