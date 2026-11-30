@@ -7,6 +7,16 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/camera"
 )
 
+// shakeAmplitude is how far, in pixels along each axis, the hardest moment of a shake may
+// show the world from where the camera is. It falls to nothing as the shake dies away.
+const shakeAmplitude = float32(24)
+
+// CameraDirector moves the game's camera on the game's behalf: it eases it to a point, and
+// shakes it.
+//
+// A shake is an offset laid over the camera (camera.SetOffset) and never a move of it. The
+// camera goes on being panned and eased beneath a shake as if there were none, and when the
+// shake has died away it shows exactly what it would have shown without one.
 type CameraDirector struct {
 	Camera *camera.Camera
 
@@ -18,16 +28,23 @@ type CameraDirector struct {
 	startingMagnitude float32
 	time              int64
 	totalTime         int64
+
+	// shakeX and shakeY are the offset the camera was last given.
+	shakeX float32
+	shakeY float32
 }
 
 func NewCameraDirector(camera *camera.Camera) *CameraDirector {
 	return &CameraDirector{Camera: camera}
 }
 
+// LookAt eases the camera to a point of the world over timeMs, from where it is now.
 func (d *CameraDirector) LookAt(x, y float32, timeMs int64) {
+	// Translating the camera moves what it shows the other way, so adding the offset to
+	// the center of what is shown gives the center of where the camera is beneath a shake.
 	center := d.Camera.Bounds().Center()
-	d.startX = center.X
-	d.startY = center.Y
+	d.startX = center.X + d.shakeX
+	d.startY = center.Y + d.shakeY
 
 	d.targetX = x
 	d.targetY = y
@@ -36,6 +53,8 @@ func (d *CameraDirector) LookAt(x, y float32, timeMs int64) {
 	d.totalTime = timeMs
 }
 
+// AddShake shakes the camera for magnitude milliseconds, hardest at first. A shake under
+// way that has longer left is kept in place of it.
 func (d *CameraDirector) AddShake(magnitude float32) {
 	if magnitude > d.currentMagnitude {
 		d.currentMagnitude = magnitude
@@ -57,13 +76,17 @@ func (d *CameraDirector) Process(elapsedMs int64) {
 		d.Camera.LookAt(x, y)
 	}
 
+	// The offset of this update takes the place of the last one, so offsets do not add up,
+	// and the update on which the shake dies sets it to zero.
+	d.shakeX, d.shakeY = 0, 0
 	if d.currentMagnitude > 0 {
-		min := float32(+3*elapsedMs) * d.currentMagnitude / d.startingMagnitude
-		max := float32(-3*elapsedMs) * d.currentMagnitude / d.startingMagnitude
+		d.currentMagnitude = max(0, d.currentMagnitude-float32(elapsedMs))
 
-		d.currentMagnitude -= float32(elapsedMs)
-		d.Camera.Translate(jitter(min, max), jitter(min, max))
+		amplitude := shakeAmplitude * d.currentMagnitude / d.startingMagnitude
+		d.shakeX = jitter(-amplitude, amplitude)
+		d.shakeY = jitter(-amplitude, amplitude)
 	}
+	d.Camera.SetOffset(d.shakeX, d.shakeY)
 }
 
 // jitter draws from the shared random source. A camera shake is not part of the world, which

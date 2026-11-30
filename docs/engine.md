@@ -187,6 +187,10 @@ an orientation, and velocities. There are no circles: round things are octagons
   and 1.25. `Zoom` adds to the zoom and does not set it, and the zoom is about the middle of
   the window. `ViewMatrix` is given to `SpriteBatch.SetViewMatrix`, and `Bounds` is the part
   of the world in view, for drawing only what is.
+- `Camera.SetOffset` displaces what a camera shows without moving it: `Translate` and
+  `LookAt` go on moving the position beneath, and setting the offset back to zero leaves
+  nothing of it. It is for an effect over the camera, such as the game's shake
+  ([client.md](./client.md#the-camera)).
 - The window cannot be resized. Its size is both what is drawn to and what a camera shows
   of the world at a zoom of one, so a world unit is a pixel there.
 - `camera.Controller` pans with the arrow keys, a unit for each millisecond, and zooms with

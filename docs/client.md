@@ -94,8 +94,13 @@ one of them is the time to move the rule:
   the player.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
-  Today only a breach shakes it. A shake moves the camera and does not move it back, so the
-  camera ends a little off where it was.
+  Today only a breach shakes it.
+- **A shake is an offset laid over the camera and never a move of it** (`Camera.SetOffset`,
+  [engine.md](./engine.md)). Each update of the director puts a new offset in place of the
+  last, of at most `shakeAmplitude` (24) units along each axis at the start of a shake and
+  less as it fades, and the update on which the shake ends sets it to zero. The camera is
+  panned and eased beneath a shake as if there were none, and afterward shows exactly what
+  it would have shown without one.
 - The shake draws on `math/rand`, which the world may not: a camera shake is not part of
   the world, and nothing the simulator prints depends on it.
 

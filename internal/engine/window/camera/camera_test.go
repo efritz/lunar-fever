@@ -154,3 +154,41 @@ func TestViewMatrixInvertsUnproject(t *testing.T) {
 		})
 	}
 }
+
+// An offset shows what a camera translated by as much would show, and leaves the camera
+// where it was: taking the offset away, or looking somewhere, forgets it entirely.
+func TestSetOffsetDisplacesWhatIsShownAndNotTheCamera(t *testing.T) {
+	for _, zoom := range []float32{0, 0.2, -0.6} {
+		c := NewCamera(displayWidth, displayHeight)
+		c.Translate(-321.3, 64.7)
+		c.Zoom(zoom)
+
+		translated := *c
+		translated.Translate(13.1, -7.9)
+
+		c.SetOffset(100, 100)
+		c.SetOffset(13.1, -7.9)
+
+		screen := math.Vector{X: 100, Y: 200}
+		assert.Equal(t, translated.Bounds(), c.Bounds())
+		assert.Equal(t, translated.ViewMatrix(), c.ViewMatrix())
+		assert.Equal(t, translated.Unproject(screen), c.Unproject(screen))
+
+		// Moving the camera moves it from where it is, not from where the offset shows it.
+		c.Translate(5, 5)
+		c.SetOffset(0, 0)
+
+		unshaken := NewCamera(displayWidth, displayHeight)
+		unshaken.Translate(-321.3, 64.7)
+		unshaken.Zoom(zoom)
+		unshaken.Translate(5, 5)
+		assert.Equal(t, unshaken.Bounds(), c.Bounds(), "nothing of the offset is left")
+
+		c.SetOffset(50, 50)
+		c.LookAt(640, 320)
+		c.SetOffset(0, 0)
+		center := c.Bounds().Center()
+		assert.InDelta(t, 640, center.X, delta)
+		assert.InDelta(t, 320, center.Y, delta)
+	}
+}
