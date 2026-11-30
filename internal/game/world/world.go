@@ -11,6 +11,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // World is the base and everything in it: the tile map and its navigation mesh, the entities
@@ -25,6 +26,9 @@ type World struct {
 	// once, here.
 	mesh    *navmesh.Mesh
 	laneMap *navmesh.LaneMap
+
+	// Rooms says which room every tile is in, and so which room a body is in.
+	Rooms *rooms.Partition
 
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
@@ -78,6 +82,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		Base:    base,
 		mesh:    mesh,
 		laneMap: navmesh.NewLaneMap(mesh),
+		Rooms:   rooms.Build(tileMap),
 
 		EntityManager:    entityManager,
 		ComponentManager: componentManager,
