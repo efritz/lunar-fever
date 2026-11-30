@@ -105,7 +105,7 @@ func TestUpdateLabel(t *testing.T) {
 		name, current, update, expected string
 	}{
 		{"both versions", "v0.1.1", "v0.1.2", "Download update (v0.1.1 -> v0.1.2)"},
-		{"a build that was not released", "", "v0.1.2", "Download update (v0.1.2)"},
+		{"a build that was not released", "dev (73b1239-dirty)", "v0.1.2", "Download update (dev (73b1239-dirty) -> v0.1.2)"},
 		{"a release built again", "v0.1.2", "v0.1.2", "Download update (v0.1.2)"},
 		{"a manifest without a version", "v0.1.1", "", "Download update"},
 	} {

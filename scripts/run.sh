@@ -9,4 +9,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/go-env.sh
 
-exec go run -ldflags -linkmode=external "${1:-./cmd/lunar-fever}"
+# The update entry of the main menu names this as the running version (internal/updates):
+# the commit that is checked out, with -dirty when the tree has changes that are not in it.
+# No tag is matched, so that a build from a checkout is never named like a release.
+VERSION="dev ($(git describe --always --dirty --exclude '*'))"
+
+exec go run -ldflags "-linkmode=external -X 'github.com/efritz/lunar-fever/internal/updates.version=$VERSION'" "${1:-./cmd/lunar-fever}"

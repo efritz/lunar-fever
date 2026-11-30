@@ -29,14 +29,15 @@ func (s *Screens) CheckForUpdate() error {
 }
 
 // updateLabel returns the text of the entry that offers an update from the current version
-// to the update's. A version that is not known is left out, and so is the current one when
-// it names the update as well: a release that was built again differs without a new name.
+// to the update's. Without the update's there is no difference to show, and the current one
+// is left out when it names the update as well: a release that was built again differs
+// without a new name.
 // The arrow is spelled in ASCII, which is all the font's atlas holds.
 func updateLabel(current, update string) string {
 	switch {
 	case update == "":
 		return "Download update"
-	case current == "" || current == update:
+	case current == update:
 		return fmt.Sprintf("Download update (%s)", update)
 	default:
 		return fmt.Sprintf("Download update (%s -> %s)", current, update)

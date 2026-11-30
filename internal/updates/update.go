@@ -18,9 +18,10 @@ import (
 	"time"
 )
 
-// version names the release this binary was built as, such as v0.1.2. The release build sets
-// it at link time (scripts/release-build.sh), and it is empty in any other build.
-var version string
+// version names what this binary was built as, and is set at link time: the release, such as
+// v0.1.2, by the release build (scripts/release-build.sh), and "dev (<commit>)" by
+// scripts/run.sh. A build by a bare go command is told nothing and keeps this.
+var version = "dev"
 
 type Updater struct {
 	baseURL        string
@@ -28,7 +29,7 @@ type Updater struct {
 	updateChecksum string
 
 	// The versions name the two binaries for the player and decide nothing: whether there is
-	// an update is a matter of the checksums alone. Either is empty when it is not known.
+	// an update is a matter of the checksums alone. The update's is empty when it is not known.
 	currentVersion string
 	updateVersion  string
 }
@@ -84,9 +85,9 @@ func newUpdater(baseURL string) (*Updater, error) {
 	}, nil
 }
 
-// Versions returns the version of the running binary and of the published one. The first is
-// empty for a build that was not released, and the second for a release published before
-// the manifest named its version.
+// Versions returns the version of the running binary and of the published one. The first
+// begins with dev for a build that was not released, and the second is empty for a release
+// published before the manifest named its version.
 func (u *Updater) Versions() (current, update string) {
 	return u.currentVersion, u.updateVersion
 }

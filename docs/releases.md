@@ -93,7 +93,8 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   released, such as one made by `./scripts/run.sh`, is always offered the release.
 - **The menu entry names both versions when it knows them**: `Download update (v0.1.1 ->
   v0.1.2)`, from the version linked into the running binary and the one in the manifest. A
-  build that was not released has no version and the entry names only the update's. A
+  build that was not released is `dev (<commit>)`, with `-dirty` after the commit when the
+  tree had changes: `scripts/run.sh` links that in, and a bare `go build` leaves `dev`. A
   manifest without a version, from a release before there was one, leaves the entry as
   `Download update`.
 - **A check that fails costs only the menu entry.** The game prints the error and shows the

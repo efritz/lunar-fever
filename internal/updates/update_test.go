@@ -76,9 +76,9 @@ func TestNewUpdater(t *testing.T) {
 	assert.Equal(t, binary, updater.binaryBasename)
 	assert.Equal(t, helloChecksum, updater.updateChecksum)
 
-	// A test binary is not a release, so it has no version of its own.
+	// A test binary is not a release and is linked without a version.
 	current, update := updater.Versions()
-	assert.Empty(t, current)
+	assert.Equal(t, "dev", current)
 	assert.Equal(t, "v0.1.2", update)
 
 	hasUpdate, err := updater.HasUpdate()
