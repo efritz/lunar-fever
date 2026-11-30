@@ -18,6 +18,18 @@ func NewRoverMovementSystem(ctx *client.GameContext) system.System {
 	return &roverMovementSystem{GameContext: ctx}
 }
 
+// The rover turns by the time it is told and not by the update, so that it steers the same
+// however fast the game is updated. The rates are what the turns were for an update of 8 ms.
+const (
+	// roverTurnRate is how fast the rover turns while it is driven and steered, in radians
+	// per millisecond. Its tires turn twice as fast.
+	roverTurnRate = stdmath.Pi / (128 + 64) / 8
+
+	// tireStraightenRate is how fast the tires straighten once the rover is no longer
+	// steered, in radians per millisecond.
+	tireStraightenRate = stdmath.Pi / 128 / 8
+)
+
 func (s *roverMovementSystem) Process(elapsedMs int64) {
 	if s.Keyboard.IsKeyNewlyDown(glfw.KeyR) {
 		s.ControllingRover = !s.ControllingRover
@@ -43,17 +55,20 @@ func (s *roverMovementSystem) Process(elapsedMs int64) {
 		// 	component.Body.SetOrient(angle)
 
 		if roverXDir != 0 {
-			dx := stdmath.Pi * float32(roverXDir) / (128 + 64)
+			dx := roverTurnRate * float32(roverXDir) * float32(elapsedMs)
 			s.TireRotation = math.Clamp(s.TireRotation+dx*2, -stdmath.Pi/6, stdmath.Pi/6)
 
 			if roverYDir != 0 {
 				component.Body.SetOrient(component.Body.Orient + dx*-float32(roverYDir))
 			}
 		} else {
+			// The tires straighten, and stop at straight: a step past it would leave
+			// them turning back and forth.
+			straighten := tireStraightenRate * float32(elapsedMs)
 			if s.TireRotation > 0 {
-				s.TireRotation -= stdmath.Pi / 128
+				s.TireRotation = max(0, s.TireRotation-straighten)
 			} else {
-				s.TireRotation += stdmath.Pi / 128
+				s.TireRotation = min(0, s.TireRotation+straighten)
 			}
 		}
 

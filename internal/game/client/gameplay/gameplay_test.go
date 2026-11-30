@@ -147,3 +147,31 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 	_, err = loadLevel()
 	assert.NoError(t, err)
 }
+
+// The game is updated as fast as the machine allows, so an update may be a millisecond
+// long. The world still runs at a quarter of its speed while the interaction menu is open:
+// most of those updates hand it no time, and none of the time is lost.
+func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
+	for _, elapsedMs := range []int64{1, 3, 8} {
+		tileMap := clienttest.DoorMap()
+		g := newGameplay(clienttest.EngineContext(), nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+		g.updateSystemManager.Init()
+
+		player := g.PlayerCollection.Entities()[0]
+		interaction, ok := g.InteractionComponentManager.GetComponent(player)
+		require.True(t, ok)
+
+		g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Press)
+		g.Keyboard.Update()
+		g.Update(elapsedMs, true)
+		require.True(t, g.InteractionMenu.Open())
+		opened := interaction.CooldownTimer
+
+		g.Keyboard.Update()
+		for range 100 * client.InteractionMenuSlowdown {
+			g.Update(elapsedMs, true)
+		}
+		require.True(t, g.InteractionMenu.Open())
+		assert.Equal(t, opened-100*elapsedMs, interaction.CooldownTimer, "updates of %dms", elapsedMs)
+	}
+}

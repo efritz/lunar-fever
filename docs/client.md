@@ -51,7 +51,9 @@ manager, and a render manager, and is the only place the systems of the game are
   held, is an overlay and does not: the game goes on beneath it.
 - **Slowing the game is scaling the time each system is told**, never skipping updates:
   while the radial menu is open every system still runs on every update, so no key is
-  missed.
+  missed. The time is divided by `client.InteractionMenuSlowdown` and the remainder is
+  carried, so most updates of a millisecond are then told of no time and none of it is
+  lost.
 - The keys the view itself reads: escape for the pause menu, tab for the objective, space to
   bring the camera to the player, `p` for the debug overlay.
 
@@ -80,9 +82,8 @@ one of them is the time to move the rule:
 - The time a scientist takes to get over an interaction is counted down in
   `controls/interaction_system.go`, though `world.CanInteract` reads it
   ([interaction.md](./interaction.md)).
-- How the rover turns is in `controls/rover_movement_system.go`. It turns by a fixed angle
-  on each update and not by the time that has passed, so it turns at the rate of the
-  updates.
+- How the rover turns is in `controls/rover_movement_system.go`. It turns, and its tires
+  straighten, by the time that has passed, at rates that are radians per millisecond.
 - `r` moves nobody. The player's body stays where it was and is not steered while the rover
   is driven, and the wheel can be taken from anywhere on the map.
 

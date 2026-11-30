@@ -179,3 +179,59 @@ func TestCameraMovementSystem(t *testing.T) {
 	assert.NotEqual(t, x1, x, "the view moves sideways")
 	assert.Equal(t, y1, y)
 }
+
+// The rover turns by the time it is told, so that it steers the same however long an
+// update is: the game is updated as fast as the machine allows.
+func TestRoverTurnsTheSameAtAnyUpdateRate(t *testing.T) {
+	turned := func(elapsedMs int64, updates int) (orient, tires float32) {
+		ctx, _ := clienttest.GameContext(t)
+		rover := world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
+		s := NewRoverMovementSystem(ctx)
+
+		clienttest.Press(ctx, glfw.KeyR)
+		s.Process(elapsedMs)
+		ctx.Keyboard.Update()
+
+		clienttest.Press(ctx, glfw.KeyD)
+		clienttest.Press(ctx, glfw.KeyW)
+		for range updates {
+			s.Process(elapsedMs)
+		}
+
+		roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+		require.True(t, ok)
+		return roverPhysics.Body.Orient, ctx.TireRotation
+	}
+
+	orient, tires := turned(8, 5)
+	require.NotZero(t, orient)
+	require.NotZero(t, tires)
+
+	for _, elapsedMs := range []int64{1, 2, 4, 40} {
+		gotOrient, gotTires := turned(elapsedMs, int(40/elapsedMs))
+		assert.InDelta(t, orient, gotOrient, 1e-4, "updates of %dms", elapsedMs)
+		assert.InDelta(t, tires, gotTires, 1e-4, "updates of %dms", elapsedMs)
+	}
+
+	_, tires = turned(0, 100)
+	assert.Zero(t, tires, "an update of no time turns nothing")
+}
+
+func TestRoverTiresComeToRestStraight(t *testing.T) {
+	ctx, _ := clienttest.GameContext(t)
+	world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
+	s := NewRoverMovementSystem(ctx)
+
+	clienttest.Press(ctx, glfw.KeyR)
+	s.Process(8)
+	ctx.Keyboard.Update()
+
+	ctx.TireRotation = stdmath.Pi / 6
+	for range 100 {
+		s.Process(3)
+	}
+	assert.Zero(t, ctx.TireRotation)
+
+	s.Process(3)
+	assert.Zero(t, ctx.TireRotation, "they do not turn back and forth about straight")
+}

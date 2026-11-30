@@ -34,6 +34,10 @@ type Gameplay struct {
 	// overlay.
 	updates rateWindow
 	renders rateWindow
+
+	// slowedCarryMs is the time not yet handed to the world while it runs slowly, less
+	// than a millisecond of the world's time.
+	slowedCarryMs int64
 }
 
 // rateWindow counts how many times something happened in the last second.
@@ -230,9 +234,14 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	}
 
 	// The world runs slowly while the interaction menu is open, to give the player time to
-	// choose from it. Every system still runs on every update, so no key is missed.
+	// choose from it. The remainder of the division is carried, as updates may be a
+	// millisecond long and each would otherwise round to none or to all of it. Every system
+	// still runs on every update, so no key is missed, and an update may then be told of
+	// no time: it moves nothing, which every system takes in its stride.
 	if g.InteractionMenu.Open() {
-		elapsedMs = max(1, elapsedMs/client.InteractionMenuSlowdown)
+		g.slowedCarryMs += elapsedMs
+		elapsedMs = g.slowedCarryMs / client.InteractionMenuSlowdown
+		g.slowedCarryMs %= client.InteractionMenuSlowdown
 	}
 
 	g.updateSystemManager.Process(elapsedMs)
