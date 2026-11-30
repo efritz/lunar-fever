@@ -1,13 +1,15 @@
-# Runs ./scripts/release.sh, which builds the game, writes the manifest, and uploads both to
-# www.lunarfever.com. A running game finds the release there and offers it in its main menu
-# (internal/game/client/updates).
+# Runs ./scripts/release.sh, which builds the game for macOS and Windows, writes the manifest,
+# and uploads them to www.lunarfever.com. A running game finds the release there and offers it
+# in its main menu (internal/game/client/updates), and the front page of the server links it
+# (cmd/server).
 #
 # A release is published by pushing a tag that starts with v, or by running this workflow by
 # hand. It is not published on every push to main: each release is an update offered to
 # everyone who is playing.
 #
-# The runner is macOS on Apple Silicon because the release is a darwin/arm64 binary linked
-# against GLFW with cgo, which is not cross-compiled.
+# The runner is macOS on Apple Silicon because the darwin/arm64 binary is linked against GLFW
+# with cgo, which is not cross-compiled to macOS. The Windows binary is cross-compiled there
+# with mingw-w64.
 #
 # Needs the repository secret AUTH_PASSWORD, the password the server (cmd/server) asks of an
 # upload.
@@ -30,11 +32,11 @@ concurrency:
 jobs:
   release:
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -50,6 +52,12 @@ jobs:
 
       # What is released has passed what a change has to pass.
       - run: ./scripts/check.sh --short
+
+      # The C compiler that scripts/release-build.sh builds the Windows binary with.
+      - name: Install mingw-w64
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install mingw-w64
 
       - name: Build and upload the release
         env:
