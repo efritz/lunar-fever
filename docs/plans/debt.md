@@ -67,8 +67,9 @@ and the base renderer are under their own headings above.
   quadratic and two thirds of what the systems allocate with forty npcs. Row 2.
 - `Collection.Entities` copies the collection for every caller, on every update and frame,
   though few callers change it. Row 4.
-- One plan allocates 13 KB in 168 allocations on a long route of the default map, and its
-  open set is scanned whole for each node taken. Row 5.
+- Straightening a path allocates its portals and points on every plan, 43 allocations on
+  a long route of the default map. `smoothPath` in `internal/game/maps/navmesh/smooth.go`,
+  and [../profiling.md](../profiling.md#done-since-the-audit).
 - `Mesh.Within`, `Mesh.ClosestPoint`, `OnMesh`, and `NewLaneMap` look at every triangle of
   the mesh for each point asked about. Row 6.
 - A component lookup is two map lookups and a type assertion, 12% of the systems' CPU with
@@ -130,3 +131,6 @@ owner's to say.
 - `iterations` of the collision system is `impulsePasses`, named for what it counts.
 - What a scientist carried when they died is taken by looting them from the radial menu,
   where it could not be got at. [../world.md](../world.md#objects)
+- A search for a way keeps its state in slices on the mesh and its open nodes in a heap,
+  where it allocated for each node and scanned every open node for the cheapest.
+  [../profiling.md](../profiling.md#done-since-the-audit)

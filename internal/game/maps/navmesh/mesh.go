@@ -27,6 +27,11 @@ type Mesh struct {
 	// there is a way from one to the other. A search for a way that does not exist looks
 	// at every node it can reach before it gives up, and this says so without looking.
 	islands []int
+
+	// searcher holds what a search for a way writes down as it goes, kept between
+	// searches so that one allocates only the path it returns. It makes planning on a
+	// mesh something for one goroutine at a time.
+	searcher searcher
 }
 
 func NewMesh(base *Base) *Mesh {
@@ -97,7 +102,7 @@ func (m *Mesh) PlanWhere(position, target math.Vector, blocked []Obstruction, en
 		return nil, nil, false
 	}
 
-	route = search(m.neighbors, from.ID, to.ID, position, destination, blocked, enter)
+	route = m.searcher.find(m.neighbors, from.ID, to.ID, position, destination, blocked, enter)
 	if route == nil {
 		return nil, nil, false
 	}

@@ -113,6 +113,18 @@ An audit of 2026-11-30: what was measured, and nothing fixed. Each row worth doi
 - **The "about 5 ms" that [rooms.md](./rooms.md) gives a breach was not reproduced.** On a busy machine the benchmark never came under 6.9 ms, and 2.5 ms of that was work inside `Breach`. Which of the two a quiet machine is nearer is not known. What does hold: the mesh is over half of the work and the lanes most of the rest, the rooms are about 1% of it, and 5 MB of garbage made in one update is a cost of its own.
 - The collision system is not in the table. It asks `physics.BodyIndex` for the bodies near each one that can be pushed, and it was the cheapest of the four systems that cost anything at every size of crowd.
 
+### Done since the audit
+
+The table above is what the audit found and is left as it was found. What has been done
+about a row is here, with what it measured.
+
+- **Row 5, the search.** A search keeps its state in slices by node id on a
+  `navmesh.searcher` that the mesh holds, and takes the cheapest open node from a heap
+  ordered by cost and then id. `BenchmarkPlanDefaultMapLongRoute` went from 16.8 µs,
+  13.2 KB, and 168 allocations to 8.1 µs, 2.6 KB, and 43, and the short route from 31
+  allocations to 13. What is left allocates in `smoothPath`. The simulator prints what it
+  printed.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.

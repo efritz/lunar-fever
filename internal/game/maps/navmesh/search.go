@@ -60,7 +60,107 @@ func islands(neighbors [][]neighborInfo) []int {
 	return numbers
 }
 
-// search finds a sequence of adjacent nodes leading from the node containing startPoint to the
+// searcher finds ways through a navigation graph, and holds what a search writes down as
+// it goes so that the next one allocates nothing but the path it returns. It is kept by
+// the mesh whose graph it searches, and is not for two searches at once.
+type searcher struct {
+	// search numbers the searches. What is written of a node belongs to the search whose
+	// number is in seen, so nothing has to be cleared between one search and the next.
+	search uint32
+	seen   []uint32
+
+	// closed is true for a node whose way has been settled, and info what is known of
+	// the way to a node that is open or closed.
+	closed []bool
+	info   []nodeInfo
+
+	// open orders the nodes that have been reached and not yet settled. A node whose way
+	// has been bettered since it was put in is in it more than once, and only the entry
+	// with the cost it has now counts.
+	open []openNode
+}
+
+// openNode is a node waiting to be settled, with the cost it had when it was put in the
+// open list: the length of the way to it and the estimate of what is left.
+type openNode struct {
+	cost float32
+	id   int
+}
+
+// before returns true if a node is settled ahead of another: the cheaper first, and of two
+// equally cheap the lower id, so that the same search always gives the same path.
+func (n openNode) before(other openNode) bool {
+	return n.cost < other.cost || (n.cost == other.cost && n.id < other.id)
+}
+
+// push puts a node in the open list, which is a binary heap.
+func (s *searcher) push(node openNode) {
+	s.open = append(s.open, node)
+
+	for i := len(s.open) - 1; i > 0; {
+		parent := (i - 1) / 2
+		if !s.open[i].before(s.open[parent]) {
+			break
+		}
+
+		s.open[i], s.open[parent] = s.open[parent], s.open[i]
+		i = parent
+	}
+}
+
+// pop takes the node that is settled next out of the open list.
+func (s *searcher) pop() openNode {
+	first := s.open[0]
+	last := len(s.open) - 1
+	s.open[0] = s.open[last]
+	s.open = s.open[:last]
+
+	for i := 0; ; {
+		left, right, least := 2*i+1, 2*i+2, i
+		if left < last && s.open[left].before(s.open[least]) {
+			least = left
+		}
+		if right < last && s.open[right].before(s.open[least]) {
+			least = right
+		}
+		if least == i {
+			break
+		}
+
+		s.open[i], s.open[least] = s.open[least], s.open[i]
+		i = least
+	}
+
+	return first
+}
+
+// begin readies the searcher for a search of a graph of the given number of nodes.
+func (s *searcher) begin(nodes int) {
+	if len(s.seen) != nodes {
+		s.seen = make([]uint32, nodes)
+		s.closed = make([]bool, nodes)
+		s.info = make([]nodeInfo, nodes)
+		s.search = 0
+	}
+
+	s.search++
+	if s.search == 0 {
+		// The numbers have come round, and one written long ago could be taken for this
+		clear(s.seen)
+		s.search = 1
+	}
+
+	s.open = s.open[:0]
+}
+
+// reach writes down the first way found to a node, and puts it in the open list.
+func (s *searcher) reach(info nodeInfo) {
+	s.seen[info.id], s.closed[info.id] = s.search, false
+	s.info[info.id] = info
+	s.push(openNode{cost: info.g + info.h, id: info.id})
+}
+
+// find finds a sequence of adjacent nodes leading from the node containing startPoint to the
 // node containing goalPoint.
 //
 // Costs are measured along the path itself: from the point where it enters one node to the
@@ -70,43 +170,31 @@ func islands(neighbors [][]neighborInfo) []int {
 //
 // The path stays clear of the obstructions, and of the nodes that enter returns false for,
 // if it is given. No path is returned if that leaves no way to the goal.
-func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction, enter func(node int) bool) []int {
-	openSet := map[int]*nodeInfo{}
-	closedSet := map[int]any{}
-	allNodes := map[int]*nodeInfo{}
+func (s *searcher) find(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction, enter func(node int) bool) []int {
+	s.begin(len(neighbors))
+	s.reach(nodeInfo{id: from, parent: -1, point: startPoint, g: 0, h: goalPoint.Sub(startPoint).Len()})
 
-	// Initialize open set with start node
-	startNode := &nodeInfo{id: from, parent: -1, point: startPoint, g: 0, h: goalPoint.Sub(startPoint).Len()}
-	openSet[from] = startNode
-	allNodes[from] = startNode
-
-	for len(openSet) > 0 {
-		// Find lowest cost node in open set
-		// Nodes of equal cost are taken in order of id. The open set is a map, and without
-		// this the choice between them, and so the path, would vary from run to run.
-		var current *nodeInfo
-		var currentID int
-		var currentCost float32
-		for id, node := range openSet { //nolint:simulation_determinism // picks the cheapest, and the lower id of two equally cheap
-			cost := node.g + node.h
-			if current == nil || cost < currentCost || (cost == currentCost && id < currentID) {
-				current, currentID, currentCost = node, id, cost
-			}
+	for len(s.open) > 0 {
+		// The cheapest node that is open, and the lower id of two equally cheap. One
+		// that has been settled, or whose way has been bettered since this entry was
+		// made, is passed over: the entry with its cost as it is now is in the list too.
+		next := s.pop()
+		currentID := next.id
+		current := &s.info[currentID]
+		if s.closed[currentID] || next.cost != current.g+current.h {
+			continue
 		}
 
 		if currentID == to && !legBlocked(current.point, goalPoint, blocked) {
-			// Found goal, reconstruct path
-			return reconstructPath(current, allNodes)
+			return s.path(currentID)
 		}
 
-		// Move from open set to closed set
-		delete(openSet, currentID)
-		closedSet[currentID] = struct{}{}
+		s.closed[currentID] = true
 
-		// Expand neighbors
 		for _, neighborInfo := range neighbors[currentID] {
 			neighborID := neighborInfo.id
-			if _, ok := closedSet[neighborID]; ok {
+			reached := s.seen[neighborID] == s.search
+			if reached && s.closed[neighborID] {
 				continue
 			}
 			if enter != nil && !enter(neighborID) {
@@ -120,24 +208,36 @@ func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math
 
 			tentativeG := current.g + point.Sub(current.point).Len()
 
-			neighbor, exists := openSet[neighborID]
-			if !exists {
-				// Discovered neighbor for first time
-				neighbor = &nodeInfo{id: neighborID, parent: currentID, point: point, g: tentativeG, h: goalPoint.Sub(point).Len()}
-				openSet[neighborID] = neighbor
-				allNodes[neighborID] = neighbor
-			} else if tentativeG+goalPoint.Sub(point).Len() < neighbor.g+neighbor.h {
-				// Discovered better path for existing neighbor
+			if !reached {
+				s.reach(nodeInfo{id: neighborID, parent: currentID, point: point, g: tentativeG, h: goalPoint.Sub(point).Len()})
+			} else if neighbor := &s.info[neighborID]; tentativeG+goalPoint.Sub(point).Len() < neighbor.g+neighbor.h {
+				// A better way to a node that is already open
 				neighbor.g = tentativeG
 				neighbor.h = goalPoint.Sub(point).Len()
 				neighbor.point = point
 				neighbor.parent = currentID
+				s.push(openNode{cost: neighbor.g + neighbor.h, id: neighborID})
 			}
 		}
 	}
 
 	// No path exists
 	return nil
+}
+
+// path returns the nodes on the way that was found to a node, from the start.
+func (s *searcher) path(goal int) []int {
+	length := 1
+	for id := goal; s.info[id].parent != -1; id = s.info[id].parent {
+		length++
+	}
+
+	path := make([]int, length)
+	for i, id := length-1, goal; i >= 0; i, id = i-1, s.info[id].parent {
+		path[i] = id
+	}
+
+	return path
 }
 
 // clearCrossingPoint returns the point at which to cross the given segment on the way from
@@ -198,13 +298,4 @@ func crossingPoint(from, to math.Vector, crossing Edge) math.Vector {
 	}
 
 	return crossing.From.Add(span.Muls((lo + hi) / 2))
-}
-
-func reconstructPath(goal *nodeInfo, nodes map[int]*nodeInfo) []int {
-	path := []int{goal.id}
-	for current := goal; current.parent != -1; current = nodes[current.parent] {
-		path = append([]int{current.parent}, path...)
-	}
-
-	return path
 }

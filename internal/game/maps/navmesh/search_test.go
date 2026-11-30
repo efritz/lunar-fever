@@ -48,12 +48,12 @@ func lGraph() *NavigationGraph {
 func TestSearchFindsOnlyRoute(t *testing.T) {
 	graph := lGraph()
 
-	path := search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), nil, nil)
+	path := new(searcher).find(adjacency(graph), 2, 6, v(2, 8), v(12, 19), nil, nil)
 	assert.Equal(t, []int{2, 1, 4, 5, 6}, path)
 }
 
 func TestSearchSameNode(t *testing.T) {
-	path := search(adjacency(lGraph()), 4, 4, v(15, 6), v(14, 8), nil, nil)
+	path := new(searcher).find(adjacency(lGraph()), 4, 4, v(15, 6), v(14, 8), nil, nil)
 	assert.Equal(t, []int{4}, path)
 }
 
@@ -61,7 +61,7 @@ func TestSearchDisconnected(t *testing.T) {
 	graph := lGraph()
 	graph.Nodes = append(graph.Nodes, &NavigationNode{Bound: Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}})
 
-	assert.Nil(t, search(adjacency(graph), 2, 7, v(2, 8), v(102, 102), nil, nil))
+	assert.Nil(t, new(searcher).find(adjacency(graph), 2, 7, v(2, 8), v(102, 102), nil, nil))
 }
 
 func TestSearchAvoidsBlockedSpots(t *testing.T) {
@@ -69,11 +69,11 @@ func TestSearchAvoidsBlockedSpots(t *testing.T) {
 
 	// A spot covering all of square B leaves no way from A to C
 	blocked := []Obstruction{{Position: v(15, 5), Reach: 12}}
-	assert.Nil(t, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), blocked, nil))
+	assert.Nil(t, new(searcher).find(adjacency(graph), 2, 6, v(2, 8), v(12, 19), blocked, nil))
 
 	// A spot far away from the strip changes nothing
 	far := []Obstruction{{Position: v(500, 500), Reach: 12}}
-	assert.Equal(t, []int{2, 1, 4, 5, 6}, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), far, nil))
+	assert.Equal(t, []int{2, 1, 4, 5, 6}, new(searcher).find(adjacency(graph), 2, 6, v(2, 8), v(12, 19), far, nil))
 }
 
 func TestLegBlocked(t *testing.T) {
@@ -133,15 +133,41 @@ func TestClearCrossingPoint(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func TestReconstructPath(t *testing.T) {
-	nodes := map[int]*nodeInfo{
-		1: {id: 1, parent: -1},
-		2: {id: 2, parent: 1},
-		3: {id: 3, parent: 2},
+func TestSearcherPath(t *testing.T) {
+	s := &searcher{info: []nodeInfo{{}, {id: 1, parent: -1}, {id: 2, parent: 1}, {id: 3, parent: 2}}}
+
+	assert.Equal(t, []int{1, 2, 3}, s.path(3))
+	assert.Equal(t, []int{1}, s.path(1))
+}
+
+// A searcher is used for one search after another, and what one wrote down is nothing to
+// the next: each finds what a new searcher finds, whichever searches went before it.
+func TestSearcherIsUsedAgain(t *testing.T) {
+	neighbors := adjacency(lGraph())
+	searches := []struct {
+		from, to    int
+		start, goal math.Vector
+		blocked     []Obstruction
+	}{
+		{2, 6, v(2, 8), v(12, 19), nil},
+		{4, 4, v(15, 6), v(14, 8), nil},
+		{2, 6, v(2, 8), v(12, 19), []Obstruction{{Position: v(12, 12), Reach: 1}}},
+		{6, 2, v(12, 19), v(2, 8), nil},
+		{2, 6, v(2, 8), v(12, 19), nil},
 	}
 
-	assert.Equal(t, []int{1, 2, 3}, reconstructPath(nodes[3], nodes))
-	assert.Equal(t, []int{1}, reconstructPath(nodes[1], nodes))
+	used := new(searcher)
+	for range 3 {
+		for i, search := range searches {
+			expected := new(searcher).find(neighbors, search.from, search.to, search.start, search.goal, search.blocked, nil)
+			assert.Equal(t, expected, used.find(neighbors, search.from, search.to, search.start, search.goal, search.blocked, nil), "search %d", i)
+		}
+	}
+
+	// The numbers of the searches come round without one being taken for another
+	used.search = ^uint32(0)
+	assert.Equal(t, []int{2, 1, 4, 5, 6}, used.find(neighbors, 2, 6, v(2, 8), v(12, 19), nil, nil))
+	assert.Equal(t, uint32(1), used.search)
 }
 
 // Two routes of exactly the same length lead from node 1 to node 4, one through node 2 above
@@ -161,6 +187,6 @@ func TestSearchBreaksTiesByID(t *testing.T) {
 	connect(2, 4, v(15, 5))
 
 	for range 100 {
-		require.Equal(t, []int{1, 2, 4}, search(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil, nil))
+		require.Equal(t, []int{1, 2, 4}, new(searcher).find(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil, nil))
 	}
 }
