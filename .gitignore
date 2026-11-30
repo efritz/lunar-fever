@@ -11,5 +11,8 @@ map.dat
 /simulate
 /server
 
-# Scratch directories that Claude Code leaves beside the files it writes.
+# What Claude Code leaves behind: scratch directories beside the files it writes,
+# the worktrees of its agents, and settings local to one machine.
 **/.claude/.cc-writes/
+/.claude/worktrees/
+/.claude/settings.local.json
