@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -41,17 +42,17 @@ func TestApproachVelocity(t *testing.T) {
 
 	t.Run("far from the last waypoint", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(100+2*slowingRadius, 100)}
-		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("slows on the way in to the last waypoint", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(100, 100+slowingRadius/4)}
-		assertVectorNear(t, v(0, desiredSpeed/4), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		mathtest.AssertVectorNear(t, v(0, desiredSpeed/4), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("does not slow for a waypoint the path goes straight through", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(110, 100), v(300, 100)}
-		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("slows for a corner", func(t *testing.T) {
@@ -60,7 +61,7 @@ func TestApproachVelocity(t *testing.T) {
 
 		// Halfway into a right angle the npc is halfway down to its slowest
 		expected := desiredSpeed * (minCornerSpeedFactor + (1-minCornerSpeedFactor)/2)
-		assertVectorNear(t, v(expected, 0), velocity, 1e-6)
+		mathtest.AssertVectorNear(t, v(expected, 0), velocity, 1e-6)
 	})
 
 	t.Run("is slowest at a corner that turns back", func(t *testing.T) {
@@ -70,7 +71,7 @@ func TestApproachVelocity(t *testing.T) {
 
 	t.Run("far from a corner", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(100+2*cornerRadius, 100), v(100+2*cornerRadius, 300)}
-		assertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 }
 
@@ -80,7 +81,7 @@ func TestSteer(t *testing.T) {
 		for range 1000 {
 			u.steer(v(0, desiredSpeed))
 		}
-		assertVectorNear(t, v(0, desiredSpeed), u.body.LinearVelocity, 1e-4)
+		mathtest.AssertVectorNear(t, v(0, desiredSpeed), u.body.LinearVelocity, 1e-4)
 	})
 
 	t.Run("accelerates no harder than the maximum force", func(t *testing.T) {
@@ -214,7 +215,7 @@ func TestUpdateBlocked(t *testing.T) {
 
 		u.updateBlocked(0)
 		require.Len(t, u.path.BlockedSpots(), 1)
-		assertVectorNear(t, blocker.Position, u.path.BlockedSpots()[0], 1e-3)
+		mathtest.AssertVectorNear(t, blocker.Position, u.path.BlockedSpots()[0], 1e-3)
 
 		u.updateBlocked(0)
 		assert.Len(t, u.path.BlockedSpots(), 1, "once each time its patience runs out")

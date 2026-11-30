@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -57,7 +58,7 @@ func TestSmoothPathTurnsCorner(t *testing.T) {
 	waypoints := smoothPath(graph, []int{2, 1, 4, 5, 6}, start, end)
 	require.Len(t, waypoints, 3)
 	assert.Equal(t, start, waypoints[0])
-	assertVectorNear(t, v(10, 10), waypoints[1], 1e-3)
+	mathtest.AssertVectorNear(t, v(10, 10), waypoints[1], 1e-3)
 	assert.Equal(t, end, waypoints[2])
 }
 

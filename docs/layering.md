@@ -67,7 +67,7 @@ of the window, it is handed.
 Helpers that know nothing of the game: vectors and matrices, geometry over points and
 paths, a few containers. May import only itself.
 
-**Packages:** `internal/common/datastructures`, `internal/common/math`.
+**Packages:** `internal/common/datastructures`, `internal/common/math`, `internal/common/math/mathtest`.
 **Rule:** `common-is-pure`
 **Headless:** yes
 **Deterministic:** yes

@@ -9,16 +9,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
-	"github.com/stretchr/testify/assert"
 )
 
 func v(x, y float32) math.Vector { return math.Vector{X: x, Y: y} }
-
-func assertVectorNear(t *testing.T, expected, actual math.Vector, delta float32, msgAndArgs ...any) {
-	t.Helper()
-	assert.InDelta(t, expected.X, actual.X, float64(delta), msgAndArgs...)
-	assert.InDelta(t, expected.Y, actual.Y, float64(delta), msgAndArgs...)
-}
 
 // testScene is a world over the test map (maps.NewTestMap) with the bodies of its walls and
 // one npc in it. It runs no systems: tests call the helpers of a system directly.

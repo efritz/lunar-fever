@@ -3,6 +3,7 @@ package npc
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -14,7 +15,7 @@ func TestDestination(t *testing.T) {
 	target := maps.TileCenter(11, 8)
 
 	npc, _ := placeNpc(sim.npc, maps.TileCenter(9, 5))
-	assertVectorNear(t, target, s.destination(npc, maps.TileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
+	mathtest.AssertVectorNear(t, target, s.destination(npc, maps.TileCenter(9, 5), target, nil), 1e-3, "a free target is its own destination")
 
 	// Another npc already walking to the target pushes this one to a place of its own
 	other := sim.addNpc()

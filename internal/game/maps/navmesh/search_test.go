@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -102,10 +103,10 @@ func TestCrossingPoint(t *testing.T) {
 	crossing := Edge{From: v(10, -10), To: v(10, 10)}
 
 	// A straight line crosses the segment where it meets it
-	assertVectorNear(t, v(10, 2.5), crossingPoint(v(0, 0), v(20, 5), crossing), 0.01)
+	mathtest.AssertVectorNear(t, v(10, 2.5), crossingPoint(v(0, 0), v(20, 5), crossing), 0.01)
 
 	// A line that misses the segment is pulled to its nearest end
-	assertVectorNear(t, v(10, 10), crossingPoint(v(0, 30), v(20, 30), crossing), 0.01)
+	mathtest.AssertVectorNear(t, v(10, 10), crossingPoint(v(0, 30), v(20, 30), crossing), 0.01)
 
 	// A degenerate segment is its only point
 	point := Edge{From: v(3, 4), To: v(3, 4)}
@@ -117,7 +118,7 @@ func TestClearCrossingPoint(t *testing.T) {
 
 	point, ok := clearCrossingPoint(v(0, 0), v(20, 0), crossing, nil)
 	require.True(t, ok)
-	assertVectorNear(t, v(10, 0), point, 0.01)
+	mathtest.AssertVectorNear(t, v(10, 0), point, 0.01)
 
 	// A spot in the middle of the crossing pushes the point toward one of its ends
 	blocked := []Obstruction{{Position: v(10, 0), Reach: 6}}

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -32,27 +33,27 @@ func TestSeekAndFlee(t *testing.T) {
 	position, velocity := v(0, 0), v(0, 1)
 
 	seek := &Seek{Position: &position, Velocity: &velocity, Target: v(10, 0), DesiredSpeed: 2}
-	assertVectorNear(t, v(2, -1), seek.Calculate(), 1e-5)
+	mathtest.AssertVectorNear(t, v(2, -1), seek.Calculate(), 1e-5)
 
 	flee := &Flee{Position: &position, Velocity: &velocity, Threat: v(10, 0), DesiredSpeed: 2}
-	assertVectorNear(t, v(-2, -1), flee.Calculate(), 1e-5)
+	mathtest.AssertVectorNear(t, v(-2, -1), flee.Calculate(), 1e-5)
 
 	// The behaviors read the position through the pointer
 	position = v(20, 0)
-	assertVectorNear(t, v(-2, -1), seek.Calculate(), 1e-5)
+	mathtest.AssertVectorNear(t, v(-2, -1), seek.Calculate(), 1e-5)
 }
 
 func TestArrival(t *testing.T) {
 	position, velocity := v(0, 0), v(0, 0)
 	arrival := &Arrival{Position: &position, Velocity: &velocity, Target: v(100, 0), DesiredSpeed: 2, SlowingRadius: 50}
 
-	assertVectorNear(t, v(2, 0), arrival.Calculate(), 1e-5, "full speed outside the slowing radius")
+	mathtest.AssertVectorNear(t, v(2, 0), arrival.Calculate(), 1e-5, "full speed outside the slowing radius")
 
 	position = v(75, 0)
-	assertVectorNear(t, v(1, 0), arrival.Calculate(), 1e-5, "half speed halfway into the radius")
+	mathtest.AssertVectorNear(t, v(1, 0), arrival.Calculate(), 1e-5, "half speed halfway into the radius")
 
 	position = v(100, 0)
-	assertVectorNear(t, v(0, 0), arrival.Calculate(), 1e-5, "at rest on the target")
+	mathtest.AssertVectorNear(t, v(0, 0), arrival.Calculate(), 1e-5, "at rest on the target")
 }
 
 func TestVelocityMatch(t *testing.T) {

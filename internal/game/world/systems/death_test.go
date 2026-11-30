@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -86,7 +87,7 @@ func TestNpcThatDiesOnItsWayStaysWhereItFell(t *testing.T) {
 	fell := actor.component.Body.Position
 
 	scene.run(3000)
-	assertVectorNear(t, fell, actor.component.Body.Position, 1e-3, "the body lies where it fell")
+	mathtest.AssertVectorNear(t, fell, actor.component.Body.Position, 1e-3, "the body lies where it fell")
 	assert.Equal(t, math.Vector{}, actor.component.Body.LinearVelocity)
 	assert.Nil(t, actor.path.Target, "it has given up where it was going")
 	assert.Empty(t, actor.path.Waypoints)
@@ -96,7 +97,7 @@ func TestNpcThatDiesOnItsWayStaysWhereItFell(t *testing.T) {
 	npc.SendTo(scene.ctx, v(150, 700))
 	world.Damage(scene.ctx, actor.entity, 60)
 	scene.run(3000)
-	assertVectorNear(t, fell, actor.component.Body.Position, 1e-3)
+	mathtest.AssertVectorNear(t, fell, actor.component.Body.Position, 1e-3)
 	assert.Nil(t, actor.path.Target)
 	assert.Len(t, scene.deaths.deaths, 1, "the death is announced once")
 

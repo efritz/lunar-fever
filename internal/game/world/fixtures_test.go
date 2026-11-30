@@ -7,17 +7,10 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func v(x, y float32) math.Vector { return math.Vector{X: x, Y: y} }
-
-func assertVectorNear(t *testing.T, expected, actual math.Vector, delta float32, msgAndArgs ...any) {
-	t.Helper()
-	assert.InDelta(t, expected.X, actual.X, float64(delta), msgAndArgs...)
-	assert.InDelta(t, expected.Y, actual.Y, float64(delta), msgAndArgs...)
-}
 
 // testWorld returns a world over an empty map with a player in it.
 func testWorld(t *testing.T) (*World, entity.Entity) {

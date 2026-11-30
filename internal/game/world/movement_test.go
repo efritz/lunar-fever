@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 )
@@ -21,7 +22,7 @@ func TestSteerBodySettlesAtWalkingVelocity(t *testing.T) {
 		previous = speed
 	}
 
-	assertVectorNear(t, direction.Muls(constants.WalkSpeed), body.LinearVelocity, 1e-4)
+	mathtest.AssertVectorNear(t, direction.Muls(constants.WalkSpeed), body.LinearVelocity, 1e-4)
 }
 
 func TestSteerBodyWalksFasterInALongerDirection(t *testing.T) {
@@ -30,7 +31,7 @@ func TestSteerBodyWalksFasterInALongerDirection(t *testing.T) {
 		SteerBody(body, v(1.5, 0), constants.StepMs)
 	}
 
-	assertVectorNear(t, v(1.5*constants.WalkSpeed, 0), body.LinearVelocity, 1e-4)
+	mathtest.AssertVectorNear(t, v(1.5*constants.WalkSpeed, 0), body.LinearVelocity, 1e-4)
 }
 
 func TestSteerBodyTurnsAMovingBody(t *testing.T) {
@@ -55,6 +56,6 @@ func TestBrakeBodyComesToAStandstill(t *testing.T) {
 	for range 2000 {
 		BrakeBody(body, constants.StepMs)
 	}
-	assertVectorNear(t, math.Vector{}, body.LinearVelocity, 1e-6)
+	mathtest.AssertVectorNear(t, math.Vector{}, body.LinearVelocity, 1e-6)
 	assert.InDelta(t, 0, body.AngularVelocity, 1e-6)
 }

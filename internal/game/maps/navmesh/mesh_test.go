@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/stretchr/testify/assert"
@@ -112,7 +113,7 @@ func TestNavMeshClosestPoint(t *testing.T) {
 	inside := maps.TileCenter(3, 3)
 	closest, ok := mesh.ClosestPoint(inside)
 	require.True(t, ok)
-	assertVectorNear(t, inside, closest, 1e-3)
+	mathtest.AssertVectorNear(t, inside, closest, 1e-3)
 
 	// A point outside the base is brought in to the edge of the mesh, clear of the wall
 	outside := v(-100, maps.TileCenter(3, 3).Y)
@@ -179,7 +180,7 @@ func TestMeshPlan(t *testing.T) {
 		require.True(t, ok)
 		require.NotEmpty(t, waypoints)
 		assert.NotEmpty(t, route)
-		assertVectorNear(t, target, waypoints[len(waypoints)-1], 1e-3)
+		mathtest.AssertVectorNear(t, target, waypoints[len(waypoints)-1], 1e-3)
 
 		for _, waypoint := range waypoints {
 			assert.LessOrEqual(t, offMesh(waypoint), float32(1), "waypoint %v is on the mesh", waypoint)
@@ -198,7 +199,7 @@ func TestMeshPlan(t *testing.T) {
 
 		closest, ok := mesh.ClosestPoint(target)
 		require.True(t, ok)
-		assertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
+		mathtest.AssertVectorNear(t, closest, waypoints[len(waypoints)-1], 1e-3)
 		assert.LessOrEqual(t, offMesh(closest), float32(1))
 	})
 
@@ -230,7 +231,7 @@ func TestMeshPlanWhere(t *testing.T) {
 		require.True(t, ok)
 		assert.NotContains(t, route, door)
 		assert.Greater(t, math.PathLength(from, round), 2*math.PathLength(from, direct), "by the corridors and room C")
-		assertVectorNear(t, to, round[len(round)-1], 1e-3)
+		mathtest.AssertVectorNear(t, to, round[len(round)-1], 1e-3)
 	})
 
 	t.Run("finds no way where every way is barred", func(t *testing.T) {
@@ -259,7 +260,7 @@ func TestMeshPlanWhere(t *testing.T) {
 
 		waypoints, _, ok := mesh.PlanWhere(maps.TileCenter(3, 5), to, nil, notRoomA)
 		require.True(t, ok)
-		assertVectorNear(t, to, waypoints[len(waypoints)-1], 1e-3)
+		mathtest.AssertVectorNear(t, to, waypoints[len(waypoints)-1], 1e-3)
 	})
 }
 

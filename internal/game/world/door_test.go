@@ -3,6 +3,7 @@ package world
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
@@ -95,7 +96,7 @@ func TestLockingADoorLocksItsNodeOfTheMesh(t *testing.T) {
 		if ctx.NodeLocked(id) {
 			locked = append(locked, id)
 			assert.True(t, node.Door)
-			assertVectorNear(t, v(384, 224), node.Center, 1)
+			mathtest.AssertVectorNear(t, v(384, 224), node.Center, 1)
 		}
 	}
 	assert.Len(t, locked, 1, "one doorway")
@@ -121,7 +122,7 @@ func TestABreachKeepsTheLocksOfTheDoorsThatAreLeft(t *testing.T) {
 	for id, node := range ctx.Base.NavigationGraph.Nodes {
 		if ctx.NodeLocked(id) {
 			centers++
-			assertVectorNear(t, v(8*64+32, 6*64), node.Center, 1)
+			mathtest.AssertVectorNear(t, v(8*64+32, 6*64), node.Center, 1)
 		}
 	}
 	assert.Equal(t, 1, centers)

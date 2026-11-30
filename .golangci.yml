@@ -113,6 +113,7 @@ linters:
           files:
             - "**/internal/common/datastructures/*.go"
             - "**/internal/common/math/*.go"
+            - "**/internal/common/math/mathtest/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: internal/common holds helpers that know nothing of the game and may import only itself (docs/layering.md)
