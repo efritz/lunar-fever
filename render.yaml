@@ -1,0 +1,43 @@
+# The Render blueprint of the release server (cmd/server) behind www.lunarfever.com. It takes
+# the files that scripts/release.sh uploads and serves them under /assets, where a running
+# game looks for an update (internal/game/client/updates).
+#
+# Render applies this to the service of the same name, so the name here is the one the
+# service already has.
+services:
+  - type: web
+    name: lunar-fever
+    runtime: go
+    plan: 0.5c-512mb
+    branch: main
+    buildCommand: go build -tags netgo -ldflags '-s -w' -o server ./cmd/server
+    startCommand: ./server
+    healthCheckPath: /
+
+    # A deploy stops the server before it starts the new one, because of the disk. So it is
+    # deployed only when what it is built from changes, and not on every commit to the game.
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - cmd/server/**
+        - go.mod
+        - go.sum
+        - render.yaml
+
+    # The bare domain is added with this one and redirects to it.
+    domains:
+      - www.lunarfever.com
+
+    # The password an upload is asked for, which is also the repository secret of the release
+    # workflow. Its value is set in the dashboard and never here.
+    envVars:
+      - key: AUTH_PASSWORD
+        sync: false
+
+    # Where uploads are written (uploadDir in cmd/server). Without a disk there the server
+    # cannot make the directory and every upload fails, and without a persistent one a release
+    # would be gone after the next deploy.
+    disk:
+      name: releases
+      mountPath: /var/data
+      sizeGB: 1
