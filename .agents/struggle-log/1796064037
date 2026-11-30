@@ -1,0 +1,1 @@
+A rebase onto main inside the Claude sandbox stops halfway: it cannot unlink files under .claude/skills, and leaves the worktree a half checkout of main with HEAD unmoved. AGENTS.md says only that building custom-gcl and opening a window need the sandbox off.
