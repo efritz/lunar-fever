@@ -2,7 +2,8 @@
 
 What the `World` holds, what is in it, and the order it is updated in. Read this before
 adding a kind of entity, a component, or an update system, before changing how a level is
-placed or a map is loaded, and before changing doors. Where npcs go is in
+placed, how a tile map is stored, or what hurts a scientist, and before changing doors.
+Where npcs go is in
 [navigation.md](./navigation.md), rooms and breaches in [rooms.md](./rooms.md), and what
 the player can work at in [interaction.md](./interaction.md). What the world is built on is
 in [engine.md](./engine.md).
@@ -16,11 +17,19 @@ collections the systems walk, the index of bodies, and the topics things are ann
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](./layering.md)).
-- `world.New` builds the mesh, the lanes, the rooms, and the index from a tile map. It makes
-  no entities.
-- **The mesh, the lanes, and the rooms are asked of the world each time they are needed and
-  never kept.** A breach puts new ones in their place. `Navigation()` counts how often, for
-  what must notice.
+- `world.New` takes a tile map and the `navmesh.Base` its caller built from it
+  (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, and the index of bodies.
+  It makes no entities.
+- **The mesh and the lanes are asked of the world each time they are needed and never
+  kept** (`Base`, `Mesh()`, `LaneMap()`). A breach puts new ones in their place.
+  `Navigation()` counts how often, for what must notice. The rooms are one `Partition` that
+  a breach updates where it is, and a room keeps its id ([rooms.md](./rooms.md)).
+- The world cannot outlive a change in the size of its map: the rooms and the index of
+  bodies are made for the size it had. Only the editor grows a map, and it has no world.
+- Everything announced on a topic is heard before `Publish` returns
+  ([engine.md](./engine.md)), so a subscriber runs inside whatever made the announcement:
+  the decompression system starts a burst inside `world.Breach`, in the middle of the
+  controller that called it. Nothing subscribes to `EntityMoved` or `EntityDied` yet.
 - The game's `GameContext` embeds the `World` ([client.md](./client.md)). Code under
   `internal/game/world` takes the `World` and never a `GameContext`.
 
@@ -37,35 +46,97 @@ constants in `internal/constants`.
 | the rover    | `world.CreateRover`     | rover                | physics                              |
 | a wall       | `world.CreateMapBodies` | wall                 | physics                              |
 | a door       | `world.CreateMapBodies` | door                 | physics, door                        |
-| a bench      | `world.CreateMapBodies` | bench                | physics                              |
+| a fixture    | `world.CreateMapBodies` | bench                | physics                              |
 
 - A scientist is the player or an npc. What is true of both, such as health and doors
   opening, is written against the scientist group.
+- **A kind is both the group its entities are in and the name of their bodies**
+  (`constants.KindScientist`, `KindWall`, `KindDoor`, `KindBench`), so that whoever holds a
+  body and whoever holds an entity ask the same question. Two bodies have a name and no
+  group: the rover, which is found by its tag, and a fallen scientist, which is still in
+  the scientist group.
 - Walls and doors are bodies filed under the edge of the tile they stand on, which is how a
-  breach finds the ones to remove.
-- A scientist that dies stays in the world: its body is exchanged for one lying down. Ask
-  `Fallen` and not whether the entity exists.
+  breach finds the ones to remove. A wall's body sits `WallInset` inside the tile that owns
+  it, so a wall between two floor tiles is two bodies, one for each.
+- Walls, doors, and fixtures have no mass and are static. Nothing passes through anything:
+  there are no collision categories ([engine.md](./engine.md)), and the only body that does
+  not collide is an open door.
+- Every fixture is given a body of the bench kind, whatever fixture it is, placed for the
+  bench's one tile by two. The bench is the only fixture the editor places. Another would
+  need its own place worked out in `createFixtures`.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
-  without anything failing.
+  without anything failing. The rover is the one body built from literals: nothing plans a
+  way for it.
+
+## Health and death
+
+`internal/game/world/health_system.go`.
+
+- A scientist starts with 100 health. `world.Damage` takes some and announces
+  `EntityDamaged`. Nothing heals, and the only thing that hurts today is the client's `b`
+  key ([client.md](./client.md)).
+- **Death is decided inside `Damage`, not on an update.** The health system does nothing in
+  `Process`: it hears `EntityDamaged`, and when the health is gone it announces `EntityDied`
+  once and lays the scientist down, before `Damage` returns. Its place in the update order
+  is only where it subscribes.
+- A scientist that dies stays in the world and in the scientist group: its body is
+  exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
+  entity exists. A door opens for a fallen scientist beside it as for any other.
 
 ## Placing a level
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and
-the npcs start. `level.Default` is the built-in base, and `level.Edited` puts the default
-cast on a map from the editor.
+the npcs start, in world units. `level.Default` is the built-in base and its ten npcs.
+`level.Edited` is a map from the editor with the player and the rover where they start on
+the default map and one npc beside the player. Such a map says nothing of who is on it,
+and nothing checks that those places are floor on it.
 
-- **`level.Populate` makes everything in a fixed order** (the player, the npcs, the rover,
-  then the bodies of the map tile by tile), so that entities have the same ids on every
-  run. Ids order every collection ([engine.md](./engine.md)), so a change to that order
-  changes what the simulator prints.
-- A tile map (`internal/game/maps`) is one set of bits per tile: floor, walls, doors,
-  corners, fixtures. A wall or door is stored on the east or south edge of a tile
-  ([editor.md](./editor.md)).
+- **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
+  order every collection ([engine.md](./engine.md)), so a change to the order changes what
+  every system meets first. `level.Populate` makes the player, the npcs, the rover, and
+  then the bodies of the map. `world.CreateMapBodies` makes every wall and door, tile by
+  tile, and then every fixture.
+- The simulator does not use a `Level`. It makes the bodies of the map first and then its
+  own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with
+  `Populate`.
 - `map.dat` is the map the editor saves, read from the working directory. Only
   `internal/game/client/gameplay/gameplay.go` decides which level is played: the default one
   if there is no file or `LUNAR_FEVER_MAP=default`, and otherwise the saved map. A file that
-  cannot be read, such as one saved with another tile size, stops the game.
+  cannot be read, such as one that was cut short or saved with another tile size, stops the
+  game.
+
+## The tile map
+
+`internal/game/maps`. A `TileMap` is a grid of 64-bit words, one for each tile.
+
+- **Tiles are named by row and then column**, and a point by x and then y, so the tile at
+  `(row, col)` has its top left corner at `(col, row)` times the size of a tile. Going
+  between the two is `maps/tile.go` ([layering.md](./layering.md)).
+- **A wall or door between two tiles is recorded on both**: a bit for the side on one, and
+  the bit for the facing side on the other. `TileSides` (`maps/edits.go`) is the one
+  description of which bits those are, and edits go through it to keep the two in step. A
+  wall of the hull has floor on one side only and is recorded there.
+- **An edge is named by one tile**: it is the south or the east edge of a tile
+  (`maps.EdgeRef`, `TileMap.SetEdge`). That tile need not be floor or on the map. The hull
+  wall on the north of a tile in the top row is the south edge of a tile in row -1, and
+  `TileAt` rounds down, not toward zero, so that a point above or left of the map is in
+  such a tile.
+- A read of a tile off the map is zero and a write to one is dropped, so an edit beside
+  the rim of the map need not check for it.
+- The low bits are the floor, the walls and doors on each side, and the walls of fixtures.
+  The bits for the outer faces of walls, their corners, and the ends of interior walls are
+  only for drawing: `WithAestheticBits` works them out for a copy and they are never
+  stored. Bits 48 and up hold which fixture has its top left corner on the tile, as a
+  number and not a bit apiece.
+- A fixture puts a wall of its own on each of its sides that faces floor. `CanStep` counts
+  those and `HasBarrier` does not: **a fixture stops a body and not the air**
+  ([rooms.md](./rooms.md)).
+- The file is a run of varints: the width, the height, the size of a tile, and then the
+  word of every tile, a column at a time. The size of a tile is written because it always
+  was. It is fixed at `constants.TileSize`, and a file with another is refused
+  (`maps.ErrTileSize`): the mesh, the bodies, and the art are built for the one size.
+  Nothing else says which version of the format a file is.
 
 ## The update
 
@@ -74,7 +145,7 @@ the only place they are listed. The game and the simulator both build their loop
 so a system added there runs in both. In order:
 
 1. Bodies move, and their collisions are resolved.
-2. Health: a scientist whose health is gone is announced dead once and laid down.
+2. Health, which only subscribes here ([above](#health-and-death)).
 3. **The controllers**: whatever decides from outside the world where bodies go. In the game
    these read the keyboard and mouse. The simulator has none.
 4. Doors open for the scientists beside them.
@@ -90,8 +161,13 @@ update to what the player did.
 - **The world has no notion of a player's input.** It offers what a controller calls:
   `SteerBody`, `BrakeBody`, and `Facing` to move a body, `Damage`, `Breach`, and the
   functions of [interaction.md](./interaction.md).
-- Steering sets a body toward a velocity and physics damps it, so it settles below the
-  speed asked for.
+- Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
+  physics damps it, so it settles below the speed asked for: a player walking settles at
+  two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.
+- Two speeds say that a body is still, for two purposes. Below `constants.RestingSpeed`
+  (0.02) it has come to rest, which is what the npcs and the simulator ask. Below
+  `world.StandingSpeed` (0.05) it is standing, which is what lets a scientist interact and
+  what it is drawn by.
 
 ## Doors
 
@@ -100,5 +176,27 @@ update to what the player did.
 - **A door has no open state of its own.** An open door is a body with its collisions off,
   which the opener decides again on every update from who is near. Drawing skips a door
   whose collisions are off.
+- A door opens for any scientist whose middle is within 50 units of its own
+  (`doorOpeningDistance`). It does not open for the rover.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   stands in it stays open until they are out. Locking is in [rooms.md](./rooms.md).
+
+## Decisions
+
+Choices that were made between alternatives, with what each was chosen over and what it
+costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+
+- **The game and the simulator list the world's systems in one place** (`systems.Add`),
+  with a gap for controllers. Chosen over each building its own loop, so that a system
+  added for one runs in the other, in the same order, and the simulator measures the game
+  that is played. The cost is that the order is one list for both: the simulator cannot
+  leave a system out.
+- **A dead scientist is laid down by the health system, not by what draws it**, so that
+  the body is the same whether or not anything is drawing it. The simulator and the tests
+  see the collider the game does.
+- **A value that two packages read is defined once, in `internal/constants`**, so that
+  they cannot come to disagree, and a value that one package reads stays beside the code
+  it tunes. The cost is a package that everything in the game imports, which is why it
+  imports nothing.
+- **The size of a tile is fixed.** The mesh's inset, the bodies, and the art are built for
+  one size, so a map saved with another is refused and not scaled.
