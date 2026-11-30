@@ -43,6 +43,11 @@ func (d *CameraDirector) AddShake(magnitude float32) {
 	}
 }
 
+// Shake returns how hard the camera is shaking, which is zero once a shake has died away.
+func (d *CameraDirector) Shake() float32 {
+	return d.currentMagnitude
+}
+
 func (d *CameraDirector) Process(elapsedMs int64) {
 	if d.time > 0 {
 		x := ease(d.startX, d.targetX, 1-float32(d.time)/float32(d.totalTime))

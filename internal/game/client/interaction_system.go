@@ -2,7 +2,6 @@ package client
 
 import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
-	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
@@ -36,7 +35,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 
 		interactionComponent.CooldownTimer -= elapsedMs
 
-		if s.Keyboard.IsKeyNewlyDown(glfw.KeyE) && canInteract(physicsComponent, interactionComponent, healthComponent) {
+		if s.Keyboard.IsKeyNewlyDown(glfw.KeyE) && world.CanInteract(physicsComponent, interactionComponent, healthComponent) {
 			// TODO - should interact _against_ another object
 			interactionComponent.Interacting = true
 			interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
@@ -44,20 +43,4 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 			interactionComponent.Interacting = false
 		}
 	}
-}
-
-func canInteract(physicsComponent *physics.PhysicsComponent, interactionComponent *world.InteractionComponent, healthComponent *world.HealthComponent) bool {
-	if !healthComponent.Alive() {
-		return false
-	}
-
-	if physicsComponent.Body.LinearVelocity.Len() >= minStartAnimationSpeed {
-		return false
-	}
-
-	if interactionComponent.CooldownTimer > 0 {
-		return false
-	}
-
-	return true
 }

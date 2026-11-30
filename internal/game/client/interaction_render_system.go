@@ -3,6 +3,7 @@ package client
 import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 type interactionRenderSystem struct {
@@ -30,7 +31,7 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		if !interactionComponent.Interacting && canInteract(physicsComponent, interactionComponent, healthComponent) {
+		if !interactionComponent.Interacting && world.CanInteract(physicsComponent, interactionComponent, healthComponent) {
 			s.SpriteBatch.Begin()
 
 			corner := physicsComponent.Body.NonorientedBound().Min

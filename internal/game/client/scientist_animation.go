@@ -4,14 +4,15 @@ import (
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 const (
-	minStartAnimationSpeed    = 0.05 // Minimum speed to start animation
-	minContinueAnimationSpeed = 0.1  // Minimum speed to continue animation
-	runThreshold              = 0.35 // Speed threshold to switch to run animation
-	frameInterval             = 0.02 // How much distance to travel before next frame
-	transitionMs              = 100  // How long each frame of a transition between poses is shown
+	minStartAnimationSpeed    = world.StandingSpeed // Minimum speed to start animation
+	minContinueAnimationSpeed = 0.1                 // Minimum speed to continue animation
+	runThreshold              = 0.35                // Speed threshold to switch to run animation
+	frameInterval             = 0.02                // How much distance to travel before next frame
+	transitionMs              = 100                 // How long each frame of a transition between poses is shown
 	timeUntilIdleAnimation    = 3
 	idleAnimationRepeats      = 3
 )
