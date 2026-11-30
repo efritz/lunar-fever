@@ -124,10 +124,10 @@ keeping none of its numbers. It is counted in a `seal` telemetry span.
 - **A wall is not put back through a body.** `CanSeal` is false while the bounds of a
   scientist, standing or fallen, or of the rover reach where the bodies of the wall will
   stand, and `Seal` then does nothing.
-- **The air that is left stays, and the air that was lost is not put back.** The burst
-  through the hole ends at once, and the others go on through the base as it now is
-  (`Air.EdgeClosed`). A room sealed while it empties keeps the pressure it had got down
-  to. A room that the seal cuts in two is two rooms at the pressure of the one
+- **The air that is left stays, and the seal itself puts none back.** The burst through
+  the hole ends at once, and the others go on through the base as it now is
+  (`Air.EdgeClosed`). A room sealed while it empties starts from the pressure it had got
+  down to, and fills from there ([below](#decompression)). A room that the seal cuts in two is two rooms at the pressure of the one
   (`Air.SplitRoom`): one keeps the id and the other is new, and it does not start at a
   pressure of one as other new rooms do.
 - The player seals a hole from the interaction menu
@@ -140,7 +140,8 @@ bursts under way, and knows the tile map and its rooms and nothing of entities. 
 embeds it, so `RoomState`, `Bursts`, `PressureForce`, and `Swept` are asked of the world.
 The decompression system (`internal/game/world/decompression_system.go`) is what joins the
 two: it tells the air of each breach (`Air.EdgeOpened`), lets it out on each update
-(`Air.Vent`), and applies the force of the bursts to the bodies of the world.
+(`Air.Vent`), puts it back into rooms that are sealed (`Air.Refill`), and applies the force
+of the bursts to the bodies of the world.
 
 - `RoomState.Pressure` is one in a sealed base and zero outside. Rooms that become one
   share their air: the pressure of the room that is left is theirs weighted by their sizes.
@@ -160,6 +161,12 @@ two: it tells the air of each breach (`Air.EdgeOpened`), lets it out on each upd
   empties. Those are the tiles a body can walk to from the hole, so the floor under a
   fixture does not count, though it counts toward the size of a room when two rooms share
   their air.
+- **A room that is short of air and has no hole in its hull fills again**, by a twentieth
+  of a room each second (`refillPerSecond`, `Air.Refill`), until it is full. So a room
+  that was emptied can be breathed in ten seconds after it is sealed, and is full in
+  twenty, and two rooms that came to share the air of one fill the same way. A room that
+  is open to the outside gains nothing. Filling moves no body: there is no burst for it.
+  Where the air comes from is not said.
 - A map that comes with a hole in its hull starts to empty on the first update. A room
   that new floor or a new wall makes later starts sealed, at a pressure of one.
 - A burst knows, for every tile it empties, how many tiles a body walks to reach the hole

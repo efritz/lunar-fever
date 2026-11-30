@@ -85,7 +85,7 @@ func TestSealPutsBackADoor(t *testing.T) {
 	assert.True(t, ctx.AnyDoorLocked())
 }
 
-func TestSealOfTheHullKeepsTheAirThatIsLeft(t *testing.T) {
+func TestSealOfTheHullKeepsTheAirThatIsLeftAndTheRoomFillsAgain(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
 	decompression := NewDecompressionSystem(ctx)
@@ -108,10 +108,62 @@ func TestSealOfTheHullKeepsTheAirThatIsLeft(t *testing.T) {
 	assert.Empty(t, ctx.Bursts, "nothing leaves through a wall")
 	assert.Zero(t, ctx.PressureForce(maps.TileCenter(1, 1)))
 
-	for range 100 {
+	assert.Equal(t, left, ctx.RoomState(1).Pressure, "the seal itself puts nothing back")
+
+	// A twentieth of a room each second, so a second later it has that much more
+	for range 125 {
 		decompression.Process(8)
 	}
-	assert.Equal(t, left, ctx.RoomState(1).Pressure, "what was left stays, and what was lost is not put back")
+	assert.InDelta(t, left+0.05, ctx.RoomState(1).Pressure, 0.001)
+
+	for range 20 * 125 {
+		decompression.Process(8)
+	}
+	assert.Equal(t, float32(1), ctx.RoomState(1).Pressure, "it fills, and no further")
+	assert.Equal(t, float32(1), ctx.RoomState(4).Pressure, "a room that lost nothing gains nothing")
+}
+
+func TestARoomWithAHoleInItsHullDoesNotFill(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	decompression := NewDecompressionSystem(ctx)
+	system.Init(decompression)
+
+	breachEdge(t, ctx, hullA)
+	for range 30 * 125 {
+		decompression.Process(8)
+	}
+
+	assert.Zero(t, ctx.RoomState(1).Pressure)
+	assert.Empty(t, ctx.Bursts)
+}
+
+func TestRoomsThatSharedTheirAirFillAgain(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	decompression := NewDecompressionSystem(ctx)
+	system.Init(decompression)
+
+	// Room A is emptied and sealed, and at once the wall between it and room B goes: the
+	// two are one room at half its pressure, with no hole to the outside.
+	breachEdge(t, ctx, hullA)
+	for range 2000 {
+		decompression.Process(8)
+	}
+	require.True(t, Seal(ctx, hullA))
+	breachEdge(t, ctx, wallAB)
+	require.InDelta(t, 0.5, ctx.RoomState(1).Pressure, 0.01)
+
+	for range 5 * 125 {
+		decompression.Process(8)
+	}
+	assert.InDelta(t, 0.75, ctx.RoomState(1).Pressure, 0.01)
+	assert.Zero(t, ctx.RoomState(4).Pressure, "the room that was taken in holds nothing, and is not filled")
+
+	for range 6 * 125 {
+		decompression.Process(8)
+	}
+	assert.Equal(t, float32(1), ctx.RoomState(1).Pressure)
 }
 
 func TestSealBetweenRoomsLeavesEachTheAirTheyShared(t *testing.T) {

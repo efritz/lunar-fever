@@ -116,3 +116,30 @@ func TestTheDriverOfARoverBreathesItsAir(t *testing.T) {
 	assert.Zero(t, world.SuffocationRate(ctx, player))
 	assert.Equal(t, float32(100), healthOf(t, ctx, player))
 }
+
+func TestASealedRoomCanBeBreathedInAgain(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	// The room is emptied with nobody in it, and sealed.
+	breachHullOfRoomA(t, ctx)
+	scene.Run(15000)
+	require.Zero(t, ctx.RoomState(1).Pressure)
+	require.True(t, world.Seal(ctx, maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}))
+
+	// Someone who is in it from then on is hurt less and less, and then not at all.
+	actor := scene.AddNpc(maps.TileCenter(5, 4))
+	require.InDelta(t, 10, world.SuffocationRate(ctx, actor.Entity), 0.1)
+
+	scene.Run(5000)
+	assert.InDelta(t, 5, world.SuffocationRate(ctx, actor.Entity), 0.1, "half way to air that can be breathed")
+
+	scene.Run(5100)
+	assert.Zero(t, world.SuffocationRate(ctx, actor.Entity))
+	left := healthOf(t, ctx, actor.Entity)
+	assert.Greater(t, left, float32(0), "ten seconds in a room that is filling is survived")
+
+	scene.Run(10000)
+	assert.Equal(t, left, healthOf(t, ctx, actor.Entity))
+	assert.Equal(t, float32(1), ctx.RoomState(1).Pressure)
+}

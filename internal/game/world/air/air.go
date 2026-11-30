@@ -168,3 +168,44 @@ func (a *Air) Vent(elapsedMs int64) {
 	}
 	a.Bursts = live
 }
+
+// refillPerSecond is how much pressure a sealed room that is short of air gains each second,
+// so one that was emptied can be breathed in ten seconds after it is sealed and is full in
+// twenty.
+const refillPerSecond = float32(0.05)
+
+// Refill puts air back into every room that is short of it and has no hole in its hull, a
+// little for each update, until the room is full. A room that is open to the outside gains
+// nothing: what was put in would only leave again. It returns true if any room gained.
+func (a *Air) Refill(partition *rooms.Partition, elapsedMs int64) bool {
+	gained := false
+
+	for id := 1; id < len(a.roomStates); id++ {
+		state := &a.roomStates[id]
+		if state.Pressure >= 1 {
+			continue
+		}
+
+		// A state with no room behind it is that of a room that has been taken into
+		// another, and holds nothing to fill.
+		if _, ok := partition.Room(rooms.ID(id)); !ok || open(partition, rooms.ID(id)) {
+			continue
+		}
+
+		state.Pressure = min(1, state.Pressure+refillPerSecond*float32(elapsedMs)/1000)
+		gained = true
+	}
+
+	return gained
+}
+
+// open returns true if a room has a hole in its hull.
+func open(partition *rooms.Partition, id rooms.ID) bool {
+	for _, opening := range partition.Openings() {
+		if opening.Room == id {
+			return true
+		}
+	}
+
+	return false
+}

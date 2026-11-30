@@ -6,7 +6,8 @@ import (
 )
 
 // decompressionSystem lets the air out of a room that a hole has opened to less pressure,
-// and pushes the bodies in it toward the hole until the two sides are even.
+// and pushes the bodies in it toward the hole until the two sides are even. It also puts
+// air back, slowly, into a room that is short of it and has no hole in its hull.
 //
 // A door holds air whether it is open or shut. Letting the air of a room out through an
 // open door into a room that has none is still to be done: it wants a burst through the
@@ -31,6 +32,9 @@ func (s *decompressionSystem) onWallBreached(e WallBreachedEvent) {
 }
 
 func (s *decompressionSystem) Process(elapsedMs int64) {
+	// A room that has been sealed fills again, whether or not air is leaving another.
+	s.Air.Refill(s.Rooms, elapsedMs)
+
 	if len(s.Bursts) == 0 {
 		return
 	}

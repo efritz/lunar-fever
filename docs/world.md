@@ -152,9 +152,10 @@ constants in `internal/constants`.
   second outside or in a room at no pressure (`suffocationDamagePerSecond`), so one who
   starts whole lasts ten seconds. Air at half pressure or more (`BreathablePressure`) does
   no harm, and under that the loss grows evenly as the air thins, so a room that is
-  emptying hurts a little at first. It stops when they are back in air, and what was lost
-  stays lost. `world.SuffocationRate` is what one scientist is losing now. The pressure is
-  that of the room the middle of their body is in ([rooms.md](./rooms.md)).
+  emptying hurts a little at first. It stops when they are back in air, which a room that
+  has been sealed comes to have again, and the health that was lost stays lost.
+  `world.SuffocationRate` is what one scientist is losing now. The pressure is that of
+  the room the middle of their body is in ([rooms.md](./rooms.md)).
 - **The driver of the rover breathes its air** and loses nothing, wherever it is. Getting
   out of it outside is what costs.
 - **A rover that runs into a scientist hurts it**, the player as much as an npc, by 100

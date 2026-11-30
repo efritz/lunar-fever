@@ -75,8 +75,8 @@ func CanSeal(ctx *World, edge maps.EdgeRef) bool {
 // nothing, if no breach left a hole there or something stands in it (CanSeal).
 //
 // The air that is left stays where it is: a room that the seal cuts in two is two rooms at
-// the pressure the one was at, and the burst through the hole is over. Nothing puts back
-// the air that was lost.
+// the pressure the one was at, and the burst through the hole is over. The seal puts no
+// air back itself: a room with no hole in its hull fills again over time (Air.Refill).
 //
 // Like a breach, it builds the whole mesh again, which is most of one update.
 func Seal(ctx *World, edge maps.EdgeRef) bool {
