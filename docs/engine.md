@@ -19,7 +19,10 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - **An update is told the time that has passed, not the step.** There is no accumulator and
   an update is never run twice to catch up. `StepMs` only says when the next update is due.
   The leftover part of a millisecond is carried into the next update, so that the game does
-  not run slow.
+  not run slow. Nothing caps the time: an update after a hitch is told all of it. The first
+  update and the first render are told zero.
+- The step is `constants.StepMs`, which is 8: `1000 / 120` in whole milliseconds, so the game
+  is updated 125 times a second.
 - **Updates are due on a fixed schedule**, one step apart, and not one step after the last
   one began: a late wake-up makes the next wait shorter. A loop that has fallen a whole
   step behind starts the schedule again from now.
@@ -31,16 +34,23 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - Each update of the window: keyboard and mouse states advance, then the views update. Each
   render: clear, the views render, swap, then GLFW events are polled. Input is read after a
   render, so a stretch without rendering is a stretch without input.
-- `Context.Quit` lets the running update finish, and the loop exits before the next one.
+- `Context.Quit` only asks. The running update finishes, its frame is rendered, and the loop
+  exits where the next update would begin. Closing the window and the end of a timed
+  profiling run ([profiling.md](./profiling.md)) stop it the same way.
 - Vsync is off. The loop paces frames itself.
+- GLFW and OpenGL are called only from the thread the program started on, which
+  `internal/engine/window/init.go` locks the loop to. Work done on another goroutine, such
+  as building a view behind the loading spinner ([client.md](./client.md)), touches neither.
 
 ## Entities, components, and systems
 
 `internal/engine/core/ecs`.
 
-- An entity is an id (`entity.Entity`), never reused. `entity.Manager` publishes `Created`,
-  `Changed`, and `Removed`. Removing an entity only publishes: each other manager forgets
-  the entity in its own subscriber.
+- An entity is an id (`entity.Entity`), counted up from one and never reused.
+  `entity.Manager` holds the topics `Created`, `Changed`, and `Removed`. It publishes the
+  first and last itself, and whatever attaches something to an entity (the component and
+  group managers) publishes `Changed`. Removing an entity only publishes: each other manager
+  forgets the entity in its own subscriber.
 - **Nothing is deferred.** A removal, a component change, and every event take effect
   before the call returns, in the middle of whatever system made it.
 - A component is keyed by a type of its own: an empty struct, returned by the component's
@@ -49,10 +59,13 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - **Adding a component an entity already has does nothing.** It does not replace the one
   that is there. Remove it first.
 - A group is a named set of entities. A tag is a group that holds at most one entity, and
-  an entity has at most one tag. Setting a tag that another entity holds panics.
+  an entity has at most one tag. Setting a tag that another entity holds panics, and giving
+  an entity a second tag releases its first.
 - A `entity.Collection` is the entities that match a matcher (has these components, is in
   this group, has this tag), kept up to date on every `Changed`. It is how a system finds
   what it works on.
+  - **A collection hears only of changes made after it was made.** It does not look for the
+    entities that already match, so collections are made with the world, before any entity.
   - It is sorted by id, so that a system meets entities in the same order on every update
     and every run. The world's determinism rests on this.
   - `Entities()` returns a copy, so the collection may change while it is walked. It
@@ -62,7 +75,8 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - A system is anything with `Process(elapsedMs)`, and may also have `Init` and `Exit`.
   `system.Manager.Add(system, layer)` runs layers in ascending order and, within a layer, in
   the order added. The manager does not know update from render: the game keeps one manager
-  for each and decides when each is processed.
+  for each and decides when each is processed. A system added after the manager's `Init` is
+  initialized as it is added.
 
 ## Events
 
@@ -81,16 +95,21 @@ an orientation, and velocities. There are no circles: round things are octagons
 
 - A body with no mass is static. `NewBody` finds mass and centroid from area and density and
   moves the fixtures' vertices to be about the centroid, changing the slices it was given.
-- `NewBasicFixture` takes the centre of a box and its half-extents.
+- `NewBasicFixture` takes the center of a box and its half-extents.
 - **Velocity is in world units per millisecond.** The movement system integrates per
   millisecond (velocity from force, then position from velocity), then damps linear and
-  angular velocity by `exp(-2t)` with `t` in seconds. A body steered toward a speed settles
-  below it.
+  angular velocity by `exp(-2t)` with `t` in seconds (`LinearDamping`). A body steered
+  toward a speed with gain `g` settles at `g / (g + LinearDamping)` of it.
+- An orientation is in radians. With y pointing down, a positive angle turns clockwise on
+  screen ([conventions.md](./conventions.md#units-and-coordinates)).
 - The movement system publishes `EntityMovedEvent` for every body that is not static, on
   every step, whether or not it moved.
 - The collision system finds pairs through the `BodyIndex` (a grid), builds contacts by
   separating axes and clipping, and resolves them with ten passes of sequential impulses
-  and then a positional correction. Two static bodies are never tested.
+  and then a positional correction. Two static bodies are never tested, and neither is a
+  body whose component has `CollisionsDisabled` set. That flag is the only filter there is:
+  no categories, no sensors. Such a body stays in the index, for whatever looks for what is
+  near a point.
 - **Contacts are resolved in the order of the entities' ids**, and not the order the index
   returns them, so that a step does not depend on how the grid is laid out.
 - The bounce of a contact is fixed before the passes begin. Deriving it from the velocity
@@ -127,28 +146,80 @@ an orientation, and velocities. There are no circles: round things are octagons
   to that corner.
 - Drawing is `Begin`, then draws, then `End`. A draw outside of those panics.
 - The batch is sent to the GPU when the texture changes, when it holds 1024 rectangles, when
-  the view matrix is set, and on `End`. Draws that share a texture are kept together.
-- `SpriteBatch.DrawText` draws through the batch, in the camera's space. `Font.Printf` draws
-  in window space whatever the batch is doing, and is for the interface. Only printable
-  ASCII is drawn.
+  the view matrix is set, and on `End`. It draws in the order it is told and sorts nothing,
+  so the caller keeps draws that share a texture together.
+- `FillRect` and `DrawLine` draw with a white texture of the batch's own, which counts as a
+  texture like any other when draws are grouped.
+- There are two ways to draw text, from the one font the context loads.
+  `SpriteBatch.DrawText` draws through the batch from an atlas of the font's glyphs, in the
+  space the batch is drawing in: the world under a camera's matrix, the window under the
+  identity. `Font.Printf` draws in window space with a program of its own, and is for the
+  interface. **Call `Font.Printf` outside `Begin` and `End`**: it leaves its own program
+  bound, and the batch does not bind its program again. Only printable ASCII is drawn.
+- Sprites are sampled to the nearest pixel and text is smoothed.
 - Options to a draw are functions over values and not pointers, so that a draw allocates
   nothing.
 - Textures and fonts come from a `rendering.Assets`, which the game implements over files
   embedded in the binary (`assets/embed.go`). `TextureLoader.Load` caches by name and
   panics on a name that is not there.
-- The engine's objects on the GPU are made on first use, the first point at which a context
-  is known to exist. This is also why a view can be constructed and updated in a test
-  without a window, as long as it is not rendered.
+- The sprite batch's buffers, its white texture, and the glyph atlas's texture are made on
+  first use, the first point at which a context is known to exist. The shader program and
+  the font are made with the window (`rendering.InitContext`). A test never calls that, so
+  a view can be constructed and updated without a window as long as it is not rendered.
 
 ## Input and the camera
 
 - `internal/engine/window/input`: a key or button is newly down when it is down in this
   update and was not in the last. The loop advances the states once per update, before the
   views. A key pressed and released between two updates is never seen.
-- The mouse position is in window pixels. `Camera.Unproject` turns it into a point of the
-  world.
+- A key that the system repeats while it is held is down once. Only the left and right
+  mouse buttons are followed. What the wheel turns between two updates is added up and read
+  as `ScrollDelta`.
+- The mouse position is in the window's coordinates, which are the world's units at a zoom
+  of one. `Camera.Unproject` turns it into a point of the world.
 - `internal/engine/window/camera`: a camera is a position and a zoom, clamped between 0.25
-  and 1.25. `ViewMatrix` is given to `SpriteBatch.SetViewMatrix`, and `Bounds` is the part of
-  the world in view, for drawing only what is.
+  and 1.25. `Zoom` adds to the zoom and does not set it, and the zoom is about the middle of
+  the window. `ViewMatrix` is given to `SpriteBatch.SetViewMatrix`, and `Bounds` is the part
+  of the world in view, for drawing only what is.
+- The window cannot be resized. Its size is both what is drawn to and what a camera shows
+  of the world at a zoom of one, so a world unit is a pixel there.
+- `camera.Controller` pans with the arrow keys, a unit for each millisecond, and zooms with
+  the wheel. The game and the editor each update one.
 - The engine context holds no camera. A view that looks around a world makes its own, and
   what shakes or steers it belongs to the game.
+
+## Decisions
+
+Choices that were made between alternatives, with what each was chosen over and what it
+costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+
+- **The loop paces itself and vsync is off.** Left to the display, the swap of buffers
+  waits for it, which holds the loop to the display's rate and not to the step. The cost
+  is that the loop sleeps and wakes by the system's clock, which is why updates are due on
+  a schedule and not a step after the last one began.
+- **Bodies that may collide are found through an index, not by testing every pair.** Most
+  bodies are walls that never move: on the default map 200 of 212, which made finding
+  pairs most of a step. Each body that can be pushed asks the index what its bounds touch,
+  so two walls are never a pair. The pairs are then put in the order of their ids, the
+  order that testing every pair met them in, so a step comes out the same. The cost is
+  the index's rule: it knows where a body was at the last step.
+- **Round things are octagons.** Chosen over a box, whose reach changes a great deal as
+  it turns where an octagon's hardly does. The navigation mesh is inset by the one radius
+  that an octagon nearly has ([navigation.md](./navigation.md)). Every shape is still a
+  convex polygon, the one kind the collision code knows.
+- **A tag is a group that holds one entity.** Membership, the events that announce a
+  change, and forgetting an entity that is removed are then the group manager's alone. The
+  groups that hold tags are named apart (`tag:`), so a tag and a group may share a name.
+- **Nothing is deferred.** An event is heard, and an entity or a component is gone,
+  before the call returns. There is no queue to drain and no frame in which something is
+  half removed. The cost is that a subscriber runs in the middle of whatever published, and
+  that a system walking a collection walks a copy of it.
+- **Text is drawn in two ways.** `Font.Printf` is the font library's own drawing, a
+  texture for each glyph and a program of its own, in window space. `DrawText` draws from
+  one atlas through the sprite batch, so that text placed on something in the world stays
+  on it and is batched with what is around it. Both are drawn at the same size (50, written
+  in `font.go` and in `glyph_atlas.go`), so that text looks the same either way. Nothing
+  holds the two numbers together.
+- **The engine is handed what it needs of the game** (`window.Config`: the title and size
+  of the window, the font, the art, the step) and imports nothing of it. The one place it
+  knows the game's name is the `LUNAR_FEVER_` variables that `core/profiling` reads.
