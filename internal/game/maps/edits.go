@@ -78,7 +78,8 @@ const (
 	EastEdge
 )
 
-func (e TileEdge) side() TileSide {
+// Side returns the side of a tile that the edge is on.
+func (e TileEdge) Side() TileSide {
 	if e == EastEdge {
 		return eastSide
 	}
@@ -88,7 +89,7 @@ func (e TileEdge) side() TileSide {
 
 // Neighbor returns the tile on the far side of this edge of the tile at (row, col).
 func (e TileEdge) Neighbor(row, col int) (int, int) {
-	return e.side().Neighbor(row, col)
+	return e.Side().Neighbor(row, col)
 }
 
 // EdgeKind is what stands on the edge between two tiles.
@@ -103,7 +104,7 @@ const (
 // EdgeIs returns true if the tiles on both sides of an edge are floor and the edge between
 // them is of the given kind. An edge with a wall recorded on either side is not open.
 func (m *TileMap) EdgeIs(row, col int, edge TileEdge, kind EdgeKind) bool {
-	side := edge.side()
+	side := edge.Side()
 	nRow, nCol := edge.Neighbor(row, col)
 
 	if !m.GetBit(row, col, FloorBit) || !m.GetBit(nRow, nCol, FloorBit) {
@@ -123,7 +124,7 @@ func (m *TileMap) EdgeIs(row, col int, edge TileEdge, kind EdgeKind) bool {
 // SetEdge puts a wall or a door on an edge of the tile at (row, col), or opens it. Whatever
 // was on the edge before is replaced.
 func (m *TileMap) SetEdge(row, col int, edge TileEdge, kind EdgeKind) {
-	side := edge.side()
+	side := edge.Side()
 	nRow, nCol := edge.Neighbor(row, col)
 
 	set := func(bit, facingBit TileBitIndex, on bool) {

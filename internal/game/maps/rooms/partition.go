@@ -4,6 +4,8 @@
 package rooms
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -53,8 +55,24 @@ type Partition struct {
 	board []ID
 
 	// rooms holds the room with id i at index i-1.
-	rooms   []Room
-	portals []Portal
+	rooms    []Room
+	portals  []Portal
+	openings []Opening
+}
+
+// Opening is a side of a floor tile that faces a tile that is not floor with no wall between
+// them: a hole in the hull, through which a room is open to the outside.
+type Opening struct {
+	Room ID
+
+	// Tile is the floor tile, and Side the side of it that is open.
+	Tile Tile
+	Side maps.TileSide
+}
+
+// Merge says that a room is gone, and which room its tiles are part of now.
+type Merge struct {
+	From, Into ID
 }
 
 // Build finds the rooms of a tile map. They are numbered in the order that a scan down each
@@ -66,24 +84,76 @@ func Build(tileMap *maps.TileMap) *Partition {
 		height: tileMap.Height(),
 		board:  make([]ID, tileMap.Width()*tileMap.Height()),
 	}
+	p.Update(tileMap)
 
-	var queue []Tile
+	return p
+}
+
+// Update finds the rooms again after the map has changed, and returns the rooms that are
+// gone because a wall or door between them and another room is. A room keeps its id for as
+// long as it has a tile, so what is recorded under an id stays with the room: where rooms
+// have become one, the room has the lowest of their ids. The map must be the size of the
+// one the partition was built from.
+func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
+	before := p.board
+	p.board = make([]ID, len(before))
+
+	// Number the rooms as they are found, and then give each the id it is to be known by.
+	// A found room takes the lowest id that any of its tiles had. Should two take the same
+	// one, which is a room that a new wall has split, the first found keeps it.
+	var (
+		found int
+		queue []Tile
+		names = []ID{Outside}
+		taken = make([]bool, len(p.rooms)+1)
+	)
+
 	for col := 0; col < p.width; col++ {
 		for row := 0; row < p.height; row++ {
 			if !tileMap.GetBit(row, col, maps.FloorBit) || p.board[p.index(row, col)] != Outside {
 				continue
 			}
 
-			id := ID(len(p.rooms) + 1)
-			p.rooms = append(p.rooms, Room{ID: id})
-			queue = p.fill(tileMap, queue[:0], Tile{Row: row, Col: col}, id)
+			found++
+			queue = p.fill(tileMap, queue[:0], Tile{Row: row, Col: col}, ID(found))
+
+			lowest := Outside
+			for _, tile := range queue {
+				if id := before[p.index(tile.Row, tile.Col)]; id != Outside && (lowest == Outside || id < lowest) {
+					lowest = id
+				}
+			}
+
+			if lowest == Outside || taken[lowest] {
+				p.rooms = append(p.rooms, Room{})
+				lowest = ID(len(p.rooms))
+				taken = append(taken, false)
+			}
+
+			taken[lowest] = true
+			names = append(names, lowest)
 		}
 	}
 
-	p.measure()
-	p.portals = findPortals(tileMap, p)
+	for i, id := range p.board {
+		p.board[i] = names[id]
+	}
 
-	return p
+	// A room that no found room took the id of has had all its tiles taken into another.
+	var merges []Merge
+	reported := make([]bool, len(taken))
+	for i, id := range before {
+		if id != Outside && !taken[id] && !reported[id] && p.board[i] != Outside {
+			reported[id] = true
+			merges = append(merges, Merge{From: id, Into: p.board[i]})
+		}
+	}
+	slices.SortFunc(merges, func(a, b Merge) int { return int(a.From - b.From) })
+
+	p.measure()
+	p.portals, p.openings = findEdges(tileMap, p)
+
+	return merges
 }
 
 // fill gives the id to every tile that can be reached from the start without passing a wall
@@ -117,7 +187,7 @@ func (p *Partition) measure() {
 	colSums := make([]int, len(p.rooms))
 
 	for i := range p.rooms {
-		p.rooms[i].Tiles = 0
+		p.rooms[i] = Room{ID: ID(i + 1)}
 	}
 
 	for row := 0; row < p.height; row++ {
@@ -157,9 +227,9 @@ func (p *Partition) measure() {
 	}
 }
 
-// findPortals returns the doors of the map in the order of a scan down each column.
-func findPortals(tileMap *maps.TileMap, p *Partition) []Portal {
-	var portals []Portal
+// findEdges returns the doors between rooms and the openings to the outside, each in the
+// order of a scan down each column.
+func findEdges(tileMap *maps.TileMap, p *Partition) (portals []Portal, openings []Opening) {
 	for col := 0; col < p.width; col++ {
 		for row := 0; row < p.height; row++ {
 			for _, edge := range []maps.TileEdge{maps.SouthEdge, maps.EastEdge} {
@@ -176,10 +246,22 @@ func findPortals(tileMap *maps.TileMap, p *Partition) []Portal {
 					B:    p.At(nRow, nCol),
 				})
 			}
+
+			room := p.At(row, col)
+			if room == Outside {
+				continue
+			}
+
+			for _, side := range maps.TileSides {
+				nRow, nCol := side.Neighbor(row, col)
+				if p.At(nRow, nCol) == Outside && !tileMap.HasBarrier(row, col, side) {
+					openings = append(openings, Opening{Room: room, Tile: Tile{Row: row, Col: col}, Side: side})
+				}
+			}
 		}
 	}
 
-	return portals
+	return portals, openings
 }
 
 func (p *Partition) index(row, col int) int {
@@ -230,6 +312,12 @@ func (p *Partition) Rooms() []Room {
 // column. The slice is the partition's own and is not to be changed.
 func (p *Partition) Portals() []Portal {
 	return p.portals
+}
+
+// Openings returns every hole in the hull, in the order of a scan down each column. The
+// slice is the partition's own and is not to be changed.
+func (p *Partition) Openings() []Opening {
+	return p.openings
 }
 
 // Width and Height are the size of the map the partition was built from, in tiles.

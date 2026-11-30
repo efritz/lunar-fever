@@ -124,3 +124,86 @@ func TestTheAnchorOfARoomIsOneOfItsTiles(t *testing.T) {
 	_, ok = p.Room(7)
 	assert.False(t, ok)
 }
+
+func TestUpdateKeepsTheLowestIdOfRoomsThatBecomeOne(t *testing.T) {
+	m := maps.NewTestMap()
+	p := rooms.Build(m)
+
+	// The wall between rooms A (1) and B (4), beside their door.
+	m.SetEdge(1, 5, maps.EastEdge, maps.EdgeOpen)
+	merges := p.Update(m)
+
+	assert.Equal(t, []rooms.Merge{{From: 4, Into: 1}}, merges)
+	assert.Equal(t, rooms.ID(1), p.At(1, 6))
+	assert.Equal(t, rooms.ID(2), p.At(11, 1), "the closet keeps its id")
+	assert.Equal(t, rooms.ID(3), p.At(12, 10), "room C keeps its id")
+
+	require.Len(t, p.Rooms(), 3)
+	room, ok := p.Room(1)
+	require.True(t, ok)
+	assert.Equal(t, 50, room.Tiles)
+	_, ok = p.Room(4)
+	assert.False(t, ok)
+
+	// The door that was between A and B now leads from the room to itself.
+	assert.Equal(t, []rooms.Portal{
+		{Row: 5, Col: 2, Edge: maps.SouthEdge, A: 1, B: 3},
+		{Row: 3, Col: 5, Edge: maps.EastEdge, A: 1, B: 1},
+		{Row: 5, Col: 8, Edge: maps.SouthEdge, A: 1, B: 3},
+	}, p.Portals())
+}
+
+func TestUpdateOfAnUnchangedMapChangesNothing(t *testing.T) {
+	m := maps.NewTestMap()
+	p := rooms.Build(m)
+
+	assert.Empty(t, p.Update(m))
+	assert.Equal(t, rooms.Build(m), p)
+}
+
+func TestUpdateJoinsARoomJoinedThroughSeveralWalls(t *testing.T) {
+	m := maps.NewTestMap()
+	p := rooms.Build(m)
+
+	// Every room but the closet, through both doors of room C.
+	m.SetEdge(5, 2, maps.SouthEdge, maps.EdgeOpen)
+	m.SetEdge(5, 8, maps.SouthEdge, maps.EdgeOpen)
+
+	assert.Equal(t, []rooms.Merge{{From: 3, Into: 1}, {From: 4, Into: 1}}, p.Update(m))
+	require.Len(t, p.Rooms(), 2)
+}
+
+func TestUpdateGivesTheFarSideOfANewWallAnIdThatWasNeverUsed(t *testing.T) {
+	m := maps.NewTestMap()
+	p := rooms.Build(m)
+
+	m.SetEdge(1, 5, maps.EastEdge, maps.EdgeOpen)
+	p.Update(m)
+
+	for col := 3; col <= 10; col++ {
+		m.SetEdge(10, col, maps.SouthEdge, maps.EdgeWall)
+	}
+
+	assert.Empty(t, p.Update(m))
+	assert.Equal(t, rooms.ID(3), p.At(9, 3))
+	assert.Equal(t, rooms.ID(5), p.At(11, 3), "not 4, which was room B")
+}
+
+func TestAHoleInTheHullIsAnOpening(t *testing.T) {
+	m := maps.NewTestMap()
+	p := rooms.Build(m)
+	require.Empty(t, p.Openings())
+
+	// The wall above the top left tile of room A is the south edge of the tile above it.
+	m.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
+
+	assert.Empty(t, p.Update(m))
+	require.Len(t, p.Openings(), 1)
+
+	opening := p.Openings()[0]
+	assert.Equal(t, rooms.ID(1), opening.Room)
+	assert.Equal(t, rooms.Tile{Row: 1, Col: 1}, opening.Tile)
+
+	row, col := opening.Side.Neighbor(opening.Tile.Row, opening.Tile.Col)
+	assert.Equal(t, rooms.Tile{Row: 0, Col: 1}, rooms.Tile{Row: row, Col: col})
+}
