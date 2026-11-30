@@ -197,6 +197,7 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 func newInterfaceSystems(gameCtx *client.GameContext) *system.Manager {
 	manager := system.NewManager()
 	manager.Add(render.NewHealthHudRenderSystem(gameCtx), 0)
+	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 
 	return manager
 }

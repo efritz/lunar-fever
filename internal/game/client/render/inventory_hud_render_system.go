@@ -1,0 +1,114 @@
+package render
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
+)
+
+const (
+	// inventorySlotSize is the width and height of a slot, inventorySlotGap the room
+	// between two slots and between the slots and the health below them, and
+	// inventorySlotInset how far the object in a slot stands in from its edge.
+	inventorySlotSize  = float32(22)
+	inventorySlotGap   = float32(4)
+	inventorySlotInset = float32(4)
+
+	inventoryLetterScale = float32(0.3)
+)
+
+// inventoryLetterColor is the color of the letter on an object in a slot.
+var inventoryLetterColor = rendering.Color{0.1, 0.08, 0.02, 1}
+
+// inventoryHudRenderSystem draws what the player carries in the bottom left corner of the
+// window, above their health: a slot for each place in the inventory, in the order things
+// were picked up, with a square of the color of its kind and its first letter in each one
+// that is taken. The object in the last slot that is taken is the one set down next.
+type inventoryHudRenderSystem struct {
+	*client.GameContext
+
+	// letters holds the letters of the frame being drawn. It is kept between frames so that
+	// drawing them allocates nothing.
+	letters []inventoryLetter
+}
+
+// inventoryLetter is the letter of an object and the slot it is drawn in.
+type inventoryLetter struct {
+	slot math.Rect
+	text string
+}
+
+func NewInventoryHudRenderSystem(ctx *client.GameContext) system.System {
+	return &inventoryHudRenderSystem{GameContext: ctx}
+}
+
+func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
+	for _, entity := range s.PlayerCollection.Entities() {
+		inventoryComponent, ok := s.InventoryComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+
+		s.letters = s.letters[:0]
+		s.SpriteBatch.Begin()
+
+		for i := range world.InventoryCapacity {
+			slot := inventorySlot(i)
+			fillRect(s.SpriteBatch, slot, healthBarBacking)
+
+			if i >= len(inventoryComponent.Items) {
+				continue
+			}
+
+			objectComponent, ok := s.ObjectComponentManager.GetComponent(inventoryComponent.Items[i])
+			if !ok {
+				continue
+			}
+
+			inner := math.Rect{
+				Min: slot.Min.Add(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
+				Max: slot.Max.Sub(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
+			}
+			fillRect(s.SpriteBatch, inner, objectColor(objectComponent.Kind))
+			s.letters = append(s.letters, inventoryLetter{slot: slot, text: objectLetter(objectComponent.Kind)})
+		}
+
+		// The squares and the letters are drawn from different textures, and the batch
+		// goes to the graphics card whenever the texture changes, so the letters follow
+		// every square.
+		for _, l := range s.letters {
+			width := s.Font.Width(l.text, inventoryLetterScale)
+			center := l.slot.Center()
+			s.SpriteBatch.DrawText(
+				s.Font, center.X-width/2, center.Y+4, l.text,
+				rendering.WithTextScale(inventoryLetterScale),
+				rendering.WithTextColor(inventoryLetterColor),
+			)
+		}
+
+		s.SpriteBatch.End()
+	}
+}
+
+// inventorySlot returns where a slot of the inventory is drawn in the window. The first is
+// at the left, above the plate of the player's health, and the rest follow to its right.
+func inventorySlot(index int) math.Rect {
+	plate, _, _ := healthHud(0)
+
+	x := plate.Min.X + float32(index)*(inventorySlotSize+inventorySlotGap)
+	y := plate.Min.Y - inventorySlotGap - inventorySlotSize
+
+	return math.Rect{Min: math.Vector{X: x, Y: y}, Max: math.Vector{X: x + inventorySlotSize, Y: y + inventorySlotSize}}
+}
+
+// objectLetter returns the letter that stands for a kind of object in a slot: the first of
+// its name.
+func objectLetter(kind world.ObjectKind) string {
+	if name := kind.Name(); name != "" {
+		return name[:1]
+	}
+
+	return "?"
+}

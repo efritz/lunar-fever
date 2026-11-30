@@ -1,0 +1,39 @@
+package render
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestInventorySlotsAreARowAboveTheHealth(t *testing.T) {
+	plate, _, _ := healthHud(1)
+
+	for i := range world.InventoryCapacity {
+		slot := inventorySlot(i)
+
+		assert.Equal(t, inventorySlotSize, slot.Width(), "slot %d", i)
+		assert.Equal(t, inventorySlotSize, slot.Height(), "slot %d", i)
+		assert.Less(t, slot.Max.Y, plate.Min.Y, "slot %d is above the health", i)
+		assert.GreaterOrEqual(t, slot.Min.X, healthHudMargin, "slot %d is in the window", i)
+		assert.Less(t, slot.Max.X, float32(constants.DisplayWidth), "slot %d is in the window", i)
+
+		if i > 0 {
+			before := inventorySlot(i - 1)
+			assert.Equal(t, before.Min.Y, slot.Min.Y, "the slots are a row")
+			assert.InDelta(t, inventorySlotGap, slot.Min.X-before.Max.X, 0.001, "with a gap between them")
+		}
+	}
+
+	assert.Equal(t, plate.Min.X, inventorySlot(0).Min.X, "the first is over the left of the health")
+}
+
+func TestObjectLetterAndColor(t *testing.T) {
+	assert.Equal(t, "C", objectLetter(world.ObjectCharge))
+	assert.Equal(t, "?", objectLetter(world.ObjectKind(42)), "a kind with no name")
+
+	assert.Equal(t, float32(1), objectColor(world.ObjectCharge).A)
+	assert.NotEqual(t, objectColor(world.ObjectCharge), objectColor(world.ObjectKind(42)))
+}

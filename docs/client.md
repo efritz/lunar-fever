@@ -48,7 +48,7 @@ manager, and a render manager, and is the only place the systems of the game are
   space goes through the sprite batch, and the interface is drawn in window space.
 - **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
   no camera, so a point it draws at is a pixel of the window. Today it holds the player's
-  health. Something that should stay put on the screen goes there, and something that
+  health and, above it, what they carry. Something that should stay put on the screen goes there, and something that
   should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
@@ -136,6 +136,12 @@ told that debug is on.
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
   Both are green, amber under six tenths, and red under three. The `health` display of the
   overlay is a larger bar over everything with health, the fallen and the player included.
+- **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
+  the floor, where it turns with its body, and with the first letter of its name in the
+  inventory. The inventory is a row of four slots above the player's health
+  (`render/inventory_hud_render_system.go`), filled from the left in the order things were
+  picked up, so the last one filled holds what `q` sets down next. There is no art for an
+  object yet.
 - The images of a scientist's body have no head in them: the head is drawn over the body.
   The neck moves up the image as the body falls, so each frame of the fall has its own head
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation

@@ -27,6 +27,9 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - A scientist has health and can die. They are hurt by a rover that runs into them, and
   by being outside or in a room that has lost its air ([../world.md](../world.md)). The health of each npc is a bar over it, and the player's
   is in the corner of the window ([../client.md](../client.md#drawing)).
+- Charges lie about the base. The player takes one from the radial menu, carries up to
+  four, and sets the last one down ahead of them with `q`. A charge does nothing yet
+  ([../world.md](../world.md#objects)).
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).
@@ -51,10 +54,8 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
   Whether air should come back, and from where, is the owner's to say.
 - **The player breaches a wall with an explosive charge.** A device that the player can
   set down, pick up again, and detonate, which breaches the wall it is set by. Today only
-  `x` in the debug overlay starts a breach. This is also the way into the two below.
-- **Objects and an inventory.** Things in the world that are not bodies of the base or
-  scientists, which the player can carry. The charge is the first.
-  [active/the-player-carries-objects.md](./active/the-player-carries-objects.md)
+  `x` in the debug overlay starts a breach. The charge can already be carried and set
+  down ([../world.md](../world.md#objects)): what is left is setting it off.
 - **Objects are carried by a decompression.** Quickly, as they are light.
 
 ## Not wanted for now
@@ -71,6 +72,9 @@ proposed again without it.
 
 Features that were on this page, with the plan that built them.
 
+- **Objects and an inventory.** Things in the world that are not bodies of the base or
+  scientists, which the player can carry. The charge is the first, and does nothing yet.
+  [completed/the-player-carries-objects.md](./completed/the-player-carries-objects.md)
 - **A breach can be sealed.** Sealing one is something to work at, beside a doorway and
   the rover. It took no plan: [../rooms.md](../rooms.md#sealing-a-breach) describes it.
 - **Being outside, or in a room with no air, costs health.** It is a decay that lasts for

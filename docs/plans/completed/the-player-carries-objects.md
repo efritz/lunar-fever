@@ -69,7 +69,7 @@ inventory, and then has no body.
 
 - [x] 2026-11-30: Objects lie in the world.
 - [x] 2026-11-30: The player picks an object up and sets it down.
-- [ ] The inventory is shown.
+- [x] 2026-11-30: The inventory is shown.
 
 ## Decisions
 
@@ -95,4 +95,30 @@ inventory, and then has no body.
   to how npcs move. `TestAnObjectOnTheFloorStopsNobody` (`world/systems/object_test.go`)
   showed it: the npc arrives and the object ends up pushed along, still on the floor.
 
+- 2026-11-30: the simulator prints what it printed. The fixed scenarios, `-random 20
+  -crowd 6`, and `-breach` were run from the tree before the first milestone and from the
+  tree after the last, and the 274 lines are the same.
+
 ## Outcome
+
+Built: objects of one kind, the charge, that a level lays on the floor and the game draws;
+an inventory of four on the player, filled from the radial menu (`Take`) and emptied with
+`q`, which sets the last object down ahead where nothing is in the way; and a row of slots
+above the player's health that shows it. [../../world.md](../../world.md#objects),
+[../../interaction.md](../../interaction.md), and [../../client.md](../../client.md)
+describe it.
+
+Not built, and where it is recorded:
+
+- Nothing was seen in a window. The tests hold where things are placed and what the keys
+  do, and the game was not run: opening a window needs the sandbox off. The validation in
+  the game is the owner's to do, and is the last line of the validation above.
+- A charge does nothing, and a burst of air does not carry an object. Both are features in
+  [../goals.md](../goals.md).
+- An object has no art, a dead scientist keeps what they carried, and a map from the
+  editor gets its one charge wherever the default level's player starts. The last two are
+  in [../debt.md](../debt.md), under Objects.
+
+For the next plan: an object as light as this one was the reason to leave it out of the
+bursts. The feature that carries objects by a decompression has to settle how a fast, small
+body is kept from passing through a wall four units thick before it gives one any force.
