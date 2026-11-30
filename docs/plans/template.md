@@ -1,0 +1,60 @@
+# The name of the plan: what will be true when it is done
+
+For: the feature in [goals.md](../goals.md) or the item in [debt.md](../debt.md) this
+serves, by name. If it serves neither, who asked for it.
+
+This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
+discoveries are written here in the commit they belong to.
+
+## Goal
+
+What someone can do when this is finished that they cannot do now, and how they would see
+it: in the game, in the simulator's output, or in a test. Two or three sentences. A plan
+whose goal is only a change to the code ("add a component") has not said what it is for.
+
+## Context
+
+What someone who has never seen this part of the code needs in order to start: the packages
+and files involved, by path, how they behave today, and the topic documents to read. Link
+to the documents and do not repeat them. Define any word that is this plan's own.
+
+## Plan of work
+
+The milestones, in order. Each is a paragraph: what is changed and where, and what can be
+checked when it is done. A milestone leaves `./scripts/check.sh` passing and is small
+enough to be a commit or a few.
+
+1. **The first milestone.** ...
+2. **The second.** ...
+
+## Validation
+
+How the whole is shown to work, as something to run and what to expect of it: a test and
+what it holds, a simulator run and the lines that should change or stay the same, or what to
+do in the game and what should happen. Say also what must not change (the mesh hashes, the
+`-random` runs, the frame time).
+
+## Progress
+
+One line per milestone, checked off with the date by the commit that finishes it. A session
+that stops partway adds a line below the milestone saying what is done and what is left.
+
+- [ ] The first milestone.
+- [ ] The second.
+
+## Decisions
+
+What was decided that the plan did not already say, and why, newest last.
+
+- YYYY-MM-DD: what was decided. Why, and what else was considered.
+
+## Discoveries
+
+What turned out to be true of the code that the plan did not expect, with what showed it.
+
+- YYYY-MM-DD: what was found. What showed it.
+
+## Outcome
+
+Written when the plan is finished: what was built, set against the goal, what was left out
+and where it is now recorded, and what the next plan should do differently.
