@@ -20,8 +20,9 @@ type GameContext struct {
 	Camera         *camera.Camera
 	CameraDirector *CameraDirector
 
-	// Debug is true while the debug overlay is drawn: collider outlines, the navigation mesh
-	// and graph, and the spots npcs have found blocked.
+	// Debug is true while the debug overlay is drawn: collider outlines, the rooms and the
+	// portals between them, the navigation mesh and graph, and the spots npcs have found
+	// blocked.
 	Debug bool
 
 	// ControllingRover is true while the movement keys drive the rover in place of the player.

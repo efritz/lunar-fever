@@ -108,7 +108,7 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 		lineSize := float32(2)
 
 		for i, room := range rooms {
-			c := roomColor(i)
+			c := RoomColor(i)
 			for _, bound := range room.Bounds {
 				for i, vertex := range bound.Vertices {
 					r.spriteBatch.FillRect(vertex.X-size/2, vertex.Y-size/2, size, size, c, rendering.WithOrigin(size/2, size/2))
@@ -186,9 +186,10 @@ func newBaseTextureMap(texture rendering.Texture, renderDoors bool) map[maps.Til
 	return m
 }
 
-// roomColor returns the color that the mesh of the room at the given index is outlined in.
-// Neighboring indexes get hues far apart, and a room keeps its color from run to run.
-func roomColor(index int) rendering.Color {
+// RoomColor returns the color that the mesh of the room at the given index is outlined in.
+// Neighboring indexes get hues far apart, and a room keeps its color from run to run. The
+// debug overlay tints the floor of a room with the same color.
+func RoomColor(index int) rendering.Color {
 	const goldenRatioConjugate = 0.618033988749895
 
 	hue := stdmath.Mod(float64(index)*goldenRatioConjugate, 1) * 6

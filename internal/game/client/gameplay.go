@@ -126,13 +126,15 @@ func newRenderSystems(gameCtx *GameContext, base *navmesh.Base) *system.Manager 
 	manager := system.NewManager()
 	manager.Add(NewRegolithRenderSystem(gameCtx), 0)
 	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, func() bool { return gameCtx.Debug }), 1)
-	manager.Add(NewScientistRenderSystem(gameCtx), 2)
-	manager.Add(NewRoverRenderSystem(gameCtx), 2)
-	manager.Add(NewPhysicsRenderSystem(gameCtx), 3)
-	manager.Add(NewDoorRenderSystem(gameCtx), 4)
-	manager.Add(NewInteractionRenderSystem(gameCtx), 5)
-	manager.Add(NewNpcMovementRenderSystem(gameCtx), 6)
-	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 7)
+	manager.Add(NewRoomTintRenderSystem(gameCtx), 2)
+	manager.Add(NewScientistRenderSystem(gameCtx), 3)
+	manager.Add(NewRoverRenderSystem(gameCtx), 3)
+	manager.Add(NewPhysicsRenderSystem(gameCtx), 4)
+	manager.Add(NewDoorRenderSystem(gameCtx), 5)
+	manager.Add(NewInteractionRenderSystem(gameCtx), 6)
+	manager.Add(NewRoomLabelRenderSystem(gameCtx), 7)
+	manager.Add(NewNpcMovementRenderSystem(gameCtx), 8)
+	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 9)
 
 	return manager
 }
