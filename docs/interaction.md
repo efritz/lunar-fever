@@ -6,14 +6,18 @@ slows the game.
 
 ## In the world
 
-`internal/game/world/interactable.go` decides everything that does not need a window, so it
-is tested without one:
+`internal/game/world/interactable.go` and `interaction_component.go` beside it decide
+everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
   is and what it is. Today it is a doorway.
-- `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` of a
-  scientist who is free to interact (`CanInteract`: alive, standing, and over the last
-  time). `InteractableInReach` is the same from a point.
+- `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
+  of a scientist who is free to interact (`CanInteract`: alive, slower than
+  `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
+  The reach is measured to the nearest part of a door and not to the middle of its
+  doorway, and of two doors as near as each other the one made first is taken.
+- Only an entity with an `InteractionComponent` can interact, and only the player is given
+  one. An npc cannot work at anything yet.
 - `Choices(ctx, target)` is the actions it offers, each with whether it can be done as
   things stand. **What a thing offers does not change with its state**: a door always
   offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is
@@ -33,10 +37,16 @@ add an `Action` with a `Label` and handle it in those two.
   into: only its direction matters, however far out it is, and nearer the middle than
   `InteractionMenuDeadRadius` it points at none.
 - `controls/interaction_system.go` works it. `e` newly down opens it on
-  `InteractableFor` the player. While the key is held the wedge toward the mouse is
-  highlighted. Letting the key go does the highlighted choice, if it is enabled, and plays
-  the player's reach (`InteractionComponent.Interacting`, for one update, with the
-  cooldown). Letting go on the middle or on a disabled choice does nothing.
+  `InteractableFor` the player, unless the player is driving the rover. While the key is
+  held the wedge toward the mouse is highlighted. Letting the key go does the highlighted
+  choice, if it is enabled. If the world did it, the player's reach is played
+  (`InteractionComponent.Interacting`, for one update) and half a second has to pass before
+  the next (`CooldownTimer`, in milliseconds). Letting go on the middle or on a disabled
+  choice does nothing.
+- **The time to get over an interaction is counted down by this system and not by the
+  world**, though `world.CanInteract` reads it. A world with no client, such as the
+  simulator's, never counts it down. Whatever lets an npc interact has to move the count
+  into the world first.
 - The menu closes without a choice when the player dies, when what it was opened on is no
   longer the nearest thing in reach, and when the game loses the focus to another view.
 - While it is open the player stands and faces what it is open on
@@ -45,11 +55,18 @@ add an `Action` with a `Label` and handle it in those two.
 - **The world runs `InteractionMenuSlowdown` times slower while the menu is open.**
   `Gameplay.Update` hands the systems a shorter `elapsedMs`. Every system still runs on
   every update, so no key press is missed, and everything in the world is worked out from
-  the time it is handed, so nothing else has to know. The camera slows with it.
+  the time it is handed, so nothing else has to know. The camera slows with it. The time
+  is divided in whole milliseconds and is never less than one. What is drawn is told the
+  time as it passed, so sprites animate at their usual rate. The turning of the rover is
+  not worked out from the time at all ([client.md](./client.md#controls)).
 - `render/interaction_menu_render_system.go` draws it in the world, centered on what it is
   open on, so its size follows the camera's zoom. The sprite batch draws rectangles, so a
   wedge is a fan of them along the radii of the ring, in opaque colors: the slices overlap
   toward the middle, and a color that let the ground through would be darker there.
   `render/interaction_render_system.go` draws the `e` beside the player while there is
-  something to open the menu on.
+  something to open the menu on, the menu is not already open, and the player is not
+  driving the rover.
+- The sizes of the menu are in world units, as it is drawn in the world: nothing points
+  nearer the middle than 14, and the ring is from 22 to 72. The outside of the ring and
+  `InteractionReach` are both 72 and nothing ties them.
 - `render/door_render_system.go` draws a locked door in red.

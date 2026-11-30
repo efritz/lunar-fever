@@ -35,9 +35,10 @@ of this does anything.
 ## What is recorded of a room
 
 `world.RoomState` (`internal/game/world/room_state.go`) is what the world knows of a room
-beyond where it is, kept under the room's id. Today that is its pressure. Who may enter a
-room belongs there too. A new field needs a line in `mergeRoomStates`, which says what
-becomes of it when two rooms become one.
+beyond where it is, kept under the room's id. Today that is its pressure. A new field needs
+a line in `mergeRoomStates`, which says what becomes of it when two rooms become one. A
+rule about who may enter a room that holds for everyone would be a field here. Today the
+only such rule is one npc's own, on its pathfinding component.
 
 ## Keeping an npc out of a room
 
@@ -46,7 +47,8 @@ becomes of it when two rooms become one.
   reach without them. The room it is standing in is always open to it, so that it can leave.
 - This is `navmesh.Mesh.PlanWhere`, which plans through only the nodes of the graph that a
   function lets it enter. The mesh knows nothing of rooms: the movement system turns rooms
-  into nodes with `World.nodeRooms`.
+  into nodes with `World.NodeRoom`. A doorway is in no room and may always be entered. An
+  npc that has been carried outside counts as standing in the room nearest it.
 - A `Mesh` knows which of its nodes have a way between them (`islands`), so a plan to
   somewhere that cannot be reached fails at once, where the search used to look at every
   node it could reach first.
@@ -74,20 +76,29 @@ becomes of it when two rooms become one.
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or
-door on an edge of the map. An edge is named as `TileMap.SetEdge` names it (`maps.EdgeRef`), by the
-south or east edge of a tile, so the hull wall on the north of a floor tile is the south edge of the
-tile above, which may not be floor or even on the map. In order, a breach:
+door on an edge of the map, and does nothing where neither stands. An edge is named as
+`TileMap.SetEdge` names it, by the south or east edge of a tile
+([world.md](./world.md#the-tile-map)), so the hull wall on the north of a floor tile is the
+south edge of the tile above, which may not be floor or even on the map. In order, a
+breach:
 
-1. opens the edge on the tile map,
-2. removes the bodies of the wall, which `createWalls` listed by edge (`World.edgeBodies`),
-3. updates the rooms and merges the states of rooms that became one,
-4. builds the navigation mesh, the lane map, and `nodeRooms` again, and counts the build
-   (`World.navigation`),
-5. announces a `WallBreachedEvent`, with the room and pressure on each side as they were.
+1. notes the room and the pressure on each side, as they are before anything changes,
+2. opens the edge on the tile map,
+3. removes the bodies of the wall or door, which `createWalls` listed by edge
+   (`World.edgeBodies`),
+4. updates the rooms and merges the states of rooms that became one,
+5. builds the navigation mesh, the lane map, `nodeRooms`, and the locked doorways again,
+   and counts the build (`World.navigation`),
+6. announces a `WallBreachedEvent`: the edge, the two sides as they were (the tile the edge
+   is named by first), and the rooms that merged.
+
+The announcement is heard before `Breach` returns, so the burst a breach starts exists by
+the time the caller goes on.
 
 Building the mesh is the cost: about 5 ms on the default map, inside a `breach` telemetry
-span, against an update of 8 ms. `BenchmarkConstructDefaultMap` (`internal/game/world/level`)
-measures it. A larger base will want only the rooms beside the edge built again.
+span, against an update of 8 ms. `BenchmarkBreachDefaultMap` (`internal/game/world/level`)
+measures the whole of a breach, and `BenchmarkConstructDefaultMap` beside it the building of
+the mesh alone. A larger base will want only the rooms beside the edge built again.
 
 **Nothing may keep a triangle, node, or lane of the mesh by its number across an update**
 without watching `World.navigation`: a breach numbers them afresh. The npc movement system
@@ -101,17 +112,32 @@ reads `World.Base` each frame.
   share their air: the pressure of the room that is left is theirs weighted by their sizes.
 - A hole with more pressure on one side than the other starts a `world.Burst`
   (`internal/game/world/decompression_system.go`), which pushes every body on the tiles of
-  the side with more toward the hole, and ends when the two sides are even. A hole between
-  two rooms at the same pressure moves nothing.
-- A hole in the hull empties its room to nothing, at a rate set by the size of the room
-  (`ventMsPerTile`). Two holes empty it twice as fast. A room that is joined to one with a
-  hole in its hull goes on out through it.
+  the side with more toward the hole. A hole between two rooms at the same pressure, or
+  within `minBurstStrength` (0.02) of it, moves nothing.
+- **Between two rooms the air is shared at once and the burst is only its force.** The
+  merge sets the pressure of the room that is left on the update of the breach. The burst
+  begins with the difference there was as its strength, and that falls away by itself until
+  it is under `minBurstStrength`.
+- A hole in the hull empties its room, and there the strength of the burst is the pressure
+  of the room. Pressure under `minBurstStrength` is set to nothing, so no room open to the
+  outside keeps a trace of air. Two holes empty a room twice as fast. A room that is joined
+  to one with a hole in its hull goes on out through it.
+- Both fall to about a third (1/e) in `ventMsPerTile` (60 ms) for each tile the burst
+  empties. Those are the tiles a body can walk to from the hole, so the floor under a
+  fixture does not count, though it counts toward the size of a room when two rooms share
+  their air.
+- A map that comes with a hole in its hull starts to empty on the first update. A room
+  that new floor or a new wall makes later starts sealed, at a pressure of one.
 - A burst knows, for every tile it empties, how many tiles a body walks to reach the hole
   and which way (`Burst.flow`), so the force goes round corners and fixtures and not into
-  them. The force is strongest at the hole and halves every `burstFalloffTiles`. A body on
-  the tile at the hole is drawn to the middle of it, and one that is through the hull is
-  pushed on until it is clear.
-- The force is applied with `Body.ApplyForce`, so a heavy body barely moves. The system
+  them. The force is strongest at the hole and is down to a half `burstFalloffTiles` (4)
+  tiles from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`.
+  At the hole of a sealed room it is `burstForce`, which gives a scientist that is braking
+  about its walking speed. A body on the tile at the hole is drawn to the middle of it, and
+  one that is through the hull is pushed on three quarters of a tile (`burstClearance`), far
+  enough to be out of the way of the next and short of a tile that may be off the map.
+- The force is applied with `Body.ApplyForce`, so a heavy body barely moves, and a static
+  one is passed over. The system
   runs last, and the next update turns the force into velocity before anything walks the
   body. A scientist near the hole is carried to it. One across the room can walk against it.
 - Whatever stops a body dead has to ask `World.Swept` first and brake it if so: an npc with
@@ -139,3 +165,26 @@ With the debug overlay on (`p` in gameplay):
 The simulator's `-breach` scenarios print, for each breach, the rooms on each side and what
 merged, and for each run the pressure rooms ended at, how far each body was carried, and
 how many ended outside.
+
+## Decisions
+
+Choices that were made between alternatives, with what each was chosen over and what it
+costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+
+- **A breach builds the whole navigation mesh again, where it happens.** Chosen over
+  building only the rooms beside the edge, because a breach is rare and the whole mesh
+  fits in most of one update on the default map. The cost is that every number of the mesh changes, which is the rule above about
+  keeping none, and that the time grows with the base.
+- **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
+  afresh each time they are found, so that what is recorded of a room, and what is drawn
+  of it, stays with it through a breach. The cost is `Partition.Update` having to match the
+  rooms it finds to the ones there were.
+- **The rooms of the partition are not the rooms of the mesh.** Air goes where a wall or a
+  door does not stop it and a body goes where a fixture does not either, so the two are
+  found apart (`HasBarrier`, `CanStep`) and `nodeRooms` joins them.
+- **The air of a room is taken to be even.** Pressure is one number for a room, and a
+  burst is a force worked out from the way to the hole, not from pressure that differs
+  from tile to tile.
+- **A burst pushes with a force and does not set a velocity**, so that mass and whatever
+  else acts on the body still count: the rover barely moves, and a scientist can walk
+  against it. The cost is the rule above for whatever stops a body dead.
