@@ -42,6 +42,7 @@ func main() {
 		return screens.MainMenu()
 	})
 	if err != nil {
-		panic(err)
+		fmt.Fprintln(os.Stderr, "lunar-fever:", err)
+		os.Exit(1)
 	}
 }

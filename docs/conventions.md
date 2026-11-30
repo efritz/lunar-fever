@@ -78,7 +78,8 @@ The one statement of each. Other documents and comments point here and do not re
 - **A panic is for an invariant that code broke** (a triangle that is not one, a batch drawn
   outside `Begin` and `End`) and for a failure at startup that leaves nothing to run. What
   can fail because of the world outside (a file, the network, a flag) returns an error,
-  lowercase, saying what was being done.
+  lowercase, saying what was being done. A view has nowhere to return one, and gives it to
+  `Context.Fail` ([engine.md](./engine.md)), which ends the game with it.
 - A program's `main` does little: `cmd/simulate/main.go` hands its arguments and output to a
   `run` function that a test calls.
 - `NewX` constructs a value. `CreateX`, or `Create` in a package named for the thing, makes

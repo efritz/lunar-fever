@@ -23,8 +23,8 @@ type Config struct {
 }
 
 // Run opens the window and runs the game until the window is closed or something calls
-// Context.Quit. The initial view is made once the window exists, from the context every
-// view is given.
+// Context.Quit or Context.Fail, and returns the error given to Fail. The initial view is
+// made once the window exists, from the context every view is given.
 //
 // Profiling is switched on by environment variables, see the profiling package. It starts
 // first so that it sees everything the game does to start up.
@@ -49,7 +49,7 @@ func Run(config Config, initialView func(engineCtx *Context) view.View) error {
 	delegate.loop = loop.New(delegate, config.StepMs)
 	delegate.loop.Start()
 
-	return nil
+	return engineCtx.Err()
 }
 
 // windowLoop is what the fixed-step loop of the loop package drives when there is a window:
@@ -90,6 +90,12 @@ func (l *windowLoop) Update(elapsedMs int64) {
 	input.End()
 
 	l.ViewManager.Update(elapsedMs)
+
+	// A view that failed has nothing to draw, so the render that would follow this update
+	// is not run.
+	if l.Err() != nil {
+		l.loop.Stop()
+	}
 }
 
 func (l *windowLoop) shouldStop() bool {

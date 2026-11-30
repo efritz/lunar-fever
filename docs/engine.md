@@ -37,6 +37,12 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - `Context.Quit` only asks. The running update finishes, its frame is rendered, and the loop
   exits where the next update would begin. Closing the window and the end of a timed
   profiling run ([profiling.md](./profiling.md)) stop it the same way.
+- **`Context.Fail(err)` is how a view ends the game over something outside it**, such as a
+  file it cannot read. A view's `Init` and `Update` return nothing, so the error is left on
+  the context: the running update finishes, nothing is rendered after it, the views exit,
+  and `window.Run` returns the error to `main`, which prints it and exits 1. It is called on
+  the game's thread. What `menu.Load` builds runs off it, so a build that fails returns a
+  view whose `Init` calls `Fail` (`unplayable` in `client/gameplay`).
 - Vsync is off. The loop paces frames itself.
 - GLFW and OpenGL are called only from the thread the program started on, which
   `internal/engine/window/init.go` locks the loop to. Work done on another goroutine, such
