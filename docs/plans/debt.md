@@ -27,17 +27,22 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Rooms and the mesh
 
-- A breach builds the whole navigation mesh again, about 5 ms on the default map, in an
-  update that otherwise takes a small part of a millisecond. "A larger base will want only
-  the rooms beside the edge built again." [../rooms.md](../rooms.md), under what a breach
-  does.
+- A breach builds the whole navigation mesh and every lane again, in an update that
+  otherwise takes a small part of a millisecond: 2.5 ms of work and 5 MB of garbage on the
+  default map, and 7 ms or more by the clock of a busy machine. The "about 5 ms" of
+  [../rooms.md](../rooms.md) was not reproduced, and wants measuring on a quiet one. "A
+  larger base will want only the rooms beside the edge built again."
+  [../rooms.md](../rooms.md), under what a breach does, and row 3 of
+  [../profiling.md](../profiling.md#what-is-expensive-today).
 
 ## The map and the editor
 
 - A fixture is placed where every tile it covers has floor, without asking that no wall
   stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
-- The base renderer derives the tile bits that exist only for drawing on every frame.
-  `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
+- The base renderer derives the tile bits that exist only for drawing on every frame, from
+  a clone of the whole map, in view or not. Read and not measured.
+  `TODO - cache` in `internal/game/client/maprender/base_renderer.go`, and
+  [../profiling.md](../profiling.md#drawing-read-not-measured).
 - Saving from the editor by key panics when the save fails, where a view can now end the
   game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
   the owner's to say. `internal/game/client/editor/editor.go`
@@ -49,6 +54,42 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 - Nothing ties where a level puts an object to the map it is played on: a map from the
   editor gets one charge beside where the player starts, floor or not, as it gets its
   player and npc. `internal/game/world/level/level.go`
+
+## Performance
+
+From the audit of 2026-11-30. Each is a row of the table in
+[../profiling.md](../profiling.md#what-is-expensive-today), which has the numbers, the
+command behind each, and what a fix would probably be. None is felt on the default map with
+ten npcs, where an update is 0.05 ms. They are what a larger base or crowd pays. The breach
+and the base renderer are under their own headings above.
+
+- Every npc with somewhere to go plans its whole route on every update: half of the CPU and
+  of the allocation of the update systems. Row 1.
+- Each npc gathers every other scientist into a new slice on every update, which is
+  quadratic and two thirds of what the systems allocate with forty npcs. Row 2.
+- `Collection.Entities` copies the collection for every caller, on every update and frame,
+  though few callers change it. Row 4.
+- One plan allocates 13 KB in 168 allocations on a long route of the default map, and its
+  open set is scanned whole for each node taken. Row 5.
+- `Mesh.Within`, `Mesh.ClosestPoint`, `OnMesh`, and `NewLaneMap` look at every triangle of
+  the mesh for each point asked about. Row 6.
+- A component lookup is two map lookups and a type assertion, 12% of the systems' CPU with
+  forty npcs. Row 7.
+- The door opener tests every door against every scientist, and copies the scientists for
+  each door. Row 8.
+- The simulator spends over half of its CPU measuring contacts against every obstacle, nearly
+  four times what the systems it measures spend. Row 9.
+- Each tile in view is asked for every kind of bit through a map of textures, twice a frame.
+  Read and not measured.
+  [../profiling.md](../profiling.md#drawing-read-not-measured)
+- Every render system begins and ends a sprite batch of its own, so a frame makes a draw
+  call for each of about twenty systems and not for each texture. Read and not measured.
+  [../profiling.md](../profiling.md#drawing-read-not-measured)
+- The prompt beside the player measures the distance to every door on every frame. Read and
+  not measured. [../profiling.md](../profiling.md#drawing-read-not-measured)
+- The times of the audit were taken on a machine other sessions kept busy, and none of the
+  drawing was measured at all. Both want a run on a quiet machine with a window.
+  [../profiling.md](../profiling.md#what-is-expensive-today)
 
 ## Physics
 

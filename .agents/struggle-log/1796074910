@@ -1,0 +1,1 @@
+benchmark and telemetry times swung threefold during a performance audit because other sessions held the load average near 40; nothing in the profiling document or skill says how to take a time that can be trusted on a shared machine, or to look at the load first
