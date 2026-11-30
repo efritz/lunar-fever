@@ -94,7 +94,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, level world.L
 		GameContext:         gameCtx,
 		screens:             screens,
 		updateSystemManager: newUpdateSystems(gameCtx),
-		renderSystemManager: newRenderSystems(gameCtx, base),
+		renderSystemManager: newRenderSystems(gameCtx),
 	}
 
 	world.Populate(gameCtx.World, level)
@@ -115,6 +115,8 @@ func newUpdateSystems(gameCtx *GameContext) *system.Manager {
 		NewInteractionSystem(gameCtx),
 		NewDamageKeySystem(gameCtx),
 		NewNpcCommandSystem(gameCtx),
+		NewBreachKeySystem(gameCtx),
+		NewBreachFeedbackSystem(gameCtx),
 	)
 	manager.Add(gameCtx.CameraDirector, 0)
 
@@ -122,10 +124,14 @@ func newUpdateSystems(gameCtx *GameContext) *system.Manager {
 }
 
 // newRenderSystems returns what draws a frame, from the ground up.
-func newRenderSystems(gameCtx *GameContext, base *navmesh.Base) *system.Manager {
+func newRenderSystems(gameCtx *GameContext) *system.Manager {
+	// The mesh is asked of the world on every frame: a breach puts a new one in its place.
+	base := func() *navmesh.Base { return gameCtx.Base }
+	debugging := func() bool { return gameCtx.Debug }
+
 	manager := system.NewManager()
 	manager.Add(NewRegolithRenderSystem(gameCtx), 0)
-	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, func() bool { return gameCtx.Debug }), 1)
+	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, debugging), 1)
 	manager.Add(NewRoomTintRenderSystem(gameCtx), 2)
 	manager.Add(NewScientistRenderSystem(gameCtx), 3)
 	manager.Add(NewRoverRenderSystem(gameCtx), 3)
@@ -133,6 +139,7 @@ func newRenderSystems(gameCtx *GameContext, base *navmesh.Base) *system.Manager 
 	manager.Add(NewDoorRenderSystem(gameCtx), 5)
 	manager.Add(NewInteractionRenderSystem(gameCtx), 6)
 	manager.Add(NewRoomLabelRenderSystem(gameCtx), 7)
+	manager.Add(NewBreachTargetRenderSystem(gameCtx), 7)
 	manager.Add(NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 9)
 
@@ -178,11 +185,6 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 			g.GameContext.CameraDirector.LookAt(center.X, center.Y, 1000)
 		}
 	}
-
-	// Explosion camera
-	// if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
-	// 	g.director.AddShake(5)
-	// }
 
 	// Toggle debug flag
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {

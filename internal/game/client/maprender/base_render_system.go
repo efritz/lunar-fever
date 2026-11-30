@@ -13,13 +13,14 @@ type baseRenderSystem struct {
 	camera       *camera.Camera
 	tileMap      *maps.TileMap
 	baseRenderer *BaseRenderer
-	base         *navmesh.Base
+	base         func() *navmesh.Base
 	debugging    func() bool
 }
 
 // NewBaseRenderSystem draws the part of the tile map that the camera shows, and the
-// navigation mesh and graph over it whenever debugging reports true.
-func NewBaseRenderSystem(engineCtx *window.Context, camera *camera.Camera, tileMap *maps.TileMap, base *navmesh.Base, debugging func() bool) system.System {
+// navigation mesh and graph over it whenever debugging reports true. The mesh is asked for
+// on every frame and not kept, because the world builds a new one when a wall is breached.
+func NewBaseRenderSystem(engineCtx *window.Context, camera *camera.Camera, tileMap *maps.TileMap, base func() *navmesh.Base, debugging func() bool) system.System {
 	return &baseRenderSystem{
 		Context:   engineCtx,
 		camera:    camera,
@@ -34,5 +35,6 @@ func (s *baseRenderSystem) Init() {
 }
 
 func (s *baseRenderSystem) Process(elapsedMs int64) {
-	s.baseRenderer.Render(s.camera.Bounds(), s.base.Rooms, s.base.NavigationGraph, s.debugging())
+	base := s.base()
+	s.baseRenderer.Render(s.camera.Bounds(), base.Rooms, base.NavigationGraph, s.debugging())
 }
