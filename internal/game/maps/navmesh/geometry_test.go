@@ -2,6 +2,7 @@ package navmesh
 
 import (
 	stdmath "math"
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -230,6 +231,59 @@ func TestMergeAdjoiningEdges(t *testing.T) {
 		newEdge(vec(5, 5), vec(5, 6)),
 		newEdge(vec(3, 0), vec(3, 1)),
 	}, merged)
+}
+
+func TestWallRuns(t *testing.T) {
+	walls := []Edge{
+		newEdge(vec(1, 0), vec(2, 0)),
+		newEdge(vec(0, 0), vec(1, 0)),
+		newEdge(vec(1, 0), vec(2, 0)), // recorded on the tile on the other side as well
+		newEdge(vec(2, 0), vec(3, 0)),
+		newEdge(vec(3, 0), vec(3, 1)), // touches the end but turns a corner
+		newEdge(vec(5, 0), vec(6, 0)), // on the same line, past a gap
+		newEdge(vec(0, 1), vec(1, 1)), // beside the first, on another line
+		newEdge(vec(3, 2), vec(3, 3)), // on the line of the corner, past a gap
+		newEdge(vec(3, 3), vec(3, 4)),
+	}
+	given := slices.Clone(walls)
+
+	assert.Equal(t, []Edge{
+		newEdge(vec(0, 0), vec(3, 0)),
+		newEdge(vec(5, 0), vec(6, 0)),
+		newEdge(vec(0, 1), vec(1, 1)),
+		newEdge(vec(3, 0), vec(3, 1)),
+		newEdge(vec(3, 2), vec(3, 4)),
+	}, wallRuns(walls))
+
+	assert.Equal(t, given, walls, "the walls are left as they were given")
+	assert.Empty(t, wallRuns(nil))
+}
+
+// The runs of a set of walls leave the same polygon of a room as the walls do, with a door
+// at the end of a run, in the middle of one, or nowhere. Each wall here reaches the rim of
+// the room or a wall given before it, as every wall of a tile map does.
+func TestWallRunsCoverWhatTheirWallsCover(t *testing.T) {
+	room := newBound(vec(0, 0), vec(6, 0), vec(6, 6), vec(0, 6))
+	walls := []Edge{
+		newEdge(vec(0, 2), vec(1, 2)), newEdge(vec(1, 2), vec(2, 2)), newEdge(vec(2, 2), vec(3, 2)),
+		newEdge(vec(1, 2), vec(2, 2)),
+		newEdge(vec(4, 0), vec(4, 1)), newEdge(vec(4, 1), vec(4, 2)),
+		newEdge(vec(2, 5), vec(2, 6)), newEdge(vec(2, 4), vec(2, 5)),
+	}
+
+	for name, doors := range map[string][]Edge{
+		"no door":                       nil,
+		"door at the end of a run":      {newEdge(vec(3, 2), vec(4, 2))},
+		"door at the middle of a run":   {newEdge(vec(1, 2), vec(1, 3))},
+		"door at the start of two runs": {newEdge(vec(2, 3), vec(2, 4)), newEdge(vec(4, 2), vec(4, 3))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			byWall := subtract([]Bound{room}, walls, doors, nil)
+			byRun := subtract([]Bound{room}, wallRuns(walls), doors, nil)
+
+			assert.Equal(t, byWall, byRun)
+		})
+	}
 }
 
 func TestSplitPolygon(t *testing.T) {

@@ -8,10 +8,22 @@ import (
 // This returns a slice of bounds with the minimum number of bounds. The
 // input bounds may be mutated.
 func mergeBounds(bounds []Bound, obstacles []Edge) []Bound {
+	// Two bounds merge only if they have vertices in common, which they cannot if the boxes
+	// around them are apart. Nearly every pair is, and comparing boxes spares comparing
+	// every vertex of one with every vertex of the other.
+	boxes := make([]box, len(bounds))
+	for i, bound := range bounds {
+		boxes[i] = boxAround(bound.Vertices)
+	}
+
 outer:
 	for {
 		for i := 0; i < len(bounds); i++ {
 			for j := i + 1; j < len(bounds); j++ {
+				if !boxes[i].touches(boxes[j]) {
+					continue
+				}
+
 				merged, ok := tryMergeBounds(bounds[i], bounds[j], obstacles)
 				if !ok {
 					continue
@@ -19,10 +31,12 @@ outer:
 
 				// Replace first bound with merged bound
 				bounds[i] = merged
+				boxes[i] = boxAround(merged.Vertices)
 
 				// Remove second bound from slice
 				n := len(bounds)
 				bounds[j] = bounds[n-1]
+				boxes[j] = boxes[n-1]
 				bounds = bounds[:n-1]
 
 				// We've just changed our indexes; start over

@@ -121,16 +121,46 @@ func subtract(bounds []Bound, walls []Edge, doors []Edge, fixtures []Bound) []Bo
 		))
 	}
 
-	for _, obstacle := range obstacleBounds {
-		var newBounds []Bound
-		for _, bound := range bounds {
-			newBounds = append(newBounds, diff(bound, obstacle)...)
-		}
-
-		bounds = newBounds
+	// Most obstacles are nowhere near most bounds, and one whose box shares no area with the
+	// box around a bound takes nothing from it, so the pair is passed over. That holds only
+	// for a bound that polygol has written: it lists a polygon from its leftmost corner
+	// whatever was taken from it, and hands back unchanged one that it listed itself. A bound
+	// as it was given is listed some other way, so it goes through once, near or not.
+	type piece struct {
+		bound   Bound
+		box     box
+		written bool
 	}
 
-	// return obstacleBounds
+	pieces := make([]piece, 0, len(bounds))
+	for _, bound := range bounds {
+		pieces = append(pieces, piece{bound: bound})
+	}
+
+	next := make([]piece, 0, len(bounds))
+	for _, obstacle := range obstacleBounds {
+		obstacleBox := boxAround(obstacle.Vertices)
+
+		next = next[:0]
+		for _, p := range pieces {
+			if p.written && !p.box.overlaps(obstacleBox) {
+				next = append(next, p)
+				continue
+			}
+
+			for _, bound := range diff(p.bound, obstacle) {
+				next = append(next, piece{bound: bound, box: boxAround(bound.Vertices), written: true})
+			}
+		}
+
+		pieces, next = next, pieces
+	}
+
+	bounds = make([]Bound, 0, len(pieces))
+	for _, p := range pieces {
+		bounds = append(bounds, p.bound)
+	}
+
 	return bounds
 }
 

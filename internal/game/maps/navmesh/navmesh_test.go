@@ -430,8 +430,9 @@ func TestTileRectHelper(t *testing.T) {
 }
 
 func TestConstructBaseFreeStandingWall(t *testing.T) {
-	// A one-tile wall in the middle of a room touches no other wall, so its inflated
-	// obstacle punches a hole in the room's polygon.
+	// A one-tile wall in the middle of a room touches no other wall. The tiles on either
+	// side of it are not merged across it, so the room is more than one polygon and the
+	// wall's inflated obstacle is cut from the rim of each.
 	m := newMapBuilder(7, 7).floor(1, 1, 5, 5).verticalWall(3, 3, 2).m
 	base := navmesh.Construct(m)
 
