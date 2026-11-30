@@ -9,8 +9,10 @@
 # linter could not be built or run, so nothing is known about the tree.
 #
 # This runs inside the Claude sandbox once ./custom-gcl is built: scripts/go-env.sh moves
-# the caches when the default ones cannot be written. Building ./custom-gcl the first time
-# installs golangci-lint, which needs the network.
+# the caches when the default ones cannot be written. Building ./custom-gcl clones
+# golangci-lint, which needs the network and the sandbox off. It is built again only when
+# dev/linters, the pinned golangci-lint, or the Go toolchain changed, and a worktree uses the
+# binary of the main checkout while the two agree.
 
 set -eo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -31,6 +33,8 @@ else
     sha256() { shasum -a 256 "$@"; }
 fi
 
+NEEDS_NETWORK="the build clones golangci-lint and writes outside the repository, so in the Claude sandbox rerun ./scripts/lint.sh with the sandbox off"
+
 GCL_VERSION="$(sed -n 's/^version: *//p' .custom-gcl.yml)"
 [[ -n "${GCL_VERSION}" ]] || incomplete "no version in .custom-gcl.yml"
 
@@ -47,7 +51,21 @@ stamp() {
 
 EXPECTED="$(stamp)" || incomplete "could not hash the linter sources"
 
-if [[ ! -x ./custom-gcl || "$(cat ./custom-gcl.stamp 2>/dev/null)" != "${EXPECTED}" ]]; then
+# The binary is ignored by git, so a new worktree or an exported tree starts without one, and
+# building one needs the network. One built from the same sources serves as well: the binary
+# of the main checkout, or of a directory in the colon-separated LINT_BINARY_DIRS (which
+# check.sh --staged sets), is used when its stamp matches.
+MAIN="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+BIN=""
+IFS=: read -r -a DIRS <<<".:${MAIN%/.git}:${LINT_BINARY_DIRS:-}"
+for dir in "${DIRS[@]}"; do
+    if [[ -n "${dir}" && -x "${dir}/custom-gcl" && "$(cat "${dir}/custom-gcl.stamp" 2>/dev/null)" == "${EXPECTED}" ]]; then
+        BIN="$(cd "${dir}" && pwd)/custom-gcl"
+        break
+    fi
+done
+
+if [[ -z "${BIN}" ]]; then
     rm -f ./custom-gcl ./custom-gcl.stamp
 
     GCL="$(command -v golangci-lint || true)"
@@ -57,14 +75,15 @@ if [[ ! -x ./custom-gcl || "$(cat ./custom-gcl.stamp 2>/dev/null)" != "${EXPECTE
             echo "Installing golangci-lint ${GCL_VERSION}..."
             GOBIN="$(mktemp -d "${TMPDIR:-/tmp}/golangci-lint.XXXXXX")" || incomplete "could not make a temporary directory"
             GOBIN="${GOBIN}" go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GCL_VERSION}" ||
-                incomplete "could not install golangci-lint ${GCL_VERSION}"
-            mv "${GOBIN}/golangci-lint" "${GCL}" || incomplete "could not install golangci-lint ${GCL_VERSION}"
+                incomplete "could not install golangci-lint ${GCL_VERSION}; ${NEEDS_NETWORK}"
+            mv "${GOBIN}/golangci-lint" "${GCL}" || incomplete "could not install golangci-lint ${GCL_VERSION}; ${NEEDS_NETWORK}"
         fi
     fi
 
     echo "Building golangci-lint with the custom linters..."
-    "${GCL}" custom || incomplete "could not build the custom linter binary"
+    "${GCL}" custom || incomplete "could not build the custom linter binary; ${NEEDS_NETWORK}"
     echo "${EXPECTED}" > ./custom-gcl.stamp
+    BIN="${PWD}/custom-gcl"
 fi
 
 # dev/linters is a module of its own, so it is linted from inside it with the same
@@ -72,15 +91,14 @@ fi
 # nothing to say there; what it gets is vet, staticcheck, and unused.
 if [[ "${1:-}" == "--linters" ]]; then
     [[ $# -eq 1 ]] || incomplete "--linters takes no packages"
-    RUN=(./custom-gcl run --config "${PWD}/.golangci.yml" ./...)
+    RUN=("${BIN}" run --config "${PWD}/.golangci.yml" ./...)
     cd dev/linters
-    RUN[0]="../../custom-gcl"
 else
     PACKAGES=("./...")
     if [[ $# -gt 0 ]]; then
         PACKAGES=("$@")
     fi
-    RUN=(./custom-gcl run "${PACKAGES[@]}")
+    RUN=("${BIN}" run "${PACKAGES[@]}")
 fi
 
 status=0
