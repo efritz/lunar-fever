@@ -228,3 +228,15 @@ func TestHasBarrier(t *testing.T) {
 	assert.False(t, m.CanStep(2, 2, east))
 	assert.False(t, m.HasBarrier(2, 2, east))
 }
+
+func TestOppositeSide(t *testing.T) {
+	for _, side := range maps.TileSides {
+		row, col := side.Neighbor(3, 3)
+		backRow, backCol := side.Opposite().Neighbor(row, col)
+
+		assert.Equal(t, [2]int{3, 3}, [2]int{backRow, backCol})
+	}
+
+	assert.Equal(t, maps.TileSides[0], maps.SouthEdge.Side().Opposite())
+	assert.Equal(t, maps.TileSides[2], maps.EastEdge.Side().Opposite())
+}

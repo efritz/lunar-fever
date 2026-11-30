@@ -33,6 +33,17 @@ func (s TileSide) Neighbor(row, col int) (int, int) {
 	return row + s.dRow, col + s.dCol
 }
 
+// Opposite returns the side of the neighboring tile that faces this one.
+func (s TileSide) Opposite() TileSide {
+	for i, side := range TileSides {
+		if side == s {
+			return TileSides[i^1]
+		}
+	}
+
+	return s
+}
+
 // CanStep returns true if a body can walk from the tile at (row, col) to its neighbor on the
 // given side: the neighbor is floor, and no wall, door, or wall of a fixture stands between
 // the two, as recorded on either tile.

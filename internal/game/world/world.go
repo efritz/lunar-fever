@@ -34,6 +34,12 @@ type World struct {
 	// Rooms says which room every tile is in, and so which room a body is in.
 	Rooms *rooms.Partition
 
+	// roomStates holds what is recorded of each room, at the index that is its id.
+	roomStates []RoomState
+
+	// Bursts are the rushes of air under way through holes that walls have left.
+	Bursts []*Burst
+
 	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
 	// two where both of the tiles it stands between are floor.
 	edgeBodies map[tileEdge][]entity.Entity
@@ -86,12 +92,16 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		Y: float32(tileMap.Height() * constants.TileSize),
 	}}
 
+	partition := rooms.Build(tileMap)
+
 	return &World{
 		TileMap: tileMap,
 		Base:    base,
 		mesh:    mesh,
 		laneMap: navmesh.NewLaneMap(mesh),
-		Rooms:   rooms.Build(tileMap),
+		Rooms:   partition,
+
+		roomStates: newRoomStates(partition),
 
 		edgeBodies: map[tileEdge][]entity.Entity{},
 

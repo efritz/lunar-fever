@@ -49,7 +49,11 @@ func TestBreachOfAWallBetweenRoomsMakesThemOne(t *testing.T) {
 	assert.True(t, ctx.TileMap.EdgeIs(1, 5, maps.EastEdge, maps.EdgeOpen))
 	assert.Equal(t, ctx.Rooms.At(1, 5), ctx.Rooms.At(1, 6))
 	assert.Equal(t, []WallBreachedEvent{
-		{Row: 1, Col: 5, Edge: maps.EastEdge, Merges: []rooms.Merge{{From: 4, Into: 1}}},
+		{
+			Row: 1, Col: 5, Edge: maps.EastEdge,
+			Sides:  [2]BreachSide{{Room: 1, Pressure: 1}, {Room: 4, Pressure: 1}},
+			Merges: []rooms.Merge{{From: 4, Into: 1}},
+		},
 	}, events)
 
 	// The way from one side to the other went round by the door, and now goes straight.

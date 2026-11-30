@@ -98,7 +98,14 @@ func (b *Body) SetOrient(radians float32) {
 	b.Rotation = math.Matrix32{c, -s, s, c}
 }
 
-// TODO - unused?
+// Static returns true if nothing moves the body: it has no mass, as a wall has none.
+func (b *Body) Static() bool {
+	return b.inverseMass == 0
+}
+
+// ApplyForce adds to the force that the next step of the movement system turns into
+// velocity. It is not to be given to a static body, which is never moved and so never has
+// its forces cleared.
 func (b *Body) ApplyForce(force math.Vector) {
 	b.force = b.force.Add(force)
 	// TODO: if applied at a specific point
