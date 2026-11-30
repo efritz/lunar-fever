@@ -47,6 +47,8 @@ func SetDoorLocked(ctx *World, edge maps.EdgeRef, locked bool) bool {
 	}
 
 	ctx.lockedNodes = ctx.findLockedNodes()
+	ctx.locks++
+
 	return true
 }
 

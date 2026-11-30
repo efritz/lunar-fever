@@ -1,6 +1,8 @@
 package npc
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
@@ -40,6 +42,46 @@ type PathfindingComponent struct {
 	// obstructions are the blocked spots as the navigation mesh takes them. It is kept in
 	// step with blockedSpots so that planning a path does not have to build it.
 	obstructions []navmesh.Obstruction
+
+	// planned is the last way that was planned for the npc, and what it was planned from.
+	planned plannedRoute
+}
+
+// plannedRoute is a way that was planned for an npc, with everything the plan was worked
+// out from. A plan is worked out from nothing else, so asking again with the same of each
+// would give the same way, and the one that is held is given instead.
+type plannedRoute struct {
+	held bool
+
+	// position and goal are where the way starts and where it is to end.
+	position math.Vector
+	goal     math.Vector
+
+	// obstructions are the blocked spots the way was to keep clear of, and avoiding is
+	// true if the npc had any: one that does takes the shortest way when none is clear.
+	obstructions []navmesh.Obstruction
+	avoiding     bool
+
+	// navigation and locks are the counts of the world when the way was planned: of the
+	// times the mesh has been built, and of the times a door has been locked or unlocked.
+	navigation int
+	locks      int
+
+	// waypoints and route are the way, and found is false if there was none.
+	waypoints []math.Vector
+	route     []int
+	found     bool
+}
+
+// from returns true if the way that is held was planned from exactly the given.
+func (r *plannedRoute) from(position, goal math.Vector, obstructions []navmesh.Obstruction, avoiding bool, navigation, locks int) bool {
+	return r.held &&
+		r.position == position &&
+		r.goal == goal &&
+		r.avoiding == avoiding &&
+		r.navigation == navigation &&
+		r.locks == locks &&
+		slices.Equal(r.obstructions, obstructions)
 }
 
 // Progress is how an npc is getting on: what has stopped it and for how long. These are

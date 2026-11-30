@@ -44,8 +44,19 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
 
-- **Every npc plans again on every update.** Chosen over keeping a path and repairing it,
-  because a plan is cheap beside collision resolution (above) and a path that is never old
+- **A plan is held only for as long as it is the plan that would be made again.**
+  `npcUpdate.plan` (`npc_update.go`) gives an npc the way it planned last when the npc
+  stands exactly where it stood, with the goal and the blocked spots it had, in a world
+  whose mesh (`World.Navigation`) and locks (`World.Locks`) are as they were: a plan is
+  worked out from those and nothing else. That is the plan of an npc that is waiting,
+  about a third of all plans in a crowd of forty and the costliest of them. An npc with a
+  `CanEnter` is planned for every time, as a function cannot be compared with what it
+  was. Anything new that a plan comes to depend on has to be part of what is compared
+  (`plannedRoute.from`), or an npc will keep a way that is no longer the one it would
+  plan.
+- **Every npc that has moved plans again on every update.** Chosen over keeping a path
+  and repairing it, because a plan is cheap beside collision resolution (above) and a path
+  that is never old
   needs nothing to tell it that the mesh, a lock, or a body in the way has changed. The
   cost is that nothing about a path may be remembered by its nodes: what an npc remembers
   between updates is points, times, and who blocked it.

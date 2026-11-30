@@ -61,8 +61,10 @@ command behind each, and what a fix would probably be. None is felt on the defau
 ten npcs, where an update is 0.05 ms. They are what a larger base or crowd pays. The breach
 and the base renderer are under their own headings above.
 
-- Every npc with somewhere to go plans its whole route on every update: half of the CPU and
-  of the allocation of the update systems. Row 1.
+- Every npc that is walking plans its whole route on every update, though the nodes it
+  goes through are nearly always the ones it went through the update before. Keeping
+  those and straightening the rest of them from where the npc is would change what the
+  simulator prints. Row 1, and [../profiling.md](../profiling.md#done-since-the-audit).
 - Each npc gathers every other scientist into a new slice on every update, which is
   quadratic and two thirds of what the systems allocate with forty npcs. Row 2.
 - `Collection.Entities` copies the collection for every caller, on every update and frame,

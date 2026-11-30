@@ -68,7 +68,9 @@ only such rule is one npc's own, on its pathfinding component.
 - No npc plans its way through a locked door: `World.NodeLocked` says which doorways of the
   navigation graph are locked, and the movement system keeps them out of `PlanWhere`
   alongside the rooms an npc may not enter. An npc already in the doorway can walk out of
-  it, and one whose target is behind locked doors gives the target up. `World.lockedNodes`
+  it, and one whose target is behind locked doors gives the target up. `World.Locks`
+  counts every lock and unlock, for whatever holds a way that was planned through the
+  doors. `World.lockedNodes`
   is nil while no door is locked, so a base with none plans exactly as it did, and it is
   worked out again when a breach builds the mesh.
 - `Partition.Route`, which the debug overlay draws, knows nothing of locks.
@@ -107,7 +109,8 @@ the mesh alone. A larger base will want only the rooms beside the edge built aga
 **Nothing may keep a triangle, node, or lane of the mesh by its number across an update**
 without watching `World.navigation`: a breach numbers them afresh. The npc movement system
 drops its lane reservations when the count changes. Paths are planned again every update
-and are kept as points, so they need nothing. In the client, anything drawn from the mesh
+and are kept as points, so they need nothing: the one way that is held from an update to
+the next is given up when the count has changed ([navigation.md](./navigation.md)). In the client, anything drawn from the mesh
 reads `World.Base` each frame.
 
 ## Sealing a breach

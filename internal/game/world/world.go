@@ -43,6 +43,10 @@ type World struct {
 	// has a locked door in it. It is nil while no door is locked.
 	lockedNodes []bool
 
+	// locks counts the times a door has been locked or unlocked, for whatever remembers
+	// a way through the doors to see that it may no longer be one.
+	locks int
+
 	// Air is how much air each room holds and the bursts under way through the holes that
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
@@ -170,6 +174,10 @@ func (w *World) LaneMap() *navmesh.LaneMap { return w.laneMap }
 // Navigation counts the times the mesh has been built again. Whatever remembers a part of
 // the mesh by its number compares this with the count it saw last.
 func (w *World) Navigation() int { return w.navigation }
+
+// Locks counts the times a door has been locked or unlocked. Whatever remembers a way that
+// was planned through the doors compares this with the count it saw last.
+func (w *World) Locks() int { return w.locks }
 
 // NodeRoom returns the room that a triangle of the navigation graph is in, by the id of its
 // node. A doorway is in no room.

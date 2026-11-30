@@ -173,14 +173,7 @@ func (u *npcUpdate) planRoute() {
 		return
 	}
 
-	// Stay away from the places where the npc found its way blocked. If that leaves no
-	// way to the target, take the shortest way and wait at whatever blocks it.
-	enter := u.s.entering(u.path, u.position)
-	waypoints, route, ok := u.s.Mesh().PlanWhere(u.position, *u.goal, u.path.obstructions, enter)
-	if !ok && len(u.path.blockedSpots) > 0 {
-		waypoints, route, ok = u.s.Mesh().PlanWhere(u.position, *u.goal, nil, enter)
-	}
-
+	waypoints, route, ok := u.plan()
 	if !ok {
 		// The target is unreachable; give up rather than walking straight at it
 		if !u.steppingAside {
@@ -199,6 +192,49 @@ func (u *npcUpdate) planRoute() {
 	if !u.steppingAside && u.path.Target != nil && u.path.stepAside.cooldownMs == 0 && u.s.yields(u.entity, u.path) {
 		u.beginStepAside(u.path.BlockedBy, true)
 	}
+}
+
+// plan returns the way from where the npc is to its goal: the waypoints, and the nodes of
+// the navigation graph they pass through. The flag is false if there is no way.
+//
+// An npc that stands where it stood, with the goal it had, in a world whose mesh and locks
+// are as they were, is given the way that was planned for it last: a plan is worked out
+// from those and from nothing else, so planning again would give the same. That is most
+// of the plans of an npc that is waiting for another, which are the costly ones.
+func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
+	planned := &u.path.planned
+	avoiding := len(u.path.blockedSpots) > 0
+	navigation, locks := u.s.Navigation(), u.s.Locks()
+
+	// What CanEnter answers is not something that can be compared with what it answered
+	// before, so the way of an npc that has one is planned every time.
+	exact := u.path.CanEnter == nil
+	if exact && planned.from(u.position, *u.goal, u.path.obstructions, avoiding, navigation, locks) {
+		return planned.waypoints, planned.route, planned.found
+	}
+
+	// Stay away from the places where the npc found its way blocked. If that leaves no
+	// way to the target, take the shortest way and wait at whatever blocks it.
+	enter := u.s.entering(u.path, u.position)
+	waypoints, route, ok := u.s.Mesh().PlanWhere(u.position, *u.goal, u.path.obstructions, enter)
+	if !ok && avoiding {
+		waypoints, route, ok = u.s.Mesh().PlanWhere(u.position, *u.goal, nil, enter)
+	}
+
+	*planned = plannedRoute{
+		held:         exact,
+		position:     u.position,
+		goal:         *u.goal,
+		obstructions: append(planned.obstructions[:0], u.path.obstructions...),
+		avoiding:     avoiding,
+		navigation:   navigation,
+		locks:        locks,
+		waypoints:    waypoints,
+		route:        route,
+		found:        ok,
+	}
+
+	return waypoints, route, ok
 }
 
 // approachVelocity returns the velocity that takes the npc toward a waypoint with nothing in

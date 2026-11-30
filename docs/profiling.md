@@ -135,6 +135,15 @@ about a row is here, with what it measured.
   handed its triangles, and `NewLaneMap`, which calls it for every triangle, still look
   at every one. The simulator prints what it printed.
 
+- **Row 1, planning every update.** An npc that stands where it stood, with the goal and
+  blocked spots it had, in a world whose mesh and locks are as they were, is given the way
+  it planned last ([navigation.md](./navigation.md)). With the two above, the mean of
+  `npcMovementSystem` on the default map with forty npcs went from 0.28 ms an update to
+  0.17 ms (`cmd/simulate -fixed=false -map default -random 2 -crowd 39 -telemetry`, the
+  least of three runs of each, on a busy machine). An npc that is walking still plans
+  every update. The simulator prints what it printed, on the fixed scenarios, `-random`
+  with `-crowd`, `-mixed`, `-breach`, and the default map with ten and forty npcs.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.
