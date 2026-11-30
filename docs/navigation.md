@@ -37,7 +37,7 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 - Planning and avoidance for every npc on every update cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before throttling replans.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
 - `npc/steering.go` holds `Seek`, `Flee`, and `Arrival` beside the `VelocityMatch` that the movement system steers with. Only their tests call those three.
-- The numbers that tune all of this are constants at the top of the file that uses them, each with a comment that says what it means: `movement_system.go` (speeds, turning, arrival), `avoidance.go`, `blocked_spots.go`, `destinations.go`, `standoff.go`, `step_aside.go`, and `lanes.go` in both packages. They are distances in world units and times in milliseconds. Read them there: a copy here would be wrong by the next change.
+- The numbers that tune all of this are constants at the top of the file that uses them, each with a comment that says what it means: `npc_update.go` (speeds, turning, arrival), `avoidance.go`, `blocked_spots.go`, `destinations.go`, `standoff.go`, `step_aside.go`, and `lanes.go` in both packages. They are distances in world units and times in milliseconds. Read them there: a copy here would be wrong by the next change.
 
 ## Decisions
 
