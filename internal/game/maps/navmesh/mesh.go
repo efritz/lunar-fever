@@ -22,10 +22,16 @@ type Mesh struct {
 
 	// doors are the doorways of the base in order of id, as the graph holds them.
 	doors []*NavigationNode
+
+	// islands holds, for each node by id, a number that two nodes share if and only if
+	// there is a way from one to the other. A search for a way that does not exist looks
+	// at every node it can reach before it gives up, and this says so without looking.
+	islands []int
 }
 
 func NewMesh(base *Base) *Mesh {
 	mesh := &Mesh{graph: base.NavigationGraph, neighbors: adjacency(base.NavigationGraph)}
+	mesh.islands = islands(mesh.neighbors)
 
 	for _, room := range base.Rooms {
 		for _, bound := range room.Bounds {
@@ -49,6 +55,14 @@ func NewMesh(base *Base) *Mesh {
 // through. The path ends at the point of the navigation mesh closest to the target. The flag
 // is false if there is no such path.
 func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoints []math.Vector, route []int, _ bool) {
+	return m.PlanWhere(position, target, blocked, nil)
+}
+
+// PlanWhere is Plan for a body that may not go everywhere. The path passes only through
+// nodes of the navigation graph that enter returns true for, apart from the one it starts
+// in, which the body has to be let out of. There is no path to a target in a node that the
+// body may not enter. A nil enter lets it in everywhere.
+func (m *Mesh) PlanWhere(position, target math.Vector, blocked []Obstruction, enter func(node int) bool) (waypoints []math.Vector, route []int, _ bool) {
 	var from, to Bound
 	minFromDist, minToDist := float32(stdmath.MaxFloat32), float32(stdmath.MaxFloat32)
 
@@ -79,7 +93,11 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 	// path at the closest point the npc can actually stand on.
 	destination := to.ClosestPoint(target)
 
-	route = search(m.neighbors, from.ID, to.ID, position, destination, blocked)
+	if m.islands[from.ID] != m.islands[to.ID] || (enter != nil && from.ID != to.ID && !enter(to.ID)) {
+		return nil, nil, false
+	}
+
+	route = search(m.neighbors, from.ID, to.ID, position, destination, blocked, enter)
 	if route == nil {
 		return nil, nil, false
 	}

@@ -30,6 +30,36 @@ func adjacency(navigationGraph *NavigationGraph) [][]neighborInfo {
 	return neighbors
 }
 
+// islands numbers the parts of a graph that have no way between them, and returns the number
+// of the part that each node is in.
+func islands(neighbors [][]neighborInfo) []int {
+	numbers := make([]int, len(neighbors))
+	for i := range numbers {
+		numbers[i] = -1
+	}
+
+	var queue []int
+	for start := range neighbors {
+		if numbers[start] >= 0 {
+			continue
+		}
+
+		numbers[start] = start
+		queue = append(queue[:0], start)
+
+		for head := 0; head < len(queue); head++ {
+			for _, neighbor := range neighbors[queue[head]] {
+				if numbers[neighbor.id] < 0 {
+					numbers[neighbor.id] = start
+					queue = append(queue, neighbor.id)
+				}
+			}
+		}
+	}
+
+	return numbers
+}
+
 // search finds a sequence of adjacent nodes leading from the node containing startPoint to the
 // node containing goalPoint.
 //
@@ -38,9 +68,9 @@ func adjacency(navigationGraph *NavigationGraph) [][]neighborInfo {
 // centers are far from where a path would actually cross them, so distances between centers
 // are a poor estimate of the distance traveled.
 //
-// The path stays clear of the obstructions. No path is returned if that leaves no way to
-// the goal.
-func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction) []int {
+// The path stays clear of the obstructions, and of the nodes that enter returns false for,
+// if it is given. No path is returned if that leaves no way to the goal.
+func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math.Vector, blocked []Obstruction, enter func(node int) bool) []int {
 	openSet := map[int]*nodeInfo{}
 	closedSet := map[int]any{}
 	allNodes := map[int]*nodeInfo{}
@@ -77,6 +107,9 @@ func search(neighbors [][]neighborInfo, from, to int, startPoint, goalPoint math
 		for _, neighborInfo := range neighbors[currentID] {
 			neighborID := neighborInfo.id
 			if _, ok := closedSet[neighborID]; ok {
+				continue
+			}
+			if enter != nil && !enter(neighborID) {
 				continue
 			}
 

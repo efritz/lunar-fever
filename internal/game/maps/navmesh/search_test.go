@@ -47,12 +47,12 @@ func lGraph() *NavigationGraph {
 func TestSearchFindsOnlyRoute(t *testing.T) {
 	graph := lGraph()
 
-	path := search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), nil)
+	path := search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), nil, nil)
 	assert.Equal(t, []int{2, 1, 4, 5, 6}, path)
 }
 
 func TestSearchSameNode(t *testing.T) {
-	path := search(adjacency(lGraph()), 4, 4, v(15, 6), v(14, 8), nil)
+	path := search(adjacency(lGraph()), 4, 4, v(15, 6), v(14, 8), nil, nil)
 	assert.Equal(t, []int{4}, path)
 }
 
@@ -60,7 +60,7 @@ func TestSearchDisconnected(t *testing.T) {
 	graph := lGraph()
 	graph.Nodes = append(graph.Nodes, &NavigationNode{Bound: Bound{ID: 7, Vertices: []math.Vector{v(100, 100), v(110, 100), v(100, 110)}}})
 
-	assert.Nil(t, search(adjacency(graph), 2, 7, v(2, 8), v(102, 102), nil))
+	assert.Nil(t, search(adjacency(graph), 2, 7, v(2, 8), v(102, 102), nil, nil))
 }
 
 func TestSearchAvoidsBlockedSpots(t *testing.T) {
@@ -68,11 +68,11 @@ func TestSearchAvoidsBlockedSpots(t *testing.T) {
 
 	// A spot covering all of square B leaves no way from A to C
 	blocked := []Obstruction{{Position: v(15, 5), Reach: 12}}
-	assert.Nil(t, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), blocked))
+	assert.Nil(t, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), blocked, nil))
 
 	// A spot far away from the strip changes nothing
 	far := []Obstruction{{Position: v(500, 500), Reach: 12}}
-	assert.Equal(t, []int{2, 1, 4, 5, 6}, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), far))
+	assert.Equal(t, []int{2, 1, 4, 5, 6}, search(adjacency(graph), 2, 6, v(2, 8), v(12, 19), far, nil))
 }
 
 func TestLegBlocked(t *testing.T) {
@@ -228,6 +228,6 @@ func TestSearchBreaksTiesByID(t *testing.T) {
 	connect(2, 4, v(15, 5))
 
 	for range 100 {
-		require.Equal(t, []int{1, 2, 4}, search(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil))
+		require.Equal(t, []int{1, 2, 4}, search(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil, nil))
 	}
 }

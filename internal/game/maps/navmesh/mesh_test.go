@@ -208,3 +208,77 @@ func TestMeshPlan(t *testing.T) {
 		assert.Len(t, waypoints, 1, "a straight walk needs no corners")
 	})
 }
+
+func TestMeshPlanWhere(t *testing.T) {
+	mesh := testMesh()
+	from, to := maps.TileCenter(1, 1), maps.TileCenter(1, 10)
+
+	direct, _, ok := mesh.Plan(from, to, nil)
+	require.True(t, ok)
+
+	// The door between rooms A and B, on the east edge of the tile at (3, 5).
+	door := -1
+	for _, node := range mesh.doors {
+		if node.Center.Sub(v(6*64, 3*64+32)).Len() < 8 {
+			door = node.Bound.ID
+		}
+	}
+	require.GreaterOrEqual(t, door, 0)
+
+	t.Run("goes round what it may not enter", func(t *testing.T) {
+		round, route, ok := mesh.PlanWhere(from, to, nil, func(node int) bool { return node != door })
+		require.True(t, ok)
+		assert.NotContains(t, route, door)
+		assert.Greater(t, math.PathLength(from, round), 2*math.PathLength(from, direct), "by the corridors and room C")
+		assertVectorNear(t, to, round[len(round)-1], 1e-3)
+	})
+
+	t.Run("finds no way where every way is barred", func(t *testing.T) {
+		_, _, ok := mesh.PlanWhere(from, to, nil, func(node int) bool { return !mesh.graph.Nodes[node].Door })
+		assert.False(t, ok)
+	})
+
+	t.Run("finds no way to where it may not enter", func(t *testing.T) {
+		inRoomA := func(node int) bool {
+			center := mesh.graph.Nodes[node].Center
+			return center.X < 6*64 && center.Y < 6*64
+		}
+
+		_, _, ok := mesh.PlanWhere(from, to, nil, inRoomA)
+		assert.False(t, ok)
+
+		_, _, ok = mesh.PlanWhere(from, maps.TileCenter(5, 5), nil, inRoomA)
+		assert.True(t, ok)
+	})
+
+	t.Run("lets a body out of where it may not be", func(t *testing.T) {
+		notRoomA := func(node int) bool {
+			center := mesh.graph.Nodes[node].Center
+			return center.X > 6*64 || center.Y > 6*64 || mesh.graph.Nodes[node].Door
+		}
+
+		waypoints, _, ok := mesh.PlanWhere(maps.TileCenter(3, 5), to, nil, notRoomA)
+		require.True(t, ok)
+		assertVectorNear(t, to, waypoints[len(waypoints)-1], 1e-3)
+	})
+}
+
+func TestIslands(t *testing.T) {
+	mesh := testMesh()
+
+	// The sealed closet of the test map is the only part cut off from the rest.
+	closet, rest := map[int]int{}, map[int]int{}
+	for id, node := range mesh.graph.Nodes {
+		if node.Center.X < 2*64 && node.Center.Y > 11*64 {
+			closet[mesh.islands[id]]++
+		} else {
+			rest[mesh.islands[id]]++
+		}
+	}
+
+	require.Len(t, closet, 1)
+	require.Len(t, rest, 1)
+	for island := range closet {
+		assert.NotContains(t, rest, island)
+	}
+}
