@@ -1,0 +1,67 @@
+# Debt and follow-ups
+
+What is known to be unfinished, untried, or wrong in what is already built: the work a plan
+left over, a limit a document admits to, a `TODO` in the code. A feature the game does not
+have yet is in [goals.md](./goals.md). Friction with the harness is in the struggle log
+(`.agents/struggle-log/README.md`). Read this before working in an area, to see what is
+already known about it, and add to it when a plan finishes with something left.
+
+- **An item is one line that says what is wrong and where it is written down.** The topic
+  document or the code stays the place that describes it. This page is the list.
+- An item is removed from the code or the document by the change that fixes it, and its
+  line here moves to the done list in the same commit.
+- An item large enough to need a plan links to it ([README.md](./README.md)).
+
+## Releases and updates
+
+All from the "Not done" list of [../releases.md](../releases.md), unless marked.
+
+- Nothing is signed or notarized, on either platform. A browser saves the macOS binary
+  quarantined.
+- The Windows binary and its update have been built and never run on Windows.
+- There is no build for Intel Macs or for Linux.
+- An update that fails between its two renames leaves the game without a binary at its
+  path. Also `TODO - try to rollback` in `internal/game/client/updates/update.go`.
+- The binary an update replaces is left beside the new one until the next update.
+  `TODO - remove old binary` in `internal/game/client/updates/update.go`.
+- Nothing removes an old release from the server, whose disk is 1 GB against about 35 MB a
+  release. [../releases.md](../releases.md), under the server.
+
+## Rooms and the mesh
+
+- A breach builds the whole navigation mesh again, about 5 ms of an 8 ms update on the
+  default map. "A larger base will want only the rooms beside the edge built again."
+  [../rooms.md](../rooms.md), under what a breach does.
+
+## The map and the editor
+
+- A fixture is placed where every tile it covers has floor, without asking that no wall
+  stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
+- The base renderer derives the tile bits that exist only for drawing on every frame.
+  `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
+
+## Physics
+
+`TODO`s of the engine, none described in a document. Whether each is still wanted is the
+owner's to say.
+
+- The movement system announces that a body moved on every step, whether or not it did.
+  `internal/engine/core/physics/movement.go`
+- `Body.SetOrient` and `Body.ApplyTorque` are marked as possibly unused, and `ApplyForce`
+  cannot apply a force at a point. `internal/engine/core/physics/body.go`
+- The bias in `greaterThan`, which picks the reference face of a contact, has no
+  explanation, and a fixture does not know its body.
+  `internal/engine/core/physics/contact.go`
+- `iterations` is to be renamed. `internal/engine/core/physics/collision.go`
+
+## The harness
+
+- No check holds the shape of a plan or where it lives. One is proposed in
+  [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under
+  its outcome.
+- `doc-paths` reads completed plans, so moving a file means correcting the path in the
+  plans that name it.
+
+## Done
+
+Nothing yet.
