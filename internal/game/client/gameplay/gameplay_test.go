@@ -69,11 +69,19 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 	assert.Greater(t, g.CameraDirector.Shake(), float32(0))
 }
 
+// doorLevel is a level over the map with a door (clienttest.DoorMap) with the player beside
+// the door. The rover is put far from the map: where a level names no place for it, it is
+// at the corner of the map, against the player, and is the nearest thing to work at for as
+// long as the two take to be pushed apart.
+func doorLevel(tileMap *maps.TileMap) level.Level {
+	return level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rover: maps.TileCenter(15, 15)}
+}
+
 // The world runs slowly while the interaction menu is open, and the menu does not outlast
 // the game losing the focus.
 func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 	tileMap := clienttest.DoorMap()
-	g := newGameplay(clienttest.EngineContext(), nil, nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+	g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
 	g.updateSystemManager.Init()
 
 	player := g.PlayerCollection.Entities()[0]
@@ -154,7 +162,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
 	for _, elapsedMs := range []int64{1, 3, 8} {
 		tileMap := clienttest.DoorMap()
-		g := newGameplay(clienttest.EngineContext(), nil, nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+		g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
 		g.updateSystemManager.Init()
 
 		player := g.PlayerCollection.Entities()[0]
