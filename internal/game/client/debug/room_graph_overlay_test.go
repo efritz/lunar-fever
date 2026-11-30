@@ -32,7 +32,7 @@ func TestRoomNodeStandsOnTheAnchorTileClearOfTheLabel(t *testing.T) {
 		assert.Equal(t, center.X, node.X, "room %d", id)
 
 		// The bottom of the node is above the top of the plate behind the label
-		assert.Less(t, node.Y+roomNodeSize/2, center.Y-roomLabelHeight/2, "room %d", id)
+		assert.Less(t, node.Y+roomNodeSize/2, center.Y-labelHeight/2, "room %d", id)
 	}
 }
 

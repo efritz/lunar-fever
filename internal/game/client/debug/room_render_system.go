@@ -1,7 +1,6 @@
 package debug
 
 import (
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
@@ -69,9 +68,7 @@ func (s *roomTintRenderSystem) Process(elapsedMs int64) {
 type roomLabelRenderSystem struct {
 	*client.GameContext
 
-	// labels holds the labels of the frame being drawn. It is kept between frames so that
-	// drawing them allocates nothing.
-	labels []roomLabelPlacement
+	labels labelPlates
 
 	// texts holds, at the index of a room's id, the last label built for that room. One is
 	// used again only while the fields it was built from are the room's fields still, which
@@ -87,26 +84,6 @@ type roomLabelText struct {
 	width  float32
 }
 
-// roomLabelPlacement is a label to draw centered on a point of the world.
-type roomLabelPlacement struct {
-	center math.Vector
-	text   string
-	width  float32
-}
-
-const (
-	roomLabelScale = float32(0.3)
-
-	// roomLabelHeight is the height of the plate behind a label, and roomLabelPadding how
-	// far the plate reaches past each end of the text.
-	roomLabelHeight  = float32(16)
-	roomLabelPadding = float32(4)
-
-	// roomLabelBaseline is how far below the middle of the plate the baseline of the text
-	// lies, which puts digits in the middle of it.
-	roomLabelBaseline = float32(4)
-)
-
 func NewRoomLabelRenderSystem(ctx *client.GameContext) system.System {
 	return &roomLabelRenderSystem{GameContext: ctx}
 }
@@ -119,7 +96,7 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 	partition := s.Rooms
 	view := s.Camera.Bounds()
 	visible := maps.TilesIn(view, partition.Width(), partition.Height())
-	s.labels = s.labels[:0]
+	s.labels.reset()
 
 	s.SpriteBatch.Begin()
 
@@ -129,7 +106,7 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		s.SpriteBatch.FillRect(mark.Min.X, mark.Min.Y, mark.Width(), mark.Height(), rendering.Color{R: 1, G: 1, B: 1, A: 0.9})
+		fillBounds(s.SpriteBatch, mark, rendering.Color{R: 1, G: 1, B: 1, A: 0.9})
 	}
 
 	// A room is labeled when its anchor is in view. Looking for anchors among the tiles in
@@ -147,26 +124,11 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 				Tiles:   room.Tiles,
 				Percent: pressurePercent(s.RoomState(room.ID).Pressure),
 			})
-			center := maps.TileCenter(row, col)
-			plateWidth := label.width + 2*roomLabelPadding
-
-			s.SpriteBatch.FillRect(
-				center.X-plateWidth/2, center.Y-roomLabelHeight/2, plateWidth, roomLabelHeight,
-				rendering.Color{R: 0, G: 0, B: 0, A: 0.6},
-			)
-			s.labels = append(s.labels, roomLabelPlacement{center: center, text: label.text, width: label.width})
+			s.labels.add(s.SpriteBatch, maps.TileCenter(row, col), label.text, label.width, rendering.Color{R: 0, G: 0, B: 0, A: 0.6})
 		}
 	}
 
-	// As with the behavior badges, every rectangle is drawn before any text: the batch goes
-	// to the graphics card whenever the texture changes.
-	for _, l := range s.labels {
-		s.SpriteBatch.DrawText(
-			s.Font, l.center.X-l.width/2, l.center.Y+roomLabelBaseline, l.text,
-			rendering.WithTextScale(roomLabelScale),
-			rendering.WithTextColor(rendering.White),
-		)
-	}
+	s.labels.drawText(s.SpriteBatch, s.Font)
 
 	s.SpriteBatch.End()
 }
@@ -181,7 +143,7 @@ func (s *roomLabelRenderSystem) label(fields roomLabelFields) roomLabelText {
 
 	if kept := &s.texts[index]; kept.text == "" || kept.fields != fields {
 		text := roomLabel(fields)
-		*kept = roomLabelText{fields: fields, text: text, width: s.Font.Width(text, roomLabelScale)}
+		*kept = roomLabelText{fields: fields, text: text, width: s.Font.Width(text, labelScale)}
 	}
 
 	return s.texts[index]

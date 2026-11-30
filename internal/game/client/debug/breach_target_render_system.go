@@ -30,6 +30,6 @@ func (s *breachTargetRenderSystem) Process(elapsedMs int64) {
 	mark := edgeMark(target)
 
 	s.SpriteBatch.Begin()
-	s.SpriteBatch.FillRect(mark.Min.X, mark.Min.Y, mark.Width(), mark.Height(), rendering.Color{R: 1, G: 0.15, B: 0.15, A: 0.9})
+	fillBounds(s.SpriteBatch, mark, rendering.Color{R: 1, G: 0.15, B: 0.15, A: 0.9})
 	s.SpriteBatch.End()
 }

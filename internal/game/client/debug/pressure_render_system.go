@@ -50,7 +50,7 @@ func (s *pressureFlowRenderSystem) Process(elapsedMs int64) {
 
 			tip := forceArrowTip(center, along)
 			s.SpriteBatch.DrawLine(center, center.Add(along), forceLineThickness, color)
-			s.SpriteBatch.FillRect(tip.Min.X, tip.Min.Y, tip.Width(), tip.Height(), color)
+			fillBounds(s.SpriteBatch, tip, color)
 		}
 	}
 
@@ -64,9 +64,7 @@ func (s *pressureFlowRenderSystem) Process(elapsedMs int64) {
 type burstHoleRenderSystem struct {
 	*client.GameContext
 
-	// labels holds the labels of the frame being drawn. It is kept between frames so that
-	// drawing them allocates nothing.
-	labels []roomLabelPlacement
+	labels labelPlates
 
 	// texts holds, at the index of a percent, the label that reads it and how wide that is
 	// drawn. The strength of a burst falls on every frame, and there are only so many whole
@@ -90,7 +88,7 @@ func (s *burstHoleRenderSystem) Process(elapsedMs int64) {
 	}
 
 	view := s.Camera.Bounds()
-	s.labels = s.labels[:0]
+	s.labels.reset()
 
 	s.SpriteBatch.Begin()
 
@@ -100,28 +98,13 @@ func (s *burstHoleRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		s.SpriteBatch.FillRect(mark.Min.X, mark.Min.Y, mark.Width(), mark.Height(), rendering.Color{R: 1, G: 0.75, B: 0, A: 1})
+		fillBounds(s.SpriteBatch, mark, rendering.Color{R: 1, G: 0.75, B: 0, A: 1})
 
 		label := s.label(pressurePercent(burst.Strength))
-		center := burstLabelCenter(burst.Tile, burst.Side)
-		plateWidth := label.width + 2*roomLabelPadding
-
-		s.SpriteBatch.FillRect(
-			center.X-plateWidth/2, center.Y-roomLabelHeight/2, plateWidth, roomLabelHeight,
-			rendering.Color{R: 0.35, G: 0.2, B: 0, A: 0.8},
-		)
-		s.labels = append(s.labels, roomLabelPlacement{center: center, text: label.text, width: label.width})
+		s.labels.add(s.SpriteBatch, burstLabelCenter(burst.Tile, burst.Side), label.text, label.width, rendering.Color{R: 0.35, G: 0.2, B: 0, A: 0.8})
 	}
 
-	// As with the labels of the rooms, every rectangle is drawn before any text: the batch
-	// goes to the graphics card whenever the texture changes.
-	for _, l := range s.labels {
-		s.SpriteBatch.DrawText(
-			s.Font, l.center.X-l.width/2, l.center.Y+roomLabelBaseline, l.text,
-			rendering.WithTextScale(roomLabelScale),
-			rendering.WithTextColor(rendering.White),
-		)
-	}
+	s.labels.drawText(s.SpriteBatch, s.Font)
 
 	s.SpriteBatch.End()
 }
@@ -131,7 +114,7 @@ func (s *burstHoleRenderSystem) label(percent int) burstLabelText {
 	kept := &s.texts[percent]
 	if kept.text == "" {
 		text := percentLabel(percent)
-		*kept = burstLabelText{text: text, width: s.Font.Width(text, roomLabelScale)}
+		*kept = burstLabelText{text: text, width: s.Font.Width(text, labelScale)}
 	}
 
 	return *kept
@@ -178,7 +161,7 @@ func (s *pressureForceRenderSystem) Process(elapsedMs int64) {
 		}
 
 		s.SpriteBatch.DrawLine(from, from.Add(along), forceLineThickness, color)
-		s.SpriteBatch.FillRect(tip.Min.X, tip.Min.Y, tip.Width(), tip.Height(), color)
+		fillBounds(s.SpriteBatch, tip, color)
 	}
 
 	s.SpriteBatch.End()

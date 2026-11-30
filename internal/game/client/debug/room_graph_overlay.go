@@ -50,7 +50,7 @@ func roomRouteColor() rendering.Color {
 // cover it.
 func roomNode(room rooms.Room) math.Vector {
 	center := maps.TileCenter(room.Anchor.Row, room.Anchor.Col)
-	center.Y -= roomLabelHeight/2 + roomNodeGap + roomNodeSize/2
+	center.Y -= labelHeight/2 + roomNodeGap + roomNodeSize/2
 
 	return center
 }
