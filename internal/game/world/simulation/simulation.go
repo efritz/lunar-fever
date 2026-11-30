@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -19,13 +20,21 @@ import (
 // the same physics, collision, door, and npc movement systems as the real game. Targets
 // are written to each npc directly, since a click in the real game targets every npc at once.
 type Simulation struct {
+	// tileMap is the map every scenario starts from. A scenario without a breach runs on
+	// it and leaves it as it was.
+	tileMap *maps.TileMap
+
 	ctx       *world.World
 	systems   *system.Manager
 	npc       *actorState // the scenario's own npc, which persists between runs
 	obstacles []staticBody
+
+	// breached is what the world last said of a breach.
+	breached *world.WallBreachedEvent
 }
 
 type staticBody struct {
+	entity    entity.Entity
 	component *physics.PhysicsComponent
 }
 
@@ -65,6 +74,10 @@ type Scenario struct {
 	Others     []Actor
 	DurationMs int64
 
+	// Breaches are the walls and doors that go during the run. A scenario with any is run
+	// on a map and a world of its own, so nothing of it is left for the next scenario.
+	Breaches []Breach
+
 	// RemoveArrived takes an npc off the map once it has nowhere left to go: nothing collides
 	// with it or keeps clear of it from then on. Comparing a run with and without it shows
 	// how much of the trouble in the run comes from npcs standing where they arrived.
@@ -84,6 +97,8 @@ type Frame struct {
 	Speed          float32
 	BlockedMs      int64 // how long an npc has been stopped by another body
 	Avoiding       int   // number of spots an npc is avoiding because it found them blocked
+	Swept          bool  // true if a burst of air is pushing on the body
+	Room           rooms.ID
 }
 
 // Track is the history of one body over a run.
@@ -176,6 +191,15 @@ func endBlock(actor *actorState, actors []*actorState) (Block, int) {
 type Result struct {
 	Scenario Scenario
 	Tracks   []Track // the scenario's own npc comes first
+
+	// Breaches says what became of each breach of the scenario that came due, in the order
+	// they were made. Vented are the rooms left with less air than a sealed room.
+	Breaches []BreachRecord
+	Vented   []RoomEnd
+
+	// world is the simulation that a scenario with a breach was run on. Its map, mesh, and
+	// walls are as the run left them, which is what an image of the run is drawn over.
+	world *Simulation
 }
 
 func New(tileMap *maps.TileMap) *Simulation {
@@ -189,16 +213,18 @@ func New(tileMap *maps.TileMap) *Simulation {
 	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {
 		if component, ok := ctx.PhysicsComponentManager.GetComponent(entity); ok {
-			obstacles = append(obstacles, staticBody{component: component})
+			obstacles = append(obstacles, staticBody{entity: entity, component: component})
 		}
 	}
 
 	s := &Simulation{
+		tileMap:   tileMap,
 		ctx:       ctx,
 		systems:   systems,
 		obstacles: obstacles,
 	}
 	s.npc = s.addActor(Actor{Name: "npc"})
+	ctx.WallBreached.Subscribe(func(e world.WallBreachedEvent) { s.breached = &e })
 
 	return s
 }
@@ -329,6 +355,21 @@ func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []strin
 }
 
 func (s *Simulation) Run(scenario Scenario) Result {
+	// A breach changes the tile map, and with it the walls, the rooms, their air, and the
+	// mesh. None of that can be put back, so the scenario gets a world of its own, built
+	// from a copy of the map as it was, and this one is never breached.
+	if len(scenario.Breaches) > 0 {
+		fork := New(copyTileMap(s.tileMap))
+		result := fork.run(scenario)
+		result.world = fork
+
+		return result
+	}
+
+	return s.run(scenario)
+}
+
+func (s *Simulation) run(scenario Scenario) Result {
 	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior}
 
 	actors := []*actorState{s.npc}
@@ -347,18 +388,37 @@ func (s *Simulation) Run(scenario Scenario) Result {
 		result.Tracks = append(result.Tracks, Track{Actor: actor.spec})
 	}
 
+	pending := slices.Clone(scenario.Breaches)
+	slices.SortStableFunc(pending, func(a, b Breach) int { return cmp.Compare(a.AtMs, b.AtMs) })
+	breached := false
+
 	settledMs := int64(0)
 	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += constants.StepMs {
+		for len(pending) > 0 && pending[0].AtMs <= timeMs {
+			record := s.breach(pending[0], timeMs)
+			result.Breaches = append(result.Breaches, record)
+			breached = breached || record.Applied
+			pending = pending[1:]
+		}
+
 		for _, actor := range actors {
 			actor.advance(timeMs)
 		}
 
 		s.systems.Process(constants.StepMs)
 
-		settled := true
+		// A run with a breach still to come, or air still on the move, is not over
+		settled := len(pending) == 0 && len(s.ctx.Bursts) == 0
 		for i, actor := range actors {
-			result.Tracks[i].Frames = append(result.Tracks[i].Frames, s.snapshot(actor, actors, timeMs+constants.StepMs))
+			frame := s.snapshot(actor, actors, timeMs+constants.StepMs)
+			result.Tracks[i].Frames = append(result.Tracks[i].Frames, frame)
 			settled = settled && actor.idle()
+
+			// A burst leaves the bodies it carried moving, and where they come to rest
+			// is part of what the run shows
+			if breached && frame.Speed >= constants.RestingSpeed {
+				settled = false
+			}
 
 			if scenario.RemoveArrived && actor.path != nil && len(actor.spec.Inputs) > 0 && actor.idle() {
 				actor.component.CollisionsDisabled = true
@@ -379,6 +439,9 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	for i, actor := range actors {
 		result.Tracks[i].EndClearance = s.clearance(actor.component.Body.Position)
 		result.Tracks[i].EndBlock, result.Tracks[i].EndQueueDepth = endBlock(actor, actors)
+	}
+	if breached {
+		result.Vented = s.vented()
 	}
 
 	return result
@@ -409,6 +472,8 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		Outline:     fixtureOutline(body, body.Fixtures[0]),
 		OffMeshDist: s.offMeshDistance(body.Position),
 		Speed:       body.LinearVelocity.Len(),
+		Swept:       s.ctx.Swept(body.Position),
+		Room:        s.ctx.Rooms.AtPoint(body.Position),
 	}
 	if actor.path != nil {
 		frame.Waypoints = append([]math.Vector(nil), actor.path.Waypoints...)
@@ -498,6 +563,14 @@ type Metrics struct {
 	Displacement        float32 // furthest a scripted body was moved from the route it was given
 	MaxBlockedMs        int64   // longest an npc was stopped by one body
 	Reroutes            int     // number of times an npc started avoiding a spot it found blocked
+
+	// What a burst of air did to the body. Displacement is in a straight line, from where
+	// the body was when a burst first pushed on it to where it was when one last did.
+	SweptMs           int64
+	SweptDisplacement float32
+	PeakSweptSpeed    float32
+	EndRoom           rooms.ID
+	EndedOutside      bool // true if the body ended the run off the floor of the base
 }
 
 const (
@@ -525,8 +598,20 @@ func (t Track) Metrics() Metrics {
 	slowMs := int64(0)
 	avoiding := 0
 	prev := t.Actor.Start
+	sweptFrom := prev
 
 	for _, frame := range t.Frames {
+		if frame.Swept {
+			if metrics.SweptMs == 0 {
+				sweptFrom = prev
+			}
+			metrics.SweptMs += constants.StepMs
+			metrics.SweptDisplacement = frame.Position.Sub(sweptFrom).Len()
+			metrics.PeakSweptSpeed = max(metrics.PeakSweptSpeed, frame.Speed)
+		}
+		metrics.EndRoom = frame.Room
+		metrics.EndedOutside = frame.Room == rooms.Outside
+
 		metrics.DistanceTraveled += frame.Position.Sub(prev).Len()
 		prev = frame.Position
 

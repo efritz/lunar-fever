@@ -167,6 +167,62 @@ func TestRunFlagsChooseWhatRuns(t *testing.T) {
 	})
 }
 
+// The scenarios with a breach are asked for, and say what the breach did. What runs without
+// them prints nothing of breaches, so its text is still what it was before there were any.
+func TestRunBreachScenarios(t *testing.T) {
+	breaches := simulation.BreachScenarios()
+	require.NotEmpty(t, breaches)
+
+	text, outDir := simulate(t, "-fixed=false", "-breach", "-closeups", "0")
+	again, _ := simulate(t, "-fixed=false", "-breach", "-closeups", "0")
+	assert.Equal(t, text, again)
+
+	// The first line of each scenario is that of its own npc, as for any other scenario
+	var names, expected []string
+	for _, line := range strings.Split(text, "\n") {
+		if match := npcLine.FindStringSubmatch(line); match != nil && match[1] != "" {
+			names = append(names, match[1])
+		}
+	}
+	for _, scenario := range breaches {
+		expected = append(expected, scenario.Name)
+		assert.Contains(t, images(t, outDir), scenario.Name+".png")
+	}
+	assert.Equal(t, expected, names)
+
+	assert.Regexp(t, `(?m)^ +breach +1000ms \(0,1\) south \| outside / room \d+ at 1\.00 \| no rooms merged \| \d+ rooms$`, text)
+	assert.Regexp(t, `(?m)^ +breach +400ms \(1,5\) east \| room \d+ at 1\.00 / room \d+ at 1\.00 \| room \d+ into room \d+ \| \d+ rooms$`, text)
+	assert.Regexp(t, `(?m)^ +breach +400ms \(2,2\) east \| nothing on that edge$`, text)
+	assert.Regexp(t, `(?m)^ +air +room \d+ at 0\.00 \| \d of 5 bodies outside \| peak swept speed 0\.\d{3}$`, text)
+	assert.Regexp(t, `(?m)^ +air +no room lost air \| 0 of 2 bodies outside \| peak swept speed 0\.000$`, text)
+	assert.Regexp(t, `(?m)^ +swept +npc-2 \d+ms \| displaced \d+ \| peak speed 0\.\d{3} \| ended (outside|in room \d+)$`, text)
+	assert.Regexp(t, `\n\d+ update steps\n\d+ breaches, \d+ bodies ended outside\n$`, text)
+	assert.Contains(t, text, "\n"+strconv.Itoa(len(breaches))+" scenarios, ")
+
+	t.Run("one by name", func(t *testing.T) {
+		text, _ := simulate(t, "-breach", "-scenario", "breach-nothing", "-closeups", "0")
+		assert.True(t, strings.HasPrefix(text, "breach-nothing "))
+		assert.Contains(t, text, "\n1 scenarios, 1 arrived")
+		assert.NotContains(t, text, " air ", "nothing was breached")
+		assert.NotContains(t, text, "breaches, ")
+	})
+
+	t.Run("after the fixed scenarios", func(t *testing.T) {
+		fixed := simulation.FixedScenarios()
+		only := []string{"-scenario", fixed[0].Name, "-closeups", "0"}
+
+		without, _ := simulate(t, only...)
+		with, _ := simulate(t, append([]string{"-breach"}, only...)...)
+		assert.Equal(t, without, with, "a fixed scenario runs as it does without them")
+		assert.NotContains(t, without, "breach")
+	})
+
+	t.Run("not unless asked for", func(t *testing.T) {
+		text, _ := simulate(t, "-scenario", "breach-nothing")
+		assert.True(t, strings.HasPrefix(text, "0 scenarios, "))
+	})
+}
+
 func TestRunReportsWhatItCannotDo(t *testing.T) {
 	garbage := filepath.Join(t.TempDir(), "map.dat")
 	require.NoError(t, os.WriteFile(garbage, []byte("not a map"), 0o644))
@@ -182,6 +238,7 @@ func TestRunReportsWhatItCannotDo(t *testing.T) {
 		{"a walk that is not two points", []string{"-walk", "96,96"}, "walk must look like x1,y1:x2,y2"},
 		{"a map that is not there", []string{"-map", filepath.Join(t.TempDir(), "missing.dat")}, "no such file"},
 		{"a map that cannot be read", []string{"-map", garbage}, garbage},
+		{"breach scenarios on another map", []string{"-map", "default", "-breach"}, "the -breach scenarios are of the built-in test map"},
 		{"an argument that is not a flag", []string{"random-01"}, `unexpected argument "random-01"`},
 		{"somewhere images cannot be written", []string{"-out", filepath.Join(blocked, "images")}, "not a directory"},
 	} {

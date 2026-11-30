@@ -32,6 +32,7 @@ var (
 	simColorStart      = color.RGBA{0, 150, 0, 255}
 	simColorTarget     = color.RGBA{200, 0, 200, 255}
 	simColorText       = color.RGBA{0, 0, 0, 255}
+	simColorBreach     = color.RGBA{255, 0, 140, 255}
 
 	// The scenario's own npc is drawn in the first color, and the other actors in the rest
 	simColorsTrail = []color.RGBA{simColorTrail, {130, 70, 20, 255}, {0, 110, 110, 255}, {90, 90, 120, 255}}
@@ -104,13 +105,20 @@ func (c *canvas) text(x, y int, s string) {
 }
 
 // Render writes a PNG showing the map, navigation mesh, planned paths, and the
-// trajectory of every body's collider over the given view of a simulation result.
+// trajectory of every body's collider over the given view of a simulation result. A run
+// with a breach is drawn over the mesh and the walls as the run left them, with each edge
+// that went marked.
 func Render(path string, sim *Simulation, result Result, view View, title, subtitle string) error {
 	width := int((view.MaxX - view.MinX) * view.Scale)
 	height := int((view.MaxY-view.MinY)*view.Scale) + headerHeight
 
 	canvas := &canvas{img: image.NewRGBA(image.Rect(0, 0, width, height)), view: view}
 	draw.Draw(canvas.img, canvas.img.Rect, image.NewUniform(simColorBackground), image.Point{}, draw.Src)
+
+	// The simulation given still has every wall, and the mesh from before any breach
+	if result.world != nil {
+		sim = result.world
+	}
 
 	// Navigation mesh
 	for _, node := range sim.Base().NavigationGraph.Nodes {
@@ -132,6 +140,13 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 			col = simColorFixture
 		}
 		canvas.polygon(outline, col, 2)
+	}
+
+	for _, record := range result.Breaches {
+		if record.Applied {
+			from, to := breachEdge(record.Breach)
+			canvas.line(math.Vector{X: from[0], Y: from[1]}, math.Vector{X: to[0], Y: to[1]}, simColorBreach, 4)
+		}
 	}
 
 	inView := func(frame Frame) bool {
@@ -246,7 +261,12 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 			canvas.text(6, 28+14*i, line)
 		}
 	}
-	canvas.text(6, 56, "outline: red=on obstacle violet=on body | blue=npc orange=off mesh brown/teal=others | cyan=first plan | R/W/H/S=reroute/wait/hold/shove")
+	legend := "outline: red=on obstacle violet=on body | blue=npc orange=off mesh brown/teal=others | cyan=first plan | R/W/H/S=reroute/wait/hold/shove"
+	if result.Breached() {
+		// The legend is wider than the image of a small map, so what is new goes first
+		legend = "pink=breach, mesh as the run left it | " + legend
+	}
+	canvas.text(6, 56, legend)
 
 	f, err := os.Create(path)
 	if err != nil {

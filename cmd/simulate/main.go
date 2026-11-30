@@ -40,6 +40,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	mixed := flags.Bool("mixed", false, "give the npcs of each random scenario a mix of behaviors instead of having them all reroute")
 	removeArrived := flags.Bool("remove-arrived", false, "take each npc of a random scenario off the map once it has nowhere left to go")
 	fixed := flags.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
+	breach := flags.Bool("breach", false, "run the scenarios in which a wall or door of the built-in test map is breached; not with -map")
 	walk := flags.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
 	trace := flags.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
@@ -50,6 +51,10 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
+	if *breach && *mapPath != "" {
+		// Dropping them without a word would look like a run in which nothing was breached
+		return fmt.Errorf("the -breach scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
 	}
 
 	// Profiling covers the whole run, including building the navigation mesh
@@ -87,6 +92,9 @@ func run(args []string, stdout io.Writer) (err error) {
 	scenarios := simulation.FixedScenarios()
 	if *mapPath != "" || !*fixed {
 		scenarios = nil
+	}
+	if *breach {
+		scenarios = append(scenarios, simulation.BreachScenarios()...)
 	}
 	for _, scenario := range simulation.RandomScenarios(sim, *random, *seed, *crowd, *mixed) {
 		scenario.RemoveArrived = *removeArrived
@@ -191,6 +199,21 @@ func run(args []string, stdout io.Writer) (err error) {
 				path := filepath.Join(*outDir, fmt.Sprintf("%s-contact-%d.png", prefix, j+1))
 				if err := simulation.Render(path, sim, result, view, title, subtitle); err != nil {
 					return err
+				}
+			}
+		}
+
+		// What the breaches did comes after the bodies, so that the first line of every
+		// scenario is still that of its own npc
+		for _, record := range result.Breaches {
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "breach", record)
+		}
+		if result.Breached() {
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "air", result.AirString())
+
+			for _, track := range result.Tracks {
+				if metrics := track.Metrics(); metrics.SweptMs > 0 {
+					fmt.Fprintf(stdout, "%-22s %-8s %s %s\n", "", "swept", track.Actor.Name, metrics.SweptString())
 				}
 			}
 		}

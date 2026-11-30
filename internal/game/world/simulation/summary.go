@@ -35,6 +35,11 @@ type Summary struct {
 	Queued          map[Block]int
 
 	Steps int
+
+	// Breaches counts the walls and doors that went, and Outside the bodies of those runs
+	// that ended off the floor of the base.
+	Breaches int
+	Outside  int
 }
 
 // Add counts the npcs of one run.
@@ -45,6 +50,15 @@ func (s *Summary) Add(result Result) {
 	}
 
 	s.Steps += len(result.Tracks[0].Frames)
+
+	for _, record := range result.Breaches {
+		if record.Applied {
+			s.Breaches++
+		}
+	}
+	if result.Breached() {
+		s.Outside += result.Outside()
+	}
 
 	s.Scenarios++
 	if metrics := result.Tracks[0].Metrics(); metrics.ArrivedAtMs >= 0 {
@@ -119,6 +133,11 @@ func (s Summary) String() string {
 		s.Blocked[BlockMoving],
 	)
 	fmt.Fprintf(&b, "%d update steps\n", s.Steps)
+
+	// Runs without a breach print what they always have, so that their text can be compared
+	if s.Breaches > 0 {
+		fmt.Fprintf(&b, "%d breaches, %d bodies ended outside\n", s.Breaches, s.Outside)
+	}
 
 	return b.String()
 }
