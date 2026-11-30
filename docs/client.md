@@ -42,10 +42,14 @@ manager, and a render manager, and is the only place the systems of the game are
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
   | 8     | debug: npc routes and paths, the force of air on bodies, health bars    |
-  | 9     | the npc badges                                                          |
+  | 9     | the npc health bars, the npc badges                                     |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
   space goes through the sprite batch, and the interface is drawn in window space.
+- **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
+  no camera, so a point it draws at is a pixel of the window. Today it holds the player's
+  health. Something that should stay put on the screen goes there, and something that
+  should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
   held, is an overlay and does not: the game goes on beneath it.
@@ -126,6 +130,11 @@ told that debug is on.
   rate while the radial menu is open.
 - An open door is not drawn, and a locked one is drawn in red. The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
+- **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
+  living npc has a small bar over it, above its badge, and the player's is a bar and a
+  number in the bottom left corner of the window (`render/health_hud_render_system.go`).
+  Both are green, amber under six tenths, and red under three. The `health` display of the
+  overlay is a larger bar over everything with health, the fallen and the player included.
 - The images of a scientist's body have no head in them: the head is drawn over the body.
   The neck moves up the image as the body falls, so each frame of the fall has its own head
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation

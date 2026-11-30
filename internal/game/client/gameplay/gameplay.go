@@ -30,6 +30,9 @@ type Gameplay struct {
 	updateSystemManager *system.Manager
 	renderSystemManager *system.Manager
 
+	// interfaceSystemManager draws what is laid over the world in the space of the window.
+	interfaceSystemManager *system.Manager
+
 	// updates and renders count the updates and frames of the last second, for the debug
 	// overlay.
 	updates rateWindow
@@ -122,10 +125,11 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
 
 	g := &Gameplay{
-		GameContext:         gameCtx,
-		screens:             screens,
-		updateSystemManager: newUpdateSystems(gameCtx, terminal),
-		renderSystemManager: newRenderSystems(gameCtx),
+		GameContext:            gameCtx,
+		screens:                screens,
+		updateSystemManager:    newUpdateSystems(gameCtx, terminal),
+		renderSystemManager:    newRenderSystems(gameCtx),
+		interfaceSystemManager: newInterfaceSystems(gameCtx),
 	}
 
 	level.Populate(gameCtx.World, played)
@@ -179,8 +183,18 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(debug.NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewPressureForceRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewHealthRenderSystem(gameCtx), 8)
+	manager.Add(render.NewNpcHealthRenderSystem(gameCtx), 9)
 	manager.Add(render.NewBehaviorBadgeRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
+
+	return manager
+}
+
+// newInterfaceSystems returns what draws the interface of a frame over the world. These
+// are drawn in the space of the window, after everything that is drawn through the camera.
+func newInterfaceSystems(gameCtx *client.GameContext) *system.Manager {
+	manager := system.NewManager()
+	manager.Add(render.NewHealthHudRenderSystem(gameCtx), 0)
 
 	return manager
 }
@@ -188,11 +202,13 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 func (g *Gameplay) Init() {
 	g.updateSystemManager.Init()
 	g.renderSystemManager.Init()
+	g.interfaceSystemManager.Init()
 }
 
 func (g *Gameplay) Exit() {
 	g.updateSystemManager.Exit()
 	g.renderSystemManager.Exit()
+	g.interfaceSystemManager.Exit()
 }
 
 func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
@@ -256,6 +272,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
 	g.renderSystemManager.Process(elapsedMs)
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
+	g.interfaceSystemManager.Process(elapsedMs)
 
 	if g.Debug.Shows(client.DebugRates) {
 		g.Font.Printf(
