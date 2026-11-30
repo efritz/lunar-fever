@@ -87,7 +87,7 @@ constants in `internal/constants`.
   is only where it subscribes.
 - A scientist that dies stays in the world and in the scientist group: its body is
   exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
-  entity exists. A door opens for a fallen scientist beside it as for any other.
+  entity exists. A door does not open for a fallen scientist beside it (Doors, below).
 
 ## Placing a level
 
@@ -189,10 +189,14 @@ update to what the player did.
 - **A door has no open state of its own.** An open door is a body with its collisions off,
   which the opener decides again on every update from who is near. Drawing skips a door
   whose collisions are off.
-- A door opens for any scientist whose middle is within 50 units of its own
-  (`doorOpeningDistance`). It does not open for the rover.
+- A door opens for any scientist who is up and whose middle is within 50 units of its own
+  (`doorOpeningDistance`). It does not open for the rover, or for a scientist who has
+  fallen: one lying beside a door would hold it open for good.
+- **No door shuts on a body that is in it.** An open door stays open while a scientist's
+  bounds touch its own, standing or fallen, so a body lying across a doorway keeps that
+  door open.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
-  stands in it stays open until they are out. Locking is in [rooms.md](./rooms.md).
+  is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
 
 ## Decisions
 

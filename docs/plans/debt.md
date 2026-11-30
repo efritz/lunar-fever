@@ -40,7 +40,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
 - The base renderer derives the tile bits that exist only for drawing on every frame.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
-
 - Saving the map truncates `map.dat` before it writes, so a write that fails loses the map
   that was there. Writing beside it and renaming would not.
   `internal/game/client/savedmap`

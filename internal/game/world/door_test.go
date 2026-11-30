@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math/mathtest"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
@@ -164,4 +165,48 @@ func TestDoorsSideBySideLockTogether(t *testing.T) {
 	require.True(t, SetDoorLocked(ctx, left, false))
 	assert.False(t, ctx.DoorLocked(right))
 	assert.False(t, ctx.AnyDoorLocked())
+}
+
+func TestADoorShutsBesideAFallenScientist(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	system.Init(NewHealthSystem(ctx))
+	opener := NewDoorOpenerSystem(ctx)
+
+	// One who falls beside the door, near enough to have opened it
+	beside := CreatePlayer(ctx, v(346, 224))
+	body, ok := ctx.PhysicsComponentManager.GetComponent(beside)
+	require.True(t, ok)
+
+	opener.Process(8)
+	assertDoorOpen(t, ctx, doorAB, true, "a door opens for a scientist beside it")
+
+	Damage(ctx, beside, 100)
+	require.True(t, ctx.Fallen(beside))
+	for _, door := range doorBodies(t, ctx, doorAB) {
+		require.False(t, door.Body.CoverBound().Intersects(body.Body.CoverBound()), "the body lies clear of the door")
+		require.Less(t, door.Body.Position.Sub(body.Body.Position).Len(), float32(doorOpeningDistance), "and near enough to have opened it")
+	}
+
+	opener.Process(8)
+	assertDoorOpen(t, ctx, doorAB, false, "a fallen scientist beside a door does not hold it open")
+
+}
+
+func TestADoorDoesNotShutOnAFallenScientist(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	system.Init(NewHealthSystem(ctx))
+	opener := NewDoorOpenerSystem(ctx)
+
+	within := CreatePlayer(ctx, v(384, 224))
+	opener.Process(8)
+	assertDoorOpen(t, ctx, doorAB, true)
+
+	Damage(ctx, within, 100)
+	require.True(t, ctx.Fallen(within))
+	for range 3 {
+		opener.Process(8)
+		assertDoorOpen(t, ctx, doorAB, true, "a door does not shut on a body lying in it")
+	}
 }
