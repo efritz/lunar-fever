@@ -16,6 +16,7 @@ when to read it.
 | [profiling.md](./profiling.md)     | measuring anything, or adding a telemetry span                                               |
 | [releases.md](./releases.md)       | changing the release scripts or workflow, the release server, or the update check            |
 | [conventions.md](./conventions.md) | writing a new package or a new kind of test, or unsure how something is usually done         |
+| [plans/README.md](./plans/README.md) | starting work that takes more than one session, picking up work in flight, or asking what is planned |
 
 The tools that check the code and these documents:
 

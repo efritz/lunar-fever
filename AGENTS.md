@@ -53,6 +53,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 - Telemetry, profiling, the simulator's flags → `docs/profiling.md`
 - Releases, the update check, the release server → `docs/releases.md`
 - Comment, naming, error, and test style → `docs/conventions.md`
+- Planned, in-flight, and finished work → `docs/plans/README.md`
 
 ## Skills
 
@@ -65,6 +66,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 - **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when.
 - **Changed how something works?** Update the document that describes it in the same commit. Comments say why the code is the way it is, not how it got there.
+- **Working from a plan?** Record progress and decisions in it, in the commit that does the work.
 
 ## Commits
 
