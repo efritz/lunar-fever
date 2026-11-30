@@ -115,9 +115,10 @@ constants in `internal/constants`.
 - A scientist starts with 100 health. `world.Damage` takes some and announces
   `EntityDamaged`. Nothing heals. Two things hurt today: the rover, and the client's `b`
   key ([client.md](./client.md)).
-- **A rover that runs into a scientist hurts it**, the player as much as an npc, by 150
+- **A rover that runs into a scientist hurts it**, the player as much as an npc, by 100
   health for each unit per millisecond of the blow (`roverImpactDamagePerSpeed`). A rover
-  flat out settles near 0.23, so it takes about a third. The rover impact system does
+  flat out goes a third of a unit, so it takes a third. Its driver collides with nothing
+  ([above](#the-rover)) and is not hurt. The rover impact system does
   nothing in `Process` but keep the time: it hears `EntitiesCollided`
   ([engine.md](./engine.md)).
 - The speed of a blow is the slower of how fast the two closed and how fast the rover was

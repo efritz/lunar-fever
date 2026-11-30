@@ -14,9 +14,9 @@ const (
 	roverImpactMinSpeed = float32(0.05)
 
 	// roverImpactDamagePerSpeed is the health a blow takes for each unit per millisecond of
-	// its speed. A rover driven flat out settles near 0.23, so such a blow takes about a
-	// third of a scientist's health.
-	roverImpactDamagePerSpeed = float32(150)
+	// its speed. A rover driven flat out settles at a third of a unit, so such a blow takes
+	// a third of a scientist's health.
+	roverImpactDamagePerSpeed = float32(100)
 
 	// roverImpactGapMs is how long the rover and a scientist it has hit must be apart
 	// before it can hit them again. A scientist that is knocked on and caught up within it
