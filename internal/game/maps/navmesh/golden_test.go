@@ -1,20 +1,16 @@
 package navmesh_test
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"math/rand"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-	"github.com/stretchr/testify/assert"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh/navmeshtest"
 	"github.com/stretchr/testify/require"
 )
 
@@ -25,9 +21,8 @@ import (
 // is. A change that is meant to alter the mesh replaces the hashes it alters, and each of
 // those is a map whose simulator output is expected to move.
 //
-// Setting goldenDirEnv writes the text each hash is taken over, one file per map, so that a
-// hash that moved can be diffed against the text from before the change.
-const goldenDirEnv = "NAVMESH_GOLDEN_DIR"
+// Setting navmeshtest.GoldenDirEnv writes the text each hash is taken over, one file per
+// map, so that a hash that moved can be diffed against the text from before the change.
 
 // randomGoldenMaps is how many seeded random maps are hashed together under one name.
 const randomGoldenMaps = 300
@@ -264,7 +259,7 @@ func goldenMaps() []goldenMap {
 	}
 }
 
-// goldenHashes holds the sha256 of dumpBase for each of goldenMaps, and of the dumps of the
+// goldenHashes holds the sha256 of navmeshtest.Dump for each of goldenMaps, and of the dumps of the
 // random maps one after another.
 var goldenHashes = map[string]string{
 	"test map":                                  "72ced415098d991ee515f0a03a07a87b61735cfebcca38d83a25d2de23ffdcbe",
@@ -328,22 +323,10 @@ var goldenHashes = map[string]string{
 }
 
 func TestConstructGolden(t *testing.T) {
-	dir := os.Getenv(goldenDirEnv)
-
-	check := func(t *testing.T, name, dump string) {
-		t.Helper()
-
-		if dir != "" {
-			require.NoError(t, os.MkdirAll(dir, 0o755))
-			require.NoError(t, os.WriteFile(filepath.Join(dir, goldenFileName(name)), []byte(dump), 0o644))
-		}
-
-		assert.Equal(t, goldenHashes[name], goldenHash(dump), "the mesh of %q changed (set %s to see it)", name, goldenDirEnv)
-	}
-
 	for _, goldenMap := range goldenMaps() {
 		t.Run(goldenMap.name, func(t *testing.T) {
-			check(t, goldenMap.name, dumpBase(navmesh.Construct(goldenMap.build())))
+			dump := navmeshtest.Dump(navmesh.Construct(goldenMap.build()))
+			navmeshtest.AssertGolden(t, goldenMap.name, dump, goldenHashes[goldenMap.name])
 		})
 	}
 
@@ -353,16 +336,15 @@ func TestConstructGolden(t *testing.T) {
 			fmt.Fprintf(&dumps, "seed %d\n%s", seed, dumpRandomMap(seed))
 		}
 
-		check(t, "random maps", dumps.String())
+		navmeshtest.AssertGolden(t, "random maps", dumps.String(), goldenHashes["random maps"])
 	})
 }
 
 // TestConstructGoldenLocalMap writes the dump of the map the editor saved, which is not in
 // the repository and so has no hash to hold it to.
 func TestConstructGoldenLocalMap(t *testing.T) {
-	dir := os.Getenv(goldenDirEnv)
-	if dir == "" {
-		t.Skipf("%s is not set", goldenDirEnv)
+	if os.Getenv(navmeshtest.GoldenDirEnv) == "" {
+		t.Skipf("%s is not set", navmeshtest.GoldenDirEnv)
 	}
 
 	f, err := os.Open(filepath.Join("..", "..", "..", "..", "map.dat"))
@@ -374,51 +356,7 @@ func TestConstructGoldenLocalMap(t *testing.T) {
 	tileMap, err := maps.ReadTileMap(f)
 	require.NoError(t, err)
 
-	require.NoError(t, os.MkdirAll(dir, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, goldenFileName("local map")), []byte(dumpBase(navmesh.Construct(tileMap))), 0o644))
-}
-
-func goldenFileName(name string) string {
-	return strings.NewReplacer(" ", "-", ",", "").Replace(name) + ".txt"
-}
-
-func goldenHash(dump string) string {
-	sum := sha256.Sum256([]byte(dump))
-	return hex.EncodeToString(sum[:])
-}
-
-// dumpBase writes out everything a base holds, in the order it holds it, with every
-// coordinate printed exactly. Two bases with the same dump are the same mesh.
-func dumpBase(base *navmesh.Base) string {
-	number := func(f float32) string { return strconv.FormatFloat(float64(f), 'g', -1, 32) }
-	point := func(v math.Vector) string { return "(" + number(v.X) + "," + number(v.Y) + ")" }
-	edge := func(e navmesh.Edge) string { return point(e.From) + "-" + point(e.To) }
-	bound := func(b navmesh.Bound) string {
-		parts := []string{strconv.Itoa(b.ID) + ":"}
-		for _, v := range b.Vertices {
-			parts = append(parts, point(v))
-		}
-		return strings.Join(parts, " ")
-	}
-
-	var dump strings.Builder
-	for i, room := range base.Rooms {
-		fmt.Fprintf(&dump, "room %d\n", i)
-		for _, b := range room.Bounds {
-			fmt.Fprintf(&dump, "  bound %s\n", bound(b))
-		}
-	}
-	for i, node := range base.NavigationGraph.Nodes {
-		fmt.Fprintf(&dump, "node %d door=%t center=%s bound %s\n", i, node.Door, point(node.Center), bound(node.Bound))
-	}
-	for _, e := range base.NavigationGraph.Edges {
-		fmt.Fprintf(&dump, "edge %d %d crossing %s\n", e.From, e.To, edge(e.Crossing))
-	}
-	for _, obstacle := range base.NavigationGraph.Obstacles {
-		fmt.Fprintf(&dump, "obstacle %s\n", edge(obstacle))
-	}
-
-	return dump.String()
+	navmeshtest.WriteGolden(t, "local map", navmeshtest.Dump(navmesh.Construct(tileMap)))
 }
 
 // dumpRandomMap returns the dump of the mesh of a random map. A random map can be one that
@@ -430,7 +368,7 @@ func dumpRandomMap(seed int64) (dump string) {
 		}
 	}()
 
-	return dumpBase(navmesh.Construct(randomMap(seed)))
+	return navmeshtest.Dump(navmesh.Construct(randomMap(seed)))
 }
 
 // randomMap returns a map of a few overlapping rooms with walls, doors, and fixtures put

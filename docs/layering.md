@@ -116,7 +116,7 @@ Where a tile or an edge of the map is in the world, and which tile a point is in
 Nothing else divides by the size of a tile to find one, or works out which tile an edge
 belongs to: the rounding at the top and left of the map is decided there once.
 
-**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`, `internal/game/maps/rooms`.
+**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`, `internal/game/maps/navmesh/navmeshtest`, `internal/game/maps/rooms`.
 **Rule:** `maps-are-headless`
 **Headless:** yes
 **Deterministic:** yes
