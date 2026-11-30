@@ -5,23 +5,34 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/updates"
 )
 
-// MainMenu returns the menu the game starts in.
-func (s *Screens) MainMenu() view.View {
+// CheckForUpdate asks the release server whether there is a binary newer than the one
+// running, and has the main menu offer it when there is. It is asked once, where the program
+// starts, and not each time the main menu is made: it waits on the network.
+func (s *Screens) CheckForUpdate() error {
 	updater, err := updates.NewUpdater()
 	if err != nil {
-		panic(err)
+		return err
 	}
 
 	hasUpdate, err := updater.HasUpdate()
 	if err != nil {
-		panic(err)
+		return err
 	}
 
+	if hasUpdate {
+		s.update = updater
+	}
+
+	return nil
+}
+
+// MainMenu returns the menu the game starts in.
+func (s *Screens) MainMenu() view.View {
 	return s.transition(func(transition *view.Transition) view.View {
 		menu := NewMenu(s.engineCtx, transition, nil)
-		if hasUpdate {
+		if s.update != nil {
 			menu.AddEntry("Download update", func() {
-				if err := updater.Update(); err != nil {
+				if err := s.update.Update(); err != nil {
 					panic(err)
 				}
 			})

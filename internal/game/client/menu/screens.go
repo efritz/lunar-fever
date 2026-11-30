@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
+	"github.com/efritz/lunar-fever/internal/game/client/updates"
 )
 
 // Screens makes the views the game moves between: the menus here, and the game and the
@@ -12,6 +13,10 @@ import (
 type Screens struct {
 	engineCtx   *window.Context
 	newGameplay func(engineCtx *window.Context, screens *Screens) view.View
+
+	// update is the newer binary the main menu offers, and nil when there is none or none
+	// was looked for.
+	update *updates.Updater
 }
 
 // NewScreens returns the screens of a game whose gameplay view is made by newGameplay.

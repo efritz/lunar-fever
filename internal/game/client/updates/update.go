@@ -14,31 +14,30 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+	"time"
 )
 
 type Updater struct {
+	baseURL        string
 	binaryBasename string
 	updateChecksum string
 }
 
-const skipUpdate = true
-
+// NewUpdater asks the release server which binary is current for this platform. An updater
+// that found none reports no update.
 func NewUpdater() (*Updater, error) {
-	if skipUpdate {
-		return &Updater{
-			binaryBasename: "",
-			updateChecksum: "",
-		}, nil
-	}
+	return newUpdater(releaseURL)
+}
 
-	content, err := readFileFromServer("manifest.json")
+func newUpdater(baseURL string) (*Updater, error) {
+	content, err := readFileFromServer(baseURL, "manifest.json", checkTimeout)
 	if err != nil {
 		return nil, err
 	}
 
 	manifest := struct{ Files []string }{}
 	if err := json.Unmarshal(content, &manifest); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("malformed manifest: %w", err)
 	}
 
 	expectedPrefix := fmt.Sprintf("lunar-fever-%s-%s", runtime.GOOS, runtime.GOARCH)
@@ -50,19 +49,22 @@ func NewUpdater() (*Updater, error) {
 		}
 	}
 
+	// A release is a binary and its checksum, whose name is the binary's with a suffix and so
+	// sorts after it.
 	if len(matches) != 2 {
-		return &Updater{}, nil
+		return &Updater{baseURL: baseURL}, nil
 	}
 
 	sort.Strings(matches)
 
-	checksum, err := readFileFromServer(manifest.Files[1])
+	checksum, err := readFileFromServer(baseURL, matches[1], checkTimeout)
 	if err != nil {
 		return nil, err
 	}
 
 	return &Updater{
-		binaryBasename: manifest.Files[0],
+		baseURL:        baseURL,
+		binaryBasename: matches[0],
 		updateChecksum: strings.TrimSpace(string(checksum)),
 	}, nil
 }
@@ -129,7 +131,7 @@ func (u *Updater) Update() error {
 }
 
 func (u *Updater) getBinary() ([]byte, error) {
-	contents, err := readFileFromServer(u.binaryBasename)
+	contents, err := readFileFromServer(u.baseURL, u.binaryBasename, downloadTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -145,14 +147,30 @@ func (u *Updater) getBinary() ([]byte, error) {
 	return contents, nil
 }
 
-const baseURL = "http://lunarfever.com/assets/"
+// The server redirects plain http and the bare domain here, and a binary that is about to be
+// run is not fetched over plain http.
+const releaseURL = "https://www.lunarfever.com/assets/"
 
-func readFileFromServer(filename string) ([]byte, error) {
-	resp, err := http.Get(baseURL + filename)
+// The check runs before the main menu is shown, so a server that does not answer must not hold
+// the game up. The binary is large and is fetched only when asked for.
+const (
+	checkTimeout    = 5 * time.Second
+	downloadTimeout = 5 * time.Minute
+)
+
+func readFileFromServer(baseURL, filename string, timeout time.Duration) ([]byte, error) {
+	client := http.Client{Timeout: timeout}
+
+	resp, err := client.Get(baseURL + filename)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+
+	// An error page is not the file, and must not be read as a manifest or a checksum.
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("fetching %s: %s", filename, resp.Status)
+	}
 
 	return io.ReadAll(resp.Body)
 }

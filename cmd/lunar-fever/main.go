@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/efritz/lunar-fever/assets"
@@ -30,6 +31,12 @@ func main() {
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
 			return screens.Gameplay()
+		}
+
+		// The game is playable without the release server, so a check that fails only costs
+		// the menu its update entry.
+		if err := screens.CheckForUpdate(); err != nil {
+			fmt.Fprintln(os.Stderr, "update check:", err)
 		}
 
 		return screens.MainMenu()
