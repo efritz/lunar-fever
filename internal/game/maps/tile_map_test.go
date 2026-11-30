@@ -3,8 +3,11 @@ package maps
 import (
 	"bytes"
 	"encoding/binary"
+	"io"
+	"math"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -175,6 +178,98 @@ func TestTileMapReadTruncated(t *testing.T) {
 		_, err := ReadTileMap(bytes.NewReader(data[:n]))
 		assert.Error(t, err, "prefix of length %d", n)
 	}
+}
+
+// A file that is not a map is an error, whatever it claims to hold: nothing panics, and
+// nothing is made of a size the file only names.
+func TestTileMapReadCorruptIsAnError(t *testing.T) {
+	encode := func(values ...int64) []byte {
+		var buf []byte
+		for _, value := range values {
+			buf = binary.AppendVarint(buf, value)
+		}
+
+		return buf
+	}
+
+	// Ten bytes that all say another follows: a value too long for 64 bits.
+	overlong := bytes.Repeat([]byte{0xff}, binary.MaxVarintLen64)
+
+	for _, testCase := range []struct {
+		name string
+		data []byte
+		is   error
+	}{
+		{name: "no data", data: nil, is: io.EOF},
+		{name: "width alone", data: encode(2), is: io.EOF},
+		{name: "no tile size", data: encode(2, 2), is: io.EOF},
+		{name: "width cut short", data: []byte{0x80}, is: io.ErrUnexpectedEOF},
+		{name: "overlong width", data: overlong},
+		{name: "negative width", data: encode(-1, 2, constants.TileSize), is: ErrMapSize},
+		{name: "negative height", data: encode(2, -1, constants.TileSize), is: ErrMapSize},
+		{name: "both negative", data: encode(-2, -2, constants.TileSize, 0, 0, 0, 0), is: ErrMapSize},
+		{name: "width past the limit", data: encode(MaxTileMapSide+1, 1, constants.TileSize), is: ErrMapSize},
+		{name: "height past the limit", data: encode(1, MaxTileMapSide+1, constants.TileSize), is: ErrMapSize},
+		{name: "width of every bit", data: encode(math.MaxInt64, 1, constants.TileSize), is: ErrMapSize},
+		{name: "sides whose product overflows", data: encode(1<<32, 1<<32, constants.TileSize), is: ErrMapSize},
+		{name: "smallest width", data: encode(math.MinInt64, math.MinInt64, constants.TileSize), is: ErrMapSize},
+		{name: "largest map with no tiles", data: encode(MaxTileMapSide, MaxTileMapSide, constants.TileSize), is: io.ErrUnexpectedEOF},
+		{name: "one tile missing", data: encode(2, 2, constants.TileSize, 1, 1, 1), is: io.ErrUnexpectedEOF},
+		{
+			// As many bytes as there are tiles, and still fewer values than tiles.
+			name: "last tile cut short",
+			data: append(encode(2, 2, constants.TileSize, 1, 1), 0x80, 0x80),
+			is:   io.ErrUnexpectedEOF,
+		},
+		{name: "overlong tile", data: append(encode(1, 1, constants.TileSize), overlong...)},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			var (
+				m   *TileMap
+				err error
+			)
+			require.NotPanics(t, func() { m, err = ReadTileMap(bytes.NewReader(testCase.data)) })
+			require.Error(t, err)
+			assert.Nil(t, m)
+			if testCase.is != nil {
+				assert.ErrorIs(t, err, testCase.is)
+			}
+		})
+	}
+}
+
+// The largest map that is read is also written, and one tile more a side is neither.
+func TestTileMapReadWriteAtTheLimit(t *testing.T) {
+	m := NewTileMap(MaxTileMapSide, MaxTileMapSide)
+	m.SetBits(MaxTileMapSide-1, MaxTileMapSide-1, -1)
+
+	var buf bytes.Buffer
+	require.NoError(t, WriteTileMap(m, &buf))
+
+	read, err := ReadTileMap(&buf)
+	require.NoError(t, err)
+	assert.Equal(t, m, read)
+
+	for _, size := range [][2]int{{MaxTileMapSide + 1, 1}, {1, MaxTileMapSide + 1}} {
+		var buf bytes.Buffer
+		err := WriteTileMap(NewTileMap(size[0], size[1]), &buf)
+		assert.ErrorIs(t, err, ErrMapSize, "%d by %d", size[0], size[1])
+		assert.Zero(t, buf.Len(), "nothing is written of a map that could not be read back")
+	}
+}
+
+// What follows the last tile of a map is not part of it.
+func TestTileMapReadIgnoresWhatFollowsTheMap(t *testing.T) {
+	m := NewTileMap(2, 2)
+	m.SetBits(1, 1, -12345)
+
+	var buf bytes.Buffer
+	require.NoError(t, WriteTileMap(m, &buf))
+	buf.WriteString("anything at all, of any length, after the last tile")
+
+	read, err := ReadTileMap(&buf)
+	require.NoError(t, err)
+	assert.Equal(t, m, read)
 }
 
 func TestTileMapTrim(t *testing.T) {

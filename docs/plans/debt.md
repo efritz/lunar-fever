@@ -40,9 +40,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
 - The base renderer derives the tile bits that exist only for drawing on every frame.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
-- `maps.ReadTileMap` takes the width and height of a file as it finds them, so a corrupt
-  one can panic or allocate without bound where it should be an error.
-  `internal/game/maps`
 - Saving from the editor by key panics when the save fails, where a view can now end the
   game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
   the owner's to say. `internal/game/client/editor/editor.go`
@@ -80,3 +77,6 @@ owner's to say.
   the path in the plans that name it.
 - Saving the map writes a file beside `map.dat` and renames it over it, so a write that
   fails leaves the map that was there. `internal/game/client/savedmap`
+- `maps.ReadTileMap` returns an error for a file whose width or height is negative, past
+  `maps.MaxTileMapSide`, or more than the data after them holds, where it panicked or
+  allocated what the file asked for. `internal/game/maps`

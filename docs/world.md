@@ -176,7 +176,8 @@ and nothing checks that those places are floor on it.
 - **A `map.dat` that is there and cannot be read ends the game**, in the game and in the
   editor alike, with an error that names the file and a nonzero exit
   (`Context.Fail`, [engine.md](./engine.md)). Such a file is one that was cut short, or
-  saved with another tile size, or that may not be opened. Only a missing file means the
+  saved with another tile size, or whose size is not one a map has
+  ([below](#the-tile-map)), or that may not be opened. Only a missing file means the
   default level, or a blank map in the editor: carrying on with another map would let the
   editor's next save replace a file that may only be damaged.
 
@@ -184,6 +185,12 @@ and nothing checks that those places are floor on it.
 
 `internal/game/maps`. A `TileMap` is a grid of 64-bit words, one for each tile.
 
+- **A saved map is a width, a height, the size of a tile, and then a word for each tile**,
+  column by column, each a varint (`ReadTileMap`, `WriteTileMap`). A map is at most
+  `maps.MaxTileMapSide` tiles a side, 1024, in a file and out of one: reading checks the
+  width and height against that and against the bytes that follow before it makes a map of
+  that size, so a file that is not a map is an error and never a panic, and writing refuses
+  a map that could not be read back.
 - **Tiles are named by row and then column**, and a point by x and then y, so the tile at
   `(row, col)` has its top left corner at `(col, row)` times the size of a tile. Going
   between the two is `maps/tile.go` ([layering.md](./layering.md)).
