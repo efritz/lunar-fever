@@ -92,8 +92,18 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// A burst of air carries off a body that is standing or lying still, which is
+		// braked against it where it would otherwise be stopped dead.
+		swept := s.Swept(physicsComponent.Body.Position)
+
 		if s.Fallen(entity) {
+			velocity := physicsComponent.Body.LinearVelocity
 			layToRest(physicsComponent.Body, pathfindingComponent)
+
+			if swept {
+				physicsComponent.Body.LinearVelocity = velocity
+				BrakeBody(physicsComponent.Body, elapsedMs)
+			}
 			continue
 		}
 
@@ -112,7 +122,11 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		u.planRoute()
 
 		if len(u.path.Waypoints) == 0 {
-			u.body.LinearVelocity = math.Vector{0, 0}
+			if swept {
+				BrakeBody(u.body, elapsedMs)
+			} else {
+				u.body.LinearVelocity = math.Vector{0, 0}
+			}
 			u.path.BlockedMs = 0
 			continue
 		}

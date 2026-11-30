@@ -23,4 +23,8 @@ func AddSystems(manager *system.Manager, ctx *World, controllers ...system.Syste
 
 	manager.Add(NewDoorOpenerSystem(ctx), 0)
 	manager.Add(NewNpcMovementSystem(ctx), 0)
+
+	// Last, so that the force on a body is worked out from where the update leaves it. The
+	// next update turns it into velocity before anything walks the body.
+	manager.Add(NewDecompressionSystem(ctx), 0)
 }

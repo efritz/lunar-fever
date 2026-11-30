@@ -37,8 +37,14 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 		}
 
 		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); !ok || !healthComponent.Alive() {
-			physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
-			physicsComponent.Body.AngularVelocity = 0
+			// A burst of air carries a body off, which is braked against it where it would
+			// otherwise lie still.
+			if s.Swept(physicsComponent.Body.Position) {
+				world.BrakeBody(physicsComponent.Body, elapsedMs)
+			} else {
+				physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
+				physicsComponent.Body.AngularVelocity = 0
+			}
 			continue
 		}
 
