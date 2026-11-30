@@ -2,19 +2,17 @@
 
 A top-down game written in Go on OpenGL/GLFW. Run it with `./scripts/run.sh`.
 
-This file is loaded into every session, so it holds only what every task needs and is capped
-at 6000 bytes (`harness-lint --check budget`). The rest is in `docs`, which each say when to
-read them, and in skills.
+Every session loads this file, so it holds what every task needs and is capped at 6000 bytes
+(`harness-lint --check budget`). The rest is in `docs` and in skills.
 
 ## Building and checking
 
-- **`./scripts/check.sh` is what a change has to pass**, and what CI runs (`.github/workflows/check.yml`): harness-lint, build, lint, and tests. `--short` skips the fixed simulator scenarios (about ten seconds). `./scripts/lint.sh` and `./scripts/harness-lint.sh` run alone.
+- **`./scripts/check.sh` is what a change has to pass**, and what CI runs: harness-lint, build, lint, and tests. `--short` skips the fixed simulator scenarios (about five seconds). `--staged` checks the index, without another session's uncommitted work. `./scripts/lint.sh` and `./scripts/harness-lint.sh` run alone.
 - **Exit 0 is the only pass.** The scripts exit 1 when they found something and 2 when they could not run. A 2, or a failed command, says nothing about the tree: report it, do not read it as clean.
 - **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always. Without it the link fails with Objective-C relocation errors.
-- **In the Claude sandbox the default Go build cache cannot be written.** The scripts move it (`scripts/go-env.sh`); before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl` the first time and opening a window need the sandbox off.
-- `go build ./internal/...` compiles every package without linking and is the quick check.
-- `go test ./internal/game/world/simulation` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
-- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/game/world/level/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
+- **In the Claude sandbox the default Go build cache cannot be written.** The scripts move it (`scripts/go-env.sh`); before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl` (after a change in `dev/linters`) and opening a window need the sandbox off.
+- **Quick checks:** `go build ./internal/...` compiles every package without linking. `go test ./internal/game/world/simulation` runs the fixed simulator scenarios. Lint with `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals the lint configuration turns off.
+- `map.dat` is the editor's local map and is gitignored. Without it, or with `LUNAR_FEVER_MAP=default`, the game uses the default map (`docs/world.md`).
 
 ## Invariants
 
@@ -29,8 +27,7 @@ read them, and in skills.
 - World coordinates are in pixels with y pointing down. A tile is 64 units.
 - Sprites face up at zero rotation, so a body facing direction `d` has orientation `atan2(d.Y, d.X) + π/2`.
 - Velocities are in units per millisecond. The physics system damps linear velocity every step, so a body steered toward a speed settles below it.
-- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`. Bodies and the mesh inset are both built from the sizes there.
-- Pressing `p` in gameplay toggles the debug overlay. There, `x` breaches the wall under the mouse.
+- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`.
 
 ## Layout
 
@@ -42,6 +39,8 @@ read them, and in skills.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.
 
 ## Read before you change
+
+`docs/README.md` lists every document. A new one needs a row there, not a line here.
 
 - Packages and imports → `docs/layering.md`
 - The loop, ECS, physics, views, drawing → `docs/engine.md`
@@ -64,7 +63,7 @@ read them, and in skills.
 
 ## Leave it better
 
-- **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when. Recurring entries become checks through `harness-improve`.
+- **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when.
 - **Changed how something works?** Update the document that describes it in the same commit. Comments say why the code is the way it is, not how it got there.
 
 ## Commits
