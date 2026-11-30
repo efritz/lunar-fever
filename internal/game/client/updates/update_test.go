@@ -113,7 +113,9 @@ func TestGetBinaryMismatchedChecksum(t *testing.T) {
 
 func TestHasUpdate(t *testing.T) {
 	// HasUpdate compares against the running binary, which is this test binary
-	self, err := checksumFromPath(os.Args[0])
+	path, err := os.Executable()
+	require.NoError(t, err)
+	self, err := checksumFromPath(path)
 	require.NoError(t, err)
 
 	hasUpdate, err := (&Updater{updateChecksum: self}).HasUpdate()

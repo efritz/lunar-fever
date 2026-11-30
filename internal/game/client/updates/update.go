@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -74,7 +73,14 @@ func (u *Updater) HasUpdate() (bool, error) {
 		return false, nil
 	}
 
-	binaryChecksum, err := checksumFromPath(os.Args[0])
+	// Not os.Args[0], which is what was typed: on Windows that may lack the extension, and
+	// anywhere it may be a name found on the path.
+	binaryPath, err := os.Executable()
+	if err != nil {
+		return false, err
+	}
+
+	binaryChecksum, err := checksumFromPath(binaryPath)
 	if err != nil {
 		return false, err
 	}
@@ -88,7 +94,7 @@ func (u *Updater) Update() error {
 		return err
 	}
 
-	targetPath, err := filepath.Abs(os.Args[0])
+	targetPath, err := os.Executable()
 	if err != nil {
 		return err
 	}
@@ -99,13 +105,8 @@ func (u *Updater) Update() error {
 	oldPath := filepath.Join(updateDir, fmt.Sprintf(".%s.old", filename))
 
 	fmt.Printf("writing new binary %s\n", newPath)
-	fp, err := os.OpenFile(newPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0755)
-	if err != nil {
-		return err
-	}
-	defer fp.Close()
-
-	if _, err := io.Copy(fp, bytes.NewReader(contents)); err != nil {
+	// The file is closed before it is renamed below, which Windows requires.
+	if err := os.WriteFile(newPath, contents, 0755); err != nil {
 		return err
 	}
 
@@ -127,7 +128,7 @@ func (u *Updater) Update() error {
 
 	// TODO - remove old binary
 
-	return syscall.Exec(targetPath, append([]string{targetPath}, os.Args[1:]...), os.Environ())
+	return restart(targetPath)
 }
 
 func (u *Updater) getBinary() ([]byte, error) {
