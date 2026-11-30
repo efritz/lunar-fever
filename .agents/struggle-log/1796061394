@@ -1,0 +1,1 @@
+check.sh in a fresh worktree fails lint with exit 2: custom-gcl is not built there and cannot be built in the sandbox, and when two worktrees lint at once the second gets "parallel golangci-lint is running"; I copied the binary and stamp from the main checkout and retried
