@@ -1,12 +1,17 @@
 package controls
 
 import (
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
+// interactionSystem opens the interaction menu on what is in the player's reach while the
+// interaction key is held, highlights the choice that the mouse points at, and does it when
+// the key is let go. Letting go with the mouse on the middle of the menu, or on a choice
+// that cannot be made, does nothing.
 type interactionSystem struct {
 	*client.GameContext
 }
@@ -15,33 +20,63 @@ func NewInteractionSystem(ctx *client.GameContext) system.System {
 	return &interactionSystem{GameContext: ctx}
 }
 
+const interactionKey = glfw.KeyE
+
 var interactionCooldown = 0.5
 
 func (s *interactionSystem) Process(elapsedMs int64) {
-	for _, entity := range s.PlayerCollection.Entities() {
-		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
-		if !ok {
-			continue
-		}
-
-		interactionComponent, ok := s.InteractionComponentManager.GetComponent(entity)
-		if !ok {
-			continue
-		}
-
-		healthComponent, ok := s.HealthComponentManager.GetComponent(entity)
+	for _, player := range s.PlayerCollection.Entities() {
+		interactionComponent, ok := s.InteractionComponentManager.GetComponent(player)
 		if !ok {
 			continue
 		}
 
 		interactionComponent.CooldownTimer -= elapsedMs
+		interactionComponent.Interacting = false
 
-		if s.Keyboard.IsKeyNewlyDown(glfw.KeyE) && world.CanInteract(physicsComponent, interactionComponent, healthComponent) {
-			// TODO - should interact _against_ another object
-			interactionComponent.Interacting = true
-			interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
-		} else {
-			interactionComponent.Interacting = false
+		if s.InteractionMenu.Open() {
+			s.updateMenu(player, interactionComponent)
+		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && !s.ControllingRover {
+			if target, ok := world.InteractableFor(s.World, player); ok {
+				s.InteractionMenu.Show(target, world.Choices(s.World, target))
+			}
 		}
 	}
+}
+
+// updateMenu closes the open menu if the player can no longer reach what it was opened on,
+// and otherwise follows the mouse over it until the key is let go.
+func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponent *world.InteractionComponent) {
+	if !s.inReach(player) {
+		s.InteractionMenu.Close()
+		return
+	}
+
+	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
+	if s.Keyboard.IsKeyDown(interactionKey) {
+		return
+	}
+
+	if action, ok := s.InteractionMenu.Chosen(); ok && world.Interact(s.World, s.InteractionMenu.Target, action) {
+		interactionComponent.Interacting = true
+		interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
+	}
+
+	s.InteractionMenu.Close()
+}
+
+// inReach returns true if the player is alive and what the menu was opened on is still the
+// nearest thing in their reach. A player who is carried off, or dies, loses the menu.
+func (s *interactionSystem) inReach(player entity.Entity) bool {
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(player)
+	if !ok {
+		return false
+	}
+
+	if healthComponent, ok := s.HealthComponentManager.GetComponent(player); !ok || !healthComponent.Alive() {
+		return false
+	}
+
+	target, ok := world.InteractableInReach(s.World, physicsComponent.Body.Position)
+	return ok && target == s.InteractionMenu.Target
 }

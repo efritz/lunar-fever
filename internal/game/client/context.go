@@ -32,6 +32,10 @@ type GameContext struct {
 	// ControllingRover is true while the movement keys drive the rover in place of the player.
 	ControllingRover bool
 
+	// InteractionMenu is the radial menu of what the player can do to the thing in their
+	// reach. The world runs slowly while it is open.
+	InteractionMenu *InteractionMenu
+
 	// TireRotation is how far the rover's front tires are turned, in radians.
 	TireRotation float32
 }
@@ -48,5 +52,7 @@ func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navm
 
 		Camera:         camera,
 		CameraDirector: NewCameraDirector(camera),
+
+		InteractionMenu: NewInteractionMenu(),
 	}
 }

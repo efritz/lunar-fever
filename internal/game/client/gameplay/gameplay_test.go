@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
+	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
@@ -64,4 +65,36 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 	assert.True(t, tileMap.EdgeIs(0, 0, maps.EastEdge, maps.EdgeOpen))
 	assert.NotSame(t, base, g.Base)
 	assert.Greater(t, g.CameraDirector.Shake(), float32(0))
+}
+
+// The world runs slowly while the interaction menu is open, and the menu does not outlast
+// the game losing the focus.
+func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
+	tileMap := clienttest.DoorMap()
+	g := newGameplay(clienttest.EngineContext(), nil, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+	g.updateSystemManager.Init()
+
+	player := g.PlayerCollection.Entities()[0]
+	interaction, ok := g.InteractionComponentManager.GetComponent(player)
+	require.True(t, ok)
+
+	// The timer runs on the time the systems are handed
+	g.Update(8, true)
+	require.Equal(t, int64(-8), interaction.CooldownTimer)
+
+	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Press)
+	g.Keyboard.Update()
+	g.Update(8, true)
+	require.True(t, g.InteractionMenu.Open())
+	require.Equal(t, int64(-16), interaction.CooldownTimer, "the update that opens it is a whole one")
+
+	g.Keyboard.Update()
+	g.Update(8, true)
+	assert.Equal(t, int64(-16-8/client.InteractionMenuSlowdown), interaction.CooldownTimer)
+
+	g.Update(8, false)
+	assert.False(t, g.InteractionMenu.Open())
+
+	g.Update(8, true)
+	assert.Equal(t, int64(-24-8/client.InteractionMenuSlowdown), interaction.CooldownTimer, "back to full speed")
 }

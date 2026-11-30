@@ -29,7 +29,13 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 		playerYDir *= 1.5
 	}
 
-	mouse := s.Camera.Unproject(s.Mouse.Position())
+	// A player with the interaction menu open stands where they are and faces what they are
+	// working at. The mouse is choosing from the menu, and the keys would walk them away.
+	facing := s.Camera.Unproject(s.Mouse.Position())
+	if s.InteractionMenu.Open() {
+		facing = s.InteractionMenu.Target.Position
+		playerXDir, playerYDir = 0, 0
+	}
 
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
@@ -49,7 +55,7 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		angle := world.Facing(mouse.Sub(physicsComponent.Body.Position))
+		angle := world.Facing(facing.Sub(physicsComponent.Body.Position))
 
 		if physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)

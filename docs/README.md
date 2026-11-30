@@ -7,6 +7,8 @@ when to read it.
 | ---------------------------------- | --------------------------------------------------------------------------- |
 | [layering.md](./layering.md)       | adding a package or an import, or deciding where new code goes              |
 | [navigation.md](./navigation.md)   | changing pathfinding, steering, avoidance, lanes, or how the mesh is built  |
+| [rooms.md](./rooms.md)             | changing rooms, door locks, breaches, pressure, or decompression            |
+| [interaction.md](./interaction.md) | changing what the player can work at, or the radial menu it is chosen from  |
 | [profiling.md](./profiling.md)     | measuring anything, or adding a telemetry span                              |
 | [editor.md](./editor.md)           | adding an editor tool or a map edit                                         |
 

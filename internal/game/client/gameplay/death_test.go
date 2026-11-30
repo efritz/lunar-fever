@@ -20,7 +20,8 @@ import (
 
 // openRoomLevel is one open room with the player in the middle of it, an npc to the left of
 // the player, and the rover out of the way. The room fits in the window, so with the camera
-// where it starts a point of the window is the same point of the world.
+// where it starts a point of the window is the same point of the world. A door stands by
+// itself just above the player, for them to work at.
 func openRoomLevel() level.Level {
 	tileMap := maps.NewTileMap(14, 8)
 	for row := 1; row <= 6; row++ {
@@ -29,6 +30,8 @@ func openRoomLevel() level.Level {
 		}
 	}
 
+	tileMap.SetEdge(openRoomDoor.Row, openRoomDoor.Col, openRoomDoor.Edge, maps.EdgeDoor)
+
 	return level.Level{
 		TileMap: tileMap,
 		Player:  math.Vector{X: 400, Y: 250},
@@ -36,6 +39,9 @@ func openRoomLevel() level.Level {
 		Npcs:    []npc.Spawn{{Position: math.Vector{X: 150, Y: 250}}},
 	}
 }
+
+// openRoomDoor is the door of the open room, which runs from (384, 192) to (448, 192).
+var openRoomDoor = maps.EdgeRef{Row: 2, Col: 6, Edge: maps.SouthEdge}
 
 // The player is killed at the keyboard in a running game, and everything that has to know
 // does: the health system announces it once and lays the body down, the keys no longer move
@@ -83,10 +89,15 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	facing := playerPhysics.Body.Orient
 	require.InDelta(t, 1, stdmath.Cos(float64(facing)), 1e-6, "facing the mouse above it")
 
+	// The interaction key brings up the menu on the door, and letting it go with the mouse
+	// above the door locks it
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Press)
+	update(2)
+	require.True(t, g.InteractionMenu.Open())
+	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Release)
 	update(1)
 	require.True(t, interaction.Interacting)
-	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Release)
+	require.True(t, g.DoorLocked(openRoomDoor))
 	update(120)
 
 	// Six hits hurt and the seventh kills
@@ -130,6 +141,7 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Press)
 	update(1)
+	assert.False(t, g.InteractionMenu.Open())
 	assert.False(t, interaction.Interacting)
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Release)
 

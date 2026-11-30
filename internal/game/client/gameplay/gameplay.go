@@ -152,6 +152,7 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(debug.NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewPressureForceRenderSystem(gameCtx), 8)
 	manager.Add(render.NewBehaviorBadgeRenderSystem(gameCtx), 9)
+	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
 	return manager
 }
@@ -170,6 +171,12 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// A view above this one that is not an overlay, such as the pause menu, takes the focus.
 	// The game stands still beneath it, and the keys pressed there are not meant for it.
 	if !hasFocus {
+		// The key that held the interaction menu open may be let go while a menu is up,
+		// which is not a choice from it.
+		if g.GameContext != nil {
+			g.InteractionMenu.Close()
+		}
+
 		return
 	}
 
@@ -199,6 +206,12 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// Toggle debug flag
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
 		g.Debug = !g.Debug
+	}
+
+	// The world runs slowly while the interaction menu is open, to give the player time to
+	// choose from it. Every system still runs on every update, so no key is missed.
+	if g.InteractionMenu.Open() {
+		elapsedMs = max(1, elapsedMs/client.InteractionMenuSlowdown)
 	}
 
 	g.updateSystemManager.Process(elapsedMs)

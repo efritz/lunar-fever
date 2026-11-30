@@ -46,6 +46,41 @@ func BreachGameContext(t *testing.T) *client.GameContext {
 	return ctx
 }
 
+// DoorGameContext returns a game context over the door map, with its walls built and a
+// player in the bottom left tile, beside the door.
+func DoorGameContext(t *testing.T) (*client.GameContext, entity.Entity) {
+	t.Helper()
+
+	tileMap := DoorMap()
+	ctx := client.NewGameContext(EngineContext(), tileMap, navmesh.Construct(tileMap))
+	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1)})
+
+	return ctx, ctx.PlayerCollection.Entities()[0]
+}
+
+// DoorMapDoor is the door of the door map. Its doorway is centered on (128, 96).
+var DoorMapDoor = maps.EdgeRef{Row: 1, Col: 1, Edge: maps.EastEdge}
+
+// DoorMap returns two rooms of two tiles each, side by side, with a door between their
+// bottom tiles.
+//
+//	      col 0   col 1   col 2   col 3
+//	row 0   .       .   |   .       .
+//	row 1   .       .   D   .       .
+func DoorMap() *maps.TileMap {
+	m := maps.NewTileMap(5, 3)
+	for row := range 2 {
+		for col := range 4 {
+			m.AddFloor(row, col)
+		}
+	}
+	m.SetEdge(0, 1, maps.EastEdge, maps.EdgeWall)
+	m.SetEdge(1, 1, maps.EastEdge, maps.EdgeWall)
+	m.SetEdge(DoorMapDoor.Row, DoorMapDoor.Col, DoorMapDoor.Edge, maps.EdgeDoor)
+
+	return m
+}
+
 // BreachLevel returns a level over the breach map with the player on its bottom row.
 func BreachLevel(tileMap *maps.TileMap) level.Level {
 	return level.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}}
