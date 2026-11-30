@@ -63,7 +63,15 @@ func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
 	body.LinearVelocity = body.LinearVelocity.Add(body.force.Muls(body.inverseMass * float32(elapsedMs)))
 	body.AngularVelocity = body.AngularVelocity + (body.torque * body.inverseInertia * float32(elapsedMs))
 
-	body.Position = body.Position.Add(body.LinearVelocity.Muls(float32(elapsedMs)))
+	// A step is no longer than half the narrower side of the body, however fast it is
+	// going and however long the update, so that a body cannot pass through one that is
+	// thinner than it is fast. It keeps its velocity, and covers the ground over more steps.
+	step := body.LinearVelocity.Muls(float32(elapsedMs))
+	if length := step.Len(); length > body.maxStep && body.maxStep > 0 {
+		step = step.Muls(body.maxStep / length)
+	}
+
+	body.Position = body.Position.Add(step)
 	body.SetOrient(body.Orient + body.AngularVelocity*float32(elapsedMs))
 
 	// Time-based exponential damping

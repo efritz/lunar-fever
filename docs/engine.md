@@ -110,6 +110,14 @@ an orientation, and velocities. There are no circles: round things are octagons
   millisecond (velocity from force, then position from velocity), then damps linear and
   angular velocity by `exp(-2t)` with `t` in seconds (`LinearDamping`). A body steered
   toward a speed with gain `g` settles at `g / (g + LinearDamping)` of it.
+- **No body is moved further in a step than half its narrower side** (`Body.maxStep`),
+  however fast it is going and however long the update. Collisions are found only where
+  bodies overlap at the end of a step, and a body that went further could pass the middle
+  of a thin one it had not yet touched and be pushed out of its far side: a wall is 4
+  units thick. A body that is held back keeps its velocity and covers the ground over
+  more steps, so a very fast body is slower on long updates. Only something small and
+  fast meets the limit, which today is an object in a burst of air on an update of 16 ms
+  or more: a scientist would have to go 3 units a millisecond in the simulator's step.
 - An orientation is in radians. With y pointing down, a positive angle turns clockwise on
   screen ([conventions.md](./conventions.md#units-and-coordinates)).
 - The movement system publishes `EntityMovedEvent` for every body that is not static, on

@@ -178,7 +178,8 @@ of the bursts to the bodies of the world.
   one that is through the hull is pushed on three quarters of a tile (`burstClearance`), far
   enough to be out of the way of the next and short of a tile that may be off the map.
 - The force is applied with `Body.ApplyForce`, so a heavy body barely moves, and a static
-  one is passed over. The system
+  one is passed over. An object is given a quarter of it and is light, so it is carried
+  out faster than anyone ([world.md](./world.md#objects)). The system
   runs last, and the next update turns the force into velocity before anything walks the
   body. A scientist near the hole is carried to it. One across the room can walk against it.
 - Whatever stops a body dead has to ask `World.Swept` first and brake it if so: an npc with

@@ -12,6 +12,12 @@ import (
 // A door holds air whether it is open or shut. Letting the air of a room out through an
 // open door into a room that has none is still to be done: it wants a burst through the
 // portal, for as long as the door is open.
+// objectBurstShare is how much of the force of a burst an object feels. An object has
+// about a seventh of the mass of a scientist, so at this share it is pushed nearly twice
+// as hard for its weight, and nothing in it pushes back as a scientist's legs do: it is
+// carried faster and further than they are.
+const objectBurstShare = float32(0.25)
+
 type decompressionSystem struct {
 	*World
 }
@@ -47,14 +53,16 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		// An object is light enough that a burst would carry it through a wall between
-		// two updates, so nothing pushes on one until something holds it back.
-		if s.ObjectComponentManager.HasComponent(entity) {
+		force := s.PressureForce(physicsComponent.Body.Position)
+		if force == (math.Vector{}) {
 			continue
 		}
 
-		if force := s.PressureForce(physicsComponent.Body.Position); force != (math.Vector{}) {
-			physicsComponent.Body.ApplyForce(force)
+		// An object is small, and catches less of the air than a scientist does.
+		if s.ObjectComponentManager.HasComponent(entity) {
+			force = force.Muls(objectBurstShare)
 		}
+
+		physicsComponent.Body.ApplyForce(force)
 	}
 }

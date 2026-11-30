@@ -16,6 +16,11 @@ type Body struct {
 	Rotation        math.Matrix32
 	force           math.Vector
 	torque          float32
+
+	// maxStep is the furthest the body is moved in one step: half of its narrower side.
+	// A body that went further could pass the middle of a thin body it had not yet
+	// touched, and be pushed out of the far side of it.
+	maxStep float32
 }
 
 func NewBody(name string, fixtures []Fixture) *Body {
@@ -80,13 +85,20 @@ func NewBody(name string, fixtures []Fixture) *Body {
 		}
 	}
 
-	return &Body{
+	body := &Body{
 		Name:           name,
 		Fixtures:       fixtures,
 		inverseMass:    inverseMass,
 		inverseInertia: inverseInertia,
 		Rotation:       math.Matrix32{1, 0, 0, 1},
 	}
+
+	if len(fixtures) > 0 {
+		bounds := body.NonorientedBound()
+		body.maxStep = min(bounds.Width(), bounds.Height()) / 2
+	}
+
+	return body
 }
 
 // SetOrient turns the body to an angle in radians and keeps its rotation matrix in step,

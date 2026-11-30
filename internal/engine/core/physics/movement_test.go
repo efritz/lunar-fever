@@ -28,7 +28,8 @@ func TestPhysicsComponentSystemIntegratesAndDamps(t *testing.T) {
 			w := newWorld()
 			system := NewMovementSystem(w.componentManager, w.collection, &w.moved)
 
-			body := newBox(10, 20, 1, 1, 1)
+			// The box is large enough that none of these steps is longer than it may be
+			body := newBox(10, 20, 40, 40, 1)
 			body.LinearVelocity = tc.velocity
 			w.add(&PhysicsComponent{Body: body})
 
@@ -39,6 +40,58 @@ func TestPhysicsComponentSystemIntegratesAndDamps(t *testing.T) {
 			assertVectorInDelta(t, math.Vector{X: 10, Y: 20}.Add(tc.velocity.Muls(dt)), body.Position)
 			assertVectorInDelta(t, tc.velocity.Muls(decay(tc.elapsedMs)), body.LinearVelocity)
 		})
+	}
+}
+
+// A body is moved no further in a step than half its narrower side, so that it cannot pass
+// through a body thinner than it is fast. It keeps the velocity it had.
+func TestPhysicsComponentSystemLimitsAStepToHalfTheBody(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		elapsedMs int64
+		velocity  math.Vector
+		moved     math.Vector
+	}{
+		{"a step within the limit is whole", 4, math.Vector{X: 0.5}, math.Vector{X: 2}},
+		{"a fast body goes half its width", 8, math.Vector{X: 5}, math.Vector{X: 3}},
+		{"so does a slow one on a long update", 100, math.Vector{Y: -0.5}, math.Vector{Y: -3}},
+		{"along the way it was going", 10, math.Vector{X: 3, Y: 4}, math.Vector{X: 1.8, Y: 2.4}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld()
+			system := NewMovementSystem(w.componentManager, w.collection, &w.moved)
+
+			// Six wide and ten tall
+			body := newBox(0, 0, 3, 5, 1)
+			body.LinearVelocity = tc.velocity
+			w.add(&PhysicsComponent{Body: body})
+
+			system.Process(tc.elapsedMs)
+
+			assertVectorInDelta(t, tc.moved, body.Position)
+			assertVectorInDelta(t, tc.velocity.Muls(decay(tc.elapsedMs)), body.LinearVelocity)
+		})
+	}
+}
+
+// A fast body that is stepped into a thin wall is found against the near side of it, and
+// pushed back out the way it came, where without the limit it would have gone through.
+func TestAFastBodyDoesNotPassThroughAThinWall(t *testing.T) {
+	w := newWorld()
+	movement := NewMovementSystem(w.componentManager, w.collection, &w.moved)
+	collision := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+
+	// A wall four thick, and a box sixteen wide that would cover sixty in a step
+	wall := newBox(0, 0, 2, 40, 0)
+	box := newBox(-14, 0, 8, 8, 0.3)
+	box.LinearVelocity = math.Vector{X: 7.5}
+	w.add(&PhysicsComponent{Body: wall})
+	w.add(&PhysicsComponent{Body: box})
+
+	for range 50 {
+		movement.Process(8)
+		collision.Process(8)
+		require.Less(t, box.Position.X, float32(0), "the middle of the box never passes the middle of the wall")
 	}
 }
 

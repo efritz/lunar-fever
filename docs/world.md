@@ -90,9 +90,13 @@ constants in `internal/constants`.
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
   (`world/systems/object_test.go`). Npcs do not plan around objects or keep clear of them.
-- **A burst of air does not move an object.** The decompression system passes them over: a
-  body this light would be carried through a wall between two updates. Carrying them is a
-  feature of its own ([plans/goals.md](./plans/goals.md)).
+- **A burst of air carries an object, faster and further than a scientist.** It feels a
+  quarter of the force a scientist does (`objectBurstShare`), being small, and has a
+  seventh of the mass, and nothing in it braces: one in a room that opens to the outside
+  reaches two or three times walking speed and leaves by the hole. It goes round corners
+  with the flow as bodies do ([rooms.md](./rooms.md#decompression)), and does not pass
+  through a wall at any update rate, which the limit on a step holds
+  ([engine.md](./engine.md)).
 - **A scientist with an inventory carries objects** (`internal/game/world/inventory.go`):
   up to four (`InventoryCapacity`), in the order they were picked up. Only the player is
   given an `InventoryComponent`.
