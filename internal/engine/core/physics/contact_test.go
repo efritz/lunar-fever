@@ -418,6 +418,28 @@ func TestContactApplyImpulseDynamicFrictionSlows(t *testing.T) {
 	assert.Greater(t, body.LinearVelocity.X, float32(0))
 }
 
+// TestCorrectionFractionOfTheSimulatorStep checks that a step of 8 ms, which the simulator
+// and the tests of the world take, removes exactly the four fifths that every update once
+// did, so that what they produce did not change when the correction came to depend on time.
+func TestCorrectionFractionOfTheSimulatorStep(t *testing.T) {
+	assert.Equal(t, float32(0.8), correctionFraction(8))
+}
+
+func TestCorrectionFractionGrowsWithTimeAndNeverPassesOne(t *testing.T) {
+	assert.Equal(t, float32(0), correctionFraction(0))
+
+	previous := float32(0)
+	for _, elapsedMs := range []int64{1, 2, 4, 8, 16, 32, 64} {
+		fraction := correctionFraction(elapsedMs)
+		assert.Greater(t, fraction, previous, "more of an overlap is removed in %d ms than in less", elapsedMs)
+		previous = fraction
+	}
+
+	for _, elapsedMs := range []int64{100, 1000, 60000} {
+		assert.LessOrEqual(t, correctionFraction(elapsedMs), float32(1), "no more than the overlap is removed in %d ms", elapsedMs)
+	}
+}
+
 func TestContactCorrect(t *testing.T) {
 	t.Run("equal masses split the correction", func(t *testing.T) {
 		body1 := newBox(0, 0, 1, 1, 1)
@@ -425,9 +447,9 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(body1, body2)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
-		// 80% of the 0.5 penetration, split evenly.
+		// A step of 8 ms removes 80% of the 0.5 penetration, split evenly.
 		assertVectorInDelta(t, math.Vector{X: -0.2, Y: 0}, body1.Position)
 		assertVectorInDelta(t, math.Vector{X: 1.7, Y: 0}, body2.Position)
 	})
@@ -438,7 +460,7 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(body, wall)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
 		assertVectorInDelta(t, math.Vector{X: -0.4, Y: 0}, body.Position)
 		assert.Equal(t, math.Vector{X: 1.5, Y: 0}, wall.Position)
@@ -450,7 +472,7 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(light, heavy)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
 		assertVectorInDelta(t, math.Vector{X: -0.3, Y: 0}, light.Position)
 		assertVectorInDelta(t, math.Vector{X: 1.6, Y: 0}, heavy.Position)
@@ -464,7 +486,7 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(body1, body2)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
 		assertVectorInDelta(t, math.Vector{X: 0, Y: 0.5}, body1.LinearVelocity)
 		assertVectorInDelta(t, math.Vector{X: 0, Y: 0}, body2.LinearVelocity)
@@ -477,7 +499,7 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(body1, body2)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
 		assert.Equal(t, math.Vector{X: -1, Y: 0}, body1.LinearVelocity)
 	})
@@ -489,7 +511,7 @@ func TestContactCorrect(t *testing.T) {
 
 		contact := newContactBetween(body1, body2)
 		require.NotNil(t, contact)
-		contact.Correct()
+		contact.Correct(correctionFraction(8))
 
 		assert.Equal(t, math.Vector{}, body1.Position)
 		assert.Equal(t, math.Vector{X: 1, Y: 0}, body1.LinearVelocity)

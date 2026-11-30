@@ -18,10 +18,10 @@ func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 	w.add(&PhysicsComponent{Body: body1})
 	w.add(&PhysicsComponent{Body: body2})
 
-	system.Process(16)
+	system.Process(8)
 
 	// Impulses stop the approach and the correction pushes the bodies apart by 80% of
-	// the penetration.
+	// the penetration, which is what 8 ms removes.
 	assert.InDelta(t, 0, body1.LinearVelocity.X, 1e-2)
 	assert.InDelta(t, 0, body2.LinearVelocity.X, 1e-2)
 	assertVectorInDelta(t, math.Vector{X: -0.2, Y: 0}, body1.Position)
@@ -38,12 +38,82 @@ func TestCollisionResolutionAgainstStaticWall(t *testing.T) {
 	w.add(&PhysicsComponent{Body: body})
 	w.add(&PhysicsComponent{Body: wall})
 
-	system.Process(16)
+	system.Process(8)
 
 	assert.InDelta(t, 0, body.LinearVelocity.X, 1e-2)
 	assertVectorInDelta(t, math.Vector{X: -0.4, Y: 0}, body.Position)
 	assert.Equal(t, math.Vector{X: 1.5, Y: 0}, wall.Position)
 	assert.Equal(t, math.Vector{}, wall.LinearVelocity)
+}
+
+// TestCollisionResolutionSeparatesByTimeAndNotByUpdates checks that two bodies at rest that
+// overlap by half a unit are left as deep in one another after 16 ms however many updates
+// the time was cut into.
+func TestCollisionResolutionSeparatesByTimeAndNotByUpdates(t *testing.T) {
+	const totalMs = 16
+
+	for _, tc := range []struct {
+		name   string
+		stepMs int64
+	}{
+		{name: "steps of 1 ms", stepMs: 1},
+		{name: "steps of 2 ms", stepMs: 2},
+		{name: "steps of 4 ms", stepMs: 4},
+		{name: "steps of 8 ms", stepMs: 8},
+		{name: "one step of 16 ms", stepMs: 16},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld()
+			system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+
+			body1 := newBox(0, 0, 1, 1, 1)
+			body2 := newBox(1.5, 0, 1, 1, 1)
+			w.add(&PhysicsComponent{Body: body1})
+			w.add(&PhysicsComponent{Body: body2})
+
+			for elapsedMs := int64(0); elapsedMs < totalMs; elapsedMs += tc.stepMs {
+				system.Process(tc.stepMs)
+			}
+
+			// Four fifths of the overlap go in each 8 ms, which leaves a twenty-fifth of it.
+			overlap := 2 - (body2.Position.X - body1.Position.X)
+			assert.InDelta(t, 0.02, overlap, delta)
+		})
+	}
+}
+
+// TestCollisionResolutionOfALongUpdateStopsWhereBodiesTouch checks that an update of a
+// whole second, which removes all of an overlap, does not push the bodies past one another.
+func TestCollisionResolutionOfALongUpdateStopsWhereBodiesTouch(t *testing.T) {
+	w := newWorld()
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+
+	body1 := newBox(0, 0, 1, 1, 1)
+	body2 := newBox(1.5, 0, 1, 1, 1)
+	w.add(&PhysicsComponent{Body: body1})
+	w.add(&PhysicsComponent{Body: body2})
+
+	system.Process(1000)
+
+	assertVectorInDelta(t, math.Vector{X: -0.25, Y: 0}, body1.Position)
+	assertVectorInDelta(t, math.Vector{X: 1.75, Y: 0}, body2.Position)
+}
+
+// TestCollisionResolutionOfNoTimeMovesNothing checks that an update of no time, which the
+// game makes while a menu holds the world still, leaves overlapping bodies where they are.
+func TestCollisionResolutionOfNoTimeMovesNothing(t *testing.T) {
+	w := newWorld()
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+
+	body1 := newBox(0, 0, 1, 1, 1)
+	body2 := newBox(1.5, 0, 1, 1, 1)
+	w.add(&PhysicsComponent{Body: body1})
+	w.add(&PhysicsComponent{Body: body2})
+
+	system.Process(0)
+
+	assert.Equal(t, math.Vector{}, body1.Position)
+	assert.Equal(t, math.Vector{X: 1.5}, body2.Position)
 }
 
 func TestCollisionResolutionSkips(t *testing.T) {

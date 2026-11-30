@@ -217,9 +217,23 @@ func clip(normal, point, v1, v2 math.Vector) (newV1, newV2 math.Vector, _ bool) 
 //
 
 const (
-	penetrationAllowance  = float32(0.01)
-	penetrationCorrection = float32(0.8)
+	// penetrationAllowance is how deep two bodies may rest in one another without being
+	// pushed apart.
+	penetrationAllowance = float32(0.01)
+
+	// penetrationCorrectionRate is the rate, per second, at which the overlap of two bodies
+	// decays as they are pushed apart: ln(5)/0.008, which removes four fifths of an overlap
+	// in 8 ms. It is a float64 so that a step of 8 ms removes exactly 0.8.
+	penetrationCorrectionRate = 201.17973905426254
 )
+
+// correctionFraction returns how much of an overlap is removed over a span of time. An
+// overlap decays by the time that passed and not by the number of updates it passed in, so
+// that bodies come apart as fast however often the game updates. The fraction never passes
+// one: an update of any length pushes bodies at most to where they touch.
+func correctionFraction(elapsedMs int64) float32 {
+	return float32(-stdmath.Expm1(-penetrationCorrectionRate * float64(elapsedMs) / 1000))
+}
 
 func (c Contact) ApplyImpulse() {
 	for i, contact := range c.contacts {
@@ -266,13 +280,15 @@ func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
 	c.body2.ApplyImpulse(tangent.Muls(magnitude2), r2, false)
 }
 
-func (c Contact) Correct() {
+// Correct pushes the bodies apart by the given fraction of their overlap, each by its share
+// of the mass, and stops them from closing any further.
+func (c Contact) Correct(fraction float32) {
 	if c.penetration < penetrationAllowance {
 		return
 	}
 
 	// Correct position
-	correction := c.penetration / (c.body1.inverseMass + c.body2.inverseMass) * penetrationCorrection
+	correction := c.penetration / (c.body1.inverseMass + c.body2.inverseMass) * fraction
 	c.body1.Position = c.body1.Position.Add(c.normal.Muls(-c.body1.inverseMass * correction))
 	c.body2.Position = c.body2.Position.Add(c.normal.Muls(+c.body2.inverseMass * correction))
 

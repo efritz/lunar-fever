@@ -161,8 +161,9 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 		}
 	}
 
+	fraction := correctionFraction(elapsedMs)
 	for _, contact := range contacts {
-		contact.Correct()
+		contact.Correct(fraction)
 	}
 
 	// Only the bodies that can be pushed were, and the index holds them where they were.

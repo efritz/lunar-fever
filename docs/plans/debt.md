@@ -55,9 +55,6 @@ owner's to say.
   explanation, and a fixture does not know its body.
   `internal/engine/core/physics/contact.go`
 - `iterations` is to be renamed. `internal/engine/core/physics/collision.go`
-- Collisions push bodies apart by an amount per update and not per millisecond, the one
-  thing seen to depend on how often the game updates now that it updates as fast as it can.
-  Not studied. `internal/engine/core/physics/collision.go`
 
 ## The harness
 
@@ -81,3 +78,6 @@ owner's to say.
 - An update that cannot put the new binary in place renames the previous one back, and an
   error says so, or says where the previous one is if that fails too.
   `internal/updates/update.go`
+- Collisions push bodies apart by a share of their overlap that depends on the time that
+  passed and not on the number of updates. The study and its numbers are in
+  [../engine.md](../engine.md), under physics.

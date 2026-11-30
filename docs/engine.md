@@ -128,6 +128,28 @@ an orientation, and velocities. There are no circles: round things are octagons
   step, and `ClosingSpeed` is what tells a blow from a touch. **They are published after
   the whole step is resolved**, so a subscriber may change a body, as the health system
   does when a blow kills.
+- **The positional correction removes a share of an overlap that depends on the time that
+  passed**, `1 - exp(-rt)` with `t` in seconds and `r` of `ln(5) / 0.008`, about 201
+  (`penetrationCorrectionRate`): four fifths in 8 ms, exactly, which is what the simulator
+  and the tests step by. It never passes the whole overlap, so a long update pushes bodies
+  to where they touch and no further, and an update of no time moves nothing. An overlap
+  of less than 0.01 (`penetrationAllowance`) is left alone. It used to be four fifths on
+  every update whatever the time. Two boxes at rest, half a unit into one another, were
+  then left this deep:
+
+  | Updates of | after 8 ms, before | after 16 ms, before | after 8 ms, now | after 16 ms, now |
+  | ---------- | ------------------ | ------------------- | --------------- | ---------------- |
+  | 1 ms       | 0.004              | 0.004               | 0.100           | 0.020            |
+  | 2 ms       | 0.004              | 0.004               | 0.100           | 0.020            |
+  | 4 ms       | 0.020              | 0.004               | 0.100           | 0.020            |
+  | 8 ms       | 0.100              | 0.020               | 0.100           | 0.020            |
+  | 16 ms      | not yet updated    | 0.100               | not yet updated | 0.020            |
+
+  A box pushed into a wall by a force that would walk it (0.0007 units per millisecond
+  squared) rested 0.010, 0.008, 0.003, 0.011, 0.045, and 0.179 deep after each update of
+  1, 2, 4, 8, 16, and 32 ms. It now rests 0.010, 0.010, 0.009, 0.011, 0.008, and 0.001
+  deep. How deep it is before the correction still grows with the update (0.011 at 1 ms,
+  0.056 at 8 ms, 0.19 at 16 ms), since that is how far the force moves it in one.
 - The bounce of a contact is fixed before the passes begin. Deriving it from the velocity
   during them would scale it down with every pass.
 - **The `BodyIndex` knows where a body was at the last step.** A body moved by anything
