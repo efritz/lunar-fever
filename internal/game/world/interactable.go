@@ -17,10 +17,12 @@ const (
 	InteractableRover
 	InteractableBreach
 	InteractableObject
+	InteractableFallen
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
-// rover, the hole a breach has left, or an object lying on the floor.
+// rover, the hole a breach has left, an object lying on the floor, or a fallen scientist
+// with something on them.
 type Interactable struct {
 	Kind InteractableKind
 
@@ -38,11 +40,14 @@ type Interactable struct {
 
 	// Object is the object.
 	Object entity.Entity
+
+	// Fallen is the fallen scientist.
+	Fallen entity.Entity
 }
 
 // Same returns true if two interactables are the same thing, wherever each was found.
 func (i Interactable) Same(other Interactable) bool {
-	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object
+	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object && i.Fallen == other.Fallen
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -55,6 +60,7 @@ const (
 	ActionExitRover
 	ActionSealBreach
 	ActionPickUp
+	ActionLoot
 )
 
 // Label returns the word for an action that a player is shown.
@@ -72,6 +78,8 @@ func (a Action) Label() string {
 		return "Seal"
 	case ActionPickUp:
 		return "Take"
+	case ActionLoot:
+		return "Loot"
 	default:
 		return ""
 	}
@@ -147,9 +155,19 @@ func objectInteractable(ctx *World, object entity.Entity) (Interactable, bool) {
 	return Interactable{Kind: InteractableObject, Position: physicsComponent.Body.Position, Object: object}, true
 }
 
+// fallenInteractable returns a fallen scientist as something to work at.
+func fallenInteractable(ctx *World, fallen entity.Entity) (Interactable, bool) {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(fallen)
+	if !ok {
+		return Interactable{}, false
+	}
+
+	return Interactable{Kind: InteractableFallen, Position: physicsComponent.Body.Position, Fallen: fallen}, true
+}
+
 // InteractableInReach returns the nearest thing that can be worked at from a point of the
 // world. The flag is false if nothing is in reach. Of two things as near as each other it
-// is a door before a breach, a breach before an object, and an object before a rover.
+// is a door, then a breach, then an object, then a fallen scientist, then a rover.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	var nearest maps.EdgeRef
 	nearestDistance, found := InteractionReach, false
@@ -201,6 +219,31 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		}
 	}
 
+	// A fallen scientist is something to work at for as long as they have something on
+	// them. The first of two equally near, in the order they were made.
+	var nearestFallen entity.Entity
+	foundFallen := false
+
+	for _, scientist := range ctx.ScientistCollection.Entities() {
+		if !ctx.Fallen(scientist) {
+			continue
+		}
+
+		inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+		if !ok || len(inventoryComponent.Items) == 0 {
+			continue
+		}
+
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
+			nearestFallen, nearestDistance, foundFallen = scientist, distance, true
+		}
+	}
+
 	// The reach is measured to the collider of a rover, as it is to a door
 	for _, rover := range ctx.RoverCollection.Entities() {
 		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
@@ -215,6 +258,10 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 
 	if foundRover {
 		return roverInteractable(ctx, nearestRover)
+	}
+
+	if foundFallen {
+		return fallenInteractable(ctx, nearestFallen)
 	}
 
 	if foundObject {
@@ -242,6 +289,10 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 // same for everyone. Whether one can be done may depend on who asks: an object can be
 // taken only by a scientist with room to carry it.
 func Choices(ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	if target.Kind == InteractableFallen {
+		return []Choice{{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Fallen)}}
+	}
+
 	if target.Kind == InteractableObject {
 		return []Choice{{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)}}
 	}
@@ -292,6 +343,8 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			return Seal(ctx, target.Breach)
 		case ActionPickUp:
 			return PickUp(ctx, scientist, target.Object)
+		case ActionLoot:
+			return Loot(ctx, scientist, target.Fallen)
 		}
 	}
 

@@ -138,3 +138,53 @@ func DropSpot(ctx *World, scientist entity.Entity) (math.Vector, bool) {
 
 	return spot, true
 }
+
+// CanLoot returns true if a scientist can take something from one who has fallen: the
+// fallen one carries something, and the scientist is up and has room for it.
+func CanLoot(ctx *World, scientist, fallen entity.Entity) bool {
+	if scientist == fallen || ctx.Fallen(scientist) || !ctx.Fallen(fallen) {
+		return false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok || inventoryComponent.Full() {
+		return false
+	}
+
+	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
+	return ok && len(carried.Items) > 0
+}
+
+// Loot takes what a fallen scientist carried into the inventory of another, in the order
+// it was picked up, for as long as there is room. What does not fit stays on the fallen
+// one. It returns false, and does nothing, if nothing can be taken (CanLoot).
+func Loot(ctx *World, scientist, fallen entity.Entity) bool {
+	if !CanLoot(ctx, scientist, fallen) {
+		return false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return false
+	}
+	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
+	if !ok {
+		return false
+	}
+
+	taken := 0
+	for _, object := range carried.Items {
+		if inventoryComponent.Full() {
+			break
+		}
+
+		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
+			objectComponent.Carrier = scientist
+		}
+		inventoryComponent.Items = append(inventoryComponent.Items, object)
+		taken++
+	}
+	carried.Items = carried.Items[taken:]
+
+	return true
+}

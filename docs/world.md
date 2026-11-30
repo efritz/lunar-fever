@@ -47,7 +47,7 @@ constants in `internal/constants`.
 | Thing        | Made by                 | Tag or groups        | Components                           |
 | ------------ | ----------------------- | -------------------- | ------------------------------------ |
 | the player   | `world.CreatePlayer`    | player, scientist    | physics, health, interaction, inventory |
-| an npc       | `npc.Create`            | scientist, npc       | physics, health, pathfinding         |
+| an npc       | `npc.Create`            | scientist, npc       | physics, health, pathfinding, inventory |
 | the rover    | `world.CreateRover`     | rover                | physics, rover                       |
 | a wall       | `world.CreateMapBodies` | wall                 | physics                              |
 | a door       | `world.CreateMapBodies` | door                 | physics, door                        |
@@ -98,8 +98,10 @@ constants in `internal/constants`.
   through a wall at any update rate, which the limit on a step holds
   ([engine.md](./engine.md)).
 - **A scientist with an inventory carries objects** (`internal/game/world/inventory.go`):
-  up to four (`InventoryCapacity`), in the order they were picked up. Only the player is
-  given an `InventoryComponent`.
+  up to four (`InventoryCapacity`), in the order they were picked up. Every scientist
+  has an `InventoryComponent`. Only the player picks things up and sets them down: an npc
+  has what its `npc.Spawn` says it carries (`Carries`, `world.CreateCarriedObject`), and
+  three npcs of the default level have a charge on them.
 - **A carried object has no body.** `world.PickUp` takes its physics component away, so it
   is nowhere in the world, collides with nothing, and is not found by anything that walks
   the bodies. Its `ObjectComponent` says that it is carried and by whom. It is still in
@@ -108,8 +110,13 @@ constants in `internal/constants`.
   they face, with a new body. It does nothing if anything that collides lies between the
   scientist and the far side of where the object would go (`DropSpot`), so nothing is set
   down through a wall or onto a body, and the scientist turns to find room. A driver sets
-  nothing down, and neither do the dead: what a scientist carried when they died stays
-  with them.
+  nothing down, and neither do the dead.
+- **What a scientist carried when they died stays on them until it is looted.**
+  `world.Loot` takes it into the inventory of a scientist who is up, in the order it was
+  carried, for as long as there is room, and what does not fit stays. Nothing is spilled
+  on the floor. The player loots from the radial menu
+  ([interaction.md](./interaction.md)), so killing an npc that carries a charge is a way
+  to get one.
 - A level lists the objects it starts with (`Level.Objects`). The default one has four
   charges, and a map from the editor one beside the player.
 

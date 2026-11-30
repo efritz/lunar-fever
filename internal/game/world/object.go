@@ -72,3 +72,20 @@ func newObjectBody(position math.Vector) *physics.Body {
 
 	return body
 }
+
+// CreateCarriedObject creates an object of a kind in the inventory of a scientist, with no
+// body. It returns false, and creates nothing, if the scientist has no inventory or no room
+// in it.
+func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (entity.Entity, bool) {
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(carrier)
+	if !ok || inventoryComponent.Full() {
+		return entity.Entity{}, false
+	}
+
+	object := ctx.EntityManager.Create()
+	ctx.GroupManager.AddGroup(object, constants.KindObject)
+	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind, Carried: true, Carrier: carrier})
+	inventoryComponent.Items = append(inventoryComponent.Items, object)
+
+	return object, true
+}

@@ -49,8 +49,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Objects
 
-- What a scientist carried when they died stays in their inventory and cannot be got at.
-  [../world.md](../world.md#objects)
 - Nothing ties where a level puts an object to the map it is played on: a map from the
   editor gets one charge beside where the player starts, floor or not, as it gets its
   player and npc. `internal/game/world/level/level.go`
@@ -130,3 +128,5 @@ owner's to say.
   passed and not on the number of updates. The study and its numbers are in
   [../engine.md](../engine.md), under physics.
 - `iterations` of the collision system is `impulsePasses`, named for what it counts.
+- What a scientist carried when they died is taken by looting them from the radial menu,
+  where it could not be got at. [../world.md](../world.md#objects)

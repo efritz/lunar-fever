@@ -32,6 +32,7 @@ func TestPopulate(t *testing.T) {
 	assert.Equal(t, ctx.PhysicsCollection.Entities()[0], players[0])
 	assert.Equal(t, level.Player, position(0))
 
+	carried := 0
 	npcs := ctx.NpcCollection.Entities()
 	require.Len(t, npcs, len(level.Npcs))
 	for i, spawn := range level.Npcs {
@@ -40,7 +41,20 @@ func TestPopulate(t *testing.T) {
 		path, ok := npc.NewComponents(ctx).GetComponent(npcs[i])
 		require.True(t, ok)
 		assert.Equal(t, spawn.Behavior, path.Behavior, "npc %d", i)
+
+		// What an npc starts with is in its inventory, and nowhere in the world
+		inventory, ok := ctx.InventoryComponentManager.GetComponent(npcs[i])
+		require.True(t, ok)
+		require.Len(t, inventory.Items, len(spawn.Carries), "npc %d", i)
+		for j, kind := range spawn.Carries {
+			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[j])
+			require.True(t, ok)
+			assert.Equal(t, &world.ObjectComponent{Kind: kind, Carried: true, Carrier: npcs[i]}, object, "npc %d", i)
+			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items[j]))
+		}
+		carried += len(spawn.Carries)
 	}
+	assert.NotZero(t, carried, "some npc of the default level has something on it")
 
 	rovers := ctx.RoverCollection.Entities()
 	require.Len(t, rovers, 1)
@@ -59,11 +73,12 @@ func TestPopulate(t *testing.T) {
 	assert.NotEmpty(t, walls)
 
 	require.NotEmpty(t, level.Objects)
-	assert.Equal(t, bodies[len(walls):], ctx.ObjectCollection.Entities())
+	lying := ctx.ObjectCollection.Entities()[carried:]
+	assert.Equal(t, bodies[len(walls):], lying, "the objects made last are the ones on the floor")
 	for i, spawn := range level.Objects {
 		assert.Equal(t, spawn.Position, position(2+len(level.Npcs)+len(walls)+i), "object %d", i)
 
-		object, ok := ctx.ObjectComponentManager.GetComponent(ctx.ObjectCollection.Entities()[i])
+		object, ok := ctx.ObjectComponentManager.GetComponent(lying[i])
 		require.True(t, ok)
 		assert.Equal(t, spawn.Kind, object.Kind, "object %d", i)
 	}

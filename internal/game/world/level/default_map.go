@@ -103,19 +103,20 @@ func NewDefaultTileMap() *maps.TileMap {
 
 // DefaultNpcSpawns returns the npcs that populate the default map. Most of them step around
 // other bodies, and of those most find another way when one blocks them. Each room has at
-// least one that does not step around anything.
+// least one that does not step around anything. Three of them have a charge on them, which
+// is had by looting them once they are dead.
 func DefaultNpcSpawns() []npc.Spawn {
 	return []npc.Spawn{
-		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},  // hub
-		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold},     // hub
-		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},  // lab
-		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait},     // lab
-		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},    // lab
-		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},     // gallery
-		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute}, // store
-		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},    // store
-		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute}, // hangar
-		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove},   // hangar
+		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},                                                 // hub
+		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold, Carries: []world.ObjectKind{world.ObjectCharge}},   // hub
+		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},                                                 // lab
+		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait, Carries: []world.ObjectKind{world.ObjectCharge}},   // lab
+		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},                                                   // lab
+		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},                                                    // gallery
+		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute},                                                // store
+		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},                                                   // store
+		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute},                                                // hangar
+		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove, Carries: []world.ObjectKind{world.ObjectCharge}}, // hangar
 	}
 }
 

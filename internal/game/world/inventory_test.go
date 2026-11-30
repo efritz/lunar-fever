@@ -6,6 +6,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 	"github.com/stretchr/testify/assert"
@@ -67,8 +69,8 @@ func TestPickUpIsRefused(t *testing.T) {
 
 	require.True(t, Drop(ctx, player))
 	Damage(ctx, player, 1000)
-	system := newHealthSystem(ctx)
-	system.onEntityDamaged(EntityDamagedEvent{player})
+	health := newHealthSystem(ctx)
+	health.onEntityDamaged(EntityDamagedEvent{player})
 	assert.False(t, PickUp(ctx, player, object), "the dead pick nothing up")
 }
 
@@ -185,4 +187,152 @@ func TestTakeIsDisabledForAScientistWithNoRoom(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}}, Choices(ctx, player, target))
 	assert.False(t, Interact(ctx, player, target, ActionPickUp))
+}
+
+// otherScientist returns a scientist who is not the player, standing beside the carrier of
+// the test map, with health and an inventory as an npc has.
+func otherScientist(ctx *World) entity.Entity {
+	scientist := ctx.EntityManager.Create()
+	ctx.GroupManager.AddGroup(scientist, constants.KindScientist)
+
+	body := NewScientistBody()
+	body.Position = maps.TileCenter(4, 4)
+	ctx.PhysicsComponentManager.AddComponent(scientist, &physics.PhysicsComponent{Body: body})
+	ctx.HealthComponentManager.AddComponent(scientist, &HealthComponent{Health: 100, MaxHealth: 100})
+	ctx.InventoryComponentManager.AddComponent(scientist, &InventoryComponent{})
+
+	return scientist
+}
+
+// fallenCarrier returns a scientist lying dead beside the carrier of the test map, with the
+// given number of charges on it.
+func fallenCarrier(t *testing.T, ctx *World, charges int) entity.Entity {
+	t.Helper()
+
+	fallen := otherScientist(ctx)
+	for range charges {
+		_, ok := CreateCarriedObject(ctx, ObjectCharge, fallen)
+		require.True(t, ok)
+	}
+
+	system.Init(NewHealthSystem(ctx))
+	Damage(ctx, fallen, 1000)
+	require.True(t, ctx.Fallen(fallen))
+
+	return fallen
+}
+
+func TestCreateCarriedObject(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, inventory := carrier(t, ctx)
+
+	object, ok := CreateCarriedObject(ctx, ObjectCharge, player)
+	require.True(t, ok)
+	assert.Equal(t, []entity.Entity{object}, inventory.Items)
+	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object))
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
+	require.True(t, ok)
+	assert.Equal(t, &ObjectComponent{Kind: ObjectCharge, Carried: true, Carrier: player}, objectComponent)
+
+	// It is set down like one that was picked up
+	require.True(t, Drop(ctx, player))
+	assert.True(t, ctx.PhysicsComponentManager.HasComponent(object))
+
+	for range InventoryCapacity {
+		_, ok := CreateCarriedObject(ctx, ObjectCharge, player)
+		require.True(t, ok)
+	}
+	_, ok = CreateCarriedObject(ctx, ObjectCharge, player)
+	assert.False(t, ok, "no room")
+	_, ok = CreateCarriedObject(ctx, ObjectCharge, ctx.EntityManager.Create())
+	assert.False(t, ok, "nothing to carry it in")
+	assert.Len(t, ctx.ObjectCollection.Entities(), 1+InventoryCapacity)
+}
+
+func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, inventory := carrier(t, ctx)
+	fallen := fallenCarrier(t, ctx, 2)
+
+	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
+	require.True(t, ok)
+	items := append([]entity.Entity{}, carried.Items...)
+
+	target, ok := InteractableFor(ctx, player)
+	require.True(t, ok)
+	assert.Equal(t, InteractableFallen, target.Kind)
+	assert.Equal(t, fallen, target.Fallen)
+	assert.Equal(t, []Choice{{Action: ActionLoot, Enabled: true}}, Choices(ctx, player, target))
+	assert.Equal(t, "Loot", ActionLoot.Label())
+
+	require.True(t, Interact(ctx, player, target, ActionLoot))
+
+	assert.Equal(t, items, inventory.Items, "in the order they were carried")
+	assert.Empty(t, carried.Items)
+	for _, object := range items {
+		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
+		require.True(t, ok)
+		assert.True(t, objectComponent.Carried)
+		assert.Equal(t, player, objectComponent.Carrier)
+	}
+
+	_, ok = InteractableFor(ctx, player)
+	assert.False(t, ok, "a fallen scientist with nothing on them is nothing to work at")
+	assert.False(t, Loot(ctx, player, fallen))
+}
+
+func TestLootLeavesWhatDoesNotFit(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, inventory := carrier(t, ctx)
+	fallen := fallenCarrier(t, ctx, 3)
+
+	for range InventoryCapacity - 2 {
+		_, ok := CreateCarriedObject(ctx, ObjectCharge, player)
+		require.True(t, ok)
+	}
+
+	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
+	require.True(t, ok)
+	last := carried.Items[2]
+
+	require.True(t, Loot(ctx, player, fallen))
+	assert.True(t, inventory.Full())
+	assert.Equal(t, []entity.Entity{last}, carried.Items, "the last of them stays")
+
+	// With no room there is still something to work at, which cannot be done
+	target, ok := InteractableFor(ctx, player)
+	require.True(t, ok)
+	assert.Equal(t, []Choice{{Action: ActionLoot, Enabled: false}}, Choices(ctx, player, target))
+	assert.False(t, Loot(ctx, player, fallen))
+
+	require.True(t, Drop(ctx, player))
+	assert.True(t, CanLoot(ctx, player, fallen))
+}
+
+func TestOnlyTheFallenAreLooted(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, _ := carrier(t, ctx)
+
+	// One who is up, with something on them
+	other := otherScientist(ctx)
+	_, ok := CreateCarriedObject(ctx, ObjectCharge, other)
+	require.True(t, ok)
+
+	assert.False(t, CanLoot(ctx, player, other))
+	assert.False(t, Loot(ctx, player, other))
+	_, ok = InteractableFor(ctx, player)
+	assert.False(t, ok)
+
+	assert.False(t, CanLoot(ctx, player, player), "nobody loots themselves")
+
+	// The dead loot nobody
+	fallen := fallenCarrier(t, ctx, 1)
+	assert.True(t, CanLoot(ctx, player, fallen))
+	Damage(ctx, player, 1000)
+	assert.False(t, CanLoot(ctx, player, fallen))
 }
