@@ -70,35 +70,23 @@ func CreateRover(ctx *World, position math.Vector) entity.Entity {
 	return rover
 }
 
-func createWalls(ctx *World) {
-	type Options struct {
-		kind    string // the group the entity joins and the name of its body
-		w       float32
-		h       float32
-		iOffset float32
-		jOffset float32
-	}
+// edgeBodyShape is the body of a wall or door on one side of the tile that records it: the
+// bit of the tile that says it is there, what it is, and where on the tile it stands.
+type edgeBodyShape struct {
+	bit  maps.TileBitIndex
+	side maps.TileSide
+	kind string // the group the entity joins and the name of its body
+	w    float32
+	h    float32
 
-	build := func(i, j int, edge maps.EdgeRef, opts Options) {
-		entity := ctx.EntityManager.Create()
-		ctx.edgeBodies[edge] = append(ctx.edgeBodies[edge], entity)
-		ctx.GroupManager.AddGroup(entity, opts.kind)
+	// iOffset and jOffset are how far down and across the tile the middle of the body is.
+	iOffset float32
+	jOffset float32
+}
 
-		body := physics.NewBody(opts.kind, []physics.Fixture{
-			physics.NewBasicFixture(
-				0, 0, opts.w, opts.h, // bounds
-				0.0, 0.5, // material
-				0, 0, // friction
-			),
-		})
-		body.Position = math.Vector{float32(j*constants.TileSize) + opts.jOffset, float32(i*constants.TileSize) + opts.iOffset}
-		ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
-
-		if opts.kind == constants.KindDoor {
-			ctx.DoorComponentManager.AddComponent(entity, &DoorComponent{Edge: edge})
-		}
-	}
-
+// edgeBodyShapes returns the body of a wall and of a door on each side of a tile, in the
+// order they are made on every tile.
+func edgeBodyShapes() []edgeBodyShape {
 	// A wall or door runs the length of a tile edge and sits just inside the tile it is on.
 	// The navigation mesh is inset to clear these bodies.
 	const (
@@ -108,34 +96,76 @@ func createWalls(ctx *World) {
 		far           = constants.TileSize - constants.WallInset
 	)
 
-	// Bodies are made in this order on every tile, so that entities get the same ids on every
-	// run.
-	//
-	// The bodies of a wall or door are kept under the edge it is on (maps.EdgeOnSide), which
-	// is how a breach finds them.
-	parameters := []struct {
-		bit  maps.TileBitIndex
-		side maps.TileSide
-		opts Options
-	}{
-		{maps.InteriorWallNBit, maps.NorthSide, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
-		{maps.InteriorWallSBit, maps.SouthSide, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
-		{maps.InteriorWallWBit, maps.WestSide, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
-		{maps.InteriorWallEBit, maps.EastSide, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
-		{maps.DoorNBit, maps.NorthSide, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
-		{maps.DoorSBit, maps.SouthSide, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
-		{maps.DoorWBit, maps.WestSide, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
-		{maps.DoorEBit, maps.EastSide, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
+	return []edgeBodyShape{
+		{maps.InteriorWallNBit, maps.NorthSide, constants.KindWall, halfLength, halfThickness, near, halfLength},
+		{maps.InteriorWallSBit, maps.SouthSide, constants.KindWall, halfLength, halfThickness, far, halfLength},
+		{maps.InteriorWallWBit, maps.WestSide, constants.KindWall, halfThickness, halfLength, halfLength, near},
+		{maps.InteriorWallEBit, maps.EastSide, constants.KindWall, halfThickness, halfLength, halfLength, far},
+		{maps.DoorNBit, maps.NorthSide, constants.KindDoor, halfLength, halfThickness, near, halfLength},
+		{maps.DoorSBit, maps.SouthSide, constants.KindDoor, halfLength, halfThickness, far, halfLength},
+		{maps.DoorWBit, maps.WestSide, constants.KindDoor, halfThickness, halfLength, halfLength, near},
+		{maps.DoorEBit, maps.EastSide, constants.KindDoor, halfThickness, halfLength, halfLength, far},
 	}
+}
+
+// createWalls creates the body of every wall and door of the map.
+//
+// Bodies are made in the same order on every tile, so that entities get the same ids on
+// every run.
+func createWalls(ctx *World) {
+	shapes := edgeBodyShapes()
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {
 		for j := 0; j < ctx.TileMap.Width(); j++ {
-			for _, p := range parameters {
-				if ctx.TileMap.GetBit(i, j, p.bit) {
-					build(i, j, maps.EdgeOnSide(maps.Tile{Row: i, Col: j}, p.side), p.opts)
+			for _, shape := range shapes {
+				if ctx.TileMap.GetBit(i, j, shape.bit) {
+					createEdgeBody(ctx, i, j, shape)
 				}
 			}
 		}
+	}
+}
+
+// createEdgeBodies creates the bodies of whatever stands on one edge of the map: one on
+// each of the two tiles beside it that records it. It is how a wall or door that was not
+// there when the map's bodies were made comes to have them.
+func createEdgeBodies(ctx *World, edge maps.EdgeRef) {
+	side := edge.Edge.Side()
+	nRow, nCol := side.Neighbor(edge.Row, edge.Col)
+
+	for _, shape := range edgeBodyShapes() {
+		if shape.side == side && ctx.TileMap.GetBit(edge.Row, edge.Col, shape.bit) {
+			createEdgeBody(ctx, edge.Row, edge.Col, shape)
+		}
+		if shape.side == side.Opposite() && ctx.TileMap.GetBit(nRow, nCol, shape.bit) {
+			createEdgeBody(ctx, nRow, nCol, shape)
+		}
+	}
+}
+
+// createEdgeBody creates the body of a wall or door on one side of the tile at (i, j).
+//
+// The bodies of a wall or door are kept under the edge it is on (maps.EdgeOnSide), which
+// is how a breach finds them.
+func createEdgeBody(ctx *World, i, j int, shape edgeBodyShape) {
+	edge := maps.EdgeOnSide(maps.Tile{Row: i, Col: j}, shape.side)
+
+	entity := ctx.EntityManager.Create()
+	ctx.edgeBodies[edge] = append(ctx.edgeBodies[edge], entity)
+	ctx.GroupManager.AddGroup(entity, shape.kind)
+
+	body := physics.NewBody(shape.kind, []physics.Fixture{
+		physics.NewBasicFixture(
+			0, 0, shape.w, shape.h, // bounds
+			0.0, 0.5, // material
+			0, 0, // friction
+		),
+	})
+	body.Position = math.Vector{float32(j*constants.TileSize) + shape.jOffset, float32(i*constants.TileSize) + shape.iOffset}
+	ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
+
+	if shape.kind == constants.KindDoor {
+		ctx.DoorComponentManager.AddComponent(entity, &DoorComponent{Edge: edge})
 	}
 }
 

@@ -15,10 +15,11 @@ type InteractableKind int
 const (
 	InteractableDoorway InteractableKind = iota
 	InteractableRover
+	InteractableBreach
 )
 
-// Interactable is something of the base that a scientist can work at: a doorway, or the
-// rover.
+// Interactable is something of the base that a scientist can work at: a doorway, the
+// rover, or the hole a breach has left.
 type Interactable struct {
 	Kind InteractableKind
 
@@ -30,11 +31,14 @@ type Interactable struct {
 
 	// Rover is the rover.
 	Rover entity.Entity
+
+	// Breach is the edge of the map that the hole of a breach is on.
+	Breach maps.EdgeRef
 }
 
 // Same returns true if two interactables are the same thing, wherever each was found.
 func (i Interactable) Same(other Interactable) bool {
-	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover
+	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -45,6 +49,7 @@ const (
 	ActionUnlockDoor
 	ActionEnterRover
 	ActionExitRover
+	ActionSealBreach
 )
 
 // Label returns the word for an action that a player is shown.
@@ -58,6 +63,8 @@ func (a Action) Label() string {
 		return "Enter"
 	case ActionExitRover:
 		return "Exit"
+	case ActionSealBreach:
+		return "Seal"
 	default:
 		return ""
 	}
@@ -124,8 +131,8 @@ func roverInteractable(ctx *World, rover entity.Entity) (Interactable, bool) {
 }
 
 // InteractableInReach returns the nearest thing that can be worked at from a point of the
-// world. The flag is false if nothing is in reach. Of a door and a rover as near as each
-// other it is the door.
+// world. The flag is false if nothing is in reach. Of two things as near as each other it
+// is a door before a breach, and a breach before a rover.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	var nearest maps.EdgeRef
 	nearestDistance, found := InteractionReach, false
@@ -150,6 +157,17 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		}
 	}
 
+	// The reach is measured to the nearest part of the hole of a breach
+	var nearestBreach BreachedEdge
+	foundBreach := false
+
+	for _, breach := range ctx.breaches {
+		a, b := breach.Ends()
+		if distance := math.PointToSegmentDistance(from, a, b); distance < nearestDistance {
+			nearestBreach, nearestDistance, foundBreach = breach, distance, true
+		}
+	}
+
 	// The reach is measured to the collider of a rover, as it is to a door
 	for _, rover := range ctx.RoverCollection.Entities() {
 		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
@@ -164,6 +182,10 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 
 	if foundRover {
 		return roverInteractable(ctx, nearestRover)
+	}
+
+	if foundBreach {
+		return Interactable{Kind: InteractableBreach, Position: nearestBreach.Center(), Breach: nearestBreach.EdgeRef}, true
 	}
 
 	if !found {
@@ -189,6 +211,10 @@ func Choices(ctx *World, target Interactable) []Choice {
 			{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
 			{Action: ActionExitRover, Enabled: canExit},
 		}
+	}
+
+	if target.Kind == InteractableBreach {
+		return []Choice{{Action: ActionSealBreach, Enabled: CanSeal(ctx, target.Breach)}}
 	}
 
 	locked := ctx.DoorLocked(target.Door)
@@ -219,6 +245,8 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 				return false
 			}
 			return ExitRover(ctx, target.Rover)
+		case ActionSealBreach:
+			return Seal(ctx, target.Breach)
 		}
 	}
 

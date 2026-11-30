@@ -61,7 +61,8 @@ constants in `internal/constants`.
   group: the rover, which is found by its tag, and a fallen scientist, which is still in
   the scientist group.
 - Walls and doors are bodies filed under the edge of the tile they stand on, which is how a
-  breach finds the ones to remove. A wall's body sits `WallInset` inside the tile that owns
+  breach finds the ones to remove. A seal makes the bodies of one edge again
+  (`createEdgeBodies`), so those are newer than everything else on the map. A wall's body sits `WallInset` inside the tile that owns
   it, so a wall between two floor tiles is two bodies, one for each.
 - Walls, doors, and fixtures have no mass and are static. Nothing passes through anything:
   there are no collision categories ([engine.md](./engine.md)), and the only body that does

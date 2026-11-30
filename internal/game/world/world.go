@@ -51,6 +51,10 @@ type World struct {
 	// two where both of the tiles it stands between are floor.
 	edgeBodies map[maps.EdgeRef][]entity.Entity
 
+	// breaches are the holes that breaches have left and nothing has sealed, in the order
+	// they were made.
+	breaches []BreachedEdge
+
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
 	TagManager       *tag.Manager

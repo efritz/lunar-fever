@@ -10,14 +10,15 @@ slows the game.
 everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
-  is and what it is (`Kind`), a doorway or the rover. `Same` says whether two are the same
+  is and what it is (`Kind`), a doorway, the rover, or the hole a breach has left. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found.
 - `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
   of a scientist who is free to interact (`CanInteract`: alive, slower than
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
-  The reach is measured to the nearest part of a door or of the rover's collider and not to
-  a middle. Of two doors as near as each other the one made first is taken, and of a door
-  and the rover, the door.
+  The reach is measured to the nearest part of a door, of the rover's collider, or of the
+  edge a hole is on, and not to a middle. Of two doors as near as each other the one made
+  first is taken, and of two kinds of thing it is a door before a hole, and a hole before
+  the rover.
 - **A scientist who is driving the rover has the rover in reach and nothing else**
   (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
 - Only an entity with an `InteractionComponent` can interact, and only the player is given
@@ -27,7 +28,9 @@ everything that does not need a window, so it is tested without one:
   offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is
   then always in the same place on the menu. The rover offers `Enter` then `Exit`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it
-  ([world.md](./world.md#the-rover)).
+  ([world.md](./world.md#the-rover)). A hole offers `Seal` alone, so its ring is whole,
+  and it is disabled while a body is in the hole
+  ([rooms.md](./rooms.md#sealing-a-breach)).
 - `Interact(ctx, scientist, target, action)` has a scientist do one, and refuses one that is
   disabled.
 

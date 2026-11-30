@@ -42,9 +42,13 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	sides := [2]air.Side{ctx.Air.SideAt(ctx.Rooms, row, col), ctx.Air.SideAt(ctx.Rooms, nRow, nCol)}
 	before := ctx.Rooms.Rooms()
 
-	ctx.TileMap.SetEdge(row, col, edge, maps.EdgeOpen)
-
 	key := maps.EdgeRef{Row: row, Col: col, Edge: edge}
+	stood := maps.EdgeWall
+	if _, ok := ctx.doorOn(key); ok {
+		stood = maps.EdgeDoor
+	}
+
+	ctx.TileMap.SetEdge(row, col, edge, maps.EdgeOpen)
 	for _, entity := range ctx.edgeBodies[key] {
 		ctx.EntityManager.Remove(entity)
 	}
@@ -53,14 +57,21 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	merges := ctx.Rooms.Update(ctx.TileMap)
 	ctx.Air.MergeRooms(before, merges)
 
-	ctx.Base = navmesh.Construct(ctx.TileMap)
-	ctx.mesh = navmesh.NewMesh(ctx.Base)
-	ctx.laneMap = navmesh.NewLaneMap(ctx.mesh)
-	ctx.nodeRooms = roomsOfNodes(ctx.Base, ctx.Rooms)
-	ctx.lockedNodes = ctx.findLockedNodes()
-	ctx.navigation++
+	ctx.rebuildNavigation()
+	ctx.breaches = append(ctx.breaches, BreachedEdge{EdgeRef: key, Stood: stood})
 
 	ctx.WallBreached.Publish(WallBreachedEvent{EdgeRef: key, Sides: sides, Merges: merges})
 
 	return true
+}
+
+// rebuildNavigation builds the navigation mesh, and everything worked out from it, again
+// from the tile map as it is now, and counts the build.
+func (w *World) rebuildNavigation() {
+	w.Base = navmesh.Construct(w.TileMap)
+	w.mesh = navmesh.NewMesh(w.Base)
+	w.laneMap = navmesh.NewLaneMap(w.mesh)
+	w.nodeRooms = roomsOfNodes(w.Base, w.Rooms)
+	w.lockedNodes = w.findLockedNodes()
+	w.navigation++
 }

@@ -37,7 +37,8 @@ of this does anything.
 `air.RoomState` (`internal/game/world/air/room_state.go`) is what the world knows of a room
 beyond where it is, kept under the room's id and asked for with `World.RoomState`. Today
 that is its pressure. A new field needs a line in `Air.MergeRooms`, which says what becomes
-of it when two rooms become one. A
+of it when two rooms become one. A room that a seal cuts in two has the whole state copied
+to the new one (`Air.SplitRoom`). A
 rule about who may enter a room that holds for everyone would be a field here. Today the
 only such rule is one npc's own, on its pathfinding component.
 
@@ -106,6 +107,29 @@ without watching `World.navigation`: a breach numbers them afresh. The npc movem
 drops its lane reservations when the count changes. Paths are planned again every update
 and are kept as points, so they need nothing. In the client, anything drawn from the mesh
 reads `World.Base` each frame.
+
+## Sealing a breach
+
+`world.Seal(ctx, edge)` (`internal/game/world/seal.go`) puts back what a breach took, and
+is the breach run backward: the edge on the tile map, the bodies, the rooms, the air, and
+then the whole navigation mesh again, at the same cost and under the same rule about
+keeping none of its numbers. It is counted in a `seal` telemetry span.
+
+- **The world remembers each hole that a breach left** (`World.Breaches`), with whether a
+  wall or a door stood there, and only those can be sealed. A hole that the map came with
+  is not one. A seal puts back what stood: a door comes back as a door, locked if the
+  doors it stands side by side with are.
+- **A wall is not put back through a body.** `CanSeal` is false while the bounds of a
+  scientist, standing or fallen, or of the rover reach where the bodies of the wall will
+  stand, and `Seal` then does nothing.
+- **The air that is left stays, and the air that was lost is not put back.** The burst
+  through the hole ends at once, and the others go on through the base as it now is
+  (`Air.EdgeClosed`). A room sealed while it empties keeps the pressure it had got down
+  to. A room that the seal cuts in two is two rooms at the pressure of the one
+  (`Air.SplitRoom`): one keeps the id and the other is new, and it does not start at a
+  pressure of one as other new rooms do.
+- The player seals a hole from the interaction menu
+  ([interaction.md](./interaction.md)). Nothing else does, and no npc can.
 
 ## Decompression
 

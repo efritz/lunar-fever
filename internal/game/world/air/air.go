@@ -81,6 +81,29 @@ func (a *Air) EdgeOpened(partition *rooms.Partition, tileMap *maps.TileMap, edge
 	a.VentOpenings(partition, tileMap)
 }
 
+// EdgeClosed ends what a hole on an edge of the map started, once the wall is back and the
+// rooms have been worked out again. The burst through the hole is over, and the others go
+// on through a base that has a wall where it had none. The air that is left stays where it
+// is.
+func (a *Air) EdgeClosed(partition *rooms.Partition, tileMap *maps.TileMap, edge maps.EdgeRef) {
+	live := a.Bursts[:0]
+	for _, burst := range a.Bursts {
+		if maps.EdgeOnSide(burst.Tile, burst.Side) == edge {
+			continue
+		}
+
+		// What a burst was emptying may be a smaller room now, or a room of another id.
+		burst.Room = partition.At(burst.Tile.Row, burst.Tile.Col)
+		burst.flow(tileMap)
+		live = append(live, burst)
+	}
+
+	for i := len(live); i < len(a.Bursts); i++ {
+		a.Bursts[i] = nil
+	}
+	a.Bursts = live
+}
+
 // VentOpenings starts a burst through every hole in the hull of a room that has air, whether
 // the hole is new or the air is: a room that had none may just have been joined to one that
 // has. What little air a room has that is not worth a burst is gone at once, so that no room

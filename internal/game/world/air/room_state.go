@@ -63,3 +63,11 @@ func (a *Air) MergeRooms(before []rooms.Room, merges []rooms.Merge) {
 		*from = RoomState{}
 	}
 }
+
+// SplitRoom gives a room that a new wall has cut from another what was recorded of that
+// one. The air of the one is in both, at the pressure it was at.
+func (a *Air) SplitRoom(from, into rooms.ID) {
+	// Both are asked for before either is used: asking may move the states.
+	a.roomState(max(from, into))
+	*a.roomState(into) = *a.roomState(from)
+}
