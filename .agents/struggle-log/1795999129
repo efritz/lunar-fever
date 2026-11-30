@@ -1,0 +1,1 @@
+collect-headless.sh of profile-game failed its third run in the sandbox with operation not permitted on the default Go build cache; the script does not move the cache the way scripts/check.sh does
