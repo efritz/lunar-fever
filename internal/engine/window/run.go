@@ -17,9 +17,6 @@ import (
 type Config struct {
 	// Window says what the window is called, how large it is, and where the game's art is.
 	Window rendering.Config
-
-	// StepMs is the length in milliseconds of the fixed step the game is updated in.
-	StepMs int64
 }
 
 // Run opens the window and runs the game until the window is closed or something calls
@@ -46,13 +43,13 @@ func Run(config Config, initialView func(engineCtx *Context) view.View) error {
 	}
 
 	delegate := &windowLoop{Context: engineCtx, initialView: initialView, profiler: profiler}
-	delegate.loop = loop.New(delegate, config.StepMs)
+	delegate.loop = loop.New(delegate)
 	delegate.loop.Start()
 
 	return engineCtx.Err()
 }
 
-// windowLoop is what the fixed-step loop of the loop package drives when there is a window:
+// windowLoop is what the loop of the loop package drives when there is a window:
 // it reads input, updates and renders the views, and swaps buffers.
 type windowLoop struct {
 	*Context

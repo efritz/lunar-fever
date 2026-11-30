@@ -1,5 +1,5 @@
 // Package constants holds the fixed facts of the game that more than one package reads: the
-// size of the window, the length of an update, the sizes of tiles and bodies, and the names
+// size of the window, the step of the simulator, the sizes of tiles and bodies, and the names
 // entities are found by. Each is defined here once, so that two packages cannot come to
 // disagree about it.
 //
@@ -17,10 +17,11 @@ const (
 	DisplayHeight = 576
 )
 
-// StepMs is the length in milliseconds of the fixed step the game is updated in, by the game
-// loop and by the headless simulator alike. A step is a whole number of milliseconds, so it
-// is 8, and the game is updated 125 times a second.
-const StepMs = int64(1000 / 120)
+// StepMs is the length in milliseconds of the step the headless simulator and the tests
+// update the world in: 8, which is 125 updates a second. It is fixed so that a run is the
+// same every time. It is not the step of the game, which has none: the windowed loop
+// updates as fast as it can and tells each update how long it has been.
+const StepMs = int64(8)
 
 // The sizes below are shared by the navigation mesh, the physical bodies made for the map
 // and the things that walk on it. The mesh is inset from walls by an amount worked out from

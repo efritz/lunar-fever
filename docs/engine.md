@@ -16,24 +16,28 @@ is built on; `window` opens one ([layering.md](./layering.md)).
 tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` takes a
 `window.Config` and a function that makes the first view.
 
-- **An update is told the time that has passed, not the step.** There is no accumulator and
-  an update is never run twice to catch up. `StepMs` only says when the next update is due.
-  The leftover part of a millisecond is carried into the next update, so that the game does
-  not run slow. Nothing caps the time: an update after a hitch is told all of it. The first
-  update and the first render are told zero.
-- The step is `constants.StepMs`, which is 8: `1000 / 120` in whole milliseconds, so the game
-  is updated 125 times a second.
-- **Updates are due on a fixed schedule**, one step apart, and not one step after the last
-  one began: a late wake-up makes the next wait shorter. A loop that has fallen a whole
-  step behind starts the schedule again from now.
-- **Rendering is what gives way.** After 20 updates in a row that took longer than a step,
-  the loop stops rendering until an update is on time again.
+- **The game has no step.** An update begins as soon as the render before it is done, and
+  is told the time since the update before it began. There is no accumulator and an update
+  is never run twice to catch up. Nothing caps the time: an update after a hitch is told
+  all of it. The first update and the first render are told zero.
+- **Time is told in whole milliseconds, and no other update is told zero.** The loop waits
+  for the first whole millisecond before it begins an update (the `sleep` span), which is
+  the one wait in it and holds it to under a thousand updates a second. The leftover part
+  of a millisecond is carried into the next update, and the renders carry one of their
+  own, so that neither the game nor what is drawn runs slow.
+- **Every update is rendered.** Nothing skips a render when updates are slow: with no step
+  there is nothing for an update to be late for.
+- **What a system does in an update follows the time it is told, never the count of
+  updates.** A turn or a timer that moves by a fixed amount each update runs faster on a
+  faster machine. The game may hand its systems an update of no time, while the
+  interaction menu slows the world ([client.md](./client.md)), so a system divides by
+  nothing it is told.
 - The headless simulator and the tests do not use this loop. They call the same systems
-  with `constants.StepMs` every time, which is what makes a run repeatable. Nothing in the
-  world may depend on being told a whole step.
+  with `constants.StepMs`, 8 ms, every time, which is what makes a run repeatable. That
+  step is theirs alone. Nothing in the world may depend on being told a whole step.
 - Each update of the window: keyboard and mouse states advance, then the views update. Each
   render: clear, the views render, swap, then GLFW events are polled. Input is read after a
-  render, so a stretch without rendering is a stretch without input.
+  render.
 - `Context.Quit` only asks. The running update finishes, its frame is rendered, and the loop
   exits where the next update would begin. Closing the window and the end of a timed
   profiling run ([profiling.md](./profiling.md)) stop it the same way.
@@ -43,7 +47,7 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
   and `window.Run` returns the error to `main`, which prints it and exits 1. It is called on
   the game's thread. What `menu.Load` builds runs off it, so a build that fails returns a
   view whose `Init` calls `Fail` (`unplayable` in `client/gameplay`).
-- Vsync is off. The loop paces frames itself.
+- Vsync is off, so a swap does not wait for the display.
 - GLFW and OpenGL are called only from the thread the program started on, which
   `internal/engine/window/init.go` locks the loop to. Work done on another goroutine, such
   as building a view behind the loading spinner ([client.md](./client.md)), touches neither.
@@ -203,10 +207,24 @@ an orientation, and velocities. There are no circles: round things are octagons
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
 
-- **The loop paces itself and vsync is off.** Left to the display, the swap of buffers
-  waits for it, which holds the loop to the display's rate and not to the step. The cost
-  is that the loop sleeps and wakes by the system's clock, which is why updates are due on
-  a schedule and not a step after the last one began.
+- **The game updates as fast as it can, and vsync is off.** The loop used to wait out a
+  step of 8 ms between updates, a number nothing had chosen for a reason. Now nothing
+  paces it: the less time between updates, the sooner a key is acted on and the smaller
+  the move each update makes. Left to the display, the swap of buffers would wait for it
+  and hold the loop to the display's rate. Measured on the default map, the game went from
+  120 updates a second to about 830, each of 0.03 ms with a render of 0.6 ms. The cost is
+  a core that is never left idle for longer than the wait for a whole millisecond, which
+  was 43% of that run and falls to nothing as a frame comes to take a millisecond: the
+  game uses as much of one core as it can get, and a laptop on its battery pays for it.
+  The other cost is that the rate differs from machine to machine, so anything that
+  counts updates instead of time shows it.
+- **An update is not begun until a whole millisecond has passed**, where it could have
+  been told zero. Chosen over handing out updates of no time, which most would be on a
+  machine faster than a thousand updates a second: such an update moves nothing and still
+  costs a pass over every system, the collisions included. No system fails on one (none
+  divides by the time), and the game makes them itself while the interaction menu is
+  open. The cost is the ceiling of a thousand updates a second that whole milliseconds
+  bring, and a sleep that may wake late.
 - **Bodies that may collide are found through an index, not by testing every pair.** Most
   bodies are walls that never move: on the default map 200 of 212, which made finding
   pairs most of a step. Each body that can be pushed asks the index what its bounds touch,

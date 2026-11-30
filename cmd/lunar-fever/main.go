@@ -22,7 +22,6 @@ func main() {
 			Font:   "Roboto-Light",
 			Assets: assets.Source{},
 		},
-		StepMs: constants.StepMs,
 	}
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {

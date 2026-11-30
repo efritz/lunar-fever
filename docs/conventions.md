@@ -39,7 +39,7 @@ The one statement of each. Other documents and comments point here and do not re
 | a tile            | 64 units (`constants.TileSize`), named by row and then column; a point is x and then y                    |
 | an edge of a map  | the south or the east edge of a tile (`maps.EdgeRef`), which need not be on the map                       |
 | time              | whole milliseconds, `int64`, in a name that ends in `Ms`                                                  |
-| the step          | `constants.StepMs`, 8 ms: 125 updates a second                                                            |
+| the step          | `constants.StepMs`, 8 ms, in the simulator and the tests only. The game has none ([engine.md](./engine.md)) |
 | a speed           | units per millisecond. `constants.WalkSpeed` is 0.35: 350 units, about five tiles, a second               |
 | a rate of change  | per second, where a comment says so (`LinearDamping`, `walkBlend`): the code divides by 1000              |
 | an angle          | radians, `float32`. With y down, **a positive angle turns clockwise** on screen                           |

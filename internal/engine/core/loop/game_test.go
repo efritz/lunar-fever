@@ -12,6 +12,9 @@ type fakeDelegate struct {
 	game      *Game
 	stopAfter int // stop the game during this many-th update (0 = never)
 
+	// updateTakes is how long each update keeps the loop.
+	updateTakes time.Duration
+
 	log           []string
 	updates       int
 	renders       int
@@ -27,6 +30,10 @@ func (d *fakeDelegate) Update(elapsedMs int64) {
 	d.updateElapsed = append(d.updateElapsed, elapsedMs)
 	d.log = append(d.log, "update")
 
+	if d.updateTakes > 0 {
+		time.Sleep(d.updateTakes)
+	}
+
 	if d.stopAfter != 0 && d.updates >= d.stopAfter {
 		d.game.Stop()
 	}
@@ -39,19 +46,26 @@ func (d *fakeDelegate) Render(elapsedMs int64) {
 }
 
 func newTestGame(d *fakeDelegate) *Game {
-	g := New(d, 8)
+	g := New(d)
 	d.game = g
 	return g
 }
 
+func sum(values []int64) int64 {
+	var total int64
+	for _, value := range values {
+		total += value
+	}
+
+	return total
+}
+
 func TestNew(t *testing.T) {
 	d := &fakeDelegate{}
-	g := New(d, 8)
+	g := New(d)
 	require.NotNil(t, g)
 
 	assert.Same(t, d, g.delegate)
-	assert.Equal(t, 20, g.slowUpdateThreshold)
-	assert.Equal(t, int64(8), g.targetElapsedTimeMs)
 	assert.False(t, g.isStarted)
 	assert.False(t, g.isRunning)
 }
@@ -79,65 +93,114 @@ func TestFirstTickReportsZeroElapsed(t *testing.T) {
 	assert.Zero(t, d.renderElapsed[0])
 }
 
-func TestFixedTimeStepWaitsBetweenUpdates(t *testing.T) {
-	d := &fakeDelegate{stopAfter: 6}
+// With a delegate that takes no time, nothing paces the loop but the wait for a whole
+// millisecond: every update after the first is told of at least one, every update is
+// rendered, and the time told keeps up with the time that passed.
+func TestLoopNeverTellsAnUpdateOfNoTime(t *testing.T) {
+	d := &fakeDelegate{stopAfter: 200}
 	g := newTestGame(d)
 
 	start := time.Now()
 	g.Start()
 	wall := time.Since(start)
 
-	// Five steps pass between the first update and the sixth. A single update may come
-	// less than a step after a late one, but together they do not run ahead of the schedule.
-	require.Len(t, d.updateElapsed, 6)
-	assert.GreaterOrEqual(t, wall, 5*8*time.Millisecond)
+	require.Len(t, d.updateElapsed, 200)
+	assert.Equal(t, 199, d.renders)
 
-	// The delegate is told of all the time that passed, to within the millisecond not yet
-	// handed out.
-	var told int64
-	for _, elapsed := range d.updateElapsed {
-		told += elapsed
+	for i, elapsed := range d.updateElapsed[1:] {
+		require.GreaterOrEqual(t, elapsed, int64(1), "update %d", i+1)
 	}
-	assert.GreaterOrEqual(t, told, int64(5*8-1))
+
+	// All of the time from the first update to the last was told, to within the
+	// millisecond not yet handed out. The first update began after Start did.
+	told := sum(d.updateElapsed)
+	assert.GreaterOrEqual(t, wall, 199*time.Millisecond)
 	assert.LessOrEqual(t, told, wall.Milliseconds())
+	assert.GreaterOrEqual(t, told, int64(199))
 }
 
-func TestScheduleNextUpdate(t *testing.T) {
-	g := New(&fakeDelegate{}, 8)
-	start := time.Unix(100, 0)
-	step := 8 * time.Millisecond
+// The loop has no step to wait out: an update that takes longer than a millisecond is
+// followed at once by its render and the next update, which is told how long it took.
+func TestLoopDoesNotWaitAfterALongUpdate(t *testing.T) {
+	d := &fakeDelegate{stopAfter: 6, updateTakes: 5 * time.Millisecond}
+	g := newTestGame(d)
 
-	g.scheduleNextUpdate(start)
-	assert.Equal(t, start.Add(step), g.nextUpdate, "the first update starts the schedule")
+	start := time.Now()
+	g.Start()
+	wall := time.Since(start)
 
-	// An update that begins late does not move the schedule: the wait that follows is
-	// shorter by as much as the update was late.
-	g.scheduleNextUpdate(start.Add(step + 3*time.Millisecond))
-	assert.Equal(t, start.Add(2*step), g.nextUpdate)
+	require.Len(t, d.updateElapsed, 6)
+	assert.Equal(t, 5, d.renders, "a slow update is still rendered")
 
-	// An update that begins after the next was already due starts the schedule again.
-	late := start.Add(2*step + 20*time.Millisecond)
-	g.scheduleNextUpdate(late)
-	assert.Equal(t, late.Add(step), g.nextUpdate)
+	for i, elapsed := range d.updateElapsed[1:] {
+		assert.GreaterOrEqual(t, elapsed, int64(4), "update %d is told of the update before it", i+1)
+	}
+
+	told := sum(d.updateElapsed)
+	assert.GreaterOrEqual(t, told, int64(5*5-1))
+	assert.LessOrEqual(t, told, wall.Milliseconds())
+
+	// The renders are told of the same time, by a count of their own.
+	assert.GreaterOrEqual(t, sum(d.renderElapsed), int64(4*5-1))
+	assert.LessOrEqual(t, sum(d.renderElapsed), wall.Milliseconds())
+}
+
+func TestUntilWholeMs(t *testing.T) {
+	g := New(&fakeDelegate{})
+	now := time.Unix(100, 0)
+	assert.Zero(t, g.untilWholeMs(now), "the first update does not wait")
+
+	g.hasCalledUpdate = true
+	g.lastUpdate = now
+
+	assert.Equal(t, time.Millisecond, g.untilWholeMs(now))
+	assert.Equal(t, 700*time.Microsecond, g.untilWholeMs(now.Add(300*time.Microsecond)))
+	assert.Zero(t, g.untilWholeMs(now.Add(time.Millisecond)))
+	assert.Zero(t, g.untilWholeMs(now.Add(20*time.Millisecond)), "a late update does not wait")
+
+	// What was carried from the last update counts toward the millisecond.
+	g.updateCarry = 600 * time.Microsecond
+	assert.Equal(t, 100*time.Microsecond, g.untilWholeMs(now.Add(300*time.Microsecond)))
+	assert.Zero(t, g.untilWholeMs(now.Add(400*time.Microsecond)))
 }
 
 func TestTakeMsSinceLastUpdateCarriesTheRemainder(t *testing.T) {
-	g := New(&fakeDelegate{}, 8)
+	g := New(&fakeDelegate{})
 	now := time.Unix(100, 0)
 	assert.Zero(t, g.takeMsSinceLastUpdate(now), "no time has passed before the first update")
 
 	g.hasCalledUpdate = true
-	g.lastUpdateNs = now.UnixNano()
+	g.lastUpdate = now
 
-	// Updates 7.6ms apart are told 7, 8, 7, 8, 8: 38ms in all, where dropping the remainder
-	// of each would tell them 35.
+	// Updates 1.6ms apart are told 1, 2, 1, 2, 2: 8ms in all, where dropping the remainder
+	// of each would tell them 5.
 	var told []int64
 	for range 5 {
-		now = now.Add(7600 * time.Microsecond)
+		now = now.Add(1600 * time.Microsecond)
 		told = append(told, g.takeMsSinceLastUpdate(now))
-		g.lastUpdateNs = now.UnixNano()
+		g.lastUpdate = now
 	}
-	assert.Equal(t, []int64{7, 8, 7, 8, 8}, told)
+	assert.Equal(t, []int64{1, 2, 1, 2, 2}, told)
+}
+
+func TestTakeMsSinceLastRenderCarriesItsOwnRemainder(t *testing.T) {
+	g := New(&fakeDelegate{})
+	now := time.Unix(100, 0)
+	assert.Zero(t, g.takeMsSinceLastRender(now), "no time has passed before the first render")
+
+	g.hasCalledUpdate = true
+	g.hasCalledRender = true
+	g.lastUpdate = now
+	g.lastRender = now
+
+	var told []int64
+	for range 5 {
+		now = now.Add(1600 * time.Microsecond)
+		told = append(told, g.takeMsSinceLastRender(now))
+		g.lastRender = now
+	}
+	assert.Equal(t, []int64{1, 2, 1, 2, 2}, told)
+	assert.Zero(t, g.updateCarry, "the updates' remainder is not the renders'")
 }
 
 func TestStartTwicePanics(t *testing.T) {
@@ -149,7 +212,7 @@ func TestStartTwicePanics(t *testing.T) {
 }
 
 func TestStopBeforeStartPanics(t *testing.T) {
-	g := New(&fakeDelegate{}, 8)
+	g := New(&fakeDelegate{})
 	assert.PanicsWithValue(t, "illegal state", g.Stop)
 }
 
@@ -163,35 +226,4 @@ func TestTickUpdatesAndRenders(t *testing.T) {
 	assert.Equal(t, 1, d.renders)
 	assert.True(t, g.hasCalledUpdate)
 	assert.True(t, g.hasCalledRender)
-}
-
-func TestTickRunningSlowly(t *testing.T) {
-	d := &fakeDelegate{}
-	g := newTestGame(d)
-	g.isRunning = true
-	g.slowUpdateThreshold = 3
-	// A negative target makes every update count as slow without sleeping.
-	g.targetElapsedTimeMs = -1
-
-	for i := 1; i <= 2; i++ {
-		g.tick()
-		assert.Equal(t, i, g.slowUpdates)
-		assert.False(t, g.runningSlowly())
-	}
-	assert.Equal(t, 2, d.renders)
-
-	g.tick()
-	g.tick()
-	assert.Equal(t, 4, g.slowUpdates)
-	assert.True(t, g.runningSlowly())
-	assert.Equal(t, 4, d.updates)
-	assert.Equal(t, 2, d.renders, "rendering is skipped while running slowly")
-
-	// An update that is on time resets the counter.
-	g.targetElapsedTimeMs = 1000
-	g.hasCalledUpdate = false
-	g.tick()
-	assert.Zero(t, g.slowUpdates)
-	assert.False(t, g.runningSlowly())
-	assert.Equal(t, 3, d.renders)
 }

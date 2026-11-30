@@ -58,7 +58,7 @@ below names, and the upper layers use that: the game and `cmd` import the engine
 ### constants
 
 The fixed facts of the game that more than one package reads: the size of the window, the
-length of an update, the sizes of tiles and bodies, shared speeds, and the names entities
+step of the simulator, the sizes of tiles and bodies, shared speeds, and the names entities
 are found by. A value is here so that it is defined once; a value that only one package
 reads stays beside the code it tunes. Imports nothing. The game's layers (`maps`, `world`,
 the game, `cmd`) may import it. The engine may not: what it needs of these, such as the size
@@ -90,7 +90,7 @@ an `assets.Source` to load them from; the engine does not import this package.
 ### engine core
 
 The parts of the engine that need no window: entities, components, and systems (`ecs`),
-events, physics, the fixed-step game loop (`loop`), telemetry, and profiling. May import
+events, physics, the game loop (`loop`), telemetry, and profiling. May import
 `common` and itself. No cgo.
 
 **Packages:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/loop`, `internal/engine/core/physics`, `internal/engine/core/profiling`, `internal/engine/core/telemetry`.
@@ -102,7 +102,7 @@ events, physics, the fixed-step game loop (`loop`), telemetry, and profiling. Ma
 
 The window, input, drawing, the camera, and the stack of views. May import `common`,
 and any of the engine. It knows nothing of the game: a second game could be built on it.
-The title and size of the window, the font, where the art is, and the length of an update
+The title and size of the window, the font, and where the art is
 are given to `window.Run` in a `window.Config`, and the sprite shaders are its own.
 
 **Packages:** `internal/engine/window`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/view`.

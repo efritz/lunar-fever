@@ -27,7 +27,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 - World coordinates are in pixels with y pointing down. A tile is 64 units.
 - Sprites face up at zero rotation, so a body facing direction `d` has orientation `atan2(d.Y, d.X) + π/2`.
 - Velocities are in units per millisecond. The physics system damps linear velocity every step, so a body steered toward a speed settles below it.
-- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`.
+- A number or name that two packages share (window size, simulator step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`.
 
 ## Layout
 
