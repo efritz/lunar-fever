@@ -23,7 +23,7 @@ response=$(curl -s -w "%{http_code}" -o /dev/null -X POST \
     -H "Content-Type: multipart/form-data" \
     -u ":$AUTH_PASSWORD" \
     -F "file=@$1" \
-    "https://lunarfever.com/upload")
+    "https://www.lunarfever.com/upload")
 
 if [ "$response" -eq 200 ]; then
     echo "File uploaded successfully."
