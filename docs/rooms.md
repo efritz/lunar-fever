@@ -143,8 +143,8 @@ reads `World.Base` each frame.
 - Whatever stops a body dead has to ask `World.Swept` first and brake it if so: an npc with
   nowhere to go, an npc that has fallen, and the dead player all do. A new controller that
   sets a velocity outright will pin its body against a burst.
-- **A door holds air whether it is open or shut.** Letting a room empty through an open
-  door is still to be done, as a burst through the portal for as long as the door is open.
+- **A door holds air whether it is open or shut.** Only a breach moves air. That is chosen
+  for now, and may change if the game gets airlocks ([plans/goals.md](./plans/goals.md)).
 - Nothing happens yet to a body that ends up outside, or in a room with no air.
 
 ## Seeing it

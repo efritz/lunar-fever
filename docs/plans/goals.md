@@ -29,30 +29,43 @@ A top-down game about a base on the moon. This is what can be done in it today:
 
 ## What it is to become
 
-Not yet written down. Nothing in the repository says what the player is trying to do, what
-goes wrong on the base, or how a game ends, and it is the owner's to say. The features
-below are what the documents and the code show to be missing, not a design.
+**The objective is to infect every human on the lunar base.** *Stated* by the owner, in
+brief, on 2026-11-30. What infection is, how it passes from one body to another, and what
+the humans do about it are not yet said, and are the owner's to say.
 
 ## Features wanted
 
-No order is meant. A feature with a plan links to it.
+No order is meant. A feature with a plan links to it. Each of these is *stated*: the owner
+kept or asked for it on 2026-11-30.
 
-- **A room empties through an open door.** A door holds air whether it is open or shut, and
-  a burst through the portal for as long as the door is open is "still to be done".
-  *Stated:* [../rooms.md](../rooms.md), under Decompression.
-- **Being outside, or in a room with no air, does something to a body.** "Nothing happens
-  yet" to one that is. *Stated* as missing in [../rooms.md](../rooms.md), under
-  Decompression. What should happen is not said. That it costs health is *inferred*.
-- **The game has an objective.** Tab is "the objective" in the table of keys of the README,
-  and the panel it opens is an empty rectangle
-  (`internal/game/client/menu/menu_objectives.go`). Nothing in the world is an objective
-  or decides that the game is won or lost. *Inferred.*
-- **More to work at than a door.** An `Interactable` "today is a doorway", and the radial
-  menu and `Choices` are built to take more kinds of thing and action. *Inferred* from
-  [../interaction.md](../interaction.md). Which things is not said anywhere.
-- **Something in the game breaches a wall.** A breach, the rooms, the air, and the camera
-  shake are all built, and the only thing that starts one is `x` in the debug overlay.
-  *Inferred.*
+- **Being outside, or in a room with no air, costs health.** It is a decay that lasts for
+  as long as the body is there, in the way of a poison, and stops when the body is back in
+  air. "Nothing happens yet" to such a body ([../rooms.md](../rooms.md), under
+  Decompression).
+- **Health can be seen.** A small health bar on each npc, and a small HUD in the player's
+  view.
+- **The game has an objective, and shows it.** Tab opens the objective panel, which is an
+  empty rectangle (`internal/game/client/menu/menu_objectives.go`), and nothing in the
+  world decides that the game is won or lost. The objective is the one above.
+- **A breach can be sealed.** Sealing one is something to work at, beside a doorway: an
+  `Interactable` "today is a doorway", and the radial menu and `Choices` are built to take
+  more ([../interaction.md](../interaction.md)).
+- **The player breaches a wall with an explosive charge.** A device that the player can
+  set down, pick up again, and detonate, which breaches the wall it is set by. Today only
+  `x` in the debug overlay starts a breach. This is also the way into the two below.
+- **Objects and an inventory.** Things in the world that are not bodies of the base or
+  scientists, which the player can carry. The charge is the first.
+- **Objects are carried by a decompression.** Quickly, as they are light.
+
+## Not wanted for now
+
+Features that were considered and put aside, with the reason, so that they are not
+proposed again without it.
+
+- **A room empties through an open door.** Only a breach moves air, and a door holds it
+  whether it is open or shut. The owner, 2026-11-30: doors can be magic for the moment,
+  and this may come back if airlocks become a thing of the game
+  ([../rooms.md](../rooms.md), under Decompression).
 
 ## Done
 
