@@ -38,7 +38,11 @@ type testMapScene struct {
 }
 
 func newTestMapScene() *testMapScene {
-	tileMap := maps.NewTestMap()
+	return newSceneOver(maps.NewTestMap())
+}
+
+// newSceneOver returns a world over a map with its walls and every system running.
+func newSceneOver(tileMap *maps.TileMap) *testMapScene {
 	ctx := world.New(tileMap, navmesh.Construct(tileMap))
 	world.CreateMapBodies(ctx)
 

@@ -8,7 +8,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
@@ -35,17 +34,12 @@ func newDeathScene(t *testing.T) *deathScene {
 		}
 	}
 
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-	world.CreateMapBodies(ctx)
-
-	systems := system.NewManager()
-	Add(systems, ctx)
-	systems.Init()
+	scene := newSceneOver(tileMap)
 
 	deaths := &deathRecorder{}
-	ctx.EntityDied.Subscribe(deaths.onEntityDeath)
+	scene.ctx.EntityDied.Subscribe(deaths.onEntityDeath)
 
-	return &deathScene{ctx: ctx, systems: systems, deaths: deaths}
+	return &deathScene{ctx: scene.ctx, systems: scene.systems, deaths: deaths}
 }
 
 func (s *deathScene) addNpc(position math.Vector) *testActor {

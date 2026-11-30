@@ -27,7 +27,13 @@ type decompressionScene struct {
 }
 
 func newDecompressionScene() *decompressionScene {
-	tileMap := maps.NewTestMap()
+	ctx, systems := worldOver(maps.NewTestMap())
+	return &decompressionScene{ctx: ctx, systems: systems}
+}
+
+// worldOver returns a world over a map, with the bodies of its walls and every system
+// running.
+func worldOver(tileMap *maps.TileMap) (*world.World, *system.Manager) {
 	ctx := world.New(tileMap, navmesh.Construct(tileMap))
 	world.CreateMapBodies(ctx)
 
@@ -35,7 +41,14 @@ func newDecompressionScene() *decompressionScene {
 	worldsystems.Add(systems, ctx)
 	systems.Init()
 
-	return &decompressionScene{ctx: ctx, systems: systems}
+	return ctx, systems
+}
+
+// run updates a world in whole steps until a length of time has passed.
+func run(systems *system.Manager, ms int64) {
+	for elapsed := int64(0); elapsed < ms; elapsed += constants.StepMs {
+		systems.Process(constants.StepMs)
+	}
 }
 
 func (s *decompressionScene) npcAt(row, col int) *physics.Body {
@@ -45,9 +58,7 @@ func (s *decompressionScene) npcAt(row, col int) *physics.Body {
 }
 
 func (s *decompressionScene) run(ms int64) {
-	for elapsed := int64(0); elapsed < ms; elapsed += constants.StepMs {
-		s.systems.Process(constants.StepMs)
-	}
+	run(s.systems, ms)
 }
 
 // The wall above the top left tile of room A of the test map, which is part of the hull.
@@ -177,11 +188,7 @@ func TestABurstGoesRoundAFixture(t *testing.T) {
 	}
 	tileMap.PlaceFixture(2, 3, maps.Fixtures[maps.FixtureBench])
 
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-	world.CreateMapBodies(ctx)
-	systems := system.NewManager()
-	worldsystems.Add(systems, ctx)
-	systems.Init()
+	ctx, _ := worldOver(tileMap)
 
 	require.True(t, world.Breach(ctx, 0, 3, maps.SouthEdge))
 	require.Len(t, ctx.Bursts, 1)
@@ -209,13 +216,7 @@ func openWorld(size int) (*world.World, *system.Manager) {
 		}
 	}
 
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-	world.CreateMapBodies(ctx)
-	systems := system.NewManager()
-	worldsystems.Add(systems, ctx)
-	systems.Init()
-
-	return ctx, systems
+	return worldOver(tileMap)
 }
 
 func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
@@ -234,9 +235,7 @@ func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
 			component, _ := ctx.PhysicsComponentManager.GetComponent(entity)
 
 			require.True(t, world.Breach(ctx, hole.row, hole.col, hole.edge))
-			for elapsed := int64(0); elapsed < 3000; elapsed += constants.StepMs {
-				systems.Process(constants.StepMs)
-			}
+			run(systems, 3000)
 
 			position := component.Body.Position
 			past := max(-position.X, -position.Y, position.X-3*64, position.Y-3*64)
@@ -273,16 +272,10 @@ func TestAHoleThatAMapComesWithLetsTheAirOut(t *testing.T) {
 	tileMap := maps.NewTestMap()
 	tileMap.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
 
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-	world.CreateMapBodies(ctx)
-	systems := system.NewManager()
-	worldsystems.Add(systems, ctx)
-	systems.Init()
+	ctx, systems := worldOver(tileMap)
 
 	require.Len(t, ctx.Bursts, 1)
-	for elapsed := int64(0); elapsed < 10000; elapsed += constants.StepMs {
-		systems.Process(constants.StepMs)
-	}
+	run(systems, 10000)
 
 	assert.Zero(t, ctx.RoomState(1).Pressure)
 	assert.InDelta(t, 1, ctx.RoomState(4).Pressure, 0.001)
