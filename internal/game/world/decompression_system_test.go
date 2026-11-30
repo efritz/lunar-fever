@@ -78,7 +78,14 @@ func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
 	assert.Less(t, along.Len(), out.Len(), "weaker further from the hole")
 
 	assert.Zero(t, ctx.PressureForce(nextDoorStart), "the room next door is sealed")
-	assert.Zero(t, ctx.PressureForce(v(64+32, 32)), "nothing pushes on what is outside")
+	// A body from the next tile along is drawn to the middle of the hole, and one that is
+	// through it is pushed on clear of it.
+	beside := ctx.PressureForce(v(2*64-4, 64+32))
+	assert.Less(t, beside.X, float32(0))
+	assert.Less(t, beside.Y, float32(0))
+	assert.Equal(t, out, ctx.PressureForce(v(64+32, 40)))
+	assert.Zero(t, ctx.PressureForce(v(64+32, 8)), "but not far")
+	assert.Zero(t, ctx.PressureForce(v(2*64+32, 32)), "nothing pushes on the rest of the outside")
 	assert.True(t, ctx.Swept(across.Position))
 	assert.False(t, ctx.Swept(nextDoorStart))
 

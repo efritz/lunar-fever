@@ -23,6 +23,10 @@ const (
 	// to about a third through one hole.
 	ventMsPerTile = float32(60)
 
+	// burstClearance is how far past a hole in the hull a body is pushed: far enough to be
+	// out of the way of the next, and short of the next tile, which may be off the map.
+	burstClearance = float32(constants.TileSize * 3 / 4)
+
 	// minBurstStrength is the difference in pressure below which a burst is over.
 	minBurstStrength = float32(0.02)
 )
@@ -98,6 +102,20 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 	}
 
 	tile := rooms.Tile{Row: int(point.Y) / constants.TileSize, Col: int(point.X) / constants.TileSize}
+	farRow, farCol := b.Side.Neighbor(b.Tile.Row, b.Tile.Col)
+	dRow, dCol := b.Side.Neighbor(0, 0)
+	out := math.Vector{X: float32(dCol), Y: float32(dRow)}
+
+	// A body that has gone out through the hull is pushed on until it is clear of the
+	// hole. One left standing in it would stop it up for the bodies behind.
+	if b.outside && tile.Row == farRow && tile.Col == farCol {
+		if past := point.Sub(maps.TileCenter(farRow, farCol)).Dot(out) + constants.TileSize/2; past > burstClearance {
+			return math.Vector{}
+		}
+
+		return out.Muls(burstForce * b.Strength)
+	}
+
 	if tile.Col >= b.width || tile.Row*b.width+tile.Col >= len(b.steps) {
 		return math.Vector{}
 	}
@@ -107,21 +125,18 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 		return math.Vector{}
 	}
 
-	// On the tile at the hole a body goes straight out through it. Anywhere else it makes
-	// for the middle of the next tile on the way, which takes it round corners.
-	side := b.Side
+	// A body makes for the middle of the next tile on the way, which takes it round
+	// corners. From the tile at the hole that is the tile across it, so that a body which
+	// came in from the side is drawn to the middle of the hole, where it fits through,
+	// and not straight into the wall beside it.
+	row, col := farRow, farCol
 	if steps > 0 {
-		side = maps.TileSides[b.toward[tile.Row*b.width+tile.Col]]
+		row, col = maps.TileSides[b.toward[tile.Row*b.width+tile.Col]].Neighbor(tile.Row, tile.Col)
 	}
 
-	dRow, dCol := side.Neighbor(0, 0)
-	direction := math.Vector{X: float32(dCol), Y: float32(dRow)}
-
-	if steps > 0 {
-		row, col := side.Neighbor(tile.Row, tile.Col)
-		if aim := maps.TileCenter(row, col).Sub(point); aim.Len() > 0 {
-			direction = aim.Normalize()
-		}
+	direction := out
+	if aim := maps.TileCenter(row, col).Sub(point); aim.Len() > 0 {
+		direction = aim.Normalize()
 	}
 
 	return direction.Muls(burstForce * b.Strength / (1 + float32(steps)/burstFalloffTiles))
