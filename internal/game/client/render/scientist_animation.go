@@ -3,6 +3,7 @@ package render
 import (
 	"slices"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
@@ -15,11 +16,15 @@ const (
 	transitionMs              = 100                 // How long each frame of a transition between poses is shown
 	timeUntilIdleAnimation    = 3
 	idleAnimationRepeats      = 3
+
+	// The size in pixels of each image of the fall: a body wide and two long
+	fallFrameWidth  = 64
+	fallFrameHeight = 128
 )
 
 // scientistSprites are the frames that every scientist is drawn from.
 type scientistSprites struct {
-	head     rendering.Texture
+	heads    []rendering.Texture // the head from above, then tipping back until it is face up
 	walk     []rendering.Texture // frames 3 and 7 are the two standing poses
 	run      []rendering.Texture // ten frames covering the same stride as the eight of walk
 	interact []rendering.Texture
@@ -29,13 +34,45 @@ type scientistSprites struct {
 
 func loadScientistSprites(loader *rendering.TextureLoader) *scientistSprites {
 	return &scientistSprites{
-		head:     loader.Load("character/headspack/head_1/head_1_1").Region(0, 0, 64, 64),
+		heads:    loader.LoadFrames("character/headspack/head_1/head_1_%d", 4, 64, 64),
 		walk:     loader.LoadFrames("character/scientist_1/walk_1/sci_walk_1_%d", 8, 64, 64),
 		run:      loader.LoadFrames("character/scientist_1/run_1/sci_run_1_%d", 10, 64, 64),
 		interact: loader.LoadFrames("character/scientist_1/interact_1/sci_interact_1_%d", 3, 64, 64),
 		idle:     loader.LoadFrames("character/scientist_1/idle_2/sci_idle_2_%d", 8, 64, 64),
-		death:    loader.LoadFrames("character/scientist_1/die_1/sci_fall_1_%d", 6, 64, 128),
+		death:    loader.LoadFrames("character/scientist_1/die_1/sci_fall_1_%d", 6, fallFrameWidth, fallFrameHeight),
 	}
+}
+
+// head is the head of a scientist on its feet, seen from above.
+func (s *scientistSprites) head() rendering.Texture {
+	return s.heads[0]
+}
+
+// fallenHead returns the head that goes with a frame of the fall, and how far the center of
+// the head is from the center of that frame, in pixels of the image. The frames of the fall
+// have no head in them, and the neck moves from the bottom of the image to the top of it as
+// the body goes down, so each frame has a place of its own.
+func (s *scientistSprites) fallenHead(frame rendering.Texture) (rendering.Texture, math.Vector, bool) {
+	// Which head, and where its center is in the 64 by 128 image of the body
+	placements := [...]struct {
+		head int
+		x, y float32
+	}{
+		{0, 32, 96},
+		{1, 32, 85},
+		{1, 33, 70},
+		{2, 32, 40},
+		{3, 31, 13},
+		{3, 30, 10},
+	}
+
+	i := slices.IndexFunc(s.death, frame.Equals)
+	if i < 0 || i >= len(placements) {
+		return rendering.Texture{}, math.Vector{}, false
+	}
+
+	p := placements[i]
+	return s.heads[p.head], math.Vector{p.x - fallFrameWidth/2, p.y - fallFrameHeight/2}, true
 }
 
 // standing is the frame of a scientist standing still.

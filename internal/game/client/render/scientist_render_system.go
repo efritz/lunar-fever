@@ -3,6 +3,7 @@ package render
 import (
 	stdmath "math"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
@@ -64,7 +65,16 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		bounds := body.NonorientedBound()
 		w, h := bounds.Width(), bounds.Height()
 
-		s.SpriteBatch.Draw(animation.deathFrame(elapsedMs), bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+		frame := animation.deathFrame(elapsedMs)
+		s.SpriteBatch.Draw(frame, bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+
+		// The head follows the neck down, and is as wide as the body it is drawn over
+		if head, offset, ok := s.sprites.fallenHead(frame); ok {
+			scale := w / fallFrameWidth
+			center := body.Position.Add(body.Rotation.Mul(math.Vector{offset.X * scale, offset.Y * scale}))
+			s.SpriteBatch.Draw(head, center.X-w/2, center.Y-w/2, w, w, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, w/2))
+		}
+
 		return
 	}
 
@@ -89,5 +99,5 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	s.SpriteBatch.Draw(frame, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2))
 
 	// The head is always drawn, over the body
-	s.SpriteBatch.Draw(s.sprites.head, x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
 }

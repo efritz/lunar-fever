@@ -22,7 +22,7 @@ func testScientistSprites() *scientistSprites {
 	}
 
 	return &scientistSprites{
-		head:     frames(1)[0],
+		heads:    frames(4),
 		walk:     frames(8),
 		run:      frames(10),
 		interact: frames(3),
@@ -94,4 +94,26 @@ func TestScientistAnimationDies(t *testing.T) {
 	}
 
 	assert.Equal(t, sprites.death, shown, "it falls once, frame by frame, and stays down")
+}
+
+func TestScientistSpritesFallenHead(t *testing.T) {
+	sprites := testScientistSprites()
+
+	var heads []rendering.Texture
+	for i, frame := range sprites.death {
+		head, offset, ok := sprites.fallenHead(frame)
+		assert.True(t, ok, "frame %d of the fall has a head", i)
+		heads = append(heads, head)
+
+		if i > 0 {
+			_, last, _ := sprites.fallenHead(sprites.death[i-1])
+			assert.Less(t, offset.Y, last.Y, "the head moves up the image on frame %d", i)
+		}
+	}
+
+	assert.True(t, heads[0].Equals(sprites.head()), "it starts as the head of a standing scientist")
+	assert.True(t, heads[len(heads)-1].Equals(sprites.heads[len(sprites.heads)-1]), "it ends face up")
+
+	_, _, ok := sprites.fallenHead(sprites.standing())
+	assert.False(t, ok, "a frame that is not of the fall has no fallen head")
 }

@@ -126,6 +126,10 @@ told that debug is on.
   rate while the radial menu is open.
 - An open door is not drawn, and a locked one is drawn in red. The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
+- The images of a scientist's body have no head in them: the head is drawn over the body.
+  The neck moves up the image as the body falls, so each frame of the fall has its own head
+  and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation
+  needs a new table there.
 
 ## The debug overlay
 
