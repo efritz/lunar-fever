@@ -1,0 +1,1 @@
+check.sh in the main checkout exits 2 with 'parallel golangci-lint is running' whenever an agent in another worktree lints at the same moment; the lock is shared through the one custom-gcl binary. I reran until it got the lock. lint.sh could wait for it.
