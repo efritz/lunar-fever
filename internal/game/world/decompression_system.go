@@ -52,7 +52,7 @@ type Burst struct {
 	// steps holds, for each tile of the map, how many tiles a body on it walks to reach
 	// the tile at the hole, or -1 for a tile the burst does not reach. toward holds which
 	// of maps.TileSides is the way there.
-	steps  []int16
+	steps  []int32
 	toward []int8
 	tiles  int
 	width  int
@@ -63,7 +63,7 @@ type Burst struct {
 // not reached: what is there is not being emptied.
 func (b *Burst) flow(tileMap *maps.TileMap) {
 	b.width = tileMap.Width()
-	b.steps = make([]int16, tileMap.Width()*tileMap.Height())
+	b.steps = make([]int32, tileMap.Width()*tileMap.Height())
 	b.toward = make([]int8, len(b.steps))
 	for i := range b.steps {
 		b.steps[i] = -1
@@ -97,11 +97,13 @@ func (b *Burst) flow(tileMap *maps.TileMap) {
 // Force returns the force of the burst on a body at a point, which is zero off the tiles it
 // empties.
 func (b *Burst) Force(point math.Vector) math.Vector {
-	if point.X < 0 || point.Y < 0 {
-		return math.Vector{}
+	// The tile across a hole in the hull may be off the top or the left of the map, where
+	// a point is negative, so the tile of a point is found by rounding down and not toward
+	// zero.
+	tile := rooms.Tile{
+		Row: int(stdmath.Floor(float64(point.Y) / constants.TileSize)),
+		Col: int(stdmath.Floor(float64(point.X) / constants.TileSize)),
 	}
-
-	tile := rooms.Tile{Row: int(point.Y) / constants.TileSize, Col: int(point.X) / constants.TileSize}
 	farRow, farCol := b.Side.Neighbor(b.Tile.Row, b.Tile.Col)
 	dRow, dCol := b.Side.Neighbor(0, 0)
 	out := math.Vector{X: float32(dCol), Y: float32(dRow)}
@@ -116,7 +118,7 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 		return out.Muls(burstForce * b.Strength)
 	}
 
-	if tile.Col >= b.width || tile.Row*b.width+tile.Col >= len(b.steps) {
+	if tile.Row < 0 || tile.Col < 0 || tile.Col >= b.width || tile.Row*b.width+tile.Col >= len(b.steps) {
 		return math.Vector{}
 	}
 
@@ -174,6 +176,9 @@ func NewDecompressionSystem(ctx *World) system.System {
 
 func (s *decompressionSystem) Init() {
 	s.WallBreached.Subscribe(s.onWallBreached)
+
+	// A map may come with a hole in its hull already.
+	s.ventOpenings()
 }
 
 func (s *decompressionSystem) onWallBreached(e WallBreachedEvent) {
@@ -197,15 +202,24 @@ func (s *decompressionSystem) onWallBreached(e WallBreachedEvent) {
 		s.Bursts = append(s.Bursts, burst)
 	}
 
-	// Every hole in the hull of a room that has air empties it, whether the hole is new or
-	// the air is: a room that had none may just have been joined to one that has.
+	s.ventOpenings()
+}
+
+// ventOpenings starts a burst through every hole in the hull of a room that has air, whether
+// the hole is new or the air is: a room that had none may just have been joined to one that
+// has. What little air a room has that is not worth a burst is gone at once, so that no room
+// open to the outside is left with any.
+func (s *decompressionSystem) ventOpenings() {
 	for _, opening := range s.Rooms.Openings() {
-		pressure := s.RoomState(opening.Room).Pressure
-		if pressure < minBurstStrength || s.venting(opening) {
+		state := s.roomState(opening.Room)
+		if state.Pressure < minBurstStrength {
+			state.Pressure = 0
 			continue
 		}
 
-		s.Bursts = append(s.Bursts, &Burst{Room: opening.Room, Tile: opening.Tile, Side: opening.Side, Strength: pressure, outside: true})
+		if !s.venting(opening) {
+			s.Bursts = append(s.Bursts, &Burst{Room: opening.Room, Tile: opening.Tile, Side: opening.Side, Strength: state.Pressure, outside: true})
+		}
 	}
 
 	// A burst through the hull empties the whole of its room, which may have grown.
@@ -254,7 +268,7 @@ func (s *decompressionSystem) vent(elapsedMs int64) {
 		kept := float32(stdmath.Exp(-float64(elapsedMs) / float64(ventMsPerTile*float32(burst.tiles))))
 
 		if burst.outside {
-			state := &s.roomStates[burst.Room]
+			state := s.roomState(burst.Room)
 			state.Pressure *= kept
 			burst.Strength = state.Pressure
 

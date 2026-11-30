@@ -191,3 +191,109 @@ func TestAStaticBodyIsNotPushed(t *testing.T) {
 	assert.True(t, physics.NewBody("wall", []physics.Fixture{physics.NewBasicFixture(0, 0, 8, 8, 0, 0.5, 0, 0)}).Static())
 	assert.False(t, physics.NewBody("crate", []physics.Fixture{physics.NewBasicFixture(0, 0, 8, 8, 1, 0.5, 0, 0)}).Static())
 }
+
+// openWorld returns a world over a map that is all floor, to its edges, with every system
+// running.
+func openWorld(size int) (*World, *system.Manager) {
+	tileMap := maps.NewTileMap(size, size)
+	for row := 0; row < size; row++ {
+		for col := 0; col < size; col++ {
+			tileMap.AddFloor(row, col)
+		}
+	}
+
+	ctx := New(tileMap, navmesh.Construct(tileMap))
+	CreateMapBodies(ctx)
+	systems := system.NewManager()
+	AddSystems(systems, ctx)
+	systems.Init()
+
+	return ctx, systems
+}
+
+func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
+	for name, hole := range map[string]struct {
+		row, col int
+		edge     maps.TileEdge
+	}{
+		"north": {-1, 1, maps.SouthEdge},
+		"west":  {1, -1, maps.EastEdge},
+		"south": {2, 1, maps.SouthEdge},
+		"east":  {1, 2, maps.EastEdge},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, systems := openWorld(3)
+			entity := CreateScientist(ctx, NpcSpawn{Position: maps.TileCenter(1, 1)})
+			component, _ := ctx.PhysicsComponentManager.GetComponent(entity)
+
+			require.True(t, Breach(ctx, hole.row, hole.col, hole.edge))
+			for elapsed := int64(0); elapsed < 3000; elapsed += constants.StepMs {
+				systems.Process(constants.StepMs)
+			}
+
+			position := component.Body.Position
+			past := max(-position.X, -position.Y, position.X-3*64, position.Y-3*64)
+			assert.Greater(t, past, float32(32), "ended at %v", position)
+		})
+	}
+}
+
+func TestARoomOpenToTheOutsideIsLeftWithNoAir(t *testing.T) {
+	scene := newDecompressionScene()
+	ctx := scene.ctx
+
+	breachHullOfRoomA(t, ctx)
+	scene.run(10000)
+	require.Zero(t, ctx.RoomState(1).Pressure)
+
+	// The closet is two tiles to the fifty of rooms A and B, so its air is too little for
+	// a burst once it is spread through them.
+	require.True(t, Breach(ctx, 1, 5, maps.EastEdge))
+	scene.run(30000)
+	require.Zero(t, ctx.RoomState(1).Pressure)
+
+	ctx.roomState(2).Pressure = 0.3
+	ctx.roomState(1).Pressure = 0
+	ctx.mergeRoomStates(ctx.Rooms.Rooms(), []rooms.Merge{{From: 2, Into: 1}})
+	require.Less(t, ctx.RoomState(1).Pressure, minBurstStrength)
+	require.NotZero(t, ctx.RoomState(1).Pressure)
+
+	require.True(t, Breach(ctx, 2, 5, maps.EastEdge))
+	assert.Zero(t, ctx.RoomState(1).Pressure)
+}
+
+func TestAHoleThatAMapComesWithLetsTheAirOut(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	tileMap.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
+
+	ctx := New(tileMap, navmesh.Construct(tileMap))
+	CreateMapBodies(ctx)
+	systems := system.NewManager()
+	AddSystems(systems, ctx)
+	systems.Init()
+
+	require.Len(t, ctx.Bursts, 1)
+	for elapsed := int64(0); elapsed < 10000; elapsed += constants.StepMs {
+		systems.Process(constants.StepMs)
+	}
+
+	assert.Zero(t, ctx.RoomState(1).Pressure)
+	assert.InDelta(t, 1, ctx.RoomState(4).Pressure, 0.001)
+}
+
+func TestARoomThatIsNewHasAState(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+
+	// New floor beside the closet, walled off from it, is a room the states were not made for.
+	ctx.TileMap.AddFloor(13, 1)
+	ctx.TileMap.SetEdge(12, 1, maps.SouthEdge, maps.EdgeWall)
+	require.Empty(t, ctx.Rooms.Update(ctx.TileMap))
+
+	room := ctx.Rooms.At(13, 1)
+	require.Equal(t, rooms.ID(5), room)
+	assert.InDelta(t, 1, ctx.RoomState(room).Pressure, 0.001)
+
+	require.True(t, Breach(ctx, 12, 1, maps.SouthEdge))
+	assert.InDelta(t, 1, ctx.RoomState(2).Pressure, 0.001)
+}

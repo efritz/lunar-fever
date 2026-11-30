@@ -22,25 +22,41 @@ func newRoomStates(partition *rooms.Partition) []RoomState {
 
 // RoomState returns what is recorded of a room. The outside has no air.
 func (w *World) RoomState(id rooms.ID) RoomState {
-	if id <= rooms.Outside || int(id) >= len(w.roomStates) {
+	if id <= rooms.Outside {
 		return RoomState{}
 	}
 
-	return w.roomStates[id]
+	return *w.roomState(id)
+}
+
+// roomState returns the state of a room for changing. A room that the partition has come to
+// since the states were made, which is one that new floor or a new wall has made, is sealed
+// until something says otherwise.
+func (w *World) roomState(id rooms.ID) *RoomState {
+	for int(id) >= len(w.roomStates) {
+		w.roomStates = append(w.roomStates, RoomState{Pressure: 1})
+	}
+
+	return &w.roomStates[id]
 }
 
 // mergeRoomStates gives each room that has taken another in the state of the two together,
 // given the rooms as they were before. The air of both fills the room that is left, so its
 // pressure is theirs weighted by their sizes.
 func (w *World) mergeRoomStates(before []rooms.Room, merges []rooms.Merge) {
-	tiles := make([]int, len(w.roomStates))
+	tiles := map[rooms.ID]int{}
 	for _, room := range before {
 		tiles[room.ID] = room.Tiles
 	}
 
 	for _, merge := range merges {
-		from, into := &w.roomStates[merge.From], &w.roomStates[merge.Into]
+		// Both are asked for before either is used: asking may move the states.
+		w.roomState(max(merge.From, merge.Into))
+		from, into := w.roomState(merge.From), w.roomState(merge.Into)
 		total := tiles[merge.From] + tiles[merge.Into]
+		if total == 0 {
+			continue
+		}
 
 		into.Pressure = (from.Pressure*float32(tiles[merge.From]) + into.Pressure*float32(tiles[merge.Into])) / float32(total)
 		tiles[merge.Into] = total

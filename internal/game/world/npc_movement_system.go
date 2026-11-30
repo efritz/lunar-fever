@@ -256,7 +256,13 @@ func (s *npcMovementSystem) entering(path *PathfindingComponent, position math.V
 		return nil
 	}
 
+	// One that has been carried outside may go back in by the room it is nearest.
 	here := s.Rooms.AtPoint(position)
+	if here == rooms.Outside {
+		if closest, ok := s.mesh.ClosestPoint(position); ok {
+			here = s.Rooms.AtPoint(closest)
+		}
+	}
 
 	return func(node int) bool {
 		room := s.nodeRooms[node]
