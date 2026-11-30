@@ -7,16 +7,10 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
-// tileEdge names an edge of the map the way maps.TileMap.SetEdge is told of one.
-type tileEdge struct {
-	row, col int
-	edge     maps.TileEdge
-}
-
 // WallBreachedEvent says that the wall or door on an edge of the map is gone.
 type WallBreachedEvent struct {
-	Row, Col int
-	Edge     maps.TileEdge
+	// EdgeRef is the edge that the wall or door stood on.
+	maps.EdgeRef
 
 	// Sides are the rooms on the two sides of the edge as they were before it went: first
 	// that of the tile at (Row, Col), then that of the tile across the edge.
@@ -55,7 +49,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 
 	ctx.TileMap.SetEdge(row, col, edge, maps.EdgeOpen)
 
-	key := tileEdge{row: row, col: col, edge: edge}
+	key := maps.EdgeRef{Row: row, Col: col, Edge: edge}
 	for _, entity := range ctx.edgeBodies[key] {
 		ctx.EntityManager.Remove(entity)
 	}
@@ -70,7 +64,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	ctx.nodeRooms = roomsOfNodes(ctx.Base, ctx.Rooms)
 	ctx.navigation++
 
-	ctx.WallBreached.Publish(WallBreachedEvent{Row: row, Col: col, Edge: edge, Sides: sides, Merges: merges})
+	ctx.WallBreached.Publish(WallBreachedEvent{EdgeRef: key, Sides: sides, Merges: merges})
 
 	return true
 }

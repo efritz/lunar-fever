@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -90,41 +89,21 @@ const (
 	portalInset = float32(4)
 )
 
-// portalRect returns the mark of a portal: a bar centered on the edge of the tile its door
-// is on, which is the bottom of the tile for a south edge and its right side for an east.
-func portalRect(portal rooms.Portal) math.Rect {
-	x := float32(portal.Col * constants.TileSize)
-	y := float32(portal.Row * constants.TileSize)
+// edgeMark returns the mark of an edge of the map, which is how a portal, a breach target,
+// and the hole of a burst are all drawn: a bar centered on the edge, which is the bottom of
+// its tile for a south edge and the right side for an east.
+func edgeMark(edge maps.EdgeRef) math.Rect {
+	from, to := edge.Ends()
 
-	if portal.Edge == maps.EastEdge {
-		x += constants.TileSize
+	if edge.Edge == maps.EastEdge {
 		return math.Rect{
-			Min: math.Vector{X: x - portalThickness/2, Y: y + portalInset},
-			Max: math.Vector{X: x + portalThickness/2, Y: y + constants.TileSize - portalInset},
+			Min: math.Vector{X: from.X - portalThickness/2, Y: from.Y + portalInset},
+			Max: math.Vector{X: to.X + portalThickness/2, Y: to.Y - portalInset},
 		}
 	}
 
-	y += constants.TileSize
 	return math.Rect{
-		Min: math.Vector{X: x + portalInset, Y: y - portalThickness/2},
-		Max: math.Vector{X: x + constants.TileSize - portalInset, Y: y + portalThickness/2},
-	}
-}
-
-// tileRange is a block of tiles: the rows from startRow up to endRow and the columns from
-// startCol up to endCol, each without its end.
-type tileRange struct {
-	startRow, endRow int
-	startCol, endCol int
-}
-
-// visibleTiles returns the tiles of a map of the given size that a view of the world
-// touches, which is none when the view lies off the map.
-func visibleTiles(view math.Rect, width, height int) tileRange {
-	return tileRange{
-		startRow: max(0, int(stdmath.Floor(float64(view.Min.Y)/constants.TileSize))),
-		endRow:   min(height, int(stdmath.Ceil(float64(view.Max.Y)/constants.TileSize))),
-		startCol: max(0, int(stdmath.Floor(float64(view.Min.X)/constants.TileSize))),
-		endCol:   min(width, int(stdmath.Ceil(float64(view.Max.X)/constants.TileSize))),
+		Min: math.Vector{X: from.X + portalInset, Y: from.Y - portalThickness/2},
+		Max: math.Vector{X: to.X - portalInset, Y: to.Y + portalThickness/2},
 	}
 }

@@ -144,8 +144,8 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 
 	for _, record := range result.Breaches {
 		if record.Applied {
-			from, to := breachEdge(record.Breach)
-			canvas.line(math.Vector{X: from[0], Y: from[1]}, math.Vector{X: to[0], Y: to[1]}, simColorBreach, 4)
+			from, to := record.Ends()
+			canvas.line(from, to, simColorBreach, 4)
 		}
 	}
 

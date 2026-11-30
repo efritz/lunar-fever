@@ -16,15 +16,16 @@ type TileSide struct {
 }
 
 var (
-	northSide = TileSide{-1, 0, InteriorWallNBit, InteriorWallSBit, DoorNBit, DoorSBit, FixtureWallNBit, FixtureWallSBit}
-	southSide = TileSide{+1, 0, InteriorWallSBit, InteriorWallNBit, DoorSBit, DoorNBit, FixtureWallSBit, FixtureWallNBit}
-	westSide  = TileSide{0, -1, InteriorWallWBit, InteriorWallEBit, DoorWBit, DoorEBit, FixtureWallWBit, FixtureWallEBit}
-	eastSide  = TileSide{0, +1, InteriorWallEBit, InteriorWallWBit, DoorEBit, DoorWBit, FixtureWallEBit, FixtureWallWBit}
+	// NorthSide, SouthSide, WestSide, and EastSide are the four sides of a tile.
+	NorthSide = TileSide{-1, 0, InteriorWallNBit, InteriorWallSBit, DoorNBit, DoorSBit, FixtureWallNBit, FixtureWallSBit}
+	SouthSide = TileSide{+1, 0, InteriorWallSBit, InteriorWallNBit, DoorSBit, DoorNBit, FixtureWallSBit, FixtureWallNBit}
+	WestSide  = TileSide{0, -1, InteriorWallWBit, InteriorWallEBit, DoorWBit, DoorEBit, FixtureWallWBit, FixtureWallEBit}
+	EastSide  = TileSide{0, +1, InteriorWallEBit, InteriorWallWBit, DoorEBit, DoorWBit, FixtureWallEBit, FixtureWallWBit}
 
 	// TileSides are the sides of a tile in the order north, south, west, east. Whatever
 	// walks a map by them, such as the flood fill that finds its rooms, visits tiles in an
 	// order that this fixes.
-	TileSides = [...]TileSide{northSide, southSide, westSide, eastSide}
+	TileSides = [...]TileSide{NorthSide, SouthSide, WestSide, EastSide}
 )
 
 // Neighbor returns the tile on the far side of this side of the tile at (row, col), which may
@@ -92,10 +93,10 @@ const (
 // Side returns the side of a tile that the edge is on.
 func (e TileEdge) Side() TileSide {
 	if e == EastEdge {
-		return eastSide
+		return EastSide
 	}
 
-	return southSide
+	return SouthSide
 }
 
 // Neighbor returns the tile on the far side of this edge of the tile at (row, col).

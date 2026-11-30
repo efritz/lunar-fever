@@ -12,7 +12,7 @@ var floorTool = Toggle{Add: AddFloor(), Remove: RemoveFloor()}
 
 // drag makes the edit of a tool at each of the tiles in turn, as a mouse held down over
 // them does, and returns how many of them it changed.
-func drag(e *Executor, tool Toggle, tiles ...TileIndex) int {
+func drag(e *Executor, tool Toggle, tiles ...maps.Tile) int {
 	e.PrepareAction(tool, tiles[0].Row, tiles[0].Col)
 
 	changed := 0
@@ -53,7 +53,7 @@ func TestExecutorDragKeepsDoingWhatItBeganWith(t *testing.T) {
 	m := floorMap(6, 5, 2, 1, 2, 2)
 	e := NewExecutor(m)
 
-	changed := drag(e, floorTool, TileIndex{2, 1}, TileIndex{2, 2}, TileIndex{2, 3})
+	changed := drag(e, floorTool, maps.Tile{2, 1}, maps.Tile{2, 2}, maps.Tile{2, 3})
 
 	assert.Equal(t, 2, changed)
 	for col := 1; col <= 3; col++ {
@@ -66,9 +66,9 @@ func TestExecutorUndoAndRedo(t *testing.T) {
 	e := NewExecutor(m)
 
 	empty := snapshot(m)
-	require.Equal(t, 1, drag(e, floorTool, TileIndex{2, 1}))
+	require.Equal(t, 1, drag(e, floorTool, maps.Tile{2, 1}))
 	one := snapshot(m)
-	require.Equal(t, 1, drag(e, floorTool, TileIndex{2, 2}))
+	require.Equal(t, 1, drag(e, floorTool, maps.Tile{2, 2}))
 	two := snapshot(m)
 
 	require.True(t, e.Undo())
@@ -88,9 +88,9 @@ func TestExecutorNewEditForgetsWhatWasUndone(t *testing.T) {
 	m := maps.NewTileMap(6, 5)
 	e := NewExecutor(m)
 
-	drag(e, floorTool, TileIndex{2, 1})
+	drag(e, floorTool, maps.Tile{2, 1})
 	require.True(t, e.Undo())
-	drag(e, floorTool, TileIndex{2, 3})
+	drag(e, floorTool, maps.Tile{2, 3})
 
 	assert.False(t, e.Redo())
 	assert.False(t, m.GetBit(2, 1, maps.FloorBit))
@@ -103,7 +103,7 @@ func TestExecutorKeepsOnlySoManyEdits(t *testing.T) {
 
 	// Each click on the same tile lays floor or takes it up
 	for range MaxUndoStack + 10 {
-		require.Equal(t, 1, drag(e, floorTool, TileIndex{1, 1}))
+		require.Equal(t, 1, drag(e, floorTool, maps.Tile{1, 1}))
 	}
 
 	undone := 0
@@ -116,12 +116,12 @@ func TestExecutorKeepsOnlySoManyEdits(t *testing.T) {
 func TestExecutorSetTileMapDropsTheHistory(t *testing.T) {
 	m := maps.NewTileMap(4, 4)
 	e := NewExecutor(m)
-	drag(e, floorTool, TileIndex{1, 1})
+	drag(e, floorTool, maps.Tile{1, 1})
 
 	grown := maps.NewTileMap(8, 8)
 	e.SetTileMap(grown)
 	assert.False(t, e.Undo(), "the commands were made for the old map")
 
-	require.Equal(t, 1, drag(e, floorTool, TileIndex{6, 6}))
+	require.Equal(t, 1, drag(e, floorTool, maps.Tile{6, 6}))
 	assert.True(t, grown.GetBit(6, 6, maps.FloorBit), "edits go to the new map")
 }

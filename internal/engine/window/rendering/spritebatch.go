@@ -235,16 +235,15 @@ func (sb *SpriteBatch) FillRect(x, y, w, h float32, color Color, optionFns ...Dr
 	sb.DrawWithOptions(sb.whiteTexture(), x, y, w, h, options)
 }
 
-// DrawLine draws a line of one color from (x, y) along the given vector.
-//
-// The line turns about the point one unit below (x, y), and a line two units thick has the
-// middle of its near end there. Callers that need the line to start exactly on a point pass
-// a y one less than that point's.
-func (sb *SpriteBatch) DrawLine(x, y float32, along math.Vector, thickness float32, color Color) {
+// DrawLine draws a line of one color from one point to another. The points are on the
+// middle of its width, whatever its thickness.
+func (sb *SpriteBatch) DrawLine(from, to math.Vector, thickness float32, color Color) {
+	along := to.Sub(from)
+
 	sb.FillRect(
-		x, y, along.Len(), thickness, color,
+		from.X, from.Y-thickness/2, along.Len(), thickness, color,
 		WithRotation(math.Atan232(along.Y, along.X)),
-		WithOrigin(0, 1),
+		WithOrigin(0, thickness/2),
 	)
 }
 

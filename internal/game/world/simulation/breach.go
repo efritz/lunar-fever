@@ -5,19 +5,16 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
-// Breach takes away the wall or door on an edge of the map part way through a run. The edge
-// is named the way maps.TileMap.SetEdge is told of one. It goes between two updates: before
-// the first update that begins at or after AtMs.
+// Breach takes away the wall or door on an edge of the map part way through a run. It goes
+// between two updates: before the first update that begins at or after AtMs.
 type Breach struct {
-	AtMs     int64
-	Row, Col int
-	Edge     maps.TileEdge
+	AtMs int64
+	maps.EdgeRef
 }
 
 // BreachRecord is what became of one breach of a scenario.
@@ -128,18 +125,6 @@ func (m Metrics) SweptString() string {
 	return fmt.Sprintf("%dms | displaced %.0f | peak speed %.3f | %s", m.SweptMs, m.SweptDisplacement, m.PeakSweptSpeed, ended)
 }
 
-// copyTileMap returns a map with the same tiles that shares nothing with the one given.
-func copyTileMap(tileMap *maps.TileMap) *maps.TileMap {
-	tiles := maps.NewTileMap(tileMap.Width(), tileMap.Height())
-	for row := range tileMap.Height() {
-		for col := range tileMap.Width() {
-			tiles.SetBits(row, col, tileMap.GetBits(row, col))
-		}
-	}
-
-	return tiles
-}
-
 // breach makes one breach of a scenario and says what came of it.
 func (s *Simulation) breach(breach Breach, timeMs int64) BreachRecord {
 	record := BreachRecord{Breach: breach, TimeMs: timeMs}
@@ -172,18 +157,6 @@ func (s *Simulation) vented() []RoomEnd {
 	return vented
 }
 
-// breachEdge returns the two ends of an edge of the map in world space.
-func breachEdge(breach Breach) (from, to [2]float32) {
-	const tile = float32(constants.TileSize)
-
-	x, y := float32(breach.Col)*tile, float32(breach.Row)*tile
-	if breach.Edge == maps.EastEdge {
-		return [2]float32{x + tile, y}, [2]float32{x + tile, y + tile}
-	}
-
-	return [2]float32{x, y + tile}, [2]float32{x + tile, y + tile}
-}
-
 // BreachScenarios returns the scenarios in which a wall or door of the map built by
 // maps.NewTestMap goes during the run. Like the fixed scenarios, their positions only mean
 // something on that map. They are kept apart from the fixed scenarios so that what those
@@ -197,10 +170,10 @@ func BreachScenarios() []Scenario {
 	}
 
 	var (
-		hullA  = Breach{Row: 0, Col: 1, Edge: maps.SouthEdge} // the hull above the top left tile of room A
-		wallAB = Breach{Row: 1, Col: 5, Edge: maps.EastEdge}  // the wall between the top rows of rooms A and B
-		doorAB = Breach{Row: 3, Col: 5, Edge: maps.EastEdge}  // the door between rooms A and B
-		open   = Breach{Row: 2, Col: 2, Edge: maps.EastEdge}  // between two tiles of room A, where nothing stands
+		hullA  = Breach{EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}} // the hull above the top left tile of room A
+		wallAB = Breach{EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}}  // the wall between the top rows of rooms A and B
+		doorAB = Breach{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}}  // the door between rooms A and B
+		open   = Breach{EdgeRef: maps.EdgeRef{Row: 2, Col: 2, Edge: maps.EastEdge}}  // between two tiles of room A, where nothing stands
 	)
 	at := func(atMs int64, breach Breach) Breach {
 		breach.AtMs = atMs

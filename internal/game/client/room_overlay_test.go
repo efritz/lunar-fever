@@ -81,7 +81,7 @@ func TestRoomTintDarkensTowardTheSameColorAsARoomLosesItsAir(t *testing.T) {
 }
 
 func TestPortalRectOfASouthEdgeLiesAlongTheBottomOfTheTile(t *testing.T) {
-	mark := portalRect(rooms.Portal{Row: 5, Col: 2, Edge: maps.SouthEdge})
+	mark := edgeMark(maps.EdgeRef{Row: 5, Col: 2, Edge: maps.SouthEdge})
 
 	assert.Equal(t, math.Rect{
 		Min: math.Vector{X: 2*64 + portalInset, Y: 6*64 - portalThickness/2},
@@ -90,7 +90,7 @@ func TestPortalRectOfASouthEdgeLiesAlongTheBottomOfTheTile(t *testing.T) {
 }
 
 func TestPortalRectOfAnEastEdgeLiesAlongTheRightOfTheTile(t *testing.T) {
-	mark := portalRect(rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge})
+	mark := edgeMark(maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge})
 
 	assert.Equal(t, math.Rect{
 		Min: math.Vector{X: 6*64 - portalThickness/2, Y: 3*64 + portalInset},
@@ -103,7 +103,7 @@ func TestPortalRectsOfTheTestMapTouchBothRooms(t *testing.T) {
 	p := rooms.Build(maps.NewTestMap())
 
 	for _, portal := range p.Portals() {
-		mark := portalRect(portal)
+		mark := edgeMark(portal.EdgeRef)
 		center := mark.Center()
 
 		nearSide := center
@@ -119,21 +119,4 @@ func TestPortalRectsOfTheTestMapTouchBothRooms(t *testing.T) {
 		assert.Equal(t, portal.A, p.AtPoint(nearSide), "portal %+v", portal)
 		assert.Equal(t, portal.B, p.AtPoint(farSide), "portal %+v", portal)
 	}
-}
-
-func TestVisibleTiles(t *testing.T) {
-	view := func(x1, y1, x2, y2 float32) math.Rect {
-		return math.Rect{Min: math.Vector{X: x1, Y: y1}, Max: math.Vector{X: x2, Y: y2}}
-	}
-
-	// A tile that the view reaches any part of is in the range.
-	assert.Equal(t, tileRange{startRow: 1, endRow: 4, startCol: 0, endCol: 3}, visibleTiles(view(10, 64, 130, 200), 20, 20))
-
-	// The range stops at the sides of the map.
-	assert.Equal(t, tileRange{startRow: 0, endRow: 5, startCol: 0, endCol: 4}, visibleTiles(view(-500, -500, 5000, 5000), 4, 5))
-
-	// A view off the map has no tiles.
-	off := visibleTiles(view(-500, -500, -100, -100), 4, 5)
-	assert.LessOrEqual(t, off.endRow, off.startRow)
-	assert.LessOrEqual(t, off.endCol, off.startCol)
 }

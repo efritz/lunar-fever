@@ -46,7 +46,7 @@ type World struct {
 
 	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
 	// two where both of the tiles it stands between are floor.
-	edgeBodies map[tileEdge][]entity.Entity
+	edgeBodies map[maps.EdgeRef][]entity.Entity
 
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
@@ -108,7 +108,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		nodeRooms:  roomsOfNodes(base, partition),
 		roomStates: newRoomStates(partition),
 
-		edgeBodies: map[tileEdge][]entity.Entity{},
+		edgeBodies: map[maps.EdgeRef][]entity.Entity{},
 
 		EntityManager:    entityManager,
 		ComponentManager: componentManager,

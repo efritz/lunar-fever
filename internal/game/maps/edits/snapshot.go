@@ -11,14 +11,14 @@ type snapshotCommand struct {
 
 	// touched returns the tiles that the edit may change. It is asked when the edit is made,
 	// as for some edits that depends on what is on the map by then.
-	touched func() []TileIndex
+	touched func() []maps.Tile
 	apply   func()
 
-	tiles  []TileIndex
+	tiles  []maps.Tile
 	backup []int64
 }
 
-func newSnapshotCommand(m *maps.TileMap, touched func() []TileIndex, apply func()) Command {
+func newSnapshotCommand(m *maps.TileMap, touched func() []maps.Tile, apply func()) Command {
 	return &snapshotCommand{m: m, touched: touched, apply: apply}
 }
 
@@ -40,14 +40,14 @@ func (c *snapshotCommand) Unexecute() {
 
 // tiles returns a function that returns the given tiles, for an edit that always touches
 // the same ones.
-func tiles(tiles ...TileIndex) func() []TileIndex {
-	return func() []TileIndex { return tiles }
+func tiles(tiles ...maps.Tile) func() []maps.Tile {
+	return func() []maps.Tile { return tiles }
 }
 
 // only returns the tile at (row, col) if a command applies there, and nothing if not.
-func only(applies bool, row, col int) []TileIndex {
+func only(applies bool, row, col int) []maps.Tile {
 	if applies {
-		return []TileIndex{{row, col}}
+		return []maps.Tile{{row, col}}
 	}
 
 	return nil

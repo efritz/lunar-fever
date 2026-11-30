@@ -359,7 +359,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	// mesh. None of that can be put back, so the scenario gets a world of its own, built
 	// from a copy of the map as it was, and this one is never breached.
 	if len(scenario.Breaches) > 0 {
-		fork := New(copyTileMap(s.tileMap))
+		fork := New(s.tileMap.Clone())
 		result := fork.run(scenario)
 		result.world = fork
 

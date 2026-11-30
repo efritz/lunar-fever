@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
@@ -34,7 +33,7 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 	id := 1
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
-			if traverse(tileMap, board, point{row: row, col: col}, id) {
+			if traverse(tileMap, board, maps.Tile{Row: row, Col: col}, id) {
 				id++
 			}
 		}
@@ -42,14 +41,14 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 
 	// Tiles underneath a fixture are enclosed by fixture walls, so they form connected
 	// components of their own. Nothing can stand on them, so they are left out of the mesh.
-	fixtureTiles := map[point]struct{}{}
+	fixtureTiles := map[maps.Tile]struct{}{}
 
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {
 				for dr := 0; dr < fixture.TileHeight; dr++ {
 					for dc := 0; dc < fixture.TileWidth; dc++ {
-						fixtureTiles[point{row: row + dr, col: col + dc}] = struct{}{}
+						fixtureTiles[maps.Tile{Row: row + dr, Col: col + dc}] = struct{}{}
 					}
 				}
 			}
@@ -65,15 +64,15 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 			if id == 0 {
 				continue
 			}
-			if _, ok := fixtureTiles[point{row: row, col: col}]; ok {
+			if _, ok := fixtureTiles[maps.Tile{Row: row, Col: col}]; ok {
 				continue
 			}
 
 			boundsByID[id] = append(boundsByID[id], newBound(
-				math.Vector{float32(col * constants.TileSize), float32(row * constants.TileSize)},
-				math.Vector{float32(col+1) * constants.TileSize, float32(row * constants.TileSize)},
-				math.Vector{float32(col+1) * constants.TileSize, float32(row+1) * constants.TileSize},
-				math.Vector{float32(col * constants.TileSize), float32(row+1) * constants.TileSize},
+				vec(col, row),
+				vec(col+1, row),
+				vec(col+1, row+1),
+				vec(col, row+1),
 			))
 
 			// vec := func(col, row int) math.Vector {
@@ -275,8 +274,5 @@ func wallRuns(walls []Edge) []Edge {
 }
 
 func vec(col, row int) math.Vector {
-	return math.Vector{
-		X: float32(col) * constants.TileSize,
-		Y: float32(row) * constants.TileSize,
-	}
+	return maps.TileOrigin(row, col)
 }

@@ -45,8 +45,8 @@ func (s *roomGraphRenderSystem) Process(elapsedMs int64) {
 		}
 
 		if view.Intersects(math.BoundsOf(link.A, link.Door, link.B)) {
-			drawSegment(s.SpriteBatch, link.A, link.Door, roomLinkThickness, color)
-			drawSegment(s.SpriteBatch, link.Door, link.B, roomLinkThickness, color)
+			s.SpriteBatch.DrawLine(link.A, link.Door, roomLinkThickness, color)
+			s.SpriteBatch.DrawLine(link.Door, link.B, roomLinkThickness, color)
 		}
 
 		// The color is partly clear, so a node drawn once for each door of its room would
@@ -116,7 +116,7 @@ func (s *npcRoomRouteRenderSystem) Process(elapsedMs int64) {
 
 			if view.Intersects(math.BoundsOf(s.points...)) {
 				for i := 1; i < len(s.points); i++ {
-					drawSegment(s.SpriteBatch, s.points[i-1], s.points[i], roomRouteThickness, color)
+					s.SpriteBatch.DrawLine(s.points[i-1], s.points[i], roomRouteThickness, color)
 				}
 			}
 		}
@@ -138,18 +138,6 @@ func (s *npcRoomRouteRenderSystem) Process(elapsedMs int64) {
 	}
 
 	s.SpriteBatch.End()
-}
-
-// drawSegment draws a line from one point to another with the points on the middle of its
-// width, which SpriteBatch.DrawLine gives only for a line two units thick.
-func drawSegment(batch *rendering.SpriteBatch, from, to math.Vector, thickness float32, color rendering.Color) {
-	along := to.Sub(from)
-
-	batch.FillRect(
-		from.X, from.Y-thickness/2, along.Len(), thickness, color,
-		rendering.WithRotation(math.Atan232(along.Y, along.X)),
-		rendering.WithOrigin(0, thickness/2),
-	)
 }
 
 // drawRoomNode draws the square that stands for a room in the graph over the rooms.

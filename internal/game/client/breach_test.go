@@ -9,7 +9,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
@@ -41,34 +40,34 @@ func TestPickBreachTarget(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		point    math.Vector
-		expected breachTarget
+		expected maps.EdgeRef
 		ok       bool
 	}{
-		{"west of an interior wall", math.Vector{X: 61, Y: 32}, breachTarget{0, 0, maps.EastEdge}, true},
-		{"east of an interior wall", math.Vector{X: 67, Y: 32}, breachTarget{0, 0, maps.EastEdge}, true},
-		{"on an interior wall", math.Vector{X: 64, Y: 32}, breachTarget{0, 0, maps.EastEdge}, true},
+		{"west of an interior wall", math.Vector{X: 61, Y: 32}, maps.EdgeRef{0, 0, maps.EastEdge}, true},
+		{"east of an interior wall", math.Vector{X: 67, Y: 32}, maps.EdgeRef{0, 0, maps.EastEdge}, true},
+		{"on an interior wall", math.Vector{X: 64, Y: 32}, maps.EdgeRef{0, 0, maps.EastEdge}, true},
 
-		{"inside the north hull", math.Vector{X: 32, Y: 5}, breachTarget{-1, 0, maps.SouthEdge}, true},
-		{"outside the north hull, off the map", math.Vector{X: 32, Y: -5}, breachTarget{-1, 0, maps.SouthEdge}, true},
-		{"inside the west hull", math.Vector{X: 5, Y: 96}, breachTarget{1, -1, maps.EastEdge}, true},
-		{"outside the west hull, off the map", math.Vector{X: -5, Y: 96}, breachTarget{1, -1, maps.EastEdge}, true},
-		{"inside the south hull", math.Vector{X: 96, Y: 123}, breachTarget{1, 1, maps.SouthEdge}, true},
-		{"outside the south hull", math.Vector{X: 96, Y: 133}, breachTarget{1, 1, maps.SouthEdge}, true},
-		{"inside the east hull", math.Vector{X: 123, Y: 96}, breachTarget{1, 1, maps.EastEdge}, true},
-		{"outside the east hull", math.Vector{X: 133, Y: 96}, breachTarget{1, 1, maps.EastEdge}, true},
+		{"inside the north hull", math.Vector{X: 32, Y: 5}, maps.EdgeRef{-1, 0, maps.SouthEdge}, true},
+		{"outside the north hull, off the map", math.Vector{X: 32, Y: -5}, maps.EdgeRef{-1, 0, maps.SouthEdge}, true},
+		{"inside the west hull", math.Vector{X: 5, Y: 96}, maps.EdgeRef{1, -1, maps.EastEdge}, true},
+		{"outside the west hull, off the map", math.Vector{X: -5, Y: 96}, maps.EdgeRef{1, -1, maps.EastEdge}, true},
+		{"inside the south hull", math.Vector{X: 96, Y: 123}, maps.EdgeRef{1, 1, maps.SouthEdge}, true},
+		{"outside the south hull", math.Vector{X: 96, Y: 133}, maps.EdgeRef{1, 1, maps.SouthEdge}, true},
+		{"inside the east hull", math.Vector{X: 123, Y: 96}, maps.EdgeRef{1, 1, maps.EastEdge}, true},
+		{"outside the east hull", math.Vector{X: 133, Y: 96}, maps.EdgeRef{1, 1, maps.EastEdge}, true},
 
 		// Both edges are walled and equally near: south comes before east.
-		{"the diagonal of a corner of the hull", math.Vector{X: 118, Y: 118}, breachTarget{1, 1, maps.SouthEdge}, true},
-		{"the diagonal of the corner at the origin", math.Vector{X: 10, Y: 10}, breachTarget{-1, 0, maps.SouthEdge}, true},
-		{"off the diagonal of a corner", math.Vector{X: 120, Y: 118}, breachTarget{1, 1, maps.EastEdge}, true},
+		{"the diagonal of a corner of the hull", math.Vector{X: 118, Y: 118}, maps.EdgeRef{1, 1, maps.SouthEdge}, true},
+		{"the diagonal of the corner at the origin", math.Vector{X: 10, Y: 10}, maps.EdgeRef{-1, 0, maps.SouthEdge}, true},
+		{"off the diagonal of a corner", math.Vector{X: 120, Y: 118}, maps.EdgeRef{1, 1, maps.EastEdge}, true},
 
 		// The south edge of the tile is nearer and has nothing on it.
-		{"a corner with one edge open", math.Vector{X: 54, Y: 60}, breachTarget{0, 0, maps.EastEdge}, true},
+		{"a corner with one edge open", math.Vector{X: 54, Y: 60}, maps.EdgeRef{0, 0, maps.EastEdge}, true},
 
-		{"the middle of a tile", math.Vector{X: 32, Y: 32}, breachTarget{}, false},
-		{"just out of reach of a wall", math.Vector{X: 64 - breachPickDistance - 1, Y: 32}, breachTarget{}, false},
-		{"an open edge between floor tiles", math.Vector{X: 62, Y: 96}, breachTarget{}, false},
-		{"far off the map", math.Vector{X: 500, Y: -500}, breachTarget{}, false},
+		{"the middle of a tile", math.Vector{X: 32, Y: 32}, maps.EdgeRef{}, false},
+		{"just out of reach of a wall", math.Vector{X: 64 - breachPickDistance - 1, Y: 32}, maps.EdgeRef{}, false},
+		{"an open edge between floor tiles", math.Vector{X: 62, Y: 96}, maps.EdgeRef{}, false},
+		{"far off the map", math.Vector{X: 500, Y: -500}, maps.EdgeRef{}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			target, ok := pickBreachTarget(tileMap, tc.point)
@@ -96,16 +95,16 @@ func TestPickBreachTargetOnlyPicksBarriers(t *testing.T) {
 
 			picked++
 			require.True(t, tileMap.HasBarrier(target.Row, target.Col, target.Edge.Side()), "target %+v at (%v, %v)", target, x, y)
-			assert.LessOrEqual(t, target.mark().DistanceTo(math.Vector{X: x, Y: y}), breachPickDistance, "target %+v at (%v, %v)", target, x, y)
+			assert.LessOrEqual(t, edgeMark(target).DistanceTo(math.Vector{X: x, Y: y}), breachPickDistance, "target %+v at (%v, %v)", target, x, y)
 		}
 	}
 	assert.NotZero(t, picked)
 }
 
 func TestBreachTargetMarkIsThePortalMarkOfItsEdge(t *testing.T) {
-	target := breachTarget{Row: -1, Col: 2, Edge: maps.SouthEdge}
-	assert.Equal(t, portalRect(rooms.Portal{Row: -1, Col: 2, Edge: maps.SouthEdge}), target.mark())
-	assert.InDelta(t, 0, target.mark().Center().Y, 1e-5, "the north hull of the top row lies along the top of the map")
+	target := maps.EdgeRef{Row: -1, Col: 2, Edge: maps.SouthEdge}
+	assert.Equal(t, edgeMark(maps.EdgeRef{Row: -1, Col: 2, Edge: maps.SouthEdge}), edgeMark(target))
+	assert.InDelta(t, 0, edgeMark(target).Center().Y, 1e-5, "the north hull of the top row lies along the top of the map")
 }
 
 // breachGameContext returns a game context over the breach test map, with its walls built.

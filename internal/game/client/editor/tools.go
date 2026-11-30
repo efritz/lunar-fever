@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
@@ -121,7 +122,8 @@ func (t *tool) target(mx, my float32) (x, y int) {
 		}
 	}
 
-	return floorTile(mx), floorTile(my)
+	tile := maps.TileAt(math.Vector{X: mx, Y: my})
+	return tile.Col, tile.Row
 }
 
 // highlight returns the bounds, in map coordinates, of what the tool acts on in the given

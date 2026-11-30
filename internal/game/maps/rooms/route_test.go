@@ -50,6 +50,6 @@ func TestRoute(t *testing.T) {
 }
 
 func TestPortalCenter(t *testing.T) {
-	assert.Equal(t, math.Vector{X: 6 * 64, Y: 3*64 + 32}, rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge}.Center())
-	assert.Equal(t, math.Vector{X: 2*64 + 32, Y: 6 * 64}, rooms.Portal{Row: 5, Col: 2, Edge: maps.SouthEdge}.Center())
+	assert.Equal(t, math.Vector{X: 6 * 64, Y: 3*64 + 32}, rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}}.Center())
+	assert.Equal(t, math.Vector{X: 2*64 + 32, Y: 6 * 64}, rooms.Portal{EdgeRef: maps.EdgeRef{Row: 5, Col: 2, Edge: maps.SouthEdge}}.Center())
 }

@@ -2,19 +2,12 @@ package rooms
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
 // Center returns the middle of the door of a portal, in the world.
 func (p Portal) Center() math.Vector {
-	const tile, half = constants.TileSize, constants.TileSize / 2
-
-	if p.Edge == maps.EastEdge {
-		return math.Vector{X: float32((p.Col + 1) * tile), Y: float32(p.Row*tile + half)}
-	}
-
-	return math.Vector{X: float32(p.Col*tile + half), Y: float32((p.Row + 1) * tile)}
+	from, to := p.Ends()
+	return from.Add(to).Divs(2)
 }
 
 // Route returns the rooms to go through, in order, on the way from one point to another:

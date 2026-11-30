@@ -278,7 +278,8 @@ func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
 
 	a := newDrawingBatch()
 	a.white = &tex
-	a.DrawLine(4, 5, along, 2, color)
+	from := math.Vector{X: 4, Y: 6}
+	a.DrawLine(from, from.Add(along), 2, color)
 
 	b := newDrawingBatch()
 	b.Draw(tex, 4, 5, 50, 2,
@@ -290,13 +291,13 @@ func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
 	assert.Equal(t, a.vertices, b.vertices)
 }
 
-// A line two units thick has the middle of its near end one unit below the point given, and
-// reaches a unit to either side of the line from there.
+// A line has its two points on the middle of its width, and reaches half its thickness to
+// either side of the line between them.
 func TestSpriteBatchDrawLineSpansItsEndpoints(t *testing.T) {
 	sb := newDrawingBatch()
 	white := NewTexture(1, 1, 1)
 	sb.white = &white
-	sb.DrawLine(10, 20, math.Vector{X: 0, Y: 6}, 2, White)
+	sb.DrawLine(math.Vector{X: 10, Y: 21}, math.Vector{X: 10, Y: 27}, 2, White)
 
 	c := corners(t, batchVertices(t, sb))
 

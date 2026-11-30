@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/constants"
 )
@@ -256,6 +257,11 @@ func (m *TileMap) inBounds(row, col int) bool {
 
 func (m *TileMap) bitsetIndex(row, col int) int {
 	return col*m.height + row
+}
+
+// Clone returns a map with the same tiles that shares nothing with this one.
+func (m *TileMap) Clone() *TileMap {
+	return &TileMap{width: m.width, height: m.height, data: slices.Clone(m.data)}
 }
 
 func (m *TileMap) Trim() *TileMap {

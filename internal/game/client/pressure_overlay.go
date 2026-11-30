@@ -6,7 +6,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // forceArrowShape is how a force is drawn as a line: how long the line is for each unit of
@@ -60,8 +59,8 @@ func forceArrowTip(from, along math.Vector) math.Rect {
 
 // burstHoleMark returns where the hole of a burst is drawn: over the edge that the air
 // leaves its tile through, which is where a breach target or a portal on that edge is drawn.
-func burstHoleMark(tile rooms.Tile, side maps.TileSide) math.Rect {
-	return targetOnSide(tile, side).mark()
+func burstHoleMark(tile maps.Tile, side maps.TileSide) math.Rect {
+	return edgeMark(maps.EdgeOnSide(tile, side))
 }
 
 // burstLabelOffset is how far past the hole the middle of its label is.
@@ -70,11 +69,8 @@ const burstLabelOffset = float32(18)
 // burstLabelCenter returns the middle of the label of a burst. It lies across the hole from
 // the tile the air leaves, where no arrow of the burst is drawn, since the burst does not
 // empty that side.
-func burstLabelCenter(tile rooms.Tile, side maps.TileSide) math.Vector {
-	dRow, dCol := side.Neighbor(0, 0)
-	out := math.Vector{X: float32(dCol), Y: float32(dRow)}
-
-	return burstHoleMark(tile, side).Center().Add(out.Muls(burstLabelOffset))
+func burstLabelCenter(tile maps.Tile, side maps.TileSide) math.Vector {
+	return burstHoleMark(tile, side).Center().Add(side.Direction().Muls(burstLabelOffset))
 }
 
 // percentLabel returns a whole percent as it is written on the overlay.

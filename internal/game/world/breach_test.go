@@ -50,9 +50,9 @@ func TestBreachOfAWallBetweenRoomsMakesThemOne(t *testing.T) {
 	assert.Equal(t, ctx.Rooms.At(1, 5), ctx.Rooms.At(1, 6))
 	assert.Equal(t, []WallBreachedEvent{
 		{
-			Row: 1, Col: 5, Edge: maps.EastEdge,
-			Sides:  [2]BreachSide{{Room: 1, Pressure: 1}, {Room: 4, Pressure: 1}},
-			Merges: []rooms.Merge{{From: 4, Into: 1}},
+			EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge},
+			Sides:   [2]BreachSide{{Room: 1, Pressure: 1}, {Room: 4, Pressure: 1}},
+			Merges:  []rooms.Merge{{From: 4, Into: 1}},
 		},
 	}, events)
 
@@ -91,7 +91,7 @@ func TestBreachOfTheHullOpensARoomToTheOutside(t *testing.T) {
 	assert.Empty(t, bodiesNear(ctx, v(64+32, 64)))
 	assert.Empty(t, events[0].Merges)
 	require.Len(t, ctx.Rooms.Openings(), 1)
-	assert.Equal(t, rooms.Tile{Row: 1, Col: 1}, ctx.Rooms.Openings()[0].Tile)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 1}, ctx.Rooms.Openings()[0].Tile)
 }
 
 func TestBreachWhereNothingStandsDoesNothing(t *testing.T) {

@@ -56,8 +56,8 @@ becomes of it when two rooms become one.
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or
-door on an edge of the map. An edge is named as `TileMap.SetEdge` names it, by the south or
-east edge of a tile, so the hull wall on the north of a floor tile is the south edge of the
+door on an edge of the map. An edge is named as `TileMap.SetEdge` names it (`maps.EdgeRef`), by the
+south or east edge of a tile, so the hull wall on the north of a floor tile is the south edge of the
 tile above, which may not be floor or even on the map. In order, a breach:
 
 1. opens the edge on the tile map,

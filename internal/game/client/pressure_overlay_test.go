@@ -7,7 +7,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -71,34 +70,9 @@ func TestForceArrowTipIsCenteredOnTheEndOfTheLine(t *testing.T) {
 	assert.Equal(t, forceArrowTipSize, tip.Height())
 }
 
-func TestTargetOnSide(t *testing.T) {
-	north, south, west, east := maps.TileSides[0], maps.TileSides[1], maps.TileSides[2], maps.TileSides[3]
-
-	for _, tc := range []struct {
-		name     string
-		tile     rooms.Tile
-		side     maps.TileSide
-		expected breachTarget
-	}{
-		{"north is the south edge of the tile above", rooms.Tile{Row: 4, Col: 7}, north, breachTarget{3, 7, maps.SouthEdge}},
-		{"south is the tile's own", rooms.Tile{Row: 4, Col: 7}, south, breachTarget{4, 7, maps.SouthEdge}},
-		{"west is the east edge of the tile to the left", rooms.Tile{Row: 4, Col: 7}, west, breachTarget{4, 6, maps.EastEdge}},
-		{"east is the tile's own", rooms.Tile{Row: 4, Col: 7}, east, breachTarget{4, 7, maps.EastEdge}},
-		{"north of the top row is off the map", rooms.Tile{Row: 0, Col: 2}, north, breachTarget{-1, 2, maps.SouthEdge}},
-		{"west of the left column is off the map", rooms.Tile{Row: 2, Col: 0}, west, breachTarget{2, -1, maps.EastEdge}},
-	} {
-		target := targetOnSide(tc.tile, tc.side)
-		assert.Equal(t, tc.expected, target, tc.name)
-
-		// The edge is the one between the tile and its neighbor on that side
-		row, col := tc.side.Neighbor(tc.tile.Row, tc.tile.Col)
-		assert.Equal(t, target, targetOnSide(rooms.Tile{Row: row, Col: col}, tc.side.Opposite()), tc.name)
-	}
-}
-
 func TestBurstHoleMarkAndLabel(t *testing.T) {
 	north, south, west, east := maps.TileSides[0], maps.TileSides[1], maps.TileSides[2], maps.TileSides[3]
-	tile := rooms.Tile{Row: 2, Col: 3}
+	tile := maps.Tile{Row: 2, Col: 3}
 
 	for _, tc := range []struct {
 		name   string
@@ -161,7 +135,7 @@ func TestPressureOverlayFollowsABurst(t *testing.T) {
 	require.Len(t, g.Bursts, 1)
 	burst := g.Bursts[0]
 
-	assert.Equal(t, breachTarget{-1, 1, maps.SouthEdge}.mark(), burstHoleMark(burst.Tile, burst.Side))
+	assert.Equal(t, edgeMark(maps.EdgeRef{-1, 1, maps.SouthEdge}), burstHoleMark(burst.Tile, burst.Side))
 	assert.Less(t, burstLabelCenter(burst.Tile, burst.Side).Y, float32(0), "the label is outside the hull")
 	assert.Equal(t, 100, pressurePercent(burst.Strength))
 

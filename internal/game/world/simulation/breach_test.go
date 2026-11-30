@@ -149,7 +149,7 @@ func TestBreachedWallIsNoLongerAnObstacle(t *testing.T) {
 
 	result := sim.Run(Scenario{
 		Name: "gap", Start: maps.TileCenter(4, 1), DurationMs: 400,
-		Breaches: []Breach{{AtMs: 100, Row: 1, Col: 5, Edge: maps.EastEdge}},
+		Breaches: []Breach{{AtMs: 100, EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}}},
 	})
 	require.True(t, result.Breached())
 	assert.Equal(t, int64(104), result.Breaches[0].TimeMs, "before the first update that begins at or after it")
@@ -342,7 +342,7 @@ func TestBreachBeforeTheFirstUpdate(t *testing.T) {
 
 func TestBreachRecordString(t *testing.T) {
 	record := BreachRecord{
-		Breach:  Breach{AtMs: 7000, Row: 1, Col: 5, Edge: maps.EastEdge},
+		Breach:  Breach{AtMs: 7000, EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}},
 		TimeMs:  7000,
 		Applied: true,
 		Sides:   [2]world.BreachSide{{Room: 1, Pressure: 0}, {Room: 4, Pressure: 1}},
@@ -352,7 +352,7 @@ func TestBreachRecordString(t *testing.T) {
 	assert.Equal(t, "7000ms (1,5) east | room 1 at 0.00 / room 4 at 1.00 | room 4 into room 1 | 3 rooms", record.String())
 
 	record = BreachRecord{
-		Breach:  Breach{AtMs: 500, Row: 0, Col: 1, Edge: maps.SouthEdge},
+		Breach:  Breach{AtMs: 500, EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}},
 		TimeMs:  504,
 		Applied: true,
 		Sides:   [2]world.BreachSide{{Room: rooms.Outside}, {Room: 1, Pressure: 1}},

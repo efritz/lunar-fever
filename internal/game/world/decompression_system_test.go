@@ -147,7 +147,7 @@ func TestAHoleIntoAnEmptyRoomPullsFromTheFullOne(t *testing.T) {
 	require.Len(t, ctx.Bursts, 2)
 
 	between := ctx.Bursts[0]
-	assert.Equal(t, rooms.Tile{Row: 1, Col: 6}, between.Tile)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 6}, between.Tile)
 	assert.InDelta(t, 1, between.Strength, 0.001)
 	assert.Less(t, between.Force(inFull.Position).X, float32(0), "toward the hole, to the west")
 	assert.Zero(t, between.Force(inEmpty.Position), "and not from the side the air goes to")

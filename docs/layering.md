@@ -111,6 +111,11 @@ doors close off. May import `common`, `constants`, and itself. The editor's comm
 (`maps/edits`) are here and the editor is not: a command is a snapshot around a `TileMap`
 method and needs no window.
 
+Where a tile or an edge of the map is in the world, and which tile a point is in, is
+`maps/tile.go` (`TileAt`, `TileOrigin`, `TileCenter`, `TilesIn`, `EdgeRef`, `EdgeOnSide`).
+Nothing else divides by the size of a tile to find one, or works out which tile an edge
+belongs to: the rounding at the top and left of the map is decided there once.
+
 **Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`, `internal/game/maps/rooms`.
 **Rule:** `maps-are-headless`
 **Headless:** yes

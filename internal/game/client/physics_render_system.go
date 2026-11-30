@@ -34,9 +34,8 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 			for i := range fixture.Vertices {
 				from := fixture.VertexInWorldSpace(component.Body, i)
 				to := fixture.VertexInWorldSpace(component.Body, (i+1)%len(fixture.Vertices))
-				edge := to.Sub(from)
 
-				s.SpriteBatch.DrawLine(from.X, from.Y-1, edge, 2, rendering.Color{1, 1, 0, 1})
+				s.SpriteBatch.DrawLine(from, to, 2, rendering.Color{1, 1, 0, 1})
 			}
 		}
 	}

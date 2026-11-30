@@ -81,7 +81,7 @@ func TestAddFloor(t *testing.T) {
 
 	factory := AddFloor()
 	m := floorMap(5, 5, 2, 2, 2, 2)
-	assert.Equal(t, []TileIndex{{1, 1}}, factory.Affected(m, 1, 1))
+	assert.Equal(t, []maps.Tile{{1, 1}}, factory.Affected(m, 1, 1))
 	assert.Nil(t, factory.Affected(m, 2, 2))
 	assert.NotNil(t, factory.Command(m, 1, 1))
 }
@@ -118,7 +118,7 @@ func TestRemoveFloor(t *testing.T) {
 
 	factory := RemoveFloor()
 	m := floorMap(5, 5, 2, 2, 2, 2)
-	assert.Equal(t, []TileIndex{{2, 2}}, factory.Affected(m, 2, 2))
+	assert.Equal(t, []maps.Tile{{2, 2}}, factory.Affected(m, 2, 2))
 	assert.Nil(t, factory.Affected(m, 1, 1))
 	assert.NotNil(t, factory.Command(m, 2, 2))
 }
@@ -159,7 +159,7 @@ func TestWallCommands(t *testing.T) {
 			m := floorMap(6, 6, 1, 1, 4, 4)
 
 			// Add is offered only between two floor tiles with no wall yet
-			assert.Equal(t, []TileIndex{{2, 2}}, add.Affected(m, 2, 2))
+			assert.Equal(t, []maps.Tile{{2, 2}}, add.Affected(m, 2, 2))
 			assert.Nil(t, remove.Affected(m, 2, 2))
 			assert.Nil(t, add.Affected(m, 0, 0))
 
@@ -170,7 +170,7 @@ func TestWallCommands(t *testing.T) {
 
 			add.Command(m, 2, 2).Execute()
 			assert.Nil(t, add.Affected(m, 2, 2))
-			assert.Equal(t, []TileIndex{{2, 2}}, remove.Affected(m, 2, 2))
+			assert.Equal(t, []maps.Tile{{2, 2}}, remove.Affected(m, 2, 2))
 
 			assertRoundTrip(t, m, remove.Command(m, 2, 2), func(t *testing.T) {
 				assert.False(t, m.GetBit(2, 2, testCase.wall[0]))
@@ -220,7 +220,7 @@ func TestDoorCommands(t *testing.T) {
 			// A door can only replace a wall
 			assert.Nil(t, add.Affected(m, 2, 2))
 			wall.Command(m, 2, 2).Execute()
-			assert.Equal(t, []TileIndex{{2, 2}}, add.Affected(m, 2, 2))
+			assert.Equal(t, []maps.Tile{{2, 2}}, add.Affected(m, 2, 2))
 			assert.Nil(t, remove.Affected(m, 2, 2))
 
 			assertRoundTrip(t, m, add.Command(m, 2, 2), func(t *testing.T) {
@@ -232,7 +232,7 @@ func TestDoorCommands(t *testing.T) {
 
 			add.Command(m, 2, 2).Execute()
 			assert.Nil(t, add.Affected(m, 2, 2))
-			assert.Equal(t, []TileIndex{{2, 2}}, remove.Affected(m, 2, 2))
+			assert.Equal(t, []maps.Tile{{2, 2}}, remove.Affected(m, 2, 2))
 
 			// Removing a door puts the wall back
 			assertRoundTrip(t, m, remove.Command(m, 2, 2), func(t *testing.T) {
@@ -264,7 +264,7 @@ func TestAddFixture(t *testing.T) {
 
 	t.Run("affected tiles", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		assert.ElementsMatch(t, []TileIndex{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
+		assert.ElementsMatch(t, []maps.Tile{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
 
 		// The bench is two tiles tall, so it does not fit on the last floor row
 		assert.Nil(t, factory.Affected(m, 4, 2))
@@ -274,7 +274,7 @@ func TestAddFixture(t *testing.T) {
 		assert.Nil(t, factory.Affected(m, 2, 2), "same tiles")
 		assert.Nil(t, factory.Affected(m, 1, 2), "overlaps the bench's top tile")
 		assert.Nil(t, factory.Affected(m, 3, 2), "overlaps the bench's bottom tile")
-		assert.ElementsMatch(t, []TileIndex{{2, 3}, {3, 3}}, factory.Affected(m, 2, 3), "beside the bench")
+		assert.ElementsMatch(t, []maps.Tile{{2, 3}, {3, 3}}, factory.Affected(m, 2, 3), "beside the bench")
 	})
 
 	t.Run("execute", func(t *testing.T) {
@@ -342,7 +342,7 @@ func TestRemoveFixture(t *testing.T) {
 		assert.Nil(t, factory.Affected(m, 2, 2))
 
 		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
-		assert.ElementsMatch(t, []TileIndex{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
+		assert.ElementsMatch(t, []maps.Tile{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
 	})
 
 	t.Run("execute clears the fixture and its walls", func(t *testing.T) {

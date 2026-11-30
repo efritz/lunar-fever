@@ -39,7 +39,7 @@ type Burst struct {
 	Room rooms.ID
 
 	// Tile is the tile that the air leaves from, and Side the side of it that the hole is on.
-	Tile rooms.Tile
+	Tile maps.Tile
 	Side maps.TileSide
 
 	// Strength is the difference in pressure across the hole that is still to even out.
@@ -71,7 +71,7 @@ func (b *Burst) flow(tileMap *maps.TileMap) {
 
 	farRow, farCol := b.Side.Neighbor(b.Tile.Row, b.Tile.Col)
 
-	queue := []rooms.Tile{b.Tile}
+	queue := []maps.Tile{b.Tile}
 	b.steps[b.Tile.Row*b.width+b.Tile.Col] = 0
 	b.tiles = 1
 
@@ -88,7 +88,7 @@ func (b *Burst) flow(tileMap *maps.TileMap) {
 				b.steps[index] = b.steps[tile.Row*b.width+tile.Col] + 1
 				b.toward[index] = int8(i ^ 1) // north and south are a pair, as are west and east
 				b.tiles++
-				queue = append(queue, rooms.Tile{Row: row, Col: col})
+				queue = append(queue, maps.Tile{Row: row, Col: col})
 			}
 		}
 	}
@@ -97,16 +97,10 @@ func (b *Burst) flow(tileMap *maps.TileMap) {
 // Force returns the force of the burst on a body at a point, which is zero off the tiles it
 // empties.
 func (b *Burst) Force(point math.Vector) math.Vector {
-	// The tile across a hole in the hull may be off the top or the left of the map, where
-	// a point is negative, so the tile of a point is found by rounding down and not toward
-	// zero.
-	tile := rooms.Tile{
-		Row: int(stdmath.Floor(float64(point.Y) / constants.TileSize)),
-		Col: int(stdmath.Floor(float64(point.X) / constants.TileSize)),
-	}
+	// The tile across a hole in the hull may be off the top or the left of the map
+	tile := maps.TileAt(point)
 	farRow, farCol := b.Side.Neighbor(b.Tile.Row, b.Tile.Col)
-	dRow, dCol := b.Side.Neighbor(0, 0)
-	out := math.Vector{X: float32(dCol), Y: float32(dRow)}
+	out := b.Side.Direction()
 
 	// A body that has gone out through the hull is pushed on until it is clear of the
 	// hole. One left standing in it would stop it up for the bodies behind.
@@ -189,7 +183,7 @@ func (s *decompressionSystem) onWallBreached(e WallBreachedEvent) {
 
 	// A hole between two rooms: the air of the one with more goes to the one with less.
 	high, low := e.Sides[0], e.Sides[1]
-	tile, side := rooms.Tile{Row: e.Row, Col: e.Col}, e.Edge.Side()
+	tile, side := maps.Tile{Row: e.Row, Col: e.Col}, e.Edge.Side()
 	if low.Pressure > high.Pressure {
 		high, low = low, high
 		tile.Row, tile.Col = side.Neighbor(e.Row, e.Col)

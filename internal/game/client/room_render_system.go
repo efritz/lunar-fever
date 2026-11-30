@@ -28,25 +28,26 @@ func (s *roomTintRenderSystem) Process(elapsedMs int64) {
 	}
 
 	partition := s.Rooms
-	visible := visibleTiles(s.Camera.Bounds(), partition.Width(), partition.Height())
+	visible := maps.TilesIn(s.Camera.Bounds(), partition.Width(), partition.Height())
 
 	s.SpriteBatch.Begin()
 
 	// The tiles of one room that lie side by side in a row are drawn as one rectangle.
 	// That is fewer rectangles than one a tile, and no seam shows between tiles where the
 	// camera's zoom rounds their edges apart.
-	for row := visible.startRow; row < visible.endRow; row++ {
-		for col := visible.startCol; col < visible.endCol; {
+	for row := visible.StartRow; row < visible.EndRow; row++ {
+		for col := visible.StartCol; col < visible.EndCol; {
 			id := partition.At(row, col)
 
 			end := col + 1
-			for end < visible.endCol && partition.At(row, end) == id {
+			for end < visible.EndCol && partition.At(row, end) == id {
 				end++
 			}
 
 			if id != rooms.Outside {
+				origin := maps.TileOrigin(row, col)
 				s.SpriteBatch.FillRect(
-					float32(col*constants.TileSize), float32(row*constants.TileSize),
+					origin.X, origin.Y,
 					float32((end-col)*constants.TileSize), constants.TileSize,
 					roomTint(id, s.RoomState(id).Pressure),
 				)
@@ -116,13 +117,13 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 
 	partition := s.Rooms
 	view := s.Camera.Bounds()
-	visible := visibleTiles(view, partition.Width(), partition.Height())
+	visible := maps.TilesIn(view, partition.Width(), partition.Height())
 	s.labels = s.labels[:0]
 
 	s.SpriteBatch.Begin()
 
 	for _, portal := range partition.Portals() {
-		mark := portalRect(portal)
+		mark := edgeMark(portal.EdgeRef)
 		if !view.Intersects(mark) {
 			continue
 		}
@@ -133,10 +134,10 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 	// A room is labeled when its anchor is in view. Looking for anchors among the tiles in
 	// view finds those rooms without asking the partition for a list of every room, which
 	// it would allocate on every frame.
-	for row := visible.startRow; row < visible.endRow; row++ {
-		for col := visible.startCol; col < visible.endCol; col++ {
+	for row := visible.StartRow; row < visible.EndRow; row++ {
+		for col := visible.StartCol; col < visible.EndCol; col++ {
 			room, ok := partition.Room(partition.At(row, col))
-			if !ok || room.Anchor != (rooms.Tile{Row: row, Col: col}) {
+			if !ok || room.Anchor != (maps.Tile{Row: row, Col: col}) {
 				continue
 			}
 

@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
@@ -16,11 +15,6 @@ type ID int
 
 // Outside is the id of every tile that is not floor: the surface of the moon.
 const Outside ID = 0
-
-// Tile is the place of a tile on the map.
-type Tile struct {
-	Row, Col int
-}
 
 // Room is a set of floor tiles that can be reached from each other without passing a wall
 // or a door. A corridor is a room, and so is the floor under a fixture, which belongs to the
@@ -33,15 +27,14 @@ type Room struct {
 
 	// Anchor is the tile of the room nearest its middle. The middle itself may lie outside
 	// a room that bends.
-	Anchor Tile
+	Anchor maps.Tile
 }
 
 // Portal is a door between two floor tiles, which is the only way from one room to another.
 // Doors side by side are a portal each.
 type Portal struct {
-	// Row, Col, and Edge say where the door is, as maps.TileMap.SetEdge is told.
-	Row, Col int
-	Edge     maps.TileEdge
+	// EdgeRef says where the door is.
+	maps.EdgeRef
 
 	// A is the room of the tile at (Row, Col), and B the room on the far side of the edge.
 	A, B ID
@@ -66,7 +59,7 @@ type Opening struct {
 	Room ID
 
 	// Tile is the floor tile, and Side the side of it that is open.
-	Tile Tile
+	Tile maps.Tile
 	Side maps.TileSide
 }
 
@@ -104,7 +97,7 @@ func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
 	// no id that is still free is new.
 	var (
 		found int
-		queue []Tile
+		queue []maps.Tile
 		names = []ID{Outside}
 		taken = make([]bool, len(p.rooms)+1)
 	)
@@ -116,7 +109,7 @@ func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
 			}
 
 			found++
-			queue = p.fill(tileMap, queue[:0], Tile{Row: row, Col: col}, ID(found))
+			queue = p.fill(tileMap, queue[:0], maps.Tile{Row: row, Col: col}, ID(found))
 
 			lowest := Outside
 			for _, tile := range queue {
@@ -159,7 +152,7 @@ func (p *Partition) Update(tileMap *maps.TileMap) []Merge {
 
 // fill gives the id to every tile that can be reached from the start without passing a wall
 // or a door. The queue is handed in so that one is shared by every room of a build.
-func (p *Partition) fill(tileMap *maps.TileMap, queue []Tile, start Tile, id ID) []Tile {
+func (p *Partition) fill(tileMap *maps.TileMap, queue []maps.Tile, start maps.Tile, id ID) []maps.Tile {
 	queue = append(queue, start)
 	p.board[p.index(start.Row, start.Col)] = id
 
@@ -174,7 +167,7 @@ func (p *Partition) fill(tileMap *maps.TileMap, queue []Tile, start Tile, id ID)
 
 			if i := p.index(row, col); p.board[i] == Outside {
 				p.board[i] = id
-				queue = append(queue, Tile{Row: row, Col: col})
+				queue = append(queue, maps.Tile{Row: row, Col: col})
 			}
 		}
 	}
@@ -222,7 +215,7 @@ func (p *Partition) measure() {
 
 			if distance := dRow*dRow + dCol*dCol; nearest[id-1] < 0 || distance < nearest[id-1] {
 				nearest[id-1] = distance
-				room.Anchor = Tile{Row: row, Col: col}
+				room.Anchor = maps.Tile{Row: row, Col: col}
 			}
 		}
 	}
@@ -240,11 +233,9 @@ func findEdges(tileMap *maps.TileMap, p *Partition) (portals []Portal, openings 
 
 				nRow, nCol := edge.Neighbor(row, col)
 				portals = append(portals, Portal{
-					Row:  row,
-					Col:  col,
-					Edge: edge,
-					A:    p.At(row, col),
-					B:    p.At(nRow, nCol),
+					EdgeRef: maps.EdgeRef{Row: row, Col: col, Edge: edge},
+					A:       p.At(row, col),
+					B:       p.At(nRow, nCol),
 				})
 			}
 
@@ -256,7 +247,7 @@ func findEdges(tileMap *maps.TileMap, p *Partition) (portals []Portal, openings 
 			for _, side := range maps.TileSides {
 				nRow, nCol := side.Neighbor(row, col)
 				if p.At(nRow, nCol) == Outside && !tileMap.HasBarrier(row, col, side) {
-					openings = append(openings, Opening{Room: room, Tile: Tile{Row: row, Col: col}, Side: side})
+					openings = append(openings, Opening{Room: room, Tile: maps.Tile{Row: row, Col: col}, Side: side})
 				}
 			}
 		}
@@ -281,11 +272,8 @@ func (p *Partition) At(row, col int) ID {
 
 // AtPoint returns the room that a point of the world is in.
 func (p *Partition) AtPoint(point math.Vector) ID {
-	if point.X < 0 || point.Y < 0 {
-		return Outside
-	}
-
-	return p.At(int(point.Y)/constants.TileSize, int(point.X)/constants.TileSize)
+	tile := maps.TileAt(point)
+	return p.At(tile.Row, tile.Col)
 }
 
 // Room returns the room with the given id.

@@ -32,11 +32,9 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 
 	r.spriteBatch.Begin()
 
-	startCol := max(0, math.PrevMultiple(int(view.Min.X), constants.TileSize)/constants.TileSize)
-	startRow := max(0, math.PrevMultiple(int(view.Min.Y), constants.TileSize)/constants.TileSize)
-
-	endCol := min(tileMap.Width(), math.NextMultiple(int(view.Max.X), constants.TileSize)/constants.TileSize)
-	endRow := min(tileMap.Height(), math.NextMultiple(int(view.Max.Y), constants.TileSize)/constants.TileSize)
+	visible := maps.TilesIn(view, tileMap.Width(), tileMap.Height())
+	startCol, endCol := visible.StartCol, visible.EndCol
+	startRow, endRow := visible.StartRow, visible.EndRow
 
 	// Floors
 	for col := startCol; col < endCol; col++ {
@@ -114,7 +112,7 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 					r.spriteBatch.FillRect(vertex.X-size/2, vertex.Y-size/2, size, size, c, rendering.WithOrigin(size/2, size/2))
 
 					to := bound.Vertices[(i+1)%len(bound.Vertices)]
-					r.spriteBatch.DrawLine(vertex.X, vertex.Y, to.Sub(vertex), lineSize, c)
+					r.spriteBatch.DrawLine(vertex, to, lineSize, c)
 				}
 			}
 		}
@@ -130,7 +128,7 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 				crossing := edge.Crossing.Middle()
 
 				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
-					r.spriteBatch.DrawLine(center.X, center.Y, crossing.Sub(center), 1, rendering.Color{1, 0, 0, 1})
+					r.spriteBatch.DrawLine(center, crossing, 1, rendering.Color{1, 0, 0, 1})
 				}
 			}
 		}

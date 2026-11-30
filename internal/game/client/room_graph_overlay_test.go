@@ -28,7 +28,7 @@ func TestRoomNodeStandsOnTheAnchorTileClearOfTheLabel(t *testing.T) {
 		node := roomNode(room)
 		center := maps.TileCenter(room.Anchor.Row, room.Anchor.Col)
 
-		assert.Equal(t, rooms.Tile{Row: int(node.Y) / 64, Col: int(node.X) / 64}, room.Anchor, "room %d", id)
+		assert.Equal(t, maps.Tile{Row: int(node.Y) / 64, Col: int(node.X) / 64}, room.Anchor, "room %d", id)
 		assert.Equal(t, center.X, node.X, "room %d", id)
 
 		// The bottom of the node is above the top of the plate behind the label
@@ -66,10 +66,10 @@ func TestPortalLinkIsNoneForAPortalThatJoinsNothing(t *testing.T) {
 		name   string
 		portal rooms.Portal
 	}{
-		{"a door inside one room", rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge, A: testRoomA, B: testRoomA}},
-		{"a room that is gone on the near side", rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge, A: 9, B: testRoomB}},
-		{"a room that is gone on the far side", rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge, A: testRoomA, B: 9}},
-		{"the outside", rooms.Portal{Row: 3, Col: 5, Edge: maps.EastEdge, A: testRoomA, B: rooms.Outside}},
+		{"a door inside one room", rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: testRoomA, B: testRoomA}},
+		{"a room that is gone on the near side", rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: 9, B: testRoomB}},
+		{"a room that is gone on the far side", rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: testRoomA, B: 9}},
+		{"the outside", rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: testRoomA, B: rooms.Outside}},
 	} {
 		_, ok := portalLink(p, tc.portal)
 		assert.False(t, ok, tc.name)
@@ -149,11 +149,11 @@ func TestFirstLinkOf(t *testing.T) {
 func TestRoutePortal(t *testing.T) {
 	// Two rooms side by side with three doors between them down one wall, and a third room
 	// below the first.
-	north := rooms.Portal{Row: 1, Col: 2, Edge: maps.EastEdge, A: 1, B: 2}
-	middle := rooms.Portal{Row: 3, Col: 2, Edge: maps.EastEdge, A: 1, B: 2}
-	south := rooms.Portal{Row: 5, Col: 2, Edge: maps.EastEdge, A: 1, B: 2}
-	inside := rooms.Portal{Row: 2, Col: 1, Edge: maps.EastEdge, A: 1, B: 1}
-	below := rooms.Portal{Row: 6, Col: 1, Edge: maps.SouthEdge, A: 1, B: 3}
+	north := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 1, Col: 2, Edge: maps.EastEdge}, A: 1, B: 2}
+	middle := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 3, Col: 2, Edge: maps.EastEdge}, A: 1, B: 2}
+	south := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 5, Col: 2, Edge: maps.EastEdge}, A: 1, B: 2}
+	inside := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 2, Col: 1, Edge: maps.EastEdge}, A: 1, B: 1}
+	below := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 6, Col: 1, Edge: maps.SouthEdge}, A: 1, B: 3}
 	portals := []rooms.Portal{inside, north, below, middle, south}
 
 	for _, tc := range []struct {
@@ -238,9 +238,9 @@ func TestAppendRoutePointsOnTheTestMap(t *testing.T) {
 }
 
 func TestAppendRoutePoints(t *testing.T) {
-	near := rooms.Portal{Row: 1, Col: 2, Edge: maps.EastEdge, A: 1, B: 2}
-	far := rooms.Portal{Row: 5, Col: 2, Edge: maps.EastEdge, A: 1, B: 2}
-	onward := rooms.Portal{Row: 5, Col: 5, Edge: maps.EastEdge, A: 2, B: 3}
+	near := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 1, Col: 2, Edge: maps.EastEdge}, A: 1, B: 2}
+	far := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 5, Col: 2, Edge: maps.EastEdge}, A: 1, B: 2}
+	onward := rooms.Portal{EdgeRef: maps.EdgeRef{Row: 5, Col: 5, Edge: maps.EastEdge}, A: 2, B: 3}
 	portals := []rooms.Portal{near, far, onward}
 
 	from, target := math.Vector{X: 40, Y: 5 * 64}, math.Vector{X: 500, Y: 100}

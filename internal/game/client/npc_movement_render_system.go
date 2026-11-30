@@ -1,7 +1,6 @@
 package client
 
 import (
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
@@ -43,8 +42,6 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 		prev := physicsComponent.Body.Position
 		for _, waypoint := range pathfindingComponent.Waypoints {
 			size := float32(8)
-			from := prev
-			to := math.Vector{waypoint.X - size/2, waypoint.Y - size/2}
 
 			var collisions []navmesh.Edge
 			for _, obstacle := range s.Base.NavigationGraph.Obstacles {
@@ -62,11 +59,8 @@ func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
 				s.SpriteBatch.FillRect(minX, minY, maxX-minX+5, maxY-minY+5, rendering.Color{1, 0, 0, 1})
 			}
 
-			edge := to.Sub(from)
-
-			s.SpriteBatch.FillRect(to.X+size/2, to.Y+size/2, size, size, rendering.Color{0, 1, 1, 1}, rendering.WithOrigin(size/2, size/2))
-
-			s.SpriteBatch.DrawLine(from.X+size/2, from.Y+size/2, edge, 2, rendering.Color{0, 1, 1, 1})
+			s.SpriteBatch.FillRect(waypoint.X, waypoint.Y, size, size, rendering.Color{0, 1, 1, 1}, rendering.WithOrigin(size/2, size/2))
+			s.SpriteBatch.DrawLine(prev, waypoint, 2, rendering.Color{0, 1, 1, 1})
 
 			prev = waypoint
 		}

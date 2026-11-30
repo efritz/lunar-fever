@@ -59,9 +59,9 @@ func TestBuildNumbersTheRoomsOfTheTestMapDownEachColumn(t *testing.T) {
 	assert.Equal(t, map[rooms.ID]int{roomA: 25, roomB: 25, roomC: 32 + 3 + 4, closet: 2}, tiles)
 
 	assert.Equal(t, []rooms.Portal{
-		{Row: 5, Col: 2, Edge: maps.SouthEdge, A: roomA, B: roomC},
-		{Row: 3, Col: 5, Edge: maps.EastEdge, A: roomA, B: roomB},
-		{Row: 5, Col: 8, Edge: maps.SouthEdge, A: roomB, B: roomC},
+		{EdgeRef: maps.EdgeRef{Row: 5, Col: 2, Edge: maps.SouthEdge}, A: roomA, B: roomC},
+		{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: roomA, B: roomB},
+		{EdgeRef: maps.EdgeRef{Row: 5, Col: 8, Edge: maps.SouthEdge}, A: roomB, B: roomC},
 	}, p.Portals())
 }
 
@@ -147,9 +147,9 @@ func TestUpdateKeepsTheLowestIdOfRoomsThatBecomeOne(t *testing.T) {
 
 	// The door that was between A and B now leads from the room to itself.
 	assert.Equal(t, []rooms.Portal{
-		{Row: 5, Col: 2, Edge: maps.SouthEdge, A: 1, B: 3},
-		{Row: 3, Col: 5, Edge: maps.EastEdge, A: 1, B: 1},
-		{Row: 5, Col: 8, Edge: maps.SouthEdge, A: 1, B: 3},
+		{EdgeRef: maps.EdgeRef{Row: 5, Col: 2, Edge: maps.SouthEdge}, A: 1, B: 3},
+		{EdgeRef: maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}, A: 1, B: 1},
+		{EdgeRef: maps.EdgeRef{Row: 5, Col: 8, Edge: maps.SouthEdge}, A: 1, B: 3},
 	}, p.Portals())
 }
 
@@ -202,10 +202,10 @@ func TestAHoleInTheHullIsAnOpening(t *testing.T) {
 
 	opening := p.Openings()[0]
 	assert.Equal(t, rooms.ID(1), opening.Room)
-	assert.Equal(t, rooms.Tile{Row: 1, Col: 1}, opening.Tile)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 1}, opening.Tile)
 
 	row, col := opening.Side.Neighbor(opening.Tile.Row, opening.Tile.Col)
-	assert.Equal(t, rooms.Tile{Row: 0, Col: 1}, rooms.Tile{Row: row, Col: col})
+	assert.Equal(t, maps.Tile{Row: 0, Col: 1}, maps.Tile{Row: row, Col: col})
 }
 
 func TestUpdateKeepsTheIdOfARoomWhoseTilesJoinPartOfAnother(t *testing.T) {

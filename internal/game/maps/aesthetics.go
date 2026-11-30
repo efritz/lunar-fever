@@ -4,12 +4,7 @@ package maps
 // drawn: the exterior faces of walls, their corners, and the ends of interior walls. These are
 // derived from the floor and wall bits and are never stored.
 func WithAestheticBits(tileMap *TileMap) *TileMap {
-	m2 := NewTileMap(tileMap.Width(), tileMap.Height())
-	for col := 0; col < tileMap.Width(); col++ {
-		for row := 0; row < tileMap.Height(); row++ {
-			m2.SetBits(row, col, tileMap.GetBits(row, col))
-		}
-	}
+	m2 := tileMap.Clone()
 
 	setExternalWallTiles(m2)
 	setCornerTiles(m2)

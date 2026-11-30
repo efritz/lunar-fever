@@ -25,13 +25,13 @@ func RemoveDoor(edge maps.TileEdge) Edit { return changeEdge(edge, maps.EdgeDoor
 // touches the tile and the one on the other side of the edge.
 func changeEdge(edge maps.TileEdge, from, to maps.EdgeKind) Edit {
 	return Edit{
-		affected: func(m *maps.TileMap, row, col int) []TileIndex {
+		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
 			return only(m.EdgeIs(row, col, edge, from), row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
 			nRow, nCol := edge.Neighbor(row, col)
 
-			return newSnapshotCommand(m, tiles(TileIndex{row, col}, TileIndex{nRow, nCol}), func() {
+			return newSnapshotCommand(m, tiles(maps.Tile{row, col}, maps.Tile{nRow, nCol}), func() {
 				m.SetEdge(row, col, edge, to)
 			})
 		},

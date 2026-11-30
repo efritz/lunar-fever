@@ -1,8 +1,6 @@
 package editor
 
 import (
-	stdmath "math"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
@@ -35,7 +33,7 @@ type Editor struct {
 	x, y                int
 	selected            *tool
 	performingAction    bool
-	affectedTileIndexes []edits.TileIndex
+	affectedTileIndexes []maps.Tile
 	isRemoveAction      bool
 	overUI              bool
 
@@ -137,11 +135,6 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	e.baseRenderer = nil
 	e.executor.SetTileMap(e.tileMap)
 	return true
-}
-
-// floorTile returns the row or column of the tile that a coordinate of the map is in.
-func floorTile(v float32) int {
-	return int(stdmath.Floor(float64(v / tileSize)))
 }
 
 // Update runs one step of the editor. Each part of it is a method below, in the order they

@@ -40,7 +40,7 @@ func (e *Executor) SetTileMap(tileMap *maps.TileMap) {
 
 // HasAction returns the tiles that the tool would change at a tile, and whether it would do
 // so by removing what is there.
-func (e *Executor) HasAction(tool Toggle, row, col int) (_ []TileIndex, isRemoveAction bool) {
+func (e *Executor) HasAction(tool Toggle, row, col int) (_ []maps.Tile, isRemoveAction bool) {
 	edit, isRemoveAction := e.editFor(tool, row, col)
 	return edit.Affected(e.tileMap, row, col), isRemoveAction
 }

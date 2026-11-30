@@ -10,24 +10,18 @@ type Command interface {
 	Unexecute()
 }
 
-// TileIndex names a tile by its row and column.
-type TileIndex struct {
-	Row int
-	Col int
-}
-
 // Edit is a kind of change the editor can make to a map: adding floor, turning a wall into a
 // door. It says where on a map the change applies and makes the command that applies it
 // there. The edits are AddFloor, RemoveFloor, the four that change an edge (AddWall,
 // RemoveWall, AddDoor, RemoveDoor), AddFixture, and RemoveFixture.
 type Edit struct {
-	affected func(m *maps.TileMap, row, col int) []TileIndex
+	affected func(m *maps.TileMap, row, col int) []maps.Tile
 	command  func(m *maps.TileMap, row, col int) Command
 }
 
 // Affected returns the tiles the edit would change if it were made at a tile, which is what
 // the editor highlights. It returns none where the edit does not apply.
-func (e Edit) Affected(m *maps.TileMap, row, col int) []TileIndex {
+func (e Edit) Affected(m *maps.TileMap, row, col int) []maps.Tile {
 	return e.affected(m, row, col)
 }
 

@@ -7,9 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
-// forceLineThickness is how thick the line of a force is drawn. DrawLine turns a line about
-// the point one unit below the one it is given, which is the middle of the near end of a
-// line this thick, so a line drawn from one unit above a point starts on the point.
+// forceLineThickness is how thick the line of a force is drawn.
 const forceLineThickness = float32(2)
 
 // pressureFlowRenderSystem is part of the debug overlay: on every tile in view that a burst
@@ -32,14 +30,14 @@ func (s *pressureFlowRenderSystem) Process(elapsedMs int64) {
 	}
 
 	partition := s.Rooms
-	visible := visibleTiles(s.Camera.Bounds(), partition.Width(), partition.Height())
+	visible := maps.TilesIn(s.Camera.Bounds(), partition.Width(), partition.Height())
 	shape := flowArrow()
 	color := rendering.Color{R: 0.8, G: 0.93, B: 1, A: 0.9}
 
 	s.SpriteBatch.Begin()
 
-	for row := visible.startRow; row < visible.endRow; row++ {
-		for col := visible.startCol; col < visible.endCol; col++ {
+	for row := visible.StartRow; row < visible.EndRow; row++ {
+		for col := visible.StartCol; col < visible.EndCol; col++ {
 			center := maps.TileCenter(row, col)
 
 			// A burst pushes on nothing off the tiles it empties, so a tile with a force on
@@ -50,7 +48,7 @@ func (s *pressureFlowRenderSystem) Process(elapsedMs int64) {
 			}
 
 			tip := forceArrowTip(center, along)
-			s.SpriteBatch.DrawLine(center.X, center.Y-forceLineThickness/2, along, forceLineThickness, color)
+			s.SpriteBatch.DrawLine(center, center.Add(along), forceLineThickness, color)
 			s.SpriteBatch.FillRect(tip.Min.X, tip.Min.Y, tip.Width(), tip.Height(), color)
 		}
 	}
@@ -178,7 +176,7 @@ func (s *pressureForceRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		s.SpriteBatch.DrawLine(from.X, from.Y-forceLineThickness/2, along, forceLineThickness, color)
+		s.SpriteBatch.DrawLine(from, from.Add(along), forceLineThickness, color)
 		s.SpriteBatch.FillRect(tip.Min.X, tip.Min.Y, tip.Width(), tip.Height(), color)
 	}
 
