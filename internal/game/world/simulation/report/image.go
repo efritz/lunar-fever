@@ -1,4 +1,6 @@
-package simulation
+// Package report presents what the simulator measured: an image of a run, and the lines of
+// text that two runs are compared by. The simulator does not import it.
+package report
 
 import (
 	"fmt"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 	imagefont "golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
@@ -108,7 +111,7 @@ func (c *canvas) text(x, y int, s string) {
 // trajectory of every body's collider over the given view of a simulation result. A run
 // with a breach is drawn over the mesh and the walls as the run left them, with each edge
 // that went marked.
-func Render(path string, sim *Simulation, result Result, view View, title, subtitle string) error {
+func Render(path string, sim *simulation.Simulation, result simulation.Result, view View, title, subtitle string) error {
 	width := int((view.MaxX - view.MinX) * view.Scale)
 	height := int((view.MaxY-view.MinY)*view.Scale) + headerHeight
 
@@ -116,8 +119,8 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 	draw.Draw(canvas.img, canvas.img.Rect, image.NewUniform(simColorBackground), image.Point{}, draw.Src)
 
 	// The simulation given still has every wall, and the mesh from before any breach
-	if result.world != nil {
-		sim = result.world
+	if aftermath := result.Aftermath(); aftermath != nil {
+		sim = aftermath
 	}
 
 	// Navigation mesh
@@ -149,7 +152,7 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 		}
 	}
 
-	inView := func(frame Frame) bool {
+	inView := func(frame simulation.Frame) bool {
 		return frame.TimeMs >= view.FromMs && (view.ToMs == 0 || frame.TimeMs <= view.ToMs)
 	}
 
@@ -214,7 +217,7 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 		canvas.marker(track.Actor.Start, simColorStart)
 
 		// Letter each npc with its behavior where it starts
-		if !track.Actor.Scripted && inView(Frame{TimeMs: view.FromMs}) {
+		if !track.Actor.Scripted && inView(simulation.Frame{TimeMs: view.FromMs}) {
 			x, y := canvas.px(track.Actor.Start)
 			canvas.text(int(x)-14, int(y)-6, track.Actor.Behavior.Letter())
 		}
@@ -275,70 +278,4 @@ func Render(path string, sim *Simulation, result Result, view View, title, subti
 	defer f.Close()
 
 	return png.Encode(f, canvas.img)
-}
-
-// ContactEpisode is a contiguous run of frames in which the collider touches an
-// obstacle or another body.
-type ContactEpisode struct {
-	FromMs, ToMs int64
-	Center       math.Vector
-}
-
-func (t Track) ContactEpisodes() []ContactEpisode {
-	var episodes []ContactEpisode
-	var current *ContactEpisode
-
-	for _, frame := range t.Frames {
-		if len(frame.Touching) == 0 && len(frame.TouchingBodies) == 0 {
-			// Merge episodes separated by brief gaps so one scrape is one closeup
-			if current != nil && frame.TimeMs-current.ToMs > 250 {
-				episodes = append(episodes, *current)
-				current = nil
-			}
-			continue
-		}
-
-		if current == nil {
-			current = &ContactEpisode{FromMs: frame.TimeMs, Center: frame.Position}
-		}
-		current.ToMs = frame.TimeMs
-	}
-	if current != nil {
-		episodes = append(episodes, *current)
-	}
-
-	return episodes
-}
-
-func (m Metrics) String() string {
-	arrived := fmt.Sprintf("never arrived (ended %.0f away)", m.RemainingDist)
-	if m.ArrivedAtMs >= 0 {
-		arrived = fmt.Sprintf("arrived %dms", m.ArrivedAtMs)
-	}
-
-	contactFrames, bodyContactFrames := 0, 0
-	for _, count := range m.ContactFrames {
-		contactFrames += count
-	}
-	for _, count := range m.BodyContactFrames {
-		bodyContactFrames += count
-	}
-
-	return fmt.Sprintf(
-		"%s | obstacle contact %d frames in %d episodes | body contact %d frames in %d episodes | stuck %dms | blocked up to %dms, rerouted %d times | %d off-mesh frames (max %.1f) | traveled %.0f, planned %.0f",
-		arrived, contactFrames, m.ContactEpisodes, bodyContactFrames, m.BodyContactEpisodes, m.StuckMs, m.MaxBlockedMs, m.Reroutes, m.OffMeshFrames, m.MaxOffMeshDist, m.DistanceTraveled, m.PlannedDistance,
-	)
-}
-
-// ScriptedString summarizes a scripted body, which plans no path and is not kept on the mesh.
-func (m Metrics) ScriptedString() string {
-	status := "standing"
-	if !m.Stationary {
-		status = fmt.Sprintf("never arrived (ended %.0f away)", m.RemainingDist)
-		if m.ArrivedAtMs >= 0 {
-			status = fmt.Sprintf("arrived %dms", m.ArrivedAtMs)
-		}
-	}
-
-	return fmt.Sprintf("%s | pushed up to %.0f off its route | stuck %dms | traveled %.0f", status, m.Displacement, m.StuckMs, m.DistanceTraveled)
 }

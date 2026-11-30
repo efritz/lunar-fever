@@ -148,10 +148,12 @@ at. The rest imports it and is not imported by it:
 Nothing enforces the direction among these but the compiler, which refuses a cycle.
 
 `world/simulation` is the headless simulator: it runs the world's systems over scripted
-scenarios, measures what the npcs did, and writes pictures of it to PNG files. It uses only
-what `world` exports, and `world` does not import it. `cmd/simulate` is its command line.
+scenarios and measures what the npcs did. It uses only what `world` exports, and `world`
+does not import it. `simulation/report` presents what was measured, as pictures written to
+PNG files and as the lines of text that two runs are compared by; the simulator does not
+import it. `cmd/simulate` is the command line of both.
 
-**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/systems`.
+**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

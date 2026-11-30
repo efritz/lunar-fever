@@ -188,6 +188,7 @@ linters:
             - "**/internal/game/world/level/*.go"
             - "**/internal/game/world/npc/*.go"
             - "**/internal/game/world/simulation/*.go"
+            - "**/internal/game/world/simulation/report/*.go"
             - "**/internal/game/world/systems/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever

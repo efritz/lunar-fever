@@ -15,6 +15,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
+	"github.com/efritz/lunar-fever/internal/game/world/simulation/report"
 )
 
 func main() {
@@ -115,7 +116,7 @@ func run(args []string, stdout io.Writer) (err error) {
 		}}
 	}
 
-	overview := simulation.View{
+	overview := report.View{
 		MaxX:         float32(tileMap.Width() * constants.TileSize),
 		MaxY:         float32(tileMap.Height() * constants.TileSize),
 		Scale:        1,
@@ -151,7 +152,7 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 
 		path := filepath.Join(*outDir, scenario.Name+".png")
-		if err := simulation.Render(path, sim, result, view, scenario.Name, metrics.String()); err != nil {
+		if err := report.Render(path, sim, result, view, scenario.Name, report.Metrics(metrics)); err != nil {
 			return err
 		}
 
@@ -165,17 +166,17 @@ func run(args []string, stdout io.Writer) (err error) {
 
 			// The totals describe how the npcs behave, so they leave out scripted bodies
 			if track.Actor.Scripted {
-				fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, metrics.ScriptedString())
+				fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, report.Scripted(metrics))
 				continue
 			}
-			fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, metrics)
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, report.Metrics(metrics))
 
 			for j, episode := range track.ContactEpisodes() {
 				if j >= *closeups {
 					break
 				}
 
-				view := simulation.View{
+				view := report.View{
 					MinX:         episode.Center.X - 110,
 					MinY:         episode.Center.Y - 110,
 					MaxX:         episode.Center.X + 110,
@@ -197,7 +198,7 @@ func run(args []string, stdout io.Writer) (err error) {
 				title := fmt.Sprintf("%s: %s contact %d", scenario.Name, track.Actor.Name, j+1)
 				subtitle := fmt.Sprintf("touching from %dms to %dms", episode.FromMs, episode.ToMs)
 				path := filepath.Join(*outDir, fmt.Sprintf("%s-contact-%d.png", prefix, j+1))
-				if err := simulation.Render(path, sim, result, view, title, subtitle); err != nil {
+				if err := report.Render(path, sim, result, view, title, subtitle); err != nil {
 					return err
 				}
 			}
@@ -206,20 +207,20 @@ func run(args []string, stdout io.Writer) (err error) {
 		// What the breaches did comes after the bodies, so that the first line of every
 		// scenario is still that of its own npc
 		for _, record := range result.Breaches {
-			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "breach", record)
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "breach", report.Breach(record))
 		}
 		if result.Breached() {
-			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "air", result.AirString())
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "air", report.Air(result))
 
 			for _, track := range result.Tracks {
 				if metrics := track.Metrics(); metrics.SweptMs > 0 {
-					fmt.Fprintf(stdout, "%-22s %-8s %s %s\n", "", "swept", track.Actor.Name, metrics.SweptString())
+					fmt.Fprintf(stdout, "%-22s %-8s %s %s\n", "", "swept", track.Actor.Name, report.Swept(metrics))
 				}
 			}
 		}
 	}
 
-	fmt.Fprint(stdout, summary.String())
+	fmt.Fprint(stdout, report.Summary(summary))
 	fmt.Fprintln(stdout, "images written to", *outDir)
 	return nil
 }

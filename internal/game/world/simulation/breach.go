@@ -1,9 +1,7 @@
 package simulation
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
@@ -36,40 +34,6 @@ type BreachRecord struct {
 	Rooms int
 }
 
-func edgeName(edge maps.TileEdge) string {
-	if edge == maps.EastEdge {
-		return "east"
-	}
-
-	return "south"
-}
-
-func (r BreachRecord) String() string {
-	at := fmt.Sprintf("%dms (%d,%d) %s", r.TimeMs, r.Row, r.Col, edgeName(r.Edge))
-	if !r.Applied {
-		return at + " | nothing on that edge"
-	}
-
-	side := func(side world.BreachSide) string {
-		if side.Room == rooms.Outside {
-			return "outside"
-		}
-
-		return fmt.Sprintf("room %d at %.2f", side.Room, side.Pressure)
-	}
-
-	merged := "no rooms merged"
-	if len(r.Merges) > 0 {
-		var merges []string
-		for _, merge := range r.Merges {
-			merges = append(merges, fmt.Sprintf("room %d into room %d", merge.From, merge.Into))
-		}
-		merged = strings.Join(merges, ", ")
-	}
-
-	return fmt.Sprintf("%s | %s / %s | %s | %d rooms", at, side(r.Sides[0]), side(r.Sides[1]), merged, r.Rooms)
-}
-
 // RoomEnd is a room that had lost air by the end of a run, and the pressure it was left at.
 type RoomEnd struct {
 	ID       rooms.ID
@@ -93,36 +57,6 @@ func (r Result) Outside() int {
 	}
 
 	return outside
-}
-
-// AirString says what the air of the base did over a run with a breach: the rooms that lost
-// some, how many bodies ended outside, and the fastest that a burst carried any of them.
-func (r Result) AirString() string {
-	lost := "no room lost air"
-	if len(r.Vented) > 0 {
-		var vented []string
-		for _, room := range r.Vented {
-			vented = append(vented, fmt.Sprintf("room %d at %.2f", room.ID, room.Pressure))
-		}
-		lost = strings.Join(vented, ", ")
-	}
-
-	peak := float32(0)
-	for _, track := range r.Tracks {
-		peak = max(peak, track.Metrics().PeakSweptSpeed)
-	}
-
-	return fmt.Sprintf("%s | %d of %d bodies outside | peak swept speed %.3f", lost, r.Outside(), len(r.Tracks), peak)
-}
-
-// SweptString says how a burst of air moved one body, which must have been swept.
-func (m Metrics) SweptString() string {
-	ended := fmt.Sprintf("ended in room %d", m.EndRoom)
-	if m.EndedOutside {
-		ended = "ended outside"
-	}
-
-	return fmt.Sprintf("%dms | displaced %.0f | peak speed %.3f | %s", m.SweptMs, m.SweptDisplacement, m.PeakSweptSpeed, ended)
 }
 
 // breach makes one breach of a scenario and says what came of it.

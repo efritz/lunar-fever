@@ -46,6 +46,7 @@ var deterministicPackages = []string{
 	module + "internal/game/world/level",
 	module + "internal/game/world/npc",
 	module + "internal/game/world/simulation",
+	module + "internal/game/world/simulation/report",
 	module + "internal/game/world/systems",
 }
 

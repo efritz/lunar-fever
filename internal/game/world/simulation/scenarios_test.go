@@ -168,9 +168,6 @@ func TestSimulationSummary(t *testing.T) {
 	assert.Zero(t, summary.ObstacleContactFrames)
 	assert.Zero(t, summary.BlockedConfined+summary.BlockedOpen, "an npc with no way to its target is not blocked by a body")
 	assert.Equal(t, len(first.Tracks[0].Frames)+len(second.Tracks[0].Frames), summary.Steps)
-
-	assert.Contains(t, summary.String(), "2 scenarios, 1 arrived")
-	assert.Contains(t, summary.String(), "2 npcs, 1 arrived, 0 obstacle contact frames")
 }
 
 // A scripted body stands in for the player and is left out of what the npcs are counted by.

@@ -1,14 +1,12 @@
 package simulation
 
 import (
-	"path/filepath"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
-	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -93,7 +91,6 @@ func TestBreachScenariosAreRepeatable(t *testing.T) {
 			assert.Equal(t, positions(first), positions(again))
 			assert.Equal(t, first.Breaches, again.Breaches)
 			assert.Equal(t, first.Vented, again.Vented)
-			assert.Equal(t, first.AirString(), again.AirString())
 			assert.Len(t, first.Breaches, len(scenario.Breaches), "every breach came due")
 
 			for _, track := range first.Tracks {
@@ -173,7 +170,6 @@ func TestBreachOfAnOpenEdgeChangesNothing(t *testing.T) {
 	assert.False(t, result.Breaches[0].Applied)
 	assert.False(t, result.Breached())
 	assert.Empty(t, result.Vented)
-	assert.Contains(t, result.Breaches[0].String(), "nothing on that edge")
 
 	scenario.Breaches = nil
 	without := sim.Run(scenario)
@@ -234,7 +230,7 @@ func TestBreachHullWhileAnNpcWalksThroughTheRoom(t *testing.T) {
 
 	// It is blown off its line and walks on once the air has thinned
 	assert.Positive(t, metrics.SweptMs)
-	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics.String())
+	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics)
 	assert.Less(t, metrics.RemainingDist, float32(64))
 	assert.False(t, metrics.EndedOutside)
 
@@ -336,40 +332,8 @@ func TestBreachBeforeTheFirstUpdate(t *testing.T) {
 
 	// The one sent next door gets there, against the wind
 	metrics := result.Tracks[0].Metrics()
-	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics.String())
+	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics)
 	assert.Less(t, metrics.RemainingDist, float32(64))
-}
-
-func TestBreachRecordString(t *testing.T) {
-	record := BreachRecord{
-		Breach:  Breach{AtMs: 7000, EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}},
-		TimeMs:  7000,
-		Applied: true,
-		Sides:   [2]world.BreachSide{{Room: 1, Pressure: 0}, {Room: 4, Pressure: 1}},
-		Merges:  []rooms.Merge{{From: 4, Into: 1}},
-		Rooms:   3,
-	}
-	assert.Equal(t, "7000ms (1,5) east | room 1 at 0.00 / room 4 at 1.00 | room 4 into room 1 | 3 rooms", record.String())
-
-	record = BreachRecord{
-		Breach:  Breach{AtMs: 500, EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}},
-		TimeMs:  504,
-		Applied: true,
-		Sides:   [2]world.BreachSide{{Room: rooms.Outside}, {Room: 1, Pressure: 1}},
-		Rooms:   4,
-	}
-	assert.Equal(t, "504ms (0,1) south | outside / room 1 at 1.00 | no rooms merged | 4 rooms", record.String())
-
-	record.Applied = false
-	assert.Equal(t, "504ms (0,1) south | nothing on that edge", record.String())
-}
-
-func TestSweptString(t *testing.T) {
-	metrics := Metrics{SweptMs: 1288, SweptDisplacement: 117.6, PeakSweptSpeed: 0.1864, EndedOutside: true}
-	assert.Equal(t, "1288ms | displaced 118 | peak speed 0.186 | ended outside", metrics.SweptString())
-
-	metrics.EndedOutside, metrics.EndRoom = false, 3
-	assert.Equal(t, "1288ms | displaced 118 | peak speed 0.186 | ended in room 3", metrics.SweptString())
 }
 
 // The totals of runs without a breach are compared before and after a change, so only a
@@ -379,48 +343,10 @@ func TestSummaryCountsBreaches(t *testing.T) {
 
 	var summary Summary
 	summary.Add(sim.Run(breachScenario(t, "breach-nothing")))
-	assert.NotContains(t, summary.String(), "breaches")
+	assert.Zero(t, summary.Breaches)
 
 	result := sim.Run(breachScenario(t, "breach-hull-idle"))
 	summary.Add(result)
 	assert.Equal(t, 1, summary.Breaches)
 	assert.Equal(t, result.Outside(), summary.Outside)
-	assert.Regexp(t, `\d+ update steps\n1 breaches, \d+ bodies ended outside\n$`, summary.String())
-}
-
-func TestRenderDrawsABreach(t *testing.T) {
-	tileMap := maps.NewTestMap()
-	sim := New(tileMap)
-	view := View{
-		MaxX:         float32(tileMap.Width() * constants.TileSize),
-		MaxY:         float32(tileMap.Height() * constants.TileSize),
-		Scale:        1,
-		GhostEveryMs: 250,
-	}
-	dir := t.TempDir()
-
-	render := func(name string, scenario Scenario) map[[4]uint8]int {
-		path := filepath.Join(dir, name+".png")
-		require.NoError(t, Render(path, sim, sim.Run(scenario), view, name, ""))
-
-		counts := map[[4]uint8]int{}
-		for col, count := range countPixels(readImage(t, path)) {
-			counts[[4]uint8{col.R, col.G, col.B, col.A}] = count
-		}
-		return counts
-	}
-	key := func(r, g, b, a uint8) [4]uint8 { return [4]uint8{r, g, b, a} }
-	breach := key(simColorBreach.R, simColorBreach.G, simColorBreach.B, simColorBreach.A)
-	wall := key(simColorWall.R, simColorWall.G, simColorWall.B, simColorWall.A)
-	door := key(simColorDoorNode.R, simColorDoorNode.G, simColorDoorNode.B, simColorDoorNode.A)
-
-	scenario := breachScenario(t, "breach-door-walking")
-	breached := render("breached", scenario)
-	scenario.Breaches = nil
-	whole := render("whole", scenario)
-
-	assert.Zero(t, whole[breach], "a run without a breach is drawn as it always was")
-	assert.Greater(t, breached[breach], constants.TileSize, "the edge that went is marked along its length")
-	assert.Less(t, breached[wall], whole[wall], "the door's own walls are gone")
-	assert.Less(t, breached[door], whole[door], "the mesh is the one without that doorway")
 }

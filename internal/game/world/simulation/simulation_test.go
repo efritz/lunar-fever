@@ -25,8 +25,8 @@ func assertArrived(t *testing.T, track Track, withinMs int64) {
 	t.Helper()
 
 	metrics := track.Metrics()
-	if assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), "%s did not arrive: %s", track.Actor.Name, metrics) {
-		assert.LessOrEqual(t, metrics.ArrivedAtMs, withinMs, "%s arrived late: %s", track.Actor.Name, metrics)
+	if assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), "%s did not arrive: %+v", track.Actor.Name, metrics) {
+		assert.LessOrEqual(t, metrics.ArrivedAtMs, withinMs, "%s arrived late: %+v", track.Actor.Name, metrics)
 	}
 	assert.Less(t, metrics.RemainingDist, float32(64), "%s ended near its target", track.Actor.Name)
 	assert.LessOrEqual(t, metrics.MaxOffMeshDist, maxOffMesh, "%s stayed on the mesh", track.Actor.Name)
@@ -65,7 +65,7 @@ func TestSimulationTargetOutsideBase(t *testing.T) {
 	// A target outside the base is reached by walking to the nearest point of the mesh
 	result := sim.Run(Scenario{Start: maps.TileCenter(10, 5), Inputs: []Input{{Target: math.Vector{X: 760, Y: 420}}}, DurationMs: 20000})
 	metrics := result.Tracks[0].Metrics()
-	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics.String())
+	assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), metrics)
 	assert.LessOrEqual(t, metrics.MaxOffMeshDist, maxOffMesh)
 }
 
@@ -119,7 +119,7 @@ func TestSimulationSharedTarget(t *testing.T) {
 	var ends []math.Vector
 	for _, track := range result.Tracks {
 		metrics := track.Metrics()
-		assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), "%s: %s", track.Actor.Name, metrics)
+		assert.GreaterOrEqual(t, metrics.ArrivedAtMs, int64(0), "%s: %+v", track.Actor.Name, metrics)
 		assert.Less(t, metrics.RemainingDist, float32(3*64), "%s ended near the target", track.Actor.Name)
 		ends = append(ends, track.Frames[len(track.Frames)-1].Position)
 	}
@@ -145,7 +145,7 @@ func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
 	arrived := 0
 	for _, track := range result.Tracks {
 		metrics := track.Metrics()
-		t.Logf("%s %s", track.Actor.Name, metrics)
+		t.Logf("%s %+v", track.Actor.Name, metrics)
 
 		assert.LessOrEqual(t, metrics.MaxOffMeshDist, maxOffMesh, "%s stayed on the mesh", track.Actor.Name)
 		if metrics.ArrivedAtMs >= 0 {
@@ -153,4 +153,11 @@ func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
 		}
 	}
 	assert.GreaterOrEqual(t, arrived, len(result.Tracks)/2, "most of the crowd arrives")
+}
+
+func TestBlockString(t *testing.T) {
+	names := map[Block]string{BlockNone: "none", BlockMoving: "moving", BlockIdle: "idle", BlockDeadlock: "deadlock", BlockBusy: "busy"}
+	for block, name := range names {
+		assert.Equal(t, name, block.String())
+	}
 }

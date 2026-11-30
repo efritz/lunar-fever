@@ -1,14 +1,9 @@
 package simulation
 
-import (
-	"fmt"
-	"strings"
-)
-
-// blockedConfinedClearance is how close to an obstacle an npc that ended a run blocked must
+// BlockedConfinedClearance is how close to an obstacle an npc that ended a run blocked must
 // be for there to have been no space to go around. A body in the middle of a one-tile
 // corridor or a doorway is under this far from a wall.
-const blockedConfinedClearance = float32(32)
+const BlockedConfinedClearance = float32(32)
 
 // Summary adds up how the npcs of a number of runs behaved.
 type Summary struct {
@@ -74,7 +69,7 @@ func (s *Summary) Add(result Result) {
 
 		// One with nowhere to go may still have moved, to get out of the way of another
 		if metrics.ArrivedAtMs < 0 && metrics.DistanceTraveled > 1 && track.EndBlock != BlockNone {
-			if track.EndClearance < blockedConfinedClearance {
+			if track.EndClearance < BlockedConfinedClearance {
 				s.BlockedConfined++
 			} else {
 				s.BlockedOpen++
@@ -107,37 +102,4 @@ func (s Summary) MeanArrivalMs() int64 {
 	}
 
 	return s.TotalArrivalMs / int64(s.Arrived)
-}
-
-func (s Summary) String() string {
-	var b strings.Builder
-
-	// The first line follows each scenario's own npc, and the second every npc
-	fmt.Fprintf(&b, "%d scenarios, %d arrived after %dms on average\n", s.Scenarios, s.Arrived, s.MeanArrivalMs())
-	fmt.Fprintf(
-		&b,
-		"%d npcs, %d arrived, %d obstacle contact frames, %d body contact frames, %dms stuck in total\n",
-		s.Npcs, s.NpcsArrived, s.ObstacleContactFrames, s.BodyContactFrames, s.StuckMs,
-	)
-	fmt.Fprintf(
-		&b,
-		"%d npcs ended blocked within %.0f units of an obstacle, %d ended blocked in the open\n",
-		s.BlockedConfined, blockedConfinedClearance, s.BlockedOpen,
-	)
-	fmt.Fprintf(
-		&b,
-		"of those: %d behind an idle body (%d queued), %d deadlocked (%d queued), %d behind a busy body (%d queued), %d still moving\n",
-		s.Blocked[BlockIdle], s.Queued[BlockIdle],
-		s.Blocked[BlockDeadlock], s.Queued[BlockDeadlock],
-		s.Blocked[BlockBusy], s.Queued[BlockBusy],
-		s.Blocked[BlockMoving],
-	)
-	fmt.Fprintf(&b, "%d update steps\n", s.Steps)
-
-	// Runs without a breach print what they always have, so that their text can be compared
-	if s.Breaches > 0 {
-		fmt.Fprintf(&b, "%d breaches, %d bodies ended outside\n", s.Breaches, s.Outside)
-	}
-
-	return b.String()
 }
