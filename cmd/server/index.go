@@ -53,7 +53,7 @@ func index(dir string) echo.HandlerFunc {
 //
 // A release file is named lunar-fever-<os>-<arch>_<timestamp>, with .exe on Windows, and
 // has a checksum beside it named the same with .sum256 (scripts/release-build.sh). The game
-// finds its update by the same prefix (internal/game/client/updates).
+// finds its update by the same prefix (internal/updates).
 func currentDownloads(dir string) ([]download, error) {
 	content, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
 	if errors.Is(err, fs.ErrNotExist) {

@@ -2,7 +2,7 @@ package menu
 
 import (
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
-	"github.com/efritz/lunar-fever/internal/game/client/updates"
+	"github.com/efritz/lunar-fever/internal/updates"
 )
 
 // CheckForUpdate asks the release server whether there is a binary newer than the one

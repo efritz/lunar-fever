@@ -47,6 +47,7 @@ cmd ──▶ game ──▶ world ──▶ maps ──▶ common
  └──▶ assets
 
 cmd, game, world, maps ──▶ constants
+game ──▶ updates
 ```
 
 An arrow goes to the nearest layers only. What a layer may import is everything its section
@@ -86,6 +87,17 @@ an `assets.Source` to load them from; the engine does not import this package.
 
 **Packages:** `assets`.
 **Rule:** none. It is one file with an embed directive.
+
+### updates
+
+The check for a newer release of the program and the exchange of the running binary for it
+([releases.md](./releases.md)). It knows the release server and the names of its files, and
+nothing of the game, the engine, or a window: it imports nothing of this module. The main
+menu (`client/menu`) is what asks it.
+
+**Packages:** `internal/updates`.
+**Rule:** `updates-import-nothing`
+**Headless:** yes
 
 ### engine core
 
@@ -177,11 +189,11 @@ it:
   plays. It is the one place that touches that file, and that says what a file that cannot
   be read means.
 - `client/clienttest` builds a game context without a window for the tests of the others.
-- `client/maprender` draws a tile map, `client/editor` is the map editor, `client/menu` the
-  menus and the screens the game moves between, and `client/updates` the check for a newer
-  release.
+- `client/maprender` draws a tile map, `client/editor` is the map editor, and `client/menu`
+  the menus and the screens the game moves between. The check for a newer release that the
+  main menu offers is not of the game: it is the `updates` layer.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/updates`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd

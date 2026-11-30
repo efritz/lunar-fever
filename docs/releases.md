@@ -3,7 +3,7 @@
 How a build reaches a player: the release workflow, the server it uploads to, and the check
 the game makes for a newer binary. Read this before changing `scripts/release.sh` and the
 scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`, or
-`internal/game/client/updates`. The first section is a contract between three of them that
+`internal/updates`. The first section is a contract between three of them that
 nothing compiles.
 
 ## The names are the contract
@@ -17,7 +17,7 @@ A release is two files for each platform, and a manifest that lists them all:
 Three places depend on those names, and none is checked against the others:
 
 - `scripts/release-build.sh` writes them, and `scripts/release.sh` lists them in the manifest.
-- The game (`internal/game/client/updates`) takes the manifest entries that begin with
+- The game (`internal/updates`) takes the manifest entries that begin with
   `lunar-fever-<its os>-<its arch>`, expects exactly two, and takes the one that sorts first
   as the binary and the other as its checksum. That is why the checksum's name is the
   binary's with a suffix. Anything but two matches is read as no release for the platform.
@@ -78,7 +78,7 @@ imports nothing from `internal`.
 
 ## The update check
 
-`internal/game/client/updates`, asked once where the program starts
+`internal/updates`, asked once where the program starts
 (`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network. A game
 started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 

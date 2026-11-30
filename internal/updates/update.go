@@ -1,3 +1,5 @@
+// Package updates asks the release server whether there is a binary other than the one
+// running, and exchanges the running one for it. It imports nothing of the game.
 package updates
 
 import (

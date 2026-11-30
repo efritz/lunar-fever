@@ -108,6 +108,16 @@ linters:
             - pkg: github.com/go-gl
               desc: internal/constants is headless and may not link the window libraries (docs/layering.md)
 
+        updates-import-nothing:
+          list-mode: lax
+          files:
+            - "**/internal/updates/*.go"
+          deny:
+            - pkg: github.com/efritz/lunar-fever
+              desc: internal/updates is the release update check, which knows the release server and nothing of the game or the engine, so it may import nothing of this module (docs/layering.md)
+            - pkg: github.com/go-gl
+              desc: internal/updates is headless and may not link the window libraries (docs/layering.md)
+
         common-is-pure:
           list-mode: lax
           files:

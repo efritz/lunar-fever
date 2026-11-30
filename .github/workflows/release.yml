@@ -1,6 +1,6 @@
 # Runs ./scripts/release.sh, which builds the game for macOS and Windows, writes the manifest,
 # and uploads them to www.lunarfever.com. A running game finds the release there and offers it
-# in its main menu (internal/game/client/updates), and the front page of the server links it
+# in its main menu (internal/updates), and the front page of the server links it
 # (cmd/server).
 #
 # A release is published by pushing a tag that starts with v, or by running this workflow by

@@ -4,7 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
-	"github.com/efritz/lunar-fever/internal/game/client/updates"
+	"github.com/efritz/lunar-fever/internal/updates"
 )
 
 // Screens makes the views the game moves between: the menus here, and the game and the
