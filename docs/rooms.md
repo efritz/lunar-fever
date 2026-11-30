@@ -53,6 +53,24 @@ becomes of it when two rooms become one.
 - Only the way to the goal is held to `CanEnter`. Choosing a place to stand near a target
   and stepping aside are not.
 
+## Locking a door
+
+- `world.SetDoorLocked(ctx, edge, locked)` (`internal/game/world/door.go`) locks or unlocks
+  the door on an edge of the map. Doors side by side are one doorway and one node of the
+  mesh, so they lock and unlock together. The lock is kept on the `DoorComponent` of each
+  body of the door.
+- A locked door opens for nobody (`doorOpenerSystem`). One that is locked while someone
+  stands in it stays open until they are out of it, so that it does not shut on them.
+- No npc plans its way through a locked door: `World.NodeLocked` says which doorways of the
+  navigation graph are locked, and the movement system keeps them out of `PlanWhere`
+  alongside the rooms an npc may not enter. An npc already in the doorway can walk out of
+  it, and one whose target is behind locked doors gives the target up. `World.lockedNodes`
+  is nil while no door is locked, so a base with none plans exactly as it did, and it is
+  worked out again when a breach builds the mesh.
+- `Partition.Route`, which the debug overlay draws, knows nothing of locks.
+- The player locks and unlocks doors from the interaction menu
+  ([interaction.md](./interaction.md)).
+
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or

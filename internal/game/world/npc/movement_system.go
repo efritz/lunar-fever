@@ -19,6 +19,11 @@ type npcMovementSystem struct {
 
 	lanes *laneReservations
 
+	// unlocked says which nodes of the navigation graph are not doorways with a locked door,
+	// which are the nodes that an npc that may enter every room plans its way through. It
+	// is made once so that asking for it on every update allocates nothing.
+	unlocked func(node int) bool
+
 	// navigation is the build of the mesh that the lanes held are lanes of.
 	navigation int
 
@@ -32,7 +37,10 @@ func NewMovementSystem(ctx *world.World) system.System {
 }
 
 func newMovementSystem(ctx *world.World) *npcMovementSystem {
-	return &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations()}
+	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations()}
+	s.unlocked = func(node int) bool { return !ctx.NodeLocked(node) }
+
+	return s
 }
 
 const (
@@ -255,12 +263,17 @@ func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
 }
 
 // entering returns which nodes of the navigation graph an npc may plan its way through,
-// which is nil for one that may go anywhere. A doorway is in no room and is open to all:
-// one that leads only to a room the npc may not enter leads it nowhere. The room that the
-// npc is standing in is open to it too, whatever room that is, so that it can walk out.
+// which is nil for one that may go anywhere. A doorway is in no room and is open to all
+// unless its door is locked: one that leads only to a room the npc may not enter leads it
+// nowhere. The room that the npc is standing in is open to it too, whatever room that is,
+// so that it can walk out.
 func (s *npcMovementSystem) entering(path *PathfindingComponent, position math.Vector) func(node int) bool {
 	if path.CanEnter == nil {
-		return nil
+		if !s.AnyDoorLocked() {
+			return nil
+		}
+
+		return s.unlocked
 	}
 
 	// One that has been carried outside may go back in by the room it is nearest.
@@ -272,6 +285,10 @@ func (s *npcMovementSystem) entering(path *PathfindingComponent, position math.V
 	}
 
 	return func(node int) bool {
+		if s.NodeLocked(node) {
+			return false
+		}
+
 		room := s.NodeRoom(node)
 		return room == rooms.Outside || room == here || path.CanEnter(room)
 	}

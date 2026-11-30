@@ -38,6 +38,10 @@ type World struct {
 	// of its node. A doorway is in no room.
 	nodeRooms []rooms.ID
 
+	// lockedNodes says, by the id of its node, whether each doorway of the navigation graph
+	// has a locked door in it. It is nil while no door is locked.
+	lockedNodes []bool
+
 	// roomStates holds what is recorded of each room, at the index that is its id.
 	roomStates []RoomState
 
@@ -56,6 +60,7 @@ type World struct {
 	PhysicsComponentManager     *component.TypedManager[*physics.PhysicsComponent, physics.PhysicsComponentType]
 	HealthComponentManager      *component.TypedManager[*HealthComponent, HealthComponentType]
 	InteractionComponentManager *component.TypedManager[*InteractionComponent, InteractionComponentType]
+	DoorComponentManager        *component.TypedManager[*DoorComponent, DoorComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -117,6 +122,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		PhysicsComponentManager:     component.NewTypedManager[*physics.PhysicsComponent](componentManager),
 		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager),
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
+		DoorComponentManager:        component.NewTypedManager[*DoorComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),

@@ -17,6 +17,9 @@ func NewDoorRenderSystem(ctx *client.GameContext) system.System {
 	return &doorRenderSystem{GameContext: ctx}
 }
 
+// lockedDoorColor tints the texture of a door that is locked.
+var lockedDoorColor = rendering.Color{1, 0.35, 0.3, 1}
+
 func (s *doorRenderSystem) Init() {
 	s.texture = s.TextureLoader.Load("base").Region(3*64, 128-2, 64, 2)
 }
@@ -40,6 +43,11 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 				rendering.WithOrigin(32, 32),
 				rendering.WithRotation((90+180)*stdmath.Pi/180),
 			)
+		}
+
+		// A locked door is drawn in red, so that it can be told from one that will open
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok && doorComponent.Locked {
+			opts = append(opts, rendering.WithColor(lockedDoorColor))
 		}
 
 		s.SpriteBatch.Draw(s.texture, bounds.Min.X, bounds.Min.Y, w, h, opts...)

@@ -98,6 +98,10 @@ func createWalls(ctx *World) {
 		})
 		body.Position = math.Vector{float32(j*constants.TileSize) + opts.jOffset, float32(i*constants.TileSize) + opts.iOffset}
 		ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
+
+		if opts.kind == constants.KindDoor {
+			ctx.DoorComponentManager.AddComponent(entity, &DoorComponent{Edge: edge})
+		}
 	}
 
 	// A wall or door runs the length of a tile edge and sits just inside the tile it is on.
