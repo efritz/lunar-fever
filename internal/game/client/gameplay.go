@@ -133,6 +133,7 @@ func newRenderSystems(gameCtx *GameContext) *system.Manager {
 	manager.Add(NewRegolithRenderSystem(gameCtx), 0)
 	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, debugging), 1)
 	manager.Add(NewRoomTintRenderSystem(gameCtx), 2)
+	manager.Add(NewPressureFlowRenderSystem(gameCtx), 2)
 	manager.Add(NewScientistRenderSystem(gameCtx), 3)
 	manager.Add(NewRoverRenderSystem(gameCtx), 3)
 	manager.Add(NewPhysicsRenderSystem(gameCtx), 4)
@@ -140,7 +141,9 @@ func newRenderSystems(gameCtx *GameContext) *system.Manager {
 	manager.Add(NewInteractionRenderSystem(gameCtx), 6)
 	manager.Add(NewRoomLabelRenderSystem(gameCtx), 7)
 	manager.Add(NewBreachTargetRenderSystem(gameCtx), 7)
+	manager.Add(NewBurstHoleRenderSystem(gameCtx), 7)
 	manager.Add(NewNpcMovementRenderSystem(gameCtx), 8)
+	manager.Add(NewPressureForceRenderSystem(gameCtx), 8)
 	manager.Add(NewBehaviorBadgeRenderSystem(gameCtx), 9)
 
 	return manager

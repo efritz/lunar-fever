@@ -48,7 +48,7 @@ func (s *roomTintRenderSystem) Process(elapsedMs int64) {
 				s.SpriteBatch.FillRect(
 					float32(col*constants.TileSize), float32(row*constants.TileSize),
 					float32((end-col)*constants.TileSize), constants.TileSize,
-					roomTint(id),
+					roomTint(id, s.RoomState(id).Pressure),
 				)
 			}
 
@@ -60,7 +60,7 @@ func (s *roomTintRenderSystem) Process(elapsedMs int64) {
 }
 
 // roomLabelRenderSystem is part of the debug overlay: it marks every portal between rooms
-// and writes on each room its id and its size. It draws above the doors, which would
+// and writes on each room its id, its size, and its pressure. It draws above the doors, which would
 // otherwise cover the portals they stand on.
 //
 // Like the tint, it reads the partition from the world on every frame.
@@ -140,7 +140,11 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 				continue
 			}
 
-			label := s.label(roomLabelFields{ID: room.ID, Tiles: room.Tiles})
+			label := s.label(roomLabelFields{
+				ID:      room.ID,
+				Tiles:   room.Tiles,
+				Percent: pressurePercent(s.RoomState(room.ID).Pressure),
+			})
 			center := maps.TileCenter(row, col)
 			plateWidth := label.width + 2*roomLabelPadding
 
