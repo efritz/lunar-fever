@@ -3,63 +3,14 @@ package world_test
 import (
 	"testing"
 
-	"github.com/efritz/lunar-fever/internal/common/math"
-	worldsystems "github.com/efritz/lunar-fever/internal/game/world/systems"
-
-	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
-	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func v(x, y float32) math.Vector { return math.Vector{X: x, Y: y} }
-
-// decompressionScene is a world over the test map with its walls and every system running.
-type decompressionScene struct {
-	ctx     *world.World
-	systems *system.Manager
-}
-
-func newDecompressionScene() *decompressionScene {
-	ctx, systems := worldOver(maps.NewTestMap())
-	return &decompressionScene{ctx: ctx, systems: systems}
-}
-
-// worldOver returns a world over a map, with the bodies of its walls and every system
-// running.
-func worldOver(tileMap *maps.TileMap) (*world.World, *system.Manager) {
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-	world.CreateMapBodies(ctx)
-
-	systems := system.NewManager()
-	worldsystems.Add(systems, ctx)
-	systems.Init()
-
-	return ctx, systems
-}
-
-// run updates a world in whole steps until a length of time has passed.
-func run(systems *system.Manager, ms int64) {
-	for elapsed := int64(0); elapsed < ms; elapsed += constants.StepMs {
-		systems.Process(constants.StepMs)
-	}
-}
-
-func (s *decompressionScene) npcAt(row, col int) *physics.Body {
-	entity := npc.Create(s.ctx, npc.Spawn{Position: maps.TileCenter(row, col)})
-	component, _ := s.ctx.PhysicsComponentManager.GetComponent(entity)
-	return component.Body
-}
-
-func (s *decompressionScene) run(ms int64) {
-	run(s.systems, ms)
-}
 
 // The wall above the top left tile of room A of the test map, which is part of the hull.
 func breachHullOfRoomA(t *testing.T, ctx *world.World) {
@@ -68,15 +19,15 @@ func breachHullOfRoomA(t *testing.T, ctx *world.World) {
 }
 
 func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
-	scene := newDecompressionScene()
-	ctx := scene.ctx
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
 
-	near := scene.npcAt(2, 1)
-	across := scene.npcAt(5, 4)
-	nextDoor := scene.npcAt(3, 8)
+	near := scene.AddNpc(maps.TileCenter(2, 1)).Body()
+	across := scene.AddNpc(maps.TileCenter(5, 4)).Body()
+	nextDoor := scene.AddNpc(maps.TileCenter(3, 8)).Body()
 	acrossStart, nextDoorStart := across.Position, nextDoor.Position
 
-	scene.run(200)
+	scene.Run(200)
 	require.Equal(t, acrossStart, across.Position, "nothing moves a body in a sealed room")
 
 	breachHullOfRoomA(t, ctx)
@@ -98,16 +49,16 @@ func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
 	assert.Zero(t, ctx.PressureForce(nextDoorStart), "the room next door is sealed")
 	// A body from the next tile along is drawn to the middle of the hole, and one that is
 	// through it is pushed on clear of it.
-	beside := ctx.PressureForce(v(2*64-4, 64+32))
+	beside := ctx.PressureForce(worldtest.V(2*64-4, 64+32))
 	assert.Less(t, beside.X, float32(0))
 	assert.Less(t, beside.Y, float32(0))
-	assert.Equal(t, out, ctx.PressureForce(v(64+32, 40)))
-	assert.Zero(t, ctx.PressureForce(v(64+32, 8)), "but not far")
-	assert.Zero(t, ctx.PressureForce(v(2*64+32, 32)), "nothing pushes on the rest of the outside")
+	assert.Equal(t, out, ctx.PressureForce(worldtest.V(64+32, 40)))
+	assert.Zero(t, ctx.PressureForce(worldtest.V(64+32, 8)), "but not far")
+	assert.Zero(t, ctx.PressureForce(worldtest.V(2*64+32, 32)), "nothing pushes on the rest of the outside")
 	assert.True(t, ctx.Swept(across.Position))
 	assert.False(t, ctx.Swept(nextDoorStart))
 
-	scene.run(1000)
+	scene.Run(1000)
 
 	assert.Equal(t, rooms.Outside, ctx.Rooms.AtPoint(near.Position), "carried out through the hole")
 	assert.Greater(t, acrossStart.Sub(across.Position).Len(), float32(16), "an npc with nowhere to go is carried along")
@@ -117,30 +68,30 @@ func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
 }
 
 func TestABurstEndsWhenTheRoomIsEmpty(t *testing.T) {
-	scene := newDecompressionScene()
-	ctx := scene.ctx
-	body := scene.npcAt(5, 5)
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	body := scene.AddNpc(maps.TileCenter(5, 5)).Body()
 
 	breachHullOfRoomA(t, ctx)
-	scene.run(10000)
+	scene.Run(10000)
 
 	assert.Empty(t, ctx.Bursts)
 	assert.Zero(t, ctx.RoomState(1).Pressure)
 	assert.False(t, ctx.Swept(body.Position))
 
 	at := body.Position
-	scene.run(500)
+	scene.Run(500)
 	assert.Equal(t, at, body.Position, "and the bodies left in it come to rest")
 }
 
 func TestAHoleBetweenRoomsOfTheSamePressureMovesNothing(t *testing.T) {
-	scene := newDecompressionScene()
-	ctx := scene.ctx
-	body := scene.npcAt(1, 5)
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	body := scene.AddNpc(maps.TileCenter(1, 5)).Body()
 	at := body.Position
 
 	require.True(t, world.Breach(ctx, 1, 5, maps.EastEdge))
-	scene.run(500)
+	scene.Run(500)
 
 	assert.Empty(t, ctx.Bursts)
 	assert.Equal(t, at, body.Position)
@@ -148,15 +99,15 @@ func TestAHoleBetweenRoomsOfTheSamePressureMovesNothing(t *testing.T) {
 }
 
 func TestAHoleIntoAnEmptyRoomPullsFromTheFullOne(t *testing.T) {
-	scene := newDecompressionScene()
-	ctx := scene.ctx
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
 
 	breachHullOfRoomA(t, ctx)
-	scene.run(10000)
+	scene.Run(10000)
 	require.Empty(t, ctx.Bursts)
 
-	inFull := scene.npcAt(1, 8)
-	inEmpty := scene.npcAt(4, 2)
+	inFull := scene.AddNpc(maps.TileCenter(1, 8)).Body()
+	inEmpty := scene.AddNpc(maps.TileCenter(4, 2)).Body()
 
 	// Rooms A and B are the same size, so the air of B fills both to a half. It then goes
 	// on out through the hull, which is still open.
@@ -174,7 +125,7 @@ func TestAHoleIntoAnEmptyRoomPullsFromTheFullOne(t *testing.T) {
 	assert.NotZero(t, hull.Force(inFull.Position), "the hole in the hull empties the whole of the room now")
 	assert.NotZero(t, hull.Force(inEmpty.Position))
 
-	scene.run(20000)
+	scene.Run(20000)
 	assert.Empty(t, ctx.Bursts)
 	assert.Zero(t, ctx.RoomState(1).Pressure)
 }
@@ -188,7 +139,7 @@ func TestABurstGoesRoundAFixture(t *testing.T) {
 	}
 	tileMap.PlaceFixture(2, 3, maps.Fixtures[maps.FixtureBench])
 
-	ctx, _ := worldOver(tileMap)
+	ctx := worldtest.NewScene(tileMap).World
 
 	require.True(t, world.Breach(ctx, 0, 3, maps.SouthEdge))
 	require.Len(t, ctx.Bursts, 1)
@@ -208,7 +159,7 @@ func TestAStaticBodyIsNotPushed(t *testing.T) {
 
 // openWorld returns a world over a map that is all floor, to its edges, with every system
 // running.
-func openWorld(size int) (*world.World, *system.Manager) {
+func openWorld(size int) *worldtest.Scene {
 	tileMap := maps.NewTileMap(size, size)
 	for row := 0; row < size; row++ {
 		for col := 0; col < size; col++ {
@@ -216,7 +167,7 @@ func openWorld(size int) (*world.World, *system.Manager) {
 		}
 	}
 
-	return worldOver(tileMap)
+	return worldtest.NewScene(tileMap)
 }
 
 func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
@@ -230,14 +181,13 @@ func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
 		"east":  {1, 2, maps.EastEdge},
 	} {
 		t.Run(name, func(t *testing.T) {
-			ctx, systems := openWorld(3)
-			entity := npc.Create(ctx, npc.Spawn{Position: maps.TileCenter(1, 1)})
-			component, _ := ctx.PhysicsComponentManager.GetComponent(entity)
+			scene := openWorld(3)
+			body := scene.AddNpc(maps.TileCenter(1, 1)).Body()
 
-			require.True(t, world.Breach(ctx, hole.row, hole.col, hole.edge))
-			run(systems, 3000)
+			require.True(t, world.Breach(scene.World, hole.row, hole.col, hole.edge))
+			scene.Run(3000)
 
-			position := component.Body.Position
+			position := body.Position
 			past := max(-position.X, -position.Y, position.X-3*64, position.Y-3*64)
 			assert.Greater(t, past, float32(32), "ended at %v", position)
 		})
@@ -245,17 +195,17 @@ func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
 }
 
 func TestARoomOpenToTheOutsideIsLeftWithNoAir(t *testing.T) {
-	scene := newDecompressionScene()
-	ctx := scene.ctx
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
 
 	breachHullOfRoomA(t, ctx)
-	scene.run(10000)
+	scene.Run(10000)
 	require.Zero(t, ctx.RoomState(1).Pressure)
 
 	// The closet is two tiles to the fifty of rooms A and B, so its air is too little for
 	// a burst once it is spread through them.
 	require.True(t, world.Breach(ctx, 1, 5, maps.EastEdge))
-	scene.run(30000)
+	scene.Run(30000)
 	require.Zero(t, ctx.RoomState(1).Pressure)
 
 	ctx.SetPressure(2, 0.3)
@@ -272,10 +222,11 @@ func TestAHoleThatAMapComesWithLetsTheAirOut(t *testing.T) {
 	tileMap := maps.NewTestMap()
 	tileMap.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
 
-	ctx, systems := worldOver(tileMap)
+	scene := worldtest.NewScene(tileMap)
+	ctx := scene.World
 
 	require.Len(t, ctx.Bursts, 1)
-	run(systems, 10000)
+	scene.Run(10000)
 
 	assert.Zero(t, ctx.RoomState(1).Pressure)
 	assert.InDelta(t, 1, ctx.RoomState(4).Pressure, 0.001)

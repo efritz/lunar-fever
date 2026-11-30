@@ -161,6 +161,9 @@ so a system added there runs in both. In order:
 Controllers run after physics and before doors and npcs so that both react in the same
 update to what the player did.
 
+- `systems.NewWorld` is a world over a map with the bodies of its walls and every system,
+  initialized and with nobody in it. The simulator is built on it, and so are the tests
+  that run every system (`internal/game/world/worldtest`).
 - A system that the world needs goes in `systems.Add`. One that reads the keyboard is a
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:

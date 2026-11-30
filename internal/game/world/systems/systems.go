@@ -3,6 +3,8 @@ package systems
 import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
@@ -30,4 +32,19 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// Last, so that the force on a body is worked out from where the update leaves it. The
 	// next update turns it into velocity before anything walks the body.
 	manager.Add(world.NewDecompressionSystem(ctx), 0)
+}
+
+// NewWorld returns a world over a tile map with the bodies of its walls, doors, and
+// fixtures, and a manager that holds every system of the world, initialized. Nobody is in
+// it. It is what the simulator and the tests that run every system stand on; the game
+// adds its controllers and places a level itself.
+func NewWorld(tileMap *maps.TileMap) (*world.World, *system.Manager) {
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+
+	manager := system.NewManager()
+	Add(manager, ctx)
+	world.CreateMapBodies(ctx)
+	manager.Init()
+
+	return ctx, manager
 }

@@ -200,6 +200,7 @@ linters:
             - "**/internal/game/world/simulation/*.go"
             - "**/internal/game/world/simulation/report/*.go"
             - "**/internal/game/world/systems/*.go"
+            - "**/internal/game/world/worldtest/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the world may import only internal/common, internal/constants, the engine core, and the map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)

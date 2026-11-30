@@ -135,12 +135,17 @@ The one statement of each. Other documents and comments point here and do not re
 - Helpers call `t.Helper()`. One that several test files of a package share lives in its
   `fixtures_test.go`, and one that a single file uses stays in that file. A helper used by
   the tests of several packages of the client is in `internal/game/client/clienttest`
-  ([client.md](./client.md)). `maps.NewTestMap` and `level.Default` are the maps most tests
-  stand on.
+  ([client.md](./client.md)), and the world with every system running, an npc in it, and
+  the loop that steps it are in `internal/game/world/worldtest`. A test that uses it is in
+  an external test package (`systems_test`, `world_test`), since `worldtest` imports the
+  world's packages; the tests beside a system, which call its unexported helpers and run
+  nothing, stay in its package with a scene of their own. `maps.NewTestMap` and
+  `level.Default` are the maps most tests stand on.
 - **Windowed code is tested without a window** by building a context that has input and
   nothing else, driving the keys, and calling `Update` or `Process`. Nothing is rendered.
 - **A world test advances time in whole steps**: it processes the systems with
-  `constants.StepMs` until the time it means to cover has passed, as the simulator does.
+  `constants.StepMs` until the time it means to cover has passed, as the simulator does
+  (`worldtest.Scene.Run`).
 - **Determinism is tested by running twice.** A scenario, or the simulator's command, is run
   again and what it produced compared with the first. Anything random takes a seed.
 - **The navigation mesh is held by hashes.** `internal/game/maps/navmesh/golden_test.go` and

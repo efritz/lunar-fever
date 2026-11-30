@@ -40,12 +40,7 @@ type staticBody struct {
 }
 
 func New(tileMap *maps.TileMap) *Simulation {
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
-
-	manager := system.NewManager()
-	systems.Add(manager, ctx)
-	world.CreateMapBodies(ctx)
-	manager.Init()
+	ctx, manager := systems.NewWorld(tileMap)
 
 	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {

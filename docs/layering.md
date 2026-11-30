@@ -155,7 +155,11 @@ at. The rest imports it and is not imported by it:
 - `world/level` is somewhere to play: a map, who starts where on it, and the default one.
 - `world/systems` adds the systems of the world to an update manager in the order they run.
   It is the one place that knows all of them, so the game and the simulator run the same ones.
-  Its tests, and those of `world` in package `world_test`, run every system together.
+  `systems.NewWorld` is a world over a map with its walls and all of them, initialized.
+- `world/worldtest` is that world for tests, with an npc to put in it and the loop that
+  steps it. The tests of `world/systems`, and those of `world` in package `world_test`, run
+  every system together on it. It imports `world/npc` and `world/systems`, so a test in
+  the package of either cannot use it.
 
 Nothing enforces the direction among these but the compiler, which refuses a cycle.
 
@@ -165,7 +169,7 @@ does not import it. `simulation/report` presents what was measured, as pictures 
 PNG files and as the lines of text that two runs are compared by; the simulator does not
 import it. `cmd/simulate` is the command line of both.
 
-**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`.
+**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes
