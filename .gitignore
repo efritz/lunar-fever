@@ -1,6 +1,7 @@
 .envrc
 /lunar-fever*
 map.dat
+map.dat.tmp
 *.pprof
 
 # The golangci-lint built with the custom linters (scripts/lint.sh).

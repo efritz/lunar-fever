@@ -3,6 +3,8 @@ package savedmap
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
+	"io"
 	"os"
 	"testing"
 
@@ -71,6 +73,59 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, found)
 	assert.Equal(t, small, read)
+}
+
+// A save that fails part of the way through leaves the map that was saved before, and
+// nothing of its own beside it.
+func TestWriteThatFailsLeavesTheOldMap(t *testing.T) {
+	inTempDir(t)
+
+	m := maps.NewTileMap(4, 3)
+	m.SetBit(1, 1, maps.FloorBit)
+	require.NoError(t, Write(m))
+	saved, err := os.ReadFile(Path)
+	require.NoError(t, err)
+
+	errDiskFull := errors.New("disk full")
+	err = write(func(w io.Writer) error {
+		_, writeErr := w.Write([]byte{0x02})
+		require.NoError(t, writeErr)
+		return errDiskFull
+	})
+	require.ErrorIs(t, err, errDiskFull)
+	assert.Contains(t, err.Error(), "write saved map")
+
+	contents, err := os.ReadFile(Path)
+	require.NoError(t, err)
+	assert.Equal(t, saved, contents, "the map saved before is untouched")
+
+	entries, err := os.ReadDir(".")
+	require.NoError(t, err)
+	require.Len(t, entries, 1, "the file that was being written is gone")
+	assert.Equal(t, Path, entries[0].Name())
+}
+
+// A save that cannot take the place of the map is an error too, and leaves no file behind.
+func TestWriteThatCannotReplaceTheMapLeavesNothingBehind(t *testing.T) {
+	inTempDir(t)
+	require.NoError(t, os.Mkdir(Path, 0o755))
+
+	require.Error(t, Write(maps.NewTileMap(2, 2)))
+
+	entries, err := os.ReadDir(".")
+	require.NoError(t, err)
+	require.Len(t, entries, 1, "the file that was being written is gone")
+	assert.True(t, entries[0].IsDir(), "what was at the path of the map is still there")
+}
+
+func TestWriteLeavesNoFileBesideTheMap(t *testing.T) {
+	inTempDir(t)
+	require.NoError(t, Write(maps.NewTileMap(2, 2)))
+
+	entries, err := os.ReadDir(".")
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	assert.Equal(t, Path, entries[0].Name())
 }
 
 // A file that is there and cannot be read is never taken for no file: the error names it

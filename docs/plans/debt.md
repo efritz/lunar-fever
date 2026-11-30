@@ -40,9 +40,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
 - The base renderer derives the tile bits that exist only for drawing on every frame.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
-- Saving the map truncates `map.dat` before it writes, so a write that fails loses the map
-  that was there. Writing beside it and renaming would not.
-  `internal/game/client/savedmap`
 - `maps.ReadTileMap` takes the width and height of a file as it finds them, so a corrupt
   one can panic or allocate without bound where it should be an error.
   `internal/game/maps`
@@ -81,3 +78,5 @@ owner's to say.
   its outcome. What it holds is in [README.md](./README.md), under what is checked.
 - `doc-paths` does not read completed plans, so moving a file no longer means correcting
   the path in the plans that name it.
+- Saving the map writes a file beside `map.dat` and renames it over it, so a write that
+  fails leaves the map that was there. `internal/game/client/savedmap`

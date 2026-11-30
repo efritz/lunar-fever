@@ -170,6 +170,9 @@ and nothing checks that those places are floor on it.
   `internal/game/client/savedmap` and by nothing else. Only
   `internal/game/client/gameplay/gameplay.go` decides which level is played: the default one
   if there is no file or `LUNAR_FEVER_MAP=default`, and otherwise the saved map.
+- **A save replaces `map.dat` whole or not at all.** `savedmap.Write` writes `map.dat.tmp`
+  beside it and renames that over it, so a save that fails leaves the map saved before,
+  and removes the file it was writing.
 - **A `map.dat` that is there and cannot be read ends the game**, in the game and in the
   editor alike, with an error that names the file and a nonzero exit
   (`Context.Fail`, [engine.md](./engine.md)). Such a file is one that was cut short, or

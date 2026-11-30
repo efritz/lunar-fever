@@ -6,6 +6,7 @@ package savedmap
 import (
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 
@@ -38,16 +39,52 @@ func Read() (tileMap *maps.TileMap, found bool, err error) {
 	return tileMap, true, nil
 }
 
-// Write saves the map in place of the one saved before.
-func Write(tileMap *maps.TileMap) error {
-	f, err := os.OpenFile(Path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
+// tempPath is the file a save is written to before it takes the place of the map. It is
+// beside the map so that the rename stays on one file system, which is what lets it replace
+// the map in one step.
+const tempPath = Path + ".tmp"
 
-	if err := maps.WriteTileMap(tileMap, f); err != nil {
-		return err
+// Write saves the map in place of the one saved before. A save that fails leaves the map
+// that was there as it was.
+func Write(tileMap *maps.TileMap) error {
+	return write(func(w io.Writer) error {
+		return maps.WriteTileMap(tileMap, w)
+	})
+}
+
+// write saves what encode writes. The file is written whole beside the map and then renamed
+// over it, as writing to the map itself would empty it before anything was known to be
+// written.
+func write(encode func(w io.Writer) error) (err error) {
+	f, err := os.OpenFile(tempPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		return fmt.Errorf("write saved map: %w", err)
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(tempPath)
+		}
+	}()
+
+	if err := encode(f); err != nil {
+		_ = f.Close()
+		return fmt.Errorf("write saved map: %w", err)
+	}
+
+	// What was written reaches the disk before the rename does, so that a crash between the
+	// two cannot leave the map's name on a file with nothing in it.
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return fmt.Errorf("write saved map: %w", err)
+	}
+
+	// The file is closed before it is renamed, which Windows requires.
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("write saved map: %w", err)
+	}
+
+	if err := os.Rename(tempPath, Path); err != nil {
+		return fmt.Errorf("write saved map: %w", err)
 	}
 
 	return nil
