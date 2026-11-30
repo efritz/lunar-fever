@@ -29,18 +29,29 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 // Render draws the tiles of the map that lie in the part of the world in view.
 func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph, debugging bool) {
 	tileMap := maps.WithAestheticBits(r.tileMap) // TODO - cache
+	visible := maps.TilesIn(view, tileMap.Width(), tileMap.Height())
 
 	r.spriteBatch.Begin()
 
-	visible := maps.TilesIn(view, tileMap.Width(), tileMap.Height())
-	startCol, endCol := visible.StartCol, visible.EndCol
-	startRow, endRow := visible.StartRow, visible.EndRow
+	// Fixtures stand on the floor, and the walls are drawn over both.
+	r.drawTiles(tileMap, visible, true)
+	r.drawFixtures(tileMap, visible)
+	r.drawTiles(tileMap, visible, false)
 
-	// Floors
-	for col := startCol; col < endCol; col++ {
-		for row := startRow; row < endRow; row++ {
+	if navigationGraph != nil && debugging {
+		r.drawMesh(rooms, navigationGraph)
+	}
+
+	r.spriteBatch.End()
+}
+
+// drawTiles draws, on every tile in view, either the texture of its floor or the textures
+// of every other bit it has.
+func (r *BaseRenderer) drawTiles(tileMap *maps.TileMap, visible maps.TileRange, floor bool) {
+	for col := visible.StartCol; col < visible.EndCol; col++ {
+		for row := visible.StartRow; row < visible.EndRow; row++ {
 			for _, bitIndex := range maps.TileBitIndexes {
-				if bitIndex != maps.FloorBit {
+				if (bitIndex == maps.FloorBit) != floor {
 					continue
 				}
 				baseTexture, ok := r.textures[bitIndex]
@@ -59,10 +70,12 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 			}
 		}
 	}
+}
 
-	// maps.Fixtures
-	for col := startCol; col < endCol; col++ {
-		for row := startRow; row < endRow; row++ {
+// drawFixtures draws every fixture whose top left tile is in view.
+func (r *BaseRenderer) drawFixtures(tileMap *maps.TileMap, visible maps.TileRange) {
+	for col := visible.StartCol; col < visible.EndCol; col++ {
+		for row := visible.StartRow; row < visible.EndRow; row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {
 				r.spriteBatch.Draw(
 					r.fixturesAtlas.Region(
@@ -76,65 +89,39 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 			}
 		}
 	}
+}
 
-	// Non-floors
-	for col := startCol; col < endCol; col++ {
-		for row := startRow; row < endRow; row++ {
-			for _, bitIndex := range maps.TileBitIndexes {
-				if bitIndex == maps.FloorBit {
-					continue
-				}
-				baseTexture, ok := r.textures[bitIndex]
-				if !ok {
-					continue
-				}
+// drawMesh outlines the bounds of every room of the navigation mesh, and draws the nodes
+// of the navigation graph and the connections between them.
+func (r *BaseRenderer) drawMesh(rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph) {
+	size := float32(10)
+	lineSize := float32(2)
 
-				if tileMap.GetBit(row, col, bitIndex) {
-					r.spriteBatch.Draw(
-						baseTexture.texture,
-						float32(col)*constants.TileSize, float32(row)*constants.TileSize, constants.TileSize, constants.TileSize,
-						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(constants.TileSize/2, constants.TileSize/2),
-					)
-				}
+	for i, room := range rooms {
+		c := RoomColor(i)
+		for _, bound := range room.Bounds {
+			for i, vertex := range bound.Vertices {
+				r.spriteBatch.FillRect(vertex.X-size/2, vertex.Y-size/2, size, size, c, rendering.WithOrigin(size/2, size/2))
+
+				to := bound.Vertices[(i+1)%len(bound.Vertices)]
+				r.spriteBatch.DrawLine(vertex, to, lineSize, c)
 			}
 		}
 	}
 
-	if navigationGraph != nil && debugging {
-		size := float32(10)
-		lineSize := float32(2)
-
-		for i, room := range rooms {
-			c := RoomColor(i)
-			for _, bound := range room.Bounds {
-				for i, vertex := range bound.Vertices {
-					r.spriteBatch.FillRect(vertex.X-size/2, vertex.Y-size/2, size, size, c, rendering.WithOrigin(size/2, size/2))
-
-					to := bound.Vertices[(i+1)%len(bound.Vertices)]
-					r.spriteBatch.DrawLine(vertex, to, lineSize, c)
-				}
-			}
-		}
-
-		if true {
-			for _, node := range navigationGraph.Nodes {
-				r.spriteBatch.FillRect(node.Center.X-size/2, node.Center.Y-size/2, size, size, rendering.Color{1, 0, 0, 1}, rendering.WithOrigin(size/2, size/2))
-			}
-
-			// Draw each connection through the middle of the segment where its two nodes touch,
-			// rather than straight between their centers, so that it shows where a path crosses.
-			for _, edge := range navigationGraph.Edges {
-				crossing := edge.Crossing.Middle()
-
-				for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
-					r.spriteBatch.DrawLine(center, crossing, 1, rendering.Color{1, 0, 0, 1})
-				}
-			}
-		}
+	for _, node := range navigationGraph.Nodes {
+		r.spriteBatch.FillRect(node.Center.X-size/2, node.Center.Y-size/2, size, size, rendering.Color{1, 0, 0, 1}, rendering.WithOrigin(size/2, size/2))
 	}
 
-	r.spriteBatch.End()
+	// Draw each connection through the middle of the segment where its two nodes touch,
+	// rather than straight between their centers, so that it shows where a path crosses.
+	for _, edge := range navigationGraph.Edges {
+		crossing := edge.Crossing.Middle()
+
+		for _, center := range []math.Vector{navigationGraph.Nodes[edge.From].Center, navigationGraph.Nodes[edge.To].Center} {
+			r.spriteBatch.DrawLine(center, crossing, 1, rendering.Color{1, 0, 0, 1})
+		}
+	}
 }
 
 type baseTexture struct {
