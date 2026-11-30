@@ -1,7 +1,7 @@
 # Telemetry and profiling
 
 What measures the game and how to turn it on. The `profile-game` skill
-(`.claude/skills/profile-game`) is the procedure for finding and fixing a hot spot; this is
+(`.agents/skills/profile-game`) is the procedure for finding and fixing a hot spot; this is
 the reference for what exists.
 
 Two linters in `dev/linters` hold the rules for spans: `telemetry_span_end` (a span that is
@@ -51,4 +51,4 @@ constant).
 - A run with a breach prints, after its bodies, a `breach` line for each (when, which edge, the room on each side and its pressure before, the rooms merged, how many rooms are left), an `air` line (rooms left with less air than a sealed room, bodies that ended outside, the fastest a burst carried one), and a `swept` line for each body a burst pushed on (for how long, how far in a straight line, its peak speed, where it ended). The totals gain a line counting breaches and bodies outside. The other numbers are measured against the world as it is at each update: off-mesh distance is to the mesh of that moment, so a body carried outside is off the mesh for the rest of the run, and a wall that has gone is not an obstacle to be in contact with. An npc that was sent nowhere prints as `never arrived`, with how far it ended from where it started.
 - What a breach costs is the `breach` span, which is mostly `navmesh.Construct` and then `navmesh.NewLaneMap`. `BenchmarkBreachDefaultMap` (`internal/game/world/level`) measures one on the default map. It builds a world for each breach with the timer stopped, so its time per op is the breach alone, and its CPU profile is mostly the building of worlds. In the simulator a breach is made between updates, so with `-telemetry` it is at the top of the report and not under a system: `go run ./cmd/simulate -fixed=false -breach -telemetry`.
 - The frame budget is the step, 8 ms ([engine.md](./engine.md#the-loop)). The game sleeps for most of it, and in the real game most CPU samples are `runtime.cgocall` into GL, so read render cost from telemetry and not from a CPU profile.
-- The `profile-game` skill (`.claude/skills/profile-game`) covers collecting, reading, validating a fix, and building a PGO profile. The profile goes beside the game's `main.go` as `default.pgo`, where `go build` finds it. None is checked in today.
+- The `profile-game` skill (`.agents/skills/profile-game`) covers collecting, reading, validating a fix, and building a PGO profile. The profile goes beside the game's `main.go` as `default.pgo`, where `go build` finds it. None is checked in today.

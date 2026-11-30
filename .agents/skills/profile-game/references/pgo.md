@@ -45,8 +45,8 @@ Build the simulator both ways and run the same workload through the script; the 
 makes it independent of any `default.pgo` on disk:
 
 ```bash
-bash .claude/skills/profile-game/scripts/collect-headless.sh <out>/off     # PGO=off is the default
-PGO=cmd/lunar-fever/default.pgo bash .claude/skills/profile-game/scripts/collect-headless.sh <out>/on
+bash .agents/skills/profile-game/scripts/collect-headless.sh <out>/off     # PGO=off is the default
+PGO=cmd/lunar-fever/default.pgo bash .agents/skills/profile-game/scripts/collect-headless.sh <out>/on
 ```
 
 Run each at least three times, interleaved, and compare `systems` and `CollisionResolutionSystem`

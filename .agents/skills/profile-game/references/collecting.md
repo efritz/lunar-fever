@@ -46,7 +46,7 @@ Telemetry and the CPU profile are separate windows; take the 30 second CPU profi
 `cmd/simulate` runs scripted npc scenarios against the update systems with no window.
 
 ```bash
-bash .claude/skills/profile-game/scripts/collect-headless.sh <out-dir>
+bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>
 ```
 
 It builds the simulator and runs the default map with a mixed crowd, twice with one seed: a pure run that

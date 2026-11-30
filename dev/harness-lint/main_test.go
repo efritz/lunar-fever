@@ -462,17 +462,39 @@ func TestSkills(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assertCodes(t, runSkills(repoWith(t, tt.files)), tt.codes...)
+			repo := repoWith(t, tt.files)
+			if err := os.MkdirAll(filepath.Join(repo.root, ".claude"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink(claudeSkillsTarget, filepath.Join(repo.root, claudeSkillsLink)); err != nil {
+				t.Fatal(err)
+			}
+
+			assertCodes(t, runSkills(repo), tt.codes...)
 		})
 	}
+}
+
+// Claude Code reads skills from .claude/skills, and they are kept under .agents.
+func TestSkillsAreLinkedFromClaude(t *testing.T) {
+	files := map[string]string{
+		agentsFile:                           "`profile-game`",
+		skillsDir + "/profile-game/SKILL.md": "---\nname: profile-game\ndescription: Find where the frame time goes.\n---\n",
+	}
+
+	assertCodes(t, runSkills(repoWith(t, files)), "skills-not-linked")
+
+	// A copy of the skills where the link should be is not the link.
+	files[claudeSkillsLink+"/profile-game/SKILL.md"] = files[skillsDir+"/profile-game/SKILL.md"]
+	assertCodes(t, runSkills(repoWith(t, files)), "skills-not-linked")
 }
 
 func TestDocPaths(t *testing.T) {
 	repo := repoWith(t, map[string]string{
 		"internal/world/world.go":                "package world\n",
 		"scripts/check.sh":                       "",
-		".claude/skills/profile/scripts/run.sh":  "",
-		".claude/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
+		".agents/skills/profile/scripts/run.sh":  "",
+		".agents/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
 		".agents/struggle-log/1780000001":        "`internal/gone` is not checked in an entry\n",
 		"docs/plans/completed/a-record.md":       "`internal/gone` is not checked in a completed plan\n",
 		"docs/good.md": "Paths that exist: `internal/world/world.go`, `internal/world`, `./scripts/check.sh`,\n" +
@@ -487,7 +509,7 @@ func TestDocPaths(t *testing.T) {
 	sortFindings(findings)
 	assertCodes(t, findings, "path-does-not-exist", "path-does-not-exist", "path-does-not-exist")
 
-	for i, path := range []string{".claude/skills/profile/references/a.md", "docs/bad.md", "docs/bad.md"} {
+	for i, path := range []string{".agents/skills/profile/references/a.md", "docs/bad.md", "docs/bad.md"} {
 		if findings[i].Path != path {
 			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
 		}

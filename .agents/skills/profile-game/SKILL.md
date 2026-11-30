@@ -30,7 +30,7 @@ the HTTP endpoints: [references/collecting.md](./references/collecting.md).
 
 | Question                                          | Workload                                                                              |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Update path: physics, pathfinding, avoidance, npcs | **Headless simulator**, deterministic, no window: `bash .claude/skills/profile-game/scripts/collect-headless.sh <out-dir>` |
+| Update path: physics, pathfinding, avoidance, npcs | **Headless simulator**, deterministic, no window: `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>` |
 | Render path, GL, swap, hitches, load time          | **Real game, unattended**: `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh` (opens a window) |
 | Something a person does (clicking, editor, menus)  | **Real game, live**: `LUNAR_FEVER_PPROF=1 ./scripts/run.sh`, then pull from `localhost:6060` while they play |
 
@@ -112,9 +112,9 @@ before and after are comparable. Measure on a clean tree at both commits, three 
 and compare `systems` mean ms and the subsystem you changed:
 
 ```bash
-bash .claude/skills/profile-game/scripts/collect-headless.sh <out-dir>/before
+bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>/before
 # make the change
-bash .claude/skills/profile-game/scripts/collect-headless.sh <out-dir>/after
+bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>/after
 diff <(grep -E 'systems|System' <out-dir>/before/telemetry.txt) <(grep -E 'systems|System' <out-dir>/after/telemetry.txt)
 ```
 

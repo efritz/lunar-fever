@@ -102,6 +102,16 @@ func (r *Repo) Read(p string) string {
 	return string(contents)
 }
 
+// Readlink returns what the symlink at p points to, or nothing when p is not a symlink.
+func (r *Repo) Readlink(p string) string {
+	target, err := os.Readlink(filepath.Join(r.root, filepath.FromSlash(p)))
+	if err != nil {
+		return ""
+	}
+
+	return filepath.ToSlash(target)
+}
+
 // TopLevel returns the names of the directories at the root.
 func (r *Repo) TopLevel() []string {
 	var dirs []string

@@ -60,10 +60,11 @@ Rules for each kind of change:
   checks them.
 - **Scripts**: a header comment with purpose, usage, and exit codes. Exit 0 for clean, 1 for
   found something, 2 for could not run, and never 0 when a step was skipped.
-- **A skill**: a directory under `.claude/skills` with a `SKILL.md` whose frontmatter has
+- **A skill**: a directory under `.agents/skills` (what an agent reads is kept under
+  `.agents`, and `.claude/skills` is a symlink to it) with a `SKILL.md` whose frontmatter has
   the directory's name and a description that says what it does and when to use it, written
   with the words someone asking for it would use. Add a line to the skills list in
-  `AGENTS.md`. In the Claude sandbox a shell command cannot write under `.claude/skills`;
+  `AGENTS.md`. In the Claude sandbox a shell command cannot write under `.agents/skills`;
   the Edit and Write tools can. Keep it to the procedure and the judgment, and link to the reference.
 - **A harness-lint check**: `dev/harness-lint/README.md`.
 

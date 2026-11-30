@@ -10,7 +10,12 @@ import (
 
 const (
 	agentsFile = "AGENTS.md"
-	skillsDir  = ".claude/skills"
+	skillsDir  = ".agents/skills"
+
+	// claudeSkillsLink is where Claude Code looks for skills, and claudeSkillsTarget is what
+	// it has to be a symlink to: what an agent reads is kept under .agents.
+	claudeSkillsLink   = ".claude/skills"
+	claudeSkillsTarget = "../.agents/skills"
 
 	// maxAgentsBytes bounds AGENTS.md. It is loaded into every session whatever the task,
 	// so what only some tasks need belongs in docs or in a skill, which load when asked for.
@@ -56,6 +61,10 @@ func runSkills(repo *Repo) []Finding {
 		if dir, _, ok := strings.Cut(rest, "/"); ok && !slices.Contains(dirs, dir) {
 			dirs = append(dirs, dir)
 		}
+	}
+
+	if len(dirs) > 0 && repo.Readlink(claudeSkillsLink) != claudeSkillsTarget {
+		add("skills-not-linked", claudeSkillsLink, "it is not a symlink to "+claudeSkillsTarget+", so Claude Code does not find the skills", "run `ln -s "+claudeSkillsTarget+" "+claudeSkillsLink+"`, and keep the skills themselves under "+skillsDir)
 	}
 
 	for _, dir := range dirs {
