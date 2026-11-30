@@ -1,6 +1,8 @@
 package menu
 
 import (
+	"fmt"
+
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/updates"
 )
@@ -26,12 +28,27 @@ func (s *Screens) CheckForUpdate() error {
 	return nil
 }
 
+// updateLabel returns the text of the entry that offers an update from the current version
+// to the update's. A version that is not known is left out, and so is the current one when
+// it names the update as well: a release that was built again differs without a new name.
+// The arrow is spelled in ASCII, which is all the font's atlas holds.
+func updateLabel(current, update string) string {
+	switch {
+	case update == "":
+		return "Download update"
+	case current == "" || current == update:
+		return fmt.Sprintf("Download update (%s)", update)
+	default:
+		return fmt.Sprintf("Download update (%s -> %s)", current, update)
+	}
+}
+
 // MainMenu returns the menu the game starts in.
 func (s *Screens) MainMenu() view.View {
 	return s.transition(func(transition *view.Transition) view.View {
 		menu := NewMenu(s.engineCtx, transition, nil)
 		if s.update != nil {
-			menu.AddEntry("Download update", func() {
+			menu.AddEntry(updateLabel(s.update.Versions()), func() {
 				if err := s.update.Update(); err != nil {
 					panic(err)
 				}

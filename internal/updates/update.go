@@ -18,10 +18,19 @@ import (
 	"time"
 )
 
+// version names the release this binary was built as, such as v0.1.2. The release build sets
+// it at link time (scripts/release-build.sh), and it is empty in any other build.
+var version string
+
 type Updater struct {
 	baseURL        string
 	binaryBasename string
 	updateChecksum string
+
+	// The versions name the two binaries for the player and decide nothing: whether there is
+	// an update is a matter of the checksums alone. Either is empty when it is not known.
+	currentVersion string
+	updateVersion  string
 }
 
 // NewUpdater asks the release server which binary is current for this platform. An updater
@@ -36,7 +45,10 @@ func newUpdater(baseURL string) (*Updater, error) {
 		return nil, err
 	}
 
-	manifest := struct{ Files []string }{}
+	manifest := struct {
+		Files   []string
+		Version string
+	}{}
 	if err := json.Unmarshal(content, &manifest); err != nil {
 		return nil, fmt.Errorf("malformed manifest: %w", err)
 	}
@@ -53,7 +65,7 @@ func newUpdater(baseURL string) (*Updater, error) {
 	// A release is a binary and its checksum, whose name is the binary's with a suffix and so
 	// sorts after it.
 	if len(matches) != 2 {
-		return &Updater{baseURL: baseURL}, nil
+		return &Updater{baseURL: baseURL, currentVersion: version}, nil
 	}
 
 	sort.Strings(matches)
@@ -67,7 +79,16 @@ func newUpdater(baseURL string) (*Updater, error) {
 		baseURL:        baseURL,
 		binaryBasename: matches[0],
 		updateChecksum: strings.TrimSpace(string(checksum)),
+		currentVersion: version,
+		updateVersion:  manifest.Version,
 	}, nil
+}
+
+// Versions returns the version of the running binary and of the published one. The first is
+// empty for a build that was not released, and the second for a release published before
+// the manifest named its version.
+func (u *Updater) Versions() (current, update string) {
+	return u.currentVersion, u.updateVersion
 }
 
 func (u *Updater) HasUpdate() (bool, error) {

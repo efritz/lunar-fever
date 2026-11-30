@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # purpose: Build the release binaries (macOS on Apple Silicon, and Windows) and their checksums.
 # usage:   ./scripts/release-build.sh [output-dir]     # default: the repository root
+# env:     VERSION names the release in the binaries; default: git describe
 # outputs: lunar-fever-darwin-arm64_<timestamp>, lunar-fever-windows-amd64_<timestamp>.exe, and
 #          a .sum256 for each, in the output directory
 #
@@ -12,6 +13,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/go-env.sh
 
+# The game shows this beside the version of the update it is offered (internal/updates).
+VERSION="${VERSION:-$(git describe --tags --always --dirty)}"
+VERSION_FLAG="-X github.com/efritz/lunar-fever/internal/updates.version=$VERSION"
+
 # Add timestamp to filenames
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 
@@ -19,7 +24,7 @@ echo 'Compiling for Apple Silicon...'
 env GOOS='darwin' \
     GOARCH='arm64' \
     go build \
-        -ldflags -linkmode=external \
+        -ldflags "-linkmode=external $VERSION_FLAG" \
         -o "$SCRATCH_DIR/lunar-fever-darwin-arm64_$TIMESTAMP" \
         ./cmd/lunar-fever
 shasum -a 256 "$SCRATCH_DIR/lunar-fever-darwin-arm64_$TIMESTAMP" | cut -d' ' -f1 > "$SCRATCH_DIR/lunar-fever-darwin-arm64_$TIMESTAMP.sum256"
@@ -33,7 +38,7 @@ env GOOS='windows' \
     CGO_ENABLED='1' \
     CC='x86_64-w64-mingw32-gcc' \
     go build \
-        -ldflags '-linkmode=external -H=windowsgui' \
+        -ldflags "-linkmode=external -H=windowsgui $VERSION_FLAG" \
         -o "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" \
         ./cmd/lunar-fever
 shasum -a 256 "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" | cut -d' ' -f1 > "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe.sum256"
