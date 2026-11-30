@@ -1,0 +1,64 @@
+package controls
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/go-gl/glfw/v3.3/glfw"
+)
+
+type playerMovementSystem struct {
+	*client.GameContext
+}
+
+func NewPlayerMovementSystem(ctx *client.GameContext) system.System {
+	return &playerMovementSystem{GameContext: ctx}
+}
+
+func (s *playerMovementSystem) Process(elapsedMs int64) {
+	if s.ControllingRover {
+		return
+	}
+
+	playerXDir := float32(s.Keyboard.Axis(glfw.KeyA, glfw.KeyD))
+	playerYDir := float32(s.Keyboard.Axis(glfw.KeyW, glfw.KeyS))
+
+	if s.Keyboard.IsKeyDown(glfw.KeyLeftShift) {
+		playerXDir *= 1.5
+		playerYDir *= 1.5
+	}
+
+	mouse := s.Camera.Unproject(s.Mouse.Position())
+
+	for _, entity := range s.PlayerCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+
+		if healthComponent, ok := s.HealthComponentManager.GetComponent(entity); !ok || !healthComponent.Alive() {
+			// A burst of air carries a body off, which is braked against it where it would
+			// otherwise lie still.
+			if s.Swept(physicsComponent.Body.Position) {
+				world.BrakeBody(physicsComponent.Body, elapsedMs)
+			} else {
+				physicsComponent.Body.LinearVelocity = math.Vector{0, 0}
+				physicsComponent.Body.AngularVelocity = 0
+			}
+			continue
+		}
+
+		angle := world.Facing(mouse.Sub(physicsComponent.Body.Position))
+
+		if physicsComponent.Body.Orient != angle {
+			physicsComponent.Body.SetOrient(angle)
+		}
+
+		if playerXDir != 0 || playerYDir != 0 {
+			world.SteerBody(physicsComponent.Body, math.Vector{playerXDir, playerYDir}, elapsedMs)
+		} else {
+			world.BrakeBody(physicsComponent.Body, elapsedMs)
+		}
+	}
+}

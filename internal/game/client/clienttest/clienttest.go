@@ -1,0 +1,88 @@
+// Package clienttest builds what the tests of the game's systems start from: a game context
+// with no window behind it, whose keyboard and mouse the test works directly.
+package clienttest
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/input"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
+	"github.com/go-gl/glfw/v3.3/glfw"
+)
+
+// EngineContext returns an engine context with a keyboard and a mouse and no window.
+func EngineContext() *window.Context {
+	return &window.Context{
+		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
+	}
+}
+
+// GameContext returns a game context over an empty map with a player in it.
+func GameContext(t *testing.T) (*client.GameContext, entity.Entity) {
+	t.Helper()
+
+	tileMap := maps.NewTileMap(4, 4)
+	ctx := client.NewGameContext(EngineContext(), tileMap, navmesh.Construct(tileMap))
+
+	return ctx, world.CreatePlayer(ctx.World, math.Vector{X: 100, Y: 100})
+}
+
+// BreachGameContext returns a game context over the breach map, with its walls built and a
+// player on its bottom row.
+func BreachGameContext(t *testing.T) *client.GameContext {
+	t.Helper()
+
+	tileMap := BreachMap()
+	ctx := client.NewGameContext(EngineContext(), tileMap, navmesh.Construct(tileMap))
+	level.Populate(ctx.World, BreachLevel(tileMap))
+
+	return ctx
+}
+
+// BreachLevel returns a level over the breach map with the player on its bottom row.
+func BreachLevel(tileMap *maps.TileMap) level.Level {
+	return level.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}}
+}
+
+// BreachMap returns a block of floor two tiles on a side in the top left corner of a
+// map, so that the hull on its north and west lies along the sides of the map and the hull
+// on its south and east does not. A wall stands between the two tiles of its top row.
+//
+//	      col 0   col 1
+//	row 0   .   |   .
+//	row 1   .       .
+func BreachMap() *maps.TileMap {
+	m := maps.NewTileMap(3, 3)
+	for row := range 2 {
+		for col := range 2 {
+			m.AddFloor(row, col)
+		}
+	}
+	m.SetEdge(0, 0, maps.EastEdge, maps.EdgeWall)
+
+	return m
+}
+
+// Press makes a key newly down on the next update.
+func Press(ctx *client.GameContext, key glfw.Key) {
+	ctx.Keyboard.OnKeyChange(key, glfw.Press)
+	ctx.Keyboard.Update()
+}
+
+func Release(ctx *client.GameContext, key glfw.Key) {
+	ctx.Keyboard.OnKeyChange(key, glfw.Release)
+	ctx.Keyboard.Update()
+}
+
+// Point puts the mouse on a point of the world.
+func Point(ctx *client.GameContext, x, y float32) {
+	ctx.Mouse.OnPositionChange(float64(x), float64(y))
+	ctx.Mouse.Update()
+}

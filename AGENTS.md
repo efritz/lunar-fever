@@ -35,8 +35,8 @@ read them, and in skills.
 
 ## Layout
 
-- `internal/game/world` is the base and everything in it. `world/npc` moves the npcs, `world/level` places everyone, and `world/systems` is the update loop of both the game and the headless simulator (`world/simulation`, run by `cmd/simulate`).
-- `internal/game/client` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
+- `internal/game/world` is the base and everything in it. `world/npc` moves the npcs, `world/level` places everyone, and `world/systems` is the update loop of the game and the headless simulator (`world/simulation`, `cmd/simulate`).
+- `internal/game/client` is the running game: `client/gameplay` the view, `client/controls` input, `client/render` drawing, `client/debug` the overlay. Its `GameContext` embeds the world and the engine context.
 - `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `client/maprender`.
 - `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.
 - `internal/engine` is the engine, told what it needs of the game in a `window.Config`: `core` (`ecs`, `physics`, `telemetry`, the loop) needs no window; `window` (`rendering`, `input`, `camera`, `view`) does.

@@ -152,7 +152,17 @@ The running game, in `internal/game/client`: the gameplay view, the systems that
 the render systems, the menus, the map editor, and drawing a map. May import anything below
 it.
 
-**Packages:** `internal/game/client`, `internal/game/client/editor`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/updates`.
+`client` itself is the `GameContext` that every system of the game embeds, and the camera
+director. The systems import it and are not imported by it:
+
+- `client/controls` turns the keyboard and mouse into what the player does.
+- `client/render` draws what is always drawn: the ground, scientists, the rover, doors.
+- `client/debug` is the debug overlay, and the keys that only work while it is up.
+- `client/gameplay` is the view of a game. It is the one place that knows every system of
+  the game, and adds them to the update and render managers in the order they run.
+- `client/clienttest` builds a game context without a window for the tests of the others.
+
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/updates`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd
@@ -169,7 +179,7 @@ from `internal`.
 - It moves a body or changes what is on the map: `world`. It decides what an npc does:
   `world/npc`. Take what it needs from the `World`, never from a `GameContext`.
 - It reads the keyboard or mouse and turns that into something the world does: a system in
-  `internal/game/client` that calls into `world`.
+  `client/controls` that calls into `world`.
 - It draws: a render system in `internal/game/client`, or `client/maprender` for the map.
 - It is geometry over tiles or the mesh and knows nothing of entities: `maps`, or
   `maps/navmesh` if it is about the mesh. Geometry that knows nothing of maps either

@@ -15,19 +15,19 @@ decision is the one that is expensive to get wrong: `docs/layering.md`.
 | The system...                                        | Package                    | It embeds      |
 | ---------------------------------------------------- | -------------------------- | -------------- |
 | moves bodies, decides what entities do, changes state | `internal/game/world`, or `world/npc` for npcs | `*World` |
-| reads the keyboard or mouse                           | `internal/game/client`        | `*GameContext` |
-| draws                                                 | `internal/game/client`        | `*GameContext` |
+| reads the keyboard or mouse                           | `internal/game/client/controls` | `*client.GameContext` |
+| draws                                                 | `internal/game/client/render`, or `client/debug` if only the debug overlay shows it | `*client.GameContext` |
 
 A system that reads input **and** changes the world is two things. The decision goes in
 `world` as a function or a system that takes plain values, and a thin system in
-`internal/game/client` reads the input and calls it. `npc_command_system.go` calling into
+`internal/game/client/controls` reads the input and calls it. `npc_command_system.go` calling into
 `world/npc/commands.go` is the example. This is what keeps the simulator able to run
 everything that matters without a window.
 
 ## 2. Write it
 
 Follow `internal/game/world/health_system.go` for the world and
-`internal/game/client/door_render_system.go` for a render system:
+`internal/game/client/render/door_render_system.go` for a render system:
 
 - An unexported struct that embeds the context, and an exported constructor that returns
   `system.System`.
@@ -64,9 +64,9 @@ under its type name. Add spans inside a system only to split up one that is expe
   layer is the order added, and it matters: physics and collision resolution run first, the
   game's controllers next, and the systems that react to where bodies are run after.
 - An input system: pass it to `systems.Add` as a controller from
-  `internal/game/client/gameplay.go`, so that it runs after physics and before the systems that
+  `internal/game/client/gameplay/gameplay.go`, so that it runs after physics and before the systems that
   react.
-- A render system: the render manager in `internal/game/client/gameplay.go`, with a layer
+- A render system: the render manager in `internal/game/client/gameplay/gameplay.go`, with a layer
   number. Higher layers draw on top.
 
 A system added only to the game does not run in the simulator. If the simulator should run

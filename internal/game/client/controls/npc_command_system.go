@@ -1,0 +1,25 @@
+package controls
+
+import (
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
+)
+
+// npcCommandSystem sends every npc to the point in the world that the player clicks on. It
+// runs before the npc movement system so that an npc sets off in the update it is told to.
+type npcCommandSystem struct {
+	*client.GameContext
+}
+
+func NewNpcCommandSystem(ctx *client.GameContext) system.System {
+	return &npcCommandSystem{GameContext: ctx}
+}
+
+func (s *npcCommandSystem) Process(elapsedMs int64) {
+	if !s.Mouse.LeftButtonNewlyDown() {
+		return
+	}
+
+	npc.SendTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
+}
