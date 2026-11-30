@@ -126,7 +126,7 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 
 	// The speed at which each contact point should separate is fixed by how fast the bodies
 	// approach before any impulses are applied. Deriving it from the velocity during the solver
-	// iterations would scale the bounce down with every pass.
+	// passes would scale the bounce down with every one.
 	c.bounces = make([]float32, len(c.contacts))
 	for i, contact := range c.contacts {
 		r1 := contact.Sub(c.body1.Position)

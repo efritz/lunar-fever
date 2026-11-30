@@ -88,7 +88,9 @@ func NewCollisionResolutionSystem(componentManager *component.Manager, collectio
 	return s
 }
 
-const iterations = 10 // TODO - rename
+// impulsePasses is how many times a step applies the impulses of every contact. An impulse
+// at one contact undoes some of what another did, and each pass leaves less to undo.
+const impulsePasses = 10
 
 func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	var contacts []*Contact
@@ -155,7 +157,7 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 		}
 	}
 
-	for j := 0; j < iterations; j++ {
+	for range impulsePasses {
 		for _, contact := range contacts {
 			contact.ApplyImpulse()
 		}

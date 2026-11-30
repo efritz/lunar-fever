@@ -54,7 +54,6 @@ owner's to say.
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
   explanation, and a fixture does not know its body.
   `internal/engine/core/physics/contact.go`
-- `iterations` is to be renamed. `internal/engine/core/physics/collision.go`
 
 ## The harness
 
@@ -81,3 +80,4 @@ owner's to say.
 - Collisions push bodies apart by a share of their overlap that depends on the time that
   passed and not on the number of updates. The study and its numbers are in
   [../engine.md](../engine.md), under physics.
+- `iterations` of the collision system is `impulsePasses`, named for what it counts.

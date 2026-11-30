@@ -260,11 +260,11 @@ func TestContactApplyImpulseHeadOnInelastic(t *testing.T) {
 	require.NotNil(t, contact)
 	require.Len(t, contact.contacts, 2)
 
-	for range iterations {
+	for range impulsePasses {
 		contact.ApplyImpulse()
 	}
 
-	// Momentum is conserved exactly, and the iterations bring the bodies close to rest.
+	// Momentum is conserved exactly, and the passes bring the bodies close to rest.
 	assertVectorInDelta(t, math.Vector{}, body1.LinearVelocity.Add(body2.LinearVelocity))
 	assert.InDelta(t, 0, body1.AngularVelocity+body2.AngularVelocity, delta)
 	assert.InDelta(t, 0, body1.LinearVelocity.X, 1e-2)
@@ -295,7 +295,7 @@ func TestContactApplyImpulseRestitutionSingleContact(t *testing.T) {
 			require.NotNil(t, contact)
 			require.Len(t, contact.contacts, 1)
 
-			for range iterations {
+			for range impulsePasses {
 				contact.ApplyImpulse()
 			}
 
@@ -328,7 +328,7 @@ func TestContactApplyImpulseRestitutionTwoContacts(t *testing.T) {
 			require.NotNil(t, contact)
 			require.Len(t, contact.contacts, 2)
 
-			for range iterations {
+			for range impulsePasses {
 				contact.ApplyImpulse()
 			}
 
@@ -363,7 +363,7 @@ func TestContactApplyImpulseAgainstStaticBody(t *testing.T) {
 
 	contact := newContactBetween(body, wall)
 	require.NotNil(t, contact)
-	for range iterations {
+	for range impulsePasses {
 		contact.ApplyImpulse()
 	}
 
@@ -391,7 +391,7 @@ func TestContactApplyImpulseFriction(t *testing.T) {
 			contact := newContactBetween(body, floor)
 			require.NotNil(t, contact)
 			assertVectorInDelta(t, math.Vector{X: 0, Y: 1}, contact.normal)
-			for range iterations {
+			for range impulsePasses {
 				contact.ApplyImpulse()
 			}
 
