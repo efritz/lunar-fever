@@ -70,8 +70,9 @@ and the base renderer are under their own headings above.
 - Straightening a path allocates its portals and points on every plan, 43 allocations on
   a long route of the default map. `smoothPath` in `internal/game/maps/navmesh/smooth.go`,
   and [../profiling.md](../profiling.md#done-since-the-audit).
-- `Mesh.Within`, `Mesh.ClosestPoint`, `OnMesh`, and `NewLaneMap` look at every triangle of
-  the mesh for each point asked about. Row 6.
+- `OnMesh` looks at every triangle it is handed, and `NewLaneMap` hands it every triangle
+  of the mesh for each point it probes, which is quadratic in the mesh. Row 6, and
+  [../profiling.md](../profiling.md#done-since-the-audit).
 - A component lookup is two map lookups and a type assertion, 12% of the systems' CPU with
   forty npcs. Row 7.
 - The door opener tests every door against every scientist, and copies the scientists for
@@ -133,4 +134,7 @@ owner's to say.
   where it could not be got at. [../world.md](../world.md#objects)
 - A search for a way keeps its state in slices on the mesh and its open nodes in a heap,
   where it allocated for each node and scanned every open node for the cheapest.
+  [../profiling.md](../profiling.md#done-since-the-audit)
+- `Mesh.PlanWhere`, `Mesh.ClosestPoint`, and `Mesh.Within` find the triangles near a point
+  through a grid, where they measured the distance to every triangle.
   [../profiling.md](../profiling.md#done-since-the-audit)

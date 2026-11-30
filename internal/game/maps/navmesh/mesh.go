@@ -17,8 +17,10 @@ type Mesh struct {
 	// neighbors are the nodes next to each node of the graph, by id, which every search needs.
 	neighbors [][]neighborInfo
 
-	// triangles are the triangles of the mesh, room by room in the order they were built.
+	// triangles are the triangles of the mesh, room by room in the order they were built,
+	// and grid finds the ones near a point.
 	triangles []Bound
+	grid      *triangleGrid
 
 	// doors are the doorways of the base in order of id, as the graph holds them.
 	doors []*NavigationNode
@@ -29,8 +31,8 @@ type Mesh struct {
 	islands []int
 
 	// searcher holds what a search for a way writes down as it goes, kept between
-	// searches so that one allocates only the path it returns. It makes planning on a
-	// mesh something for one goroutine at a time.
+	// searches so that one allocates only the path it returns. It and the grid make
+	// asking anything of a mesh something for one goroutine at a time.
 	searcher searcher
 }
 
@@ -45,6 +47,8 @@ func NewMesh(base *Base) *Mesh {
 			}
 		}
 	}
+
+	mesh.grid = newTriangleGrid(mesh.triangles)
 
 	for _, node := range base.NavigationGraph.Nodes {
 		if node.Door {
@@ -68,22 +72,13 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 // in, which the body has to be let out of. There is no path to a target in a node that the
 // body may not enter. A nil enter lets it in everywhere.
 func (m *Mesh) PlanWhere(position, target math.Vector, blocked []Obstruction, enter func(node int) bool) (waypoints []math.Vector, route []int, _ bool) {
-	var from, to Bound
-	minFromDist, minToDist := float32(stdmath.MaxFloat32), float32(stdmath.MaxFloat32)
-
-	for _, bound := range m.triangles {
-		if fromDist := bound.DistanceTo(position); fromDist < minFromDist {
-			minFromDist = fromDist
-			from = bound
-		}
-		if toDist := bound.DistanceTo(target); toDist < minToDist {
-			minToDist = toDist
-			to = bound
-		}
-	}
-	if len(from.Vertices) != 3 || len(to.Vertices) != 3 {
+	// The triangles nearest the two ends, and of two as near the one that comes first
+	nearestFrom, _ := m.grid.nearest(position, false)
+	nearestTo, _ := m.grid.nearest(target, false)
+	if nearestFrom < 0 || nearestTo < 0 {
 		return nil, nil, false
 	}
+	from, to := m.triangles[nearestFrom], m.triangles[nearestTo]
 
 	// While standing in a doorway the npc is between two rooms. Start from the door itself
 	// so that the path continues out the far side instead of turning back to approach it.
@@ -130,28 +125,19 @@ func (m *Mesh) Walk(from, to math.Vector, blocked []Obstruction) (length float32
 // ClosestPoint returns the point of the navigation mesh closest to the given point. The
 // flag is false if there is no mesh.
 func (m *Mesh) ClosestPoint(point math.Vector) (math.Vector, bool) {
-	closest, closestDistance, found := math.Vector{}, float32(0), false
-	for _, bound := range m.triangles {
-		candidate := bound.ClosestPoint(point)
-		if distance := candidate.Sub(point).Len(); !found || distance < closestDistance {
-			closest, closestDistance, found = candidate, distance, true
-		}
+	nearest, _ := m.grid.nearest(point, true)
+	if nearest < 0 {
+		return math.Vector{}, false
 	}
 
-	return closest, found
+	return m.triangles[nearest].ClosestPoint(point), true
 }
 
 // Within appends the triangles of the navigation mesh within a distance of a point to the
 // given slice. A caller that asks on every update passes the slice it got last time, cut to
 // no length, to save allocating another.
 func (m *Mesh) Within(point math.Vector, distance float32, triangles []Bound) []Bound {
-	for _, bound := range m.triangles {
-		if bound.DistanceTo(point) <= distance {
-			triangles = append(triangles, bound)
-		}
-	}
-
-	return triangles
+	return m.grid.within(point, distance, triangles)
 }
 
 // OnMesh returns true if a point is on one of the given triangles of the navigation mesh.

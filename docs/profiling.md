@@ -125,6 +125,16 @@ about a row is here, with what it measured.
   allocations to 13. What is left allocates in `smoothPath`. The simulator prints what it
   printed.
 
+- **Row 6, where the mesh is.** The triangles of a mesh are filed in a grid of cells a tile
+  wide (`navmesh/triangle_grid.go`). `PlanWhere` finds the triangles at its two ends
+  through it, and `Mesh.ClosestPoint` and `Mesh.Within` ask it too. It gives the answer
+  that looking at every triangle in order gives, to the bit, which its tests hold against
+  doing just that. `BenchmarkPlanDefaultMapShortRoute` went from 2.7 µs to 1.4 µs, and a
+  plan to somewhere that cannot be reached on the test map from 1.0 µs to 0.14 µs. Making
+  a mesh allocates 38 KB where it allocated 15 KB, in the same 18 µs. `OnMesh`, which is
+  handed its triangles, and `NewLaneMap`, which calls it for every triangle, still look
+  at every one. The simulator prints what it printed.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.
