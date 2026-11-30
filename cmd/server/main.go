@@ -1,124 +1,73 @@
 package main
 
 import (
-	"fmt"
+	"crypto/subtle"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
+
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 )
 
 const (
 	uploadDir = "/var/data"
+	address   = ":8080"
 )
 
-var authPassword string
-
 func main() {
-	// Get the auth password from the environment
-	authPassword = os.Getenv("AUTH_PASSWORD")
+	authPassword := os.Getenv("AUTH_PASSWORD")
 	if authPassword == "" {
-		fmt.Println("Warning: AUTH_PASSWORD not set in environment")
+		slog.Warn("AUTH_PASSWORD not set in environment")
 	}
 
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "Hello World")
+	// Any user name is accepted: the password alone guards uploads.
+	auth := middleware.BasicAuth(func(_ *echo.Context, _, password string) (bool, error) {
+		return subtle.ConstantTimeCompare([]byte(password), []byte(authPassword)) == 1, nil
 	})
 
-	http.HandleFunc("/upload", uploadHandler)
-	http.HandleFunc("/assets/", assetsHandler)
+	e := echo.New()
+	e.Use(middleware.RequestLogger(), middleware.Recover())
 
-	port := ":8080"
-	fmt.Printf("Server starting on %s\n", port)
-	if err := http.ListenAndServe(port, nil); err != nil {
-		fmt.Printf("Error starting server: %s\n", err)
+	e.GET("/", func(c *echo.Context) error {
+		return c.String(http.StatusOK, "Hello World")
+	})
+	e.POST("/upload", upload, auth)
+	e.StaticFS("/assets", os.DirFS(uploadDir))
+
+	if err := e.Start(address); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
 	}
 }
 
-func uploadHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		fmt.Printf("Error: Method not allowed - %s\n", r.Method)
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Check Basic Auth
-	_, password, ok := r.BasicAuth()
-	if !ok || password != authPassword {
-		fmt.Printf("Error: Unauthorized access attempt\n")
-		w.Header().Set("WWW-Authenticate", `Basic realm="Restricted"`)
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	// Parse the multipart form
-	err := r.ParseMultipartForm(10 << 20) // 10 MB max
+func upload(c *echo.Context) error {
+	header, err := c.FormFile("file")
 	if err != nil {
-		fmt.Printf("Error: Unable to parse form - %s\n", err)
-		http.Error(w, "Unable to parse form", http.StatusBadRequest)
-		return
+		return echo.ErrBadRequest.Wrap(err)
 	}
 
-	file, header, err := r.FormFile("file")
+	src, err := header.Open()
 	if err != nil {
-		fmt.Printf("Error: Error retrieving file from form - %s\n", err)
-		http.Error(w, "Error retrieving file from form", http.StatusBadRequest)
-		return
+		return err
 	}
-	defer file.Close()
+	defer src.Close()
 
-	// Create the upload directory if it doesn't exist
 	if err := os.MkdirAll(uploadDir, os.ModePerm); err != nil {
-		fmt.Printf("Error: Unable to create upload directory - %s\n", err)
-		http.Error(w, "Unable to create upload directory", http.StatusInternalServerError)
-		return
+		return err
 	}
 
-	// Create the destination file
 	dst, err := os.Create(filepath.Join(uploadDir, header.Filename))
 	if err != nil {
-		fmt.Printf("Error: Unable to create the file for writing - %s\n", err)
-		http.Error(w, "Unable to create the file for writing", http.StatusInternalServerError)
-		return
+		return err
 	}
 	defer dst.Close()
 
-	// Copy the uploaded file to the destination file
-	if _, err := io.Copy(dst, file); err != nil {
-		fmt.Printf("Error: Unable to write file - %s\n", err)
-		http.Error(w, "Unable to write file", http.StatusInternalServerError)
-		return
+	if _, err := io.Copy(dst, src); err != nil {
+		return err
 	}
 
-	fmt.Printf("Success: File '%s' uploaded successfully\n", header.Filename)
-	fmt.Fprintf(w, "File uploaded successfully")
-}
-
-func assetsHandler(w http.ResponseWriter, r *http.Request) {
-	filename := strings.TrimPrefix(r.URL.Path, "/assets/")
-	if filename == "" {
-		http.Error(w, "No file specified", http.StatusBadRequest)
-		return
-	}
-
-	filePath := filepath.Join(uploadDir, filename)
-
-	// Check if the file exists and is not a directory
-	fileInfo, err := os.Stat(filePath)
-	if os.IsNotExist(err) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		http.Error(w, "Unable to access file", http.StatusInternalServerError)
-		return
-	}
-	if fileInfo.IsDir() {
-		http.Error(w, "Cannot serve directories", http.StatusForbidden)
-		return
-	}
-
-	// Serve the file
-	http.ServeFile(w, r, filePath)
+	return c.String(http.StatusOK, "File uploaded successfully")
 }
