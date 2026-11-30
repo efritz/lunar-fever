@@ -24,6 +24,7 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	body.Position = position
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
 	ctx.InteractionComponentManager.AddComponent(player, &InteractionComponent{})
+	ctx.InventoryComponentManager.AddComponent(player, &InventoryComponent{})
 	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
 
 	return player

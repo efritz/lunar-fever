@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -64,12 +65,12 @@ func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 
 	unlocked := []Choice{{ActionLockDoor, true}, {ActionUnlockDoor, false}}
 	locked := []Choice{{ActionLockDoor, false}, {ActionUnlockDoor, true}}
-	assert.Equal(t, unlocked, Choices(ctx, target))
+	assert.Equal(t, unlocked, Choices(ctx, entity.Entity{}, target))
 
 	assert.False(t, Interact(ctx, player, target, ActionUnlockDoor), "it is not locked")
 	assert.True(t, Interact(ctx, player, target, ActionLockDoor))
 	assert.True(t, ctx.DoorLocked(doorAB))
-	assert.Equal(t, locked, Choices(ctx, target), "the same actions in the same places")
+	assert.Equal(t, locked, Choices(ctx, entity.Entity{}, target), "the same actions in the same places")
 
 	assert.False(t, Interact(ctx, player, target, ActionLockDoor), "it is locked already")
 	assert.True(t, Interact(ctx, player, target, ActionUnlockDoor))

@@ -29,7 +29,7 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 		}
 
 		target, ok := world.InteractableFor(s.World, entity)
-		if !ok || !offersSomething(world.Choices(s.World, target)) {
+		if !ok || !offersSomething(world.Choices(s.World, entity, target)) {
 			continue
 		}
 

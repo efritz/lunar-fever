@@ -148,6 +148,7 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 		controls.NewRoverMovementSystem(gameCtx),
 		controls.NewCameraMovementSystem(gameCtx),
 		controls.NewInteractionSystem(gameCtx),
+		controls.NewDropKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
 		debug.NewConsoleSystem(gameCtx, terminal),

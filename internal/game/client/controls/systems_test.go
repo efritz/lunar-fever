@@ -172,7 +172,7 @@ func TestPlayerStandsAndFacesWhatTheMenuIsOpenOn(t *testing.T) {
 	clienttest.Point(ctx, 96, 20)
 	target, ok := world.InteractableFor(ctx.World, player)
 	require.True(t, ok)
-	ctx.InteractionMenu.Show(target, world.Choices(ctx.World, target))
+	ctx.InteractionMenu.Show(target, world.Choices(ctx.World, player, target))
 
 	clienttest.Press(ctx, glfw.KeyW)
 	s.Process(8)

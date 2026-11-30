@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
@@ -201,7 +202,7 @@ func TestABreachIsSomethingToWorkAt(t *testing.T) {
 	target, ok := InteractableInReach(ctx, beside)
 	require.True(t, ok)
 	assert.Equal(t, Interactable{Kind: InteractableBreach, Position: v(384, 96), Breach: wallAB}, target)
-	assert.Equal(t, []Choice{{Action: ActionSealBreach, Enabled: true}}, Choices(ctx, target))
+	assert.Equal(t, []Choice{{Action: ActionSealBreach, Enabled: true}}, Choices(ctx, entity.Entity{}, target))
 	assert.Equal(t, "Seal", ActionSealBreach.Label())
 
 	_, ok = InteractableInReach(ctx, maps.TileCenter(1, 2))
@@ -233,5 +234,5 @@ func TestSealIsDisabledWhileSomethingIsInTheHole(t *testing.T) {
 
 	target, ok := InteractableInReach(ctx, maps.TileCenter(1, 5))
 	require.True(t, ok)
-	assert.Equal(t, []Choice{{Action: ActionSealBreach, Enabled: false}}, Choices(ctx, target))
+	assert.Equal(t, []Choice{{Action: ActionSealBreach, Enabled: false}}, Choices(ctx, entity.Entity{}, target))
 }

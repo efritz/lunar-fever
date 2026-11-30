@@ -68,7 +68,7 @@ inventory, and then has no body.
 ## Progress
 
 - [x] 2026-11-30: Objects lie in the world.
-- [ ] The player picks an object up and sets it down.
+- [x] 2026-11-30: The player picks an object up and sets it down.
 - [ ] The inventory is shown.
 
 ## Decisions
@@ -84,6 +84,10 @@ inventory, and then has no body.
 - 2026-11-30: `Choices` is told which scientist is asking. Whether `Take` can be done
   depends on the room in that scientist's inventory, and nothing else it offered depended
   on who asked.
+
+- 2026-11-30: what a scientist carried when they died stays in their inventory. Spilling
+  it on the floor was the other choice, and wants a place for each object that is clear,
+  which `DropSpot` finds for one. It is a line in [debt.md](../debt.md).
 
 ## Discoveries
 

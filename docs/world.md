@@ -46,7 +46,7 @@ constants in `internal/constants`.
 
 | Thing        | Made by                 | Tag or groups        | Components                           |
 | ------------ | ----------------------- | -------------------- | ------------------------------------ |
-| the player   | `world.CreatePlayer`    | player, scientist    | physics, health, interaction         |
+| the player   | `world.CreatePlayer`    | player, scientist    | physics, health, interaction, inventory |
 | an npc       | `npc.Create`            | scientist, npc       | physics, health, pathfinding         |
 | the rover    | `world.CreateRover`     | rover                | physics, rover                       |
 | a wall       | `world.CreateMapBodies` | wall                 | physics                              |
@@ -93,6 +93,19 @@ constants in `internal/constants`.
 - **A burst of air does not move an object.** The decompression system passes them over: a
   body this light would be carried through a wall between two updates. Carrying them is a
   feature of its own ([plans/goals.md](./plans/goals.md)).
+- **A scientist with an inventory carries objects** (`internal/game/world/inventory.go`):
+  up to four (`InventoryCapacity`), in the order they were picked up. Only the player is
+  given an `InventoryComponent`.
+- **A carried object has no body.** `world.PickUp` takes its physics component away, so it
+  is nowhere in the world, collides with nothing, and is not found by anything that walks
+  the bodies. Its `ObjectComponent` says that it is carried and by whom. It is still in
+  the object group.
+- `world.Drop` sets down the object picked up last, just ahead of the scientist the way
+  they face, with a new body. It does nothing if anything that collides lies between the
+  scientist and the far side of where the object would go (`DropSpot`), so nothing is set
+  down through a wall or onto a body, and the scientist turns to find room. A driver sets
+  nothing down, and neither do the dead: what a scientist carried when they died stays
+  with them.
 - A level lists the objects it starts with (`Level.Objects`). The default one has four
   charges, and a map from the editor one beside the player.
 
@@ -267,7 +280,7 @@ update to what the player did.
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:
   `SteerBody`, `BrakeBody`, and `Facing` of `world/walking` to move a body, `Damage`,
-  `Breach`, and the functions of [interaction.md](./interaction.md).
+  `Breach`, `Drop`, and the functions of [interaction.md](./interaction.md).
 - Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
   physics damps it, so it settles below the speed asked for: a player walking settles at
   two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.

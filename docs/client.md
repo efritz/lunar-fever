@@ -72,6 +72,7 @@ world, and runs as a controller ([world.md](./world.md)).
 | rover movement    | while the player is in the rover, `w` `s` are its throttle and `a` `d` turn its tires     |
 | camera movement   | the arrow keys pan and the wheel zooms (`camera.Controller`, [engine.md](./engine.md))    |
 | interaction       | pressing `e` opens the radial menu on what is in reach, and letting go chooses            |
+| drop key          | `q` sets down the object picked up last, ahead of the player; not while the menu is open  |
 | damage key        | `b` takes 15 of the player's 100 health, standing in for hazards that do not exist yet    |
 | npc command       | a left click sends the npcs to that point                                                 |
 

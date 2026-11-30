@@ -38,7 +38,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 			s.updateMenu(player, interactionComponent)
 		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) {
 			if target, ok := world.InteractableFor(s.World, player); ok {
-				s.InteractionMenu.Show(target, world.Choices(s.World, target))
+				s.InteractionMenu.Show(target, world.Choices(s.World, player, target))
 			}
 		}
 	}
@@ -55,7 +55,7 @@ func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponen
 
 	// The rover rolls on under an open menu, and getting out of it becomes possible once
 	// it has stopped
-	s.InteractionMenu.Follow(target, world.Choices(s.World, target))
+	s.InteractionMenu.Follow(target, world.Choices(s.World, player, target))
 
 	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
 	if s.Keyboard.IsKeyDown(interactionKey) {

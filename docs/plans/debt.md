@@ -42,6 +42,14 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
   the owner's to say. `internal/game/client/editor/editor.go`
 
+## Objects
+
+- What a scientist carried when they died stays in their inventory and cannot be got at.
+  [../world.md](../world.md#objects)
+- Nothing ties where a level puts an object to the map it is played on: a map from the
+  editor gets one charge beside where the player starts, floor or not, as it gets its
+  player and npc. `internal/game/world/level/level.go`
+
 ## Physics
 
 `TODO`s of the engine, none described in a document. Whether each is still wanted is the

@@ -16,10 +16,11 @@ const (
 	InteractableDoorway InteractableKind = iota
 	InteractableRover
 	InteractableBreach
+	InteractableObject
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
-// rover, or the hole a breach has left.
+// rover, the hole a breach has left, or an object lying on the floor.
 type Interactable struct {
 	Kind InteractableKind
 
@@ -34,11 +35,14 @@ type Interactable struct {
 
 	// Breach is the edge of the map that the hole of a breach is on.
 	Breach maps.EdgeRef
+
+	// Object is the object.
+	Object entity.Entity
 }
 
 // Same returns true if two interactables are the same thing, wherever each was found.
 func (i Interactable) Same(other Interactable) bool {
-	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach
+	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -50,6 +54,7 @@ const (
 	ActionEnterRover
 	ActionExitRover
 	ActionSealBreach
+	ActionPickUp
 )
 
 // Label returns the word for an action that a player is shown.
@@ -65,6 +70,8 @@ func (a Action) Label() string {
 		return "Exit"
 	case ActionSealBreach:
 		return "Seal"
+	case ActionPickUp:
+		return "Take"
 	default:
 		return ""
 	}
@@ -130,9 +137,19 @@ func roverInteractable(ctx *World, rover entity.Entity) (Interactable, bool) {
 	return Interactable{Kind: InteractableRover, Position: physicsComponent.Body.Position, Rover: rover}, true
 }
 
+// objectInteractable returns an object that lies on the floor as something to work at.
+func objectInteractable(ctx *World, object entity.Entity) (Interactable, bool) {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(object)
+	if !ok {
+		return Interactable{}, false
+	}
+
+	return Interactable{Kind: InteractableObject, Position: physicsComponent.Body.Position, Object: object}, true
+}
+
 // InteractableInReach returns the nearest thing that can be worked at from a point of the
 // world. The flag is false if nothing is in reach. Of two things as near as each other it
-// is a door before a breach, and a breach before a rover.
+// is a door before a breach, a breach before an object, and an object before a rover.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	var nearest maps.EdgeRef
 	nearestDistance, found := InteractionReach, false
@@ -168,6 +185,22 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		}
 	}
 
+	// The first of two objects equally near, in the order they were made. One that is
+	// carried has no body, and is not there to be found.
+	var nearestObject entity.Entity
+	foundObject := false
+
+	for _, object := range ctx.ObjectCollection.Entities() {
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(object)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
+			nearestObject, nearestDistance, foundObject = object, distance, true
+		}
+	}
+
 	// The reach is measured to the collider of a rover, as it is to a door
 	for _, rover := range ctx.RoverCollection.Entities() {
 		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
@@ -182,6 +215,10 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 
 	if foundRover {
 		return roverInteractable(ctx, nearestRover)
+	}
+
+	if foundObject {
+		return objectInteractable(ctx, nearestObject)
 	}
 
 	if foundBreach {
@@ -201,8 +238,14 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	return Interactable{Position: center, Door: first}, true
 }
 
-// Choices returns the actions that something offers.
-func Choices(ctx *World, target Interactable) []Choice {
+// Choices returns the actions that something offers a scientist. Which it offers is the
+// same for everyone. Whether one can be done may depend on who asks: an object can be
+// taken only by a scientist with room to carry it.
+func Choices(ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	if target.Kind == InteractableObject {
+		return []Choice{{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)}}
+	}
+
 	if target.Kind == InteractableRover {
 		roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Rover)
 		_, canExit := exitSpot(ctx, target.Rover)
@@ -228,7 +271,7 @@ func Choices(ctx *World, target Interactable) []Choice {
 // Interact has a scientist do an action to something. It returns false, and does nothing,
 // if the action cannot be done to it as things stand.
 func Interact(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
-	for _, choice := range Choices(ctx, target) {
+	for _, choice := range Choices(ctx, scientist, target) {
 		if choice.Action != action || !choice.Enabled {
 			continue
 		}
@@ -247,6 +290,8 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			return ExitRover(ctx, target.Rover)
 		case ActionSealBreach:
 			return Seal(ctx, target.Breach)
+		case ActionPickUp:
+			return PickUp(ctx, scientist, target.Object)
 		}
 	}
 

@@ -119,7 +119,7 @@ func TestRoverTakesOverTheMovementKeys(t *testing.T) {
 	// A driver who has the menu open is braked while they choose from it
 	target, ok := world.InteractableFor(ctx.World, player)
 	require.True(t, ok)
-	ctx.InteractionMenu.Show(target, world.Choices(ctx.World, target))
+	ctx.InteractionMenu.Show(target, world.Choices(ctx.World, player, target))
 	process()
 	assert.True(t, roverComponent.Brake)
 
