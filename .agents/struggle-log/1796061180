@@ -1,0 +1,1 @@
+adding a package to a deterministic layer edits dev/linters/simulation_determinism.go, which changes the stamp of ./custom-gcl, so lint could not run again until the binary was rebuilt with the network outside the sandbox; it happened once for each new package
