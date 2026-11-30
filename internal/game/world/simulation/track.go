@@ -1,0 +1,54 @@
+package simulation
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+)
+
+// Frame is a snapshot of one body taken after each update step.
+type Frame struct {
+	TimeMs         int64
+	Position       math.Vector
+	Outline        []math.Vector // collider vertices in world space
+	Waypoints      []math.Vector
+	Target         *math.Vector
+	Touching       []string // names of obstacle bodies overlapping the collider
+	TouchingBodies []string // names of the other actors overlapping the collider
+	OffMeshDist    float32  // distance from the body's center to the navigation mesh
+	Speed          float32
+	BlockedMs      int64 // how long an npc has been stopped by another body
+	Avoiding       int   // number of spots an npc is avoiding because it found them blocked
+	Swept          bool  // true if a burst of air is pushing on the body
+	Room           rooms.ID
+}
+
+// Track is the history of one body over a run.
+type Track struct {
+	Actor  Actor
+	Frames []Frame
+
+	// EndClearance is the distance from where the body ended up to the nearest obstacle. A
+	// body in the middle of a one-tile corridor or a doorway is under 32 units from a wall.
+	EndClearance float32
+
+	// EndBlock is what stopped an npc that still had somewhere to go when the run ended.
+	EndBlock Block
+
+	// EndQueueDepth is the number of npcs between this one and the body at the head of the
+	// queue it ended in. It is zero for an npc stopped by that body directly.
+	EndQueueDepth int
+}
+
+type Result struct {
+	Scenario Scenario
+	Tracks   []Track // the scenario's own npc comes first
+
+	// Breaches says what became of each breach of the scenario that came due, in the order
+	// they were made. Vented are the rooms left with less air than a sealed room.
+	Breaches []BreachRecord
+	Vented   []RoomEnd
+
+	// world is the simulation that a scenario with a breach was run on. Its map, mesh, and
+	// walls are as the run left them, which is what an image of the run is drawn over.
+	world *Simulation
+}
