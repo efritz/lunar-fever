@@ -1,0 +1,1 @@
+an agent isolated in a worktree is refused `source scripts/go-env.sh` and any command that joins git or source with && or a pipe; a bare go test needed GOCACHE set by hand from reading the script

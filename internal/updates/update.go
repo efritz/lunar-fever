@@ -123,6 +123,18 @@ func (u *Updater) Update() error {
 		return err
 	}
 
+	if err := replaceBinary(targetPath, contents, os.Rename); err != nil {
+		return err
+	}
+
+	return restart(targetPath)
+}
+
+// replaceBinary puts contents at targetPath and leaves the binary that was there beside it,
+// as .<name>.old. If the new binary cannot be put in place, the old one is put back, so
+// that a failed update leaves a game to run. rename is os.Rename, which a test replaces
+// with one that fails.
+func replaceBinary(targetPath string, contents []byte, rename func(oldPath, newPath string) error) error {
 	updateDir := filepath.Dir(targetPath)
 	filename := filepath.Base(targetPath)
 	newPath := filepath.Join(updateDir, fmt.Sprintf(".%s.new", filename))
@@ -140,19 +152,28 @@ func (u *Updater) Update() error {
 
 	// Back up current binary
 	fmt.Printf("renaming %s -> %s\n", targetPath, oldPath)
-	if err := os.Rename(targetPath, oldPath); err != nil {
+	if err := rename(targetPath, oldPath); err != nil {
 		return err
 	}
 
 	fmt.Printf("renaming %s -> %s\n", newPath, targetPath)
-	if err := os.Rename(newPath, targetPath); err != nil {
-		// TODO - try to rollback
-		return err
+	if err := rename(newPath, targetPath); err != nil {
+		// Nothing is at the path of the game now. The binary that was is put back before
+		// the error is returned, and the player is told where it is if it cannot be.
+		fmt.Printf("renaming %s -> %s\n", oldPath, targetPath)
+		if rollbackErr := rename(oldPath, targetPath); rollbackErr != nil {
+			return fmt.Errorf(
+				"put the new binary in place: %w; the previous binary could not be put back and is at %s: %w",
+				err, oldPath, rollbackErr,
+			)
+		}
+
+		return fmt.Errorf("put the new binary in place, so the previous one was put back: %w", err)
 	}
 
 	// TODO - remove old binary
 
-	return restart(targetPath)
+	return nil
 }
 
 func (u *Updater) getBinary() ([]byte, error) {

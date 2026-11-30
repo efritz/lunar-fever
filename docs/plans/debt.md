@@ -20,8 +20,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   quarantined.
 - The Windows binary and its update have been built and never run on Windows.
 - There is no build for Intel Macs or for Linux.
-- An update that fails between its two renames leaves the game without a binary at its
-  path. Also `TODO - try to rollback` in `internal/updates/update.go`.
 - The binary an update replaces is left beside the new one until the next update.
   `TODO - remove old binary` in `internal/updates/update.go`.
 - Nothing removes an old release from the server, whose disk is 1 GB against about 35 MB a
@@ -80,3 +78,6 @@ owner's to say.
 - `maps.ReadTileMap` returns an error for a file whose width or height is negative, past
   `maps.MaxTileMapSide`, or more than the data after them holds, where it panicked or
   allocated what the file asked for. `internal/game/maps`
+- An update that cannot put the new binary in place renames the previous one back, and an
+  error says so, or says where the previous one is if that fails too.
+  `internal/updates/update.go`

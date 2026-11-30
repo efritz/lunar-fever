@@ -108,12 +108,17 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   and restarts into it. The checksum comes from the same server as the binary, so it guards
   against a download that was cut short and not against a server that was taken over.
   Fetching over https is what the game relies on for that.
+- **An update that fails leaves a game to run.** If the new binary cannot be renamed into
+  place, the running one is renamed back from `.<name>.old` and the error says so. If that
+  fails as well, the error holds both failures and names the `.<name>.old` the previous
+  binary is at, which is the one case that leaves nothing at the path of the game.
 - Restarting is the only part that differs by platform (`restart_unix.go`,
   `restart_windows.go`): Windows cannot replace a running process, so the new game is
   started and this one exits. The running binary is found with `os.Executable`, not
   `os.Args[0]`, which is what was typed.
 - The tests serve a manifest from a local server (`newUpdater` takes the address). No test
-  reaches the real one.
+  reaches the real one. The exchange of the binaries (`replaceBinary`) is tested in a
+  temporary directory, with a rename that fails where a test says.
 
 ## Not done
 
@@ -121,5 +126,3 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 - The Windows binary and its update have been built and never run on Windows.
 - There is no build for Intel Macs or for Linux. A game on a platform with no release finds
   no entry for itself and offers nothing.
-- An update that fails between the two renames leaves the game without a binary at its
-  path. The previous one is beside it as `.<name>.old`.

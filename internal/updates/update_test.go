@@ -1,6 +1,7 @@
 package updates
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -130,4 +131,114 @@ func TestHasUpdate(t *testing.T) {
 	hasUpdate, err = (&Updater{updateChecksum: helloChecksum}).HasUpdate()
 	require.NoError(t, err)
 	assert.True(t, hasUpdate)
+}
+
+// binaryDir returns the path of a binary holding "old" in a directory of its own, as the
+// game is before an update.
+func binaryDir(t *testing.T) (targetPath string) {
+	t.Helper()
+
+	targetPath = filepath.Join(t.TempDir(), "lunar-fever")
+	require.NoError(t, os.WriteFile(targetPath, []byte("old"), 0755))
+
+	return targetPath
+}
+
+// failingRename returns a rename that fails each call whose number, counting from one, is
+// given, and renames on every other.
+func failingRename(err error, failedCalls ...int) func(oldPath, newPath string) error {
+	calls := 0
+
+	return func(oldPath, newPath string) error {
+		calls++
+		for _, failed := range failedCalls {
+			if calls == failed {
+				return err
+			}
+		}
+
+		return os.Rename(oldPath, newPath)
+	}
+}
+
+// assertFile asserts that the file at path holds content.
+func assertFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	actual, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, content, string(actual), path)
+}
+
+func TestReplaceBinaryLeavesTheOldOneBesideTheNew(t *testing.T) {
+	targetPath := binaryDir(t)
+	oldPath := filepath.Join(filepath.Dir(targetPath), ".lunar-fever.old")
+
+	// What an earlier update left beside the game is replaced, not in the way.
+	require.NoError(t, os.WriteFile(oldPath, []byte("older"), 0755))
+
+	require.NoError(t, replaceBinary(targetPath, []byte("new"), os.Rename))
+
+	assertFile(t, targetPath, "new")
+	assertFile(t, oldPath, "old")
+
+	info, err := os.Stat(targetPath)
+	require.NoError(t, err)
+	if runtime.GOOS != "windows" {
+		assert.NotZero(t, info.Mode()&0100, "the new binary can be run")
+	}
+}
+
+// An update that cannot move the running binary aside has changed nothing.
+func TestReplaceBinaryThatCannotMoveTheOldOneAsideLeavesIt(t *testing.T) {
+	targetPath := binaryDir(t)
+	errRename := errors.New("rename refused")
+
+	err := replaceBinary(targetPath, []byte("new"), failingRename(errRename, 1))
+	require.ErrorIs(t, err, errRename)
+
+	assertFile(t, targetPath, "old")
+}
+
+// An update that fails after the running binary was moved aside moves it back, so the game
+// is still at its path.
+func TestReplaceBinaryThatFailsPutsTheOldOneBack(t *testing.T) {
+	targetPath := binaryDir(t)
+	errRename := errors.New("rename refused")
+
+	err := replaceBinary(targetPath, []byte("new"), failingRename(errRename, 2))
+	require.ErrorIs(t, err, errRename)
+	assert.ErrorContains(t, err, "previous one was put back")
+
+	assertFile(t, targetPath, "old")
+	assert.NoFileExists(t, filepath.Join(filepath.Dir(targetPath), ".lunar-fever.old"))
+}
+
+// When the old binary cannot be moved back either, the error holds both failures and says
+// where the old binary is.
+func TestReplaceBinaryThatCannotPutTheOldOneBackSaysWhereItIs(t *testing.T) {
+	targetPath := binaryDir(t)
+	oldPath := filepath.Join(filepath.Dir(targetPath), ".lunar-fever.old")
+	errRename := errors.New("rename refused")
+	errRollback := errors.New("rollback refused")
+
+	calls := 0
+	err := replaceBinary(targetPath, []byte("new"), func(from, to string) error {
+		calls++
+		switch calls {
+		case 2:
+			return errRename
+		case 3:
+			return errRollback
+		}
+
+		return os.Rename(from, to)
+	})
+	require.ErrorIs(t, err, errRename)
+	require.ErrorIs(t, err, errRollback)
+	assert.ErrorContains(t, err, oldPath)
+	assert.Equal(t, 3, calls)
+
+	assert.NoFileExists(t, targetPath)
+	assertFile(t, oldPath, "old")
 }
