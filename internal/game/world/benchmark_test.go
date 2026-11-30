@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // These are the cost of each stage of building the mesh of the default map, and of asking
@@ -74,5 +75,33 @@ func BenchmarkNewWorldWithMapBodiesDefaultMap(b *testing.B) {
 
 	for i := 0; i < b.N; i++ {
 		CreateMapBodies(New(tileMap, base))
+	}
+}
+
+// The wall between the gallery and the hub, which joins the two largest rooms of the default
+// map. A breach has to fit in one update, and this is all of it: the rooms, the mesh, and the
+// lanes. Each breach needs a world that has not been breached, which is not timed.
+func BenchmarkBreachDefaultMap(b *testing.B) {
+	b.ReportAllocs()
+
+	for i := 0; i < b.N; i++ {
+		b.StopTimer()
+		tileMap := NewDefaultTileMap()
+		ctx := New(tileMap, navmesh.Construct(tileMap))
+		CreateMapBodies(ctx)
+		b.StartTimer()
+
+		if !Breach(ctx, 3, 12, maps.SouthEdge) {
+			b.Fatal("nothing to breach")
+		}
+	}
+}
+
+func BenchmarkBuildRoomsDefaultMap(b *testing.B) {
+	tileMap := NewDefaultTileMap()
+	b.ReportAllocs()
+
+	for i := 0; i < b.N; i++ {
+		rooms.Build(tileMap)
 	}
 }
