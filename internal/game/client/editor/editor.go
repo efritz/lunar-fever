@@ -1,6 +1,8 @@
 package editor
 
 import (
+	"errors"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
@@ -8,9 +10,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
+	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
-	"github.com/efritz/lunar-fever/internal/game/maps/loader"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
@@ -58,8 +60,14 @@ func (e *Editor) HasUnsavedChanges() bool {
 	return e.dirty
 }
 
+// Save writes the map over the one saved before. An editor whose map could not be read has
+// none to write, and leaves the file as it is.
 func (e *Editor) Save() error {
-	if err := loader.Write(e.tileMap.Trim()); err != nil {
+	if e.tileMap == nil {
+		return errNoMap
+	}
+
+	if err := savedmap.Write(e.tileMap.Trim()); err != nil {
 		return err
 	}
 
@@ -67,9 +75,19 @@ func (e *Editor) Save() error {
 	return nil
 }
 
+// errNoMap is what Save returns when the saved map could not be read.
+var errNoMap = errors.New("the saved map could not be read, so there is nothing to save over it")
+
+// Init opens the saved map, or a blank one when none has been saved. A map that is there
+// and cannot be read ends the game: starting blank in its place would let the next save
+// replace it. The editor is then left without a map, and is not updated or drawn again.
 func (e *Editor) Init() {
-	tm, err := loader.ReadTileMap()
+	tm, found, err := savedmap.Read()
 	if err != nil {
+		e.Fail(err)
+		return
+	}
+	if !found {
 		tm = maps.NewTileMap(50, 50)
 	}
 	e.tileMap = tm

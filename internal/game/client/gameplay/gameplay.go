@@ -16,7 +16,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/client/render"
-	"github.com/efritz/lunar-fever/internal/game/maps/loader"
+	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
@@ -61,33 +61,54 @@ func (w *rateWindow) Count() int {
 // setTransitionOnTime(250);
 
 // New returns a new game, which opens its menus from the given screens. It plays the
-// map saved from the editor if there is one.
+// map saved from the editor if there is one. If that map cannot be read, it returns a view
+// that ends the game with the error.
 func New(engineCtx *window.Context, screens *menu.Screens) view.View {
-	return newGameplay(engineCtx, screens, loadLevel())
+	played, err := loadLevel()
+	if err != nil {
+		return &unplayable{engineCtx: engineCtx, err: err}
+	}
+
+	return newGameplay(engineCtx, screens, played)
 }
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"
 
 // loadLevel returns the level over the map saved from the editor. If there is no such map,
-// or the default one is asked for, it returns the default level. Nothing else in the game
-// reads the map file or the environment to decide what is played.
-func loadLevel() level.Level {
+// or the default one is asked for, it returns the default level. A saved map that cannot be
+// read is an error and not the default level: the player asked for their map. Nothing else
+// in the game reads the map file or the environment to decide what is played.
+func loadLevel() (level.Level, error) {
 	if os.Getenv(defaultMapEnvVar) == "default" {
-		return level.Default()
+		return level.Default(), nil
 	}
 
-	tileMap, err := loader.ReadTileMap()
+	tileMap, found, err := savedmap.Read()
 	if err != nil {
-		if !os.IsNotExist(err) {
-			panic(err)
-		}
-
-		return level.Default()
+		return level.Level{}, err
+	}
+	if !found {
+		return level.Default(), nil
 	}
 
-	return level.Edited(tileMap)
+	return level.Edited(tileMap), nil
 }
+
+// unplayable is the view of a game whose level could not be loaded. A game is built off
+// the game's thread while a spinner turns (menu.Load), where it can neither return an
+// error nor end the game, so the failure waits here for Init, which runs on the game's
+// thread and ends the game with it. Nothing is updated or drawn after that.
+type unplayable struct {
+	engineCtx *window.Context
+	err       error
+}
+
+func (v *unplayable) Init()              { v.engineCtx.Fail(v.err) }
+func (v *unplayable) Exit()              {}
+func (v *unplayable) Update(int64, bool) {}
+func (v *unplayable) Render(int64)       {}
+func (v *unplayable) IsOverlay() bool    { return false }
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.

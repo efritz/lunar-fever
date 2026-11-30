@@ -10,8 +10,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
+	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/loader"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -356,6 +356,35 @@ func TestEditorDragCarriesOnAsTheMapGrows(t *testing.T) {
 	assert.True(t, hasFloor(e, 3, 2+e.offsetCol))
 }
 
+func TestEditorStartsBlankWithoutASavedMap(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	require.NoError(t, e.Err())
+	require.NotNil(t, e.tileMap)
+	assert.Equal(t, [2]int{50, 50}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
+}
+
+// A saved map that cannot be read ends the game with an error that names the file, and the
+// editor it leaves behind cannot save over it.
+func TestEditorFailsOnASavedMapItCannotRead(t *testing.T) {
+	inMapDir(t)
+	corrupt := []byte{0x04}
+	require.NoError(t, os.WriteFile(savedmap.Path, corrupt, 0o644))
+
+	e := openEditor(t)
+
+	require.Error(t, e.Err())
+	assert.Contains(t, e.Err().Error(), savedmap.Path)
+	assert.Contains(t, e.Err().Error(), "EOF")
+	assert.Nil(t, e.tileMap, "no blank map stands in for the one that could not be read")
+
+	assert.ErrorIs(t, e.Save(), errNoMap)
+	contents, err := os.ReadFile(savedmap.Path)
+	require.NoError(t, err)
+	assert.Equal(t, corrupt, contents, "the file is as it was")
+}
+
 func TestEditorSavesAndReopensTheMap(t *testing.T) {
 	inMapDir(t)
 	e := openEditor(t)
@@ -372,14 +401,16 @@ func TestEditorSavesAndReopensTheMap(t *testing.T) {
 	require.True(t, e.tileMap.GetBit(3, 4, maps.InteriorWallEBit))
 	require.True(t, e.HasUnsavedChanges())
 
-	_, err := loader.ReadTileMap()
-	require.Error(t, err, "nothing is written until the map is saved")
+	_, found, err := savedmap.Read()
+	require.NoError(t, err)
+	require.False(t, found, "nothing is written until the map is saved")
 
 	command(e, glfw.KeyS)
 	assert.False(t, e.HasUnsavedChanges())
 
-	saved, err := loader.ReadTileMap()
+	saved, found, err := savedmap.Read()
 	require.NoError(t, err)
+	require.True(t, found)
 	assert.True(t, sameMap(e.tileMap.Trim(), saved))
 	assert.Equal(t, [2]int{5, 3}, [2]int{saved.Width(), saved.Height()}, "three tiles of floor with a border of one")
 

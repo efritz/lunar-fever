@@ -100,11 +100,16 @@ and nothing checks that those places are floor on it.
 - The simulator does not use a `Level`. It makes the bodies of the map first and then its
   own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with
   `Populate`.
-- `map.dat` is the map the editor saves, read from the working directory. Only
+- `map.dat` is the map the editor saves, read from the working directory by
+  `internal/game/client/savedmap` and by nothing else. Only
   `internal/game/client/gameplay/gameplay.go` decides which level is played: the default one
-  if there is no file or `LUNAR_FEVER_MAP=default`, and otherwise the saved map. A file that
-  cannot be read, such as one that was cut short or saved with another tile size, stops the
-  game.
+  if there is no file or `LUNAR_FEVER_MAP=default`, and otherwise the saved map.
+- **A `map.dat` that is there and cannot be read ends the game**, in the game and in the
+  editor alike, with an error that names the file and a nonzero exit
+  (`Context.Fail`, [engine.md](./engine.md)). Such a file is one that was cut short, or
+  saved with another tile size, or that may not be opened. Only a missing file means the
+  default level, or a blank map in the editor: carrying on with another map would let the
+  editor's next save replace a file that may only be damaged.
 
 ## The tile map
 

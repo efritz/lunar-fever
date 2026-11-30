@@ -110,20 +110,22 @@ are given to `window.Run` in a `window.Config`, and the sprite shaders are its o
 
 ### maps
 
-The tile map, the edits made to it, reading and writing it, and the navigation mesh
+The tile map, the edits made to it, encoding and decoding it, and the navigation mesh
 (`maps/navmesh`): building it from a tile map, and what can be asked of it without knowing
 what walks on it (the way from one point to another, the closest point, which stretches
 are too narrow to pass in). `maps/rooms` divides the floor into the rooms that walls and
 doors close off. May import `common`, `constants`, and itself. The editor's commands
 (`maps/edits`) are here and the editor is not: a command is a snapshot around a `TileMap`
-method and needs no window.
+method and needs no window. A map is read from and written to an `io.Reader` and
+`io.Writer`: nothing here opens a file, and which file holds the saved map is the game's to
+know (`client/savedmap`).
 
 Where a tile or an edge of the map is in the world, and which tile a point is in, is
 `maps/tile.go` (`TileAt`, `TileOrigin`, `TileCenter`, `TilesIn`, `EdgeRef`, `EdgeOnSide`).
 Nothing else divides by the size of a tile to find one, or works out which tile an edge
 belongs to: the rounding at the top and left of the map is decided there once.
 
-**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`, `internal/game/maps/navmesh/navmeshtest`, `internal/game/maps/rooms`.
+**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/navmesh`, `internal/game/maps/navmesh/navmeshtest`, `internal/game/maps/rooms`.
 **Rule:** `maps-are-headless`
 **Headless:** yes
 **Deterministic:** yes
@@ -169,12 +171,15 @@ it:
 - `client/debug` is the debug overlay, and the keys that only work while it is up.
 - `client/gameplay` is the view of a game. It is the one place that knows every system of
   the game, and adds them to the update and render managers in the order they run.
+- `client/savedmap` reads and writes `map.dat`, the map the editor saves and the game
+  plays. It is the one place that touches that file, and that says what a file that cannot
+  be read means.
 - `client/clienttest` builds a game context without a window for the tests of the others.
 - `client/maprender` draws a tile map, `client/editor` is the map editor, `client/menu` the
   menus and the screens the game moves between, and `client/updates` the check for a newer
   release.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/updates`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/updates`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd

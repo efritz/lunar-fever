@@ -1,12 +1,14 @@
 package gameplay
 
 import (
+	"os"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
+	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -97,4 +99,51 @@ func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 
 	g.Update(8, true)
 	assert.Equal(t, int64(-24-8/client.InteractionMenuSlowdown), interaction.CooldownTimer, "back to full speed")
+}
+
+func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	played, err := loadLevel()
+	require.NoError(t, err)
+	assert.Equal(t, level.Default().TileMap, played.TileMap)
+}
+
+func TestLoadLevelPlaysTheSavedMap(t *testing.T) {
+	t.Chdir(t.TempDir())
+	tileMap := clienttest.DoorMap()
+	require.NoError(t, savedmap.Write(tileMap))
+
+	played, err := loadLevel()
+	require.NoError(t, err)
+	assert.Equal(t, tileMap, played.TileMap)
+
+	t.Setenv(defaultMapEnvVar, "default")
+	played, err = loadLevel()
+	require.NoError(t, err)
+	assert.Equal(t, level.Default().TileMap, played.TileMap, "the default map is played when asked for")
+}
+
+// A saved map that cannot be read is not replaced by the default level: the view that New
+// returns ends the game with an error that names the file, once it is initialized on the
+// game's thread.
+func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.WriteFile(savedmap.Path, []byte{0x04}, 0o644))
+
+	_, err := loadLevel()
+	require.Error(t, err)
+
+	engineCtx := clienttest.EngineContext()
+	v := New(engineCtx, nil)
+	require.NoError(t, engineCtx.Err(), "a game is built off the game's thread, and does not end the game from there")
+
+	v.Init()
+	require.Error(t, engineCtx.Err())
+	assert.Contains(t, engineCtx.Err().Error(), savedmap.Path)
+
+	// The default map is still playable beside a file that cannot be read.
+	t.Setenv(defaultMapEnvVar, "default")
+	_, err = loadLevel()
+	assert.NoError(t, err)
 }

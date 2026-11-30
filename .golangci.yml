@@ -166,7 +166,6 @@ linters:
           files:
             - "**/internal/game/maps/*.go"
             - "**/internal/game/maps/edits/*.go"
-            - "**/internal/game/maps/loader/*.go"
             - "**/internal/game/maps/navmesh/*.go"
             - "**/internal/game/maps/navmesh/navmeshtest/*.go"
             - "**/internal/game/maps/rooms/*.go"
