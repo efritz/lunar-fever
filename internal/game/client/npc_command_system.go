@@ -2,7 +2,7 @@ package client
 
 import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
 // npcCommandSystem sends every npc to the point in the world that the player clicks on. It
@@ -20,5 +20,5 @@ func (s *npcCommandSystem) Process(elapsedMs int64) {
 		return
 	}
 
-	world.SendNpcsTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
+	npc.SendTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
 }

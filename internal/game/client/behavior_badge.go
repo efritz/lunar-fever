@@ -3,19 +3,19 @@ package client
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
 // behaviorColor returns the color of an npc's badge: blue for one that finds another way around a
 // body, green for one that waits for it, amber for one that stays on its line, and red for
 // one that walks into it.
-func behaviorColor(b world.NpcBehavior) rendering.Color {
+func behaviorColor(b npc.Behavior) rendering.Color {
 	switch b {
-	case world.NpcBehaviorWait:
+	case npc.BehaviorWait:
 		return rendering.Color{R: 0.35, G: 0.9, B: 0.4, A: 1}
-	case world.NpcBehaviorHold:
+	case npc.BehaviorHold:
 		return rendering.Color{R: 1, G: 0.75, B: 0.1, A: 1}
-	case world.NpcBehaviorShove:
+	case npc.BehaviorShove:
 		return rendering.Color{R: 1, G: 0.3, B: 0.25, A: 1}
 	default:
 		return rendering.Color{R: 0.45, G: 0.75, B: 1, A: 1}

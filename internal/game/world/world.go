@@ -54,7 +54,6 @@ type World struct {
 	GroupManager     *group.Manager
 
 	PhysicsComponentManager     *component.TypedManager[*physics.PhysicsComponent, physics.PhysicsComponentType]
-	PathfindingComponentManager *component.TypedManager[*PathfindingComponent, PathfindingComponentType]
 	HealthComponentManager      *component.TypedManager[*HealthComponent, HealthComponentType]
 	InteractionComponentManager *component.TypedManager[*InteractionComponent, InteractionComponentType]
 
@@ -116,7 +115,6 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		GroupManager:     groupManager,
 
 		PhysicsComponentManager:     component.NewTypedManager[*physics.PhysicsComponent](componentManager),
-		PathfindingComponentManager: component.NewTypedManager[*PathfindingComponent](componentManager),
 		HealthComponentManager:      component.NewTypedManager[*HealthComponent](componentManager),
 		InteractionComponentManager: component.NewTypedManager[*InteractionComponent](componentManager),
 
@@ -142,6 +140,22 @@ func roomsOfNodes(base *navmesh.Base, partition *rooms.Partition) []rooms.ID {
 
 	return nodeRooms
 }
+
+// Mesh answers questions about where on the base a body can walk. A breach puts a new one
+// in its place, so it is asked for when it is needed and not kept.
+func (w *World) Mesh() *navmesh.Mesh { return w.mesh }
+
+// LaneMap says which parts of the mesh are too narrow for two bodies to pass. Like the mesh,
+// it is replaced by a breach.
+func (w *World) LaneMap() *navmesh.LaneMap { return w.laneMap }
+
+// Navigation counts the times the mesh has been built again. Whatever remembers a part of
+// the mesh by its number compares this with the count it saw last.
+func (w *World) Navigation() int { return w.navigation }
+
+// NodeRoom returns the room that a triangle of the navigation graph is in, by the id of its
+// node. A doorway is in no room.
+func (w *World) NodeRoom(node int) rooms.ID { return w.nodeRooms[node] }
 
 // Fallen returns true if an entity has health and has run out of it. An entity without health
 // cannot fall.

@@ -14,6 +14,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/efritz/lunar-fever/internal/game/world/systems"
 )
 
 // Simulation runs the gameplay update systems without a window or renderer. It drives
@@ -42,9 +44,9 @@ type actorState struct {
 	spec        Actor
 	entity      entity.Entity
 	component   *physics.PhysicsComponent
-	path        *world.PathfindingComponent // nil for scripted bodies
-	inputs      []Input                     // inputs not yet acted on
-	destination *math.Vector                // where a scripted body is currently walking to
+	path        *npc.PathfindingComponent // nil for scripted bodies
+	inputs      []Input                   // inputs not yet acted on
+	destination *math.Vector              // where a scripted body is currently walking to
 }
 
 // Input directs a body to a world position. An npc is given the position as its
@@ -63,14 +65,14 @@ type Actor struct {
 	Start    math.Vector
 	Inputs   []Input
 	Scripted bool
-	Behavior world.NpcBehavior // ignored by scripted bodies
+	Behavior npc.Behavior // ignored by scripted bodies
 }
 
 type Scenario struct {
 	Name       string
 	Start      math.Vector
 	Inputs     []Input
-	Behavior   world.NpcBehavior
+	Behavior   npc.Behavior
 	Others     []Actor
 	DurationMs int64
 
@@ -205,10 +207,10 @@ type Result struct {
 func New(tileMap *maps.TileMap) *Simulation {
 	ctx := world.New(tileMap, navmesh.Construct(tileMap))
 
-	systems := system.NewManager()
-	world.AddSystems(systems, ctx)
+	manager := system.NewManager()
+	systems.Add(manager, ctx)
 	world.CreateMapBodies(ctx)
-	systems.Init()
+	manager.Init()
 
 	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {
@@ -220,7 +222,7 @@ func New(tileMap *maps.TileMap) *Simulation {
 	s := &Simulation{
 		tileMap:   tileMap,
 		ctx:       ctx,
-		systems:   systems,
+		systems:   manager,
 		obstacles: obstacles,
 	}
 	s.npc = s.addActor(Actor{Name: "npc"})
@@ -232,16 +234,16 @@ func New(tileMap *maps.TileMap) *Simulation {
 // addActor creates a body with the same collider as every other scientist. A scripted body
 // is a scientist that the npc movement system does not steer.
 func (s *Simulation) addActor(spec Actor) *actorState {
-	entity := world.CreateScientist(s.ctx, world.NpcSpawn{})
+	entity := npc.Create(s.ctx, npc.Spawn{})
 
 	actor := &actorState{spec: spec, entity: entity}
-	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it on the line above
+	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // npc.Create adds it on the line above
 
 	if spec.Scripted {
 		s.ctx.GroupManager.RemoveGroup(entity, constants.GroupNpc)
-		s.ctx.PathfindingComponentManager.RemoveComponent(entity)
+		npc.NewComponents(s.ctx).RemoveComponent(entity)
 	} else {
-		actor.path, _ = s.ctx.PathfindingComponentManager.GetComponent(entity) //nolint:component_lookup // world.CreateScientist adds it above
+		actor.path, _ = npc.NewComponents(s.ctx).GetComponent(entity) //nolint:component_lookup // npc.Create adds it above
 	}
 
 	return actor

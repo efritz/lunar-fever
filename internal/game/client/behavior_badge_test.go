@@ -4,20 +4,20 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestBehaviorColors(t *testing.T) {
-	behaviors := []world.NpcBehavior{
-		world.NpcBehaviorReroute,
-		world.NpcBehaviorWait,
-		world.NpcBehaviorHold,
-		world.NpcBehaviorShove,
+	behaviors := []npc.Behavior{
+		npc.BehaviorReroute,
+		npc.BehaviorWait,
+		npc.BehaviorHold,
+		npc.BehaviorShove,
 	}
 
 	// Every behavior has an opaque badge color of its own
-	colors := map[[3]float32]world.NpcBehavior{}
+	colors := map[[3]float32]npc.Behavior{}
 	for _, behavior := range behaviors {
 		c := behaviorColor(behavior)
 		assert.Equal(t, float32(1), c.A)
@@ -30,7 +30,7 @@ func TestBehaviorColors(t *testing.T) {
 }
 
 func TestBehaviorColorOfUnknownBehavior(t *testing.T) {
-	assert.Equal(t, behaviorColor(world.NpcBehaviorReroute), behaviorColor(world.NpcBehavior(42)))
+	assert.Equal(t, behaviorColor(npc.BehaviorReroute), behaviorColor(npc.Behavior(42)))
 }
 
 func TestBehaviorBadgePosition(t *testing.T) {

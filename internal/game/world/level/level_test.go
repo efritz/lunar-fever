@@ -1,0 +1,83 @@
+package level
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestPopulate(t *testing.T) {
+	level := Default()
+	ctx := world.New(level.TileMap, navmesh.Construct(level.TileMap))
+	Populate(ctx, level)
+
+	position := func(index int) math.Vector {
+		entities := ctx.PhysicsCollection.Entities()
+		require.Greater(t, len(entities), index)
+		component, ok := ctx.PhysicsComponentManager.GetComponent(entities[index])
+		require.True(t, ok)
+		return component.Body.Position
+	}
+
+	// The player comes first, then the npcs in the order the level lists them, then the rover
+	players := ctx.PlayerCollection.Entities()
+	require.Len(t, players, 1)
+	assert.Equal(t, ctx.PhysicsCollection.Entities()[0], players[0])
+	assert.Equal(t, level.Player, position(0))
+
+	npcs := ctx.NpcCollection.Entities()
+	require.Len(t, npcs, len(level.Npcs))
+	for i, spawn := range level.Npcs {
+		assert.Equal(t, spawn.Position, position(1+i), "npc %d", i)
+
+		path, ok := npc.NewComponents(ctx).GetComponent(npcs[i])
+		require.True(t, ok)
+		assert.Equal(t, spawn.Behavior, path.Behavior, "npc %d", i)
+	}
+
+	rovers := ctx.RoverCollection.Entities()
+	require.Len(t, rovers, 1)
+	assert.Equal(t, level.Rover, position(1+len(level.Npcs)))
+
+	// The rest are the bodies of the map
+	walls := 0
+	for _, entity := range ctx.PhysicsCollection.Entities()[2+len(level.Npcs):] {
+		component, ok := ctx.PhysicsComponentManager.GetComponent(entity)
+		require.True(t, ok)
+		assert.Contains(t, []string{constants.KindWall, constants.KindDoor, constants.KindBench}, component.Body.Name)
+		walls++
+	}
+	assert.NotZero(t, walls)
+}
+
+func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
+	level := Default()
+	mesh := navmesh.NewMesh(navmesh.Construct(level.TileMap))
+
+	closest, ok := mesh.ClosestPoint(level.Player)
+	require.True(t, ok)
+	assert.InDelta(t, 0, closest.Sub(level.Player).Len(), 1e-3, "the player starts on the floor")
+
+	for i, spawn := range level.Npcs {
+		closest, ok := mesh.ClosestPoint(spawn.Position)
+		require.True(t, ok)
+		assert.InDelta(t, 0, closest.Sub(spawn.Position).Len(), 1e-3, "npc %d starts on the floor", i)
+	}
+}
+
+func TestEditedLevel(t *testing.T) {
+	tileMap := maps.NewTileMap(4, 4)
+	level := Edited(tileMap)
+
+	assert.Same(t, tileMap, level.TileMap)
+	assert.Equal(t, Default().Player, level.Player)
+	assert.Equal(t, Default().Rover, level.Rover)
+	assert.Len(t, level.Npcs, 1)
+}

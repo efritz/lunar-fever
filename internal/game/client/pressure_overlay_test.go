@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -124,7 +125,7 @@ func TestPressureOverlayFollowsABurst(t *testing.T) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
-	g := newGameplay(engineCtx, nil, world.Level{TileMap: breachTestMap(), Player: math.Vector{X: 32, Y: 96}})
+	g := newGameplay(engineCtx, nil, level.Level{TileMap: breachTestMap(), Player: math.Vector{X: 32, Y: 96}})
 	g.updateSystemManager.Init()
 
 	room := g.Rooms.At(0, 1)

@@ -14,7 +14,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/maps/loader"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
+	"github.com/efritz/lunar-fever/internal/game/world/systems"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
@@ -67,9 +68,9 @@ const defaultMapEnvVar = "LUNAR_FEVER_MAP"
 // loadLevel returns the level over the map saved from the editor. If there is no such map,
 // or the default one is asked for, it returns the default level. Nothing else in the game
 // reads the map file or the environment to decide what is played.
-func loadLevel() world.Level {
+func loadLevel() level.Level {
 	if os.Getenv(defaultMapEnvVar) == "default" {
-		return world.DefaultLevel()
+		return level.Default()
 	}
 
 	tileMap, err := loader.ReadTileMap()
@@ -78,17 +79,17 @@ func loadLevel() world.Level {
 			panic(err)
 		}
 
-		return world.DefaultLevel()
+		return level.Default()
 	}
 
-	return world.EditedLevel(tileMap)
+	return level.Edited(tileMap)
 }
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.
-func newGameplay(engineCtx *window.Context, screens *menu.Screens, level world.Level) *Gameplay {
-	base := navmesh.Construct(level.TileMap)
-	gameCtx := NewGameContext(engineCtx, level.TileMap, base)
+func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.Level) *Gameplay {
+	base := navmesh.Construct(played.TileMap)
+	gameCtx := NewGameContext(engineCtx, played.TileMap, base)
 
 	g := &Gameplay{
 		GameContext:         gameCtx,
@@ -97,7 +98,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, level world.L
 		renderSystemManager: newRenderSystems(gameCtx),
 	}
 
-	world.Populate(gameCtx.World, level)
+	level.Populate(gameCtx.World, played)
 	return g
 }
 
@@ -106,7 +107,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, level world.L
 // leaves for them, and then the camera.
 func newUpdateSystems(gameCtx *GameContext) *system.Manager {
 	manager := system.NewManager()
-	world.AddSystems(
+	systems.Add(
 		manager,
 		gameCtx.World,
 		NewPlayerMovementSystem(gameCtx),

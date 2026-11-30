@@ -7,7 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -72,7 +72,7 @@ func TestSimulationTargetOutsideBase(t *testing.T) {
 func TestSimulationHeadOnInCorridor(t *testing.T) {
 	sim := New(maps.NewTestMap())
 
-	for _, behavior := range []world.NpcBehavior{world.NpcBehaviorReroute, world.NpcBehaviorWait} {
+	for _, behavior := range []npc.Behavior{npc.BehaviorReroute, npc.BehaviorWait} {
 		t.Run(behavior.Letter(), func(t *testing.T) {
 			result := sim.Run(Scenario{
 				Start:      maps.TileCenter(4, 8),
@@ -133,9 +133,9 @@ func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
 	// Whether they all arrive depends on how they sort themselves out, so only the coarse
 	// outcomes are checked.
 	others := []Actor{
-		{Name: "wait", Start: maps.TileCenter(4, 9), Inputs: []Input{click(0, 2, 2)}, Behavior: world.NpcBehaviorWait},
-		{Name: "hold", Start: maps.TileCenter(10, 4), Inputs: []Input{click(0, 3, 7)}, Behavior: world.NpcBehaviorHold},
-		{Name: "shove", Start: maps.TileCenter(12, 10), Inputs: []Input{click(0, 4, 4)}, Behavior: world.NpcBehaviorShove},
+		{Name: "wait", Start: maps.TileCenter(4, 9), Inputs: []Input{click(0, 2, 2)}, Behavior: npc.BehaviorWait},
+		{Name: "hold", Start: maps.TileCenter(10, 4), Inputs: []Input{click(0, 3, 7)}, Behavior: npc.BehaviorHold},
+		{Name: "shove", Start: maps.TileCenter(12, 10), Inputs: []Input{click(0, 4, 4)}, Behavior: npc.BehaviorShove},
 	}
 
 	start := time.Now()

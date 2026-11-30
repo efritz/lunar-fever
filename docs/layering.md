@@ -126,11 +126,22 @@ belongs to: the rounding at the top and left of the map is decided there once.
 Entities, components, and the systems that move bodies. May import `common`, `constants`,
 the engine core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
 
+`world` itself is the `World` and what is true of any base: its rooms and their air, breaches,
+the bodies of the map, health, and doors. The rest imports it and is not imported by it:
+
+- `world/npc` is the npcs: the pathfinding component and the system that walks them.
+- `world/level` is somewhere to play: a map, who starts where on it, and the default one.
+- `world/systems` adds the systems of the world to an update manager in the order they run.
+  It is the one place that knows all of them, so the game and the simulator run the same ones.
+  Its tests, and those of `world` in package `world_test`, run every system together.
+
+Nothing enforces the direction among these but the compiler, which refuses a cycle.
+
 `world/simulation` is the headless simulator: it runs the world's systems over scripted
 scenarios, measures what the npcs did, and writes pictures of it to PNG files. It uses only
 what `world` exports, and `world` does not import it. `cmd/simulate` is its command line.
 
-**Packages:** `internal/game/world`, `internal/game/world/simulation`.
+**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/systems`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes
@@ -155,8 +166,8 @@ from `internal`.
 
 ## Where new code goes
 
-- It moves a body, decides what an npc does, or changes what is on the map: `world`. Take
-  what it needs from the `World`, never from a `GameContext`.
+- It moves a body or changes what is on the map: `world`. It decides what an npc does:
+  `world/npc`. Take what it needs from the `World`, never from a `GameContext`.
 - It reads the keyboard or mouse and turns that into something the world does: a system in
   `internal/game/client` that calls into `world`.
 - It draws: a render system in `internal/game/client`, or `client/maprender` for the map.

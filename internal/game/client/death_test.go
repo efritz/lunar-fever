@@ -11,6 +11,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -19,7 +21,7 @@ import (
 // openRoomLevel is one open room with the player in the middle of it, an npc to the left of
 // the player, and the rover out of the way. The room fits in the window, so with the camera
 // where it starts a point of the window is the same point of the world.
-func openRoomLevel() world.Level {
+func openRoomLevel() level.Level {
 	tileMap := maps.NewTileMap(14, 8)
 	for row := 1; row <= 6; row++ {
 		for col := 1; col <= 12; col++ {
@@ -27,11 +29,11 @@ func openRoomLevel() world.Level {
 		}
 	}
 
-	return world.Level{
+	return level.Level{
 		TileMap: tileMap,
 		Player:  math.Vector{X: 400, Y: 250},
 		Rover:   math.Vector{X: 700, Y: 1500},
-		Npcs:    []world.NpcSpawn{{Position: math.Vector{X: 150, Y: 250}}},
+		Npcs:    []npc.Spawn{{Position: math.Vector{X: 150, Y: 250}}},
 	}
 }
 

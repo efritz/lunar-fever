@@ -68,7 +68,7 @@ tile above, which may not be floor or even on the map. In order, a breach:
 5. announces a `WallBreachedEvent`, with the room and pressure on each side as they were.
 
 Building the mesh is the cost: about 5 ms on the default map, inside a `breach` telemetry
-span, against an update of 8 ms. `BenchmarkConstructDefaultMap` (`internal/game/world`)
+span, against an update of 8 ms. `BenchmarkConstructDefaultMap` (`internal/game/world/level`)
 measures it. A larger base will want only the rooms beside the edge built again.
 
 **Nothing may keep a triangle, node, or lane of the mesh by its number across an update**

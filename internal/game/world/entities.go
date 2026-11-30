@@ -20,7 +20,7 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	ctx.TagManager.SetTag(player, constants.TagPlayer)
 	ctx.GroupManager.AddGroup(player, constants.KindScientist)
 
-	body := newScientistBody()
+	body := NewScientistBody()
 	body.Position = position
 	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
 	ctx.InteractionComponentManager.AddComponent(player, &InteractionComponent{})
@@ -29,24 +29,9 @@ func CreatePlayer(ctx *World, position math.Vector) entity.Entity {
 	return player
 }
 
-// CreateScientist creates an npc.
-func CreateScientist(ctx *World, spawn NpcSpawn) entity.Entity {
-	player := ctx.EntityManager.Create()
-	ctx.GroupManager.AddGroup(player, constants.KindScientist)
-	ctx.GroupManager.AddGroup(player, constants.GroupNpc)
-
-	body := newScientistBody()
-	body.Position = spawn.Position
-	ctx.PhysicsComponentManager.AddComponent(player, &physics.PhysicsComponent{Body: body})
-	ctx.PathfindingComponentManager.AddComponent(player, newPathfindingComponent(spawn.Behavior))
-	ctx.HealthComponentManager.AddComponent(player, &HealthComponent{Health: 100, MaxHealth: 100})
-
-	return player
-}
-
-// newScientistBody returns the body of a scientist, whether the player or an npc. The
+// NewScientistBody returns the body of a scientist, whether the player or an npc. The
 // navigation mesh and the distances npcs keep from one another are sized for this collider.
-func newScientistBody() *physics.Body {
+func NewScientistBody() *physics.Body {
 	return physics.NewBody(constants.KindScientist, []physics.Fixture{
 		physics.NewOctagonFixture(
 			0, 0, constants.AgentApothem, // bounds

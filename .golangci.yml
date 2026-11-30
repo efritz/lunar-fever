@@ -184,7 +184,10 @@ linters:
           list-mode: lax
           files:
             - "**/internal/game/world/*.go"
+            - "**/internal/game/world/level/*.go"
+            - "**/internal/game/world/npc/*.go"
             - "**/internal/game/world/simulation/*.go"
+            - "**/internal/game/world/systems/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the world may import only internal/common, internal/constants, the engine core, and the map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)

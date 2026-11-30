@@ -14,14 +14,14 @@ decision is the one that is expensive to get wrong: `docs/layering.md`.
 
 | The system...                                        | Package                    | It embeds      |
 | ---------------------------------------------------- | -------------------------- | -------------- |
-| moves bodies, decides what entities do, changes state | `internal/game/world`  | `*World`       |
+| moves bodies, decides what entities do, changes state | `internal/game/world`, or `world/npc` for npcs | `*World` |
 | reads the keyboard or mouse                           | `internal/game/client`        | `*GameContext` |
 | draws                                                 | `internal/game/client`        | `*GameContext` |
 
 A system that reads input **and** changes the world is two things. The decision goes in
 `world` as a function or a system that takes plain values, and a thin system in
 `internal/game/client` reads the input and calls it. `npc_command_system.go` calling into
-`world/npc_commands.go` is the example. This is what keeps the simulator able to run
+`world/npc/commands.go` is the example. This is what keeps the simulator able to run
 everything that matters without a window.
 
 ## 2. Write it
@@ -60,17 +60,17 @@ under its type name. Add spans inside a system only to split up one that is expe
 
 ## 3. Register it
 
-- A world system: `world.AddSystems` in `internal/game/world/systems.go`. Order within a
+- A world system: `systems.Add` in `internal/game/world/systems/systems.go`. Order within a
   layer is the order added, and it matters: physics and collision resolution run first, the
   game's controllers next, and the systems that react to where bodies are run after.
-- An input system: pass it to `world.AddSystems` as a controller from
+- An input system: pass it to `systems.Add` as a controller from
   `internal/game/client/gameplay.go`, so that it runs after physics and before the systems that
   react.
 - A render system: the render manager in `internal/game/client/gameplay.go`, with a layer
   number. Higher layers draw on top.
 
 A system added only to the game does not run in the simulator. If the simulator should run
-it, it belongs in `world.AddSystems`.
+it, it belongs in `systems.Add`.
 
 ## 4. A new component
 

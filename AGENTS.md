@@ -14,7 +14,7 @@ read them, and in skills.
 - **In the Claude sandbox the default Go build cache cannot be written.** The scripts move it (`scripts/go-env.sh`); before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl` the first time and opening a window need the sandbox off.
 - `go build ./internal/...` compiles every package without linking and is the quick check.
 - `go test ./internal/game/world/simulation` runs every fixed simulator scenario; `-short` skips them. Use `./scripts/lint.sh` and not bare `go vet`, which also reports the unkeyed struct literals that the lint configuration turns off.
-- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/game/world/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
+- `map.dat` is the local map written by the editor and is gitignored. Without it the game uses the default map in `internal/game/world/level/default_map.go`. `LUNAR_FEVER_MAP=default ./scripts/run.sh` uses the default map even when `map.dat` exists.
 
 ## Invariants
 
@@ -35,7 +35,7 @@ read them, and in skills.
 
 ## Layout
 
-- `internal/game/world` is the base and everything in it: entities, components, and the systems that move bodies (`world.AddSystems`). The game and the headless simulator (`world/simulation`, run by `cmd/simulate`) both build their update loop from it.
+- `internal/game/world` is the base and everything in it. `world/npc` moves the npcs, `world/level` places everyone, and `world/systems` is the update loop of both the game and the headless simulator (`world/simulation`, run by `cmd/simulate`).
 - `internal/game/client` is the running game: the `Gameplay` view, the systems that read the keyboard and mouse, and the render systems. Its `GameContext` embeds the world and the engine context.
 - `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `client/maprender`.
 - `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.

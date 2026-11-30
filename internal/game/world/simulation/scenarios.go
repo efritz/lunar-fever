@@ -6,7 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
 // FixedScenarios returns the scenarios that are run on the map built by NewSimulationTestMap.
@@ -20,19 +20,19 @@ func FixedScenarios() []Scenario {
 	player := func(start math.Vector, inputs ...Input) Actor {
 		return Actor{Name: "player", Start: start, Inputs: inputs, Scripted: true}
 	}
-	npc := func(behavior world.NpcBehavior, start math.Vector, inputs ...Input) Actor {
+	other := func(behavior npc.Behavior, start math.Vector, inputs ...Input) Actor {
 		return Actor{Name: "npc-2", Start: start, Inputs: inputs, Behavior: behavior}
 	}
 
-	named := func(name string, behavior world.NpcBehavior, start math.Vector, inputs ...Input) Actor {
+	named := func(name string, behavior npc.Behavior, start math.Vector, inputs ...Input) Actor {
 		return Actor{Name: name, Start: start, Inputs: inputs, Behavior: behavior}
 	}
 
 	const (
-		reroute = world.NpcBehaviorReroute
-		wait    = world.NpcBehaviorWait
-		hold    = world.NpcBehaviorHold
-		shove   = world.NpcBehaviorShove
+		reroute = npc.BehaviorReroute
+		wait    = npc.BehaviorWait
+		hold    = npc.BehaviorHold
+		shove   = npc.BehaviorShove
 	)
 
 	var (
@@ -72,11 +72,11 @@ func FixedScenarios() []Scenario {
 		},
 		{
 			Name: "room-head-on", Start: maps.TileCenter(2, 6), Inputs: []Input{click(0, 2, 10)}, DurationMs: 20000,
-			Others: []Actor{npc(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
+			Others: []Actor{other(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
 		},
 		{
 			Name: "shared-target", Start: maps.TileCenter(9, 8), Inputs: []Input{click(0, 12, 9)}, DurationMs: 20000,
-			Others: []Actor{npc(reroute, maps.TileCenter(12, 7), click(0, 12, 9))},
+			Others: []Actor{other(reroute, maps.TileCenter(12, 7), click(0, 12, 9))},
 		},
 
 		// The same encounters for npcs that do not step around other bodies
@@ -93,17 +93,17 @@ func FixedScenarios() []Scenario {
 		{
 			Name: "room-head-on-hold", Start: maps.TileCenter(2, 6), Inputs: []Input{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: hold,
-			Others:   []Actor{npc(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
+			Others:   []Actor{other(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
 		},
 		{
 			Name: "room-head-on-holds", Start: maps.TileCenter(2, 6), Inputs: []Input{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: hold,
-			Others:   []Actor{npc(hold, maps.TileCenter(2, 10), click(0, 2, 6))},
+			Others:   []Actor{other(hold, maps.TileCenter(2, 10), click(0, 2, 6))},
 		},
 		{
 			Name: "room-head-on-shove", Start: maps.TileCenter(2, 6), Inputs: []Input{click(0, 2, 10)}, DurationMs: 20000,
 			Behavior: shove,
-			Others:   []Actor{npc(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
+			Others:   []Actor{other(reroute, maps.TileCenter(2, 10), click(0, 2, 6))},
 		},
 
 		// Two-tile gap: there is space to pass only if the other body is against a wall
@@ -127,7 +127,7 @@ func FixedScenarios() []Scenario {
 		},
 		{
 			Name: "corridor-head-on", Start: maps.TileCenter(4, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []Actor{npc(reroute, maps.TileCenter(10, 8), click(0, 4, 8))},
+			Others: []Actor{other(reroute, maps.TileCenter(10, 8), click(0, 4, 8))},
 		},
 
 		// The same encounters for npcs that wait for the body in their way to move
@@ -149,7 +149,7 @@ func FixedScenarios() []Scenario {
 		{
 			Name: "corridor-head-on-wait", Start: maps.TileCenter(4, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []Actor{npc(wait, maps.TileCenter(10, 8), click(0, 4, 8))},
+			Others:   []Actor{other(wait, maps.TileCenter(10, 8), click(0, 4, 8))},
 		},
 
 		// Several npcs sent to the same place: only one of them fits there
@@ -172,37 +172,37 @@ func FixedScenarios() []Scenario {
 		{
 			Name: "door-shove-pair", Start: maps.TileCenter(2, 3), Inputs: []Input{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []Actor{npc(shove, maps.TileCenter(4, 3), click(0, 3, 9))},
+			Others:   []Actor{other(shove, maps.TileCenter(4, 3), click(0, 3, 9))},
 		},
 		{
 			Name: "door-shove-head-on", Start: maps.TileCenter(3, 3), Inputs: []Input{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []Actor{npc(shove, maps.TileCenter(3, 8), click(0, 3, 3))},
+			Others:   []Actor{other(shove, maps.TileCenter(3, 8), click(0, 3, 3))},
 		},
 		{
 			Name: "door-shove-hold", Start: maps.TileCenter(3, 3), Inputs: []Input{click(0, 3, 8)}, DurationMs: 30000,
 			Behavior: shove,
-			Others:   []Actor{npc(hold, maps.TileCenter(3, 8), click(0, 3, 3))},
+			Others:   []Actor{other(hold, maps.TileCenter(3, 8), click(0, 3, 3))},
 		},
 		{
 			Name: "corridor-shove-hold", Start: maps.TileCenter(4, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: shove,
-			Others:   []Actor{npc(hold, maps.TileCenter(10, 8), click(0, 4, 8))},
+			Others:   []Actor{other(hold, maps.TileCenter(10, 8), click(0, 4, 8))},
 		},
 
 		// Npcs that meet inside a corridor: both were sent off while standing in it
 		{
 			Name: "corridor-inside", Start: maps.TileCenter(6, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []Actor{npc(reroute, maps.TileCenter(8, 8), click(0, 4, 8))},
+			Others: []Actor{other(reroute, maps.TileCenter(8, 8), click(0, 4, 8))},
 		},
 		{
 			Name: "corridor-inside-wait", Start: maps.TileCenter(6, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
 			Behavior: wait,
-			Others:   []Actor{npc(wait, maps.TileCenter(8, 8), click(0, 4, 8))},
+			Others:   []Actor{other(wait, maps.TileCenter(8, 8), click(0, 4, 8))},
 		},
 		{
 			Name: "corridor-inside-shove", Start: maps.TileCenter(6, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
-			Others: []Actor{npc(shove, maps.TileCenter(8, 8), click(0, 2, 10))},
+			Others: []Actor{other(shove, maps.TileCenter(8, 8), click(0, 2, 10))},
 		},
 		{
 			Name: "corridor-inside-queue", Start: maps.TileCenter(7, 8), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
@@ -256,11 +256,11 @@ func RandomScenarios(sim *Simulation, count int, seed int64, crowd int, mixed bo
 			starts = append(starts, start)
 
 			// Every other npc reroutes, as on the default map
-			behavior := world.NpcBehaviorReroute
+			behavior := npc.BehaviorReroute
 			if mixed {
-				behavior = []world.NpcBehavior{
-					world.NpcBehaviorReroute, world.NpcBehaviorWait, world.NpcBehaviorReroute,
-					world.NpcBehaviorHold, world.NpcBehaviorReroute, world.NpcBehaviorShove,
+				behavior = []npc.Behavior{
+					npc.BehaviorReroute, npc.BehaviorWait, npc.BehaviorReroute,
+					npc.BehaviorHold, npc.BehaviorReroute, npc.BehaviorShove,
 				}[j%6]
 			}
 

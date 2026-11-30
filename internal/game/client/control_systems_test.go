@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -151,7 +152,7 @@ func TestGameStateIsNotSharedBetweenGames(t *testing.T) {
 
 func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	ctx, _ := testGameContext(t)
-	npc := world.CreateScientist(ctx.World, world.NpcSpawn{Position: math.Vector{X: 50, Y: 50}})
+	npc := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 50, Y: 50}})
 	s := NewNpcCommandSystem(ctx)
 
 	path, ok := ctx.PathfindingComponentManager.GetComponent(npc)

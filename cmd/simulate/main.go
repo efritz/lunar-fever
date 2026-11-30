@@ -13,7 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/profiling"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 )
 
@@ -74,7 +74,7 @@ func run(args []string, stdout io.Writer) (err error) {
 
 	tileMap := maps.NewTestMap()
 	if *mapPath == "default" {
-		tileMap = world.NewDefaultTileMap()
+		tileMap = level.NewDefaultTileMap()
 	} else if *mapPath != "" {
 		f, err := os.Open(*mapPath)
 		if err != nil {

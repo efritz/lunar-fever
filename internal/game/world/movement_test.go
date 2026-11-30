@@ -9,7 +9,7 @@ import (
 )
 
 func TestSteerBodySettlesAtWalkingVelocity(t *testing.T) {
-	body := newScientistBody()
+	body := NewScientistBody()
 	direction := v(0.6, -0.8)
 
 	previous := float32(0)
@@ -25,7 +25,7 @@ func TestSteerBodySettlesAtWalkingVelocity(t *testing.T) {
 }
 
 func TestSteerBodyWalksFasterInALongerDirection(t *testing.T) {
-	body := newScientistBody()
+	body := NewScientistBody()
 	for range 2000 {
 		SteerBody(body, v(1.5, 0), constants.StepMs)
 	}
@@ -34,7 +34,7 @@ func TestSteerBodyWalksFasterInALongerDirection(t *testing.T) {
 }
 
 func TestSteerBodyTurnsAMovingBody(t *testing.T) {
-	body := newScientistBody()
+	body := NewScientistBody()
 	body.LinearVelocity = v(constants.WalkSpeed, 0)
 
 	SteerBody(body, v(0, 1), constants.StepMs)
@@ -43,7 +43,7 @@ func TestSteerBodyTurnsAMovingBody(t *testing.T) {
 }
 
 func TestBrakeBodyComesToAStandstill(t *testing.T) {
-	body := newScientistBody()
+	body := NewScientistBody()
 	body.LinearVelocity = v(constants.WalkSpeed, -constants.WalkSpeed)
 	body.AngularVelocity = 1
 

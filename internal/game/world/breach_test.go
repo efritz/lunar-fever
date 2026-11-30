@@ -105,20 +105,22 @@ func TestBreachWhereNothingStandsDoesNothing(t *testing.T) {
 	assert.Same(t, base, ctx.Base)
 }
 
-func TestNpcsLetGoOfLanesWhenTheMeshIsBuiltAgain(t *testing.T) {
+func TestTheRoomsOfNodesFollowABreach(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
 
-	s := NewNpcMovementSystem(ctx).(*npcMovementSystem)
-	lanes := s.lanes
-	scene.npc.path.laneRetreat = 12
+	check := func() {
+		require.Len(t, ctx.nodeRooms, len(ctx.Base.NavigationGraph.Nodes))
+		for i, node := range ctx.Base.NavigationGraph.Nodes {
+			if node.Door {
+				assert.Equal(t, rooms.Outside, ctx.nodeRooms[i])
+			} else {
+				assert.NotEqual(t, rooms.Outside, ctx.nodeRooms[i], "triangle %d at %v", i, node.Center)
+			}
+		}
+	}
 
-	s.Process(8)
-	assert.Same(t, lanes, s.lanes)
-
+	check()
 	require.True(t, Breach(ctx, 1, 5, maps.EastEdge))
-	s.Process(8)
-
-	assert.NotSame(t, lanes, s.lanes)
-	assert.Equal(t, float32(-1), scene.npc.path.laneRetreat)
+	check()
 }

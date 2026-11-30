@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -138,7 +138,7 @@ func TestRandomScenarios(t *testing.T) {
 	// Without a mix every other npc reroutes
 	for _, scenario := range RandomScenarios(sim, 2, 7, 6, false) {
 		for _, other := range scenario.Others {
-			assert.Equal(t, world.NpcBehaviorReroute, other.Behavior)
+			assert.Equal(t, npc.BehaviorReroute, other.Behavior)
 		}
 	}
 }

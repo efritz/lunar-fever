@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -116,7 +117,7 @@ func breachGameContext(t *testing.T) *GameContext {
 	}
 	tileMap := breachTestMap()
 	ctx := NewGameContext(engineCtx, tileMap, navmesh.Construct(tileMap))
-	world.Populate(ctx.World, world.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}})
+	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}})
 
 	return ctx
 }
@@ -234,7 +235,7 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 	tileMap := breachTestMap()
-	g := newGameplay(engineCtx, nil, world.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}})
+	g := newGameplay(engineCtx, nil, level.Level{TileMap: tileMap, Player: math.Vector{X: 32, Y: 96}})
 	g.updateSystemManager.Init()
 
 	g.Debug = true

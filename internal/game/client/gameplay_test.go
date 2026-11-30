@@ -5,7 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,7 +16,7 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
-	level := world.DefaultLevel()
+	level := level.Default()
 	g := newGameplay(engineCtx, nil, level)
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
