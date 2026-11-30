@@ -17,7 +17,12 @@ import (
 const (
 	struggleLogDir    = ".agents/struggle-log"
 	struggleLogReadme = struggleLogDir + "/README.md"
-	maxStruggleChars  = 300
+
+	// struggleHandled is the ledger of the entries that something now answers. Entries are
+	// never deleted, so without it every reading of the log sorts the answered from the open
+	// again, and an entry that repeats one already answered does not stand out.
+	struggleHandled  = struggleLogDir + "/handled"
+	maxStruggleChars = 300
 )
 
 // epochName matches the output of `date +%s`: ten digits covers 2001 through 2286.
@@ -35,7 +40,7 @@ var reportMarkers = []struct{ marker, kind string }{
 func struggleEntries(repo *Repo) []string {
 	var entries []string
 	for _, file := range repo.Files(struggleLogDir, "") {
-		if name := path.Base(file); name != "README.md" && name != ".gitkeep" {
+		if name := path.Base(file); name != "README.md" && name != ".gitkeep" && file != struggleHandled {
 			entries = append(entries, file)
 		}
 	}
@@ -80,25 +85,83 @@ func runStruggleLog(repo *Repo) []Finding {
 		}
 	}
 
-	return findings
+	_, ledger := handledEntries(repo)
+	return append(findings, ledger...)
 }
 
-// dumpStruggleLog prints the entries newest first, each with the date its name stands for.
+// handledLine is one line of the ledger: the name of an entry, then what answers it.
+var handledLine = regexp.MustCompile(`^(\d{10})\s+(\S.*)$`)
+
+// handledEntries reads the ledger: what answers each entry it names, and what is wrong with
+// its lines. Blank lines and lines that start with # are skipped.
+func handledEntries(repo *Repo) (map[string]string, []Finding) {
+	handled := map[string]string{}
+
+	var findings []Finding
+	add := func(code, problem, fix string) {
+		findings = append(findings, Finding{Check: "struggle-log", Code: code, Path: struggleHandled, Problem: problem, Fix: fix})
+	}
+
+	for i, line := range strings.Split(repo.Read(struggleHandled), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		match := handledLine.FindStringSubmatch(line)
+		switch {
+		case match == nil:
+			add("handled-line-malformed",
+				fmt.Sprintf("line %d is not the name of an entry followed by what answers it", i+1),
+				"write `<unix time of the entry> <the check, script, or document that now prevents it>`")
+		case !repo.Exists(path.Join(struggleLogDir, match[1])):
+			add("handled-entry-missing",
+				fmt.Sprintf("line %d names the entry %s, which is not in the log", i+1, match[1]),
+				"correct the name; entries are never deleted, so a line whose entry is gone is a mistake")
+		case handled[match[1]] != "":
+			add("handled-twice",
+				fmt.Sprintf("line %d names the entry %s, which an earlier line already answers", i+1, match[1]),
+				"keep one line for the entry and say everything that answers it there")
+		default:
+			handled[match[1]] = match[2]
+		}
+	}
+
+	return handled, findings
+}
+
+// dumpStruggleLog prints the entries newest first, each with its name, the date the name
+// stands for, and what the ledger says answers it. The entries with nothing beneath them are
+// the ones still open.
 func dumpStruggleLog(repo *Repo, w io.Writer) error {
 	entries := struggleEntries(repo)
 	slices.Reverse(entries)
+	handled, _ := handledEntries(repo)
 
+	open := 0
 	for _, file := range entries {
+		name := path.Base(file)
+
 		date := "????-??-??"
-		if seconds, err := strconv.ParseInt(path.Base(file), 10, 64); err == nil && epochName.MatchString(path.Base(file)) {
+		if seconds, err := strconv.ParseInt(name, 10, 64); err == nil && epochName.MatchString(name) {
 			date = time.Unix(seconds, 0).UTC().Format("2006-01-02")
 		}
 
 		body := strings.Join(strings.Fields(repo.Read(file)), " ")
-		if _, err := fmt.Fprintf(w, "%s  %s\n", date, body); err != nil {
+		if _, err := fmt.Fprintf(w, "%s  %s  %s\n", date, name, body); err != nil {
+			return err
+		}
+
+		answer, ok := handled[name]
+		if !ok {
+			open++
+			continue
+		}
+		if _, err := fmt.Fprintf(w, "            handled: %s\n", answer); err != nil {
 			return err
 		}
 	}
 
-	return nil
+	_, err := fmt.Fprintf(w, "%d entries, %d open (not in %s)\n", len(entries), open, struggleHandled)
+	return err
 }

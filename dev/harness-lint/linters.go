@@ -62,6 +62,21 @@ func runLinters(repo *Repo) []Finding {
 		}
 	}
 
+	// golangci-lint stops at fifty findings of a linter and at three with the same text unless
+	// both caps are lifted. The custom linters say the same thing at every site, so with the
+	// caps in place a tree with thirteen findings shows three and looks nearly clean.
+	for _, setting := range []string{"max-issues-per-linter", "max-same-issues"} {
+		if !regexp.MustCompile(`(?m)^  ` + setting + `: 0[ \t]*$`).MatchString(config) {
+			findings = append(findings, Finding{
+				Check:   "linters",
+				Code:    "findings-capped",
+				Path:    golangciFile,
+				Problem: "issues." + setting + " is not 0, so golangci-lint leaves out findings past its default cap and says nothing",
+				Fix:     "set `" + setting + ": 0` under `issues:`",
+			})
+		}
+	}
+
 	// The other direction: a name that is configured, tested, or documented as a custom
 	// linter with nothing registering it.
 	for _, place := range places[1:] {

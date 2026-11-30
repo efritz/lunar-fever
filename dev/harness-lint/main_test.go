@@ -298,7 +298,11 @@ func TestGlobMatches(t *testing.T) {
 	}
 }
 
-const goodLinterConfig = `linters:
+const goodLinterConfig = `issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+linters:
   enable:
     - govet
     - span_end
@@ -331,6 +335,8 @@ func TestLinters(t *testing.T) {
 		{"not configured", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "      span_end:\n        type: module\n", "", 1)}, []string{"linter-not-configured"}},
 		{"not tested", map[string]string{lintersTest: "var analyzerTests = []struct{}{}\n"}, []string{"linter-not-tested"}},
 		{"not documented", map[string]string{lintersReadme: "| Name | What |\n"}, []string{"linter-not-documented"}},
+		{"capped", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "  max-same-issues: 0\n", "  max-same-issues: 3\n", 1)}, []string{"findings-capped"}},
+		{"capped by default", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "  max-issues-per-linter: 0\n", "", 1)}, []string{"findings-capped"}},
 		{
 			"documented and tested but gone",
 			map[string]string{"dev/linters/span_end.go": "package linters\n"},
@@ -367,17 +373,67 @@ func TestStruggleLog(t *testing.T) {
 	assertCodes(t, findings,
 		"more-than-one-line", "too-long", "reads-as-a-report", "reads-as-a-report", "empty", "name-is-not-a-time", "name-is-not-a-time")
 
-	var out strings.Builder
-	if err := dumpStruggleLog(repoWith(t, map[string]string{
+	log := map[string]string{
 		struggleLogReadme:              "# Struggle log\n",
 		struggleLogDir + "/1780000001": "older\n",
 		struggleLogDir + "/1790000000": "newer\n",
-	}), &out); err != nil {
+		struggleHandled:                "# What answers each entry.\n\n1780000001 the script passes the flag itself\n",
+	}
+	assertCodes(t, runStruggleLog(repoWith(t, log)))
+
+	var out strings.Builder
+	if err := dumpStruggleLog(repoWith(t, log), &out); err != nil {
 		t.Fatal(err)
 	}
-	if want := "2026-09-21  newer\n2026-05-28  older\n"; out.String() != want {
+	want := "2026-09-21  1790000000  newer\n" +
+		"2026-05-28  1780000001  older\n" +
+		"            handled: the script passes the flag itself\n" +
+		"2 entries, 1 open (not in .agents/struggle-log/handled)\n"
+	if out.String() != want {
 		t.Errorf("dump = %q, want %q", out.String(), want)
 	}
+
+	bad := with(log, map[string]string{
+		struggleHandled: "1780000001 answered\n1780000001 answered again\n1780000009 no such entry\nnot a line of the ledger\n",
+	})
+	assertCodes(t, runStruggleLog(repoWith(t, bad)), "handled-twice", "handled-entry-missing", "handled-line-malformed")
+}
+
+func TestScripts(t *testing.T) {
+	sourced := "#!/usr/bin/env bash\ncd \"$(dirname \"$0\")/..\"\nsource scripts/go-env.sh\n"
+
+	repo := repoWith(t, map[string]string{
+		goEnvScript:              "if command -v go >/dev/null; then\n    cache=\"$(go env GOCACHE)\"\nfi\n",
+		"scripts/good.sh":        sourced + "go build ./...\n",
+		"scripts/no-go.sh":       "#!/usr/bin/env bash\n# go build is only named in this comment\ncurl example.com\necho go ahead\n",
+		"scripts/build.sh":       "#!/usr/bin/env bash\nexec go run ./cmd/game\n",
+		"scripts/nested.sh":      "#!/usr/bin/env bash\nenv GOOS=darwin \\\n    go build ./cmd/game\n",
+		"scripts/in-module.sh":   "#!/usr/bin/env bash\nstep linters go -C dev/linters test ./...\n",
+		"skills/a/scripts/b.sh":  "#!/bin/bash\nsource \"$root/scripts/go-env.sh\"\ngo test ./...\n",
+		"dev/testdata/broken.sh": "go build ./...\n",
+	})
+
+	findings := runScripts(repo)
+	sortFindings(findings)
+	assertCodes(t, findings, "go-without-go-env", "go-without-go-env", "go-without-go-env")
+
+	for i, path := range []string{"scripts/build.sh", "scripts/in-module.sh", "scripts/nested.sh"} {
+		if findings[i].Path != path {
+			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
+		}
+	}
+}
+
+func TestDocsIndex(t *testing.T) {
+	files := map[string]string{
+		docsIndex:            "| Document | Read it before |\n| --- | --- |\n| [world.md](./world.md) | changing the world |\n",
+		"docs/world.md":      "# World\n",
+		"docs/plans/goal.md": "# Not a document of the index\n",
+	}
+	assertCodes(t, runDocsIndex(repoWith(t, files)))
+
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/rooms.md": "# Rooms\n"}))), "document-not-indexed")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/world.md": ""}))), "indexed-document-missing")
 }
 
 func TestBudget(t *testing.T) {

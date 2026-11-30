@@ -12,13 +12,16 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `layering`     | Every Go package under `assets`, `cmd`, and `internal` is in exactly one layer of `docs/layering.md`. Every layer's depguard rule exists, and its `files` patterns match the packages of that layer and no others. No entry of a rule's `allow` or `deny` list is a prefix of another, which depguard would read as allowing imports the list means to deny. |
 | `determinism`  | The packages `docs/layering.md` marks on its `**Deterministic:**` lines are exactly the ones listed in `deterministicPackages` in `dev/linters/simulation_determinism.go`. |
-| `linters`      | Every linter registered in `dev/linters` is enabled and configured in `.golangci.yml`, has an entry in `analyzerTests`, and has a row in `dev/linters/README.md`. Nothing is listed that is not registered.     |
+| `linters`      | Every linter registered in `dev/linters` is enabled and configured in `.golangci.yml`, has an entry in `analyzerTests`, and has a row in `dev/linters/README.md`. Nothing is listed that is not registered. `.golangci.yml` lifts both caps on findings (`max-issues-per-linter` and `max-same-issues` are 0), which otherwise hide all but three findings with the same text. |
 | `skills`       | Every directory under `.claude/skills` has a `SKILL.md` whose frontmatter names it and describes it, and `AGENTS.md` mentions it.                                                                               |
 | `budget`       | `AGENTS.md` is at most 6000 bytes. It is loaded into every session.                                                                                                                                             |
-| `struggle-log` | Each entry is one line of at most 300 characters in a file named for a unix time, and is not a report (`.agents/struggle-log/README.md`).                                                                        |
+| `scripts`      | A shell script that runs the go command sources `scripts/go-env.sh`. Without it the script works until it has to build something that is not cached, and then fails inside the Claude sandbox.                   |
+| `struggle-log` | Each entry is one line of at most 300 characters in a file named for a unix time, and is not a report. Each line of `handled` names an entry, once (`.agents/struggle-log/README.md`).                           |
+| `docs-index`   | Every document directly under `docs` has a row in `docs/README.md`, and every row links a document that exists.                                                                                                 |
 | `doc-paths`    | A repository path quoted in backticks in a Markdown file names something that exists.                                                                                                                           |
 
-`./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first.
+`./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first,
+and under each entry what `.agents/struggle-log/handled` says answers it.
 `./scripts/harness-lint.sh headless-packages` prints the packages of the layers marked
 `**Headless:** yes`, which `./scripts/check.sh` builds and vets with `CGO_ENABLED=0`.
 

@@ -10,6 +10,8 @@ set -eu -o pipefail
 SCRATCH_DIR="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+source scripts/go-env.sh
+
 # Add timestamp to filenames
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 

@@ -85,6 +85,50 @@ func runSkills(repo *Repo) []Finding {
 	return findings
 }
 
+const (
+	docsDir   = "docs"
+	docsIndex = "docs/README.md"
+)
+
+var indexLink = regexp.MustCompile(`\]\(\./([^)#]+\.md)\)`)
+
+// runDocsIndex checks that the index of docs lists every document and nothing else. The
+// index is how a document is found: one that is not in it is read by nobody. A new document
+// needs a row there and no line in AGENTS.md, which has no room for one per document.
+func runDocsIndex(repo *Repo) []Finding {
+	var findings []Finding
+
+	linked := submatches(indexLink, repo.Read(docsIndex))
+	for _, file := range repo.Files(docsDir, ".md") {
+		name := strings.TrimPrefix(file, docsDir+"/")
+		if file == docsIndex || strings.Contains(name, "/") || slices.Contains(linked, name) {
+			continue
+		}
+
+		findings = append(findings, Finding{
+			Check:   "docs-index",
+			Code:    "document-not-indexed",
+			Path:    file,
+			Problem: "the document is not in the table of " + docsIndex + ", so nothing leads a reader to it",
+			Fix:     fmt.Sprintf("add a row `| [%s](./%s) | <when to read it> |` to %s", name, name, docsIndex),
+		})
+	}
+
+	for _, name := range linked {
+		if !repo.Exists(path.Join(docsDir, name)) {
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "indexed-document-missing",
+				Path:    docsIndex,
+				Problem: "the index links ./" + name + ", which does not exist",
+				Fix:     "remove the row, or correct the name",
+			})
+		}
+	}
+
+	return findings
+}
+
 var (
 	inlineCode = regexp.MustCompile("`([^`\n]+)`")
 	codeFence  = regexp.MustCompile("(?ms)^[ \t]*```.*?^[ \t]*```[ \t]*$")

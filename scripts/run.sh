@@ -7,4 +7,6 @@
 set -eo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+source scripts/go-env.sh
+
 exec go run -ldflags -linkmode=external "${1:-./cmd/lunar-fever}"

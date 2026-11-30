@@ -23,7 +23,9 @@ DIR="$(mktemp -d "${TMPDIR:-/tmp}/harness-lint.XXXXXX")" || {
 trap 'rm -rf "${DIR}"' EXIT
 
 BIN="${DIR}/harness-lint"
-if ! CGO_ENABLED=0 go build -o "${BIN}" ./dev/harness-lint; then
+# Without -buildvcs=false the go command looks up the version of the commit to stamp into the
+# binary and, inside the sandbox, warns on every run that it could not cache the answer.
+if ! CGO_ENABLED=0 go build -buildvcs=false -o "${BIN}" ./dev/harness-lint; then
     echo "harness-lint.sh: could not build dev/harness-lint, so nothing was checked." >&2
     exit 2
 fi

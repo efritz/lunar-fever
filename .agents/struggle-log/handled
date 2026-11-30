@@ -1,0 +1,7 @@
+# The entries that something now answers: the name of the entry, then what prevents it.
+# An entry that is not here is open. .agents/struggle-log/README.md says how this is used.
+
+1795921746 harness-lint layering fails when a rule's files patterns match no package of its layer or one outside it
+1795921747 .golangci.yml sets both caps to 0, and harness-lint linters (findings-capped) fails when either is not
+1795985099 ./scripts/check.sh --staged checks the index in a scratch tree, without what another session left in the working tree
+1796013551 AGENTS.md was cut to leave room, and a new document needs only a row in docs/README.md, which harness-lint docs-index requires

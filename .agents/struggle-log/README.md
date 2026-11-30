@@ -47,6 +47,7 @@ Add the file by path, so that an entry another session is writing stays out of y
 | One line, at most 300 characters              | Entries are compared with each other. An account of what happened never reads like another one. |
 | Named for a ten-digit unix time               | The name is the only date an entry has.                                                          |
 | No links, `Fix:`, `Lesson:`, or `Summary:`    | Those mean the entry has become a report, or has settled on a remedy.                            |
+| A line of `handled` names an entry, once      | The line is shown under its entry, and one that names nothing is shown nowhere.                  |
 
 Do not say how to fix it. One occurrence rarely shows what the right fix is, and an entry
 that names one gets read as a task. Say what happened; the fix is designed once the same
@@ -57,5 +58,22 @@ how recurrence after a fix is noticed.
 
 ## Reading it
 
-`./scripts/harness-lint.sh struggle-log` prints every entry with its date, newest first.
-The `harness-improve` skill says what to do with what it shows.
+`./scripts/harness-lint.sh struggle-log` prints every entry with its date and name, newest
+first, and ends with how many are open. The `harness-improve` skill says what to do with
+what it shows.
+
+## What has been answered
+
+Entries stay, so the file `handled` beside them records which ones something now prevents.
+Each line is the name of an entry and then the check, script, or document that answers it:
+
+```
+1795985099 ./scripts/check.sh --staged checks the index in a scratch tree
+```
+
+The printed log shows that line under its entry. An entry with nothing under it is open. A
+new entry that describes what a handled one did means the answer did not work: fix the
+answer, and leave both entries and the line.
+
+Only the session that made the fix adds the line, in the commit that makes it. Writing an
+entry never touches `handled`, so the log still cannot conflict.
