@@ -167,6 +167,7 @@ linters:
             - "**/internal/game/maps/edits/*.go"
             - "**/internal/game/maps/loader/*.go"
             - "**/internal/game/maps/navmesh/*.go"
+            - "**/internal/game/maps/rooms/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
               desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the other map packages (docs/layering.md)

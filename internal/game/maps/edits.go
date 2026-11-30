@@ -56,6 +56,16 @@ func (m *TileMap) CanStep(row, col int, side TileSide) bool {
 	return true
 }
 
+// HasBarrier returns true if a wall or a door stands on the given side of the tile at
+// (row, col), as recorded on either tile. A fixture is not a barrier: it stops a body and
+// not the air, so the two tiles are still one room.
+func (m *TileMap) HasBarrier(row, col int, side TileSide) bool {
+	nRow, nCol := side.Neighbor(row, col)
+
+	return m.GetBit(row, col, side.wall) || m.GetBit(row, col, side.door) ||
+		m.GetBit(nRow, nCol, side.facingWall) || m.GetBit(nRow, nCol, side.facingDoor)
+}
+
 // TileEdge is one of the two edges of a tile that a wall or door is addressed by. The other
 // two edges belong to the tiles above and to the left.
 type TileEdge int

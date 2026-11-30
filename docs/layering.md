@@ -106,11 +106,12 @@ are given to `window.Run` in a `window.Config`, and the sprite shaders are its o
 The tile map, the edits made to it, reading and writing it, and the navigation mesh
 (`maps/navmesh`): building it from a tile map, and what can be asked of it without knowing
 what walks on it (the way from one point to another, the closest point, which stretches
-are too narrow to pass in). May import `common`, `constants`, and itself. The editor's commands
+are too narrow to pass in). `maps/rooms` divides the floor into the rooms that walls and
+doors close off. May import `common`, `constants`, and itself. The editor's commands
 (`maps/edits`) are here and the editor is not: a command is a snapshot around a `TileMap`
 method and needs no window.
 
-**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`.
+**Packages:** `internal/game/maps`, `internal/game/maps/edits`, `internal/game/maps/loader`, `internal/game/maps/navmesh`, `internal/game/maps/rooms`.
 **Rule:** `maps-are-headless`
 **Headless:** yes
 **Deterministic:** yes

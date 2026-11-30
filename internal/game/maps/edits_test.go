@@ -207,3 +207,24 @@ func TestRemoveFixtureWhereThereIsNone(t *testing.T) {
 		}
 	}
 }
+
+func TestHasBarrier(t *testing.T) {
+	m := room(6, 5, 1, 1, 3, 4)
+	north, south, east := maps.TileSides[0], maps.TileSides[1], maps.TileSides[3]
+
+	assert.False(t, m.HasBarrier(2, 2, east))
+	assert.True(t, m.HasBarrier(1, 2, north), "the wall around the floor")
+
+	m.SetEdge(2, 2, maps.EastEdge, maps.EdgeWall)
+	assert.True(t, m.HasBarrier(2, 2, east))
+	assert.True(t, m.HasBarrier(2, 3, maps.TileSides[2]), "from the far side")
+
+	m.SetEdge(2, 2, maps.SouthEdge, maps.EdgeDoor)
+	assert.True(t, m.HasBarrier(2, 2, south))
+
+	// A fixture stops a body and not the air.
+	m.SetEdge(2, 2, maps.EastEdge, maps.EdgeOpen)
+	m.PlaceFixture(2, 3, maps.Fixtures[maps.FixtureBench])
+	assert.False(t, m.CanStep(2, 2, east))
+	assert.False(t, m.HasBarrier(2, 2, east))
+}
