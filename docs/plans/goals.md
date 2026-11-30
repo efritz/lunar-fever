@@ -23,8 +23,8 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - A wall or door can be breached, from the debug overlay only. The rooms on each side
   become one, the air goes out through a hole in the hull, and bodies are carried toward
   the hole ([../rooms.md](../rooms.md)).
-- A scientist has health and can die, and is hurt by a rover that runs into them
-  ([../world.md](../world.md)). The health of each npc is a bar over it, and the player's
+- A scientist has health and can die. They are hurt by a rover that runs into them, and
+  by being outside or in a room that has lost its air ([../world.md](../world.md)). The health of each npc is a bar over it, and the player's
   is in the corner of the window ([../client.md](../client.md#drawing)).
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
@@ -41,10 +41,6 @@ the humans do about it are not yet said, and are the owner's to say.
 No order is meant. A feature with a plan links to it. Each of these is *stated*: the owner
 kept or asked for it on 2026-11-30.
 
-- **Being outside, or in a room with no air, costs health.** It is a decay that lasts for
-  as long as the body is there, in the way of a poison, and stops when the body is back in
-  air. "Nothing happens yet" to such a body ([../rooms.md](../rooms.md), under
-  Decompression).
 - **The game has an objective, and shows it.** Tab opens the objective panel, which is an
   empty rectangle (`internal/game/client/menu/menu_objectives.go`), and nothing in the
   world decides that the game is won or lost. The objective is the one above.
@@ -72,6 +68,9 @@ proposed again without it.
 
 Features that were on this page, with the plan that built them.
 
+- **Being outside, or in a room with no air, costs health.** It is a decay that lasts for
+  as long as the body is there, in the way of a poison, and stops when the body is back in
+  air. It took no plan: [../world.md](../world.md#health-and-death) describes it.
 - **Health can be seen.** A small health bar on each npc, and a small HUD in the player's
   view. It took no plan: [../client.md](../client.md#drawing) describes it.
 - **Goals, plans, and debt are kept in the repository.**

@@ -110,11 +110,21 @@ constants in `internal/constants`.
 
 ## Health and death
 
-`internal/game/world/health_system.go` and `internal/game/world/rover_impact_system.go`.
+`internal/game/world/health_system.go`, `internal/game/world/rover_impact_system.go`, and
+`internal/game/world/suffocation_system.go`.
 
 - A scientist starts with 100 health. `world.Damage` takes some and announces
-  `EntityDamaged`. Nothing heals. Two things hurt today: the rover, and the client's `b`
-  key ([client.md](./client.md)).
+  `EntityDamaged`. Nothing heals. Three things hurt today: the rover, the lack of air, and
+  the client's `b` key ([client.md](./client.md)).
+- **A scientist with no air to breathe loses health for as long as they are there**: 10 a
+  second outside or in a room at no pressure (`suffocationDamagePerSecond`), so one who
+  starts whole lasts ten seconds. Air at half pressure or more (`BreathablePressure`) does
+  no harm, and under that the loss grows evenly as the air thins, so a room that is
+  emptying hurts a little at first. It stops when they are back in air, and what was lost
+  stays lost. `world.SuffocationRate` is what one scientist is losing now. The pressure is
+  that of the room the middle of their body is in ([rooms.md](./rooms.md)).
+- **The driver of the rover breathes its air** and loses nothing, wherever it is. Getting
+  out of it outside is what costs.
 - **A rover that runs into a scientist hurts it**, the player as much as an npc, by 100
   health for each unit per millisecond of the blow (`roverImpactDamagePerSpeed`). A rover
   flat out goes a third of a unit, so it takes a third. Its driver collides with nothing
@@ -213,7 +223,8 @@ so a system added there runs in both. In order:
 4. The rover is driven as its driver asked, and carries them.
 5. Doors open for the scientists beside them.
 6. Npcs plan and steer.
-7. Decompression, last, so that the force on a body is worked out from where the update
+7. Suffocation, once everything has said where each scientist is and who is driving.
+8. Decompression, last, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
 
 Controllers run after physics and before doors and npcs so that both react in the same

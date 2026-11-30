@@ -33,6 +33,9 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	manager.Add(world.NewDoorOpenerSystem(ctx), 0)
 	manager.Add(npc.NewMovementSystem(ctx), 0)
 
+	// After everything that says where a scientist is, and whether they are in the rover.
+	manager.Add(world.NewSuffocationSystem(ctx), 0)
+
 	// Last, so that the force on a body is worked out from where the update leaves it. The
 	// next update turns it into velocity before anything walks the body.
 	manager.Add(world.NewDecompressionSystem(ctx), 0)

@@ -153,7 +153,9 @@ two: it tells the air of each breach (`Air.EdgeOpened`), lets it out on each upd
   sets a velocity outright will pin its body against a burst.
 - **A door holds air whether it is open or shut.** Only a breach moves air. That is chosen
   for now, and may change if the game gets airlocks ([plans/goals.md](./plans/goals.md)).
-- Nothing happens yet to a body that ends up outside, or in a room with no air.
+- A scientist who ends up outside, or in a room whose air is too thin, loses health until
+  they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
+  a body there.
 
 ## Seeing it
 
