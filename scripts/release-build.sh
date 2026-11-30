@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# purpose: Build the release binary and its checksum.
+# purpose: Build the release binaries (macOS on Apple Silicon, and Windows) and their checksums.
 # usage:   ./scripts/release-build.sh [output-dir]     # default: the repository root
-# outputs: lunar-fever-darwin-arm64_<timestamp> and its .sum256 in the output directory
+# outputs: lunar-fever-darwin-arm64_<timestamp>, lunar-fever-windows-amd64_<timestamp>.exe, and
+#          a .sum256 for each, in the output directory
+#
+# Needs mingw-w64 for the Windows build.
 
 set -eu -o pipefail
 SCRATCH_DIR="$(cd "${1:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)"
@@ -20,16 +23,16 @@ env GOOS='darwin' \
 shasum -a 256 "$SCRATCH_DIR/lunar-fever-darwin-arm64_$TIMESTAMP" | cut -d' ' -f1 > "$SCRATCH_DIR/lunar-fever-darwin-arm64_$TIMESTAMP.sum256"
 echo 'Done.'
 
-# Note: requires `brew install mingw-w64`
-#
-# echo 'Compiling for Windows...'
-# env GOOS='windows' \
-#     GOARCH='amd64' \
-#     CGO_ENABLED='1' \
-#     CC='x86_64-w64-mingw32-gcc' \
-#     go build \
-#         -ldflags -linkmode=external \
-#         -o "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" \
-#         ./cmd/lunar-fever
-# shasum -a 256 "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" | cut -d' ' -f1 > "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe.sum256"
-# echo 'Done.'
+# Cross-compiling the cgo that GLFW needs takes a Windows C compiler: `brew install mingw-w64`.
+# -H=windowsgui keeps Windows from opening a console window beside the game.
+echo 'Compiling for Windows...'
+env GOOS='windows' \
+    GOARCH='amd64' \
+    CGO_ENABLED='1' \
+    CC='x86_64-w64-mingw32-gcc' \
+    go build \
+        -ldflags '-linkmode=external -H=windowsgui' \
+        -o "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" \
+        ./cmd/lunar-fever
+shasum -a 256 "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe" | cut -d' ' -f1 > "$SCRATCH_DIR/lunar-fever-windows-amd64_$TIMESTAMP.exe.sum256"
+echo 'Done.'
