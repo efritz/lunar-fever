@@ -29,9 +29,10 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Rooms and the mesh
 
-- A breach builds the whole navigation mesh again, about 5 ms of an 8 ms update on the
-  default map. "A larger base will want only the rooms beside the edge built again."
-  [../rooms.md](../rooms.md), under what a breach does.
+- A breach builds the whole navigation mesh again, about 5 ms on the default map, in an
+  update that otherwise takes a small part of a millisecond. "A larger base will want only
+  the rooms beside the edge built again." [../rooms.md](../rooms.md), under what a breach
+  does.
 
 ## The map and the editor
 
@@ -39,6 +40,16 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
 - The base renderer derives the tile bits that exist only for drawing on every frame.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`.
+
+- Saving the map truncates `map.dat` before it writes, so a write that fails loses the map
+  that was there. Writing beside it and renaming would not.
+  `internal/game/client/savedmap`
+- `maps.ReadTileMap` takes the width and height of a file as it finds them, so a corrupt
+  one can panic or allocate without bound where it should be an error.
+  `internal/game/maps`
+- Saving from the editor by key panics when the save fails, where a view can now end the
+  game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
+  the owner's to say. `internal/game/client/editor/editor.go`
 
 ## Physics
 
@@ -53,6 +64,9 @@ owner's to say.
   explanation, and a fixture does not know its body.
   `internal/engine/core/physics/contact.go`
 - `iterations` is to be renamed. `internal/engine/core/physics/collision.go`
+- Collisions push bodies apart by an amount per update and not per millisecond, the one
+  thing seen to depend on how often the game updates now that it updates as fast as it can.
+  Not studied. `internal/engine/core/physics/collision.go`
 
 ## The harness
 

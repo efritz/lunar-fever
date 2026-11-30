@@ -21,7 +21,7 @@ Start with telemetry to pick the subsystem, then use pprof to pick the function.
 
 - Anything linking GLFW needs `-ldflags -linkmode=external` (see AGENTS.md). Inside the Claude sandbox the default Go build cache cannot be written, so `source scripts/go-env.sh` before a bare `go` command; opening a window needs the sandbox off.
 - Write profiles to the scratchpad or `$TMPDIR`, never the repo. `*.pprof` is gitignored as a backstop.
-- The frame budget is **8 ms** (`targetElapsedTimeMs` is `1000/120` in integer milliseconds). Judge everything against it. A game that is asleep 65% of the frame has no CPU problem; only its worst frames or its update path do.
+- The game updates and renders as fast as it can (`docs/engine.md`, "The loop"), so there is no step for a frame to fit in. The yardstick is a frame of a 120 Hz display, **8 ms**: a frame longer than that is one the player can see. A game whose frames are a millisecond or two has no CPU problem; only its worst frames or its update path do.
 
 ## 1. Collect
 
@@ -48,14 +48,14 @@ the player, the editor, or rendering. Say which workload a finding came from.
 
 How to read the real game's tree:
 
-- `sleep` is the loop idling to hit the frame rate. It is headroom, not work.
+- `sleep` is the loop waiting for the first whole millisecond before an update. It is headroom, not work, and it goes to nothing as a frame nears a millisecond.
 - `swap` is the buffer swap. With vsync it waits for the display, so it is mostly waiting.
 - `frame` mean and `p99`/`max` against 8 ms is the verdict: mean says throughput, p99 and max say hitches.
 - A `systems` child with high `self%` is a subsystem to open in pprof. `game/world/npc.npcMovementSystem` and `engine/core/physics.collisionResolutionSystem` are the update-path leaders.
 - High `max` with a modest `p99` is a rare spike (GC, a replan, a mesh rebuild). Look at `runtime` GC pause and the `init` span, not the average.
 - `runtime:` line: `allocs/s` and GC pause. Thousands of GC cycles a minute means allocation is the finding.
 
-Say what the time is, in ms per frame and as a share of the 8 ms budget, before naming a function.
+Say what the time is, in ms per frame and as a share of an 8 ms display frame, before naming a function.
 
 ## 3. pprof the subsystem
 
