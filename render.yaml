@@ -29,7 +29,8 @@ services:
       - www.lunarfever.com
 
     # The password an upload is asked for, which is also the repository secret of the release
-    # workflow. Its value is set in the dashboard and never here.
+    # workflow. Its value is set in the dashboard and never here. The server does not start
+    # without one.
     envVars:
       - key: AUTH_PASSWORD
         sync: false

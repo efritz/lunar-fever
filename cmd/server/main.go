@@ -5,6 +5,7 @@ package main
 
 import (
 	"crypto/subtle"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -21,20 +22,37 @@ const (
 	address   = ":8080"
 )
 
-func main() {
-	authPassword := os.Getenv("AUTH_PASSWORD")
-	if authPassword == "" {
-		slog.Warn("AUTH_PASSWORD not set in environment")
-	}
+// passwordEnvVar names the environment variable that holds the password asked of an upload.
+const passwordEnvVar = "AUTH_PASSWORD"
 
-	if err := newServer(uploadDir, authPassword).Start(address); err != nil {
+func main() {
+	if err := run(os.Getenv(passwordEnvVar)); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
+// run serves until the server stops, which is always an error.
+func run(authPassword string) error {
+	server, err := newServer(uploadDir, authPassword)
+	if err != nil {
+		return err
+	}
+
+	return server.Start(address)
+}
+
+// errNoPassword is why a server without a password is not made.
+var errNoPassword = errors.New(passwordEnvVar + " is not set or is empty: the server will not start without a password, since it would then take an upload from anyone")
+
 // newServer returns a server that keeps its files in dir and asks authPassword of an upload.
-func newServer(dir, authPassword string) *echo.Echo {
+// There is no server without a password: an empty one would match the empty password of a
+// request that gives none, and anyone could replace the release that every game updates to.
+func newServer(dir, authPassword string) (*echo.Echo, error) {
+	if authPassword == "" {
+		return nil, errNoPassword
+	}
+
 	// Any user name is accepted: the password alone guards uploads.
 	auth := middleware.BasicAuth(func(_ *echo.Context, _, password string) (bool, error) {
 		return subtle.ConstantTimeCompare([]byte(password), []byte(authPassword)) == 1, nil
@@ -47,7 +65,7 @@ func newServer(dir, authPassword string) *echo.Echo {
 	e.POST("/upload", upload(dir), auth)
 	e.StaticFS("/assets", os.DirFS(dir))
 
-	return e
+	return e, nil
 }
 
 func upload(dir string) echo.HandlerFunc {

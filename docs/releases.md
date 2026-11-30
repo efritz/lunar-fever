@@ -57,9 +57,11 @@ needs a name that does not begin with the platform's prefix. A new platform is a
 imports nothing from `internal`.
 
 - `POST /upload` writes the uploaded file into the upload directory under the name it came
-  with. Any user name is accepted and the password alone guards it. **A server started
-  without `AUTH_PASSWORD` only logs a warning, and then takes an upload that gives an empty
-  password.** `render.yaml` asks for the value when the service is made.
+  with. Any user name is accepted and the password alone guards it. **The server does
+  not start without a password**: with `AUTH_PASSWORD` unset or empty it says so and exits
+  1, where it would otherwise take an upload that gives an empty password. `render.yaml`
+  asks for the value when the service is made, and a deploy whose value is missing fails
+  with that message in its log.
 - `GET /assets/<name>` serves a file from that directory. This is where the game looks.
 - `GET /` is the download page, made from the manifest on each request, so it follows a
   release without a deploy. The macOS binary is bare and unsigned, and a browser saves it

@@ -5,6 +5,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -50,7 +52,7 @@ func uploadFile(t *testing.T, handler http.Handler, password, name, content stri
 }
 
 func TestIndexWithoutRelease(t *testing.T) {
-	server := newServer(t.TempDir(), testPassword)
+	server := newTestServer(t, t.TempDir())
 
 	status, body := get(t, server, "/")
 	assert.Equal(t, http.StatusOK, status)
@@ -59,7 +61,7 @@ func TestIndexWithoutRelease(t *testing.T) {
 }
 
 func TestIndexLinksTheReleaseOfEachPlatform(t *testing.T) {
-	server := newServer(t.TempDir(), testPassword)
+	server := newTestServer(t, t.TempDir())
 
 	for name, content := range map[string]string{
 		"lunar-fever-darwin-arm64_1":             "mac",
@@ -86,7 +88,7 @@ func TestIndexLinksTheReleaseOfEachPlatform(t *testing.T) {
 }
 
 func TestIndexWithOnePlatformReleased(t *testing.T) {
-	server := newServer(t.TempDir(), testPassword)
+	server := newTestServer(t, t.TempDir())
 	require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, "manifest.json",
 		`{"files": ["lunar-fever-darwin-arm64_1", "lunar-fever-darwin-arm64_1.sum256"]}`))
 
@@ -96,10 +98,68 @@ func TestIndexWithOnePlatformReleased(t *testing.T) {
 }
 
 func TestUploadRequiresThePassword(t *testing.T) {
-	server := newServer(t.TempDir(), testPassword)
+	server := newTestServer(t, t.TempDir())
 
 	assert.Equal(t, http.StatusUnauthorized, uploadFile(t, server, "wrong", "manifest.json", "{}"))
 
 	status, _ := get(t, server, "/assets/manifest.json")
 	assert.Equal(t, http.StatusNotFound, status)
+}
+
+// newTestServer returns a server over dir that asks testPassword of an upload.
+func newTestServer(t *testing.T, dir string) http.Handler {
+	t.Helper()
+
+	server, err := newServer(dir, testPassword)
+	require.NoError(t, err)
+
+	return server
+}
+
+func TestUploadWithNoPasswordIsRefused(t *testing.T) {
+	server := newTestServer(t, t.TempDir())
+
+	assert.Equal(t, http.StatusUnauthorized, uploadFile(t, server, "", "manifest.json", "{}"))
+
+	status, _ := get(t, server, "/assets/manifest.json")
+	assert.Equal(t, http.StatusNotFound, status)
+}
+
+// A server with an empty password would take the upload of a request that gives none, so
+// there is no such server: it is not made, and the program stops before it listens.
+func TestServerDoesNotStartWithoutAPassword(t *testing.T) {
+	server, err := newServer(t.TempDir(), "")
+	require.ErrorIs(t, err, errNoPassword)
+	assert.Nil(t, server)
+	assert.Contains(t, err.Error(), passwordEnvVar)
+
+	assert.ErrorIs(t, run(""), errNoPassword)
+}
+
+// The program itself, run without the variable and with it empty, says why and exits 1.
+func TestMainExitsWithoutAPassword(t *testing.T) {
+	if os.Getenv("SERVER_TEST_RUN_MAIN") == "1" {
+		main()
+		return
+	}
+
+	for _, testCase := range []struct {
+		name string
+		env  []string
+	}{
+		{name: "unset"},
+		{name: "empty", env: []string{passwordEnvVar + "="}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			cmd := exec.Command(os.Args[0], "-test.run=^TestMainExitsWithoutAPassword$")
+			cmd.Env = append([]string{"SERVER_TEST_RUN_MAIN=1"}, testCase.env...)
+
+			output, err := cmd.CombinedOutput()
+
+			var exit *exec.ExitError
+			require.ErrorAs(t, err, &exit, "the program stopped by itself: %s", output)
+			assert.Equal(t, 1, exit.ExitCode())
+			assert.Contains(t, string(output), passwordEnvVar+" is not set or is empty")
+		})
+	}
 }
