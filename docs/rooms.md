@@ -97,8 +97,10 @@ breach:
 The announcement is heard before `Breach` returns, so the burst a breach starts exists by
 the time the caller goes on.
 
-Building the mesh is the cost: about 5 ms on the default map, inside a `breach` telemetry
-span, where an update otherwise takes well under a millisecond. `BenchmarkBreachDefaultMap` (`internal/game/world/level`)
+Building the mesh is the cost: milliseconds on the default map, inside a `breach` telemetry
+span, where an update otherwise takes well under a millisecond. The audit of 2026-11-30
+measured 2.5 ms of work and 7 ms or more by the clock of a busy machine
+([profiling.md](./profiling.md#what-is-expensive-today)). `BenchmarkBreachDefaultMap` (`internal/game/world/level`)
 measures the whole of a breach, and `BenchmarkConstructDefaultMap` beside it the building of
 the mesh alone. A larger base will want only the rooms beside the edge built again.
 
