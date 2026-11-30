@@ -41,7 +41,8 @@ stopped. One that is given up is completed: its outcome says that it was, and wh
    it is done, in lower case with hyphens: `rooms-empty-through-open-doors.md`.
 2. Fill in everything but the outcome. Read the topic documents the work touches first
    ([../README.md](../README.md) lists them), and link to them instead of repeating them.
-3. Link the line in `goals.md` or `debt.md` to the plan, in the same commit.
+3. Link the line in `goals.md` or `debt.md` to the plan, in the same commit. If the work
+   has no line in either, because it was only asked for, add the line first.
 
 ## While the work goes on
 
@@ -65,7 +66,9 @@ not what the last session had in mind.
 
 ## Finishing a plan
 
-1. Every milestone is checked off, or dropped with a decision that says why.
+1. Every milestone is checked off, or dropped with a decision that says why. A dropped
+   milestone is checked off too, with the date, and its line says that it was dropped:
+   `- [x] 2026-11-30: Dropped: the second.` An unchecked box means work is left.
 2. What the validation section asks for has been done, and `./scripts/check.sh` passes.
 3. The topic documents describe what was built. **Nobody should have to read a completed
    plan to learn how the code works**: it is a record of how the work went.
@@ -77,6 +80,22 @@ not what the last session had in mind.
 
 A completed plan is not edited again, except to correct a path that
 `./scripts/harness-lint.sh --check doc-paths` reports after a file is moved.
+
+## What is checked
+
+`./scripts/harness-lint.sh --check plans` holds the following, and `./scripts/check.sh`
+runs it. Each finding says what to change (`dev/harness-lint/README.md`).
+
+- A Markdown file here is one of the four at the root or is directly in `active/` or
+  `completed/`.
+- A plan has the headings of [template.md](./template.md), in order. It may have others
+  between them. A section with nothing in it yet keeps its heading.
+- A plan in `active/` is linked from `goals.md` or `debt.md`.
+- A plan in `active/` whose boxes are all checked and whose outcome is written is finished,
+  and is moved.
+- A plan in `completed/` has no unchecked box, and an outcome that is not empty and not the
+  template's text.
+- A checked box starts with its date: `- [x] 2026-11-30: The convention.`
 
 ## Where this comes from
 

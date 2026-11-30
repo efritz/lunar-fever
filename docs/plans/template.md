@@ -1,7 +1,8 @@
 # The name of the plan: what will be true when it is done
 
 For: the feature in [goals.md](../goals.md) or the item in [debt.md](../debt.md) this
-serves, by name. If it serves neither, who asked for it.
+serves, by name. That line links to this plan. If the work was only asked for, add a line
+for it there first, and say here who asked.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to.
@@ -38,6 +39,7 @@ do in the game and what should happen. Say also what must not change (the mesh h
 
 One line per milestone, checked off with the date by the commit that finishes it. A session
 that stops partway adds a line below the milestone saying what is done and what is left.
+A milestone that is dropped is checked off with the date and says that it was dropped.
 
 - [ ] The first milestone.
 - [ ] The second.

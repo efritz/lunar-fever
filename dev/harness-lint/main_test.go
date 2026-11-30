@@ -492,3 +492,154 @@ func TestDocPaths(t *testing.T) {
 		}
 	}
 }
+
+const planTemplate = "# The name of the plan\n\nFor: what it serves.\n\n" +
+	"## Goal\n\nWhat it is for.\n\n" +
+	"## Plan of work\n\n1. **The first milestone.** ...\n\n" +
+	"```\n## Not a heading\n```\n\n" +
+	"## Progress\n\nOne line per milestone.\n\n- [ ] The first milestone.\n\n" +
+	"## Outcome\n\nWritten when the plan is finished: what was built,\nand what was left out.\n"
+
+// plan returns a plan with the given lines of progress and the given outcome.
+func plan(progress, outcome string) string {
+	return "# Doors hold air\n\nFor: a feature.\n\n" +
+		"## Goal\n\nA door holds air.\n\n" +
+		"## Plan of work\n\n1. **Doors.** They hold air.\n\n" +
+		"## Progress\n\n" + progress + "\n" +
+		"## Outcome\n\n" + outcome
+}
+
+func TestPlans(t *testing.T) {
+	const (
+		done        = "- [x] 2026-11-30: Doors.\n"
+		open        = "- [ ] Doors.\n"
+		written     = "Doors hold air.\n"
+		placeholder = "Written when the plan is finished: what was built, and what\nwas left out.\n"
+	)
+
+	good := map[string]string{
+		"docs/plans/README.md":   "# Plans\n\n- [ ] not a plan, so not read\n",
+		"docs/plans/template.md": planTemplate,
+		"docs/plans/goals.md":    "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n",
+		"docs/plans/debt.md":     "# Debt\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n",
+		"docs/plans/diagram.png": "not Markdown, so not a plan",
+		// In flight: a box is open, or every box is checked and the outcome is not written.
+		"docs/plans/active/doors-hold-air.md": plan(done+"  Stopped with the test half-written.\n"+open, ""),
+		"docs/plans/active/walls-hold-air.md": plan(done, placeholder),
+		// Finished, with a section of its own, a dropped milestone, and a box in the outcome.
+		"docs/plans/completed/rooms.md": strings.Replace(
+			plan(done+"- [X] 2026-12-01: Dropped: windows.\n", written+"\n- [ ] not a box of the progress\n"),
+			"## Progress", "## Risks\n\nNone.\n\n## Progress", 1),
+		// Given up before any milestone was written.
+		"docs/plans/completed/given-up.md": plan("", "Given up: the owner chose otherwise.\n"),
+	}
+	assertCodes(t, runPlans(repoWith(t, good)))
+
+	// Nothing is in flight, so there is no active directory.
+	assertCodes(t, runPlans(repoWith(t, with(good, map[string]string{
+		"docs/plans/active/doors-hold-air.md": "",
+		"docs/plans/active/walls-hold-air.md": "",
+	}))))
+
+	// No plans at all, and no directory.
+	assertCodes(t, runPlans(repoWith(t, map[string]string{"AGENTS.md": "# Game\n"})))
+
+	tests := []struct {
+		name    string
+		changes map[string]string
+		codes   []string
+		problem string
+	}{
+		{
+			name:    "a plan at the root",
+			changes: map[string]string{"docs/plans/doors.md": plan(open, "")},
+			codes:   []string{"plan-outside-state"},
+		},
+		{
+			name:    "a plan in a directory that is not a state",
+			changes: map[string]string{"docs/plans/proposed/doors.md": plan(open, "")},
+			codes:   []string{"plan-outside-state"},
+		},
+		{
+			name:    "a plan nested in a state",
+			changes: map[string]string{"docs/plans/active/doors/part-one.md": plan(open, "")},
+			codes:   []string{"plan-outside-state"},
+		},
+		{
+			name: "a section is missing",
+			changes: map[string]string{
+				"docs/plans/completed/rooms.md": strings.Replace(plan(done, written), "## Plan of work", "## Steps", 1),
+			},
+			codes:   []string{"section-missing"},
+			problem: "the plan has no `## Plan of work` section, which the template has after `## Goal`",
+		},
+		{
+			name: "a section is out of order",
+			changes: map[string]string{
+				"docs/plans/completed/rooms.md": "# Rooms\n\n## Outcome\n\nBuilt.\n\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done,
+			},
+			codes:   []string{"section-missing"},
+			problem: "line 3 has `## Outcome` out of order; the template has it after `## Progress`",
+		},
+		{
+			name: "the progress is missing, so the state is not read",
+			changes: map[string]string{
+				"docs/plans/completed/rooms.md": "# Rooms\n\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Outcome\n\n",
+			},
+			codes: []string{"section-missing"},
+		},
+		{
+			name:    "an active plan that is finished",
+			changes: map[string]string{"docs/plans/active/doors-hold-air.md": plan(done, written)},
+			codes:   []string{"active-plan-finished"},
+			problem: "every box of the progress is checked and the outcome (line 17) is written, so the plan is finished, and it is still in active/",
+		},
+		{
+			name:    "a completed plan with an open box",
+			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done+open, written)},
+			codes:   []string{"completed-plan-unfinished"},
+			problem: "line 16 is an unchecked box of the progress, and the plan is in completed/",
+		},
+		{
+			name:    "a completed plan with no outcome",
+			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done, "\n")},
+			codes:   []string{"completed-plan-unfinished"},
+		},
+		{
+			name:    "a completed plan with the outcome of the template",
+			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done, placeholder)},
+			codes:   []string{"completed-plan-unfinished"},
+			problem: "the outcome (line 17) is empty or is still the text of the template, and the plan is in completed/",
+		},
+		{
+			name:    "an active plan that nothing links",
+			changes: map[string]string{"docs/plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n"},
+			codes:   []string{"plan-not-linked"},
+		},
+		{
+			name: "boxes checked with no date, a date that does not exist, and a date that is not first",
+			changes: map[string]string{
+				"docs/plans/active/doors-hold-air.md": plan("- [x] Doors.\n- [x] 2026-13-45: Walls.\n- [x] Windows, 2026-11-30.\n"+open, ""),
+			},
+			codes:   []string{"progress-undated", "progress-undated", "progress-undated"},
+			problem: "line 15 checks a box off without the date it was finished",
+		},
+		{
+			name:    "a template with no progress",
+			changes: map[string]string{"docs/plans/template.md": strings.Replace(planTemplate, "## Progress", "## Log", 1)},
+			codes:   []string{"template-unreadable"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			findings := runPlans(repoWith(t, with(good, tt.changes)))
+			sortFindings(findings)
+			assertCodes(t, findings, tt.codes...)
+
+			if tt.problem != "" && len(findings) > 0 && findings[0].Problem != tt.problem {
+				t.Errorf("problem = %q, want %q", findings[0].Problem, tt.problem)
+			}
+		})
+	}
+}

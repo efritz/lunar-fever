@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # purpose: Check the harness: the layering document against the tree and the lint rules, the
-#          registration of the custom linters, the skills, AGENTS.md, the struggle log, and
-#          repository paths quoted in Markdown.
+#          registration of the custom linters, the skills, AGENTS.md, the struggle log, the
+#          plans, and repository paths quoted in Markdown.
 # usage:   ./scripts/harness-lint.sh [--check name]...
 #          ./scripts/harness-lint.sh struggle-log     # print the struggle log, newest first
 #          ./scripts/harness-lint.sh headless-packages   # print the packages that build without cgo

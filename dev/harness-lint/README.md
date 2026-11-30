@@ -1,7 +1,7 @@
 # harness-lint
 
 Checks the parts of the repository that agents and people read and that nothing compiles:
-documents, lint configuration, skills, and the struggle log. Each check exists because the
+documents, lint configuration, skills, the struggle log, and the plans. Each check exists because the
 failure it catches is silent. A package left out of a layer is simply not held to anything.
 A linter that is not enabled does not run. A skill with no description is never offered.
 
@@ -18,6 +18,7 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 | `scripts`      | A shell script that runs the go command sources `scripts/go-env.sh`. Without it the script works until it has to build something that is not cached, and then fails inside the Claude sandbox.                   |
 | `struggle-log` | Each entry is one line of at most 300 characters in a file named for a unix time, and is not a report. Each line of `handled` names an entry, once (`.agents/struggle-log/README.md`).                           |
 | `docs-index`   | Every document directly under `docs` has a row in `docs/README.md`, and every row links a document that exists.                                                                                                 |
+| `plans`        | A Markdown file under `docs/plans` is one of the four at its root or is directly in `active/` or `completed/`. A plan has the `## ` headings of `docs/plans/template.md`, in order. A plan in `active/` is linked from `goals.md` or `debt.md` and is not finished; one in `completed/` has no unchecked box of progress and an outcome that is written. A checked box starts with its date. |
 | `doc-paths`    | A repository path quoted in backticks in a Markdown file names something that exists.                                                                                                                           |
 
 `./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first,
@@ -38,6 +39,10 @@ and under each entry what `.agents/struggle-log/handled` says answers it.
   spaces or wildcards, and only those whose first segment is a directory at the root or that
   resolve from the document's own directory. `maps/tile_map.go` is not checked. Paths that
   are named and deliberately not in the tree are in `docPathAllowlist` in `docs.go`.
+- **`plans` reads the template and not a list of its own.** The headings a plan must have
+  are the `## ` headings of `docs/plans/template.md`, and an outcome counts as unwritten
+  while it is the template's. A plan may have headings of its own between them. A plan is
+  finished when it has a box of progress, every box is checked, and its outcome is written.
 - **The lint configuration is read by indentation**, not parsed as YAML, so the program has
   no dependencies. It expects `linters.settings.depguard.rules.<name>.files` in the shape
   golangci-lint documents.

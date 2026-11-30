@@ -1,8 +1,8 @@
 // Command harness-lint checks the parts of the repository that agents and people read and
 // that nothing else compiles: the layering document against the tree and the depguard rules,
 // the packages the determinism linter covers, the registration of the custom linters, the
-// shell scripts, the struggle log, the size of AGENTS.md, the skills, the index of docs, and
-// repository paths quoted in Markdown.
+// shell scripts, the struggle log, the size of AGENTS.md, the skills, the index of docs, the
+// plans, and repository paths quoted in Markdown.
 //
 // Run it through scripts/harness-lint.sh. It reads the files git tracks plus the untracked
 // ones git does not ignore, so a file counts as soon as it is written. The same tree always
@@ -52,6 +52,7 @@ var checks = []check{
 	{"scripts", "a shell script that runs the go command moves the build cache the sandbox cannot write", runScripts},
 	{"struggle-log", "struggle log entries are one short line in a file named for the time", runStruggleLog},
 	{"docs-index", "docs/README.md lists every document under docs", runDocsIndex},
+	{"plans", "a plan under docs/plans has the template's sections and is in the directory of its state", runPlans},
 	{"doc-paths", "repository paths quoted in Markdown exist", runDocPaths},
 }
 

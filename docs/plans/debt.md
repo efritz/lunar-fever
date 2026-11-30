@@ -56,12 +56,15 @@ owner's to say.
 
 ## The harness
 
-- No check holds the shape of a plan or where it lives. One is proposed in
-  [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under
-  its outcome.
 - `doc-paths` reads completed plans, so moving a file means correcting the path in the
   plans that name it.
+- Nothing holds that a link from [goals.md](./goals.md) or this page to a plan names a file
+  that exists, or that a completed plan is in a done list. A plan moved to `completed/`
+  without its line leaves a dead link. `dev/harness-lint/plans.go`
 
 ## Done
 
-Nothing yet.
+- A check holds the shape of a plan and where it lives: `plans` in `dev/harness-lint`, as
+  proposed in
+  [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under
+  its outcome. What it holds is in [README.md](./README.md), under what is checked.
