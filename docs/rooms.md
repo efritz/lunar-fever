@@ -111,6 +111,9 @@ With the debug overlay on (`p` in gameplay):
   its id, its size in tiles, and its pressure,
 - portals are white bars, and the wall or door that `x` would breach is a red bar under
   the mouse (`x` breaches it),
+- the graph over the rooms is drawn in khaki, from each room to its doors, and the rooms
+  that each npc with a target would go through as a violet line, with a cross on the rooms
+  it may not enter,
 - while a burst is under way, each tile it empties has an arrow the way the air goes, each
   body it pushes a line for the force on it, and its hole an amber bar with the strength
   that is left.
