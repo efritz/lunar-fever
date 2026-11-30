@@ -48,7 +48,7 @@ constants in `internal/constants`.
 | ------------ | ----------------------- | -------------------- | ------------------------------------ |
 | the player   | `world.CreatePlayer`    | player, scientist    | physics, health, interaction         |
 | an npc       | `npc.Create`            | scientist, npc       | physics, health, pathfinding         |
-| the rover    | `world.CreateRover`     | rover                | physics                              |
+| the rover    | `world.CreateRover`     | rover                | physics, rover                       |
 | a wall       | `world.CreateMapBodies` | wall                 | physics                              |
 | a door       | `world.CreateMapBodies` | door                 | physics, door                        |
 | a fixture    | `world.CreateMapBodies` | bench                | physics                              |
@@ -71,8 +71,42 @@ constants in `internal/constants`.
   need its own place worked out in `createFixtures`.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
-  without anything failing. The rover is the one body built from literals: nothing plans a
-  way for it.
+  without anything failing. The rover is the one body with sizes of its own
+  (`world/rover.go`): nothing plans a way for it.
+- **The rover is the one body of more than one fixture**: its hull, an octagon, and a box
+  for each axle and tire, measured from its art. Its bounds take in the tires, so what is
+  drawn of it is placed from the middle of its body and not from its bounds.
+
+## The rover
+
+`internal/game/world/rover.go`, `rover_component.go`, and `rover_system.go`.
+
+- **A scientist drives the rover from inside it.** `EnterRover` makes them its driver
+  (`RoverComponent.Driver`, `world.Driving`): their body collides with nothing and is put
+  where the rover is on every update, at rest. `ExitRover` stands them beside it, on the
+  first of its left, right, back, and front where no colliding body lies between its side
+  and where they would stand, so nobody is put out through a wall. It refuses while the
+  rover is faster than `StandingSpeed` or has no such side. Both are done from the radial
+  menu ([interaction.md](./interaction.md)).
+- Whoever drives writes `Throttle`, `Steer`, and `Brake` on the `RoverComponent`, and the
+  rover system turns them into where it goes. In the game that is the client's rover
+  control. A rover that nobody drives is braked.
+- **The rover is steered like a car.** Its tires turn toward where they are steered
+  (`Steering`, at most `RoverMaxSteering`) and straighten when let go. It turns only as it
+  rolls: by the tangent of the tires' angle over the distance between its axles for every
+  unit ahead, and the other way in reverse. Its speed ahead moves toward `RoverSpeed` at
+  full throttle and toward `RoverReverseSpeed` in reverse, and a throttle against the way
+  it rolls is a brake. With no throttle it coasts, slowed only by the damping of the
+  physics system, which also holds its top speed to a third of `RoverSpeed`.
+- **It slides.** Its velocity is not turned with it. The speed across the way it faces is
+  taken away by the grip of the tires (`roverGrip`), slowly enough that a hard turn at speed
+  carries it wide. More grip makes it follow its nose; less makes it drift further.
+- Everything is worked out from the time an update is told, so the rover handles the same at
+  any update rate, and runs slowly with the rest of the world under the radial menu.
+- A driver who dies is no longer the driver: the body falls out where the rover is, and
+  collides again.
+- Doors do not open for the rover or for a scientist in it. Npcs do not plan around it, and
+  walk into it where it is parked across their way.
 
 ## Health and death
 
@@ -106,7 +140,9 @@ constants in `internal/constants`.
 ## Placing a level
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and
-the npcs start, in world units. `level.Default` is the built-in base and its ten npcs.
+the npcs start, in world units. `level.Default` is the built-in base and its ten npcs, with
+the rover parked in the hangar: the base has no way out, and the player has to walk to the
+rover to get in it.
 `level.Edited` is a map from the editor with the player and the rover where they start on
 the default map and one npc beside the player. Such a map says nothing of who is on it,
 and nothing checks that those places are floor on it.
@@ -173,9 +209,10 @@ so a system added there runs in both. In order:
    ([above](#health-and-death)).
 3. **The controllers**: whatever decides from outside the world where bodies go. In the game
    these read the keyboard and mouse. The simulator has none.
-4. Doors open for the scientists beside them.
-5. Npcs plan and steer.
-6. Decompression, last, so that the force on a body is worked out from where the update
+4. The rover is driven as its driver asked, and carries them.
+5. Doors open for the scientists beside them.
+6. Npcs plan and steer.
+7. Decompression, last, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
 
 Controllers run after physics and before doors and npcs so that both react in the same
@@ -205,8 +242,9 @@ update to what the player did.
   which the opener decides again on every update from who is near. Drawing skips a door
   whose collisions are off.
 - A door opens for any scientist who is up and whose middle is within 50 units of its own
-  (`doorOpeningDistance`). It does not open for the rover, or for a scientist who has
-  fallen: one lying beside a door would hold it open for good.
+  (`doorOpeningDistance`). It does not open for the rover, for a scientist who is driving
+  it, or for a scientist who has fallen: one lying beside a door would hold it open for
+  good.
 - **No door shuts on a body that is in it.** An open door stays open while a scientist's
   bounds touch its own, standing or fallen, so a body lying across a doorway keeps that
   door open.

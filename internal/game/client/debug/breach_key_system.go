@@ -25,7 +25,7 @@ func NewBreachKeySystem(ctx *client.GameContext) system.System {
 }
 
 func (s *breachKeySystem) Process(elapsedMs int64) {
-	if !s.Debug || !s.Keyboard.IsKeyNewlyDown(breachKey) {
+	if !s.Debug.Shows(client.DebugBreach) || !s.Keyboard.IsKeyNewlyDown(breachKey) {
 		return
 	}
 

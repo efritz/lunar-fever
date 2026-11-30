@@ -18,7 +18,7 @@ func NewBreachTargetRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *breachTargetRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugBreach) {
 		return
 	}
 

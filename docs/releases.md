@@ -12,7 +12,8 @@ A release is two files for each platform, and a manifest that lists them all:
 
 - `lunar-fever-<os>-<arch>_<timestamp>`, with `.exe` on Windows: the binary.
 - The same name with `.sum256`: the hex SHA-256 of the binary.
-- `manifest.json`: `{"files": [...]}`, every file of the release by name.
+- `manifest.json`: `{"version": "...", "files": [...]}`, the name of the release and every
+  file of it by name.
 
 Three places depend on those names, and none is checked against the others:
 
@@ -48,8 +49,13 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   in the environment of the server. `scripts/release.sh` run from a checkout builds and
   uploads as the workflow does, without running the checks first, and needs `jq`, `curl`,
   `shasum`, and mingw-w64.
-- The tag only starts the workflow. A release is known by its timestamp and its checksum,
-  and nothing in the game holds a version number.
+- **The version of a release is `git describe --tags --always --dirty` where it is built**:
+  the tag for a release made by pushing one, and the last tag with a count of commits and a
+  hash (`v0.1.1-3-gabc1234`) for one run by hand. `scripts/release.sh` links it into the
+  binaries (`updates.version`) and writes it in the manifest. The workflow checks out the
+  whole history so that the tags are there to describe from.
+- The version is a label. A release is still known by its timestamp and its checksum, and
+  nothing compares two versions.
 
 ## The server
 
@@ -85,6 +91,12 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 - **An update is a binary that differs, not one that is newer.** The game compares the
   SHA-256 of the file it is running with the published checksum. A build that was not
   released, such as one made by `./scripts/run.sh`, is always offered the release.
+- **The menu entry names both versions when it knows them**: `Download update (v0.1.1 ->
+  v0.1.2)`, from the version linked into the running binary and the one in the manifest. A
+  build that was not released is `dev (<commit>)`, with `-dirty` after the commit when the
+  tree had changes: `scripts/run.sh` links that in, and a bare `go build` leaves `dev`. A
+  manifest without a version, from a release before there was one, leaves the entry as
+  `Download update`.
 - **A check that fails costs only the menu entry.** The game prints the error and shows the
   main menu without "Download update". A response that is not a 200 is an error, so that an
   error page is never read as a manifest or a checksum. Each request of the check gives up

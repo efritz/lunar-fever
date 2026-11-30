@@ -7,10 +7,11 @@ import (
 )
 
 // Where the player and the rover start on the default map: the player in the hub, and the
-// rover in the columns left empty for it.
+// rover in the hangar, parked in the bay between the passage from the lab and the wall stub.
+// The player has to be able to walk to the rover to get in it.
 var (
 	defaultPlayerSpawn = math.Vector{X: 824, Y: 400}
-	defaultRoverSpawn  = math.Vector{X: 256, Y: 144}
+	defaultRoverSpawn  = math.Vector{X: 1738, Y: 1028}
 )
 
 // Default returns the level played when no map has been saved from the editor: the
@@ -37,7 +38,8 @@ func Default() Level {
 //	three-tile passage. Two one-tile corridors, each with a door, join the store and the
 //	hangar.
 //
-// The columns to the left of the base are left empty for the rover.
+// The rover is parked in the hangar, and the three-tile passage is wide enough to drive it
+// out into the lab.
 func NewDefaultTileMap() *maps.TileMap {
 	m := maps.NewTileMap(33, 23)
 

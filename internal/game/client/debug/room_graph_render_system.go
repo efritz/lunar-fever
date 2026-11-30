@@ -26,7 +26,7 @@ func NewRoomGraphRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *roomGraphRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugRoomGraph) {
 		return
 	}
 
@@ -84,7 +84,7 @@ func NewNpcRoomRouteRenderSystem(ctx *client.GameContext) system.System {
 func (s *npcRoomRouteRenderSystem) Process(elapsedMs int64) {
 	// Nothing below runs while the overlay is off, which is what lets it cost what it does
 	// while the overlay is on.
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugRoutes) {
 		return
 	}
 

@@ -36,7 +36,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 
 		if s.InteractionMenu.Open() {
 			s.updateMenu(player, interactionComponent)
-		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && !s.ControllingRover {
+		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) {
 			if target, ok := world.InteractableFor(s.World, player); ok {
 				s.InteractionMenu.Show(target, world.Choices(s.World, target))
 			}
@@ -47,17 +47,22 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 // updateMenu closes the open menu if the player can no longer reach what it was opened on,
 // and otherwise follows the mouse over it until the key is let go.
 func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponent *world.InteractionComponent) {
-	if !s.inReach(player) {
+	target, ok := s.inReach(player)
+	if !ok {
 		s.InteractionMenu.Close()
 		return
 	}
+
+	// The rover rolls on under an open menu, and getting out of it becomes possible once
+	// it has stopped
+	s.InteractionMenu.Follow(target, world.Choices(s.World, target))
 
 	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
 	if s.Keyboard.IsKeyDown(interactionKey) {
 		return
 	}
 
-	if action, ok := s.InteractionMenu.Chosen(); ok && world.Interact(s.World, s.InteractionMenu.Target, action) {
+	if action, ok := s.InteractionMenu.Chosen(); ok && world.Interact(s.World, player, s.InteractionMenu.Target, action) {
 		interactionComponent.Interacting = true
 		interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
 	}
@@ -65,18 +70,13 @@ func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponen
 	s.InteractionMenu.Close()
 }
 
-// inReach returns true if the player is alive and what the menu was opened on is still the
-// nearest thing in their reach. A player who is carried off, or dies, loses the menu.
-func (s *interactionSystem) inReach(player entity.Entity) bool {
-	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(player)
-	if !ok {
-		return false
-	}
-
+// inReach returns what the menu was opened on as it is now, if the player is alive and it
+// is still what is in their reach. A player who is carried off, or dies, loses the menu.
+func (s *interactionSystem) inReach(player entity.Entity) (world.Interactable, bool) {
 	if healthComponent, ok := s.HealthComponentManager.GetComponent(player); !ok || !healthComponent.Alive() {
-		return false
+		return world.Interactable{}, false
 	}
 
-	target, ok := world.InteractableInReach(s.World, physicsComponent.Body.Position)
-	return ok && target == s.InteractionMenu.Target
+	target, ok := world.InteractableInReachOf(s.World, player)
+	return target, ok && target.Same(s.InteractionMenu.Target)
 }

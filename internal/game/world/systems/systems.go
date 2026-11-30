@@ -27,6 +27,9 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 		manager.Add(controller, 0)
 	}
 
+	// After the controllers, which say what is asked of a rover, and before the doors, so
+	// that a driver is where the rover is by the time anything asks where they are.
+	manager.Add(world.NewRoverSystem(ctx), 0)
 	manager.Add(world.NewDoorOpenerSystem(ctx), 0)
 	manager.Add(npc.NewMovementSystem(ctx), 0)
 

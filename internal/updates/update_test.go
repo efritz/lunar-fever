@@ -66,7 +66,7 @@ func TestNewUpdater(t *testing.T) {
 
 	// The manifest lists another platform first, so the platform's files are not the first two.
 	baseURL := releaseServer(t, map[string]string{
-		"manifest.json":    `{"files": ["lunar-fever-other-os_1", "lunar-fever-other-os_1.sum256", "` + binary + `.sum256", "` + binary + `"]}`,
+		"manifest.json":    `{"version": "v0.1.2", "files": ["lunar-fever-other-os_1", "lunar-fever-other-os_1.sum256", "` + binary + `.sum256", "` + binary + `"]}`,
 		binary:             "hello world",
 		binary + ".sum256": helloChecksum + "\n",
 	})
@@ -75,6 +75,11 @@ func TestNewUpdater(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, binary, updater.binaryBasename)
 	assert.Equal(t, helloChecksum, updater.updateChecksum)
+
+	// A test binary is not a release and is linked without a version.
+	current, update := updater.Versions()
+	assert.Equal(t, "dev", current)
+	assert.Equal(t, "v0.1.2", update)
 
 	hasUpdate, err := updater.HasUpdate()
 	require.NoError(t, err)

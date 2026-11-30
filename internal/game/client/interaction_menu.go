@@ -54,6 +54,12 @@ func (m *InteractionMenu) Show(target world.Interactable, choices []world.Choice
 	*m = InteractionMenu{open: true, Target: target, Choices: choices, Highlighted: -1}
 }
 
+// Follow keeps the open menu on what it was opened on, where that is now and with what it
+// offers now. What the mouse points at is left as it is.
+func (m *InteractionMenu) Follow(target world.Interactable, choices []world.Choice) {
+	m.Target, m.Choices = target, choices
+}
+
 // Close takes the menu down without choosing anything.
 func (m *InteractionMenu) Close() {
 	*m = InteractionMenu{Highlighted: -1}

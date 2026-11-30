@@ -10,9 +10,9 @@ editor in [editor.md](./editor.md), and the update check in [releases.md](./rele
 ## The `GameContext`
 
 `internal/game/client/context.go`. It embeds the `World` and the engine's `window.Context`,
-and adds what only the running game has: the camera and its director, whether the debug
-overlay is on, whether the player is driving the rover and how far its tires are turned,
-the open radial menu, and the manager of the npcs' pathfinding components.
+and adds what only the running game has: the camera and its director, which displays of the
+debug overlay are up, the open radial menu, and the manager of the npcs' pathfinding
+components. Whether the player is driving the rover is the world's to say (`world.Driving`).
 
 - A system of the client takes the `GameContext`. Anything that could be decided without a
   window is decided in the world and called from here, so that it is tested there.
@@ -41,7 +41,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 5     | the doors                                                               |
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
-  | 8     | debug: npc routes and paths, the force of air on bodies                 |
+  | 8     | debug: npc routes and paths, the force of air on bodies, health bars    |
   | 9     | the npc badges                                                          |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
@@ -65,7 +65,7 @@ world, and runs as a controller ([world.md](./world.md)).
 | System            | Does                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | player movement   | `w` `a` `s` `d` walk, left shift walks half again as fast, and the player faces the mouse |
-| rover movement    | `r` takes and gives back the wheel of the rover, and `w` `a` `s` `d` then drive it        |
+| rover movement    | while the player is in the rover, `w` `s` are its throttle and `a` `d` turn its tires     |
 | camera movement   | the arrow keys pan and the wheel zooms (`camera.Controller`, [engine.md](./engine.md))    |
 | interaction       | pressing `e` opens the radial menu on what is in reach, and letting go chooses            |
 | damage key        | `b` takes 15 of the player's 100 health, standing in for hazards that do not exist yet    |
@@ -76,16 +76,17 @@ the one that shakes the camera when anything is breached.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
-the tests of the world have it too. Three things do not hold to this yet, and a change near
-one of them is the time to move the rule:
+the tests of the world have it too. One thing does not hold to this yet, and a change near
+it is the time to move the rule:
 
 - The time a scientist takes to get over an interaction is counted down in
   `controls/interaction_system.go`, though `world.CanInteract` reads it
   ([interaction.md](./interaction.md)).
-- How the rover turns is in `controls/rover_movement_system.go`. It turns, and its tires
-  straighten, by the time that has passed, at rates that are radians per millisecond.
-- `r` moves nobody. The player's body stays where it was and is not steered while the rover
-  is driven, and the wheel can be taken from anywhere on the map.
+
+The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
+keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
+while the radial menu is open. How that drives the rover, and getting in and out of it, are
+the world's ([world.md](./world.md#the-rover)).
 
 ## The camera
 
@@ -128,16 +129,80 @@ told that debug is on.
 
 ## The debug overlay
 
-`p` turns it on. It draws colliders, rooms and their pressure, the doorways between rooms,
-the navigation mesh and graph, each npc's path and blocked spots and the rooms it may not
-enter, the flow of air and the force on bodies during a decompression, and the update and
-frame rates. With it on, `x` breaches the wall or door under the mouse.
-[rooms.md](./rooms.md#seeing-it) says what each mark of the rooms and the air means.
+The overlay is a set of displays, each shown and hidden on its own
+(`client/debug_overlay.go`). `GameContext.Debug` holds which are up.
 
-Everything in `internal/game/client/debug` that draws or reads a key checks `Debug` first
-and costs nothing when it is off. Something worth seeing while working on a system is added
-there and not printed. The one thing there that does not wait for `Debug` is the shake of
-the camera at a breach, which is part of the game and lives beside the key that breaches.
+| Display     | Draws                                                                      |
+| ----------- | -------------------------------------------------------------------------- |
+| `fps`       | the update and frame rates                                                 |
+| `collision` | the bounds and fixtures of every body                                      |
+| `health`    | a bar over everything that has health                                      |
+| `navmesh`   | the navigation mesh and graph                                              |
+| `paths`     | each npc's waypoints and blocked spots                                     |
+| `routes`    | each npc's way through the rooms, and the rooms it may not enter           |
+| `graph`     | the graph of rooms and the doorways between them                           |
+| `rooms`     | the tint, label, and portals of each room                                  |
+| `pressure`  | the flow of air and the force on bodies during a decompression             |
+| `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
+
+A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,
+`routes`, `graph`), `bodies` (`collision`, `health`), and `decompression` (`rooms`,
+`pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
+and the air means.
+
+**The terminal the game was started in controls it**, as a panel (`debug/panel.go`): a
+list of every display and set with what is shown marked, drawn in place and kept up to
+date with the game, `p` included.
+
+| Key                  | Does                                              |
+| -------------------- | ------------------------------------------------- |
+| up, down, `k`, `j`   | move the cursor                                   |
+| space, enter         | toggle the display or set under the cursor        |
+| `o`                  | show only it                                      |
+| `a`, `n`             | show everything, show nothing                     |
+| control-C            | end the game                                      |
+
+- The panel needs the terminal in raw mode (`golang.org/x/term`), which `main` puts back
+  with `Terminal.Close` before it prints an error or exits. Raw mode takes control-C from
+  the terminal's driver, so the panel sends the interrupt itself.
+- The panel changes nothing. A key becomes one of the lines below, which the console system
+  runs, and the system tells the panel what is shown after every update.
+- Something else printed to the terminal while the panel is up lands in the middle of it,
+  and the next draw covers part of it. What the game reports while running goes in the
+  window or in a file, not on stderr.
+
+**Where stdin or stdout is not a terminal, lines are read instead** (a pipe, an unattended
+run, the Windows build, which has no console), and each is answered on stdout. A name is a
+display or a set.
+
+| Line               | Does                                                         |
+| ------------------ | ------------------------------------------------------------ |
+| `on <name>...`     | shows them                                                   |
+| `off <name>...`    | hides them                                                   |
+| `toggle <name>...` | hides them if all are shown, and shows them otherwise        |
+| `<name>...`        | the same as `toggle`                                         |
+| `only <name>...`   | shows them and hides every other                             |
+| `list`             | every display and set, and which are shown                   |
+| `help`             | the commands                                                 |
+
+In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
+
+- `cmd/lunar-fever/main.go` opens one `debug.Terminal` over stdin and stdout and hands it to
+  every game. A goroutine reads the keys or lines, since a read blocks, and the console
+  system (`debug/console.go`) takes them on the game's thread, among the controllers,
+  without waiting. Nothing but that system touches what a command changes.
+- A game that is not updated runs no commands: what is asked for in a menu or while paused
+  is run when a game next updates, and the panel says how many are waiting. It holds
+  sixteen, and drops what is asked for past that. Which displays are up belongs to one
+  game, so a new game starts with none.
+- A new display is a constant and a row in `client/debug_overlay.go`, and a check of
+  `Debug.Shows` in what draws it. A new command is a case in `execute`.
+
+Everything in `internal/game/client/debug` that draws or reads a key checks its display
+first and costs nothing when it is off. Something worth seeing while working on a system is
+added there and not printed. The one thing there that does not wait for a display is the
+shake of the camera at a breach, which is part of the game and lives beside the key that
+breaches.
 
 ## Menus and screens
 

@@ -18,7 +18,7 @@ func NewInteractionRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *interactionRenderSystem) Process(elapsedMs int64) {
-	if s.InteractionMenu.Open() || s.ControllingRover {
+	if s.InteractionMenu.Open() {
 		return
 	}
 
@@ -28,7 +28,8 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		if _, ok := world.InteractableFor(s.World, entity); !ok {
+		target, ok := world.InteractableFor(s.World, entity)
+		if !ok || !offersSomething(world.Choices(s.World, target)) {
 			continue
 		}
 
@@ -48,4 +49,16 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 		)
 		s.SpriteBatch.End()
 	}
+}
+
+// offersSomething returns true if any of the choices can be made. The rover offers its
+// driver nothing until it has stopped where there is room to get out.
+func offersSomething(choices []world.Choice) bool {
+	for _, choice := range choices {
+		if choice.Enabled {
+			return true
+		}
+	}
+
+	return false
 }

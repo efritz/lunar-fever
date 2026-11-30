@@ -9,14 +9,32 @@ import (
 // InteractionReach is how far a scientist can be from something and still work at it.
 const InteractionReach = float32(72)
 
-// Interactable is something of the base that a scientist can work at. Today that is a
-// doorway.
+// InteractableKind is what sort of thing an Interactable is.
+type InteractableKind int
+
+const (
+	InteractableDoorway InteractableKind = iota
+	InteractableRover
+)
+
+// Interactable is something of the base that a scientist can work at: a doorway, or the
+// rover.
 type Interactable struct {
-	// Position is the middle of it.
+	Kind InteractableKind
+
+	// Position is the middle of it, where it was when it was found. The rover moves.
 	Position math.Vector
 
-	// Door is the first of the doors of the doorway.
+	// Door is the first of the doors of a doorway.
 	Door maps.EdgeRef
+
+	// Rover is the rover.
+	Rover entity.Entity
+}
+
+// Same returns true if two interactables are the same thing, wherever each was found.
+func (i Interactable) Same(other Interactable) bool {
+	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -25,6 +43,8 @@ type Action int
 const (
 	ActionLockDoor Action = iota
 	ActionUnlockDoor
+	ActionEnterRover
+	ActionExitRover
 )
 
 // Label returns the word for an action that a player is shown.
@@ -34,6 +54,10 @@ func (a Action) Label() string {
 		return "Lock"
 	case ActionUnlockDoor:
 		return "Unlock"
+	case ActionEnterRover:
+		return "Enter"
+	case ActionExitRover:
+		return "Exit"
 	default:
 		return ""
 	}
@@ -47,8 +71,9 @@ type Choice struct {
 	Enabled bool
 }
 
-// InteractableFor returns what a scientist could start working at now: the nearest thing in
-// its reach, if it is free to interact at all (CanInteract).
+// InteractableFor returns what a scientist could start working at now: what is in its
+// reach (InteractableInReachOf), if it is free to interact at all (CanInteract). A driver
+// is carried at rest in the rover, and so is free to however fast the rover rolls.
 func InteractableFor(ctx *World, scientist entity.Entity) (Interactable, bool) {
 	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
 	if !ok {
@@ -69,14 +94,44 @@ func InteractableFor(ctx *World, scientist entity.Entity) (Interactable, bool) {
 		return Interactable{}, false
 	}
 
+	return InteractableInReachOf(ctx, scientist)
+}
+
+// InteractableInReachOf returns what is in the reach of a scientist, whether or not it is
+// free to interact: the rover, for a scientist who is driving it, and otherwise the nearest
+// thing to where it stands.
+func InteractableInReachOf(ctx *World, scientist entity.Entity) (Interactable, bool) {
+	if rover, ok := Driving(ctx, scientist); ok {
+		return roverInteractable(ctx, rover)
+	}
+
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
+	if !ok {
+		return Interactable{}, false
+	}
+
 	return InteractableInReach(ctx, physicsComponent.Body.Position)
 }
 
+// roverInteractable returns a rover as something to work at.
+func roverInteractable(ctx *World, rover entity.Entity) (Interactable, bool) {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	if !ok {
+		return Interactable{}, false
+	}
+
+	return Interactable{Kind: InteractableRover, Position: physicsComponent.Body.Position, Rover: rover}, true
+}
+
 // InteractableInReach returns the nearest thing that can be worked at from a point of the
-// world. The flag is false if nothing is in reach.
+// world. The flag is false if nothing is in reach. Of a door and a rover as near as each
+// other it is the door.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	var nearest maps.EdgeRef
 	nearestDistance, found := InteractionReach, false
+
+	var nearestRover entity.Entity
+	foundRover := false
 
 	// The first of two doors equally near, in the order they were made
 	for _, entity := range ctx.DoorCollection.Entities() {
@@ -95,6 +150,22 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		}
 	}
 
+	// The reach is measured to the collider of a rover, as it is to a door
+	for _, rover := range ctx.RoverCollection.Entities() {
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
+			nearestRover, nearestDistance, foundRover = rover, distance, true
+		}
+	}
+
+	if foundRover {
+		return roverInteractable(ctx, nearestRover)
+	}
+
 	if !found {
 		return Interactable{}, false
 	}
@@ -110,6 +181,16 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 
 // Choices returns the actions that something offers.
 func Choices(ctx *World, target Interactable) []Choice {
+	if target.Kind == InteractableRover {
+		roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Rover)
+		_, canExit := exitSpot(ctx, target.Rover)
+
+		return []Choice{
+			{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
+			{Action: ActionExitRover, Enabled: canExit},
+		}
+	}
+
 	locked := ctx.DoorLocked(target.Door)
 
 	return []Choice{
@@ -118,9 +199,9 @@ func Choices(ctx *World, target Interactable) []Choice {
 	}
 }
 
-// Interact does an action to something. It returns false, and does nothing, if the action
-// cannot be done to it as things stand.
-func Interact(ctx *World, target Interactable, action Action) bool {
+// Interact has a scientist do an action to something. It returns false, and does nothing,
+// if the action cannot be done to it as things stand.
+func Interact(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
 	for _, choice := range Choices(ctx, target) {
 		if choice.Action != action || !choice.Enabled {
 			continue
@@ -131,6 +212,13 @@ func Interact(ctx *World, target Interactable, action Action) bool {
 			return SetDoorLocked(ctx, target.Door, true)
 		case ActionUnlockDoor:
 			return SetDoorLocked(ctx, target.Door, false)
+		case ActionEnterRover:
+			return EnterRover(ctx, scientist, target.Rover)
+		case ActionExitRover:
+			if rover, ok := Driving(ctx, scientist); !ok || rover != target.Rover {
+				return false
+			}
+			return ExitRover(ctx, target.Rover)
 		}
 	}
 

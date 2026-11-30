@@ -15,7 +15,7 @@ func NewPhysicsRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *physicsRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugColliders) {
 		return
 	}
 

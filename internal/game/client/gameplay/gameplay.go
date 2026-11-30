@@ -66,14 +66,15 @@ func (w *rateWindow) Count() int {
 
 // New returns a new game, which opens its menus from the given screens. It plays the
 // map saved from the editor if there is one. If that map cannot be read, it returns a view
-// that ends the game with the error.
-func New(engineCtx *window.Context, screens *menu.Screens) view.View {
+// that ends the game with the error. The debug commands typed in the terminal are run by
+// the game: a nil terminal is one nothing is typed in.
+func New(engineCtx *window.Context, screens *menu.Screens, terminal *debug.Terminal) view.View {
 	played, err := loadLevel()
 	if err != nil {
 		return &unplayable{engineCtx: engineCtx, err: err}
 	}
 
-	return newGameplay(engineCtx, screens, played)
+	return newGameplay(engineCtx, screens, terminal, played)
 }
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
@@ -116,14 +117,14 @@ func (v *unplayable) IsOverlay() bool    { return false }
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.
-func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.Level) *Gameplay {
+func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *debug.Terminal, played level.Level) *Gameplay {
 	base := navmesh.Construct(played.TileMap)
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
 
 	g := &Gameplay{
 		GameContext:         gameCtx,
 		screens:             screens,
-		updateSystemManager: newUpdateSystems(gameCtx),
+		updateSystemManager: newUpdateSystems(gameCtx, terminal),
 		renderSystemManager: newRenderSystems(gameCtx),
 	}
 
@@ -134,7 +135,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
 // leaves for them, and then the camera.
-func newUpdateSystems(gameCtx *client.GameContext) *system.Manager {
+func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
 		manager,
@@ -145,6 +146,7 @@ func newUpdateSystems(gameCtx *client.GameContext) *system.Manager {
 		controls.NewInteractionSystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
+		debug.NewConsoleSystem(gameCtx, terminal),
 		debug.NewBreachKeySystem(gameCtx),
 		debug.NewBreachFeedbackSystem(gameCtx),
 	)
@@ -157,7 +159,7 @@ func newUpdateSystems(gameCtx *client.GameContext) *system.Manager {
 func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	// The mesh is asked of the world on every frame: a breach puts a new one in its place.
 	base := func() *navmesh.Base { return gameCtx.Base }
-	debugging := func() bool { return gameCtx.Debug }
+	debugging := func() bool { return gameCtx.Debug.Shows(client.DebugNavmesh) }
 
 	manager := system.NewManager()
 	manager.Add(render.NewRegolithRenderSystem(gameCtx), 0)
@@ -176,6 +178,7 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(debug.NewNpcRoomRouteRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewPressureForceRenderSystem(gameCtx), 8)
+	manager.Add(debug.NewHealthRenderSystem(gameCtx), 8)
 	manager.Add(render.NewBehaviorBadgeRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
@@ -228,9 +231,9 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		}
 	}
 
-	// Toggle debug flag
+	// Hide the debug overlay, or show what of it was last up
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
-		g.Debug = !g.Debug
+		g.Debug.Toggle()
 	}
 
 	// The world runs slowly while the interaction menu is open, to give the player time to
@@ -254,7 +257,7 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.renderSystemManager.Process(elapsedMs)
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
 
-	if g.Debug {
+	if g.Debug.Shows(client.DebugRates) {
 		g.Font.Printf(
 			constants.DisplayWidth-200,
 			30,

@@ -4,7 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 )
 
-// doorOpenerSystem opens each door while a scientist who is up is near it, and shuts it behind
+// doorOpenerSystem opens each door while a scientist who is up and on foot is near it, and shuts it behind
 // them. A locked door opens for nobody, and no door shuts on a body that is in it.
 type doorOpenerSystem struct {
 	*World
@@ -39,6 +39,11 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		for _, scientist := range s.ScientistCollection.Entities() {
 			scientistPhysicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist)
 			if !ok {
+				continue
+			}
+
+			// A scientist in the rover is not at the door, wherever the rover is
+			if _, driving := Driving(s.World, scientist); driving {
 				continue
 			}
 

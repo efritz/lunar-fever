@@ -34,7 +34,11 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
+      # The release is named by git describe (scripts/release.sh), which needs the tags and
+      # the history back to the last of them when the workflow is run by hand.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-go@v7
         with:

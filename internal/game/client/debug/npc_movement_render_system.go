@@ -18,7 +18,7 @@ func NewNpcMovementRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *npcMovementRenderSystem) Process(elapsedMs int64) {
-	if !s.Debug {
+	if !s.Debug.Shows(client.DebugPaths) {
 		return
 	}
 
