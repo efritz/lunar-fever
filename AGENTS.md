@@ -30,7 +30,7 @@ read them, and in skills.
 - Sprites face up at zero rotation, so a body facing direction `d` has orientation `atan2(d.Y, d.X) + π/2`.
 - Velocities are in units per millisecond. The physics system damps linear velocity every step, so a body steered toward a speed settles below it.
 - A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`. Bodies and the mesh inset (`maps/navmesh`) are both built from the sizes there.
-- Pressing `p` in gameplay toggles the debug overlay: collider outlines, rooms and their portals, the navigation mesh, the navigation graph, and each npc's path and blocked spots. There, `x` breaches the wall under the mouse.
+- Pressing `p` in gameplay toggles the debug overlay: colliders, rooms, the navigation mesh and graph, and each npc's path. There, `x` breaches the wall under the mouse.
 - A change to npc movement is checked by running `cmd/simulate` with `-random` and `-crowd` before and after and comparing the text.
 
 ## Layout
@@ -45,6 +45,7 @@ read them, and in skills.
 ## Read before you change
 
 - Pathfinding, steering, avoidance, lanes, the mesh → `docs/navigation.md`
+- Rooms, breaches, pressure, decompression → `docs/rooms.md`
 - Telemetry, profiling environment variables, the simulator's flags → `docs/profiling.md`
 - Editor tools and map edits → `docs/editor.md`
 - Packages and imports → `docs/layering.md`
