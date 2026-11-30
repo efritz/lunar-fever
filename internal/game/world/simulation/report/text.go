@@ -6,7 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 )
 
@@ -92,7 +92,7 @@ func Breach(r simulation.BreachRecord) string {
 		return at + " | nothing on that edge"
 	}
 
-	side := func(side world.BreachSide) string {
+	side := func(side air.Side) string {
 		if side.Room == rooms.Outside {
 			return "outside"
 		}

@@ -195,6 +195,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/game/world/*.go"
+            - "**/internal/game/world/air/*.go"
             - "**/internal/game/world/level/*.go"
             - "**/internal/game/world/npc/*.go"
             - "**/internal/game/world/simulation/*.go"

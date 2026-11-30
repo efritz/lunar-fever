@@ -6,7 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
-	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 	"github.com/stretchr/testify/assert"
 )
@@ -58,7 +58,7 @@ func TestBreach(t *testing.T) {
 		Breach:  simulation.Breach{AtMs: 7000, EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}},
 		TimeMs:  7000,
 		Applied: true,
-		Sides:   [2]world.BreachSide{{Room: 1, Pressure: 0}, {Room: 4, Pressure: 1}},
+		Sides:   [2]air.Side{{Room: 1, Pressure: 0}, {Room: 4, Pressure: 1}},
 		Merges:  []rooms.Merge{{From: 4, Into: 1}},
 		Rooms:   3,
 	}
@@ -68,7 +68,7 @@ func TestBreach(t *testing.T) {
 		Breach:  simulation.Breach{AtMs: 500, EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}},
 		TimeMs:  504,
 		Applied: true,
-		Sides:   [2]world.BreachSide{{Room: rooms.Outside}, {Room: 1, Pressure: 1}},
+		Sides:   [2]air.Side{{Room: rooms.Outside}, {Room: 1, Pressure: 1}},
 		Rooms:   4,
 	}
 	assert.Equal(t, "504ms (0,1) south | outside / room 1 at 1.00 | no rooms merged | 4 rooms", Breach(record))

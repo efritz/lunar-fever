@@ -34,9 +34,10 @@ of this does anything.
 
 ## What is recorded of a room
 
-`world.RoomState` (`internal/game/world/room_state.go`) is what the world knows of a room
-beyond where it is, kept under the room's id. Today that is its pressure. A new field needs
-a line in `mergeRoomStates`, which says what becomes of it when two rooms become one. A
+`air.RoomState` (`internal/game/world/air/room_state.go`) is what the world knows of a room
+beyond where it is, kept under the room's id and asked for with `World.RoomState`. Today
+that is its pressure. A new field needs a line in `Air.MergeRooms`, which says what becomes
+of it when two rooms become one. A
 rule about who may enter a room that holds for everyone would be a field here. Today the
 only such rule is one npc's own, on its pathfinding component.
 
@@ -108,10 +109,17 @@ reads `World.Base` each frame.
 
 ## Decompression
 
+The air is `internal/game/world/air`: an `air.Air` holds the state of every room and the
+bursts under way, and knows the tile map and its rooms and nothing of entities. The `World`
+embeds it, so `RoomState`, `Bursts`, `PressureForce`, and `Swept` are asked of the world.
+The decompression system (`internal/game/world/decompression_system.go`) is what joins the
+two: it tells the air of each breach (`Air.EdgeOpened`), lets it out on each update
+(`Air.Vent`), and applies the force of the bursts to the bodies of the world.
+
 - `RoomState.Pressure` is one in a sealed base and zero outside. Rooms that become one
   share their air: the pressure of the room that is left is theirs weighted by their sizes.
-- A hole with more pressure on one side than the other starts a `world.Burst`
-  (`internal/game/world/decompression_system.go`), which pushes every body on the tiles of
+- A hole with more pressure on one side than the other starts an `air.Burst`
+  (`internal/game/world/air/burst.go`), which pushes every body on the tiles of
   the side with more toward the hole. A hole between two rooms at the same pressure, or
   within `minBurstStrength` (0.02) of it, moves nothing.
 - **Between two rooms the air is shared at once and the burst is only its force.** The

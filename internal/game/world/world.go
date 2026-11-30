@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 )
 
 // World is the base and everything in it: the tile map and its navigation mesh, the entities
@@ -42,11 +43,9 @@ type World struct {
 	// has a locked door in it. It is nil while no door is locked.
 	lockedNodes []bool
 
-	// roomStates holds what is recorded of each room, at the index that is its id.
-	roomStates []RoomState
-
-	// Bursts are the rushes of air under way through holes that walls have left.
-	Bursts []*Burst
+	// Air is how much air each room holds and the bursts under way through the holes that
+	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
+	*air.Air
 
 	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
 	// two where both of the tiles it stands between are floor.
@@ -109,8 +108,8 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		laneMap: navmesh.NewLaneMap(mesh),
 		Rooms:   partition,
 
-		nodeRooms:  roomsOfNodes(base, partition),
-		roomStates: newRoomStates(partition),
+		nodeRooms: roomsOfNodes(base, partition),
+		Air:       air.New(partition),
 
 		edgeBodies: map[maps.EdgeRef][]entity.Entity{},
 

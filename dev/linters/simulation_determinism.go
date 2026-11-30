@@ -43,6 +43,7 @@ var deterministicPackages = []string{
 	module + "internal/game/maps/navmesh/navmeshtest",
 	module + "internal/game/maps/rooms",
 	module + "internal/game/world",
+	module + "internal/game/world/air",
 	module + "internal/game/world/level",
 	module + "internal/game/world/npc",
 	module + "internal/game/world/simulation",

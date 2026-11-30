@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,7 +52,7 @@ func TestBreachOfAWallBetweenRoomsMakesThemOne(t *testing.T) {
 	assert.Equal(t, []WallBreachedEvent{
 		{
 			EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge},
-			Sides:   [2]BreachSide{{Room: 1, Pressure: 1}, {Room: 4, Pressure: 1}},
+			Sides:   [2]air.Side{{Room: 1, Pressure: 1}, {Room: 4, Pressure: 1}},
 			Merges:  []rooms.Merge{{From: 4, Into: 1}},
 		},
 	}, events)

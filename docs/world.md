@@ -32,6 +32,11 @@ collections the systems walk, the index of bodies, and the topics things are ann
   controller that called it. Nothing subscribes to `EntityMoved` or `EntityDied` yet.
 - The game's `GameContext` embeds the `World` ([client.md](./client.md)). Code under
   `internal/game/world` takes the `World` and never a `GameContext`.
+- **A concern whose logic needs nothing of the `World` is a package beneath it that does
+  not import `world`**, and the `World` composes it. The air is one: the `World` embeds an
+  `air.Air` (`internal/game/world/air`), so the pressure of a room and the bursts are still
+  asked of the world, and of the systems that embed it. How a body is walked
+  (`internal/game/world/walking`) is another, and holds no state.
 
 ## What is in it
 
@@ -199,6 +204,15 @@ costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
   added for one runs in the other, in the same order, and the simulator measures the game
   that is played. The cost is that the order is one list for both: the simulator cannot
   leave a system out.
+- **`world` is split by concern only where the concern stands without the `World`.** The
+  air and walking moved out, because their logic is written against the tile map, the
+  rooms, and a body. Health, doors, interaction, and the making of entities stay: what
+  each does is a system that embeds the whole `World` or a function that takes it (the
+  health system lays a body down with the physics and group managers, a door is found
+  through the bodies filed by edge that a breach and the walls share, interaction reads
+  three components and the doors). A package for one of them would hold a component and a
+  few constants while every function stayed behind, and `world` cannot be imported from
+  beneath itself. The cost is that `world` is still the largest package of the game.
 - **A dead scientist is laid down by the health system, not by what draws it**, so that
   the body is the same whether or not anything is drawing it. The simulator and the tests
   see the collider the game does.

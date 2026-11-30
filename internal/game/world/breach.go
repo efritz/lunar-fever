@@ -5,6 +5,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 )
 
 // WallBreachedEvent says that the wall or door on an edge of the map is gone.
@@ -14,17 +15,11 @@ type WallBreachedEvent struct {
 
 	// Sides are the rooms on the two sides of the edge as they were before it went: first
 	// that of the tile at (Row, Col), then that of the tile across the edge.
-	Sides [2]BreachSide
+	Sides [2]air.Side
 
 	// Merges are the rooms that are gone because the edge was all that stood between them
 	// and another room. It is empty where the edge was inside one room, or on the hull.
 	Merges []rooms.Merge
-}
-
-// BreachSide is the room on one side of an edge, and the pressure it was at.
-type BreachSide struct {
-	Room     rooms.ID
-	Pressure float32
 }
 
 const spanBreach = "breach"
@@ -44,7 +39,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	defer span.End()
 
 	nRow, nCol := edge.Neighbor(row, col)
-	sides := [2]BreachSide{ctx.breachSide(row, col), ctx.breachSide(nRow, nCol)}
+	sides := [2]air.Side{ctx.Air.SideAt(ctx.Rooms, row, col), ctx.Air.SideAt(ctx.Rooms, nRow, nCol)}
 	before := ctx.Rooms.Rooms()
 
 	ctx.TileMap.SetEdge(row, col, edge, maps.EdgeOpen)
@@ -56,7 +51,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	delete(ctx.edgeBodies, key)
 
 	merges := ctx.Rooms.Update(ctx.TileMap)
-	ctx.mergeRoomStates(before, merges)
+	ctx.Air.MergeRooms(before, merges)
 
 	ctx.Base = navmesh.Construct(ctx.TileMap)
 	ctx.mesh = navmesh.NewMesh(ctx.Base)
@@ -68,9 +63,4 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	ctx.WallBreached.Publish(WallBreachedEvent{EdgeRef: key, Sides: sides, Merges: merges})
 
 	return true
-}
-
-func (w *World) breachSide(row, col int) BreachSide {
-	room := w.Rooms.At(row, col)
-	return BreachSide{Room: room, Pressure: w.RoomState(room).Pressure}
 }

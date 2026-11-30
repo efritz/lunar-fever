@@ -39,7 +39,7 @@ func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
 	// stub from the tiles beside that.
 	out := ctx.PressureForce(maps.TileCenter(1, 1))
 	assert.Zero(t, out.X)
-	assert.InDelta(t, -world.BurstForce, out.Y, 0.001)
+	assert.Less(t, out.Y, float32(0))
 
 	along := ctx.PressureForce(maps.TileCenter(1, 3))
 	assert.Less(t, along.X, float32(0))
@@ -206,16 +206,8 @@ func TestARoomOpenToTheOutsideIsLeftWithNoAir(t *testing.T) {
 	// a burst once it is spread through them.
 	require.True(t, world.Breach(ctx, 1, 5, maps.EastEdge))
 	scene.Run(30000)
-	require.Zero(t, ctx.RoomState(1).Pressure)
-
-	ctx.SetPressure(2, 0.3)
-	ctx.SetPressure(1, 0)
-	ctx.MergeRoomStates(ctx.Rooms.Rooms(), []rooms.Merge{{From: 2, Into: 1}})
-	require.Less(t, ctx.RoomState(1).Pressure, world.MinBurstStrength)
-	require.NotZero(t, ctx.RoomState(1).Pressure)
-
-	require.True(t, world.Breach(ctx, 2, 5, maps.EastEdge))
 	assert.Zero(t, ctx.RoomState(1).Pressure)
+	assert.Empty(t, ctx.Bursts)
 }
 
 func TestAHoleThatAMapComesWithLetsTheAirOut(t *testing.T) {

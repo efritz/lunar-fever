@@ -154,6 +154,14 @@ A concern that needs nothing of the `World` is a package beneath it that does no
 `world`:
 
 - `world/walking` is how a body is walked: steered, braked, and turned to face its way.
+- `world/air` is the air of the base: the pressure of each room and the bursts through
+  holes. The `World` embeds an `air.Air`, and the decompression system, which needs the
+  bodies of the world, stays in `world`.
+
+A concern goes there only when its logic can be written against the tile map, the rooms,
+or a body. Health, doors, interaction, and the making of entities are functions of the
+whole `World` and systems that embed it, and stay in `world`
+([world.md](./world.md#decisions)).
 
 The rest imports `world` and is not imported by it:
 
@@ -175,7 +183,7 @@ does not import it. `simulation/report` presents what was measured, as pictures 
 PNG files and as the lines of text that two runs are compared by; the simulator does not
 import it. `cmd/simulate` is the command line of both.
 
-**Packages:** `internal/game/world`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`, `internal/game/world/walking`, `internal/game/world/worldtest`.
+**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/level`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/systems`, `internal/game/world/walking`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

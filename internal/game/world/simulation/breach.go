@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 )
 
 // Breach takes away the wall or door on an edge of the map part way through a run. It goes
@@ -27,7 +28,7 @@ type BreachRecord struct {
 
 	// Sides and Merges are what the world said of the breach: the rooms on the two sides of
 	// the edge and their pressures before it went, and the rooms that are gone because of it.
-	Sides  [2]world.BreachSide
+	Sides  [2]air.Side
 	Merges []rooms.Merge
 
 	// Rooms is how many rooms the map has once the breach is made.
