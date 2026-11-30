@@ -474,6 +474,7 @@ func TestDocPaths(t *testing.T) {
 		".claude/skills/profile/scripts/run.sh":  "",
 		".claude/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
 		".agents/struggle-log/1780000001":        "`internal/gone` is not checked in an entry\n",
+		"docs/plans/completed/a-record.md":       "`internal/gone` is not checked in a completed plan\n",
 		"docs/good.md": "Paths that exist: `internal/world/world.go`, `internal/world`, `./scripts/check.sh`,\n" +
 			"`internal/world/...`, `internal/world/world.go:12`, `internal/world/`.\n\n" +
 			"Not paths from the root: `world/world.go`, `go build ./internal/...`, `a/b`, `internal/*/x.go`,\n" +

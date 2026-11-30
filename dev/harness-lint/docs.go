@@ -148,12 +148,19 @@ var docPathAllowlist = map[string]string{
 // A path may also be relative to the document's directory or one above it, so a skill can
 // name its own scripts. A path whose first segment is not at the root, such as
 // `maps/dimensions.go`, is not checked.
+//
+// Two kinds of file are not read, because each is a record of a moment and is not corrected
+// afterward: an entry of the struggle log, and a completed plan, which names the files as
+// they were when the work finished.
 func runDocPaths(repo *Repo) []Finding {
 	top := repo.TopLevel()
 
 	var findings []Finding
 	for _, file := range repo.Files("", ".md") {
 		if strings.HasPrefix(file, struggleLogDir+"/") && path.Base(file) != "README.md" {
+			continue
+		}
+		if strings.HasPrefix(file, plansCompleted+"/") {
 			continue
 		}
 

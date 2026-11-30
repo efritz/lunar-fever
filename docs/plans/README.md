@@ -78,8 +78,9 @@ not what the last session had in mind.
 6. `git mv` the file to `completed/`, and move its line in `goals.md` or `debt.md` to the
    done list there, in the same commit.
 
-A completed plan is not edited again, except to correct a path that
-`./scripts/harness-lint.sh --check doc-paths` reports after a file is moved.
+A completed plan is not edited again. It names the files as they were when the work
+finished, and `doc-paths` does not read `completed/`, so a file that moves afterward leaves
+it alone.
 
 ## What is checked
 

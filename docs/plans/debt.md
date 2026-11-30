@@ -56,8 +56,6 @@ owner's to say.
 
 ## The harness
 
-- `doc-paths` reads completed plans, so moving a file means correcting the path in the
-  plans that name it.
 - Nothing holds that a link from [goals.md](./goals.md) or this page to a plan names a file
   that exists, or that a completed plan is in a done list. A plan moved to `completed/`
   without its line leaves a dead link. `dev/harness-lint/plans.go`
@@ -68,3 +66,5 @@ owner's to say.
   proposed in
   [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under
   its outcome. What it holds is in [README.md](./README.md), under what is checked.
+- `doc-paths` does not read completed plans, so moving a file no longer means correcting
+  the path in the plans that name it.
