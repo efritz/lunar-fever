@@ -9,7 +9,7 @@ import (
 
 func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -30,7 +30,7 @@ func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 
 func TestCollisionResolutionAgainstStaticWall(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
 
 	body := newBox(0, 0, 1, 1, 1)
 	wall := newBox(1.5, 0, 1, 4, 0)
@@ -62,7 +62,7 @@ func TestCollisionResolutionSkips(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
-			system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
+			system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
 
 			body1 := newBox(0, 0, 1, 1, tc.density1)
 			body2 := newBox(tc.x2, 0, 1, 1, tc.density2)
@@ -81,9 +81,54 @@ func TestCollisionResolutionSkips(t *testing.T) {
 	}
 }
 
+type collisionRecorder struct {
+	collisions []EntitiesCollidedEvent
+}
+
+func (r *collisionRecorder) onEntitiesCollided(e EntitiesCollidedEvent) {
+	r.collisions = append(r.collisions, e)
+}
+
+func TestCollisionResolutionAnnouncesBodiesThatMeet(t *testing.T) {
+	w := newWorld()
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+
+	recorder := &collisionRecorder{}
+	w.collided.Subscribe(recorder.onEntitiesCollided)
+
+	// The body made second is to the left, so the normal from the first to the second
+	// points left. A third body touches neither.
+	body1 := newBox(1.5, 0, 1, 1, 1)
+	body2 := newBox(0, 0, 1, 1, 1)
+	body1.LinearVelocity = math.Vector{X: -1, Y: 0.5}
+	body2.LinearVelocity = math.Vector{X: 2, Y: 0}
+	e1 := w.add(&PhysicsComponent{Body: body1})
+	e2 := w.add(&PhysicsComponent{Body: body2})
+	w.add(&PhysicsComponent{Body: newBox(8, 8, 1, 1, 1)})
+
+	system.Process(16)
+
+	if assert.Len(t, recorder.collisions, 1) {
+		collision := recorder.collisions[0]
+		assert.Equal(t, e1, collision.Entity1)
+		assert.Equal(t, e2, collision.Entity2)
+		assertVectorInDelta(t, math.Vector{X: -1, Y: 0}, collision.Normal)
+		assert.Equal(t, math.Vector{X: -1, Y: 0.5}, collision.Velocity1, "the velocity it met with, not the one it was left with")
+		assert.Equal(t, math.Vector{X: 2, Y: 0}, collision.Velocity2)
+		assert.InDelta(t, 3, collision.ClosingSpeed(), 1e-6)
+	}
+	assert.NotEqual(t, math.Vector{X: -1, Y: 0.5}, body1.LinearVelocity, "the bodies were pushed apart before it was announced")
+
+	// Bodies that still overlap are announced again on the next step, now closing no more
+	system.Process(16)
+	if assert.Len(t, recorder.collisions, 2) {
+		assert.LessOrEqual(t, recorder.collisions[1].ClosingSpeed(), float32(1e-2))
+	}
+}
+
 func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -99,7 +144,7 @@ func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 
 func TestCollisionResolutionManyBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index)
+	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
 
 	// A row of three overlapping boxes between two static walls. Each pair is resolved,
 	// and the middle box, pushed equally from both sides, stays put.

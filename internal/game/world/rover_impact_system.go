@@ -1,0 +1,106 @@
+package world
+
+import (
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+)
+
+const (
+	// roverImpactMinSpeed is the slowest blow from the rover that hurts, in world units per
+	// millisecond. A rover that pulls away from rest against a scientist gains far less
+	// than this in an update.
+	roverImpactMinSpeed = float32(0.05)
+
+	// roverImpactDamagePerSpeed is the health a blow takes for each unit per millisecond of
+	// its speed. A rover driven flat out settles near 0.23, so such a blow takes about a
+	// third of a scientist's health.
+	roverImpactDamagePerSpeed = float32(150)
+
+	// roverImpactGapMs is how long the rover and a scientist it has hit must be apart
+	// before it can hit them again. A scientist that is knocked on and caught up within it
+	// is still in the one collision.
+	roverImpactGapMs = int64(250)
+)
+
+// roverImpactSystem hurts a scientist that a moving rover runs into, once for each time it
+// does. It acts when the collision system announces that two bodies met, and from one
+// update to the next it only keeps the time.
+type roverImpactSystem struct {
+	*World
+
+	// nowMs is how long the world has been updated for.
+	nowMs int64
+
+	// struckMs is when the rover last touched each scientist it has hit, by the id of the
+	// scientist. It is only ever asked about one scientist and never walked, so nothing
+	// depends on its order.
+	struckMs map[int64]int64
+}
+
+func NewRoverImpactSystem(ctx *World) system.System {
+	return newRoverImpactSystem(ctx)
+}
+
+func newRoverImpactSystem(ctx *World) *roverImpactSystem {
+	return &roverImpactSystem{World: ctx, struckMs: map[int64]int64{}}
+}
+
+func (s *roverImpactSystem) Init() {
+	s.EntitiesCollided.Subscribe(s.onEntitiesCollided)
+	s.EntityManager.Removed.Subscribe(s.onEntityRemoved)
+}
+
+func (s *roverImpactSystem) Process(elapsedMs int64) {
+	s.nowMs += elapsedMs
+}
+
+func (s *roverImpactSystem) onEntityRemoved(e entity.RemovedEvent) {
+	delete(s.struckMs, e.Entity.ID)
+}
+
+func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
+	// The rover's own speed toward what it met is its velocity along the normal, which
+	// points from the first body toward the second.
+	switch {
+	case s.TagManager.HasTag(e.Entity1, constants.TagRover):
+		s.touch(e.Entity2, min(e.ClosingSpeed(), e.Velocity1.Dot(e.Normal)))
+	case s.TagManager.HasTag(e.Entity2, constants.TagRover):
+		s.touch(e.Entity1, min(e.ClosingSpeed(), -e.Velocity2.Dot(e.Normal)))
+	}
+}
+
+// touch takes health from a scientist that the rover has run into, unless this is the same
+// contact that it was last hurt in.
+//
+// The speed of the blow is the slower of how fast the two closed and how fast the rover was
+// itself going toward the scientist, so that one who walks into a rover that is parked, or
+// that is driving away, is not hurt by their own speed.
+//
+// The speed cannot say that a blow has already landed: an npc that stands where it is has
+// its velocity taken from it on every update, so a rover that pushes one along meets it at
+// its full speed on every step. So a scientist is hurt once in a contact, and the contact
+// lasts until the two have been apart for roverImpactGapMs.
+func (s *roverImpactSystem) touch(touched entity.Entity, speed float32) {
+	if !s.GroupManager.HasGroup(touched, constants.KindScientist) {
+		return
+	}
+
+	if at, ok := s.struckMs[touched.ID]; ok && s.nowMs-at <= roverImpactGapMs {
+		s.struckMs[touched.ID] = s.nowMs
+		return
+	}
+
+	if speed < roverImpactMinSpeed {
+		return
+	}
+
+	// A scientist that has died is a body on the floor, and has no more health to lose.
+	if healthComponent, ok := s.HealthComponentManager.GetComponent(touched); !ok || !healthComponent.Alive() {
+		return
+	}
+
+	s.struckMs[touched.ID] = s.nowMs
+	Damage(s.World, touched, speed*roverImpactDamagePerSpeed)
+}

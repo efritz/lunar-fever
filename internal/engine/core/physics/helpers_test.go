@@ -41,6 +41,7 @@ type world struct {
 	physics          *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	collection       *entity.Collection
 	index            *BodyIndex
+	collided         event.Topic[EntitiesCollidedEvent]
 }
 
 func newWorld() *world {

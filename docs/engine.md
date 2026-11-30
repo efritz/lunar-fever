@@ -122,6 +122,12 @@ an orientation, and velocities. There are no circles: round things are octagons
   near a point.
 - **Contacts are resolved in the order of the entities' ids**, and not the order the index
   returns them, so that a step does not depend on how the grid is laid out.
+- The collision system publishes `EntitiesCollidedEvent` for each pair of bodies it pushed
+  apart, on every step that they overlap, with the direction they touch in and the
+  velocities they met with. Bodies that rest against one another are announced on each
+  step, and `ClosingSpeed` is what tells a blow from a touch. **They are published after
+  the whole step is resolved**, so a subscriber may change a body, as the health system
+  does when a blow kills.
 - The bounce of a contact is fixed before the passes begin. Deriving it from the velocity
   during them would scale it down with every pass.
 - **The `BodyIndex` knows where a body was at the last step.** A body moved by anything

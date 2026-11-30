@@ -22,7 +22,8 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - A wall or door can be breached, from the debug overlay only. The rooms on each side
   become one, the air goes out through a hole in the hull, and bodies are carried toward
   the hole ([../rooms.md](../rooms.md)).
-- A scientist has health and can die ([../world.md](../world.md)).
+- A scientist has health and can die, and is hurt by a rover that runs into them
+  ([../world.md](../world.md)).
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).

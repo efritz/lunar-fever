@@ -68,10 +68,11 @@ type World struct {
 	DoorCollection      *entity.Collection
 
 	// What happens in the world is announced on these.
-	EntityMoved   event.Topic[physics.EntityMovedEvent]
-	EntityDamaged event.Topic[EntityDamagedEvent]
-	EntityDied    event.Topic[EntityDeathEvent]
-	WallBreached  event.Topic[WallBreachedEvent]
+	EntityMoved      event.Topic[physics.EntityMovedEvent]
+	EntitiesCollided event.Topic[physics.EntitiesCollidedEvent]
+	EntityDamaged    event.Topic[EntityDamagedEvent]
+	EntityDied       event.Topic[EntityDeathEvent]
+	WallBreached     event.Topic[WallBreachedEvent]
 
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.

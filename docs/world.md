@@ -13,7 +13,7 @@ in [engine.md](./engine.md).
 `internal/game/world/world.go`. One value holds the whole state of a game: the tile map, the
 navigation mesh and lanes, the rooms, the entity, component, tag, and group managers, the
 collections the systems walk, the index of bodies, and the topics things are announced on
-(`EntityMoved`, `EntityDamaged`, `EntityDied`, `WallBreached`).
+(`EntityMoved`, `EntitiesCollided`, `EntityDamaged`, `EntityDied`, `WallBreached`).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](./layering.md)).
@@ -76,11 +76,25 @@ constants in `internal/constants`.
 
 ## Health and death
 
-`internal/game/world/health_system.go`.
+`internal/game/world/health_system.go` and `internal/game/world/rover_impact_system.go`.
 
 - A scientist starts with 100 health. `world.Damage` takes some and announces
-  `EntityDamaged`. Nothing heals, and the only thing that hurts today is the client's `b`
+  `EntityDamaged`. Nothing heals. Two things hurt today: the rover, and the client's `b`
   key ([client.md](./client.md)).
+- **A rover that runs into a scientist hurts it**, the player as much as an npc, by 150
+  health for each unit per millisecond of the blow (`roverImpactDamagePerSpeed`). A rover
+  flat out settles near 0.23, so it takes about a third. The rover impact system does
+  nothing in `Process` but keep the time: it hears `EntitiesCollided`
+  ([engine.md](./engine.md)).
+- The speed of a blow is the slower of how fast the two closed and how fast the rover was
+  itself going toward the scientist, and below 0.05 it does not hurt. So a scientist who
+  walks into a rover that is parked or driving away is not hurt, and neither is one a
+  rover pulls away against from rest.
+- **One collision is one blow.** The speed cannot say that a blow has landed: an npc that
+  is standing has its velocity taken from it on every update, so a rover pushing one along
+  meets it at full speed on every step. A scientist the rover has hit is not hit again
+  until the two have been apart for a quarter of a second (`roverImpactGapMs`). To hurt
+  one twice the rover has to back off and come again.
 - **Death is decided inside `Damage`, not on an update.** The health system does nothing in
   `Process`: it hears `EntityDamaged`, and when the health is gone it announces `EntityDied`
   once and lays the scientist down, before `Damage` returns. Its place in the update order
@@ -155,7 +169,8 @@ the only place they are listed. The game and the simulator both build their loop
 so a system added there runs in both. In order:
 
 1. Bodies move, and their collisions are resolved.
-2. Health, which only subscribes here ([above](#health-and-death)).
+2. Health and the rover's blows, which only subscribe here
+   ([above](#health-and-death)).
 3. **The controllers**: whatever decides from outside the world where bodies go. In the game
    these read the keyboard and mouse. The simulator has none.
 4. Doors open for the scientists beside them.

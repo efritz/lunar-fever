@@ -13,14 +13,15 @@ import (
 // The game and the headless simulator both build their update loop with it, so a system
 // added here runs in both, in the same order.
 //
-// Bodies are moved and their collisions resolved first, and the health system subscribes to
-// what it acts on. The controllers, which are whatever decides where bodies go from outside
+// Bodies are moved and their collisions resolved first, and the health and rover impact systems
+// subscribe to what they act on. The controllers, which are whatever decides where bodies go from outside
 // the world (the keyboard and mouse in the game), run next, so that doors and npcs react in
 // the same update to what they did.
 func Add(manager *system.Manager, ctx *world.World, controllers ...system.System) {
 	manager.Add(physics.NewMovementSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
-	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.PhysicsCollection, ctx.BodyIndex), 0)
+	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.PhysicsCollection, ctx.BodyIndex, &ctx.EntitiesCollided), 0)
 	manager.Add(world.NewHealthSystem(ctx), 0)
+	manager.Add(world.NewRoverImpactSystem(ctx), 0)
 
 	for _, controller := range controllers {
 		manager.Add(controller, 0)
