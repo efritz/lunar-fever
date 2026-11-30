@@ -5,8 +5,9 @@ under `assets`, `cmd`, and `internal` belongs to exactly one layer below, and a 
 import only the layers its section names.
 
 The reason for most of it is one property: **the world runs without a window.** The headless
-simulator (`cmd/simulate`) and the tests build the same update loop as the game, without cgo,
-and their output is how a change to npc movement is checked. One import of a render package
+simulator (`cmd/simulate`) builds the same update loop as the game, without cgo, and the
+tests of the world run it, and their output is how a change to npc movement is checked. One
+import of a render package
 from the world would take that away, and the build would keep working until someone ran the
 simulator.
 
@@ -25,8 +26,10 @@ simulator.
   (`internal/game/maps`, `internal/game/world`, `internal/game/client`), so a rule allows
   a layer by the one prefix that is its directory.
 
-- A layer marked `**Headless:** yes` builds and tests without cgo. `./scripts/check.sh`
-  builds and vets every package of those layers, tests included, with `CGO_ENABLED=0`.
+- A layer marked `**Headless:** yes` compiles without cgo. `./scripts/check.sh` vets every
+  package of those layers, test files included, with `CGO_ENABLED=0`, and links
+  `cmd/simulate` the same way. Vet is what reaches the tests: they are compiled without
+  cgo there, and run once, by `go test` with cgo on.
 - A `**Deterministic:**` line names the packages of a layer that the
   `simulation_determinism` linter covers (`yes` for all of them). `./scripts/harness-lint.sh
   --check determinism` fails when the linter's list and these lines disagree.
@@ -45,6 +48,10 @@ cmd ──▶ game ──▶ world ──▶ maps ──▶ common
 
 cmd, game, world, maps ──▶ constants
 ```
+
+An arrow goes to the nearest layers only. What a layer may import is everything its section
+below names, and the upper layers use that: the game and `cmd` import the engine core,
+`maps`, and `common` directly, and the world and the engine's window import `common`.
 
 ## The layers
 
@@ -127,7 +134,8 @@ Entities, components, and the systems that move bodies. May import `common`, `co
 the engine core, `maps`, and itself. It knows nothing of the window, the keyboard, or drawing.
 
 `world` itself is the `World` and what is true of any base: its rooms and their air, breaches,
-the bodies of the map, health, and doors. The rest imports it and is not imported by it:
+the bodies of the map, health, doors, how a body is walked, and what a scientist can work
+at. The rest imports it and is not imported by it:
 
 - `world/npc` is the npcs: the pathfinding component and the system that walks them.
 - `world/level` is somewhere to play: a map, who starts where on it, and the default one.
@@ -152,8 +160,9 @@ The running game, in `internal/game/client`: the gameplay view, the systems that
 the render systems, the menus, the map editor, and drawing a map. May import anything below
 it.
 
-`client` itself is the `GameContext` that every system of the game embeds, and the camera
-director. The systems import it and are not imported by it:
+`client` itself is the `GameContext` that every system of the game embeds, the camera
+director, and the state of the radial menu. The systems import it and are not imported by
+it:
 
 - `client/controls` turns the keyboard and mouse into what the player does.
 - `client/render` draws what is always drawn: the ground, scientists, the rover, doors.
@@ -161,6 +170,9 @@ director. The systems import it and are not imported by it:
 - `client/gameplay` is the view of a game. It is the one place that knows every system of
   the game, and adds them to the update and render managers in the order they run.
 - `client/clienttest` builds a game context without a window for the tests of the others.
+- `client/maprender` draws a tile map, `client/editor` is the map editor, `client/menu` the
+  menus and the screens the game moves between, and `client/updates` the check for a newer
+  release.
 
 **Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/updates`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
@@ -180,7 +192,8 @@ from `internal`.
   `world/npc`. Take what it needs from the `World`, never from a `GameContext`.
 - It reads the keyboard or mouse and turns that into something the world does: a system in
   `client/controls` that calls into `world`.
-- It draws: a render system in `internal/game/client`, or `client/maprender` for the map.
+- It draws: a render system in `client/render`, in `client/debug` if it is part of the
+  overlay, or `client/maprender` for the map.
 - It is geometry over tiles or the mesh and knows nothing of entities: `maps`, or
   `maps/navmesh` if it is about the mesh. Geometry that knows nothing of maps either
   (segments, triangles, angles, paths) is `internal/common/math`.
@@ -191,9 +204,9 @@ from `internal`.
 
 The world does the same thing on every run with the same input. The fixed scenarios, the
 before-and-after comparison of `cmd/simulate` output, and profiles that can be compared all
-rest on it. The `simulation_determinism` linter (`dev/linters`) reports what breaks it in the
-packages marked `**Deterministic:**` above, which are `constants`, `common`, `maps`, `world`, and the
-parts of the engine core that run inside an update:
+rest on it. Three things break it in the packages marked `**Deterministic:**` above, which are
+`constants`, `common`, `maps`, `world`, and the parts of the engine core that run inside an
+update:
 
 - **The wall clock.** Simulation time is the `elapsedMs` handed to `Process`.
 - **The shared random source.** Take a `*rand.Rand` made from a seed.
@@ -201,9 +214,25 @@ parts of the engine core that run inside an update:
   the order they are created, so creating them in map order gives them different ids on
   every run.
 
+The `simulation_determinism` linter (`dev/linters`) reports the plain forms of each:
+`time.Now`, `time.Since`, and `time.Until`, the package functions of `math/rand`, and a
+`range` over a value that is a map. It does not see a timer, a goroutine, or a map ranged
+through an iterator such as `maps.Keys`, and it does not read test files. The rule is the
+three lines above and not only what the linter catches.
+
+Two more things follow from the same property and no tool holds them:
+
+- **The world is updated from one goroutine.** Nothing in it locks, and nothing in it may
+  start a goroutine whose result an update waits for.
+- **The same input means the same `elapsedMs` on every update.** The simulator and the
+  tests always hand the systems `constants.StepMs`. The game hands them the time that
+  passed, so a game is not a repeatable run and nothing compares one with another.
+
 ## State
 
 State that belongs to one game lives on the `World` or the `GameContext`, and state that
-belongs to one system lives on the system. The `package_state` linter reports a package
-variable under `internal/game` that anything writes to. Tables that are built in their
-declaration and only read are fine.
+belongs to one system lives on the system. The reason is that a process holds many worlds:
+the tests and the simulator build one after another, and a package variable would be shared
+by all of them. The `package_state` linter reports a package variable under `internal/game`
+that its own package writes to outside of tests. Tables that are built in their declaration
+and only read are fine.

@@ -39,12 +39,15 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   `scripts/release-upload.sh`. The manifest is uploaded last because of its name, so a
   release that stops midway leaves the old manifest in place and not one that names files
   that are not there. Releases do not run at the same time for the same reason.
-- The runner is macOS on Apple Silicon: the macOS binary links GLFW with cgo and is not
-  cross-compiled. The Windows binary is cross-compiled there with mingw-w64, with
-  `-H=windowsgui` so that no console window opens beside the game.
+- The runner is macOS: the macOS binary links GLFW with cgo and is not cross-compiled. The
+  workflow asks for `macos-latest`, which is Apple Silicon today, and nothing pins it to
+  that. `scripts/release-build.sh` names `darwin/arm64` itself, whatever it runs on.
+  The Windows binary is cross-compiled there with mingw-w64, with `-H=windowsgui` so that
+  no console window opens beside the game.
 - The upload needs `AUTH_PASSWORD`: a repository secret for the workflow, and the same value
-  in the environment of the server. `scripts/release.sh` run from a checkout does the same
-  as the workflow and needs `jq`, `curl`, and mingw-w64.
+  in the environment of the server. `scripts/release.sh` run from a checkout builds and
+  uploads as the workflow does, without running the checks first, and needs `jq`, `curl`,
+  `shasum`, and mingw-w64.
 - The tag only starts the workflow. A release is known by its timestamp and its checksum,
   and nothing in the game holds a version number.
 
@@ -54,7 +57,9 @@ needs a name that does not begin with the platform's prefix. A new platform is a
 imports nothing from `internal`.
 
 - `POST /upload` writes the uploaded file into the upload directory under the name it came
-  with. Any user name is accepted and the password alone guards it.
+  with. Any user name is accepted and the password alone guards it. **A server started
+  without `AUTH_PASSWORD` only logs a warning, and then takes an upload that gives an empty
+  password.** `render.yaml` asks for the value when the service is made.
 - `GET /assets/<name>` serves a file from that directory. This is where the game looks.
 - `GET /` is the download page, made from the manifest on each request, so it follows a
   release without a deploy. The macOS binary is bare and unsigned, and a browser saves it
@@ -72,7 +77,8 @@ imports nothing from `internal`.
 ## The update check
 
 `internal/game/client/updates`, asked once where the program starts
-(`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network.
+(`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network. A game
+started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 
 - **An update is a binary that differs, not one that is newer.** The game compares the
   SHA-256 of the file it is running with the published checksum. A build that was not
@@ -80,7 +86,9 @@ imports nothing from `internal`.
 - **A check that fails costs only the menu entry.** The game prints the error and shows the
   main menu without "Download update". A response that is not a 200 is an error, so that an
   error page is never read as a manifest or a checksum. Each request of the check gives up
-  after five seconds.
+  after five seconds, and the download of the binary after five minutes.
+- A download that fails is not caught: choosing "Download update" stops the game with the
+  error if the binary cannot be fetched, verified, or put in place.
 - `Update` fetches the binary, verifies it against the checksum it was offered, writes it
   beside the running one, renames the running one aside, renames the new one into place,
   and restarts into it. The checksum comes from the same server as the binary, so it guards
