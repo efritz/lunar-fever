@@ -99,8 +99,9 @@ func createWalls(ctx *World) {
 		jOffset float32
 	}
 
-	build := func(i, j int, opts Options) {
+	build := func(i, j int, edge tileEdge, opts Options) {
 		entity := ctx.EntityManager.Create()
+		ctx.edgeBodies[edge] = append(ctx.edgeBodies[edge], entity)
 		ctx.GroupManager.AddGroup(entity, opts.kind)
 
 		body := physics.NewBody(opts.kind, []physics.Fixture{
@@ -125,25 +126,30 @@ func createWalls(ctx *World) {
 
 	// Bodies are made in this order on every tile, so that entities get the same ids on every
 	// run.
+	//
+	// A wall on the north or west of a tile is on the south or east edge of the tile before
+	// it, which is how an edge is named.
 	parameters := []struct {
-		bit  maps.TileBitIndex
-		opts Options
+		bit        maps.TileBitIndex
+		dRow, dCol int
+		edge       maps.TileEdge
+		opts       Options
 	}{
-		{maps.InteriorWallNBit, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
-		{maps.InteriorWallSBit, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
-		{maps.InteriorWallWBit, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
-		{maps.InteriorWallEBit, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
-		{maps.DoorNBit, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
-		{maps.DoorSBit, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
-		{maps.DoorWBit, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
-		{maps.DoorEBit, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
+		{maps.InteriorWallNBit, -1, 0, maps.SouthEdge, Options{constants.KindWall, halfLength, halfThickness, near, halfLength}},
+		{maps.InteriorWallSBit, 0, 0, maps.SouthEdge, Options{constants.KindWall, halfLength, halfThickness, far, halfLength}},
+		{maps.InteriorWallWBit, 0, -1, maps.EastEdge, Options{constants.KindWall, halfThickness, halfLength, halfLength, near}},
+		{maps.InteriorWallEBit, 0, 0, maps.EastEdge, Options{constants.KindWall, halfThickness, halfLength, halfLength, far}},
+		{maps.DoorNBit, -1, 0, maps.SouthEdge, Options{constants.KindDoor, halfLength, halfThickness, near, halfLength}},
+		{maps.DoorSBit, 0, 0, maps.SouthEdge, Options{constants.KindDoor, halfLength, halfThickness, far, halfLength}},
+		{maps.DoorWBit, 0, -1, maps.EastEdge, Options{constants.KindDoor, halfThickness, halfLength, halfLength, near}},
+		{maps.DoorEBit, 0, 0, maps.EastEdge, Options{constants.KindDoor, halfThickness, halfLength, halfLength, far}},
 	}
 
 	for i := 0; i < ctx.TileMap.Height(); i++ {
 		for j := 0; j < ctx.TileMap.Width(); j++ {
 			for _, p := range parameters {
 				if ctx.TileMap.GetBit(i, j, p.bit) {
-					build(i, j, p.opts)
+					build(i, j, tileEdge{row: i + p.dRow, col: j + p.dCol, edge: p.edge}, p.opts)
 				}
 			}
 		}

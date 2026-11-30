@@ -15,6 +15,9 @@ type npcMovementSystem struct {
 	*World
 	lanes *laneReservations
 
+	// navigation is the build of the mesh that the lanes held are lanes of.
+	navigation int
+
 	// nearby is scratch space for the triangles of the navigation mesh within reach of the
 	// npc being moved, kept from one npc to the next to save allocating it.
 	nearby []navmesh.Bound
@@ -62,6 +65,19 @@ const (
 )
 
 func (s *npcMovementSystem) Process(elapsedMs int64) {
+	// A lane is known by its number in the mesh, and a mesh that has been built again
+	// numbers them afresh, so what was held of the old one means nothing now.
+	if s.navigation != s.World.navigation {
+		s.navigation = s.World.navigation
+		s.lanes = newLaneReservations()
+
+		for _, entity := range s.NpcCollection.Entities() {
+			if path, ok := s.PathfindingComponentManager.GetComponent(entity); ok {
+				path.laneRetreat = -1
+			}
+		}
+	}
+
 	askers := s.askers()
 	s.lanes.advance()
 

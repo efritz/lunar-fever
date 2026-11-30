@@ -27,8 +27,16 @@ type World struct {
 	mesh    *navmesh.Mesh
 	laneMap *navmesh.LaneMap
 
+	// navigation counts the times the mesh has been built again, for whatever remembers a
+	// part of the mesh by its number to see that the numbers have changed.
+	navigation int
+
 	// Rooms says which room every tile is in, and so which room a body is in.
 	Rooms *rooms.Partition
+
+	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
+	// two where both of the tiles it stands between are floor.
+	edgeBodies map[tileEdge][]entity.Entity
 
 	EntityManager    *entity.Manager
 	ComponentManager *component.Manager
@@ -50,6 +58,7 @@ type World struct {
 	EntityMoved   event.Topic[physics.EntityMovedEvent]
 	EntityDamaged event.Topic[EntityDamagedEvent]
 	EntityDied    event.Topic[EntityDeathEvent]
+	WallBreached  event.Topic[WallBreachedEvent]
 
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
@@ -83,6 +92,8 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		mesh:    mesh,
 		laneMap: navmesh.NewLaneMap(mesh),
 		Rooms:   rooms.Build(tileMap),
+
+		edgeBodies: map[tileEdge][]entity.Entity{},
 
 		EntityManager:    entityManager,
 		ComponentManager: componentManager,
