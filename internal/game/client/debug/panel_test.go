@@ -67,16 +67,15 @@ func plainLines(p *panel) []string {
 
 func TestPanelLines(t *testing.T) {
 	p, _ := testPanel(80)
-	p.report(0, client.DebugColliders|client.DebugHealth|client.DebugNavmesh)
+	p.report(0, client.DebugColliders|client.DebugNavmesh|client.DebugRooms|client.DebugPressure|client.DebugBreach)
 	p.press(keyDown)
 
 	lines := plainLines(p)
 	text := strings.Join(lines, "\n")
 	assert.Contains(t, text, "   [ ] fps ")
 	assert.Contains(t, text, " > [x] collision ")
-	assert.Contains(t, text, "   [x] bodies ")
 	assert.Contains(t, text, "   [~] pathfinding ")
-	assert.Contains(t, text, "   [ ] decompression ")
+	assert.Contains(t, text, "   [x] decompression ")
 
 	// The panel is as many lines whatever it shows, or a draw would not cover the last
 	p.press(keyToggle)
@@ -104,13 +103,13 @@ func TestPanelDraw(t *testing.T) {
 
 	p.draw()
 	first := out.String()
-	assert.NotContains(t, first, "\x1b[21A", "nothing to move back over on the first draw")
+	assert.NotContains(t, first, "\x1b[19A", "nothing to move back over on the first draw")
 	assert.Equal(t, len(p.lines()), strings.Count(first, "\r\n"))
 	assert.Contains(t, first, "lunar-fever \x1b[0m", "a line is cut to the width of the terminal")
 
 	out.Reset()
 	p.draw()
-	assert.True(t, strings.HasPrefix(out.String(), ansiHideCursor+"\x1b[21A"), "the next draw starts where the last did")
+	assert.True(t, strings.HasPrefix(out.String(), ansiHideCursor+"\x1b[19A"), "the next draw starts where the last did")
 
 	// A report that changes nothing draws nothing
 	out.Reset()

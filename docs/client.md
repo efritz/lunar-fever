@@ -41,7 +41,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 5     | the doors                                                               |
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
-  | 8     | debug: npc routes and paths, the force of air on bodies, health bars    |
+  | 8     | debug: npc routes and paths, the force of air on bodies                 |
   | 9     | the npc health bars, the npc badges                                     |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
@@ -134,8 +134,7 @@ told that debug is on.
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
-  Both are green, amber under six tenths, and red under three. The `health` display of the
-  overlay is a larger bar over everything with health, the fallen and the player included.
+  Both are green, amber under six tenths, and red under three. The fallen have no bar.
 - **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
@@ -156,7 +155,6 @@ The overlay is a set of displays, each shown and hidden on its own
 | ----------- | -------------------------------------------------------------------------- |
 | `fps`       | the update and frame rates                                                 |
 | `collision` | the bounds and fixtures of every body                                      |
-| `health`    | a bar over everything that has health                                      |
 | `navmesh`   | the navigation mesh and graph                                              |
 | `paths`     | each npc's waypoints and blocked spots                                     |
 | `routes`    | each npc's way through the rooms, and the rooms it may not enter           |
@@ -166,8 +164,7 @@ The overlay is a set of displays, each shown and hidden on its own
 | `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
 
 A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,
-`routes`, `graph`), `bodies` (`collision`, `health`), and `decompression` (`rooms`,
-`pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
+`routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
 and the air means.
 
 **The terminal the game was started in controls it**, as a panel (`debug/panel.go`): a

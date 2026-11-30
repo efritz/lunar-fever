@@ -184,7 +184,6 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(debug.NewNpcRoomRouteRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewPressureForceRenderSystem(gameCtx), 8)
-	manager.Add(debug.NewHealthRenderSystem(gameCtx), 8)
 	manager.Add(render.NewNpcHealthRenderSystem(gameCtx), 9)
 	manager.Add(render.NewBehaviorBadgeRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)

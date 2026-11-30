@@ -11,9 +11,6 @@ const (
 	// DebugColliders is the cover bound and the fixtures of every body.
 	DebugColliders
 
-	// DebugHealth is a bar over everything that has health.
-	DebugHealth
-
 	// DebugNavmesh is the navigation mesh and graph, drawn over the base.
 	DebugNavmesh
 
@@ -51,7 +48,6 @@ type NamedDebugDisplays struct {
 var DebugDisplayNames = []NamedDebugDisplays{
 	{"fps", DebugRates, "updates and frames per second"},
 	{"collision", DebugColliders, "the bounds and fixtures of every body"},
-	{"health", DebugHealth, "a health bar over everything that has health"},
 	{"navmesh", DebugNavmesh, "the navigation mesh and graph"},
 	{"paths", DebugPaths, "each npc's waypoints and blocked spots"},
 	{"routes", DebugRoutes, "each npc's way through the rooms"},
@@ -66,7 +62,6 @@ var DebugDisplayNames = []NamedDebugDisplays{
 var DebugDisplaySets = []NamedDebugDisplays{
 	{"all", DebugAll, "every display"},
 	{"pathfinding", DebugNavmesh | DebugPaths | DebugRoutes | DebugRoomGraph, "navmesh, paths, routes, graph"},
-	{"bodies", DebugColliders | DebugHealth, "collision, health"},
 	{"decompression", DebugRooms | DebugPressure | DebugBreach, "rooms, pressure, breach"},
 }
 

@@ -25,9 +25,9 @@ func TestDebugOverlayToggle(t *testing.T) {
 
 func TestDebugOverlayFlip(t *testing.T) {
 	var overlay client.DebugOverlay
-	set := client.DebugColliders | client.DebugHealth
+	set := client.DebugColliders | client.DebugNavmesh
 
-	overlay.Show(client.DebugHealth)
+	overlay.Show(client.DebugNavmesh)
 	overlay.Flip(set)
 	assert.True(t, overlay.ShowsAll(set), "a set shown in part is shown in full")
 
