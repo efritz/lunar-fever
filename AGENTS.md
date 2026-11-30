@@ -29,26 +29,31 @@ read them, and in skills.
 - World coordinates are in pixels with y pointing down. A tile is 64 units.
 - Sprites face up at zero rotation, so a body facing direction `d` has orientation `atan2(d.Y, d.X) + π/2`.
 - Velocities are in units per millisecond. The physics system damps linear velocity every step, so a body steered toward a speed settles below it.
-- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`. Bodies and the mesh inset (`maps/navmesh`) are both built from the sizes there.
-- Pressing `p` in gameplay toggles the debug overlay: colliders, rooms, the navigation mesh and graph, and each npc's path. There, `x` breaches the wall under the mouse.
-- A change to npc movement is checked by running `cmd/simulate` with `-random` and `-crowd` before and after and comparing the text.
+- A number or name that two packages share (window size, update step, tile, collider, and wall sizes, entity names) is defined once in `internal/constants`. Bodies and the mesh inset are both built from the sizes there.
+- Pressing `p` in gameplay toggles the debug overlay. There, `x` breaches the wall under the mouse.
 
 ## Layout
 
 - `internal/game/world` is the base and everything in it. `world/npc` moves the npcs, `world/level` places everyone, and `world/systems` is the update loop of the game and the headless simulator (`world/simulation`, `cmd/simulate`).
-- `internal/game/client` is the running game: `client/gameplay` the view, `client/controls` input, `client/render` drawing, `client/debug` the overlay. Its `GameContext` embeds the world and the engine context.
-- `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it. Drawing a map is `client/maprender`.
-- `internal/common` is math and geometry that know nothing of the game, and `internal/constants` the values shared across packages.
-- `internal/engine` is the engine, told what it needs of the game in a `window.Config`: `core` (`ecs`, `physics`, `telemetry`, the loop) needs no window; `window` (`rendering`, `input`, `camera`, `view`) does.
+- `internal/game/client` is the running game: `client/gameplay` the view, `client/controls` input, `client/render` drawing, `client/debug` the overlay.
+- `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it.
+- `internal/common` is math and geometry that know nothing of the game.
+- `internal/engine` is the engine: `core` (`ecs`, `physics`, `telemetry`, the loop) needs no window; `window` (`rendering`, `input`, `camera`, `view`) does.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.
 
 ## Read before you change
 
+- Packages and imports → `docs/layering.md`
+- The loop, ECS, physics, views, drawing → `docs/engine.md`
+- Entities, the update order, levels, doors → `docs/world.md`
 - Pathfinding, steering, avoidance, lanes, the mesh → `docs/navigation.md`
 - Rooms, breaches, pressure, decompression → `docs/rooms.md`
-- Telemetry, profiling environment variables, the simulator's flags → `docs/profiling.md`
+- Things to work at, the radial menu → `docs/interaction.md`
+- Controls, render systems, the camera, menus, client tests → `docs/client.md`
 - Editor tools and map edits → `docs/editor.md`
-- Packages and imports → `docs/layering.md`
+- Telemetry, profiling, the simulator's flags → `docs/profiling.md`
+- Releases, the update check, the release server → `docs/releases.md`
+- Comment, naming, error, and test style → `docs/conventions.md`
 
 ## Skills
 

@@ -1,0 +1,103 @@
+# Releases, updates, and the release server
+
+How a build reaches a player: the release workflow, the server it uploads to, and the check
+the game makes for a newer binary. Read this before changing `scripts/release.sh` and the
+scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`, or
+`internal/game/client/updates`. The first section is a contract between three of them that
+nothing compiles.
+
+## The names are the contract
+
+A release is two files for each platform, and a manifest that lists them all:
+
+- `lunar-fever-<os>-<arch>_<timestamp>`, with `.exe` on Windows: the binary.
+- The same name with `.sum256`: the hex SHA-256 of the binary.
+- `manifest.json`: `{"files": [...]}`, every file of the release by name.
+
+Three places depend on those names, and none is checked against the others:
+
+- `scripts/release-build.sh` writes them, and `scripts/release.sh` lists them in the manifest.
+- The game (`internal/game/client/updates`) takes the manifest entries that begin with
+  `lunar-fever-<its os>-<its arch>`, expects exactly two, and takes the one that sorts first
+  as the binary and the other as its checksum. That is why the checksum's name is the
+  binary's with a suffix. Anything but two matches is read as no release for the platform.
+- The front page of the server (`cmd/server/index.go`) links the entry of each platform that
+  does not end in `.sum256`.
+
+So a third file for a platform (an archive, a signature) hides that platform's update from
+every game already installed, which cannot be fixed by a later release. A new kind of file
+needs a name that does not begin with the platform's prefix. A new platform is a build in
+`scripts/release-build.sh` and a row in `currentDownloads` in `cmd/server/index.go`.
+
+## Publishing
+
+- **A release is published by pushing a tag that begins with `v`, or by running the
+  `release` workflow by hand.** It is not published on a push to `main`: every release is
+  an update offered to everyone playing, and `main` takes many small commits.
+- The workflow runs `./scripts/check.sh --short` and then `./scripts/release.sh`, which
+  builds into a scratch directory, writes the manifest, and uploads each file with
+  `scripts/release-upload.sh`. The manifest is uploaded last because of its name, so a
+  release that stops midway leaves the old manifest in place and not one that names files
+  that are not there. Releases do not run at the same time for the same reason.
+- The runner is macOS on Apple Silicon: the macOS binary links GLFW with cgo and is not
+  cross-compiled. The Windows binary is cross-compiled there with mingw-w64, with
+  `-H=windowsgui` so that no console window opens beside the game.
+- The upload needs `AUTH_PASSWORD`: a repository secret for the workflow, and the same value
+  in the environment of the server. `scripts/release.sh` run from a checkout does the same
+  as the workflow and needs `jq`, `curl`, and mingw-w64.
+- The tag only starts the workflow. A release is known by its timestamp and its checksum,
+  and nothing in the game holds a version number.
+
+## The server
+
+`cmd/server` is one small program, deployed on Render as `render.yaml` describes it, and it
+imports nothing from `internal`.
+
+- `POST /upload` writes the uploaded file into the upload directory under the name it came
+  with. Any user name is accepted and the password alone guards it.
+- `GET /assets/<name>` serves a file from that directory. This is where the game looks.
+- `GET /` is the download page, made from the manifest on each request, so it follows a
+  release without a deploy. The macOS binary is bare and unsigned, and a browser saves it
+  quarantined and without the right to run, so the page says how to start it.
+- **The upload directory is a persistent disk mounted at `/var/data`.** Without a disk there
+  the server cannot make the directory and every upload fails with a 500. With a disk that
+  is not persistent a release is gone after the next deploy, and games stop being offered
+  it without any error.
+- A deploy stops the server before the new one starts, because of the disk, so
+  `render.yaml` deploys only when what the server is built from changes.
+- `lunarfever.com` redirects to `www.lunarfever.com`. The upload script and the game name
+  the `www` host, because the upload does not follow a redirect.
+- Nothing removes an old release. The disk is 1 GB and a release is about 35 MB.
+
+## The update check
+
+`internal/game/client/updates`, asked once where the program starts
+(`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network.
+
+- **An update is a binary that differs, not one that is newer.** The game compares the
+  SHA-256 of the file it is running with the published checksum. A build that was not
+  released, such as one made by `./scripts/run.sh`, is always offered the release.
+- **A check that fails costs only the menu entry.** The game prints the error and shows the
+  main menu without "Download update". A response that is not a 200 is an error, so that an
+  error page is never read as a manifest or a checksum. Each request of the check gives up
+  after five seconds.
+- `Update` fetches the binary, verifies it against the checksum it was offered, writes it
+  beside the running one, renames the running one aside, renames the new one into place,
+  and restarts into it. The checksum comes from the same server as the binary, so it guards
+  against a download that was cut short and not against a server that was taken over.
+  Fetching over https is what the game relies on for that.
+- Restarting is the only part that differs by platform (`restart_unix.go`,
+  `restart_windows.go`): Windows cannot replace a running process, so the new game is
+  started and this one exits. The running binary is found with `os.Executable`, not
+  `os.Args[0]`, which is what was typed.
+- The tests serve a manifest from a local server (`newUpdater` takes the address). No test
+  reaches the real one.
+
+## Not done
+
+- Nothing is signed or notarized, on either platform.
+- The Windows binary and its update have been built and never run on Windows.
+- There is no build for Intel Macs or for Linux. A game on a platform with no release finds
+  no entry for itself and offers nothing.
+- An update that fails between the two renames leaves the game without a binary at its
+  path. The previous one is beside it as `.<name>.old`.
