@@ -18,6 +18,7 @@ out="${1:?usage: collect-headless.sh <out-dir> [simulate flags...]}"
 shift
 
 cd "$(git rev-parse --show-toplevel)"
+source scripts/go-env.sh
 mkdir -p "$out"
 
 # -pgo=off keeps a default.pgo on disk from changing what is measured, unless PGO says otherwise

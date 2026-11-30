@@ -5,3 +5,5 @@
 1795921747 .golangci.yml sets both caps to 0, and harness-lint linters (findings-capped) fails when either is not
 1795985099 ./scripts/check.sh --staged checks the index in a scratch tree, without what another session left in the working tree
 1796013551 AGENTS.md was cut to leave room, and a new document needs only a row in docs/README.md, which harness-lint docs-index requires
+1795999129 collect-headless.sh sources scripts/go-env.sh, and harness-lint scripts fails on a script that runs go without it
+1796010946 the harness-improve skill says that a shell command cannot write under .claude/skills in the sandbox and that the Edit and Write tools can

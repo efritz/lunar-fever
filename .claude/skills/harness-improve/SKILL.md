@@ -16,6 +16,10 @@ might help.
 ./scripts/harness-lint.sh struggle-log
 ```
 
+Each entry is printed with its name, and under it the line of `.agents/struggle-log/handled`
+that says what answers it. Entries with nothing under them are open. A new entry that repeats
+a handled one means that fix did not work.
+
 Group entries that describe the same friction, whatever words they use. Then look for
 evidence the log does not hold: `git log` for fixes of the same kind made twice, and
 `//nolint` comments whose reasons repeat (a linter that is wrong the same way in several
@@ -51,15 +55,16 @@ Rules for each kind of change:
 
 - **`AGENTS.md`**: one line per rule, the rule first in bold, then the reason or the tool
   that holds it. Name the linter or script that enforces a rule next to it.
-- **`docs`**: say at the top when to read it, and add it to `docs/README.md` and to the list
-  in `AGENTS.md`. Quote repository paths from the root in backticks so that `doc-paths`
+- **`docs`**: say at the top when to read it, and add a row to `docs/README.md` (`docs-index`
+  fails without it). Add a line to `AGENTS.md` only if every task needs the pointer. Quote repository paths from the root in backticks so that `doc-paths`
   checks them.
 - **Scripts**: a header comment with purpose, usage, and exit codes. Exit 0 for clean, 1 for
   found something, 2 for could not run, and never 0 when a step was skipped.
 - **A skill**: a directory under `.claude/skills` with a `SKILL.md` whose frontmatter has
   the directory's name and a description that says what it does and when to use it, written
   with the words someone asking for it would use. Add a line to the skills list in
-  `AGENTS.md`. Keep it to the procedure and the judgment, and link to the reference.
+  `AGENTS.md`. In the Claude sandbox a shell command cannot write under `.claude/skills`;
+  the Edit and Write tools can. Keep it to the procedure and the judgment, and link to the reference.
 - **A harness-lint check**: `dev/harness-lint/README.md`.
 
 ## 4. Check that it would have worked
@@ -76,4 +81,6 @@ Do not delete or edit the entries that were acted on. If the same friction shows
 after the fix, the new entry next to the old ones is how that gets noticed, and it means the
 fix did not work.
 
-Say in the commit message what friction the change answers.
+In the commit that makes the fix, add a line to `.agents/struggle-log/handled` for each entry
+it answers: the entry's name, then the check, script, or document that now prevents it. Say
+in the commit message what friction the change answers.

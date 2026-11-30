@@ -21,9 +21,7 @@ var (
 
 // goEnvExempt holds scripts that run the go command without sourcing scripts/go-env.sh, each
 // with the reason.
-var goEnvExempt = map[string]string{
-	".claude/skills/profile-game/scripts/collect-headless.sh": "fails in the sandbox for this reason (struggle log 1795999129); the session that wrote this check could not write under .claude/skills. Add the source line after its cd and remove this entry.",
-}
+var goEnvExempt = map[string]string{}
 
 func runScripts(repo *Repo) []Finding {
 	var findings []Finding
