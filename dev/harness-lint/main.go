@@ -54,6 +54,7 @@ var checks = []check{
 	{"docs-index", "docs/README.md lists every document under docs", runDocsIndex},
 	{"plans", "a plan under docs/plans has the template's sections and is in the directory of its state", runPlans},
 	{"doc-paths", "repository paths quoted in Markdown exist", runDocPaths},
+	{"doc-links", "links between Markdown files lead to a file, and to a heading it has", runDocLinks},
 }
 
 func main() {

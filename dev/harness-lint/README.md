@@ -20,6 +20,7 @@ neither cgo nor the network. `./scripts/check.sh` runs it first.
 | `docs-index`   | Every document directly under `docs` has a row in `docs/README.md`, and every row links a document that exists.                                                                                                 |
 | `plans`        | A Markdown file under `docs/plans` is one of the four at its root or is directly in `active/` or `completed/`. A plan has the `## ` headings of `docs/plans/template.md`, in order. A plan in `active/` is linked from `goals.md` or `debt.md` and is not finished; one in `completed/` has no unchecked box of progress, an outcome that is written, and a link from under `## Done` of one of the two. A link from either to `active/` or `completed/` names a plan that is there. A checked box starts with its date. |
 | `doc-paths`    | A repository path quoted in backticks in a Markdown file names something that exists. Struggle log entries and completed plans are not read: each is a record and is not corrected when a file moves.            |
+| `doc-links`    | A link from one Markdown file to another file of the repository names a file that exists, and a heading that file has if it names one. Links elsewhere are not followed. Struggle log entries and completed plans are not read, as for `doc-paths`. |
 
 `./scripts/harness-lint.sh struggle-log` prints the struggle log with dates, newest first,
 and under each entry what `.agents/struggle-log/handled` says answers it.

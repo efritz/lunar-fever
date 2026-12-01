@@ -516,7 +516,44 @@ func TestDocPaths(t *testing.T) {
 	}
 }
 
-const planTemplate = "# The name of the plan\n\nFor: what it serves.\n\n" +
+func TestDocLinks(t *testing.T) {
+	files := map[string]string{
+		"README.md": "[the documents](./docs/README.md) and [the world](docs/world.md#the-world-1)\n",
+		"docs/README.md": "# Documents\n\n## Where a fact goes\n\n" +
+			"[here](#where-a-fact-goes), [the world](./world.md), [its update](world.md#the-update-in-order),\n" +
+			"[the `World`](./world.md#the-world), [a plan](./plans/completed/a-record.md#outcome),\n" +
+			"[a directory](./plans), [the site](https://example.com/gone.md#gone), [mail](mailto:someone@example.com).\n\n" +
+			"Not links: `[gone](./gone.md)`, and\n\n```\n[gone](./gone.md#gone)\n```\n",
+		"docs/world.md": "# The world\n\n## The `World`\n\n## The update, in order\n\n## The world\n\n" +
+			"```\n## Not a heading\n```\n",
+		"docs/plans/goals.md":              "# Goals\n",
+		"docs/plans/template.md":           "For: a feature in [goals.md](../goals.md), written from where a plan is.\n",
+		"docs/plans/completed/a-record.md": "# A record\n\n## Outcome\n\n[gone](../world.md) is not checked in a completed plan\n",
+		".agents/struggle-log/1780000001":  "[gone](./gone.md) is not checked in an entry\n",
+	}
+	assertCodes(t, runDocLinks(repoWith(t, files)))
+
+	bad := repoWith(t, with(files, map[string]string{
+		"docs/bad.md": "[gone](./gone.md), [gone again](./gone.md), [from the root](docs/world.md),\n" +
+			"[no heading](./world.md#not-a-heading), [here](#nowhere), [a fourth world](world.md#the-world-3).\n",
+		"docs/plans/template.md": "For: a feature in [goals.md](./goals.md), written from where the template is.\n",
+	}))
+
+	findings := runDocLinks(bad)
+	sortFindings(findings)
+	assertCodes(t, findings,
+		"link-heading-missing", "link-heading-missing", "link-heading-missing",
+		"link-target-missing", "link-target-missing", "link-target-missing",
+	)
+
+	for i, path := range []string{"docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/plans/template.md"} {
+		if findings[i].Path != path {
+			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
+		}
+	}
+}
+
+const planTemplate ="# The name of the plan\n\nFor: what it serves.\n\n" +
 	"## Goal\n\nWhat it is for.\n\n" +
 	"## Plan of work\n\n1. **The first milestone.** ...\n\n" +
 	"```\n## Not a heading\n```\n\n" +
