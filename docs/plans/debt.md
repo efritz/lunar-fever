@@ -39,8 +39,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## The map and the editor
 
-- The floor can be taken from under a fixture, which is left standing on nothing: the
-  floor tool does not ask what covers a tile. `internal/game/maps/edits/floor.go`
 - The base renderer derives the tile bits that exist only for drawing on every frame, from
   a clone of the whole map, in view or not. Read and not measured.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`, and
@@ -51,11 +49,13 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Objects
 
-- A map from the editor still gets its player, its rover, and one npc where the default
-  map has them, floor or not: only its items are placed in the editor.
-  `internal/game/world/level/level.go`
-- The editor draws a charge as a square of a color of its own, which is the color of a
-  charge in the game only because both say so. `itemColor` in
+- A map from the editor with no player placed on it starts the player where the default
+  map does, floor or not. `internal/game/world/level/level.go`
+- The rover is placed on one tile, and nothing asks that there is room around it for a
+  body wider than a tile, or that an npc placed in the editor has any way of dealing with
+  the bodies in its way but the first. `internal/game/client/editor/tools.go`
+- The editor draws what is placed on a tile as a square of a color of its own: a charge
+  has the color of a charge in the game only because both say so, and nobody has art. `itemColor` in
   `internal/game/client/editor/tools.go`, `objectColor` in
   `internal/game/client/render/object_render_system.go`
 
@@ -161,3 +161,7 @@ owner's to say.
   the mesh: a breach between the two largest rooms of the default map went from 6.7 ms
   and 5.19 MB to 2.7 ms and 1.57 MB, and the mesh is what it was.
   [../profiling.md](../profiling.md#done-since-the-audit)
+- The player, the rover, and the npcs of a map from the editor are placed there, each with
+  a tool of its own, and saved with the map. [../editor.md](../editor.md)
+- The floor tool takes no floor from under a fixture or from under anything placed on a
+  tile, and no bench is put over what is placed. [../editor.md](../editor.md)

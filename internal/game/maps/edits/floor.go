@@ -25,11 +25,13 @@ func AddFloor() Edit {
 	}
 }
 
-// RemoveFloor takes the floor from a tile that has it.
-func RemoveFloor() Edit {
+// RemoveFloor takes the floor from a tile that has it and nothing on it: not from under
+// a fixture, and not from under one of the items, which would be left over nothing.
+func RemoveFloor(items *maps.Items) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
-			return only(m.GetBit(row, col, maps.FloorBit), row, col)
+			_, taken := items.At(row, col)
+			return only(m.CanHoldItem(row, col) && !taken, row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
 			return newSnapshotCommand(m, floorTiles(row, col), func() { m.RemoveFloor(row, col) })

@@ -7,10 +7,10 @@ import (
 )
 
 // AddFixture places a fixture with its top left corner on a tile. It applies where every
-// tile the fixture would cover has floor, none of them is covered by another fixture, and
-// no wall or door stands between two of them: a fixture is one thing, and does not lie
-// through a wall.
-func AddFixture(fixture maps.Fixture) Edit {
+// tile the fixture would cover has floor, none of them is covered by another fixture or
+// has one of the items on it, and no wall or door stands between two of them: a fixture
+// is one thing, and does not lie through a wall.
+func AddFixture(fixture maps.Fixture, items *maps.Items) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
 			covered := pointsForFixture(row, col, fixture)
@@ -20,6 +20,9 @@ func AddFixture(fixture maps.Fixture) Edit {
 					return nil
 				}
 				if _, ok := m.FixtureCovering(tile.Row, tile.Col); ok {
+					return nil
+				}
+				if _, ok := items.At(tile.Row, tile.Col); ok {
 					return nil
 				}
 

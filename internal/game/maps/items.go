@@ -9,24 +9,40 @@ const (
 	// ItemCharge is an explosive charge.
 	ItemCharge ItemKind = iota
 
+	// ItemPlayer is where the player starts. A map has at most one.
+	ItemPlayer
+
+	// ItemRover is where the rover is parked. A map has at most one.
+	ItemRover
+
+	// ItemNpc is where an npc starts.
+	ItemNpc
+
 	// itemKinds is how many kinds of item there are.
 	itemKinds
 )
 
-// Item is something that lies on a tile of a map when a game on it starts, in the middle
-// of the tile. It is not part of the tile map: the tiles say nothing of it.
+// Single returns true for a kind of item that a map has at most one of.
+func (k ItemKind) Single() bool {
+	return k == ItemPlayer || k == ItemRover
+}
+
+// Item is something that is on a tile of a map when a game on it starts, in the middle of
+// the tile: an object that lies there, or somebody who starts there. It is not part of the
+// tile map: the tiles say nothing of it.
 type Item struct {
 	Kind ItemKind
 	Tile Tile
 }
 
-// Items are the items placed on a map, at most one to a tile, in the order they were
-// placed. A nil Items holds none.
+// Items are the items placed on a map, at most one to a tile and one of a kind that is
+// single (ItemKind.Single), in the order they were placed. A nil Items holds none.
 type Items struct {
 	items []Item
 }
 
-// NewItems returns a set of the given items. Of two on one tile it holds the first.
+// NewItems returns a set of the given items. Of two on one tile, or two of a kind a map
+// has one of, it holds the first.
 func NewItems(items ...Item) *Items {
 	s := &Items{}
 	for _, item := range items {
@@ -57,10 +73,25 @@ func (s *Items) At(row, col int) (Item, bool) {
 	return Item{}, false
 }
 
+// Of returns the first item of a kind, and false if there is none. It is the only one of a
+// kind that is single.
+func (s *Items) Of(kind ItemKind) (Item, bool) {
+	for _, item := range s.All() {
+		if item.Kind == kind {
+			return item, true
+		}
+	}
+
+	return Item{}, false
+}
+
 // Place adds an item, after those already placed. It returns false, and adds nothing, if
-// there is an item on its tile already.
+// there is an item on its tile already, or one of its kind and the kind is single.
 func (s *Items) Place(item Item) bool {
 	if _, ok := s.At(item.Tile.Row, item.Tile.Col); ok {
+		return false
+	}
+	if _, ok := s.Of(item.Kind); ok && item.Kind.Single() {
 		return false
 	}
 

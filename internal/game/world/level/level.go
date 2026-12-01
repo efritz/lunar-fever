@@ -15,6 +15,9 @@ type Level struct {
 	Rover   math.Vector
 	Npcs    []npc.Spawn
 	Objects []ObjectSpawn
+
+	// NoRover is true for a level with no rover on it, and Rover then says nothing.
+	NoRover bool
 }
 
 // ObjectSpawn is an object that a level starts with, and where it lies.
@@ -23,37 +26,35 @@ type ObjectSpawn struct {
 	Position math.Vector
 }
 
-// Edited returns a level over a map saved from the editor, with the items that were placed
-// on it in the middle of their tiles, in the order they were placed. Such a map says
-// nothing of who is on it, so the player and the rover start where they do on the default
-// map, with a single npc beside the player, wherever that turns out to be on the map that
-// was drawn.
+// Edited returns a level over a map saved from the editor, with what was placed on it
+// there in the middle of its tile, in the order it was placed: the player, the rover, the
+// npcs, and the charges. Nobody is on such a map who was not placed on it, so one without
+// a rover has none, and one without an npc has nobody to kill. A game needs its player,
+// so on a map without one the player starts where they do on the default map, wherever
+// that turns out to be on the map that was drawn.
 func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
-	var objects []ObjectSpawn
+	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn, NoRover: true}
+
 	for _, item := range items.On(tileMap) {
-		objects = append(objects, ObjectSpawn{
-			Kind:     objectKind(item.Kind),
-			Position: maps.TileCenter(item.Tile.Row, item.Tile.Col),
-		})
+		position := maps.TileCenter(item.Tile.Row, item.Tile.Col)
+
+		switch item.Kind {
+		case maps.ItemPlayer:
+			level.Player = position
+		case maps.ItemRover:
+			level.Rover, level.NoRover = position, false
+		case maps.ItemNpc:
+			level.Npcs = append(level.Npcs, npc.Spawn{Position: position})
+		case maps.ItemCharge:
+			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
+		}
 	}
 
-	return Level{
-		TileMap: tileMap,
-		Player:  defaultPlayerSpawn,
-		Rover:   defaultRoverSpawn,
-		Npcs:    []npc.Spawn{{Position: math.Vector{X: 924, Y: 300}}},
-		Objects: objects,
-	}
-}
-
-// objectKind returns the kind of object that an item placed on a map is in the world.
-// There is one kind of each today, the charge.
-func objectKind(maps.ItemKind) world.ObjectKind {
-	return world.ObjectCharge
+	return level
 }
 
 // Populate creates everything a level places in the world made over its map: the player, the
-// npcs, the rover, the bodies of the map itself, and the objects. They are created in that
+// npcs, the rover if it has one, the bodies of the map itself, and the objects. They are created in that
 // order, so that entities get the same ids on every run. The objects are last, so that a
 // level with more or fewer of them gives everything else the ids it had.
 func Populate(w *world.World, level Level) {
@@ -61,7 +62,9 @@ func Populate(w *world.World, level Level) {
 	for _, spawn := range level.Npcs {
 		npc.Create(w, spawn)
 	}
-	world.CreateRover(w, level.Rover)
+	if !level.NoRover {
+		world.CreateRover(w, level.Rover)
+	}
 	world.CreateMapBodies(w)
 	for _, spawn := range level.Objects {
 		world.CreateObject(w, spawn.Kind, spawn.Position)

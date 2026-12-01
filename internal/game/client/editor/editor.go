@@ -242,7 +242,7 @@ func (e *Editor) trackMouse() (moved bool) {
 	e.ensureMapAccommodates(e.targetOnMap())
 
 	row, col := e.targetOnMap()
-	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected.toggle(e.items), row, col)
+	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected.edits(e.items), row, col)
 
 	return e.x != oldX || e.y != oldY
 }
@@ -263,7 +263,7 @@ func (e *Editor) useTool(moved bool) {
 	pressed := e.Mouse.LeftButtonNewlyDown()
 
 	if pressed {
-		e.executor.PrepareAction(e.selected.toggle(e.items), row, col)
+		e.executor.PrepareAction(e.selected.edits(e.items), row, col)
 		e.performingAction = true
 	}
 
@@ -324,7 +324,8 @@ func (e *Editor) Render(elapsedMs int64) {
 	e.SpriteBatch.Begin()
 	for _, item := range e.items.On(e.tileMap) {
 		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
-		e.SpriteBatch.FillRect(center.X-itemSize/2, center.Y-itemSize/2, itemSize, itemSize, itemColor(item.Kind))
+		size := itemSize(item.Kind)
+		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, itemColor(item.Kind))
 	}
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)

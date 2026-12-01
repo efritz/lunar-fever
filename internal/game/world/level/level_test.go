@@ -112,15 +112,60 @@ func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
 	}
 }
 
+// A map with nothing placed on it has the player, where they start on the default map, and
+// nobody and nothing else.
 func TestEditedLevel(t *testing.T) {
 	tileMap := maps.NewTileMap(4, 4)
 	level := Edited(tileMap, nil)
 
 	assert.Same(t, tileMap, level.TileMap)
 	assert.Equal(t, Default().Player, level.Player)
-	assert.Equal(t, Default().Rover, level.Rover)
-	assert.Len(t, level.Npcs, 1)
-	assert.Empty(t, level.Objects, "a map with no items placed on it has no objects")
+	assert.True(t, level.NoRover)
+	assert.Empty(t, level.Npcs)
+	assert.Empty(t, level.Objects)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	Populate(w, level)
+	assert.Len(t, w.PlayerCollection.Entities(), 1)
+	assert.Empty(t, w.RoverCollection.Entities())
+	assert.Empty(t, w.NpcCollection.Entities())
+}
+
+// The player, the rover, and the npcs of a map from the editor are where they were placed
+// on it, each in the middle of its tile.
+func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
+	tileMap := maps.NewTileMap(8, 6)
+	for row := 1; row <= 3; row++ {
+		for col := 1; col <= 6; col++ {
+			tileMap.AddFloor(row, col)
+		}
+	}
+
+	at := func(kind maps.ItemKind, row, col int) maps.Item {
+		return maps.Item{Kind: kind, Tile: maps.Tile{Row: row, Col: col}}
+	}
+	level := Edited(tileMap, maps.NewItems(
+		at(maps.ItemNpc, 1, 5),
+		at(maps.ItemPlayer, 2, 2),
+		at(maps.ItemRover, 3, 5),
+		at(maps.ItemNpc, 1, 1),
+		at(maps.ItemNpc, 5, 5),
+		at(maps.ItemCharge, 3, 1),
+	))
+
+	assert.Equal(t, maps.TileCenter(2, 2), level.Player)
+	assert.False(t, level.NoRover)
+	assert.Equal(t, maps.TileCenter(3, 5), level.Rover)
+	assert.Equal(t, []npc.Spawn{{Position: maps.TileCenter(1, 5)}, {Position: maps.TileCenter(1, 1)}}, level.Npcs,
+		"in the order they were placed, without the one that is not on floor")
+	assert.Equal(t, []ObjectSpawn{{Kind: world.ObjectCharge, Position: maps.TileCenter(3, 1)}}, level.Objects)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	Populate(w, level)
+	assert.Len(t, w.PlayerCollection.Entities(), 1)
+	assert.Len(t, w.RoverCollection.Entities(), 1)
+	assert.Len(t, w.NpcCollection.Entities(), 2)
+	assert.Equal(t, world.Objective{Alive: 2, Total: 2}, w.Objective())
 }
 
 // The objects of a map from the editor are the items placed on it, each in the middle of

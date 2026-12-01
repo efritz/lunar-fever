@@ -242,10 +242,12 @@ constants in `internal/constants`.
 the npcs start, in world units. `level.Default` is the built-in base and its ten npcs, with
 the rover parked in the hangar: the base has no way out, and the player has to walk to the
 rover to get in it.
-`level.Edited` is a map from the editor with the player and the rover where they start on
-the default map and one npc beside the player, and with the items that were placed on it
-([below](#items-on-a-map)). Such a map says nothing of who is on it, and nothing checks
-that those places are floor on it.
+`level.Edited` is a map from the editor with what was placed on it there
+([below](#items-on-a-map)): the player, the rover, the npcs, and the charges. **Nobody is on
+such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
+and one without an npc has an objective that is complete from the start. A game needs its
+player, so on a map with none placed the player starts where they do on the default map,
+floor or not.
 
 - **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
   order every collection ([engine.md](./engine.md)), so a change to the order changes what
@@ -315,14 +317,17 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 
 `internal/game/maps/items.go` and `internal/game/maps/saved_map.go`.
 
-- **An item is an object that a map starts with, placed on a tile and not part of the tile
-  map.** `maps.Items` holds them, at most one to a tile, in the order they were placed. An
-  item has a kind (`maps.ItemCharge`, the only one) and a tile, and lies in the middle of
-  it. `level.Edited` makes an object of each, in that order.
-- **The tiles say nothing of the items, so an edit to the tiles can leave an item where
-  none can lie.** `Items.On` is the items that lie on floor that no fixture covers
-  (`TileMap.CanHoldItem`), and is what is drawn, saved, and played. One that is not is
-  ignored and not removed, and is found again if the tiles are put back.
+- **An item is something that is on a map when a game on it starts, placed on a tile and
+  not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
+  player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
+  (`ItemNpc`). It is in the middle of its tile. `maps.Items` holds them in the order they
+  were placed, at most one to a tile, and at most one player and one rover
+  (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
+- **An item is on floor that no fixture covers** (`TileMap.CanHoldItem`), and the editor
+  keeps it so: it places none anywhere else, takes no floor from under one, and puts no
+  bench over one ([editor.md](./editor.md)). The tiles themselves say nothing of the
+  items, so `Items.On` still leaves out one that is anywhere else, for a file that was
+  not saved by the editor. It is what is drawn, saved, and played.
 - **The items are an optional section of the saved map.** After the last tile a file has
   any number of sections, each a number that says what it holds and then what it holds.
   The one section is the items (`1`): how many, and then the kind, row, and column of
@@ -330,8 +335,8 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   the file it was before there were sections, and such a file is read as a map with none.
 - `maps.ReadMap` reads the tiles and the items, and is what the game and the editor read
   `map.dat` with (`savedmap`). Anything after the tiles that is not a section it knows is
-  an error (`maps.ErrMapSection`), as are an item of no kind, one off the map, and two on
-  a tile: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
+  an error (`maps.ErrMapSection`), as are an item of no kind, one off the map, two on a
+  tile, and a second player or rover: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
   tiles alone and nothing after them, which is all the simulator asks of a map.
 
 ## The update

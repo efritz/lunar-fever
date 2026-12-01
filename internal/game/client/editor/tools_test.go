@@ -13,7 +13,7 @@ import (
 // missing a part is a tool that half works.
 func TestEveryToolIsComplete(t *testing.T) {
 	require.NotEmpty(t, tools)
-	assert.LessOrEqual(t, len(tools), 9, "a tool is selected by a number key")
+	assert.LessOrEqual(t, len(tools), 10, "a tool is selected by a number key")
 
 	names := map[string]bool{}
 	for _, tool := range tools {
@@ -26,7 +26,7 @@ func TestEveryToolIsComplete(t *testing.T) {
 			// A tool adds where there is nothing of its kind. On an empty map that is
 			// somewhere for the floor tool and nowhere for the rest, and neither panics.
 			m := maps.NewTileMap(4, 4)
-			toggle := tool.toggle(maps.NewItems())
+			toggle := tool.edits(maps.NewItems())
 			assert.NotPanics(t, func() {
 				toggle.Add.Affected(m, 1, 1)
 				toggle.Remove.Affected(m, 1, 1)

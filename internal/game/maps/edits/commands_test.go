@@ -68,7 +68,7 @@ func TestAddFloor(t *testing.T) {
 
 	t.Run("filling a hole clears all four neighbor walls", func(t *testing.T) {
 		m := floorMap(5, 5, 1, 1, 3, 3)
-		RemoveFloor().Command(m, 2, 2).Execute()
+		RemoveFloor(nil).Command(m, 2, 2).Execute()
 
 		assertRoundTrip(t, m, AddFloor().Command(m, 2, 2), func(t *testing.T) {
 			assert.Equal(t, int64(1<<maps.FloorBit), m.GetBits(2, 2))
@@ -89,7 +89,7 @@ func TestAddFloor(t *testing.T) {
 func TestRemoveFloor(t *testing.T) {
 	t.Run("neighbors gain walls", func(t *testing.T) {
 		m := floorMap(5, 5, 1, 1, 3, 3)
-		assertRoundTrip(t, m, RemoveFloor().Command(m, 2, 2), func(t *testing.T) {
+		assertRoundTrip(t, m, RemoveFloor(nil).Command(m, 2, 2), func(t *testing.T) {
 			assert.Zero(t, m.GetBits(2, 2))
 			assert.True(t, m.GetBit(1, 2, maps.InteriorWallSBit))
 			assert.True(t, m.GetBit(3, 2, maps.InteriorWallNBit))
@@ -103,7 +103,7 @@ func TestRemoveFloor(t *testing.T) {
 		AddWall(maps.EastEdge).Command(m, 2, 2).Execute()
 		AddDoor(maps.EastEdge).Command(m, 2, 2).Execute()
 
-		assertRoundTrip(t, m, RemoveFloor().Command(m, 2, 3), func(t *testing.T) {
+		assertRoundTrip(t, m, RemoveFloor(nil).Command(m, 2, 3), func(t *testing.T) {
 			assert.Zero(t, m.GetBits(2, 3))
 			assert.False(t, m.GetBit(2, 2, maps.DoorEBit))
 			assert.True(t, m.GetBit(2, 2, maps.InteriorWallEBit))
@@ -112,11 +112,11 @@ func TestRemoveFloor(t *testing.T) {
 
 	t.Run("removing the only tile leaves an empty map", func(t *testing.T) {
 		m := floorMap(5, 5, 2, 2, 2, 2)
-		RemoveFloor().Command(m, 2, 2).Execute()
+		RemoveFloor(nil).Command(m, 2, 2).Execute()
 		assert.Equal(t, make([]int64, 25), snapshot(m))
 	})
 
-	factory := RemoveFloor()
+	factory := RemoveFloor(nil)
 	m := floorMap(5, 5, 2, 2, 2, 2)
 	assert.Equal(t, []maps.Tile{{2, 2}}, factory.Affected(m, 2, 2))
 	assert.Nil(t, factory.Affected(m, 1, 1))
@@ -260,7 +260,7 @@ func TestRemoveWallAlsoRemovesHorizontalDoorBits(t *testing.T) {
 
 func TestAddFixture(t *testing.T) {
 	bench := maps.Fixtures[maps.FixtureBench]
-	factory := AddFixture(bench)
+	factory := AddFixture(bench, nil)
 
 	t.Run("affected tiles", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
@@ -270,7 +270,7 @@ func TestAddFixture(t *testing.T) {
 		assert.Nil(t, factory.Affected(m, 4, 2))
 		assert.Nil(t, factory.Affected(m, 0, 0))
 
-		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 2).Execute()
 		assert.Nil(t, factory.Affected(m, 2, 2), "same tiles")
 		assert.Nil(t, factory.Affected(m, 1, 2), "overlaps the bench's top tile")
 		assert.Nil(t, factory.Affected(m, 3, 2), "overlaps the bench's bottom tile")
@@ -315,9 +315,9 @@ func TestAddFixture(t *testing.T) {
 		maps.Fixtures = append(append([]maps.Fixture{}, original...), wide)
 
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		AddFixture(maps.Fixtures[maps.FixtureChair]).Command(m, 2, 4).Execute()
-		assert.Nil(t, AddFixture(wide).Affected(m, 2, 1))
-		assert.Len(t, AddFixture(wide).Affected(m, 3, 1), 4)
+		AddFixture(maps.Fixtures[maps.FixtureChair], nil).Command(m, 2, 4).Execute()
+		assert.Nil(t, AddFixture(wide, nil).Affected(m, 2, 1))
+		assert.Len(t, AddFixture(wide, nil).Affected(m, 3, 1), 4)
 	})
 
 	t.Run("not across a wall or a door", func(t *testing.T) {
@@ -347,7 +347,7 @@ func TestAddFixture(t *testing.T) {
 	t.Run("places the factory's fixture", func(t *testing.T) {
 		chair := maps.Fixtures[maps.FixtureChair]
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		AddFixture(chair).Command(m, 4, 2).Execute()
+		AddFixture(chair, nil).Command(m, 4, 2).Execute()
 
 		fixture, ok := m.GetFixture(4, 2)
 		require.True(t, ok)
@@ -365,14 +365,14 @@ func TestRemoveFixture(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		assert.Nil(t, factory.Affected(m, 2, 2))
 
-		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 2).Execute()
 		assert.ElementsMatch(t, []maps.Tile{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
 	})
 
 	t.Run("execute clears the fixture and its walls", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		before := snapshot(m)
-		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 2).Execute()
 
 		command := factory.Command(m, 2, 2)
 		command.Execute()
@@ -391,7 +391,7 @@ func TestRemoveFixture(t *testing.T) {
 
 	t.Run("unexecute restores the map", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
-		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 2).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 2).Execute()
 		assertRoundTrip(t, m, factory.Command(m, 2, 2), func(t *testing.T) {})
 	})
 }
@@ -404,13 +404,13 @@ func TestItemCommands(t *testing.T) {
 	t.Run("affected tiles", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		items := maps.NewItems()
-		add, remove := AddItem(items, maps.ItemCharge), RemoveItem(items)
+		add, remove := AddItem(items, maps.ItemCharge), RemoveItem(items, maps.ItemCharge)
 
 		assert.Equal(t, []maps.Tile{{2, 2}}, add.Affected(m, 2, 2))
 		assert.Nil(t, add.Affected(m, 0, 0), "no floor")
 		assert.Nil(t, remove.Affected(m, 2, 2), "nothing to remove")
 
-		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 3).Execute()
+		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 3).Execute()
 		assert.Nil(t, add.Affected(m, 2, 3), "under a bench")
 		assert.Nil(t, add.Affected(m, 3, 3), "under the far tile of a bench")
 
@@ -437,7 +437,7 @@ func TestItemCommands(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		items := maps.NewItems(charge(2, 2), charge(3, 3))
 
-		command := RemoveItem(items).Command(m, 2, 2)
+		command := RemoveItem(items, maps.ItemCharge).Command(m, 2, 2)
 		command.Execute()
 		assert.Equal(t, []maps.Item{charge(3, 3)}, items.All())
 
@@ -448,7 +448,7 @@ func TestItemCommands(t *testing.T) {
 	t.Run("through the executor", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
 		items := maps.NewItems()
-		tool := Toggle{Add: AddItem(items, maps.ItemCharge), Remove: RemoveItem(items)}
+		tool := Toggle{Add: AddItem(items, maps.ItemCharge), Remove: RemoveItem(items, maps.ItemCharge)}
 		executor := NewExecutor(m)
 
 		executor.PrepareAction(tool, 2, 2)
@@ -468,5 +468,58 @@ func TestItemCommands(t *testing.T) {
 		assert.Empty(t, items.All())
 		require.True(t, executor.Redo())
 		assert.Equal(t, []maps.Item{charge(2, 2)}, items.All())
+	})
+}
+
+func TestNothingIsTakenFromUnderOrPutOverWhatIsOnTheFloor(t *testing.T) {
+	bench := maps.Fixtures[maps.FixtureBench]
+
+	t.Run("floor under a fixture", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		AddFixture(bench, nil).Command(m, 2, 2).Execute()
+
+		assert.Nil(t, RemoveFloor(nil).Affected(m, 2, 2), "under the top of the bench")
+		assert.Nil(t, RemoveFloor(nil).Affected(m, 3, 2), "under the bottom of the bench")
+		assert.Len(t, RemoveFloor(nil).Affected(m, 2, 3), 1, "beside the bench")
+
+		RemoveFixture().Command(m, 2, 2).Execute()
+		assert.Len(t, RemoveFloor(nil).Affected(m, 2, 2), 1, "once the bench is gone")
+	})
+
+	t.Run("floor under an item", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems(maps.Item{Kind: maps.ItemNpc, Tile: maps.Tile{Row: 2, Col: 2}})
+
+		assert.Nil(t, RemoveFloor(items).Affected(m, 2, 2))
+		assert.Len(t, RemoveFloor(items).Affected(m, 2, 3), 1)
+
+		items.Remove(2, 2)
+		assert.Len(t, RemoveFloor(items).Affected(m, 2, 2), 1, "once the npc is gone")
+	})
+
+	t.Run("a fixture over an item", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems(maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 3, Col: 2}})
+
+		assert.Nil(t, AddFixture(bench, items).Affected(m, 2, 2), "its bottom tile has a charge on it")
+		assert.Nil(t, AddFixture(bench, items).Affected(m, 3, 2), "its top tile has a charge on it")
+		assert.Len(t, AddFixture(bench, items).Affected(m, 2, 3), 2, "beside the charge")
+	})
+
+	t.Run("one player, moved by placing it again", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems()
+		add := AddItem(items, maps.ItemPlayer)
+
+		add.Command(m, 2, 2).Execute()
+		move := add.Command(m, 3, 3)
+		move.Execute()
+		assert.Equal(t, []maps.Item{{Kind: maps.ItemPlayer, Tile: maps.Tile{Row: 3, Col: 3}}}, items.All())
+
+		move.Unexecute()
+		assert.Equal(t, []maps.Item{{Kind: maps.ItemPlayer, Tile: maps.Tile{Row: 2, Col: 2}}}, items.All())
+
+		assert.Nil(t, RemoveItem(items, maps.ItemNpc).Affected(m, 2, 2), "another tool does not take the player away")
+		assert.Len(t, RemoveItem(items, maps.ItemPlayer).Affected(m, 2, 2), 1)
 	})
 }

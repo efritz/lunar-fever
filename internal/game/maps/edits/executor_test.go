@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var floorTool = Toggle{Add: AddFloor(), Remove: RemoveFloor()}
+var floorTool = Toggle{Add: AddFloor(), Remove: RemoveFloor(nil)}
 
 // drag makes the edit of a tool at each of the tiles in turn, as a mouse held down over
 // them does, and returns how many of them it changed.

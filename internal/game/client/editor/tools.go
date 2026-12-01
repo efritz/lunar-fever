@@ -2,6 +2,7 @@ package editor
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
@@ -14,14 +15,11 @@ type tool struct {
 	name string
 	hint string
 
-	// edits are what the tool does: one edit where there is nothing of its kind, and one
-	// that takes that back where there is.
-	edits edits.Toggle
-
-	// itemEdits are what the tool does if it places an item, which is not part of the tile
-	// map: its edits are made of the items of the map being edited. A tool has these or
-	// edits (toggle).
-	itemEdits func(items *maps.Items) edits.Toggle
+	// edits returns what the tool does on a map with the given items: one edit where
+	// there is nothing of its kind, and one that takes that back where there is. The items
+	// are not part of the tile map, so an edit that places one, or that asks whether one
+	// is in its way, is made of them.
+	edits func(items *maps.Items) edits.Toggle
 
 	// edge is the edge of a tile that the tool acts on, or nil if it acts on the whole of
 	// the tile. A tool with an edge picks the tile whose edge is nearest the mouse, and has
@@ -40,38 +38,46 @@ type fillRect func(x, y, w, h float32, color rendering.Color)
 // is its place in this list counted from one.
 var tools = []*tool{
 	{
-		name:  "Floor",
-		hint:  "Drag over empty space to add floor, or over floor to remove it",
-		edits: edits.Toggle{Add: edits.AddFloor(), Remove: edits.RemoveFloor()},
+		name: "Floor",
+		hint: "Drag over empty space to add floor, or over floor with nothing on it to remove it",
+		edits: func(items *maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddFloor(), Remove: edits.RemoveFloor(items)}
+		},
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconFloorColor)
 		},
 	},
 	{
-		name:  "Vertical wall",
-		hint:  "Click the edge between two floor tiles to add or remove a wall",
-		edits: edits.Toggle{Add: edits.AddWall(maps.EastEdge), Remove: edits.RemoveWall(maps.EastEdge)},
-		edge:  on(maps.EastEdge),
+		name: "Vertical wall",
+		hint: "Click the edge between two floor tiles to add or remove a wall",
+		edits: func(*maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddWall(maps.EastEdge), Remove: edits.RemoveWall(maps.EastEdge)}
+		},
+		edge: on(maps.EastEdge),
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x+iconBarOffset(size), y, iconBar, size, iconWallColor)
 		},
 	},
 	{
-		name:  "Horizontal wall",
-		hint:  "Click the edge between two floor tiles to add or remove a wall",
-		edits: edits.Toggle{Add: edits.AddWall(maps.SouthEdge), Remove: edits.RemoveWall(maps.SouthEdge)},
-		edge:  on(maps.SouthEdge),
+		name: "Horizontal wall",
+		hint: "Click the edge between two floor tiles to add or remove a wall",
+		edits: func(*maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddWall(maps.SouthEdge), Remove: edits.RemoveWall(maps.SouthEdge)}
+		},
+		edge: on(maps.SouthEdge),
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x, y+iconBarOffset(size), size, iconBar, iconWallColor)
 		},
 	},
 	{
-		name:  "Vertical door",
-		hint:  "Click a wall to make it a door, or a door to make it a wall",
-		edits: edits.Toggle{Add: edits.AddDoor(maps.EastEdge), Remove: edits.RemoveDoor(maps.EastEdge)},
-		edge:  on(maps.EastEdge),
+		name: "Vertical door",
+		hint: "Click a wall to make it a door, or a door to make it a wall",
+		edits: func(*maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddDoor(maps.EastEdge), Remove: edits.RemoveDoor(maps.EastEdge)}
+		},
+		edge: on(maps.EastEdge),
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x+iconBarOffset(size), y, iconBar, size, iconWallColor)
@@ -79,10 +85,12 @@ var tools = []*tool{
 		},
 	},
 	{
-		name:  "Horizontal door",
-		hint:  "Click a wall to make it a door, or a door to make it a wall",
-		edits: edits.Toggle{Add: edits.AddDoor(maps.SouthEdge), Remove: edits.RemoveDoor(maps.SouthEdge)},
-		edge:  on(maps.SouthEdge),
+		name: "Horizontal door",
+		hint: "Click a wall to make it a door, or a door to make it a wall",
+		edits: func(*maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddDoor(maps.SouthEdge), Remove: edits.RemoveDoor(maps.SouthEdge)}
+		},
+		edge: on(maps.SouthEdge),
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x, y+iconBarOffset(size), size, iconBar, iconWallColor)
@@ -90,39 +98,51 @@ var tools = []*tool{
 		},
 	},
 	{
-		name:  "Fixture",
-		hint:  "Click floor to place a bench, or the top of a bench to remove it",
-		edits: edits.Toggle{Add: edits.AddFixture(maps.Fixtures[maps.FixtureBench]), Remove: edits.RemoveFixture()},
+		name: "Fixture",
+		hint: "Click floor to place a bench, or the top of a bench to remove it",
+		edits: func(items *maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddFixture(maps.Fixtures[maps.FixtureBench], items), Remove: edits.RemoveFixture()}
+		},
 		icon: func(fill fillRect, x, y, size float32) {
 			fill(x, y, size, size, iconGroundColor)
 			fill(x+size/4, y+2, size/2, size-4, iconFixtureColor)
 		},
 	},
-	{
-		name: "Charge",
-		hint: "Click floor to place a charge in the middle of the tile, or a charge to remove it",
-		itemEdits: func(items *maps.Items) edits.Toggle {
-			return edits.Toggle{Add: edits.AddItem(items, maps.ItemCharge), Remove: edits.RemoveItem(items)}
+	itemTool(maps.ItemCharge, "Charge", "Click floor to place a charge in the middle of the tile, or a charge to remove it"),
+	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
+	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
+	itemTool(maps.ItemRover, "Rover", "Click floor to park the rover there, or the rover to remove it"),
+}
+
+// itemTool returns the tool that places an item of a kind in the middle of a tile and takes
+// one of that kind away. Its button is the item, as the map shows it, on a tile of floor.
+func itemTool(kind maps.ItemKind, name, hint string) *tool {
+	return &tool{
+		name: name,
+		hint: hint,
+		edits: func(items *maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddItem(items, kind), Remove: edits.RemoveItem(items, kind)}
 		},
 		icon: func(fill fillRect, x, y, size float32) {
+			inner := size * itemSize(kind) / tileSize
 			fill(x, y, size, size, iconFloorColor)
-			fill(x+size/3, y+size/3, size/3, size/3, itemColor(maps.ItemCharge))
+			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, itemColor(kind))
 		},
-	},
-}
-
-// toggle returns the pair of edits the tool makes on a map with the given items.
-func (t *tool) toggle(items *maps.Items) edits.Toggle {
-	if t.itemEdits != nil {
-		return t.itemEdits(items)
 	}
-
-	return t.edits
 }
 
-// itemSize is the width and height an item is drawn with on the map, which is that of its
-// body in the game.
-const itemSize = float32(16)
+// itemSize returns the width and height an item of a kind is drawn with on the map: about
+// that of its body in the game, and no more than a tile.
+func itemSize(kind maps.ItemKind) float32 {
+	switch kind {
+	case maps.ItemPlayer, maps.ItemNpc:
+		return 2 * constants.AgentApothem
+	case maps.ItemRover:
+		return tileSize - 8
+	default:
+		return 16
+	}
+}
 
 // itemColor returns the color an item of a kind is drawn in, on the map and on the button
 // of its tool. The charge has the color it has in the game.
@@ -130,6 +150,12 @@ func itemColor(kind maps.ItemKind) rendering.Color {
 	switch kind {
 	case maps.ItemCharge:
 		return rendering.Color{0.95, 0.55, 0.1, 1}
+	case maps.ItemPlayer:
+		return rendering.Color{0.25, 0.8, 0.35, 1}
+	case maps.ItemNpc:
+		return rendering.Color{0.3, 0.55, 0.95, 1}
+	case maps.ItemRover:
+		return rendering.Color{0.45, 0.45, 0.5, 1}
 	default:
 		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}

@@ -28,7 +28,8 @@ func maxSectionBytes(tiles int64) int64 {
 
 // ReadMap reads a map that WriteMap wrote: its tiles, and the items placed on them. A map
 // written with no items, or by WriteTileMap, has none. What follows the tiles and is not a
-// section is an error, as are an item of no kind, one off the map, and two on one tile.
+// section is an error, as are an item of no kind, one off the map, two on one tile, and
+// two of a kind a map has one of.
 // An item is not asked to lie on floor (Items.On).
 func ReadMap(r io.Reader) (*TileMap, *Items, error) {
 	m, data, err := readTiles(r)
@@ -48,6 +49,7 @@ func ReadMap(r io.Reader) (*TileMap, *Items, error) {
 
 	items := NewItems()
 	taken := map[Tile]bool{}
+	var kinds [itemKinds]int
 	for len(data) > 0 {
 		section, err := next("the number of a section")
 		if err != nil {
@@ -86,6 +88,10 @@ func ReadMap(r io.Reader) (*TileMap, *Items, error) {
 				return nil, nil, fmt.Errorf("%w: item %d is the second at row %d and column %d", ErrMapSection, i, row, col)
 			}
 
+			if kinds[kind]++; kinds[kind] > 1 && ItemKind(kind).Single() {
+				return nil, nil, fmt.Errorf("%w: item %d is the second of kind %d, which a map has one of", ErrMapSection, i, kind)
+			}
+
 			taken[tile] = true
 			items.items = append(items.items, Item{Kind: ItemKind(kind), Tile: tile})
 		}
@@ -107,7 +113,14 @@ func WriteMap(m *TileMap, items *Items, w io.Writer) error {
 		buf = binary.AppendVarint(buf, sectionItems)
 		buf = binary.AppendVarint(buf, int64(len(placed)))
 
+		var kinds [itemKinds]int
 		for i, item := range placed {
+			if item.Kind >= 0 && item.Kind < itemKinds {
+				if kinds[item.Kind]++; kinds[item.Kind] > 1 && item.Kind.Single() {
+					return fmt.Errorf("%w: item %d is the second of kind %d, which a map has one of", ErrMapSection, i, item.Kind)
+				}
+			}
+
 			if item.Kind < 0 || item.Kind >= itemKinds || !m.inBounds(item.Tile.Row, item.Tile.Col) {
 				return fmt.Errorf("%w: item %d of kind %d at row %d and column %d", ErrMapSection, i, item.Kind, item.Tile.Row, item.Tile.Col)
 			}

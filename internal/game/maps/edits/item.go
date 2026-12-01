@@ -3,10 +3,11 @@ package edits
 import "github.com/efritz/lunar-fever/internal/game/maps"
 
 // An item is not part of the tile map, so these edits change the items they are given and
-// leave the tiles alone. The map they are asked about says where an item can lie.
+// leave the tiles alone. The map they are asked about says where an item can be.
 
-// AddItem places an item of a kind on a tile. It applies where an item can lie
-// (TileMap.CanHoldItem) and none of the items lies already.
+// AddItem places an item of a kind on a tile. It applies where an item can be
+// (TileMap.CanHoldItem) and none of the items is already. Of a kind that a map has one of
+// (ItemKind.Single), the one placed before is taken away: placing it again moves it.
 func AddItem(items *maps.Items, kind maps.ItemKind) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
@@ -14,45 +15,71 @@ func AddItem(items *maps.Items, kind maps.ItemKind) Edit {
 			return only(m.CanHoldItem(row, col) && !taken, row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
-			return &itemCommand{items: items, item: maps.Item{Kind: kind, Tile: maps.Tile{row, col}}}
+			return &addItemCommand{items: items, item: maps.Item{Kind: kind, Tile: maps.Tile{row, col}}}
 		},
 	}
 }
 
-// RemoveItem takes away the item on a tile, where one can be seen to lie.
-func RemoveItem(items *maps.Items) Edit {
+// RemoveItem takes away the item of a kind on a tile. An item of another kind is left to
+// the tool that places it.
+func RemoveItem(items *maps.Items, kind maps.ItemKind) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
-			_, taken := items.At(row, col)
-			return only(m.CanHoldItem(row, col) && taken, row, col)
+			item, taken := items.At(row, col)
+			return only(taken && item.Kind == kind, row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
-			// The item to remove is whichever is there when the command is executed
-			return &itemCommand{items: items, item: maps.Item{Tile: maps.Tile{row, col}}, remove: true}
+			return &removeItemCommand{items: items, tile: maps.Tile{row, col}}
 		},
 	}
 }
 
-// itemCommand places an item, or takes away the one on its tile. Undoing one is doing the
-// other. An item that is put back is the last of the items, wherever it was among them.
-type itemCommand struct {
-	items  *maps.Items
-	item   maps.Item
-	remove bool
+// addItemCommand places an item, in place of the one of its kind if a map has one of that
+// kind. An item that undoing puts back is the last of the items, wherever it was among
+// them.
+type addItemCommand struct {
+	items *maps.Items
+	item  maps.Item
+
+	// moved is the item of the same kind that this one took the place of.
+	moved    maps.Item
+	hasMoved bool
 }
 
-func (c *itemCommand) Execute() {
-	if !c.remove {
-		c.items.Place(c.item)
-	} else if removed, ok := c.items.Remove(c.item.Tile.Row, c.item.Tile.Col); ok {
-		c.item = removed
+func (c *addItemCommand) Execute() {
+	c.hasMoved = false
+	if c.item.Kind.Single() {
+		if other, ok := c.items.Of(c.item.Kind); ok {
+			c.moved, c.hasMoved = c.items.Remove(other.Tile.Row, other.Tile.Col)
+		}
+	}
+
+	c.items.Place(c.item)
+}
+
+func (c *addItemCommand) Unexecute() {
+	c.items.Remove(c.item.Tile.Row, c.item.Tile.Col)
+
+	if c.hasMoved {
+		c.items.Place(c.moved)
 	}
 }
 
-func (c *itemCommand) Unexecute() {
-	if c.remove {
-		c.items.Place(c.item)
-	} else {
-		c.items.Remove(c.item.Tile.Row, c.item.Tile.Col)
+// removeItemCommand takes away the item on a tile, whichever is there when it is executed.
+type removeItemCommand struct {
+	items *maps.Items
+	tile  maps.Tile
+
+	removed    maps.Item
+	hasRemoved bool
+}
+
+func (c *removeItemCommand) Execute() {
+	c.removed, c.hasRemoved = c.items.Remove(c.tile.Row, c.tile.Col)
+}
+
+func (c *removeItemCommand) Unexecute() {
+	if c.hasRemoved {
+		c.items.Place(c.removed)
 	}
 }

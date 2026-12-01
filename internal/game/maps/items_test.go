@@ -39,6 +39,49 @@ func TestItemsAreOneToATileInTheOrderTheyWerePlaced(t *testing.T) {
 	assert.Equal(t, []Item{charge(3, 0)}, items.All())
 }
 
+func TestAMapHasOnePlayerAndOneRover(t *testing.T) {
+	at := func(kind ItemKind, row, col int) Item { return Item{Kind: kind, Tile: Tile{row, col}} }
+
+	items := NewItems(at(ItemPlayer, 1, 1), at(ItemNpc, 1, 2), at(ItemNpc, 1, 3), at(ItemRover, 2, 1), at(ItemCharge, 2, 2), at(ItemCharge, 2, 3))
+	assert.Len(t, items.All(), 6)
+
+	assert.False(t, items.Place(at(ItemPlayer, 3, 3)), "a second player")
+	assert.False(t, items.Place(at(ItemRover, 3, 3)), "a second rover")
+	assert.Len(t, items.All(), 6)
+
+	player, ok := items.Of(ItemPlayer)
+	assert.True(t, ok)
+	assert.Equal(t, at(ItemPlayer, 1, 1), player)
+	_, ok = NewItems().Of(ItemPlayer)
+	assert.False(t, ok)
+
+	var buf bytes.Buffer
+	m := NewTileMap(5, 5)
+	require.NoError(t, WriteMap(m, items, &buf))
+	_, read, err := ReadMap(&buf)
+	require.NoError(t, err)
+	assert.Equal(t, items.All(), read.All())
+
+	for name, twice := range map[string][]Item{
+		"two players": {at(ItemPlayer, 1, 1), at(ItemPlayer, 2, 2)},
+		"two rovers":  {at(ItemRover, 1, 1), at(ItemRover, 2, 2)},
+	} {
+		var buf bytes.Buffer
+		assert.ErrorIs(t, WriteMap(m, &Items{items: twice}, &buf), ErrMapSection, name)
+		assert.Zero(t, buf.Len(), name)
+
+		data := binary.AppendVarint(nil, 5)
+		data = binary.AppendVarint(data, 5)
+		data = binary.AppendVarint(data, constants.TileSize)
+		data = append(data, make([]byte, 25)...)
+		for _, value := range []int64{sectionItems, 2, int64(twice[0].Kind), 1, 1, int64(twice[1].Kind), 2, 2} {
+			data = binary.AppendVarint(data, value)
+		}
+		_, _, err := ReadMap(bytes.NewReader(data))
+		assert.ErrorIs(t, err, ErrMapSection, name)
+	}
+}
+
 func TestNoItemsAreHeldByNil(t *testing.T) {
 	var items *Items
 

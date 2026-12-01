@@ -21,7 +21,11 @@ import (
 const (
 	floorTool        = 0
 	verticalWallTool = 1
+	fixtureTool      = 5
 	chargeTool       = 6
+	playerTool       = 7
+	npcTool          = 8
+	roverTool        = 9
 )
 
 // menuView stands in for the menu the editor opens on escape.
@@ -471,12 +475,20 @@ func TestEditorPlacesItemsAndSavesThemWithTheMap(t *testing.T) {
 	command(e, glfw.KeyZ)
 	require.ElementsMatch(t, []maps.Item{charge(3, 5), charge(3, 3)}, e.items.All())
 
-	// A charge whose floor is taken from under it is not saved
+	// The floor is not taken from under a charge, and the charge at (3, 3) is taken away
+	// with its own tool before the floor is
 	tap(e, toolKey(floorTool))
 	pointAt(e, 3, 3)
 	click(e)
+	require.True(t, hasFloor(e, 3, 3), "the floor under a charge stays")
+	require.Len(t, e.items.All(), 2)
+
+	tap(e, toolKey(chargeTool))
+	click(e)
+	tap(e, toolKey(floorTool))
+	click(e)
 	require.False(t, hasFloor(e, 3, 3))
-	require.Len(t, e.items.All(), 2, "the editor still holds it, for the floor to be put back")
+	require.Equal(t, []maps.Item{charge(3, 5)}, e.items.All())
 
 	command(e, glfw.KeyS)
 	saved, items, found, err := savedmap.Read()
@@ -498,6 +510,77 @@ func TestEditorPlacesItemsAndSavesThemWithTheMap(t *testing.T) {
 	assert.Equal(t, []maps.Item{moved}, reopened.items.All())
 	assert.True(t, hasFloor(reopened, moved.Tile.Row, moved.Tile.Col))
 	assert.Equal(t, []maps.Item{moved}, reopened.items.On(reopened.tileMap))
+}
+
+// The player, the npcs, and the rover are placed with their tools. There is one player and
+// one rover, so placing either again moves it, and nothing is placed on a tile that is
+// taken or put where it would cover what is placed.
+func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	for row := 3; row <= 5; row++ {
+		for col := 3; col <= 6; col++ {
+			pointAt(e, row, col)
+			click(e)
+		}
+	}
+
+	at := func(kind maps.ItemKind, row, col int) maps.Item {
+		return maps.Item{Kind: kind, Tile: maps.Tile{Row: row, Col: col}}
+	}
+	place := func(tool, row, col int) {
+		tap(e, toolKey(tool))
+		require.Same(t, tools[tool], e.selected)
+		pointAt(e, row, col)
+		click(e)
+	}
+
+	place(playerTool, 3, 3)
+	place(npcTool, 3, 4)
+	place(npcTool, 3, 5)
+	place(roverTool, 5, 6)
+	require.Equal(t, []maps.Item{at(maps.ItemPlayer, 3, 3), at(maps.ItemNpc, 3, 4), at(maps.ItemNpc, 3, 5), at(maps.ItemRover, 5, 6)}, e.items.All())
+
+	// Placing the player again moves them, and undoing that puts them back
+	place(playerTool, 5, 3)
+	player, ok := e.items.Of(maps.ItemPlayer)
+	require.True(t, ok)
+	require.Equal(t, maps.Tile{Row: 5, Col: 3}, player.Tile)
+	require.Len(t, e.items.All(), 4)
+	command(e, glfw.KeyZ)
+	player, _ = e.items.Of(maps.ItemPlayer)
+	require.Equal(t, maps.Tile{Row: 3, Col: 3}, player.Tile)
+	require.Len(t, e.items.All(), 4)
+
+	// A tile holds one thing, and a tool takes away only what it places
+	place(npcTool, 3, 3)
+	place(roverTool, 3, 4)
+	place(chargeTool, 3, 5)
+	require.Len(t, e.items.All(), 4, "nothing is placed on a tile that is taken, or taken away by another tool")
+	rover, _ := e.items.Of(maps.ItemRover)
+	require.Equal(t, maps.Tile{Row: 5, Col: 6}, rover.Tile, "the rover is not moved onto a tile that is taken")
+
+	// No bench goes over anybody, and no floor comes from under them
+	place(fixtureTool, 3, 4)
+	_, covered := e.tileMap.FixtureCovering(3, 4)
+	require.False(t, covered, "a bench is not put over an npc")
+	place(fixtureTool, 4, 6)
+	_, covered = e.tileMap.FixtureCovering(4, 6)
+	require.False(t, covered, "nor with its far tile over the rover")
+	place(floorTool, 3, 3)
+	require.True(t, hasFloor(e, 3, 3), "the floor under the player stays")
+
+	// A click on an npc with its tool takes it away
+	place(npcTool, 3, 5)
+	require.Len(t, e.items.All(), 3)
+
+	require.NoError(t, e.Save())
+	_, items, found, err := savedmap.Read()
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, []maps.Item{at(maps.ItemNpc, 1, 2), at(maps.ItemRover, 3, 4), at(maps.ItemPlayer, 1, 1)}, items.All(),
+		"on their tiles of the map as it was trimmed, the player last as the undo put them back")
 }
 
 func TestEditorSaveFailure(t *testing.T) {

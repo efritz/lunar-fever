@@ -11,6 +11,11 @@ import (
 // toolKey returns the key that selects the tool at an index of tools: the number drawn in
 // the corner of its button.
 func toolKey(i int) glfw.Key {
+	// The tenth tool has the key after nine on the keyboard, which is zero
+	if i == 9 {
+		return glfw.Key0
+	}
+
 	return glfw.Key1 + glfw.Key(i)
 }
 
@@ -98,7 +103,7 @@ func (e *Editor) renderUI() {
 
 	for i := range tools {
 		x, y := buttonPosition(i)
-		e.Font.Printf(x+2, y+10, strconv.Itoa(i+1), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
+		e.Font.Printf(x+2, y+10, strconv.Itoa((i+1)%10), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
 	}
 
 	// Describe the tool under the mouse, or the selected one when the mouse is elsewhere.
