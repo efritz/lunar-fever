@@ -100,20 +100,37 @@ func TestCollectionTracksMatchingEntities(t *testing.T) {
 	assert.Equal(t, []int64{2}, ids(c.Entities()))
 }
 
-func TestCollectionEntitiesReturnsCopy(t *testing.T) {
+// What a caller was handed is what the collection held when it asked, whatever joins or
+// leaves while the caller iterates over it, and handing it out copies nothing.
+func TestCollectionEntitiesAreAsTheyWereWhenAsked(t *testing.T) {
 	m := NewManager()
-	matcher := setMatcher{1: true, 2: true}
+	matcher := setMatcher{1: true, 2: true, 3: true, 4: true}
 	c := NewCollection(matcher, m)
 	m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 1}})
 	m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 2}})
+	m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 4}})
 
-	snapshot := c.Entities()
-	require.Len(t, snapshot, 2)
-	snapshot[0] = Entity{ID: 99}
-	m.Removed.Publish(RemovedEvent{Entity: Entity{ID: 1}})
+	asked := c.Entities()
+	require.Equal(t, []int64{1, 2, 4}, ids(asked))
 
-	assert.Equal(t, []int64{99, 2}, ids(snapshot))
-	assert.Equal(t, []int64{2}, ids(c.Entities()))
+	// Every entity is seen once, though the first leaves and another joins as they are seen
+	var seen []int64
+	for _, entity := range asked {
+		seen = append(seen, entity.ID)
+		m.Removed.Publish(RemovedEvent{Entity: Entity{ID: 1}})
+		m.Changed.Publish(ChangedEvent{Entity: Entity{ID: 3}})
+	}
+	assert.Equal(t, []int64{1, 2, 4}, seen)
+	assert.Equal(t, []int64{1, 2, 4}, ids(asked))
+	assert.Equal(t, []int64{2, 3, 4}, ids(c.Entities()))
+
+	// A later change leaves what was handed out in between as it was, too
+	between := c.Entities()
+	m.Removed.Publish(RemovedEvent{Entity: Entity{ID: 4}})
+	assert.Equal(t, []int64{2, 3, 4}, ids(between))
+	assert.Equal(t, []int64{2, 3}, ids(c.Entities()))
+
+	assert.Zero(t, testing.AllocsPerRun(100, func() { _ = c.Entities() }), "asking copies nothing")
 }
 
 func TestCollectionVersion(t *testing.T) {

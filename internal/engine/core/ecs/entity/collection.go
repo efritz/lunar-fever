@@ -8,6 +8,10 @@ type Collection struct {
 	matcher  Matcher
 	entities []Entity
 	version  uint64
+
+	// shared is true once the slice has been handed to a caller (Entities). A change to the
+	// collection then writes a slice of its own and leaves that one as it was.
+	shared bool
 }
 
 func NewCollection(matcher Matcher, entities *Manager) *Collection {
@@ -20,9 +24,21 @@ func NewCollection(matcher Matcher, entities *Manager) *Collection {
 	return c
 }
 
-// Entities returns a copy, so the collection may change while the caller iterates over it.
+// Entities returns the entities of the collection, ordered by id, as they are now. The
+// collection may change while the caller iterates over them: a change writes another slice
+// and leaves this one as it was, so the caller goes on over what the collection held when
+// it asked. Nothing is copied to hand them out, and the caller does not write to them.
 func (c *Collection) Entities() []Entity {
-	return append(make([]Entity, 0, len(c.entities)), c.entities...)
+	c.shared = true
+	return c.entities
+}
+
+// own gives the collection a slice that no caller holds, before it is written to.
+func (c *Collection) own() {
+	if c.shared {
+		c.entities = append(make([]Entity, 0, len(c.entities)+1), c.entities...)
+		c.shared = false
+	}
 }
 
 // Version returns a number that changes whenever an entity joins or leaves the collection.
@@ -46,6 +62,7 @@ func (c *Collection) onEntityRemoved(e RemovedEvent) {
 
 func (c *Collection) add(entity Entity) {
 	if i, ok := c.find(entity); !ok {
+		c.own()
 		c.entities = append(c.entities, Entity{})
 		copy(c.entities[i+1:], c.entities[i:])
 		c.entities[i] = entity
@@ -55,6 +72,7 @@ func (c *Collection) add(entity Entity) {
 
 func (c *Collection) remove(entity Entity) {
 	if i, ok := c.find(entity); ok {
+		c.own()
 		c.entities = append(c.entities[:i], c.entities[i+1:]...)
 		c.version++
 	}
