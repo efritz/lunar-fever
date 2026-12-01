@@ -136,6 +136,19 @@ func TestTriangleGridFindsTheTrianglesWithinADistanceThatLookingAtAllFinds(t *te
 	}
 }
 
+func TestTriangleGridFindsAnyTriangleWithinADistanceThatLookingAtAllFinds(t *testing.T) {
+	for name, mesh := range gridTestMeshes(t) {
+		t.Run(name, func(t *testing.T) {
+			for _, point := range gridTestPoints(mesh.triangles) {
+				for _, distance := range []float32{0, 0.5, 30, 100} {
+					expected := len(withinOfAll(mesh.triangles, point, distance)) > 0
+					require.Equal(t, expected, mesh.grid.any(point, distance), "within %v of %v", distance, point)
+				}
+			}
+		})
+	}
+}
+
 func TestTriangleGridOfNoTriangles(t *testing.T) {
 	grid := newTriangleGrid(nil)
 

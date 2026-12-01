@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,4 +83,97 @@ func WriteGolden(t *testing.T, name, dump string) {
 	fileName := strings.NewReplacer(" ", "-", ",", "").Replace(name) + ".txt"
 	require.NoError(t, os.MkdirAll(dir, 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, fileName), []byte(dump), 0o644))
+}
+
+// AssertRebuilds fails the test unless a base built again after one edge of a map changed
+// is the base built from the whole map as it then is, for every edge of the map with a wall
+// or a door on it: with the edge opened, with what stood on it put back, and with the edge
+// opened after another already has been. It is run over a copy of the map.
+func AssertRebuilds(t *testing.T, tileMap *maps.TileMap) {
+	t.Helper()
+
+	type barrier struct {
+		edge  maps.EdgeRef
+		stood maps.EdgeKind
+	}
+
+	var barriers []barrier
+	for row := -1; row <= tileMap.Height(); row++ {
+		for col := -1; col <= tileMap.Width(); col++ {
+			for _, edge := range []maps.TileEdge{maps.SouthEdge, maps.EastEdge} {
+				if !tileMap.HasBarrier(row, col, edge.Side()) {
+					continue
+				}
+
+				stood := maps.EdgeWall
+				if tileMap.EdgeIs(row, col, edge, maps.EdgeDoor) {
+					stood = maps.EdgeDoor
+				}
+				barriers = append(barriers, barrier{maps.EdgeRef{Row: row, Col: col, Edge: edge}, stood})
+			}
+		}
+	}
+	if len(barriers) == 0 {
+		t.Skip("the map has nothing to breach")
+	}
+
+	// same compares what two bases hold, which says where they differ in a line and not
+	// in the whole of both
+	same := func(want, got *navmesh.Base, what string, edge maps.EdgeRef) {
+		t.Helper()
+		if !reflect.DeepEqual(want, got) {
+			require.Equal(t, Dump(want), Dump(got), "%s on %+v", what, edge)
+			t.Fatalf("%s on %+v: the bases hold the same and are not equal", what, edge)
+		}
+	}
+
+	// A map that no mesh can be built for is one that building panics for, whichever way
+	// it is built, and nothing is asked of it
+	build := func(build func() *navmesh.Base) (base *navmesh.Base) {
+		defer func() {
+			if recover() != nil {
+				base = nil
+			}
+		}()
+
+		return build()
+	}
+
+	whole := tileMap.Clone()
+	base := build(func() *navmesh.Base { return navmesh.Construct(whole) })
+	if base == nil {
+		t.Skip("no mesh can be built for the map")
+	}
+
+	for _, b := range barriers {
+		m := whole.Clone()
+
+		m.SetEdge(b.edge.Row, b.edge.Col, b.edge.Edge, maps.EdgeOpen)
+		want := build(func() *navmesh.Base { return navmesh.Construct(m) })
+		if want == nil {
+			continue
+		}
+		opened := base.Rebuild(m, b.edge)
+		same(want, opened, "opened", b.edge)
+
+		m.SetEdge(b.edge.Row, b.edge.Col, b.edge.Edge, b.stood)
+		same(navmesh.Construct(m), opened.Rebuild(m, b.edge), "closed again", b.edge)
+	}
+	same(navmesh.Construct(whole), base, "the base that was built from", maps.EdgeRef{})
+
+	// One edge after another of the same map, so that each is opened beside those that
+	// already are, until every one is
+	m := whole.Clone()
+	rebuilt := base
+	for _, b := range barriers {
+		m.SetEdge(b.edge.Row, b.edge.Col, b.edge.Edge, maps.EdgeOpen)
+
+		want := build(func() *navmesh.Base { return navmesh.Construct(m) })
+		if want == nil {
+			return
+		}
+
+		rebuilt = rebuilt.Rebuild(m, b.edge)
+		same(want, rebuilt, "opened after others", b.edge)
+	}
 }

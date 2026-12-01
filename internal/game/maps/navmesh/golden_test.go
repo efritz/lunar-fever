@@ -340,6 +340,25 @@ func TestConstructGolden(t *testing.T) {
 	})
 }
 
+// A base built again after an edge changed is the base built from the whole map, for every
+// wall and door of every map held above: the rooms it kept are the ones it would have
+// been given.
+func TestRebuildIsConstruct(t *testing.T) {
+	for _, goldenMap := range goldenMaps() {
+		t.Run(goldenMap.name, func(t *testing.T) {
+			navmeshtest.AssertRebuilds(t, goldenMap.build())
+		})
+	}
+
+	// A third of the random maps: each is built once for every wall and door on it, which
+	// is most of the time this package's tests take
+	for seed := range int64(randomGoldenMaps / 3) {
+		t.Run(fmt.Sprintf("random map %d", seed), func(t *testing.T) {
+			navmeshtest.AssertRebuilds(t, randomMap(seed))
+		})
+	}
+}
+
 // TestConstructGoldenLocalMap writes the dump of the map the editor saved, which is not in
 // the repository and so has no hash to hold it to.
 func TestConstructGoldenLocalMap(t *testing.T) {

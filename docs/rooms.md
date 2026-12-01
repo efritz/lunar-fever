@@ -91,8 +91,9 @@ breach:
 3. removes the bodies of the wall or door, which `createWalls` listed by edge
    (`World.edgeBodies`),
 4. updates the rooms and merges the states of rooms that became one,
-5. builds the navigation mesh, the lane map, `nodeRooms`, and the locked doorways again,
-   and counts the build (`World.navigation`),
+5. builds the navigation mesh again beside the edge (`navmesh.Base.Rebuild`), and from it
+   the lane map, `nodeRooms`, and the locked doorways, and counts the build
+   (`World.navigation`),
 6. announces a `WallBreachedEvent`: the edge, the two sides as they were (the tile the edge
    is named by first), and the rooms that merged.
 
@@ -102,12 +103,28 @@ Two things breach a wall in the game: a charge that goes off beside it
 The announcement is heard before `Breach` returns, so the burst a breach starts exists by
 the time the caller goes on.
 
-Building the mesh is the cost: milliseconds on the default map, inside a `breach` telemetry
-span, where an update otherwise takes well under a millisecond. The audit of 2026-11-30
-measured 2.5 ms of work and 7 ms or more by the clock of a busy machine
-([profiling.md](./profiling.md#what-is-expensive-today)). `BenchmarkBreachDefaultMap` (`internal/game/world/level`)
-measures the whole of a breach, and `BenchmarkConstructDefaultMap` beside it the building of
-the mesh alone. A larger base will want only the rooms beside the edge built again.
+Building the mesh is the cost, inside a `breach` telemetry span, where an update otherwise
+takes well under a millisecond.
+
+- **Only the rooms of the mesh beside the edge are built again.** `Base.Rebuild` is handed
+  the edge, and a room of the mesh with none of the six tiles that touch the edge keeps
+  the triangles it had ([navigation.md](./navigation.md)). What it returns is the base
+  that `navmesh.Construct` builds from the whole map, to the last number, which
+  `navmeshtest.AssertRebuilds` holds for every wall and door of the default map and of
+  the maps of the navmesh package. So a breach leaves the mesh a new game on that map
+  would have, and the simulator prints what it printed when every room was built.
+- **Every triangle is still numbered again**, as its number is its place among all of
+  them, and the graph, the `Mesh`, and the lane map are made whole from the triangles.
+  Those are the small part: 0.15 ms of a breach on the default map.
+- **A room of the mesh is as large as the floor a body can walk over without a door**, so
+  the default map is four of them, and one is most of the base. A breach beside that one
+  builds it again: 1.3 ms for most edges of the default map and 2.7 ms for the wall
+  between its two largest rooms, where it was 6.7 ms
+  ([profiling.md](./profiling.md#done-since-the-audit)). A base of many rooms behind
+  doors pays for the rooms at the hole. Building less than a room is not done: the
+  triangles of a room are cut from the whole of its outline.
+- `BenchmarkBreachDefaultMap` (`internal/game/world/level`) measures the whole of a
+  breach, and `BenchmarkConstructDefaultMap` beside it the building of the whole mesh.
 
 **Nothing may keep a triangle, node, or lane of the mesh by its number across an update**
 without watching `World.navigation`: a breach numbers them afresh. The npc movement system
@@ -120,8 +137,8 @@ reads `World.Base` each frame.
 
 `world.Seal(ctx, edge)` (`internal/game/world/seal.go`) puts back what a breach took, and
 is the breach run backward: the edge on the tile map, the bodies, the rooms, the air, and
-then the whole navigation mesh again, at the same cost and under the same rule about
-keeping none of its numbers. It is counted in a `seal` telemetry span.
+then the navigation mesh beside the edge again, at the same cost and under the same rule
+about keeping none of its numbers. It is counted in a `seal` telemetry span.
 
 - **The world remembers each hole that a breach left** (`World.Breaches`), with whether a
   wall or a door stood there, and only those can be sealed. A hole that the map came with
@@ -221,10 +238,13 @@ how many ended outside.
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
 
-- **A breach builds the whole navigation mesh again, where it happens.** Chosen over
-  building only the rooms beside the edge, because a breach is rare and the whole mesh
-  fits in most of one update on the default map. The cost is that every number of the mesh changes, which is the rule above about
-  keeping none, and that the time grows with the base.
+- **A breach builds the mesh again where it happens, and numbers all of it again.** The
+  rooms of the mesh beside the edge are built and the rest are kept, but the base that
+  comes of it is the one a build of the whole map gives, numbers and all. Chosen over
+  keeping the numbers of what did not change, so that a mesh after a breach is the mesh
+  of that map and nothing has to be shown to work on a mesh that only a breach can make.
+  The cost is that every number of the mesh changes, which is the rule above about
+  keeping none, and that the graph and the lanes are made whole each time.
 - **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
   afresh each time they are found, so that what is recorded of a room, and what is drawn
   of it, stays with it through a breach. The cost is `Partition.Update` having to match the

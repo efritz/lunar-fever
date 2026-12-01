@@ -10,17 +10,27 @@ import (
 
 type Room struct {
 	Bounds []Bound
+
+	// first is the first of the room's tiles that a walk over the map comes to, column by
+	// column. No two rooms of a map share one, so it says which room this is to a base
+	// built again after one edge of the map has changed (Base.Rebuild).
+	first maps.Tile
 }
 
-func newRoom(bounds []Bound) Room {
+func newRoom(bounds []Bound, first maps.Tile) Room {
 	return Room{
 		Bounds: bounds,
+		first:  first,
 	}
 }
 
 // partitionRooms takes a tile map and returns a rooms and lists of edges representing
 // the bounds of walls and doors. Each room's bounds are triangulated.
-func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge) {
+//
+// With a base built from the map as it was before one edge of it changed, a room with no
+// tile for which touched returns true is not triangulated again: it is given the triangles
+// that base had for it. They are the ones it would be given, as touched says (touchedBy).
+func partitionRooms(tileMap *maps.TileMap, prior *Base, touched func(tile maps.Tile) bool) (_ []Room, walls []Edge, doors []Edge, cut bool) {
 	// First, we'll traverse the tile map to find connected components. Each group of
 	// mutually navigable floor tiles will be given a unique integer ID in the following
 	// two-dimensional board.
@@ -30,11 +40,44 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 		board[i] = make([]int, tileMap.Width())
 	}
 
+	// firsts holds the tile each component was found from, by its id less one.
+	var firsts []maps.Tile
+
 	id := 1
 	for col := 0; col < tileMap.Width(); col++ {
 		for row := 0; row < tileMap.Height(); row++ {
 			if traverse(tileMap, board, maps.Tile{Row: row, Col: col}, id) {
+				firsts = append(firsts, maps.Tile{Row: row, Col: col})
 				id++
+			}
+		}
+	}
+
+	walls, doors = extractWallsAndDoors(tileMap)
+	obstacles := append(append([]Edge(nil), walls...), doors...)
+	runs := wallRuns(walls)
+
+	// The corners of a room are listed one way once anything has been taken out of it and
+	// another way if nothing ever was (subtract), and its triangles are cut in the order of
+	// its corners. So a map with no wall or door on it at all is built whole, and so is
+	// one that had none when the base before was built.
+	cut = len(runs)+len(doors) > 0
+
+	// The rooms of the base built before that can be kept: those with no tile that the
+	// change can have reached, by the tile they were found from. A room with such a tile
+	// has its id in changed.
+	kept := map[maps.Tile][]Bound{}
+	changed := map[int]bool{}
+	if prior != nil && prior.cut && cut {
+		for _, room := range prior.Rooms {
+			kept[room.first] = room.Bounds
+		}
+
+		for row, cols := range board {
+			for col, id := range cols {
+				if id != 0 && touched(maps.Tile{Row: row, Col: col}) {
+					changed[id] = true
+				}
 			}
 		}
 	}
@@ -113,16 +156,19 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 		}
 	}
 
-	walls, doors = extractWallsAndDoors(tileMap)
-	obstacles := append(append([]Edge(nil), walls...), doors...)
-	runs := wallRuns(walls)
-
 	// Build the rooms in the order their tiles were found so that the mesh comes out the same
 	// way every time. A component made up only of tiles underneath a fixture has no bounds.
 	var rooms []Room
 	for componentID := 1; componentID < id; componentID++ {
 		bounds := boundsByID[componentID]
 		if len(bounds) == 0 {
+			continue
+		}
+
+		first := firsts[componentID-1]
+		if triangles, ok := kept[first]; ok && !changed[componentID] {
+			// The triangles are copied, as each is numbered again for the base it is in
+			rooms = append(rooms, newRoom(slices.Clone(triangles), first))
 			continue
 		}
 
@@ -150,10 +196,11 @@ func partitionRooms(tileMap *maps.TileMap) (_ []Room, walls []Edge, doors []Edge
 					doors,
 				),
 			),
+			first,
 		))
 	}
 
-	return rooms, walls, doors
+	return rooms, walls, doors, cut
 }
 
 func extractWallsAndDoors(tileMap *maps.TileMap) (walls []Edge, doors []Edge) {

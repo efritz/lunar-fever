@@ -28,8 +28,8 @@ const spanBreach = "breach"
 // works out the rooms and the navigation mesh again. It returns false, and does nothing, if
 // nothing stands on the edge.
 //
-// Building the mesh is the whole cost, a few milliseconds, which is most of one update. A
-// breach is rare enough that this is spent where it happens.
+// Building the mesh is most of the cost, and only the rooms beside the edge are built
+// again (rebuildNavigation). A breach is rare enough that this is spent where it happens.
 func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	if !ctx.TileMap.HasBarrier(row, col, edge.Side()) {
 		return false
@@ -57,7 +57,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 	merges := ctx.Rooms.Update(ctx.TileMap)
 	ctx.Air.MergeRooms(before, merges)
 
-	ctx.rebuildNavigation()
+	ctx.rebuildNavigation(key)
 	ctx.breaches = append(ctx.breaches, BreachedEdge{EdgeRef: key, Stood: stood})
 
 	ctx.WallBreached.Publish(WallBreachedEvent{EdgeRef: key, Sides: sides, Merges: merges})
@@ -66,9 +66,12 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 }
 
 // rebuildNavigation builds the navigation mesh, and everything worked out from it, again
-// from the tile map as it is now, and counts the build.
-func (w *World) rebuildNavigation() {
-	w.Base = navmesh.Construct(w.TileMap)
+// from the tile map as it is now that what stands on one edge of it has changed, and
+// counts the build. The rooms that the edge is not beside keep their triangles
+// (Base.Rebuild). Everything worked out from the triangles is worked out whole: every
+// triangle is numbered again, and so is every node of the graph.
+func (w *World) rebuildNavigation(edge maps.EdgeRef) {
+	w.Base = w.Base.Rebuild(w.TileMap, edge)
 	w.mesh = navmesh.NewMesh(w.Base)
 	w.laneMap = navmesh.NewLaneMap(w.mesh)
 	w.nodeRooms = roomsOfNodes(w.Base, w.Rooms)

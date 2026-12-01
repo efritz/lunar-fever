@@ -78,7 +78,7 @@ func CanSeal(ctx *World, edge maps.EdgeRef) bool {
 // the pressure the one was at, and the burst through the hole is over. The seal puts no
 // air back itself: a room with no hole in its hull fills again over time (Air.Refill).
 //
-// Like a breach, it builds the whole mesh again, which is most of one update.
+// Like a breach, it builds the rooms of the mesh beside the edge again.
 func Seal(ctx *World, edge maps.EdgeRef) bool {
 	if !CanSeal(ctx, edge) {
 		return false
@@ -107,7 +107,7 @@ func Seal(ctx *World, edge maps.EdgeRef) bool {
 	}
 	ctx.Air.EdgeClosed(ctx.Rooms, ctx.TileMap, edge)
 
-	ctx.rebuildNavigation()
+	ctx.rebuildNavigation(edge)
 	ctx.breaches = slices.Delete(ctx.breaches, index, index+1)
 
 	return true

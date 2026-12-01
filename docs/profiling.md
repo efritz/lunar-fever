@@ -185,6 +185,31 @@ about a row is here, with what it measured.
   nearest triangle gives is not the one a cheaper test of the node it last stood in would
   give at an edge that two share.
 
+- **Row 3, the breach, and what was left of row 6.** Three changes, each of which leaves
+  the mesh what it was: the hashes of every mesh held in `maps/navmesh/golden_test.go`
+  and `world/level/mesh_golden_test.go` did not move, and the simulator prints what it
+  printed (`cmd/simulate -random 20 -crowd 6 -breach`, 265 lines). Measured on
+  2026-12-01, on a machine other sessions kept busy.
+  - A breach and a seal build the base again with `Base.Rebuild`, which triangulates
+    only the rooms of the mesh beside the edge ([rooms.md](./rooms.md#breaching-a-wall)).
+    Over the 179 walls and doors of the default map it takes 0.15 to 2.5 ms and 1.1 ms
+    in the mean, where building the whole map takes 1.9 ms. The default map is four
+    rooms of the mesh and one of them is most of it, so most edges cost that room.
+  - `subtract` takes every wall and door near a polygon out of it at once, where it took
+    them out one at a time, each a pass over the polygon. `BenchmarkConstructDefaultMap`
+    went from 3.8 ms, 4.25 MB, and 90,902 allocations to 1.9 ms, 1.43 MB, and 25,033,
+    and the test map from 1.26 MB to 0.68 MB. Every build pays less, the first of a game
+    included.
+  - `NewLaneMap` asks the grid of the mesh whether a point is on it
+    (`triangleGrid.any`), where it handed `OnMesh` every triangle for each point.
+    `BenchmarkNewLaneMapDefaultMap` went from 1.19 ms to 0.12 ms.
+
+  `BenchmarkBreachDefaultMap`, which opens the wall between the two largest rooms, went
+  from 6.7 ms, 5.19 MB, and 106,101 allocations to 2.7 ms, 1.57 MB, and 24,523. What is
+  left is one room built whole: `diffAll` is 60% of the bytes and `mergeBounds` 28%.
+  `OnMesh` itself still looks at every triangle it is handed, which the npcs hand it
+  from `Mesh.Within`.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.

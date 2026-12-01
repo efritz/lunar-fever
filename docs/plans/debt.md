@@ -30,13 +30,12 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Rooms and the mesh
 
-- A breach builds the whole navigation mesh and every lane again, in an update that
-  otherwise takes a small part of a millisecond: 2.5 ms of work and 5 MB of garbage on the
-  default map, and 7 ms or more by the clock of a busy machine. The "about 5 ms" of
-  [../rooms.md](../rooms.md) was not reproduced, and wants measuring on a quiet one. "A
-  larger base will want only the rooms beside the edge built again."
-  [../rooms.md](../rooms.md), under what a breach does, and row 3 of
-  [../profiling.md](../profiling.md#what-is-expensive-today).
+- A breach beside a large room of the mesh builds all of that room again: 1.3 ms for most
+  edges of the default map, whose mesh is four rooms with one most of the base, and
+  1.5 MB of garbage. Less than a room cannot be built as the mesh is made, since the
+  triangles of a room are cut from its whole outline. The graph and the lanes are made
+  whole each time as well. [../rooms.md](../rooms.md#breaching-a-wall), and
+  [../profiling.md](../profiling.md#done-since-the-audit).
 
 ## The map and the editor
 
@@ -77,9 +76,9 @@ and the base renderer are under their own headings above.
   [../profiling.md](../profiling.md#done-since-the-audit)
 - `Collection.Entities` copies the collection for every caller, on every update and frame,
   though few callers change it. Row 4.
-- `OnMesh` looks at every triangle it is handed, and `NewLaneMap` hands it every triangle
-  of the mesh for each point it probes, which is quadratic in the mesh. Row 6, and
-  [../profiling.md](../profiling.md#done-since-the-audit).
+- `OnMesh` looks at every triangle it is handed, which the npcs hand it from
+  `Mesh.Within`. What is left of row 6.
+  [../profiling.md](../profiling.md#done-since-the-audit)
 - A component lookup is two map lookups and a type assertion, 12% of the systems' CPU with
   forty npcs. Row 7.
 - The door opener tests every door against every scientist, and copies the scientists for
@@ -157,3 +156,8 @@ owner's to say.
 - The objects of a map from the editor are the items placed on it there, in the middle of
   their tiles, and are saved as an optional section of the map.
   [../world.md](../world.md#items-on-a-map)
+- A breach and a seal build again only the rooms of the mesh beside the edge, every wall
+  near a polygon is taken out of it at once, and the lanes are found through the grid of
+  the mesh: a breach between the two largest rooms of the default map went from 6.7 ms
+  and 5.19 MB to 2.7 ms and 1.57 MB, and the mesh is what it was.
+  [../profiling.md](../profiling.md#done-since-the-audit)

@@ -172,6 +172,30 @@ func (g *triangleGrid) nearest(point math.Vector, closest bool) (nearest int, di
 	}
 }
 
+// any returns true if a triangle lies within a distance of a point: what looking at every
+// triangle for one that near says, without looking at those filed far from the point.
+func (g *triangleGrid) any(point math.Vector, distance float32) bool {
+	if len(g.triangles) == 0 || distance < 0 {
+		return false
+	}
+
+	reach := math.Vector{X: distance, Y: distance}
+	fromCol, fromRow := g.cell(point.Sub(reach))
+	toCol, toRow := g.cell(point.Add(reach))
+
+	for row := max(fromRow, 0); row <= min(toRow, g.rows-1); row++ {
+		for col := max(fromCol, 0); col <= min(toCol, g.cols-1); col++ {
+			for _, i := range g.cells[row*g.cols+col] {
+				if g.triangles[i].DistanceTo(point) <= distance {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
+}
+
 // within appends the triangles within a distance of a point to the given slice, in their
 // order among the triangles.
 func (g *triangleGrid) within(point math.Vector, distance float32, triangles []Bound) []Bound {

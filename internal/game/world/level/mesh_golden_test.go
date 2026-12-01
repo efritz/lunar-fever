@@ -95,3 +95,21 @@ func TestConstructDefaultMapGolden(t *testing.T) {
 		})
 	}
 }
+
+// A base built again after a breach or a seal is the base built from the whole map, for
+// every wall and door of the default map: the rooms it kept are the ones it would have
+// been given, so the simulator prints what it printed when every breach built every room.
+func TestRebuildDefaultMapIsConstruct(t *testing.T) {
+	t.Run("default map", func(t *testing.T) {
+		navmeshtest.AssertRebuilds(t, NewDefaultTileMap())
+	})
+
+	t.Run("with benches", func(t *testing.T) {
+		m := NewDefaultTileMap()
+		m.PlaceFixture(5, 12, maps.Fixtures[maps.FixtureBench])
+		m.PlaceFixture(14, 24, maps.Fixtures[maps.FixtureBench])
+		m.PlaceFixture(17, 29, maps.Fixtures[maps.FixtureGiantThing])
+
+		navmeshtest.AssertRebuilds(t, m)
+	})
+}

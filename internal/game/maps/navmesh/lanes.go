@@ -31,8 +31,9 @@ const noLane = -1
 func NewLaneMap(mesh *Mesh) *LaneMap {
 	graph := mesh.graph
 
+	// The grid says what OnMesh says of every triangle, from those filed near the point
 	walkable := func(point math.Vector) bool {
-		return OnMesh(mesh.triangles, point)
+		return mesh.grid.any(point, constants.WalkableTolerance)
 	}
 
 	// Maps are made of square tiles, so the mesh is narrowest along one of the two axes

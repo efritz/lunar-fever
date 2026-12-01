@@ -121,6 +121,9 @@ func subtract(bounds []Bound, walls []Edge, doors []Edge, fixtures []Bound) []Bo
 		))
 	}
 
+	// Every obstacle is taken out of a bound at once where that leaves one polygon (diffAll),
+	// and otherwise one at a time, as follows.
+	//
 	// Most obstacles are nowhere near most bounds, and one whose box shares no area with the
 	// box around a bound takes nothing from it, so the pair is passed over. That holds only
 	// for a bound that polygol has written: it lists a polygon from its leftmost corner
@@ -132,36 +135,83 @@ func subtract(bounds []Bound, walls []Edge, doors []Edge, fixtures []Bound) []Bo
 		written bool
 	}
 
-	pieces := make([]piece, 0, len(bounds))
-	for _, bound := range bounds {
-		pieces = append(pieces, piece{bound: bound})
+	obstacleBoxes := make([]box, len(obstacleBounds))
+	for i, obstacle := range obstacleBounds {
+		obstacleBoxes[i] = boxAround(obstacle.Vertices)
 	}
 
-	next := make([]piece, 0, len(bounds))
-	for _, obstacle := range obstacleBounds {
-		obstacleBox := boxAround(obstacle.Vertices)
-
-		next = next[:0]
-		for _, p := range pieces {
-			if p.written && !p.box.overlaps(obstacleBox) {
-				next = append(next, p)
-				continue
-			}
-
-			for _, bound := range diff(p.bound, obstacle) {
-				next = append(next, piece{bound: bound, box: boxAround(bound.Vertices), written: true})
-			}
+	var result []Bound
+	for _, bound := range bounds {
+		if whole, ok := diffAll(bound, obstacleBounds, obstacleBoxes); ok {
+			result = append(result, whole)
+			continue
 		}
 
-		pieces, next = next, pieces
+		// One obstacle at a time, which says what becomes of a bound that the obstacles
+		// divide or leave a hole in
+		pieces := []piece{{bound: bound}}
+		var next []piece
+
+		for i, obstacle := range obstacleBounds {
+			next = next[:0]
+
+			for _, p := range pieces {
+				if p.written && !p.box.overlaps(obstacleBoxes[i]) {
+					next = append(next, p)
+					continue
+				}
+
+				for _, bound := range diff(p.bound, obstacle) {
+					next = append(next, piece{bound: bound, box: boxAround(bound.Vertices), written: true})
+				}
+			}
+
+			pieces, next = next, pieces
+		}
+
+		for _, p := range pieces {
+			result = append(result, p.bound)
+		}
 	}
 
-	bounds = make([]Bound, 0, len(pieces))
-	for _, p := range pieces {
-		bounds = append(bounds, p.bound)
+	return result
+}
+
+// diffAll returns what is left of a bound once every obstacle has been taken out of it, if
+// that is one polygon with no hole in it, and false if it is anything else. It takes them
+// all out at once, which costs one pass over the bound and not one for each obstacle.
+//
+// What is left is the same polygon whichever way it is come by: polygol lists a polygon
+// from its leftmost corner, without the corners that lie along a straight side, whatever
+// was taken out and in whatever order. Only the obstacles whose boxes share area with the
+// box around the bound are taken out, as the rest take nothing from it. A bound that none
+// of them is near still goes through with the first of them, to be listed that way.
+func diffAll(bound Bound, obstacles []Bound, obstacleBoxes []box) (Bound, bool) {
+	if len(obstacles) == 0 {
+		return bound, true
 	}
 
-	return bounds
+	boundBox := boxAround(bound.Vertices)
+
+	var near []polygol.Geom
+	for i, obstacle := range obstacles {
+		if boundBox.overlaps(obstacleBoxes[i]) {
+			near = append(near, toGeom(obstacle))
+		}
+	}
+	if len(near) == 0 {
+		near = append(near, toGeom(obstacles[0]))
+	}
+
+	difference, err := polygol.Difference(toGeom(bound), near...)
+	if err != nil {
+		panic(err.Error())
+	}
+	if len(difference) != 1 || len(difference[0]) != 1 {
+		return Bound{}, false
+	}
+
+	return fromGeom(difference)[0], true
 }
 
 // diff returns the parts of a that lie outside of b, as bounds without holes.
