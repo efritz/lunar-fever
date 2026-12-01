@@ -48,7 +48,7 @@ manager, and a render manager, and is the only place the systems of the game are
   space goes through the sprite batch, and the interface is drawn in window space.
 - **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
   no camera, so a point it draws at is a pixel of the window. Today it holds the player's
-  health and, above it, what they carry, and the objective in the top left corner. Something that should stay put on the screen goes there, and something that
+  health and, above it, what they carry, and the objective in the top left corner with a legend of the controls under it. Something that should stay put on the screen goes there, and something that
   should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
@@ -141,6 +141,11 @@ told that debug is on.
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
+- **A legend of the controls is always shown under the objective**
+  (`render/controls_hud_render_system.go`): a line for each key a player plays with and
+  what it does. The lines are the list `controls` there, which says nothing to the
+  systems that read the keys, so **a key that is added or changed is added or changed in
+  that list too**. The keys of the debug overlay are left out.
 - **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
