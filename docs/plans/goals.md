@@ -55,7 +55,10 @@ kept or asked for it on 2026-11-30.
 - **The player breaches a wall with an explosive charge.** A device that the player can
   set down, pick up again, and detonate, which breaches the wall it is set by. Today only
   `x` in the debug overlay starts a breach. The charge can already be carried and set
-  down ([../world.md](../world.md#objects)): what is left is setting it off.
+  down ([../world.md](../world.md#objects)): what is left is setting it off. The owner,
+  2026-11-30: it is armed from the radial menu and goes off after a fuse, breaches the
+  one wall or door nearest it, and does nothing else.
+  [active/the-player-breaches-a-wall-with-a-charge.md](./active/the-player-breaches-a-wall-with-a-charge.md)
 
 ## Not wanted for now
 
