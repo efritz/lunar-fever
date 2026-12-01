@@ -7,8 +7,9 @@ to see what it is part of, and when asked what is planned.
 **The owner decides what is on this page.** An agent may add a feature that the owner has
 asked for, or that a document or the code says is missing, and marks which: *stated* where
 the owner or a document says it is wanted, with where, and *inferred* where it is only
-evident from a gap. An inferred feature is a question to the owner until they keep it or
-strike it.
+evident from a gap, and *reported* where players asked for it in feedback, with how many
+did. An inferred or reported feature is a question to the owner until they keep it or
+strike it. The `set-goals` skill is how a line gets here.
 
 ## What the game is
 
@@ -34,6 +35,8 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).
+- A player writes feedback in the terminal the game was started in, and it is kept on the
+  release server until it is read ([../releases.md](../releases.md#feedback)).
 
 ## What it is to become
 
@@ -67,6 +70,11 @@ proposed again without it.
 ## Done
 
 Features that were on this page, with the plan that built them.
+
+- **A player can send feedback, and it can be read and managed.** The owner, 2026-11-30:
+  an entry in the terminal that posts text to the server, admin routes to read and manage
+  it, and skills to harvest it and set goals. It took no plan:
+  [../releases.md](../releases.md#feedback) describes it.
 
 - **Objects are carried by a decompression.** Quickly, as they are light. It took no plan:
   [../world.md](../world.md#objects) describes it.
