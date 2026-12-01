@@ -51,9 +51,10 @@ through them from where it is, without a search.
    every update (`npcUpdate.mayEnter`), after the nodes behind the npc are let go. An npc
    never walks on into a room that has just been shut to it. That there is no way is not
    held for such an npc, since a room may have been opened to it.
-4. **The divergence is held by a test.** A test runs a crowd with every followed way also
-   searched for afresh, counts how often the nodes differ, and fails over a bound. Not
-   started.
+4. **The divergence is held by a test.** `TestFollowedWaysAreNearlyAlwaysTheWaysASearchWouldGive`
+   (`internal/game/world/npc/divergence_test.go`) walks twelve npcs about the test map for
+   a minute with every way that was followed also searched for afresh, and fails if more
+   than 1% of them pass through other nodes or more than 0.5% are over 2% longer.
 5. **The documents say what is so.** [../../navigation.md](../../navigation.md) (the
    decision "Every npc that has moved plans again on every update", and what may be
    remembered by its nodes), [../../rooms.md](../../rooms.md) (what watches
@@ -76,7 +77,7 @@ through them from where it is, without a search.
 - [x] 2026-11-30: A plan is split into its parts.
 - [x] 2026-11-30: An npc follows the nodes it holds.
 - [x] 2026-11-30: An npc with a `CanEnter` follows too.
-- [ ] The divergence is held by a test.
+- [x] 2026-11-30: The divergence is held by a test.
 - [ ] The documents say what is so.
 
 ## Decisions
@@ -156,5 +157,8 @@ through them from where it is, without a search.
   0.014 ms. Two settings that run the same simulation differ by 0.02 ms, so that is the
   noise. What is left is not searching: it is finding the node the npc stands in and
   working the points out again, on nine plans in ten.
+- 2026-11-30: the test of the divergence measures 0.45% of followed ways through other
+  nodes and 0.05% longer. With the blocked spots left out of what a held way is compared
+  with, and the nodes kept for twenty seconds, it measures 1.3% and 0.5% and fails.
 
 ## Outcome
