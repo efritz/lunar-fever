@@ -553,7 +553,7 @@ func TestDocLinks(t *testing.T) {
 	}
 }
 
-const planTemplate ="# The name of the plan\n\nFor: what it serves.\n\n" +
+const planTemplate = "# The name of the plan\n\nFor: what it serves.\n\n" +
 	"## Goal\n\nWhat it is for.\n\n" +
 	"## Plan of work\n\n1. **The first milestone.** ...\n\n" +
 	"```\n## Not a heading\n```\n\n" +
