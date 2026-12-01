@@ -100,9 +100,9 @@ stays.
 - [x] 2026-11-30: An armed charge is seen to be armed.
 - [x] 2026-11-30: The documents say it.
 
-Left, 2026-11-30: nothing has been seen in a window, which needs the sandbox off. The last
-line of the validation is the owner's to do, and the length of the fuse and the blink are
-to be judged there. The plan stays here until then, and its outcome is written after.
+2026-12-01: the owner played it in a window, the last line of the validation: a charge
+set by a wall and armed from the radial menu took the wall, and the air went with it. The
+fuse and the blink stay as they were built.
 
 ## Decisions
 
@@ -138,3 +138,21 @@ to be judged there. The plan stays here until then, and its outcome is written a
   third, and the 265 lines are the same.
 
 ## Outcome
+
+Built: a charge that lies on the floor is armed from the radial menu, counts down a fuse
+of three seconds, blinks faster as it runs out, and goes off: it is gone, and the one wall
+or door nearest it within half a tile is breached, with everything a breach does. It is
+all in the world and held by tests there and over every system, and the owner saw it in
+the game on 2026-12-01. [../../world.md](../../world.md#charges),
+[../../interaction.md](../../interaction.md), [../../rooms.md](../../rooms.md), and
+[../../client.md](../../client.md) describe it. The simulator prints what it printed.
+
+Not built, as the plan said it would not be: an explosion hurts nobody and throws nothing,
+npcs neither arm a charge nor get clear of one, and an armed charge is not disarmed. None
+is recorded as wanted. With the objective now to kill every npc
+([../goals.md](../goals.md)), whether an explosion should hurt is the owner's to say again.
+
+For the next plan: the questions put to the owner before any code (how it is set off,
+whether it is taken back, what it hurts, how far it reaches) are the four decisions above,
+and none had to be revisited. What could not be done here was seeing it: a plan that ends
+in the window should say at the start that its last step is the owner's.

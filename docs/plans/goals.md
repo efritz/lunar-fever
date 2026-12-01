@@ -61,13 +61,6 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the
   game is won, or lost when the player dies ([../world.md](../world.md#the-objective)).
-- **The player breaches a wall with an explosive charge.** A device that the player can
-  set down, pick up again, and detonate, which breaches the wall it is set by. Today only
-  `x` in the debug overlay starts a breach. The charge can already be carried and set
-  down ([../world.md](../world.md#objects)): what is left is setting it off. The owner,
-  2026-11-30: it is armed from the radial menu and goes off after a fuse, breaches the
-  one wall or door nearest it, and does nothing else.
-  [active/the-player-breaches-a-wall-with-a-charge.md](./active/the-player-breaches-a-wall-with-a-charge.md)
 
 ## Not wanted for now
 
@@ -82,6 +75,11 @@ proposed again without it.
 ## Done
 
 Features that were on this page, with the plan that built them.
+
+- **The player breaches a wall with an explosive charge.** The owner, 2026-11-30: it is
+  armed from the radial menu and goes off after a fuse, breaches the one wall or door
+  nearest it, and does nothing else.
+  [completed/the-player-breaches-a-wall-with-a-charge.md](./completed/the-player-breaches-a-wall-with-a-charge.md)
 
 - **The game has an objective, and shows it.** The owner, 2026-12-01: to kill every npc,
   with a count of how many are alive of how many there are. It took no plan:
