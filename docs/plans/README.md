@@ -92,6 +92,10 @@ runs it. Each finding says what to change (`dev/harness-lint/README.md`).
 - A plan has the headings of [template.md](./template.md), in order. It may have others
   between them. A section with nothing in it yet keeps its heading.
 - A plan in `active/` is linked from `goals.md` or `debt.md`.
+- A plan in `completed/` is linked from under `## Done` of `goals.md` or `debt.md`.
+- A link from `goals.md` or `debt.md` into `active/` or `completed/` names a plan that is
+  there, so a plan moved without its line is reported twice: for the link it left behind,
+  and for the done list it is not in.
 - A plan in `active/` whose boxes are all checked and whose outcome is written is finished,
   and is moved.
 - A plan in `completed/` has no unchecked box, and an outcome that is not empty and not the

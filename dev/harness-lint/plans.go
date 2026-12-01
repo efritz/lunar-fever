@@ -13,6 +13,8 @@ import (
 // reads: that the directory a plan is in is its state, and that a plan has the sections the
 // next session resumes from. A finished plan left in active/ reads as work in flight, and a
 // plan in completed/ with a box unchecked reads as a record of something that did not happen.
+// A plan that was moved without its line leaves goals.md or debt.md pointing at nothing, and
+// saying that work is wanted or in flight which is finished.
 const (
 	plansDir       = "docs/plans"
 	plansActive    = plansDir + "/active"
@@ -26,6 +28,9 @@ const (
 	// other heading, so renaming one there is reported and not silently ignored.
 	planProgress = "Progress"
 	planOutcome  = "Outcome"
+
+	// The section of goals.md and of debt.md that lists what is finished.
+	plansDone = "Done"
 )
 
 // plansRootFiles are the Markdown files at the root of the directory, which are not plans.
@@ -119,6 +124,16 @@ func runPlans(repo *Repo) []Finding {
 		}
 	}
 
+	// Read before the plans are, since a link is dead whether or not any plan is left.
+	links := planLinks(repo)
+	for _, link := range links {
+		if !slices.Contains(plans, link.target) {
+			add("plan-link-dead", link.file,
+				fmt.Sprintf("line %d links %s, and no plan is there", link.line, link.target),
+				"if the plan was moved, link where it is now, and move the line to the done list if it went to completed/ ("+plansReadme+", under finishing a plan); if it was never written, take the link out")
+		}
+	}
+
 	if len(plans) == 0 {
 		return findings
 	}
@@ -134,8 +149,6 @@ func runPlans(repo *Repo) []Finding {
 		return findings
 	}
 
-	linked := plansLinked(repo)
-
 	for _, file := range plans {
 		sections := planSections(repo.Read(file))
 		active := path.Dir(file) == plansActive
@@ -145,7 +158,17 @@ func runPlans(repo *Repo) []Finding {
 				"give the plan every `## ` heading of "+plansTemplate+", in the order they have there; a section with nothing to say yet keeps its heading")
 		}
 
-		if active && !slices.Contains(linked, file) {
+		linked := slices.ContainsFunc(links, func(l planLink) bool { return l.target == file })
+		listed := slices.ContainsFunc(links, func(l planLink) bool { return l.target == file && l.done })
+
+		if !active && !listed {
+			name := path.Base(file)
+			add("completed-plan-not-listed", file,
+				"no line under `## "+plansDone+"` of goals.md or debt.md links the plan, so what it built still reads as wanted or in flight, or is not on either page",
+				fmt.Sprintf("move the line of the feature in %s or the item in %s that it served to the done list there, linking `[completed/%s](./completed/%s)`", plansGoals, plansDebt, name, name))
+		}
+
+		if active && !linked {
 			name := path.Base(file)
 			add("plan-not-linked", file,
 				"no line of goals.md or debt.md links the plan, so someone reading what is wanted cannot see that this is in flight",
@@ -248,16 +271,51 @@ func startsWithDate(text string) bool {
 	return err == nil
 }
 
-// plansLinked returns the files under docs/plans that goals.md or debt.md link to.
-func plansLinked(repo *Repo) []string {
-	var linked []string
+// planLink is a link from goals.md or debt.md to a file in active/ or completed/.
+type planLink struct {
+	file   string
+	line   int
+	target string
+
+	// done is true if the link is under the heading of what is finished.
+	done bool
+}
+
+// planLinks returns the links of goals.md and debt.md to where plans are kept, in the order
+// they are written. A link to anything else is not one to a plan, and is not read here.
+func planLinks(repo *Repo) []planLink {
+	var links []planLink
 	for _, file := range []string{plansGoals, plansDebt} {
-		for _, target := range submatches(planLinkedDoc, repo.Read(file)) {
-			if !strings.Contains(target, "://") {
-				linked = append(linked, path.Join(plansDir, target))
+		// Not planSections, which drops what is above the first heading: a link there is
+		// one too.
+		section, fenced := "", false
+		for i, line := range strings.Split(repo.Read(file), "\n") {
+			if planFence.MatchString(line) {
+				fenced = !fenced
+			}
+			if fenced {
+				continue
+			}
+
+			if match := planHeading.FindStringSubmatch(line); match != nil {
+				section = match[1]
+				continue
+			}
+
+			for _, match := range planLinkedDoc.FindAllStringSubmatch(line, -1) {
+				if strings.Contains(match[1], "://") {
+					continue
+				}
+
+				target := path.Join(plansDir, match[1])
+				if dir := path.Dir(target); dir != plansActive && dir != plansCompleted {
+					continue
+				}
+
+				links = append(links, planLink{file: file, line: i + 1, target: target, done: section == plansDone})
 			}
 		}
 	}
 
-	return linked
+	return links
 }

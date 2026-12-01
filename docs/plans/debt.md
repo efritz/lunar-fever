@@ -108,12 +108,6 @@ owner's to say.
   explanation, and a fixture does not know its body.
   `internal/engine/core/physics/contact.go`
 
-## The harness
-
-- Nothing holds that a link from [goals.md](./goals.md) or this page to a plan names a file
-  that exists, or that a completed plan is in a done list. A plan moved to `completed/`
-  without its line leaves a dead link. `dev/harness-lint/plans.go`
-
 ## Done
 
 - A check holds the shape of a plan and where it lives: `plans` in `dev/harness-lint`, as
@@ -145,3 +139,6 @@ owner's to say.
 - An npc that is walking follows the nodes it last searched for and searches again about
   twice a second, where it searched on every update.
   [completed/npcs-follow-the-nodes-they-planned-through.md](./completed/npcs-follow-the-nodes-they-planned-through.md)
+- The `plans` check holds that a link from [goals.md](./goals.md) or this page to a plan
+  names one that is there, and that a completed plan is linked from a done list.
+  [README.md](./README.md), under what is checked.

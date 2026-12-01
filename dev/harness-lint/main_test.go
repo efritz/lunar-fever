@@ -543,8 +543,11 @@ func TestPlans(t *testing.T) {
 	good := map[string]string{
 		"docs/plans/README.md":   "# Plans\n\n- [ ] not a plan, so not read\n",
 		"docs/plans/template.md": planTemplate,
-		"docs/plans/goals.md":    "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n",
-		"docs/plans/debt.md":     "# Debt\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n",
+		"docs/plans/goals.md": "# Goals\n\n## Features wanted\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n" +
+			"- **Air.** [what air is](../rooms.md) and [elsewhere](https://example.com/active/air.md)\n\n" +
+			"## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
+		"docs/plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
+			"## Done\n\n- Windows were given up. [completed/given-up.md](./completed/given-up.md)\n",
 		"docs/plans/diagram.png": "not Markdown, so not a plan",
 		// In flight: a box is open, or every box is checked and the outcome is not written.
 		"docs/plans/active/doors-hold-air.md": plan(done+"  Stopped with the test half-written.\n"+open, ""),
@@ -562,6 +565,8 @@ func TestPlans(t *testing.T) {
 	assertCodes(t, runPlans(repoWith(t, with(good, map[string]string{
 		"docs/plans/active/doors-hold-air.md": "",
 		"docs/plans/active/walls-hold-air.md": "",
+		"docs/plans/goals.md":                 "# Goals\n\n## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
+		"docs/plans/debt.md":                  "# Debt\n\n## Done\n\n- Given up. [completed/given-up.md](./completed/given-up.md)\n",
 	}))))
 
 	// No plans at all, and no directory.
@@ -635,9 +640,41 @@ func TestPlans(t *testing.T) {
 			problem: "the outcome (line 17) is empty or is still the text of the template, and the plan is in completed/",
 		},
 		{
-			name:    "an active plan that nothing links",
-			changes: map[string]string{"docs/plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n"},
-			codes:   []string{"plan-not-linked"},
+			name: "an active plan that nothing links",
+			changes: map[string]string{
+				"docs/plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n\n## Done\n\n- [completed/rooms.md](./completed/rooms.md)\n",
+			},
+			codes: []string{"plan-not-linked"},
+		},
+		{
+			name: "a plan that was moved to completed without its line",
+			changes: map[string]string{
+				"docs/plans/active/doors-hold-air.md":    "",
+				"docs/plans/completed/doors-hold-air.md": plan(done, written),
+			},
+			codes:   []string{"completed-plan-not-listed", "plan-link-dead"},
+			problem: "no line under `## Done` of goals.md or debt.md links the plan, so what it built still reads as wanted or in flight, or is not on either page",
+		},
+		{
+			name: "a link to a plan that is not there, with no plan left at all",
+			changes: map[string]string{
+				"docs/plans/active/doors-hold-air.md": "",
+				"docs/plans/active/walls-hold-air.md": "",
+				"docs/plans/completed/rooms.md":       "",
+				"docs/plans/completed/given-up.md":    "",
+				"docs/plans/goals.md":                 "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md)\n",
+				"docs/plans/debt.md":                  "# Debt\n",
+			},
+			codes:   []string{"plan-link-dead"},
+			problem: "line 3 links docs/plans/active/doors-hold-air.md, and no plan is there",
+		},
+		{
+			name: "a completed plan linked from a line that is not in a done list",
+			changes: map[string]string{
+				"docs/plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n" +
+					"- Windows. [completed/given-up.md](./completed/given-up.md)\n",
+			},
+			codes: []string{"completed-plan-not-listed"},
 		},
 		{
 			name: "boxes checked with no date, a date that does not exist, and a date that is not first",
