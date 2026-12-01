@@ -159,7 +159,7 @@ func TestAnObjectIsSomethingToWorkAt(t *testing.T) {
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, Interactable{Kind: InteractableObject, Position: maps.TileCenter(4, 4), Object: object}, target)
-	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: true}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: true}, {Action: ActionArm, Enabled: true}}, Choices(ctx, player, target))
 	assert.Equal(t, "Take", ActionPickUp.Label())
 
 	_, ok = InteractableInReach(ctx, maps.TileCenter(4, 1))
@@ -185,7 +185,7 @@ func TestTakeIsDisabledForAScientistWithNoRoom(t *testing.T) {
 
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}, {Action: ActionArm, Enabled: true}}, Choices(ctx, player, target))
 	assert.False(t, Interact(ctx, player, target, ActionPickUp))
 }
 

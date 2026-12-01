@@ -61,6 +61,7 @@ const (
 	ActionSealBreach
 	ActionPickUp
 	ActionLoot
+	ActionArm
 )
 
 // Label returns the word for an action that a player is shown.
@@ -80,6 +81,8 @@ func (a Action) Label() string {
 		return "Take"
 	case ActionLoot:
 		return "Loot"
+	case ActionArm:
+		return "Arm"
 	default:
 		return ""
 	}
@@ -294,7 +297,10 @@ func Choices(ctx *World, scientist entity.Entity, target Interactable) []Choice 
 	}
 
 	if target.Kind == InteractableObject {
-		return []Choice{{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)}}
+		return []Choice{
+			{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)},
+			{Action: ActionArm, Enabled: CanArm(ctx, target.Object)},
+		}
 	}
 
 	if target.Kind == InteractableRover {
@@ -345,6 +351,8 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			return PickUp(ctx, scientist, target.Object)
 		case ActionLoot:
 			return Loot(ctx, scientist, target.Fallen)
+		case ActionArm:
+			return Arm(ctx, target.Object)
 		}
 	}
 

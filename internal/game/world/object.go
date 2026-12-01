@@ -15,7 +15,8 @@ const ObjectHalfSize = float32(8)
 type ObjectKind int
 
 const (
-	// ObjectCharge is an explosive charge. Nothing sets one off yet.
+	// ObjectCharge is an explosive charge, which breaches the wall it lies by when it is
+	// armed and its fuse has run out (Arm).
 	ObjectCharge ObjectKind = iota
 )
 
@@ -38,6 +39,11 @@ type ObjectComponent struct {
 	// carried object has no body: it is nowhere in the world until it is set down.
 	Carried bool
 	Carrier entity.Entity
+
+	// Armed is true for a charge whose fuse is running, and FuseMs is then the time that is
+	// left of it. The charge system counts it down and sets the charge off.
+	Armed  bool
+	FuseMs int64
 }
 
 type ObjectComponentType struct{}

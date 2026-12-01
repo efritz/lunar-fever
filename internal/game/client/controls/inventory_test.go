@@ -33,14 +33,15 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 
 	require.True(t, openMenu(ctx, interaction))
 	assert.Equal(t, object, ctx.InteractionMenu.Target.Object)
-	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}}, ctx.InteractionMenu.Choices)
 
 	// The drop key does nothing while the menu is up
 	clienttest.Press(ctx, dropKey)
 	drop.Process(8)
 	clienttest.Release(ctx, dropKey)
 
-	choose(ctx, interaction, 150, 160)
+	// Take is the top half of the ring
+	choose(ctx, interaction, 150, 40)
 	assert.Equal(t, []entity.Entity{object}, inventory.Items)
 	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object))
 	assert.False(t, ctx.InteractionMenu.Open())
@@ -56,4 +57,23 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 	ctx.Keyboard.Update()
 	drop.Process(8)
 	assert.Len(t, inventory.Items, 1, "a key that is held is not pressed again")
+}
+
+// The player arms a charge that lies on the floor from the radial menu, where Arm is the
+// bottom half of the ring.
+func TestPlayerArmsAChargeFromTheMenu(t *testing.T) {
+	ctx, _ := clienttest.GameContext(t)
+	interaction := NewInteractionSystem(ctx)
+
+	object := world.CreateObject(ctx.World, world.ObjectCharge, math.Vector{X: 150, Y: 100})
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
+	require.True(t, ok)
+
+	require.True(t, openMenu(ctx, interaction))
+	choose(ctx, interaction, 150, 160)
+
+	assert.True(t, objectComponent.Armed)
+	assert.Equal(t, world.ChargeFuseMs, objectComponent.FuseMs)
+	assert.True(t, ctx.PhysicsComponentManager.HasComponent(object), "it stays where it lies")
+	assert.False(t, ctx.InteractionMenu.Open())
 }

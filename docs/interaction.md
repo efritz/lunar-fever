@@ -33,8 +33,10 @@ everything that does not need a window, so it is tested without one:
   is disabled until the rover has stopped where there is room to stand beside it
   ([world.md](./world.md#the-rover)). A hole offers `Seal` alone, so its ring is whole,
   and it is disabled while a body is in the hole
-  ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take` alone, disabled for a
-  scientist whose inventory is full ([world.md](./world.md#objects)). Setting one down is
+  ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take` then `Arm`. `Take` is disabled for a
+  scientist whose inventory is full and for a charge that is armed, and `Arm` for a charge
+  that is armed already, so an armed charge is still something to work at and offers
+  nothing that can be done ([world.md](./world.md#charges)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is
   disabled for a scientist whose inventory is full.

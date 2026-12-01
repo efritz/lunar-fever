@@ -21,7 +21,7 @@ A top-down game about a base on the moon. This is what can be done in it today:
   around each other and through doors ([../navigation.md](../navigation.md)).
 - A door can be locked and unlocked from a radial menu, and a locked door is planned around
   ([../interaction.md](../interaction.md)).
-- A wall or door can be breached, from the debug overlay only. The rooms on each side
+- A wall or door can be breached. The rooms on each side
   become one, the air goes out through a hole in the hull, and bodies are carried toward
   the hole. The player can seal the hole from the radial menu, and a room with no hole
   in its hull slowly fills with air again ([../rooms.md](../rooms.md)).
@@ -30,8 +30,10 @@ A top-down game about a base on the moon. This is what can be done in it today:
   is in the corner of the window ([../client.md](../client.md#drawing)).
 - Charges lie about the base. The player takes one from the radial menu, carries up to
   four, and sets the last one down ahead of them with `q`. A burst of air carries a
-  charge out through the hole with everything else. A charge does nothing yet
-  ([../world.md](../world.md#objects)).
+  charge out through the hole with everything else ([../world.md](../world.md#objects)).
+- The player arms a charge that lies on the floor from the radial menu. Three seconds
+  later it goes off and breaches the wall or door nearest it
+  ([../world.md](../world.md#charges)).
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).

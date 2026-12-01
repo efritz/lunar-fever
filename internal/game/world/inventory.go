@@ -36,8 +36,9 @@ func (c *InventoryComponent) ComponentType() InventoryComponentType {
 }
 
 // CanPickUp returns true if a scientist can take an object into their inventory: they are
-// up and have room, and the object is one that nobody is carrying. How near it is is not
-// asked here. A scientist finds what is in their reach with InteractableFor.
+// up and have room, and the object is one that nobody is carrying and that is not armed.
+// How near it is is not asked here. A scientist finds what is in their reach with
+// InteractableFor.
 func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
 	if !ok || inventoryComponent.Full() || ctx.Fallen(scientist) {
@@ -45,7 +46,7 @@ func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
 	}
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
-	return ok && !objectComponent.Carried
+	return ok && !objectComponent.Carried && !objectComponent.Armed
 }
 
 // PickUp takes an object from the floor into the inventory of a scientist. The object has

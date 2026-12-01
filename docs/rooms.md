@@ -96,6 +96,9 @@ breach:
 6. announces a `WallBreachedEvent`: the edge, the two sides as they were (the tile the edge
    is named by first), and the rooms that merged.
 
+Two things breach a wall in the game: a charge that goes off beside it
+([world.md](./world.md#charges)), and `x` in the debug overlay ([below](#seeing-it)).
+
 The announcement is heard before `Breach` returns, so the burst a breach starts exists by
 the time the caller goes on.
 

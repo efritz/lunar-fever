@@ -85,7 +85,8 @@ constants in `internal/constants`.
 
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
   and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. The one
-  kind today is the explosive charge (`ObjectCharge`), which nothing sets off yet.
+  kind today is the explosive charge (`ObjectCharge`), which breaches a wall
+  ([below](#charges)).
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
@@ -119,6 +120,33 @@ constants in `internal/constants`.
   to get one.
 - A level lists the objects it starts with (`Level.Objects`). The default one has four
   charges, and a map from the editor one beside the player.
+
+## Charges
+
+`internal/game/world/charge.go` and `charge_system.go`.
+
+- **A charge that lies on the floor is armed, and goes off when its fuse has run out.**
+  `world.Arm` starts a fuse of three seconds (`ChargeFuseMs`), which the charge system
+  counts down by the time each update is told, so it runs slowly with the rest of the
+  world under the radial menu. The player arms one from the radial menu
+  ([interaction.md](./interaction.md)). Nothing else does, and no npc can.
+- **An armed charge is not taken back** (`CanPickUp`), and nothing disarms it. It is still
+  a body on the floor: it is pushed by whoever walks into it and carried by a burst of
+  air, and goes off where it has got to.
+- **Going off, a charge is gone and breaches the one wall or door nearest it**
+  (`world.Detonate`, `world.Breach`, [rooms.md](./rooms.md#breaching-a-wall)).
+  `world.ChargeTarget` says which: the edge with a wall or door on it that is nearest the
+  middle of the charge, measured to the nearest part of the edge, if that is within half
+  a tile (`chargeReach`). The edges of the tile the charge is in and of the eight about
+  it are asked, so a charge in a corner can take a wall that belongs to the next tile,
+  and one that has been carried outside takes the hull from there. Of two edges as near
+  as each other it is the first in the order they are asked. A charge with no wall that
+  near is spent and breaches nothing.
+- **An explosion hurts nobody and throws nothing.** What moves and hurts bodies is the
+  air that leaves by the hole.
+- Charges whose fuses run out in the same update go off in the order they were made, each
+  finding what is still standing: the second of two by one wall takes the next wall
+  along, if that is in its reach.
 
 ## The rover
 
@@ -275,11 +303,13 @@ so a system added there runs in both. In order:
    ([above](#health-and-death)).
 3. **The controllers**: whatever decides from outside the world where bodies go. In the game
    these read the keyboard and mouse. The simulator has none.
-4. The rover is driven as its driver asked, and carries them.
-5. Doors open for the scientists beside them.
-6. Npcs plan and steer.
-7. Suffocation, once everything has said where each scientist is and who is driving.
-8. Decompression, last, so that the force on a body is worked out from where the update
+4. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
+   wall, so that the doors and npcs of the same update meet the base as it now is.
+5. The rover is driven as its driver asked, and carries them.
+6. Doors open for the scientists beside them.
+7. Npcs plan and steer.
+8. Suffocation, once everything has said where each scientist is and who is driving.
+9. Decompression, last, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
 
 Controllers run after physics and before doors and npcs so that both react in the same
@@ -292,7 +322,7 @@ update to what the player did.
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:
   `SteerBody`, `BrakeBody`, and `Facing` of `world/walking` to move a body, `Damage`,
-  `Breach`, `Drop`, and the functions of [interaction.md](./interaction.md).
+  `Breach`, `Drop`, `Arm`, and the functions of [interaction.md](./interaction.md).
 - Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
   physics damps it, so it settles below the speed asked for: a player walking settles at
   two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.

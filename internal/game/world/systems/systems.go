@@ -27,6 +27,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 		manager.Add(controller, 0)
 	}
 
+	// After the controllers, which arm a charge, and before everything that reacts to a
+	// wall that has gone.
+	manager.Add(world.NewChargeSystem(ctx), 0)
+
 	// After the controllers, which say what is asked of a rover, and before the doors, so
 	// that a driver is where the rover is by the time anything asks where they are.
 	manager.Add(world.NewRoverSystem(ctx), 0)

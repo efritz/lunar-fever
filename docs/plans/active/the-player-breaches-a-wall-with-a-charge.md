@@ -59,7 +59,8 @@ that is left.
    nearest the middle of the charge's body, where it is then and not where it was armed, if
    that edge is within `chargeReach` (half a tile). Of two as near as each other it is the
    first in a fixed order of the sides. With no such edge the charge is spent and nothing
-   else happens. The charge system calls it when a fuse reaches nothing. Checked by tests
+   else happens. The edges asked are those of the tile the charge is in and of the eight
+   about it (`world.ChargeTarget`). The charge system calls it when a fuse reaches nothing. Checked by tests
    of the world (a wall, a door, a hull wall named by a tile off the map, a charge in the
    middle of a room, two charges beside the same wall) and by a test over every system
    (`internal/game/world/systems`) that arms a charge beside a hull wall and finds the hole
@@ -94,10 +95,14 @@ stays.
 
 ## Progress
 
-- [ ] A charge can be armed, and counts down.
-- [ ] A charge whose fuse has run out breaches the wall nearest it.
-- [ ] An armed charge is seen to be armed.
-- [ ] The documents say it.
+- [x] 2026-11-30: A charge can be armed, and counts down.
+- [x] 2026-11-30: A charge whose fuse has run out breaches the wall nearest it.
+- [x] 2026-11-30: An armed charge is seen to be armed.
+- [x] 2026-11-30: The documents say it.
+
+Left, 2026-11-30: nothing has been seen in a window, which needs the sandbox off. The last
+line of the validation is the owner's to do, and the length of the fuse and the blink are
+to be judged there. The plan stays here until then, and its outcome is written after.
 
 ## Decisions
 
@@ -114,6 +119,22 @@ stays.
   The owner chose this over every edge within a tile. A charge that is not by a wall is
   spent for nothing.
 
+- 2026-11-30: the edges a charge can breach are those about the tile it is in and the
+  eight around it, and not only the four sides of its own tile. A wall that ends at the
+  corner of the tile belongs to the tile beside it and can be the nearest, and a charge
+  that a burst has carried outside lies in a tile with no sides of its own.
+- 2026-11-30: `Detonate` sets off a charge whether or not it is armed. The fuse is the
+  charge system's, and whatever else comes to set a charge off calls the same function.
+
 ## Discoveries
+
+- 2026-11-30: of two charges by one wall whose fuses run out together, the second takes
+  the next wall along where that is in its reach, since the first has taken theirs by
+  then. `TestTwoChargesByOneWallGoOffTogether` (`internal/game/world/charge_test.go`)
+  showed it, and holds it.
+
+- 2026-11-30: the simulator prints what it printed. `cmd/simulate -random 20 -crowd 6
+  -breach` was run from the tree before the first milestone and from the tree after the
+  third, and the 265 lines are the same.
 
 ## Outcome

@@ -141,6 +141,10 @@ told that debug is on.
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
   picked up, so the last one filled holds what `q` sets down next. There is no art for an
   object yet.
+- **An armed charge blinks red** (`armedLit`, `render/object_render_system.go`): twice a
+  second, and eight times a second in the last second of its fuse. The blink is worked
+  out from the fuse that is left and not from the time as it passed, so it slows with the
+  fuse while the radial menu is open ([world.md](./world.md#charges)).
 - The images of a scientist's body have no head in them: the head is drawn over the body.
   The neck moves up the image as the body falls, so each frame of the fall has its own head
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation

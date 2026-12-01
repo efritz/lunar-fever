@@ -24,9 +24,43 @@ func objectColor(kind world.ObjectKind) rendering.Color {
 	}
 }
 
+const (
+	// armedBlinkMs is how long a blink of an armed charge lasts, lit and then not, and
+	// armedLastBlinkMs how long each lasts once armedLastMs or less is left of its fuse.
+	armedBlinkMs     = int64(500)
+	armedLastBlinkMs = int64(125)
+	armedLastMs      = int64(1000)
+)
+
+// armedColor is the color an armed charge is lit in.
+var armedColor = rendering.Color{1, 0.12, 0.08, 1}
+
+// armedLit returns true if an armed charge with so much of its fuse left is lit. It blinks,
+// and faster in the last of its fuse, so that how soon it goes off can be read from it. It
+// is worked out from the fuse and not from the time that has passed for what is drawn, so
+// that it slows with the fuse under the radial menu.
+func armedLit(fuseMs int64) bool {
+	blink := armedBlinkMs
+	if fuseMs <= armedLastMs {
+		blink = armedLastBlinkMs
+	}
+
+	return fuseMs%blink >= blink/2
+}
+
+// objectFill returns the color that the inside of an object on the floor is drawn in: that
+// of its kind, or the color of an armed charge while it is lit.
+func objectFill(objectComponent *world.ObjectComponent) rendering.Color {
+	if objectComponent.Armed && armedLit(objectComponent.FuseMs) {
+		return armedColor
+	}
+
+	return objectColor(objectComponent.Kind)
+}
+
 // objectRenderSystem draws each object that lies on the floor, as a square of the color of
-// its kind with a dark rim, turned as its body is. An object that is carried has no body
-// and is not drawn here: the inventory shows it.
+// its kind with a dark rim, turned as its body is. An armed charge blinks. An object that
+// is carried has no body and is not drawn here: the inventory shows it.
 type objectRenderSystem struct {
 	*client.GameContext
 }
@@ -56,7 +90,7 @@ func (s *objectRenderSystem) Process(elapsedMs int64) {
 		}
 
 		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize, body.Orient, objectRimColor)
-		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize-objectRimWidth, body.Orient, objectColor(objectComponent.Kind))
+		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize-objectRimWidth, body.Orient, objectFill(objectComponent))
 	}
 
 	s.SpriteBatch.End()
