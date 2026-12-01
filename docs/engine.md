@@ -66,6 +66,11 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - A component is keyed by a type of its own: an empty struct, returned by the component's
   `ComponentType`. `component.TypedManager` is the typed way to read and write one kind.
   `internal/engine/core/physics/physics_component.go` is the pattern.
+- **The components of one type are a slice by the id of their entity**
+  (`component/manager.go`), so reading one is reading an element, with no map looked into.
+  It rests on ids being handed out from one, in order, and never used again. A
+  `TypedManager` keeps the slice of its type, and two made for one type hold the same
+  components.
 - **Adding a component an entity already has does nothing.** It does not replace the one
   that is there. Remove it first.
 - A group is a named set of entities. A tag is a group that holds at most one entity, and
@@ -78,8 +83,10 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
     entities that already match, so collections are made with the world, before any entity.
   - It is sorted by id, so that a system meets entities in the same order on every update
     and every run. The world's determinism rests on this.
-  - `Entities()` returns a copy, so the collection may change while it is walked. It
-    allocates on every call.
+  - `Entities()` hands out the collection's own slice and copies nothing. The collection
+    may still change while it is walked: a change after the slice was handed out writes
+    another one, so the caller goes on over what the collection held when it asked. The
+    caller does not write to it.
   - `Version()` changes when membership does, for a system that caches something derived
     from the members.
 - A system is anything with `Process(elapsedMs)`, and may also have `Init` and `Exit`.
@@ -277,7 +284,7 @@ costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
 - **Nothing is deferred.** An event is heard, and an entity or a component is gone,
   before the call returns. There is no queue to drain and no frame in which something is
   half removed. The cost is that a subscriber runs in the middle of whatever published, and
-  that a system walking a collection walks a copy of it.
+  that a collection which changes after it was handed out is copied once by that change.
 - **Text is drawn in two ways.** `Font.Printf` is the font library's own drawing, a
   texture for each glyph and a program of its own, in window space. `DrawText` draws from
   one atlas through the sprite batch, so that text placed on something in the world stays

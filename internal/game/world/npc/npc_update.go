@@ -362,6 +362,10 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 	// The velocity that the npc settles at if nothing is in its way
 	cruise := preferred.Muls(cruiseFactor)
 
+	// Every velocity weighed below is one the npc would settle at, and none is faster
+	// than this one
+	reach, reachOf := u.s.withinReach(u.position, cruise.Len(), u.neighbors)
+
 	blocker = -1
 
 	if u.path.Behavior.traits().avoids {
@@ -374,13 +378,15 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 
 		avoiding := avoid(
 			u.position, u.body.LinearVelocity, preferred,
-			u.neighbors, walkable,
+			reach, walkable,
 			u.path.Behavior.traits().sidesteps,
 			desiredSpeed, cruiseFactor,
 		)
 
 		if avoiding.Len() < impededSpeedFactor*preferred.Len() {
-			_, blocker = firstCollision(u.position, cruise, u.neighbors)
+			if _, i := firstCollision(u.position, cruise, reach); i >= 0 {
+				blocker = reachOf[i]
+			}
 		}
 		preferred = avoiding
 	}
@@ -388,8 +394,8 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 	// An npc that is making less than half its speed with a body right in front of it is
 	// stopped by that body, whether it is pushing against the body or being pushed back
 	if blocker < 0 && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
-		if t, i := firstCollision(u.position, cruise, u.neighbors); t <= avoidanceMinTimeMs {
-			blocker = i
+		if t, i := firstCollision(u.position, cruise, reach); t <= avoidanceMinTimeMs && i >= 0 {
+			blocker = reachOf[i]
 		}
 	}
 

@@ -28,6 +28,11 @@ type npcMovementSystem struct {
 	// npc being moved, kept from one npc to the next to save allocating it.
 	nearby []navmesh.Bound
 
+	// reach is scratch space for the neighbors near enough to the npc being moved for it to
+	// meet soon, and reachOf for where each is among all of its neighbors (withinReach).
+	reach   []avoidanceNeighbor
+	reachOf []int
+
 	// scientists are the bodies that an npc keeps clear of, its own among them, gathered
 	// once at the start of an update. Nothing in an update adds or removes a scientist or
 	// turns its collisions on or off, so what is gathered holds for every npc of it.

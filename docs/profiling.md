@@ -210,6 +210,33 @@ about a row is here, with what it measured.
   `OnMesh` itself still looks at every triangle it is handed, which the npcs hand it
   from `Mesh.Within`.
 
+- **Rows 4, 7, and 8, and what was left of row 2.** Measured on 2026-12-01 with runs A
+  and C (`collect-headless.sh`, and with `CROWD=39`), at a load average of 7 to 9. The
+  simulator prints what it printed on both, on `-random 20 -crowd 6 -breach`, and on the
+  default map with another seed.
+  - Row 4: `Collection.Entities` hands out the collection's own slice, and a change to a
+    collection that has been handed out writes another ([engine.md](./engine.md)). It was
+    310 MB of the systems' 402 MB in C, and is none.
+  - Row 7: the components of a type are a slice by entity id, which a `TypedManager`
+    keeps. `GetComponent` was 0.78 s of the systems' 3.31 s in C, and is in no line of
+    the profile's first sixty.
+  - Row 8: the door opener reads what it asks of the scientists once an update, into space
+    it keeps, where each door looked up the body, the health, and the rover of each
+    scientist. Its mean went from 0.018 ms to 0.002 ms in C. It still holds every door
+    against every scientist, which is now a few comparisons of numbers.
+  - Row 2: an npc weighs the neighbors it could meet inside the avoidance horizon
+    (`withinReach` in `world/npc/avoidance.go`), where it worked out for each velocity it
+    tried when it would meet every scientist on the base. `avoid` went from 0.96 s to
+    0.44 s in C. A collision past the horizon weighed nothing, so no answer changes.
+
+  | Run            | `systems` mean      | CPU samples in the systems | Allocated by the systems           |
+  | -------------- | ------------------- | -------------------------- | ---------------------------------- |
+  | A, ten npcs    | 0.018 to 0.009 ms   | 0.35 s to 0.11 s           | 72.6 MB to 11.3 MB (3.6 to 0.6 KB an update) |
+  | C, forty npcs  | 0.091 to 0.043 ms   | 3.31 s to 1.60 s           | 402 MB to 93 MB (8.9 to 2.1 KB an update)    |
+
+  What is left in C is the npcs: `npcMovementSystem` is 0.032 ms of the 0.043 ms. The
+  simulator's own measuring (row 9) is untouched, and is three quarters of its CPU.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.

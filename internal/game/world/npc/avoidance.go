@@ -147,6 +147,32 @@ func timeToCollision(position, velocity math.Vector, neighbors []avoidanceNeighb
 	return earliest
 }
 
+// withinReach returns the neighbors that a body at a position could come within
+// avoidanceRadius of inside avoidanceHorizonMs, moving no faster than the given speed, in
+// the order they are given, and where each is among those given. They are kept in space of
+// the system's, so the slices are good until it is asked again.
+//
+// A collision later than the horizon weighs nothing with whoever asks for one (avoid, and
+// the blocker of an npc), so the neighbors left out change no answer: they only spare
+// working out, for every velocity an npc weighs, when it would meet a body across the base.
+// Two bodies close at no more than the sum of their speeds, which is what the distance is
+// held against, with a little over for the rounding of it.
+func (s *npcMovementSystem) withinReach(position math.Vector, speed float32, neighbors []avoidanceNeighbor) (reach []avoidanceNeighbor, reachOf []int) {
+	s.reach, s.reachOf = s.reach[:0], s.reachOf[:0]
+
+	for i, neighbor := range neighbors {
+		limit := (avoidanceRadius+(speed+neighbor.Velocity.Len())*avoidanceHorizonMs)*1.01 + 1
+		offset := neighbor.Position.Sub(position)
+
+		if offset.Dot(offset) <= limit*limit {
+			s.reach = append(s.reach, neighbor)
+			s.reachOf = append(s.reachOf, i)
+		}
+	}
+
+	return s.reach, s.reachOf
+}
+
 // firstCollision returns the time to collision along with the index of the neighbor collided
 // with. The index is -1 if there is no collision.
 func firstCollision(position, velocity math.Vector, neighbors []avoidanceNeighbor) (float32, int) {

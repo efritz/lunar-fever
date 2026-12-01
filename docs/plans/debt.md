@@ -71,18 +71,15 @@ and the base renderer are under their own headings above.
   update, and works out the points through them, though that no longer allocates. Small
   when measured: what is left of row 1.
   [../profiling.md](../profiling.md#done-since-the-audit)
-- Each npc reads every other scientist on every update, and weighs each however far away,
-  which is quadratic. It no longer allocates. What is left of row 2.
+- Each npc reads every other scientist on every update to find the few it could meet,
+  which is still quadratic, though it is one comparison for each. What is left of row 2.
   [../profiling.md](../profiling.md#done-since-the-audit)
-- `Collection.Entities` copies the collection for every caller, on every update and frame,
-  though few callers change it. Row 4.
 - `OnMesh` looks at every triangle it is handed, which the npcs hand it from
   `Mesh.Within`. What is left of row 6.
   [../profiling.md](../profiling.md#done-since-the-audit)
-- A component lookup is two map lookups and a type assertion, 12% of the systems' CPU with
-  forty npcs. Row 7.
-- The door opener tests every door against every scientist, and copies the scientists for
-  each door. Row 8.
+- The door opener still holds every door against every scientist, from what it read of
+  them once an update. What is left of row 8.
+  [../profiling.md](../profiling.md#done-since-the-audit)
 - The simulator spends over half of its CPU measuring contacts against every obstacle, nearly
   four times what the systems it measures spend. Row 9.
 - Each tile in view is asked for every kind of bit through a map of textures, twice a frame.
@@ -165,3 +162,8 @@ owner's to say.
   a tool of its own, and saved with the map. [../editor.md](../editor.md)
 - The floor tool takes no floor from under a fixture or from under anything placed on a
   tile, and no bench is put over what is placed. [../editor.md](../editor.md)
+- A collection is handed out without a copy, a component is read from a slice by entity
+  id, the door opener reads the scientists once an update, and an npc weighs only the
+  neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
+  0.043 ms and 2.1 KB, and the simulator prints what it printed.
+  [../profiling.md](../profiling.md#done-since-the-audit)
