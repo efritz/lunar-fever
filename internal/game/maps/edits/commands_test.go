@@ -320,6 +320,30 @@ func TestAddFixture(t *testing.T) {
 		assert.Len(t, AddFixture(wide).Affected(m, 3, 1), 4)
 	})
 
+	t.Run("not across a wall or a door", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		AddWall(maps.SouthEdge).Command(m, 2, 2).Execute()
+		assert.Nil(t, factory.Affected(m, 2, 2), "a wall between its two tiles")
+		assert.Len(t, factory.Affected(m, 3, 2), 2, "a wall along its top")
+		assert.Len(t, factory.Affected(m, 2, 3), 2, "a wall beside it")
+
+		AddDoor(maps.SouthEdge).Command(m, 2, 2).Execute()
+		assert.Nil(t, factory.Affected(m, 2, 2), "a door between its two tiles")
+
+		RemoveDoor(maps.SouthEdge).Command(m, 2, 2).Execute()
+		RemoveWall(maps.SouthEdge).Command(m, 2, 2).Execute()
+		assert.Len(t, factory.Affected(m, 2, 2), 2, "the wall is gone")
+	})
+
+	t.Run("no wall is put through it", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		factory.Command(m, 2, 2).Execute()
+		assert.Nil(t, AddWall(maps.SouthEdge).Affected(m, 2, 2), "between its two tiles")
+		assert.Len(t, AddWall(maps.SouthEdge).Affected(m, 1, 2), 1, "along its top")
+		assert.Len(t, AddWall(maps.SouthEdge).Affected(m, 3, 2), 1, "along its bottom")
+		assert.Len(t, AddWall(maps.EastEdge).Affected(m, 2, 2), 1, "along its side")
+	})
+
 	t.Run("places the factory's fixture", func(t *testing.T) {
 		chair := maps.Fixtures[maps.FixtureChair]
 		m := floorMap(6, 6, 1, 1, 4, 4)

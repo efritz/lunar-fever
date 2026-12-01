@@ -9,7 +9,8 @@ import "github.com/efritz/lunar-fever/internal/game/maps"
 // edge is of the kind it changes: a wall goes on an open edge, a door replaces a wall, and
 // removing a door leaves the wall it replaced.
 
-// AddWall puts a wall on an open edge.
+// AddWall puts a wall on an open edge. It does not apply to an edge between two tiles
+// that one fixture covers, as AddFixture does not place a fixture across a wall.
 func AddWall(edge maps.TileEdge) Edit { return changeEdge(edge, maps.EdgeOpen, maps.EdgeWall) }
 
 // RemoveWall opens an edge that has a wall on it.
@@ -26,6 +27,10 @@ func RemoveDoor(edge maps.TileEdge) Edit { return changeEdge(edge, maps.EdgeDoor
 func changeEdge(edge maps.TileEdge, from, to maps.EdgeKind) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
+			if from == maps.EdgeOpen && underOneFixture(m, row, col, edge) {
+				return nil
+			}
+
 			return only(m.EdgeIs(row, col, edge, from), row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
@@ -36,4 +41,14 @@ func changeEdge(edge maps.TileEdge, from, to maps.EdgeKind) Edit {
 			})
 		},
 	}
+}
+
+// underOneFixture returns true if the tiles on both sides of an edge are covered by the
+// same fixture, which a wall on the edge would cut in two.
+func underOneFixture(m *maps.TileMap, row, col int, edge maps.TileEdge) bool {
+	nRow, nCol := edge.Neighbor(row, col)
+	anchor, ok := fixtureCovering(m, row, col)
+	neighborAnchor, neighborOk := fixtureCovering(m, nRow, nCol)
+
+	return ok && neighborOk && anchor == neighborAnchor
 }

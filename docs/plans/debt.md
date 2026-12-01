@@ -40,8 +40,8 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## The map and the editor
 
-- A fixture is placed where every tile it covers has floor, without asking that no wall
-  stands between those tiles. `TODO` in `internal/game/maps/edits/fixture.go`.
+- The floor can be taken from under a fixture, which is left standing on nothing: the
+  floor tool does not ask what covers a tile. `internal/game/maps/edits/floor.go`
 - The base renderer derives the tile bits that exist only for drawing on every frame, from
   a clone of the whole map, in view or not. Read and not measured.
   `TODO - cache` in `internal/game/client/maprender/base_renderer.go`, and
@@ -148,3 +148,5 @@ owner's to say.
 - Straightening a path keeps its portals and points on the mesh, and an npc following its
   nodes has its waypoints written over the ones it had: 43 allocations to 3 on a long
   route of the default map. [../profiling.md](../profiling.md#done-since-the-audit)
+- A fixture is not placed across a wall or a door, and no wall is put between two tiles
+  that one fixture covers. [../editor.md](../editor.md)

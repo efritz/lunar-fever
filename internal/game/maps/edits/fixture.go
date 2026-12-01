@@ -11,33 +11,27 @@ import (
 const fixtureExtents = 8
 
 // AddFixture places a fixture with its top left corner on a tile. It applies where every
-// tile the fixture would cover has floor and none of them is covered by another fixture.
+// tile the fixture would cover has floor, none of them is covered by another fixture, and
+// no wall or door stands between two of them: a fixture is one thing, and does not lie
+// through a wall.
 func AddFixture(fixture maps.Fixture) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
 			covered := pointsForFixture(row, col, fixture)
 
-			for _, tileIndex := range covered {
-				// TODO - ooh also no floor bits in between
-				if !m.GetBit(tileIndex.Row, tileIndex.Col, maps.FloorBit) {
+			for _, tile := range covered {
+				if !m.GetBit(tile.Row, tile.Col, maps.FloorBit) {
 					return nil
 				}
-			}
+				if _, ok := fixtureCovering(m, tile.Row, tile.Col); ok {
+					return nil
+				}
 
-			// Look for fixtures anchored up and to the left far enough to reach the new fixture,
-			// and anchored anywhere within the new fixture's own tiles.
-			for rowOffset := -fixtureExtents; rowOffset < fixture.TileHeight; rowOffset++ {
-				for colOffset := -fixtureExtents; colOffset < fixture.TileWidth; colOffset++ {
-					if row+rowOffset < 0 || row+rowOffset >= m.Height() || col+colOffset < 0 || col+colOffset >= m.Width() {
-						continue
-					}
-
-					if other, ok := m.GetFixture(row+rowOffset, col+colOffset); ok {
-						for _, tileIndex := range pointsForFixture(row+rowOffset, col+colOffset, other) {
-							if slices.Contains(covered, tileIndex) {
-								return nil
-							}
-						}
+				// Each edge between two covered tiles is the south or the east edge of one of them.
+				for _, edge := range []maps.TileEdge{maps.SouthEdge, maps.EastEdge} {
+					nRow, nCol := edge.Neighbor(tile.Row, tile.Col)
+					if slices.Contains(covered, maps.Tile{nRow, nCol}) && m.HasBarrier(tile.Row, tile.Col, edge.Side()) {
+						return nil
 					}
 				}
 			}
@@ -71,6 +65,26 @@ func RemoveFixture() Edit {
 			return newSnapshotCommand(m, touched, func() { m.RemoveFixture(row, col) })
 		},
 	}
+}
+
+// fixtureCovering returns the tile that the fixture covering the tile at (row, col) has its
+// top left corner on, and false if no fixture covers the tile.
+func fixtureCovering(m *maps.TileMap, row, col int) (maps.Tile, bool) {
+	for anchorRow := row - fixtureExtents; anchorRow <= row; anchorRow++ {
+		for anchorCol := col - fixtureExtents; anchorCol <= col; anchorCol++ {
+			if anchorRow < 0 || anchorCol < 0 {
+				continue
+			}
+
+			if fixture, ok := m.GetFixture(anchorRow, anchorCol); ok {
+				if row < anchorRow+fixture.TileHeight && col < anchorCol+fixture.TileWidth {
+					return maps.Tile{anchorRow, anchorCol}, true
+				}
+			}
+		}
+	}
+
+	return maps.Tile{}, false
 }
 
 // fixtureTiles returns the tiles that placing or removing the given fixture at (row, col)
