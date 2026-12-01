@@ -98,16 +98,6 @@ var Fixtures = []Fixture{
 	{4, 0, 2, 2, FixtureGiantThing},
 }
 
-// BitMask returns the tile bits with each of the given indexes set.
-func BitMask(indexes ...TileBitIndex) int64 {
-	var val int64
-	for _, index := range indexes {
-		val |= 1 << index
-	}
-
-	return val
-}
-
 // TileMap is a grid of tiles, each constants.TileSize on a side.
 type TileMap struct {
 	width  int
@@ -306,16 +296,6 @@ func (m *TileMap) SetBits(row, col int, val int64) {
 
 func (m *TileMap) ClearBit(row, col int, bitIndex TileBitIndex) {
 	m.SetBits(row, col, m.GetBits(row, col) & ^(1<<bitIndex))
-}
-
-func (m *TileMap) ClearBits(row, col int) {
-	m.SetBits(row, col, 0)
-}
-
-func (m *TileMap) ClearAll() {
-	for i := range m.data {
-		m.data[i] = 0
-	}
 }
 
 func (m *TileMap) inBounds(row, col int) bool {

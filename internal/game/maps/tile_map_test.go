@@ -12,11 +12,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestBits(t *testing.T) {
-	assert.Equal(t, int64(0), BitMask())
-	assert.Equal(t, int64(1), BitMask(FloorBit))
-	assert.Equal(t, int64(1|1<<DoorEBit), BitMask(FloorBit, DoorEBit))
-	assert.Equal(t, int64(1), BitMask(FloorBit, FloorBit))
+// bitMask returns the tile bits with each of the given indexes set.
+func bitMask(indexes ...TileBitIndex) int64 {
+	var val int64
+	for _, index := range indexes {
+		val |= 1 << index
+	}
+
+	return val
 }
 
 func TestTileMapDimensions(t *testing.T) {
@@ -43,7 +46,7 @@ func TestTileMapSetGetClearBits(t *testing.T) {
 	assert.True(t, m.GetAllBits(1, 2, FloorBit, DoorSBit))
 	assert.False(t, m.GetAllBits(1, 2, FloorBit, DoorNBit))
 	assert.True(t, m.GetAllBits(1, 2), "no bits requested is vacuously true")
-	assert.Equal(t, BitMask(FloorBit, DoorSBit), m.GetBits(1, 2))
+	assert.Equal(t, bitMask(FloorBit, DoorSBit), m.GetBits(1, 2))
 
 	// Neighbors are untouched (row-major vs column-major mix-ups would show here)
 	assert.Zero(t, m.GetBits(2, 1))
@@ -56,16 +59,8 @@ func TestTileMapSetGetClearBits(t *testing.T) {
 
 	m.SetBits(0, 0, 0x1234)
 	assert.Equal(t, int64(0x1234), m.GetBits(0, 0))
-	m.ClearBits(0, 0)
+	m.SetBits(0, 0, 0)
 	assert.Zero(t, m.GetBits(0, 0))
-
-	m.SetBit(2, 3, FloorBit)
-	m.ClearAll()
-	for col := 0; col < m.Width(); col++ {
-		for row := 0; row < m.Height(); row++ {
-			assert.Zero(t, m.GetBits(row, col))
-		}
-	}
 }
 
 func TestTileMapGetBitsOutOfRange(t *testing.T) {
@@ -124,7 +119,7 @@ func TestTileMapFixtures(t *testing.T) {
 	m.SetFixture(1, 1, Fixtures[FixtureNone])
 	_, ok = m.GetFixture(1, 1)
 	assert.False(t, ok)
-	assert.Equal(t, BitMask(FloorBit, FixtureWallNBit), m.GetBits(1, 1))
+	assert.Equal(t, bitMask(FloorBit, FixtureWallNBit), m.GetBits(1, 1))
 }
 
 func TestTileMapReadWriteRoundTrip(t *testing.T) {
@@ -289,8 +284,8 @@ func TestTileMapTrim(t *testing.T) {
 		assert.Equal(t, 5, trimmed.Width())
 		assert.Equal(t, 5, trimmed.Height())
 
-		assert.Equal(t, BitMask(FloorBit), trimmed.GetBits(1, 1))
-		assert.Equal(t, BitMask(DoorNBit), trimmed.GetBits(3, 3))
+		assert.Equal(t, bitMask(FloorBit), trimmed.GetBits(1, 1))
+		assert.Equal(t, bitMask(DoorNBit), trimmed.GetBits(3, 3))
 
 		nonZero := 0
 		for col := 0; col < trimmed.Width(); col++ {
