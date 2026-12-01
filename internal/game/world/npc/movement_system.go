@@ -27,6 +27,21 @@ type npcMovementSystem struct {
 	// nearby is scratch space for the triangles of the navigation mesh within reach of the
 	// npc being moved, kept from one npc to the next to save allocating it.
 	nearby []navmesh.Bound
+
+	// scientists are the bodies that an npc keeps clear of, its own among them, gathered
+	// once at the start of an update. Nothing in an update adds or removes a scientist or
+	// turns its collisions on or off, so what is gathered holds for every npc of it.
+	scientists []scientistBody
+
+	// around is scratch space for the neighbors of the npc being moved. Each npc's are
+	// written over the last one's, and no step of an update keeps them past it.
+	around []avoidanceNeighbor
+}
+
+// scientistBody is a scientist that can be run into, and its body.
+type scientistBody struct {
+	entity entity.Entity
+	body   *physics.Body
 }
 
 func NewMovementSystem(ctx *world.World) system.System {
@@ -56,6 +71,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 
 	askers := s.askers()
 	s.lanes.advance()
+	s.gatherScientists()
 
 	for _, entity := range s.NpcCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
@@ -140,22 +156,38 @@ func layToRest(body *physics.Body, path *PathfindingComponent) {
 	path.StuckMs = 0
 }
 
-// neighbors returns the bodies that the given npc should keep clear of.
+// gatherScientists finds the scientists that can be run into, and their bodies, for the
+// update that is starting.
+func (s *npcMovementSystem) gatherScientists() {
+	// The bodies of the last update are let go of, and not only written over.
+	clear(s.scientists)
+	s.scientists = s.scientists[:0]
+
+	for _, scientist := range s.ScientistCollection.Entities() {
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist); ok && !physicsComponent.CollisionsDisabled {
+			s.scientists = append(s.scientists, scientistBody{entity: scientist, body: physicsComponent.Body})
+		}
+	}
+}
+
+// neighbors returns the bodies that the given npc should keep clear of, which is every
+// other scientist that can be run into, as each is now. An npc moved earlier in the update
+// has the velocity it was steered to, so this is read from the bodies for each npc and not
+// gathered once. What is returned is good until the next npc asks.
 func (s *npcMovementSystem) neighbors(npc entity.Entity) []avoidanceNeighbor {
-	var neighbors []avoidanceNeighbor
-	for _, other := range s.ScientistCollection.Entities() {
-		if other == npc {
+	neighbors := s.around[:0]
+	for _, other := range s.scientists {
+		if other.entity == npc {
 			continue
 		}
 
-		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(other); ok && !physicsComponent.CollisionsDisabled {
-			neighbors = append(neighbors, avoidanceNeighbor{
-				Entity:   other,
-				Position: physicsComponent.Body.Position,
-				Velocity: physicsComponent.Body.LinearVelocity,
-			})
-		}
+		neighbors = append(neighbors, avoidanceNeighbor{
+			Entity:   other.entity,
+			Position: other.body.Position,
+			Velocity: other.body.LinearVelocity,
+		})
 	}
 
+	s.around = neighbors
 	return neighbors
 }

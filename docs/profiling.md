@@ -154,6 +154,21 @@ about a row is here, with what it measured.
   within the spread between seeds. What a plan costs now is finding the node the npc
   stands in and working out the points through the nodes, on nine plans in ten.
 
+- **Row 2, the neighbors, in part.** The scientists that can be run into are gathered with
+  their bodies once an update, and each npc's neighbors are read from those bodies into
+  scratch space the system keeps (`npcMovementSystem.neighbors` in
+  `internal/game/world/npc/movement_system.go`). They are read for each npc and not once,
+  because an npc moved earlier in the update is seen at the velocity it was steered to. On
+  the default map with forty npcs (`cmd/simulate -fixed=false -map default -random 2
+  -crowd 39`), what the systems allocate went from 940 MB to 117 MB over the 6,513 updates
+  of the run, which is 144 KB an update to 18 KB, and the mean of `npcMovementSystem` from
+  0.13 ms to 0.09 ms (three runs of each, within 0.006 ms of each other, on a busy
+  machine). The simulator prints what it printed. What is left of the row is that every
+  npc still reads, and every step after still weighs, every other scientist however far
+  away. Asking `physics.BodyIndex` for the ones within reach would end that, and would
+  change who an npc sees: the one it waits on for a lane is found among its neighbors
+  wherever it is (`npcUpdate.laneBlocker`).
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.

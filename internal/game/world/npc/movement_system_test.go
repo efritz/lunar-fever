@@ -418,3 +418,42 @@ func TestPlanRouteWithoutGoal(t *testing.T) {
 	u.planRoute()
 	assert.Empty(t, u.path.Waypoints)
 }
+
+func TestNeighbors(t *testing.T) {
+	scene, system := testMovementSystem(t)
+	second, third := scene.addNpc(), scene.addNpc()
+
+	placeNpc(scene.npc, v(100, 100))
+	placeNpc(second, v(200, 100))
+	placeNpc(third, v(300, 100))
+	third.component.CollisionsDisabled = true
+
+	system.gatherScientists()
+
+	// Every other scientist that can be run into, and not the npc itself.
+	neighbors := system.neighbors(scene.npc.entity)
+	if len(neighbors) != 1 || neighbors[0].Entity != second.entity || neighbors[0].Position != v(200, 100) {
+		t.Fatalf("neighbors = %+v, want only the second npc at (200, 100)", neighbors)
+	}
+
+	// An npc moved earlier in an update is seen as it was steered, by the ones moved after.
+	second.component.Body.LinearVelocity = v(0.1, 0)
+	if neighbors = system.neighbors(scene.npc.entity); neighbors[0].Velocity != v(0.1, 0) {
+		t.Errorf("velocity of the neighbor = %v, want what its body has now, (0.1, 0)", neighbors[0].Velocity)
+	}
+
+	if neighbors = system.neighbors(second.entity); len(neighbors) != 1 || neighbors[0].Entity != scene.npc.entity {
+		t.Errorf("neighbors of the second npc = %+v, want only the first", neighbors)
+	}
+
+	// A scientist is gathered again for each update, so one that can now be run into is seen.
+	third.component.CollisionsDisabled = false
+	system.gatherScientists()
+	if neighbors = system.neighbors(scene.npc.entity); len(neighbors) != 2 {
+		t.Errorf("%d neighbors once the third can be run into, want 2", len(neighbors))
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() { system.neighbors(scene.npc.entity) }); allocs != 0 {
+		t.Errorf("asking for the neighbors of an npc allocates %v times, want 0", allocs)
+	}
+}

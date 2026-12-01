@@ -67,8 +67,9 @@ and the base renderer are under their own headings above.
 - An npc that is following the nodes it holds still finds the node it stands in and
   works out the points through them on every update, which is what is left of row 1.
   [../profiling.md](../profiling.md#done-since-the-audit)
-- Each npc gathers every other scientist into a new slice on every update, which is
-  quadratic and two thirds of what the systems allocate with forty npcs. Row 2.
+- Each npc reads every other scientist on every update, and weighs each however far away,
+  which is quadratic. It no longer allocates. What is left of row 2.
+  [../profiling.md](../profiling.md#done-since-the-audit)
 - `Collection.Entities` copies the collection for every caller, on every update and frame,
   though few callers change it. Row 4.
 - Straightening a path allocates its portals and points on every plan, 43 allocations on
@@ -142,3 +143,7 @@ owner's to say.
 - The `plans` check holds that a link from [goals.md](./goals.md) or this page to a plan
   names one that is there, and that a completed plan is linked from a done list.
   [README.md](./README.md), under what is checked.
+- The neighbors of an npc are read from bodies gathered once an update into space the
+  system keeps, where each npc copied the scientists and made a slice of its own: 144 KB
+  an update to 18 KB with forty npcs.
+  [../profiling.md](../profiling.md#done-since-the-audit)
