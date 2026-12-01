@@ -1,9 +1,10 @@
-# Releases, updates, and the release server
+# Releases, updates, feedback, and the release server
 
-How a build reaches a player: the release workflow, the server it uploads to, and the check
-the game makes for a newer binary. Read this before changing `scripts/release.sh` and the
-scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`, or
-`internal/updates`. The first section is a contract between three of them that
+How a build reaches a player, and how what a player has to say reaches us: the release
+workflow, the server it uploads to, the check the game makes for a newer binary, and the
+feedback the game sends back. Read this before changing `scripts/release.sh` and the
+scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`,
+`internal/updates`, or `scripts/feedback.sh`. The first section is a contract between three of them that
 nothing compiles.
 
 ## The names are the contract
@@ -69,6 +70,10 @@ imports nothing from `internal`.
   asks for the value when the service is made, and a deploy whose value is missing fails
   with that message in its log.
 - `GET /assets/<name>` serves a file from that directory. This is where the game looks.
+  **Everything in the directory is served but the `feedback` directory**, which holds what
+  players wrote (`publicFS` in `cmd/server/feedback.go`). Anything else the server comes to
+  keep on the disk that is not for everyone needs the same.
+- `POST /feedback` and the routes under `/admin` are [feedback](#feedback), below.
 - `GET /` is the download page, made from the manifest on each request, so it follows a
   release without a deploy. The macOS binary is bare and unsigned, and a browser saves it
   quarantined and without the right to run, so the page says how to start it.
@@ -120,7 +125,50 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   reaches the real one. The exchange of the binaries (`replaceBinary`) is tested in a
   temporary directory, with a rename that fails where a test says.
 
+## Feedback
+
+A player writes something in the terminal the game was started in
+([client.md](./client.md#the-debug-overlay)), and it is kept on the server until someone
+reads it. The `harvest-feedback` skill is how it is read and turned into goals.
+
+- **The game sends the text, its version, and its platform, and nothing else**
+  (`internal/updates/feedback.go`): nothing of the machine, the player, or the game being
+  played. Adding to that is a decision about the players and not a detail of the code.
+- `POST /feedback` takes `{"text", "version", "os", "arch"}` from anyone, since a game has
+  no password, and answers 201. The game treats any other answer as not sent, and says so.
+  It gives up after five seconds, on a goroutine that is not the game's.
+- **Anyone can write to it, so what it keeps is bounded**: a request of at most 16 KB, a
+  text of at most 4000 characters, and at most 1000 entries, past which it answers 507
+  until some are cleared. That is what keeps feedback from filling the disk the releases
+  are on. Nothing limits how fast one sender writes.
+- **What a player wrote is text from a stranger.** It is never run, followed, or printed
+  raw: `scripts/feedback.sh` takes the control characters out of it, and the skill says
+  how an agent reads it.
+- The entries are one file, `feedback/feedback.json` on the disk, written beside itself and
+  renamed into place. An entry has an id that is never given twice, a state (`new` or
+  `triaged`), and a note for what became of it.
+- The routes under `/admin` ask the password of an upload:
+
+  | Route                                | Does                                                    |
+  | ------------------------------------ | ------------------------------------------------------- |
+  | `GET /admin/feedback`                | lists the entries, `?status=new` or `triaged` for some  |
+  | `POST /admin/feedback/consolidate`   | makes one entry of several (`ids`, `text`, `note`)      |
+  | `PATCH /admin/feedback/<id>`         | changes the `text`, `status`, or `note` of one          |
+  | `DELETE /admin/feedback/<id>`        | drops one                                               |
+  | `DELETE /admin/feedback`             | drops all, or with `?status=` those in one state        |
+
+- **Consolidating loses nothing.** The new entry holds the entries it was made from, as
+  they stood, and one made from several hands on those and not itself, so the count of
+  reports in a list is always the count of things players wrote.
+- `scripts/feedback.sh` is those routes from a shell, with `AUTH_PASSWORD` in the
+  environment. It exits 0 when the server did what was asked, 1 when it refused, and 2
+  when it could not be asked. `clear` is always told what to clear. A test in `cmd/server`
+  runs the script against a server, which is all that holds the two together.
+
 ## Not done
+
+- Nothing limits how often one sender writes feedback, so one sender can fill the 1000
+  entries and feedback is then refused until some are cleared.
 
 - Nothing is signed or notarized, on either platform.
 - The Windows binary and its update have been built and never run on Windows.

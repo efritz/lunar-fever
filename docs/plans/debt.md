@@ -22,6 +22,9 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 - There is no build for Intel Macs or for Linux.
 - The binary an update replaces is left beside the new one until the next update.
   `TODO - remove old binary` in `internal/updates/update.go`.
+- Nothing limits how often one sender writes feedback. One sender can fill the 1000
+  entries the server keeps, and feedback is then refused until some are cleared.
+  [../releases.md](../releases.md#feedback).
 - Nothing removes an old release from the server, whose disk is 1 GB against about 35 MB a
   release. [../releases.md](../releases.md), under the server.
 

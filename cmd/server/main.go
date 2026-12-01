@@ -1,6 +1,7 @@
 // Command server is the release server behind www.lunarfever.com. It takes the files that
 // scripts/release.sh uploads, serves them under /assets, where a running game looks for an
-// update, and links the current release of each platform from its front page.
+// update, and links the current release of each platform from its front page. It also takes
+// the feedback a player sends from the game, and lets whoever has the password read it.
 package main
 
 import (
@@ -63,7 +64,18 @@ func newServer(dir, authPassword string) (*echo.Echo, error) {
 
 	e.GET("/", index(dir))
 	e.POST("/upload", upload(dir), auth)
-	e.StaticFS("/assets", os.DirFS(dir))
+	e.StaticFS("/assets", publicFS{os.DirFS(dir)})
+
+	// Anyone may send feedback, and only someone with the password may read it or change it.
+	feedback := newFeedbackStore(dir)
+	e.POST("/feedback", sendFeedback(feedback), middleware.BodyLimit(maxFeedbackBody))
+
+	admin := e.Group("/admin", auth)
+	admin.GET("/feedback", listFeedback(feedback))
+	admin.DELETE("/feedback", clearFeedback(feedback))
+	admin.POST("/feedback/consolidate", consolidateFeedback(feedback))
+	admin.PATCH("/feedback/:id", editFeedback(feedback))
+	admin.DELETE("/feedback/:id", removeFeedback(feedback))
 
 	return e, nil
 }

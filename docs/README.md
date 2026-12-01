@@ -14,7 +14,7 @@ when to read it.
 | [client.md](./client.md)           | adding a control, a render system, a menu, or a screen, or testing one                                                  |
 | [editor.md](./editor.md)           | adding an editor tool or a map edit                                                                                     |
 | [profiling.md](./profiling.md)     | measuring anything, or adding a telemetry span                                                                          |
-| [releases.md](./releases.md)       | changing the release scripts or workflow, the release server, or the update check                                       |
+| [releases.md](./releases.md)       | changing the release scripts or workflow, the release server, the update check, or how feedback is sent and read        |
 | [conventions.md](./conventions.md) | writing a new package or a new kind of test, writing down a number with a unit, or unsure how something is usually done |
 | [plans/README.md](./plans/README.md) | starting work that takes more than one session, picking up work in flight, or asking what is planned |
 
