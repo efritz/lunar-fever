@@ -67,7 +67,6 @@ func TestVectorBinaryOps(t *testing.T) {
 	assert.InDelta(t, 0, a.Cross(a), delta)
 	assertVector(t, Vector{-2, 8}, a.Add(b))
 	assertVector(t, Vector{6, -2}, a.Sub(b))
-	assertVector(t, Vector{-8, 15}, a.Mul(b))
 }
 
 func TestVectorScalarOps(t *testing.T) {

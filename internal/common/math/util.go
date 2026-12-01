@@ -52,15 +52,6 @@ func Clamp[E cmp.Ordered](v, lo, hi E) E {
 	return min(max(v, lo), hi)
 }
 
-// NextMultiple returns the smallest multiple of scale that is not less than v.
-func NextMultiple(v int, scale int) int {
-	if remainder := v % scale; remainder > 0 {
-		return v - remainder + scale
-	} else {
-		return v - remainder
-	}
-}
-
 // PrevMultiple returns the largest multiple of scale that is not greater than v.
 func PrevMultiple(v int, scale int) int {
 	if remainder := v % scale; remainder < 0 {

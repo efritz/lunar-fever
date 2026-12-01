@@ -25,7 +25,6 @@ func (v Vector) Dot(other Vector) float32   { return v.X*other.X + v.Y*other.Y }
 func (v Vector) Cross(other Vector) float32 { return v.X*other.Y - v.Y*other.X }
 func (v Vector) Add(other Vector) Vector    { return Vector{v.X + other.X, v.Y + other.Y} }
 func (v Vector) Sub(other Vector) Vector    { return Vector{v.X - other.X, v.Y - other.Y} }
-func (v Vector) Mul(other Vector) Vector    { return Vector{v.X * other.X, v.Y * other.Y} }
 
 // CrossScalar returns the cross product of the vector with one of length n along the axis
 // out of the plane, which is the vector turned a quarter turn and scaled by n. It is how

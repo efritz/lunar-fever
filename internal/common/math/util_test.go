@@ -87,28 +87,6 @@ func TestClamp(t *testing.T) {
 	assert.Equal(t, 3, Clamp(7, 0, 3), "integers too")
 }
 
-func TestNextMultiple(t *testing.T) {
-	tests := []struct {
-		v, scale, want int
-	}{
-		{0, 64, 0},
-		{1, 64, 64},
-		{63, 64, 64},
-		{64, 64, 64},
-		{65, 64, 128},
-		{128, 64, 128},
-		{-1, 64, 0},
-		{-63, 64, 0},
-		{-64, 64, -64},
-		{-65, 64, -64},
-		{-128, 64, -128},
-		{7, 1, 7},
-	}
-	for _, tt := range tests {
-		assert.Equal(t, tt.want, NextMultiple(tt.v, tt.scale), "NextMultiple(%d, %d)", tt.v, tt.scale)
-	}
-}
-
 func TestPrevMultiple(t *testing.T) {
 	tests := []struct {
 		v, scale, want int
