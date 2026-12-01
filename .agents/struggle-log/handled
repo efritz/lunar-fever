@@ -7,3 +7,8 @@
 1796013551 AGENTS.md was cut to leave room, and a new document needs only a row in docs/README.md, which harness-lint docs-index requires
 1795999129 collect-headless.sh sources scripts/go-env.sh, and harness-lint scripts fails on a script that runs go without it
 1796010946 the harness-improve skill says that a shell command cannot write under .claude/skills in the sandbox and that the Edit and Write tools can
+1796075219 scripts/lint.sh runs golangci-lint with --allow-serial-runners, so a second run waits for the first and does not exit 2
+1796061394 scripts/lint.sh uses the main checkout's custom-gcl in a worktree whose linter sources agree, and waits for another run with --allow-serial-runners
+1796064037 AGENTS.md says that a git checkout or rebase that changes .agents/skills needs the sandbox off
+1796089103 AGENTS.md says that a git checkout or rebase that changes .agents/skills needs the sandbox off
+1796074910 the profile-game skill says to look at the load first, to take the least of several runs, and to compare allocations and shares of samples, which the load does not move

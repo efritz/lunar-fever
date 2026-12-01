@@ -91,15 +91,20 @@ fi
 # nothing to say there; what it gets is vet, staticcheck, and unused.
 if [[ "${1:-}" == "--linters" ]]; then
     [[ $# -eq 1 ]] || incomplete "--linters takes no packages"
-    RUN=("${BIN}" run --config "${PWD}/.golangci.yml" ./...)
+    RUN=("${BIN}" run --allow-serial-runners --config "${PWD}/.golangci.yml" ./...)
     cd dev/linters
 else
     PACKAGES=("./...")
     if [[ $# -gt 0 ]]; then
         PACKAGES=("$@")
     fi
-    RUN=("${BIN}" run "${PACKAGES[@]}")
+    RUN=("${BIN}" run --allow-serial-runners "${PACKAGES[@]}")
 fi
+
+# The worktrees of one checkout share a binary, and golangci-lint lets one run at a time
+# for each binary: without --allow-serial-runners a second run, from another worktree or
+# session, exits at once with "parallel golangci-lint is running". With it the second waits
+# for the first.
 
 status=0
 "${RUN[@]}" || status=$?
