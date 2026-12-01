@@ -17,7 +17,6 @@ func TestNewPathfindingComponent(t *testing.T) {
 	assert.Nil(t, component.Target)
 	assert.Less(t, component.laneRetreat, float32(0), "an npc that has not moved is not in a lane")
 	assert.Equal(t, DefaultPatienceMs, component.patience())
-	assert.False(t, component.Blocked())
 	assert.False(t, component.Stuck())
 }
 
@@ -121,16 +120,13 @@ func TestDestinationState(t *testing.T) {
 func TestPathfindingComponentPatience(t *testing.T) {
 	component := &PathfindingComponent{}
 	assert.Equal(t, DefaultPatienceMs, component.patience())
-	assert.False(t, component.Blocked())
 	assert.False(t, component.Stuck())
 
 	component.BlockedMs = DefaultPatienceMs
 	component.StuckMs = DefaultPatienceMs - 1
-	assert.True(t, component.Blocked())
 	assert.False(t, component.Stuck())
 
 	component = &PathfindingComponent{Patience: 100, Progress: Progress{BlockedMs: 99, StuckMs: 100}}
 	assert.Equal(t, int64(100), component.patience())
-	assert.False(t, component.Blocked())
 	assert.True(t, component.Stuck())
 }

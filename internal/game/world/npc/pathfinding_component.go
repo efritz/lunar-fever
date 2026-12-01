@@ -187,11 +187,6 @@ type stepAsideState struct {
 // blocked, unless it has a patience of its own.
 const DefaultPatienceMs = int64(1500)
 
-// Blocked returns true if the npc has been stopped by another body for longer than its patience.
-func (c *PathfindingComponent) Blocked() bool {
-	return c.BlockedMs >= c.patience()
-}
-
 // Stuck returns true if the npc has gone without getting anywhere for longer than its patience.
 func (c *PathfindingComponent) Stuck() bool {
 	return c.StuckMs >= c.patience()
