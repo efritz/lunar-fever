@@ -1,0 +1,1 @@
+git checkout to another branch fails halfway in the sandbox once a commit adds .agents/skills files: they cannot be unlinked, and then block the switch back as untracked. Got back with symbolic-ref + reset + checkout -- .
