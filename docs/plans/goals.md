@@ -34,6 +34,9 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - The player arms a charge that lies on the floor from the radial menu. Three seconds
   later it goes off and breaches the wall or door nearest it
   ([../world.md](../world.md#charges)).
+- The objective is to kill every other scientist. How many are alive of how many there
+  were is in the corner of the window, and on the panel that tab holds up
+  ([../world.md](../world.md#the-objective)). Nothing happens when it is done.
 - The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).
@@ -46,14 +49,17 @@ A top-down game about a base on the moon. This is what can be done in it today:
 brief, on 2026-11-30. What infection is, how it passes from one body to another, and what
 the humans do about it are not yet said, and are the owner's to say.
 
+**Until then the objective is to kill every npc.** *Stated* by the owner on 2026-12-01,
+with a count of how many are alive of how many there are.
+
 ## Features wanted
 
-No order is meant. A feature with a plan links to it. Each of these is *stated*: the owner
-kept or asked for it on 2026-11-30.
+No order is meant. A feature with a plan links to it. Each of these is *stated*, unless it
+says otherwise: the owner kept or asked for it on 2026-11-30.
 
-- **The game has an objective, and shows it.** Tab opens the objective panel, which is an
-  empty rectangle (`internal/game/client/menu/menu_objectives.go`), and nothing in the
-  world decides that the game is won or lost. The objective is the one above.
+- **Something follows from the objective.** *Inferred*: the world says when every npc is
+  dead and the client shows it, and the game goes on as it was. Nothing decides that the
+  game is won, or lost when the player dies ([../world.md](../world.md#the-objective)).
 - **The player breaches a wall with an explosive charge.** A device that the player can
   set down, pick up again, and detonate, which breaches the wall it is set by. Today only
   `x` in the debug overlay starts a breach. The charge can already be carried and set
@@ -75,6 +81,10 @@ proposed again without it.
 ## Done
 
 Features that were on this page, with the plan that built them.
+
+- **The game has an objective, and shows it.** The owner, 2026-12-01: to kill every npc,
+  with a count of how many are alive of how many there are. It took no plan:
+  [../world.md](../world.md#the-objective) describes it.
 
 - **A player can send feedback, and it can be read and managed.** The owner, 2026-11-30:
   an entry in the terminal that posts text to the server, admin routes to read and manage

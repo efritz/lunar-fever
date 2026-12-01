@@ -197,6 +197,7 @@ func newInterfaceSystems(gameCtx *client.GameContext) *system.Manager {
 	manager := system.NewManager()
 	manager.Add(render.NewHealthHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
+	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 
 	return manager
 }
@@ -233,7 +234,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		g.ViewManager.Add(g.screens.PauseMenu())
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
-		g.ViewManager.Add(g.screens.ObjectiveMenu())
+		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Objective))
 	}
 
 	// Center on player

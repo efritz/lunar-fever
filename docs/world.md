@@ -220,6 +220,21 @@ constants in `internal/constants`.
   exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
   entity exists. A door does not open for a fallen scientist beside it (Doors, below).
 
+## The objective
+
+`internal/game/world/objective.go`.
+
+- **The objective is to kill every npc.** `World.Objective` says how far that has got: how
+  many npcs there are and how many are alive, and it is complete when none is. The player
+  is not counted, and neither is their death.
+- It is counted from the npcs when it is asked and kept nowhere, so nothing has to hear of
+  a death. A dead npc is still an npc ([above](#health-and-death)).
+- **Nothing follows from it yet.** A game whose objective is complete goes on, and so does
+  one whose player has died: the world says how far the objective has got, and the client
+  shows it ([client.md](./client.md#drawing)).
+- What the player is shown is said here too (`ObjectiveText`, `Objective.Progress`), so
+  the two places that show it say the same.
+
 ## Placing a level
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and

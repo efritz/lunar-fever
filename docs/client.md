@@ -48,7 +48,7 @@ manager, and a render manager, and is the only place the systems of the game are
   space goes through the sprite batch, and the interface is drawn in window space.
 - **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
   no camera, so a point it draws at is a pixel of the window. Today it holds the player's
-  health and, above it, what they carry. Something that should stay put on the screen goes there, and something that
+  health and, above it, what they carry, and the objective in the top left corner. Something that should stay put on the screen goes there, and something that
   should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
@@ -135,6 +135,12 @@ told that debug is on.
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
   Both are green, amber under six tenths, and red under three. The fallen have no bar.
+- **The objective is always shown** (`render/objective_hud_render_system.go`): what is
+  asked, and under it how many npcs are alive of how many there were, in the top left
+  corner of the window. The panel that tab holds up says the same in the middle of the
+  window (`menu/menu_objectives.go`). Both ask the world
+  ([world.md](./world.md#the-objective)), and the panel is handed the question by the
+  game that opens it, since a menu has no world.
 - **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
@@ -250,7 +256,7 @@ breaches.
   | main      | Download update (when there is one), Play, Tile editor, Exit    | starting the game    |
   | pause     | Resume, Main menu, Exit. Space resumes as well; escape does not | escape in the game   |
   | editor    | Save, Cancel, Main menu. Escape closes it                       | escape in the editor |
-  | objective | none: a panel shown for as long as tab is held                  | tab in the game      |
+  | objective | none: a panel with the objective, for as long as tab is held    | tab in the game      |
 - **`menu.Load` replaces every view with a new one and builds it off the game's thread**, with
   a spinner turning meanwhile. What it builds may read files and compute. Whatever touches
   the window (a texture, a draw) belongs in the `Init` of the view it returns.

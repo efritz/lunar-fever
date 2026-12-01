@@ -169,3 +169,27 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	assert.Less(t, playerPhysics.Body.Position.Sub(fell).Len(), float32(constants.AgentApothem)/2, "the body was not pushed along")
 	assert.Len(t, deaths, 1)
 }
+
+// The objective of a game is to kill its npcs, and a game says how far that has got.
+func TestObjectiveOfARunningGameIsToKillItsNpcs(t *testing.T) {
+	engineCtx := &window.Context{
+		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
+	}
+	played := openRoomLevel()
+	played.Npcs = append(played.Npcs, npc.Spawn{Position: math.Vector{X: 150, Y: 350}})
+	g := newGameplay(engineCtx, nil, nil, played)
+	g.updateSystemManager.Init()
+
+	require.Equal(t, world.Objective{Alive: 2, Total: 2}, g.Objective())
+
+	npcs := g.NpcCollection.Entities()
+	world.Damage(g.World, npcs[0], 100)
+	g.Update(constants.StepMs, true)
+	assert.Equal(t, world.Objective{Alive: 1, Total: 2}, g.Objective())
+	assert.False(t, g.Objective().Complete())
+
+	world.Damage(g.World, npcs[1], 100)
+	g.Update(constants.StepMs, true)
+	assert.Equal(t, world.Objective{Alive: 0, Total: 2}, g.Objective())
+	assert.True(t, g.Objective().Complete())
+}
