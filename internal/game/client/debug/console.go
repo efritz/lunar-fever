@@ -2,6 +2,7 @@ package debug
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -28,22 +29,27 @@ type Terminal struct {
 	// panel is nil where lines are typed and answered.
 	panel *panel
 
+	// send sends the release server what the player wrote as feedback. It waits on the
+	// network, so it is never called on the game's thread. A nil one sends nothing.
+	send func(text string) error
+
 	// restore puts the terminal back as it was found, once.
 	restore func()
 }
 
 // OpenTerminal returns the terminal behind the given files. If both are a terminal it is put
 // in raw mode and drawn as a panel, and Close puts it back. Otherwise, and if raw mode is
-// refused, lines are read from in as NewTerminal reads them.
-func OpenTerminal(in, out *os.File) *Terminal {
+// refused, lines are read from in as NewTerminal reads them. Feedback written in either is
+// handed to send.
+func OpenTerminal(in, out *os.File, send func(text string) error) *Terminal {
 	inFd, outFd := int(in.Fd()), int(out.Fd())
 	if !term.IsTerminal(inFd) || !term.IsTerminal(outFd) {
-		return NewTerminal(in, out)
+		return NewTerminal(in, out, send)
 	}
 
 	state, err := term.MakeRaw(inFd)
 	if err != nil {
-		return NewTerminal(in, out)
+		return NewTerminal(in, out, send)
 	}
 
 	lines := make(chan string, terminalBacklog)
@@ -60,6 +66,7 @@ func OpenTerminal(in, out *os.File) *Terminal {
 		lines: lines,
 		out:   out,
 		panel: panel,
+		send:  send,
 		restore: sync.OnceFunc(func() {
 			_ = term.Restore(inFd, state)
 			fmt.Fprint(out, ansiShowCursor)
@@ -73,6 +80,24 @@ func OpenTerminal(in, out *os.File) *Terminal {
 			n, err := in.Read(read)
 			if err != nil {
 				return
+			}
+
+			// While feedback is being written, what is typed is its text and not keys. It
+			// is sent from here and not by the game, so it can be written in a menu too.
+			if panel.isTyping() {
+				text, interrupted := panel.write(read[:n])
+				if interrupted {
+					t.Close()
+					interrupt()
+
+					return
+				}
+				if text != "" {
+					go func() { panel.sent(t.sendFeedback(text)) }()
+				}
+
+				panel.draw()
+				continue
 			}
 
 			for _, key := range parseKeys(read[:n]) {
@@ -138,18 +163,60 @@ func (t *Terminal) report(ran int, shown client.DebugDisplay) {
 // for the game.
 const terminalBacklog = 16
 
+// errNoFeedback is why feedback is not sent from a terminal that was given nothing to send
+// it with.
+var errNoFeedback = errors.New("there is nowhere to send it from here")
+
+// sendFeedback sends what the player wrote, and waits for the server.
+func (t *Terminal) sendFeedback(text string) error {
+	if t.send == nil {
+		return errNoFeedback
+	}
+
+	return t.send(text)
+}
+
+// feedbackCommand is the line that sends feedback: the word, and then what to send.
+const feedbackCommand = "feedback"
+
+// feedbackText returns what a line asks to have sent as feedback. The flag is false for a
+// line that is some other command.
+func feedbackText(line string) (text string, _ bool) {
+	word, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+	if !strings.EqualFold(word, feedbackCommand) {
+		return "", false
+	}
+
+	return strings.TrimSpace(rest), true
+}
+
 // NewTerminal returns a terminal that reads commands from in, a line at a time, and writes
 // the answers to out. Reading blocks, so it is done on a goroutine of its own, and the lines
 // are handed to the game's thread, which takes them when it updates and never waits for one.
-func NewTerminal(in io.Reader, out io.Writer) *Terminal {
+// A line of feedback is not handed on: it is sent by the goroutine that read it, which may
+// wait for the server and needs no game to be running.
+func NewTerminal(in io.Reader, out io.Writer, send func(text string) error) *Terminal {
 	lines := make(chan string, terminalBacklog)
+	t := &Terminal{lines: lines, out: out, send: send}
 
 	go func() {
 		defer close(lines)
 
 		scanner := bufio.NewScanner(in)
 		for scanner.Scan() {
-			lines <- scanner.Text()
+			text, ok := feedbackText(scanner.Text())
+			if !ok {
+				lines <- scanner.Text()
+				continue
+			}
+
+			if text == "" {
+				fmt.Fprintln(out, "feedback what? write it after the word")
+			} else if err := t.sendFeedback(text); err != nil {
+				fmt.Fprintln(out, "feedback not sent:", err)
+			} else {
+				fmt.Fprintln(out, "feedback sent, thank you")
+			}
 		}
 
 		// The end of the input is not an error: a game started with none is still a game.
@@ -159,7 +226,7 @@ func NewTerminal(in io.Reader, out io.Writer) *Terminal {
 	}()
 
 	fmt.Fprintln(out, "debug console: type help for the commands")
-	return &Terminal{lines: lines, out: out}
+	return t
 }
 
 // next returns a line that has been typed and not yet read, without waiting for one. A game
@@ -268,6 +335,7 @@ toggle <name>...  hide them if they are all shown, and show them otherwise
 <name>...         the same as toggle
 only <name>...    show these and hide every other
 list              every display and set, and which are shown
+feedback <text>   send the makers of the game what you have to say
 help              this
 A name is a display or a set of them. In the game, p hides and shows the overlay.`
 

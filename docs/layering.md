@@ -90,10 +90,11 @@ an `assets.Source` to load them from; the engine does not import this package.
 
 ### updates
 
-The check for a newer release of the program and the exchange of the running binary for it
-([releases.md](./releases.md)). It knows the release server and the names of its files, and
-nothing of the game, the engine, or a window: it imports nothing of this module. The main
-menu (`client/menu`) is what asks it.
+What the program says to the release server ([releases.md](./releases.md)): the check for
+a newer release, the exchange of the running binary for it, and the feedback a player
+sends. It knows the release server and the names of its files, and nothing of the game,
+the engine, or a window: it imports nothing of this module. The main menu (`client/menu`)
+asks it for an update, and `cmd/lunar-fever` hands its sender of feedback to the terminal.
 
 **Packages:** `internal/updates`.
 **Rule:** `updates-import-nothing`

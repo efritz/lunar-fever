@@ -100,7 +100,7 @@ func TestConsoleSystemWithoutATerminal(t *testing.T) {
 
 func TestTerminalReadsLines(t *testing.T) {
 	var out bytes.Buffer
-	terminal := NewTerminal(strings.NewReader("on fps\nlist\n"), &out)
+	terminal := NewTerminal(strings.NewReader("on fps\nlist\n"), &out, nil)
 
 	// The reader closes the channel at the end of the input, so ranging over it reads all.
 	var lines []string
@@ -110,4 +110,41 @@ func TestTerminalReadsLines(t *testing.T) {
 
 	assert.Equal(t, []string{"on fps", "list"}, lines)
 	assert.Contains(t, out.String(), "help")
+}
+
+// A line of feedback is sent by the terminal and is not handed to a game.
+func TestTerminalSendsFeedback(t *testing.T) {
+	var out bytes.Buffer
+	var sent []string
+	send := func(text string) error {
+		sent = append(sent, text)
+		if text == "lost" {
+			return assert.AnError
+		}
+
+		return nil
+	}
+
+	terminal := NewTerminal(strings.NewReader("Feedback  The doors are SLOW \non fps\nfeedback\nfeedback lost\nfeedbacks\n"), &out, send)
+
+	var lines []string
+	for line := range terminal.lines {
+		lines = append(lines, line)
+	}
+
+	assert.Equal(t, []string{"on fps", "feedbacks"}, lines)
+	assert.Equal(t, []string{"The doors are SLOW", "lost"}, sent)
+	assert.Contains(t, out.String(), "feedback sent, thank you")
+	assert.Contains(t, out.String(), "feedback what?")
+	assert.Contains(t, out.String(), "feedback not sent: ")
+}
+
+func TestTerminalWithNowhereToSendFeedback(t *testing.T) {
+	var out bytes.Buffer
+	terminal := NewTerminal(strings.NewReader("feedback hello\n"), &out, nil)
+
+	for range terminal.lines {
+	}
+
+	assert.Contains(t, out.String(), "feedback not sent: there is nowhere to send it from here")
 }

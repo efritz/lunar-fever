@@ -177,6 +177,7 @@ date with the game, `p` included.
 | space, enter         | toggle the display or set under the cursor        |
 | `o`                  | show only it                                      |
 | `a`, `n`             | show everything, show nothing                     |
+| `f`                  | write feedback: enter sends it, escape gives it up |
 | control-C            | end the game                                      |
 
 - The panel needs the terminal in raw mode (`golang.org/x/term`), which `main` puts back
@@ -200,6 +201,7 @@ display or a set.
 | `<name>...`        | the same as `toggle`                                         |
 | `only <name>...`   | shows them and hides every other                             |
 | `list`             | every display and set, and which are shown                   |
+| `feedback <text>`  | sends the text to the release server                         |
 | `help`             | the commands                                                 |
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
@@ -212,6 +214,12 @@ In the game, `p` hides the overlay, and shows what it last hid (everything, the 
   is run when a game next updates, and the panel says how many are waiting. It holds
   sixteen, and drops what is asked for past that. Which displays are up belongs to one
   game, so a new game starts with none.
+- **Feedback is sent by the terminal and not by a game** ([releases.md](./releases.md#feedback)).
+  It waits on the network, which the game's thread never does, and it can be written in a
+  menu, where no game is updated. So it is the one thing typed that is not a line for the
+  console system: the goroutine that reads the terminal sends it, and the last line of the
+  panel says how that went. While it is being written in the panel, every key is a
+  character of it, control-C aside.
 - A new display is a constant and a row in `client/debug_overlay.go`, and a check of
   `Debug.Shows` in what draws it. A new command is a case in `execute`.
 
