@@ -49,7 +49,7 @@ bash .agents/skills/profile-game/scripts/collect-headless.sh <out>/off     # PGO
 PGO=cmd/lunar-fever/default.pgo bash .agents/skills/profile-game/scripts/collect-headless.sh <out>/on
 ```
 
-Run each at least three times, interleaved, and compare `systems` and `CollisionResolutionSystem`
+Run each at least three times, interleaved, and compare `systems` and `collisionResolutionSystem`
 `mean ms` in `telemetry.txt`. Also diff the simulator's summary lines in `simulate-pure.txt`: PGO must not
 change behavior, and different `arrived` or contact counts mean something else is wrong.
 

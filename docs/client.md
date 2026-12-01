@@ -73,7 +73,7 @@ world, and runs as a controller ([world.md](./world.md)).
 | camera movement   | the arrow keys pan and the wheel zooms (`camera.Controller`, [engine.md](./engine.md))    |
 | interaction       | pressing `e` opens the radial menu on what is in reach, and letting go chooses            |
 | drop key          | `q` sets down the object picked up last, ahead of the player; not while the menu is open  |
-| damage key        | `b` takes 15 of the player's 100 health, standing in for hazards that do not exist yet    |
+| damage key        | `b` takes 15 of the player's 100 health, to try out a wound without finding a hazard      |
 | npc command       | a left click sends the npcs to that point                                                 |
 
 Two systems of the debug overlay run as controllers too: the `x` key that breaches, and

@@ -7,8 +7,8 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// damageKeySystem hurts the player when a key is pressed. It stands in for whatever will
-// hurt the player in the game.
+// damageKeySystem hurts the player when a key is pressed, so that a wound and a death can be
+// tried out without finding a rover or a room with no air.
 type damageKeySystem struct {
 	*client.GameContext
 }

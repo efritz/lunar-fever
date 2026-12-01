@@ -83,7 +83,7 @@ Specifics of this game:
 - **Map access in hot loops.** `runtime.mapaccess*` and `maps.(*Map).getWithKey*` high in the simulator's profile mean a per-step lookup that could be hoisted or held in a slice.
 - **Measurement overhead.** A span costs about 80 ns. `telemetry.newNode` in a heap profile and `telemetry.Start*` over `time.Now` in a CPU profile are the instrument, not the game. Ignore them, or use the pure run.
 - **Startup is in the CPU profile.** Navigation mesh construction and level load land in `cpu.pprof` of an unattended run. Read the `init` span to size it, and use `-focus` or a longer run when you want steady state.
-- **Read the source.** The reasons in `AGENTS.md` (mesh inset from the collider, lanes, the replan every update) often explain a hot path and constrain the fix. Do not recommend what you have not read.
+- **Read the source.** The reasons in `docs/navigation.md` (the mesh inset from the collider, lanes, a search about twice a second) often explain a hot path and constrain the fix. Do not recommend what you have not read.
 
 ## 4. Rank and report
 

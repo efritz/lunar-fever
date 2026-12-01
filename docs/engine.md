@@ -292,5 +292,5 @@ costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
   in `font.go` and in `glyph_atlas.go`), so that text looks the same either way. Nothing
   holds the two numbers together.
 - **The engine is handed what it needs of the game** (`window.Config`: the title and size
-  of the window, the font, the art, the step) and imports nothing of it. The one place it
+  of the window, the font, the art) and imports nothing of it. The one place it
   knows the game's name is the `LUNAR_FEVER_` variables that `core/profiling` reads.

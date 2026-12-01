@@ -16,12 +16,13 @@ Enjoy :woozy-face:!
 | `w` `a` `s` `d`   | walk, faster with left shift; the scientist faces the mouse          |
 | hold `e`          | open the menu of what can be done with the thing in reach            |
 | `e` at the rover  | get into it, and `w` `a` `s` `d` then drive it; `e` again to get out |
+| `q`               | set down the charge picked up last, ahead of the scientist           |
 | left click        | send the others to that point                                        |
 | arrows, the wheel | move and zoom the camera                                             |
 | space             | bring the camera back to the scientist                               |
 | tab, escape       | the objective while held, and the pause menu                         |
 | `p`               | the debug overlay; there, `x` breaches the wall or door at the mouse |
-| `b`               | hurt the scientist, until something in the base does                 |
+| `b`               | hurt the scientist, to try out a wound without finding a hazard      |
 
 The tile editor is on the main menu. The map it saves is `map.dat` in the directory the game
 is run from, and the game plays it in place of the built-in base.

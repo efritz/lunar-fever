@@ -53,7 +53,7 @@ last GC, so one leak shows as a function whose `inuse_space` grows from one prof
 | `Collection.Entities` in `alloc_space`                                          | A fresh slice per call to list entities           | Iterate without copying, or reuse a slice            |
 | `mallocgc`, `scanobject`, `gcBgMarkWorker` above 10% flat                       | GC-bound                                          | Cut allocations; the compute is not the problem      |
 | `memclrNoHeapPointers` flat                                                     | Big or frequent buffer zeroing                    | Pre-size; reuse                                      |
-| `image.NewRGBA`, `png.*`, `RenderSimulation`                                    | The simulator drawing its pictures                | Not game cost. Ignore, or run with fewer scenarios.  |
+| `image.NewRGBA`, `png.*`, `report.Render`                                       | The simulator drawing its pictures                | Not game cost. Ignore, or run with fewer scenarios.  |
 | `runtime.cgocall` dominant in the real game                                     | GL calls                                          | Read telemetry; fewer, larger draw calls             |
 | `runtime.madvise`, `runtime.(*mheap).*` high in the simulator                   | Heap growth and release churn from allocation     | Same as GC-bound                                     |
 
