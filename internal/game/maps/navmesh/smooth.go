@@ -15,13 +15,6 @@ type smoother struct {
 	portals []portal
 }
 
-// smoothPath returns the points of the shortest path through the given nodes, from the start
-// point to the end point, with both.
-func smoothPath(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
-	var s smoother
-	return s.smooth([]math.Vector{startPoint}, navigationGraph, path, startPoint, endPoint)
-}
-
 // smooth appends the points of the shortest path through the given nodes that come after
 // the start point to the given waypoints, down to the end point.
 func (s *smoother) smooth(waypoints []math.Vector, navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
@@ -175,13 +168,8 @@ func (s *smoother) smoothPathSegment(navigationGraph *NavigationGraph, path []in
 	s.points = append(points, endPoint)
 }
 
-// constructPortals returns the edges that a path through the given triangles crosses, with
-// the start point before them and the end point after, each as an edge of no length.
-func constructPortals(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []portal {
-	return appendPortals(nil, navigationGraph, path, startPoint, endPoint)
-}
-
-// appendPortals is constructPortals into the given slice.
+// appendPortals appends the edges that a path through the given triangles crosses, with the
+// start point before them and the end point after, each as an edge of no length.
 func appendPortals(portals []portal, navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []portal {
 	if len(path) == 0 {
 		return portals

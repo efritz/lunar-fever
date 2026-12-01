@@ -399,14 +399,6 @@ func TestNewNavigationNodeCenter(t *testing.T) {
 	assert.Equal(t, v(10, 10), node.Center)
 }
 
-func TestEdgeExistsOnBound(t *testing.T) {
-	b := newBound(v(0, 0), v(10, 0), v(10, 10))
-	assert.True(t, edgeExistsOnBound(b, newEdge(v(0, 0), v(10, 0))))
-	assert.True(t, edgeExistsOnBound(b, newEdge(v(10, 0), v(0, 0))))
-	assert.True(t, edgeExistsOnBound(b, newEdge(v(10, 10), v(0, 0))), "wraparound edge")
-	assert.False(t, edgeExistsOnBound(b, newEdge(v(0, 0), v(5, 0))))
-}
-
 func TestSharedFreeEdge(t *testing.T) {
 	a := newBound(v(0, 0), v(10, 0), v(10, 10))
 	b := newBound(v(10, 10), v(10, 0), v(20, 5))

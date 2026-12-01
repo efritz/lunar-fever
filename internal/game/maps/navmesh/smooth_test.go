@@ -9,6 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// smoothPath returns the points of the shortest path through the given nodes, from the start
+// point to the end point, with both.
+func smoothPath(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
+	var s smoother
+	return s.smooth([]math.Vector{startPoint}, navigationGraph, path, startPoint, endPoint)
+}
+
 func TestFindSharedEdge(t *testing.T) {
 	t1 := []math.Vector{v(0, 0), v(10, 0), v(10, 10)}
 	t2 := []math.Vector{v(0, 0), v(10, 10), v(0, 10)}
@@ -63,12 +70,12 @@ func TestSmoothPathTurnsCorner(t *testing.T) {
 	assert.Equal(t, end, waypoints[2])
 }
 
-func TestConstructPortals(t *testing.T) {
+func TestAppendPortals(t *testing.T) {
 	graph := lGraph()
 
-	assert.Nil(t, constructPortals(graph, nil, v(0, 0), v(1, 1)))
+	assert.Nil(t, appendPortals(nil, graph, nil, v(0, 0), v(1, 1)))
 
-	portals := constructPortals(graph, []int{2, 1, 4, 5, 6}, v(2, 8), v(12, 19))
+	portals := appendPortals(nil, graph, []int{2, 1, 4, 5, 6}, v(2, 8), v(12, 19))
 	require.Len(t, portals, 6, "start, four shared edges, end")
 	assert.Equal(t, portal{Left: v(2, 8), Right: v(2, 8)}, portals[0])
 	assert.Equal(t, portal{Left: v(12, 19), Right: v(12, 19)}, portals[len(portals)-1])

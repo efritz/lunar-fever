@@ -35,11 +35,6 @@ type NavigationEdge struct {
 	Crossing Edge
 }
 
-type doorBound struct {
-	edge  Edge
-	bound Bound
-}
-
 // constructNavigationGraph returns a graph where each node is a unique bound and each edge
 // denotes two bounds that share an edge without an obstacle between them.
 // The bounds of the rooms are numbered from zero in the order they are held. Each door
@@ -52,11 +47,11 @@ func constructNavigationGraph(rooms []Room, walls []Edge, doors []Edge) *Navigat
 		}
 	}
 
-	var doorBounds []doorBound
+	var doorBounds []Bound
 	for _, door := range doors {
 		bound := expandDoorEdge(door)
 		bound.ID = len(nodes)
-		doorBounds = append(doorBounds, doorBound{door, bound})
+		doorBounds = append(doorBounds, bound)
 		nodes = append(nodes, newNavigationNode(bound, true))
 	}
 
@@ -155,14 +150,14 @@ func DoorApproachPoint(door, neighbor Bound) (math.Vector, bool) {
 	return math.Vector{}, false
 }
 
-func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []doorBound) []*NavigationEdge {
+func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []Bound) []*NavigationEdge {
 	var edges []*NavigationEdge
 	for _, doorBound := range doorBounds {
 		for _, room := range rooms {
 			for _, bound := range room.Bounds {
-				if point, ok := DoorApproachPoint(doorBound.bound, bound); ok {
+				if point, ok := DoorApproachPoint(doorBound, bound); ok {
 					edges = append(edges, &NavigationEdge{
-						From:     doorBound.bound.ID,
+						From:     doorBound.ID,
 						To:       bound.ID,
 						Crossing: Edge{From: point, To: point},
 					})
@@ -172,18 +167,4 @@ func findAjacentBoundsConnectedByDoor(rooms []Room, doorBounds []doorBound) []*N
 	}
 
 	return edges
-}
-
-func edgeExistsOnBound(a Bound, b Edge) bool {
-	n := len(a.Vertices)
-
-	for i, v1 := range a.Vertices {
-		v2 := a.Vertices[nextVertexIndex(i, n)]
-
-		if (v1.Equal(b.From) && v2.Equal(b.To)) || (v1.Equal(b.To) && v2.Equal(b.From)) {
-			return true
-		}
-	}
-
-	return false
 }
