@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 )
 
@@ -8,6 +9,18 @@ import (
 // them. A locked door opens for nobody, and no door shuts on a body that is in it.
 type doorOpenerSystem struct {
 	*World
+
+	// walkers holds the scientists that a door can open for or stay open for, gathered
+	// once an update. It is kept between updates so that gathering them allocates nothing.
+	walkers []doorWalker
+}
+
+// doorWalker is what a door asks of a scientist who is not in the rover: where they are,
+// the bounds of their body, and whether they have fallen.
+type doorWalker struct {
+	position math.Vector
+	bounds   math.Rect
+	fallen   bool
 }
 
 func NewDoorOpenerSystem(ctx *World) system.System {
@@ -18,6 +31,8 @@ func NewDoorOpenerSystem(ctx *World) system.System {
 const doorOpeningDistance = 50
 
 func (s *doorOpenerSystem) Process(elapsedMs int64) {
+	s.gatherWalkers()
+
 	for _, entity := range s.DoorCollection.Entities() {
 		component, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
@@ -34,30 +49,48 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		// their way through it, and does not hold it open.
 		wasOpen := component.CollisionsDisabled
 		bounds := component.Body.CoverBound()
+		position := component.Body.Position
 
 		collisionsDisabled := false
-		for _, scientist := range s.ScientistCollection.Entities() {
-			scientistPhysicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist)
-			if !ok {
-				continue
-			}
+		for i := range s.walkers {
+			walker := &s.walkers[i]
 
-			// A scientist in the rover is not at the door, wherever the rover is
-			if _, driving := Driving(s.World, scientist); driving {
-				continue
-			}
-
-			if wasOpen && bounds.Intersects(scientistPhysicsComponent.Body.CoverBound()) {
+			if wasOpen && bounds.Intersects(walker.bounds) {
 				collisionsDisabled = true
 				break
 			}
 
-			if !locked && !s.Fallen(scientist) && component.Body.Position.Sub(scientistPhysicsComponent.Body.Position).Len() < doorOpeningDistance {
+			if !locked && !walker.fallen && position.Sub(walker.position).Len() < doorOpeningDistance {
 				collisionsDisabled = true
 				break
 			}
 		}
 
 		component.CollisionsDisabled = collisionsDisabled
+	}
+}
+
+// gatherWalkers reads what every door asks of the scientists, once for all of the doors:
+// each door would otherwise look up the body, the health, and the rover of every scientist
+// again.
+func (s *doorOpenerSystem) gatherWalkers() {
+	s.walkers = s.walkers[:0]
+
+	for _, scientist := range s.ScientistCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist)
+		if !ok {
+			continue
+		}
+
+		// A scientist in the rover is not at the door, wherever the rover is
+		if _, driving := Driving(s.World, scientist); driving {
+			continue
+		}
+
+		s.walkers = append(s.walkers, doorWalker{
+			position: physicsComponent.Body.Position,
+			bounds:   physicsComponent.Body.CoverBound(),
+			fallen:   s.Fallen(scientist),
+		})
 	}
 }
