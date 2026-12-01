@@ -108,9 +108,9 @@ the mesh alone. A larger base will want only the rooms beside the edge built aga
 
 **Nothing may keep a triangle, node, or lane of the mesh by its number across an update**
 without watching `World.navigation`: a breach numbers them afresh. The npc movement system
-drops its lane reservations when the count changes. Paths are planned again every update
-and are kept as points, so they need nothing: the one way that is held from an update to
-the next is given up when the count has changed ([navigation.md](./navigation.md)). In the client, anything drawn from the mesh
+drops its lane reservations when the count changes. An npc holds the nodes of its way
+from one update to the next, and searches for them again when the count has changed
+([navigation.md](./navigation.md#decisions)). In the client, anything drawn from the mesh
 reads `World.Base` each frame.
 
 ## Sealing a breach

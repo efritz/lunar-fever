@@ -34,7 +34,7 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 - An npc with no target that has stopped another for a moment walks to a nearby spot clear of the other's path (`step_aside.go`). Reroute and wait npcs do this; hold and shove npcs stay where they are.
 - Doorways and stretches of mesh too narrow for two npcs to pass are lanes, which `navmesh.LaneMap` finds (`navmesh/lanes.go`). Who holds each lane is kept by the movement system (`npc/lanes.go`, where `negotiateLane` claims a lane or waits short of it). An npc claims the lanes ahead of it as it approaches, and a reroute or wait npc stops short of a lane that others are coming through the other way. Hold and shove npcs take turns only with each other: one waits for another coming the other way or about to go in ahead of it, unless that one is stuck.
 - A reroute or wait npc on its way somewhere gets out of the way of an npc that it is in a standoff with, then carries on (`yields` in `npc/standoff.go`). In a lane the one nearer to where it came in backs out, and the npcs queued behind it back out in turn. Hold and shove npcs never do this, with a target or without.
-- Planning and avoidance for every npc on every update cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before throttling replans.
+- Avoidance for every npc on every update, and a search for each about twice a second, cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before changing how often either happens.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
 - `npc/steering.go` holds `Seek`, `Flee`, and `Arrival` beside the `VelocityMatch` that the movement system steers with. Only their tests call those three.
 - The numbers that tune all of this are constants at the top of the file that uses them, each with a comment that says what it means: `npc_update.go` (speeds, turning, arrival), `avoidance.go`, `blocked_spots.go`, `destinations.go`, `standoff.go`, `step_aside.go`, and `lanes.go` in both packages. They are distances in world units and times in milliseconds. Read them there: a copy here would be wrong by the next change.
@@ -44,22 +44,36 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
 
-- **A plan is held only for as long as it is the plan that would be made again.**
-  `npcUpdate.plan` (`npc_update.go`) gives an npc the way it planned last when the npc
-  stands exactly where it stood, with the goal and the blocked spots it had, in a world
-  whose mesh (`World.Navigation`) and locks (`World.Locks`) are as they were: a plan is
-  worked out from those and nothing else. That is the plan of an npc that is waiting,
-  about a third of all plans in a crowd of forty and the costliest of them. An npc with a
-  `CanEnter` is planned for every time, as a function cannot be compared with what it
-  was. Anything new that a plan comes to depend on has to be part of what is compared
-  (`plannedRoute.from`), or an npc will keep a way that is no longer the one it would
-  plan.
-- **Every npc that has moved plans again on every update.** Chosen over keeping a path
-  and repairing it, because a plan is cheap beside collision resolution (above) and a path
-  that is never old
-  needs nothing to tell it that the mesh, a lock, or a body in the way has changed. The
-  cost is that nothing about a path may be remembered by its nodes: what an npc remembers
-  between updates is points, times, and who blocked it.
+- **An npc searches for its way about twice a second, and follows the nodes it found in
+  between.** `npcUpdate.plan` (`npc_update.go`) holds the last way it searched for
+  (`plannedRoute`): the nodes of the navigation graph it passes through, and everything
+  they were searched for with. An npc that stands exactly where it stood is given the
+  same way again. One that has moved is given the way through what is left of those nodes
+  from where it now stands (`npcUpdate.follow`, `Mesh.Follow`), which is the way a plan
+  through them would give. Chosen over searching on every update, which was 84% to 95% of
+  all plans and most of the cost of walking a crowd, and over keeping the points of a
+  path, which would need waypoints to be passed and a tolerance for being off them in
+  corridors with four units to spare.
+- **The nodes are searched for again when anything they were searched for with changes**:
+  the goal, the blocked spots, the mesh (`World.Navigation`), or the locks
+  (`World.Locks`). Also when the npc is no longer in any of them, having been pushed or
+  carried out, and when they are half a second old (`routeRefreshMs`), since nothing tells
+  an npc that a shorter way has come to be. A way taken for want of one clear of the
+  blocked spots is looked at again after a tenth of a second (`fallbackRefreshMs`).
+  **Anything new that a plan comes to depend on has to be part of what is compared**
+  (`plannedRoute.to`), or an npc will keep a way that is no longer the one it would plan.
+- **The nodes of an npc with a `CanEnter` are asked of it again on every update**
+  (`npcUpdate.mayEnter`), since what a function answers cannot be compared with what it
+  answered. It never walks on into a room that has just been shut to it. That there is no
+  way is not held for such an npc: a room may have been opened to it.
+- **What this costs is a way that may be up to half a second out of date.** Measured, it
+  hardly ever is: with every followed way also searched for afresh, under 1% pass through
+  other nodes and under 0.5% are more than 2% longer, however old the nodes are, and
+  `TestFollowedWaysAreNearlyAlwaysTheWaysASearchWouldGive` (`npc/divergence_test.go`)
+  holds that. Over twenty seeds of four simulator workloads, as many npcs arrive and the
+  time stuck and in contact do not follow the interval. The interval itself is not worth
+  tuning: from a quarter of a second up it takes away nearly every search. Other npcs are
+  not part of a way. They act on what comes after it, on every update as before.
 - **The mesh is inset by the size of a scientist, and a path is a line for a point.**
   Chosen over a mesh of the bare floor with clearance checked along each path. Any point of
   the mesh is somewhere a scientist fits, so planning, standing room, and "is it on the

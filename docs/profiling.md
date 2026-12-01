@@ -140,9 +140,19 @@ about a row is here, with what it measured.
   it planned last ([navigation.md](./navigation.md)). With the two above, the mean of
   `npcMovementSystem` on the default map with forty npcs went from 0.28 ms an update to
   0.17 ms (`cmd/simulate -fixed=false -map default -random 2 -crowd 39 -telemetry`, the
-  least of three runs of each, on a busy machine). An npc that is walking still plans
-  every update. The simulator prints what it printed, on the fixed scenarios, `-random`
-  with `-crowd`, `-mixed`, `-breach`, and the default map with ten and forty npcs.
+  least of three runs of each, on a busy machine). The simulator prints what it printed,
+  on the fixed scenarios, `-random` with `-crowd`, `-mixed`, `-breach`, and the default
+  map with ten and forty npcs.
+- **Row 1, the rest of it.** An npc that is walking follows the nodes it last searched
+  for, and searches again about twice a second and when what they were searched for with
+  changes ([navigation.md](./navigation.md#decisions)). Searches went from 84% to 95% of
+  plans to under 2%. The mean of `npcMovementSystem` on the default map went from 0.15 ms
+  to 0.12 to 0.14 ms with forty npcs and from 0.021 ms to 0.012 to 0.014 ms with ten (the
+  least of three runs over three seeds, where two runs of one simulation differ by
+  0.02 ms). **This one changes what the simulator prints**, and not its totals: over
+  seeds 1 to 20 of four workloads as many npcs arrive, and contact and time stuck are
+  within the spread between seeds. What a plan costs now is finding the node the npc
+  stands in and working out the points through the nodes, on nine plans in ten.
 
 ### Drawing: read, not measured
 

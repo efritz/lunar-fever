@@ -56,10 +56,9 @@ through them from where it is, without a search.
    a minute with every way that was followed also searched for afresh, and fails if more
    than 1% of them pass through other nodes or more than 0.5% are over 2% longer.
 5. **The documents say what is so.** [../../navigation.md](../../navigation.md) (the
-   decision "Every npc that has moved plans again on every update", and what may be
-   remembered by its nodes), [../../rooms.md](../../rooms.md) (what watches
-   `World.Navigation`), and the row of [../../profiling.md](../../profiling.md). Not
-   started: the draft changes no document but this one and `debt.md`.
+   decisions on what is held and when it is searched for again),
+   [../../rooms.md](../../rooms.md) (what watches `World.Navigation`), and
+   [../../profiling.md](../../profiling.md), under what is done since the audit.
 
 ## Validation
 
@@ -78,7 +77,7 @@ through them from where it is, without a search.
 - [x] 2026-11-30: An npc follows the nodes it holds.
 - [x] 2026-11-30: An npc with a `CanEnter` follows too.
 - [x] 2026-11-30: The divergence is held by a test.
-- [ ] The documents say what is so.
+- [x] 2026-11-30: The documents say what is so.
 
 ## Decisions
 
@@ -98,8 +97,9 @@ through them from where it is, without a search.
   nodes that are kept are hardly ever worse than a search would give, however old they
   are. Half a second is kept as the bound on how long an npc can walk a way that is no
   longer the shortest, which costs 1.4% of plans as searches over never looking again.
-- **Open, the owner's:** whether forty npcs is a case to pay for. With ten, an update of
-  the movement system is hundredths of a millisecond either way.
+- 2026-11-30: whether forty npcs is a case to pay for was not answered and no longer
+  decides anything: the owner asked for the work to be finished, and it costs the game
+  with ten npcs nothing.
 
 ## Discoveries
 
@@ -161,4 +161,24 @@ through them from where it is, without a search.
   nodes and 0.05% longer. With the blocked spots left out of what a held way is compared
   with, and the nodes kept for twenty seconds, it measures 1.3% and 0.5% and fails.
 
+- 2026-11-30: the finished code prints what the draft printed on the six runs under
+  Validation, to the byte: no npc of the simulator has a `CanEnter`.
+
 ## Outcome
+
+Built as planned, on `main`. An npc that is walking searches for its way about twice a
+second and follows the nodes it found in between, with or without a `CanEnter`. Searches
+went from 84% to 95% of plans to under 2%, and the mean of `npcMovementSystem` on the
+default map from 0.15 ms to about 0.13 ms with forty npcs and from 0.021 ms to about
+0.013 ms with ten. The simulator prints something else and its totals are within the
+spread between seeds.
+
+- The two intervals were guesses and stayed as they were: three experiments say that
+  nothing about how npcs fare follows them.
+- One run of twenty on the default map with forty npcs has two npcs pressed together for
+  8388 frames at an interval of 500 ms and not at 250 or 1000. Why those two stay pressed
+  was not looked into. It is a meeting that goes badly, which the interval only happened
+  to bring about, and is the kind of thing "Physics" in [../debt.md](../debt.md) is for.
+- What is left of the cost of a plan is in [../debt.md](../debt.md), under Performance:
+  finding the node an npc stands in and working out the points, on every update.
+- Not seen in a window.

@@ -84,12 +84,7 @@ type plannedRoute struct {
 	ageMs int64
 }
 
-// from returns true if the way that is held was planned from exactly the given.
-func (r *plannedRoute) from(position, goal math.Vector, obstructions []navmesh.Obstruction, avoiding bool, navigation, locks int) bool {
-	return r.position == position && r.to(goal, obstructions, avoiding, navigation, locks)
-}
-
-// to returns true if the way that is held was planned from exactly the given, from
+// to returns true if the way that is held was searched for with exactly the given, from
 // wherever it started.
 func (r *plannedRoute) to(goal math.Vector, obstructions []navmesh.Obstruction, avoiding bool, navigation, locks int) bool {
 	return r.held &&
