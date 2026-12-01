@@ -35,7 +35,7 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   1.5 MB of garbage. Less than a room cannot be built as the mesh is made, since the
   triangles of a room are cut from its whole outline. The graph and the lanes are made
   whole each time as well. [../rooms.md](../rooms.md#breaching-a-wall), and
-  [../profiling.md](../profiling.md#done-since-the-audit).
+  [../profiling.md](../profiling.md#what-is-expensive-today), row 4.
 
 ## The map and the editor
 
@@ -57,35 +57,34 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Performance
 
-From the audit of 2026-11-30. Each is a row of the table in
-[../profiling.md](../profiling.md#what-is-expensive-today), which has the numbers, the
-command behind each, and what a fix would probably be. None is felt on the default map with
-ten npcs, where an update is 0.05 ms. They are what a larger base or crowd pays. The breach
-and the base renderer are under their own headings above.
+Each is a row of a table in [../profiling.md](../profiling.md#what-is-expensive-today),
+which has the numbers, the command behind each, and what a fix would probably be. None is
+felt on the default map with ten npcs, where an update is 0.008 ms. They are what a larger
+base or crowd pays. The breach is under its own heading above.
 
-- An npc that is following the nodes it holds still finds the node it stands in on every
-  update, and works out the points through them, though that no longer allocates. Small
-  when measured: what is left of row 1.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - Each npc reads every other scientist on every update to find the few it could meet,
-  which is still quadratic, though it is one comparison for each. What is left of row 2.
-  [../profiling.md](../profiling.md#done-since-the-audit)
-- `OnMesh` looks at every triangle it is handed, which the npcs hand it from
-  `Mesh.Within`. What is left of row 6.
-  [../profiling.md](../profiling.md#done-since-the-audit)
-- The door opener still holds every door against every scientist, from what it read of
-  them once an update. What is left of row 8.
-  [../profiling.md](../profiling.md#done-since-the-audit)
+  which is quadratic, and `OnMesh` looks at every triangle the npcs hand it from
+  `Mesh.Within`. Keeping clear of the others is two fifths of the update with forty npcs.
+  Row 1.
+- The lanes and the steering of the npcs allocate on every update, and are nearly all of
+  what the update allocates. Row 2.
+- An npc that is following the nodes it holds still finds the node it stands in on every
+  update, and works out the points through them. Small when measured. Row 3.
+- The door opener holds every door against every scientist, from what it read of them
+  once an update. Row 5.
+- The simulator spends three quarters of its CPU measuring a crowd of forty: a contact for
+  every pair whose bounds overlap, and the distance to every node of the graph. Row 6.
+- The base renderer compares every tile of the map on every frame to learn whether the
+  bits it keeps for drawing still hold. Read and not measured.
+  [../profiling.md](../profiling.md#drawing)
 - Each tile in view is asked for every kind of bit through a map of textures, twice a frame.
-  Read and not measured.
-  [../profiling.md](../profiling.md#drawing-read-not-measured)
-- Every render system begins and ends a sprite batch of its own, so a frame makes a draw
-  call for each of about twenty systems and not for each texture. Read and not measured.
-  [../profiling.md](../profiling.md#drawing-read-not-measured)
+  Read and not measured. [../profiling.md](../profiling.md#drawing)
+- Every render system begins and ends a sprite batch of its own, so a frame makes 38 draw
+  calls: one for each system and not for each texture. [../profiling.md](../profiling.md#drawing)
 - The prompt beside the player measures the distance to every door on every frame. Read and
-  not measured. [../profiling.md](../profiling.md#drawing-read-not-measured)
-- The times of the audit, and of the run that measured the drawing after it, were taken on
-  a machine other sessions kept busy. Both want a run on a quiet machine with a window.
+  not measured. [../profiling.md](../profiling.md#drawing)
+- Every time in the profiling document was taken on a machine other sessions kept busy.
+  They want a run on a quiet machine.
   [../profiling.md](../profiling.md#what-is-expensive-today)
 
 ## Physics
@@ -106,10 +105,8 @@ owner's to say.
 - The base renderer keeps the tile bits that exist only for drawing until the tiles change,
   where it derived them from a clone of the whole map on every frame, and a flush, a
   `Begin`, and a door no longer allocate.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - The simulator asks for a contact with an obstacle only where its bounds overlap the
-  body's, where it asked of every obstacle after every update. Row 9.
-  [../profiling.md](../profiling.md#done-since-the-audit)
+  body's, where it asked of every obstacle after every update.
 - A check holds the shape of a plan and where it lives: `plans` in `dev/harness-lint`, as
   proposed in
   [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under
@@ -132,10 +129,8 @@ owner's to say.
   where it could not be got at. [../world.md](../world.md#objects)
 - A search for a way keeps its state in slices on the mesh and its open nodes in a heap,
   where it allocated for each node and scanned every open node for the cheapest.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - `Mesh.PlanWhere`, `Mesh.ClosestPoint`, and `Mesh.Within` find the triangles near a point
   through a grid, where they measured the distance to every triangle.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - An npc that is walking follows the nodes it last searched for and searches again about
   twice a second, where it searched on every update.
   [completed/npcs-follow-the-nodes-they-planned-through.md](./completed/npcs-follow-the-nodes-they-planned-through.md)
@@ -145,10 +140,9 @@ owner's to say.
 - The neighbors of an npc are read from bodies gathered once an update into space the
   system keeps, where each npc copied the scientists and made a slice of its own: 144 KB
   an update to 18 KB with forty npcs.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - Straightening a path keeps its portals and points on the mesh, and an npc following its
   nodes has its waypoints written over the ones it had: 43 allocations to 3 on a long
-  route of the default map. [../profiling.md](../profiling.md#done-since-the-audit)
+  route of the default map.
 - A fixture is not placed across a wall or a door, and no wall is put between two tiles
   that one fixture covers. [../editor.md](../editor.md)
 - The objects of a map from the editor are the items placed on it there, in the middle of
@@ -158,7 +152,6 @@ owner's to say.
   near a polygon is taken out of it at once, and the lanes are found through the grid of
   the mesh: a breach between the two largest rooms of the default map went from 6.7 ms
   and 5.19 MB to 2.7 ms and 1.57 MB, and the mesh is what it was.
-  [../profiling.md](../profiling.md#done-since-the-audit)
 - The player, the rover, and the npcs of a map from the editor are placed there, each with
   a tool of its own, and saved with the map. [../editor.md](../editor.md)
 - The floor tool takes no floor from under a fixture or from under anything placed on a
@@ -167,4 +160,3 @@ owner's to say.
   id, the door opener reads the scientists once an update, and an npc weighs only the
   neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
   0.043 ms and 2.1 KB, and the simulator prints what it printed.
-  [../profiling.md](../profiling.md#done-since-the-audit)

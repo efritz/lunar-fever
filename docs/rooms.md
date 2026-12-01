@@ -118,9 +118,9 @@ takes well under a millisecond.
   Those are the small part: 0.15 ms of a breach on the default map.
 - **A room of the mesh is as large as the floor a body can walk over without a door**, so
   the default map is four of them, and one is most of the base. A breach beside that one
-  builds it again: 1.3 ms for most edges of the default map and 2.7 ms for the wall
-  between its two largest rooms, where it was 6.7 ms
-  ([profiling.md](./profiling.md#done-since-the-audit)). A base of many rooms behind
+  builds it again: 1.3 ms for most edges of the default map and 2.8 ms for the wall
+  between its two largest rooms
+  ([profiling.md](./profiling.md#what-is-expensive-today)). A base of many rooms behind
   doors pays for the rooms at the hole. Building less than a room is not done: the
   triangles of a room are cut from the whole of its outline.
 - `BenchmarkBreachDefaultMap` (`internal/game/world/level`) measures the whole of a
