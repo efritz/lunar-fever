@@ -11,6 +11,13 @@ type ShaderProgram struct {
 	id               uint32
 	vertexShaderID   uint32
 	fragmentShaderID uint32
+
+	// The uniforms are looked up once, when the program is linked, and the matrix is
+	// handed to GL from a buffer of the program's own: both happen on every Begin of a
+	// batch, where a lookup is a call into GL and a new buffer is garbage.
+	textureLocation  int32
+	projViewLocation int32
+	projView         [16]float32
 }
 
 func NewShaderProgram(vertexShaderSource, fragmentShaderSource string) *ShaderProgram {
@@ -34,32 +41,34 @@ func NewShaderProgram(vertexShaderSource, fragmentShaderSource string) *ShaderPr
 		id:               program,
 		vertexShaderID:   vertexShader,
 		fragmentShaderID: fragmentShader,
+		textureLocation:  uniformLocation(program, uTexture),
+		projViewLocation: uniformLocation(program, uProjView),
 	}
+}
+
+const (
+	uTexture  = "u_texture" + null
+	uProjView = "u_projView" + null
+)
+
+func uniformLocation(program uint32, name string) int32 {
+	location := gl.GetUniformLocation(program, gl.Str(name))
+	if location == -1 {
+		panic(fmt.Errorf("unknown uniform variable %q", name))
+	}
+
+	return location
 }
 
 func (p *ShaderProgram) Use() {
 	gl.UseProgram(p.id)
 }
 
-const uTexture = "u_texture" + null
-
 func (p *ShaderProgram) SetTexture() {
-	uTextureLocation := gl.GetUniformLocation(p.id, gl.Str(uTexture))
-	if uTextureLocation == -1 {
-		panic(fmt.Errorf("unknown uniform variable %q", uTexture))
-	}
-
-	gl.Uniform1i(uTextureLocation, 0)
+	gl.Uniform1i(p.textureLocation, 0)
 }
 
-const uProjView = "u_projView" + null
-
 func (p *ShaderProgram) SetProjectionMatrix(m math.Matrix4f32) {
-	uProjViewLocation := gl.GetUniformLocation(p.id, gl.Str(uProjView))
-	if uProjViewLocation == -1 {
-		panic(fmt.Errorf("unknown uniform variable %q", uProjView))
-	}
-
-	buffer := m.IntoBuffer(make([]float32, 0, 16))
-	gl.UniformMatrix4fv(uProjViewLocation, 1, false, &buffer[0])
+	m.IntoBuffer(p.projView[:0])
+	gl.UniformMatrix4fv(p.projViewLocation, 1, false, &p.projView[0])
 }

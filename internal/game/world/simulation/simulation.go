@@ -37,6 +37,23 @@ type Simulation struct {
 type staticBody struct {
 	entity    entity.Entity
 	component *physics.PhysicsComponent
+
+	// bound is what coverBound last worked out, for the body where it then lay.
+	bound       math.Rect
+	position    math.Vector
+	orientation float32
+	bounded     bool
+}
+
+// coverBound returns the bounds of the body in the world. Nearly every obstacle is a wall
+// that never moves, so they are worked out again only for a body that has moved or turned.
+func (b *staticBody) coverBound() math.Rect {
+	body := b.component.Body
+	if !b.bounded || b.position != body.Position || b.orientation != body.Orient {
+		b.bound, b.position, b.orientation, b.bounded = body.CoverBound(), body.Position, body.Orient, true
+	}
+
+	return b.bound
 }
 
 func New(tileMap *maps.TileMap) *Simulation {
@@ -253,8 +270,14 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		frame.Target = &target
 	}
 
-	for _, obstacle := range s.obstacles {
-		if obstacle.component.CollisionsDisabled {
+	// A body touches very few of the obstacles of a map, and working out a contact is most
+	// of what a run costs, so one is asked for only where the bounds of the two overlap.
+	// Shapes that touch have bounds that do, so nothing that was a contact is passed over.
+	bound := body.CoverBound()
+
+	for i := range s.obstacles {
+		obstacle := &s.obstacles[i]
+		if obstacle.component.CollisionsDisabled || !bound.Intersects(obstacle.coverBound()) {
 			continue
 		}
 

@@ -36,21 +36,21 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 		bounds := component.Body.CoverBound()
 		w, h := bounds.Width(), bounds.Height()
 
-		opts := []rendering.DrawOptionFunc{}
+		// The options are filled in here and not handed over as functions: a slice of
+		// them, and each function in it, would be made anew for every door on every frame.
+		options := rendering.DrawOptions{Color: rendering.White, ScaleX: 1, ScaleY: 1}
 		if h > w {
 			w, h = h, w
-			opts = append(opts,
-				rendering.WithOrigin(32, 32),
-				rendering.WithRotation((90+180)*stdmath.Pi/180),
-			)
+			options.OriginX, options.OriginY = 32, 32
+			options.Rotation = (90 + 180) * stdmath.Pi / 180
 		}
 
 		// A locked door is drawn in red, so that it can be told from one that will open
 		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok && doorComponent.Locked {
-			opts = append(opts, rendering.WithColor(lockedDoorColor))
+			options.Color = lockedDoorColor
 		}
 
-		s.SpriteBatch.Draw(s.texture, bounds.Min.X, bounds.Min.Y, w, h, opts...)
+		s.SpriteBatch.DrawWithOptions(s.texture, bounds.Min.X, bounds.Min.Y, w, h, options)
 	}
 
 	s.SpriteBatch.End()

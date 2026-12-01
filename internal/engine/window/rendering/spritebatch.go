@@ -300,7 +300,9 @@ func (sb *SpriteBatch) render() {
 	// Text is drawn with a vertex array and buffer of its own, so rebind ours on every flush
 	gl.BindVertexArray(sb.vao)
 	gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
-	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(sb.vertices), gl.STREAM_DRAW)
+	// A pointer to the first value and not the slice, which would be moved to the heap on
+	// every flush to be handed over as an interface. flush never renders an empty batch.
+	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(&sb.vertices[0]), gl.STREAM_DRAW)
 
 	gl.BindTexture(gl.TEXTURE_2D, sb.textureID)
 	gl.DrawArrays(gl.TRIANGLES, 0, numTriangles)

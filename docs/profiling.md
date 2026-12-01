@@ -234,12 +234,42 @@ about a row is here, with what it measured.
   | A, ten npcs    | 0.018 to 0.009 ms   | 0.35 s to 0.11 s           | 72.6 MB to 11.3 MB (3.6 to 0.6 KB an update) |
   | C, forty npcs  | 0.091 to 0.043 ms   | 3.31 s to 1.60 s           | 402 MB to 93 MB (8.9 to 2.1 KB an update)    |
 
-  What is left in C is the npcs: `npcMovementSystem` is 0.032 ms of the 0.043 ms. The
-  simulator's own measuring (row 9) is untouched, and is three quarters of its CPU.
+  What is left in C is the npcs: `npcMovementSystem` is 0.032 ms of the 0.043 ms.
+
+- **Row 9, the simulator's measuring.** `Simulation.snapshot` asks for a contact with an
+  obstacle only where the bounds of the two overlap, and keeps the bounds of an obstacle
+  until it moves (`staticBody.coverBound`). In A, `snapshot` was 3.66 s of 4.77 s of CPU
+  samples; the profiled run went from 5.45 s to 1.31 s, and the tests of
+  `world/simulation` from 2.7 s to 0.7 s as the least of three, under a load of 11. The
+  text of the run is the same to the byte. It is not the body index the row proposed, and
+  `offMeshDistance` still looks at every node of the graph (0.14 s of the 4.77 s).
+
+- **Drawing, measured, and rows 1 and 4 of the table below.** The unattended run of the
+  game on the default map (30 s, a load of 12) had a frame of 1.15 ms in the mean and
+  3.8 ms at p99: 0.52 ms in the swap, 0.55 ms asleep, 0.16 ms in the render systems, and
+  0.03 ms in the update. Nothing drawn is near a frame of the display. What it found was
+  garbage, 8.4 MB a second and 79 collections in the run:
+  - `maps.WithAestheticBits` was 152.8 MB of the 240.9 MB allocated (63%). The base
+    renderer keeps what it derived for as long as the tiles are what they were
+    (`BaseRenderer.decoratedTileMap`), which it finds by comparing them on every frame,
+    since neither an edit nor a breach tells it.
+  - `SpriteBatch.render` moved the slice of vertices to the heap on every flush, to hand
+    it to `gl.Ptr` (985,000 objects, 38 a frame, which is also the number of draw calls a
+    frame). It hands over a pointer to the first value.
+  - `ShaderProgram.SetProjectionMatrix` looked its uniform up through GL and made a
+    buffer on every `Begin` (314,000 objects, 12 a frame). The program looks its uniforms
+    up once when it is linked and keeps the buffer.
+  - The door render system built a slice of option functions for each door (352,000
+    objects). It fills in a `DrawOptions` and calls `DrawWithOptions`.
+
+  After, the same run allocated 1.35 MB a second with 14 collections, and
+  `baseRenderSystem` went from 0.060 ms to 0.038 ms, under a load of 19 where the first
+  run had 12. None of the four is in the allocation profile any longer: what allocates
+  now is the npcs.
 
 ### Drawing: read, not measured
 
-Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.
+Not measured by the audit: a window cannot be opened in the sandbox it ran in, and nothing headless draws. The run that came after, and what it changed in rows 1 and 4, is under [Done since the audit](#done-since-the-audit). These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.
 
 | What                                                                     | Where                                                                                                  | Why it looks costly                                                                                                                                                                                                                                                  | A fix would probably                                                                                              |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

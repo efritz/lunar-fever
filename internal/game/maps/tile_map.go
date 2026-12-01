@@ -311,6 +311,11 @@ func (m *TileMap) Clone() *TileMap {
 	return &TileMap{width: m.width, height: m.height, data: slices.Clone(m.data)}
 }
 
+// Equal reports whether the other map has the same size and the same tiles.
+func (m *TileMap) Equal(other *TileMap) bool {
+	return m.width == other.width && m.height == other.height && slices.Equal(m.data, other.data)
+}
+
 // Trim returns the part of the map that has anything on it, with a tile to spare around
 // it.
 func (m *TileMap) Trim() *TileMap {

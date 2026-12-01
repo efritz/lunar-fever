@@ -39,10 +39,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## The map and the editor
 
-- The base renderer derives the tile bits that exist only for drawing on every frame, from
-  a clone of the whole map, in view or not. Read and not measured.
-  `TODO - cache` in `internal/game/client/maprender/base_renderer.go`, and
-  [../profiling.md](../profiling.md#drawing-read-not-measured).
 - Saving from the editor by key panics when the save fails, where a view can now end the
   game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
   the owner's to say. `internal/game/client/editor/editor.go`
@@ -80,8 +76,6 @@ and the base renderer are under their own headings above.
 - The door opener still holds every door against every scientist, from what it read of
   them once an update. What is left of row 8.
   [../profiling.md](../profiling.md#done-since-the-audit)
-- The simulator spends over half of its CPU measuring contacts against every obstacle, nearly
-  four times what the systems it measures spend. Row 9.
 - Each tile in view is asked for every kind of bit through a map of textures, twice a frame.
   Read and not measured.
   [../profiling.md](../profiling.md#drawing-read-not-measured)
@@ -90,8 +84,8 @@ and the base renderer are under their own headings above.
   [../profiling.md](../profiling.md#drawing-read-not-measured)
 - The prompt beside the player measures the distance to every door on every frame. Read and
   not measured. [../profiling.md](../profiling.md#drawing-read-not-measured)
-- The times of the audit were taken on a machine other sessions kept busy, and none of the
-  drawing was measured at all. Both want a run on a quiet machine with a window.
+- The times of the audit, and of the run that measured the drawing after it, were taken on
+  a machine other sessions kept busy. Both want a run on a quiet machine with a window.
   [../profiling.md](../profiling.md#what-is-expensive-today)
 
 ## Physics
@@ -109,6 +103,13 @@ owner's to say.
 
 ## Done
 
+- The base renderer keeps the tile bits that exist only for drawing until the tiles change,
+  where it derived them from a clone of the whole map on every frame, and a flush, a
+  `Begin`, and a door no longer allocate.
+  [../profiling.md](../profiling.md#done-since-the-audit)
+- The simulator asks for a contact with an obstacle only where its bounds overlap the
+  body's, where it asked of every obstacle after every update. Row 9.
+  [../profiling.md](../profiling.md#done-since-the-audit)
 - A check holds the shape of a plan and where it lives: `plans` in `dev/harness-lint`, as
   proposed in
   [completed/plans-in-the-repository.md](./completed/plans-in-the-repository.md), under

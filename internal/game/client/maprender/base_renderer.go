@@ -13,6 +13,8 @@ import (
 type BaseRenderer struct {
 	spriteBatch   *rendering.SpriteBatch
 	tileMap       *maps.TileMap
+	decorated     *maps.TileMap
+	decoratedFrom *maps.TileMap
 	textures      map[maps.TileBitIndex]baseTexture
 	fixturesAtlas rendering.Texture
 }
@@ -28,7 +30,7 @@ func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *renderin
 
 // Render draws the tiles of the map that lie in the part of the world in view.
 func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGraph *navmesh.NavigationGraph, debugging bool) {
-	tileMap := maps.WithAestheticBits(r.tileMap) // TODO - cache
+	tileMap := r.decoratedTileMap()
 	visible := maps.TilesIn(view, tileMap.Width(), tileMap.Height())
 
 	r.spriteBatch.Begin()
@@ -43,6 +45,20 @@ func (r *BaseRenderer) Render(view math.Rect, rooms []navmesh.Room, navigationGr
 	}
 
 	r.spriteBatch.End()
+}
+
+// decoratedTileMap returns the map with the bits that exist only to be drawn. Deriving them
+// copies the map and passes over all of it twice, so the result is kept for as long as the
+// map is what it was derived from. The editor writes to the map with every edit and the
+// game with every breach, and neither says so: the tiles are compared on every frame, which
+// is one pass over them that allocates nothing.
+func (r *BaseRenderer) decoratedTileMap() *maps.TileMap {
+	if r.decorated == nil || !r.tileMap.Equal(r.decoratedFrom) {
+		r.decoratedFrom = r.tileMap.Clone()
+		r.decorated = maps.WithAestheticBits(r.tileMap)
+	}
+
+	return r.decorated
 }
 
 // drawTiles draws, on every tile in view, either the texture of its floor or the textures
