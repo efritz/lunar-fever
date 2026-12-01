@@ -1,11 +1,11 @@
 ---
 name: harvest-feedback
-description: Read the feedback players sent to the Lunar Fever release server from the game's terminal, consolidate entries that say the same thing, decide what each one is (a feature wanted, something broken, or nothing to act on), record what became of it on the server, and hand what is worth acting on to the set-goals skill. Use when asked to harvest, read, triage, summarize, consolidate, or clear player feedback, or to see what players are asking for.
+description: Read the feedback players sent to the Lunar Fever release server from the game's pause menu, consolidate entries that say the same thing, decide what each one is (a feature wanted, something broken, or nothing to act on), record what became of it on the server, and hand what is worth acting on to the set-goals skill. Use when asked to harvest, read, triage, summarize, consolidate, or clear player feedback, or to see what players are asking for.
 ---
 
 # Skill: harvest the feedback
 
-A player writes feedback in the terminal the game was started in, and it is kept on the
+A player writes feedback in a box on the pause menu, and it is kept on the
 release server until someone reads it (`docs/releases.md`, under Feedback). Harvesting is
 reading all of it, making one entry of those that say the same thing, and writing on each
 what became of it. What is worth acting on then becomes a line in `docs/plans` by the

@@ -42,6 +42,9 @@ func testScreens() (*Screens, *window.Context, *stubView, *int) {
 		return gameplay
 	})
 
+	// No test reaches the release server: one that sends feedback says where it goes.
+	screens.sendFeedback = func(string) error { return nil }
+
 	return screens, engineCtx, gameplay, &games
 }
 

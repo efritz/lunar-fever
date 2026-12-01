@@ -41,7 +41,7 @@ A top-down game about a base on the moon. This is what can be done in it today:
   rover, and the charges that are placed on it there ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).
-- A player writes feedback in the terminal the game was started in, and it is kept on the
+- A player writes feedback in a box on the pause menu, and it is kept on the
   release server until it is read ([../releases.md](../releases.md#feedback)).
 
 ## What it is to become

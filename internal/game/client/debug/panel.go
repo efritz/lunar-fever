@@ -5,8 +5,6 @@ import (
 	"io"
 	"strings"
 	"sync"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/efritz/lunar-fever/internal/game/client"
 )
@@ -21,7 +19,6 @@ const (
 	keyOnly
 	keyAll
 	keyNone
-	keyFeedback
 	keyInterrupt
 )
 
@@ -55,8 +52,6 @@ func parseKeys(read []byte) []panelKey {
 			keys = append(keys, keyAll)
 		case 'n':
 			keys = append(keys, keyNone)
-		case 'f':
-			keys = append(keys, keyFeedback)
 		case 0x03:
 			keys = append(keys, keyInterrupt)
 		}
@@ -129,111 +124,9 @@ type panel struct {
 	shown  client.DebugDisplay
 	queued int
 
-	// typing is set while the player writes feedback, typed is what they have written so
-	// far, and feedback is what the panel last had to say of it.
-	typing   bool
-	typed    []rune
-	feedback string
-
 	// drawn is how many lines of the terminal the panel takes up, and zero before it has
 	// been drawn.
 	drawn int
-}
-
-// maxFeedbackTyped is how many characters of feedback the panel takes.
-const maxFeedbackTyped = 1000
-
-// isTyping reports whether what is read from the terminal is feedback being written, and
-// not keys of the panel.
-func (p *panel) isTyping() bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	return p.typing
-}
-
-// write takes what was read from the terminal while the player writes feedback. Enter ends
-// it and returns what was written, to be sent, unless that is nothing. Escape ends it with
-// nothing sent. The second flag is set by control-C, which ends the game as it always does.
-func (p *panel) write(read []byte) (text string, interrupted bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	for i, r := range string(read) {
-		switch {
-		case r == 0x03:
-			return "", true
-
-		case r == '\r' || r == '\n':
-			p.typing = false
-			text = strings.TrimSpace(string(p.typed))
-			p.typed = nil
-
-			if text == "" {
-				p.feedback = "no feedback sent"
-			} else {
-				p.feedback = "sending feedback..."
-			}
-
-			return text, false
-
-		case r == 0x1b:
-			// An arrow or another key that sends a sequence begins with an escape too,
-			// and is not one: what is left of what was read is that sequence.
-			if i+1 < len(read) {
-				return "", false
-			}
-
-			p.typing, p.typed, p.feedback = false, nil, "no feedback sent"
-			return "", false
-
-		case r == 0x7f || r == 0x08:
-			if len(p.typed) > 0 {
-				p.typed = p.typed[:len(p.typed)-1]
-			}
-
-		case r == utf8.RuneError || !unicode.IsPrint(r):
-
-		case len(p.typed) < maxFeedbackTyped:
-			p.typed = append(p.typed, r)
-		}
-	}
-
-	return "", false
-}
-
-// sent is told how sending the feedback went.
-func (p *panel) sent(err error) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	if err != nil {
-		p.feedback = "feedback not sent: " + err.Error()
-	} else {
-		p.feedback = "feedback sent, thank you"
-	}
-
-	p.drawLocked()
-}
-
-// feedbackLine returns the line of the panel that the feedback is written on. What does
-// not fit the terminal is cut from its start, so that what is being typed stays in view.
-func (p *panel) feedbackLine() panelLine {
-	if !p.typing {
-		return panelLine{p.feedback, stylePlain}
-	}
-
-	const prompt, hint = "feedback> ", "   (enter sends, esc cancels)"
-
-	typed := append(append([]rune{}, p.typed...), '_')
-	if len(typed) == 1 {
-		typed = append(typed, []rune(hint)...)
-	}
-	if room := p.width() - len(prompt); room > 0 && len(typed) > room {
-		typed = typed[len(typed)-room:]
-	}
-
-	return panelLine{prompt + string(typed), stylePlain}
 }
 
 func newPanel(out io.Writer, width func() int) *panel {
@@ -265,8 +158,6 @@ func (p *panel) press(key panelKey) string {
 		line = "on all"
 	case keyNone:
 		line = "off all"
-	case keyFeedback:
-		p.typing, p.typed, p.feedback = true, nil, ""
 	}
 
 	if line != "" {
@@ -374,8 +265,7 @@ func (p *panel) lines() []panelLine {
 	return append(
 		lines,
 		panelLine{"", stylePlain},
-		panelLine{"↑↓ move   space toggle   o only   a all   n none   f feedback   ^C quit", styleDim},
+		panelLine{"↑↓ move   space toggle   o only   a all   n none   ^C quit", styleDim},
 		panelLine{status, stylePlain},
-		p.feedbackLine(),
 	)
 }

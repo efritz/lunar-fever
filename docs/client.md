@@ -192,7 +192,6 @@ date with the game, `p` included.
 | space, enter         | toggle the display or set under the cursor        |
 | `o`                  | show only it                                      |
 | `a`, `n`             | show everything, show nothing                     |
-| `f`                  | write feedback: enter sends it, escape gives it up |
 | control-C            | end the game                                      |
 
 - The panel needs the terminal in raw mode (`golang.org/x/term`), which `main` puts back
@@ -216,7 +215,6 @@ display or a set.
 | `<name>...`        | the same as `toggle`                                         |
 | `only <name>...`   | shows them and hides every other                             |
 | `list`             | every display and set, and which are shown                   |
-| `feedback <text>`  | sends the text to the release server                         |
 | `help`             | the commands                                                 |
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
@@ -229,12 +227,6 @@ In the game, `p` hides the overlay, and shows what it last hid (everything, the 
   is run when a game next updates, and the panel says how many are waiting. It holds
   sixteen, and drops what is asked for past that. Which displays are up belongs to one
   game, so a new game starts with none.
-- **Feedback is sent by the terminal and not by a game** ([releases.md](./releases.md#feedback)).
-  It waits on the network, which the game's thread never does, and it can be written in a
-  menu, where no game is updated. So it is the one thing typed that is not a line for the
-  console system: the goroutine that reads the terminal sends it, and the last line of the
-  panel says how that went. While it is being written in the panel, every key is a
-  character of it, control-C aside.
 - A new display is a constant and a row in `client/debug_overlay.go`, and a check of
   `Debug.Shows` in what draws it. A new command is a case in `execute`.
 
@@ -256,17 +248,27 @@ breaches.
   ([engine.md](./engine.md)). Up and down move through the entries and wrap, and enter
   chooses.
 
-  | Menu      | Entries                                                         | Opened by            |
-  | --------- | --------------------------------------------------------------- | -------------------- |
-  | main      | Download update (when there is one), Play, Tile editor, Exit    | starting the game    |
-  | pause     | Resume, Main menu, Exit. Space resumes as well; escape does not | escape in the game   |
-  | editor    | Save, Cancel, Main menu. Escape closes it                       | escape in the editor |
-  | objective | none: a panel with the objective, for as long as tab is held    | tab in the game      |
+  | Menu      | Entries                                                                   | Opened by                  |
+  | --------- | ------------------------------------------------------------------------- | -------------------------- |
+  | main      | Download update (when there is one), Play, Tile editor, Exit              | starting the game          |
+  | pause     | Resume, Main menu, Feedback, Exit. Space resumes as well; escape does not | escape in the game         |
+  | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
+  | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
+  | feedback  | none: a box to write in. Enter sends it, and escape closes it             | Feedback in the pause menu |
 - **`menu.Load` replaces every view with a new one and builds it off the game's thread**, with
   a spinner turning meanwhile. What it builds may read files and compute. Whatever touches
   the window (a texture, a draw) belongs in the `Init` of the view it returns.
 - A pause menu is over the game and takes its focus. It is an overlay only while it closes,
   so the game resumes as the menu fades.
+- **The feedback box is a view over the pause menu** (`menu/menu_feedback.go`), and takes
+  its focus, so a space typed in it resumes nothing. It reads the characters the keyboard
+  typed and not keys ([engine.md](./engine.md#input-and-the-camera)), and takes the
+  printable characters of ASCII, which are what the font draws, up to 1000 of them.
+  Sending waits on the network, which the game's thread never does: a goroutine sends
+  ([releases.md](./releases.md#feedback)), and the box reads how that went on a later
+  update and says so under itself. What was sent is cleared, and what was not stays in
+  the box for enter to try again. A test puts its own sender on the `Screens`, so none
+  reaches the server.
 - `LUNAR_FEVER_START=gameplay` starts in the game without the menu or the update check,
   for unattended runs ([profiling.md](./profiling.md)).
 

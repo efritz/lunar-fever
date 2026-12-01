@@ -127,8 +127,8 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 
 ## Feedback
 
-A player writes something in the terminal the game was started in
-([client.md](./client.md#the-debug-overlay)), and it is kept on the server until someone
+A player writes something in the box the pause menu opens
+([client.md](./client.md#menus-and-screens)), and it is kept on the server until someone
 reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 
 - **The game sends the text, its version, and its platform, and nothing else**

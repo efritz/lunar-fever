@@ -20,6 +20,7 @@ func (s *Screens) PauseMenu() view.View {
 		menu := NewMenu(s.engineCtx, transition, &PauseMenu{Context: s.engineCtx, transition: transition})
 		menu.AddEntry("Resume", transition.Close)
 		menu.AddEntry("Main menu", s.load(s.MainMenu))
+		menu.AddEntry("Feedback", func() { s.engineCtx.ViewManager.Add(s.FeedbackMenu()) })
 		menu.AddEntry("Exit", s.engineCtx.Quit)
 
 		return menu

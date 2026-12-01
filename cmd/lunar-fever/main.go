@@ -12,7 +12,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/debug"
 	"github.com/efritz/lunar-fever/internal/game/client/gameplay"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
-	"github.com/efritz/lunar-fever/internal/updates"
 )
 
 func main() {
@@ -27,9 +26,8 @@ func main() {
 	}
 
 	// The terminal the game was started in takes the debug commands, for as long as the
-	// program runs: every game is handed the same one. It is also where a player writes
-	// feedback, which goes to the release server.
-	terminal := debug.OpenTerminal(os.Stdin, os.Stdout, updates.SendFeedback)
+	// program runs: every game is handed the same one.
+	terminal := debug.OpenTerminal(os.Stdin, os.Stdout)
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
 		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
