@@ -169,6 +169,22 @@ about a row is here, with what it measured.
   change who an npc sees: the one it waits on for a lane is found among its neighbors
   wherever it is (`npcUpdate.laneBlocker`).
 
+- **Row 1 and row 5, straightening a path.** What straightening writes down as it goes,
+  its portals and its points, is kept on the mesh (`navmesh.smoother` in
+  `internal/game/maps/navmesh/smooth.go`), and an npc that follows its nodes has the
+  waypoints written over the ones it had (`Mesh.FollowInto`). `findSharedEdge` returns two
+  points and not a slice of them. `BenchmarkPlanDefaultMapLongRoute` went from 5.9 µs,
+  2.6 KB, and 43 allocations to 5.5 µs, 437 B, and 3, the short route from 13 allocations
+  to 2, and the long route of the test map from 32 to 2: what is left is the route and
+  the waypoints a plan returns. On the default map with forty npcs, as for row 2 above,
+  what the systems allocate went from 117 MB to 59 MB over the run, which is 18 KB an
+  update to 9 KB, and the mean of `npcMovementSystem` from 0.09 ms to 0.08 ms. Most of
+  the 59 MB is row 4. The simulator prints what it printed. An npc that follows its nodes
+  still finds the node it stands in on every update (`Mesh.Locate`), which was 2 of the
+  36 CPU samples in `npcMovementSystem` of that run and was left alone: the node the
+  nearest triangle gives is not the one a cheaper test of the node it last stood in would
+  give at an edge that two share.
+
 ### Drawing: read, not measured
 
 Not measured: a window cannot be opened in the sandbox the audit ran in, and nothing headless draws. These come from reading `internal/game/client/render`, `internal/game/client/maprender`, and `internal/engine/window/rendering`, and no number stands behind any of them. The run that would measure them is the unattended one of the `profile-game` skill, read from the spans of the render systems.

@@ -34,6 +34,9 @@ type Mesh struct {
 	// searches so that one allocates only the path it returns. It and the grid make
 	// asking anything of a mesh something for one goroutine at a time.
 	searcher searcher
+
+	// smoother holds what straightening a path writes down, in the same way.
+	smoother smoother
 }
 
 func NewMesh(base *Base) *Mesh {
@@ -132,7 +135,14 @@ func (m *Mesh) End(target math.Vector) (node int, point math.Vector, _ bool) {
 // is in the first. It is the last step of a plan, and all of one for a body that is still
 // among the nodes it planned its way through.
 func (m *Mesh) Follow(route []int, position, end math.Vector) []math.Vector {
-	return smoothPath(m.graph, route, position, end)[1:]
+	return m.FollowInto(nil, route, position, end)
+}
+
+// FollowInto is Follow that puts the waypoints in the given slice, over whatever it held,
+// so that a body that asks on every update allocates only when its way grows longer than
+// any it has had.
+func (m *Mesh) FollowInto(waypoints []math.Vector, route []int, position, end math.Vector) []math.Vector {
+	return m.smoother.smooth(waypoints[:0], m.graph, route, position, end)
 }
 
 // Walk returns how far it is on foot from one point to another, keeping clear of the

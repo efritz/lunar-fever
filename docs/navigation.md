@@ -49,8 +49,8 @@ costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
   (`plannedRoute`): the nodes of the navigation graph it passes through, and everything
   they were searched for with. An npc that stands exactly where it stood is given the
   same way again. One that has moved is given the way through what is left of those nodes
-  from where it now stands (`npcUpdate.follow`, `Mesh.Follow`), which is the way a plan
-  through them would give. Chosen over searching on every update, which was 84% to 95% of
+  from where it now stands (`npcUpdate.follow`, `Mesh.FollowInto`), which is the way a
+  plan through them would give, written over the waypoints it had. Chosen over searching on every update, which was 84% to 95% of
   all plans and most of the cost of walking a crowd, and over keeping the points of a
   path, which would need waypoints to be passed and a tolerance for being off them in
   corridors with four units to spare.

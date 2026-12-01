@@ -327,7 +327,9 @@ func (u *npcUpdate) follow() (waypoints []math.Vector, route []int, _ bool) {
 
 	planned.position = u.position
 	planned.route = planned.route[at:]
-	planned.waypoints = u.s.Mesh().Follow(planned.route, u.position, planned.end)
+	// The waypoints are written over the ones the npc had, which nothing else holds: what
+	// reads them from the component reads them again on every update or copies them.
+	planned.waypoints = u.s.Mesh().FollowInto(planned.waypoints, planned.route, u.position, planned.end)
 
 	return planned.waypoints, planned.route, true
 }

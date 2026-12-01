@@ -283,3 +283,31 @@ func TestIslands(t *testing.T) {
 		assert.NotContains(t, rest, island)
 	}
 }
+
+func TestMeshFollowInto(t *testing.T) {
+	mesh := testMesh()
+
+	from, target := maps.TileCenter(1, 1), maps.TileCenter(12, 10)
+	planned, route, ok := mesh.Plan(from, target, nil)
+	require.True(t, ok)
+	require.Greater(t, len(planned), 1, "the way across the base turns a corner")
+
+	_, end, ok := mesh.End(target)
+	require.True(t, ok)
+
+	// Over whatever the slice held, and the same as a slice of its own would get.
+	held := []math.Vector{v(1, 2), v(3, 4), v(5, 6), v(7, 8), v(9, 10), v(11, 12), v(13, 14), v(15, 16)}
+	waypoints := mesh.FollowInto(held, route, from, end)
+	assert.Equal(t, planned, waypoints)
+	assert.Equal(t, mesh.Follow(route, from, end), waypoints)
+
+	// A way that was straightened between two others is not left in what the mesh keeps.
+	other, otherRoute, ok := mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
+	require.True(t, ok)
+	assert.Len(t, other, 1)
+	assert.NotEmpty(t, otherRoute)
+	assert.Equal(t, planned, mesh.FollowInto(waypoints, route, from, end))
+
+	allocs := testing.AllocsPerRun(100, func() { waypoints = mesh.FollowInto(waypoints, route, from, end) })
+	assert.Zero(t, allocs, "following nodes into a slice with room for the way allocates nothing")
+}

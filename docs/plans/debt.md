@@ -64,17 +64,15 @@ command behind each, and what a fix would probably be. None is felt on the defau
 ten npcs, where an update is 0.05 ms. They are what a larger base or crowd pays. The breach
 and the base renderer are under their own headings above.
 
-- An npc that is following the nodes it holds still finds the node it stands in and
-  works out the points through them on every update, which is what is left of row 1.
+- An npc that is following the nodes it holds still finds the node it stands in on every
+  update, and works out the points through them, though that no longer allocates. Small
+  when measured: what is left of row 1.
   [../profiling.md](../profiling.md#done-since-the-audit)
 - Each npc reads every other scientist on every update, and weighs each however far away,
   which is quadratic. It no longer allocates. What is left of row 2.
   [../profiling.md](../profiling.md#done-since-the-audit)
 - `Collection.Entities` copies the collection for every caller, on every update and frame,
   though few callers change it. Row 4.
-- Straightening a path allocates its portals and points on every plan, 43 allocations on
-  a long route of the default map. `smoothPath` in `internal/game/maps/navmesh/smooth.go`,
-  and [../profiling.md](../profiling.md#done-since-the-audit).
 - `OnMesh` looks at every triangle it is handed, and `NewLaneMap` hands it every triangle
   of the mesh for each point it probes, which is quadratic in the mesh. Row 6, and
   [../profiling.md](../profiling.md#done-since-the-audit).
@@ -147,3 +145,6 @@ owner's to say.
   system keeps, where each npc copied the scientists and made a slice of its own: 144 KB
   an update to 18 KB with forty npcs.
   [../profiling.md](../profiling.md#done-since-the-audit)
+- Straightening a path keeps its portals and points on the mesh, and an npc following its
+  nodes has its waypoints written over the ones it had: 43 allocations to 3 on a long
+  route of the default map. [../profiling.md](../profiling.md#done-since-the-audit)

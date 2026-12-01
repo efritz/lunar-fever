@@ -14,11 +14,12 @@ func TestFindSharedEdge(t *testing.T) {
 	t2 := []math.Vector{v(0, 0), v(10, 10), v(0, 10)}
 	t3 := []math.Vector{v(50, 50), v(60, 50), v(50, 60)}
 
-	shared := findSharedEdge(t1, t2)
-	require.Len(t, shared, 2)
-	assert.ElementsMatch(t, []math.Vector{v(0, 0), v(10, 10)}, shared)
+	from, to, ok := findSharedEdge(t1, t2)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []math.Vector{v(0, 0), v(10, 10)}, []math.Vector{from, to})
 
-	assert.Nil(t, findSharedEdge(t1, t3))
+	_, _, ok = findSharedEdge(t1, t3)
+	assert.False(t, ok)
 	assert.Panics(t, func() { findSharedEdge(t1[:2], t2) })
 }
 
