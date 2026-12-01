@@ -217,3 +217,23 @@ func (m *TileMap) RemoveFixture(row, col int) {
 		}
 	}
 }
+
+// fixtureExtents is the furthest up or to the left of a tile that a fixture covering the
+// tile can have its top left corner.
+const fixtureExtents = 8
+
+// FixtureCovering returns the tile that the fixture covering the tile at (row, col) has its
+// top left corner on, and false if no fixture covers the tile.
+func (m *TileMap) FixtureCovering(row, col int) (Tile, bool) {
+	for anchorRow := row - fixtureExtents; anchorRow <= row; anchorRow++ {
+		for anchorCol := col - fixtureExtents; anchorCol <= col; anchorCol++ {
+			if fixture, ok := m.GetFixture(anchorRow, anchorCol); ok {
+				if row < anchorRow+fixture.TileHeight && col < anchorCol+fixture.TileWidth {
+					return Tile{anchorRow, anchorCol}, true
+				}
+			}
+		}
+	}
+
+	return Tile{}, false
+}

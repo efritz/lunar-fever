@@ -21,6 +21,7 @@ import (
 const (
 	floorTool        = 0
 	verticalWallTool = 1
+	chargeTool       = 6
 )
 
 // menuView stands in for the menu the editor opens on escape.
@@ -401,14 +402,14 @@ func TestEditorSavesAndReopensTheMap(t *testing.T) {
 	require.True(t, e.tileMap.GetBit(3, 4, maps.InteriorWallEBit))
 	require.True(t, e.HasUnsavedChanges())
 
-	_, found, err := savedmap.Read()
+	_, _, found, err := savedmap.Read()
 	require.NoError(t, err)
 	require.False(t, found, "nothing is written until the map is saved")
 
 	command(e, glfw.KeyS)
 	assert.False(t, e.HasUnsavedChanges())
 
-	saved, found, err := savedmap.Read()
+	saved, _, found, err := savedmap.Read()
 	require.NoError(t, err)
 	require.True(t, found)
 	assert.True(t, sameMap(e.tileMap.Trim(), saved))
@@ -433,6 +434,70 @@ func TestEditorSavesAndReopensTheMap(t *testing.T) {
 	assert.Equal(t, [2]int{4 + mapPadding + 1 + mapGrowth, 3 + mapPadding + 1 + mapGrowth}, [2]int{reopened.tileMap.Width(), reopened.tileMap.Height()})
 	assert.True(t, sameMap(e.tileMap.Trim(), reopened.tileMap.Trim()), "growing keeps what was saved")
 	assert.False(t, reopened.HasUnsavedChanges(), "growing the map changes nothing that is saved")
+}
+
+// A charge is placed with its tool on the floor, saved with the map, and there when the
+// map is opened again, on the tile it was placed on however the map was trimmed and grew.
+func TestEditorPlacesItemsAndSavesThemWithTheMap(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	for _, col := range []int{3, 4, 5} {
+		pointAt(e, 3, col)
+		click(e)
+	}
+
+	tap(e, toolKey(chargeTool))
+	require.Same(t, tools[chargeTool], e.selected)
+
+	pointAt(e, 6, 6)
+	click(e)
+	assert.Empty(t, e.items.All(), "no charge is placed where there is no floor")
+	assert.False(t, isEmpty(e), "and the tool changes no tile")
+
+	pointAt(e, 3, 5)
+	click(e)
+	pointAt(e, 3, 3)
+	click(e)
+	charge := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: row, Col: col}}
+	}
+	require.Equal(t, []maps.Item{charge(3, 5), charge(3, 3)}, e.items.All())
+	require.True(t, e.HasUnsavedChanges())
+
+	// A click on a charge takes it away, and that is undone like any edit
+	click(e)
+	require.Equal(t, []maps.Item{charge(3, 5)}, e.items.All())
+	command(e, glfw.KeyZ)
+	require.ElementsMatch(t, []maps.Item{charge(3, 5), charge(3, 3)}, e.items.All())
+
+	// A charge whose floor is taken from under it is not saved
+	tap(e, toolKey(floorTool))
+	pointAt(e, 3, 3)
+	click(e)
+	require.False(t, hasFloor(e, 3, 3))
+	require.Len(t, e.items.All(), 2, "the editor still holds it, for the floor to be put back")
+
+	command(e, glfw.KeyS)
+	saved, items, found, err := savedmap.Read()
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, [2]int{4, 3}, [2]int{saved.Width(), saved.Height()}, "two tiles of floor with a border of one")
+	assert.Equal(t, []maps.Item{charge(1, 2)}, items.All(), "on its tile of the map as it was trimmed")
+	assert.True(t, saved.GetBit(1, 2, maps.FloorBit))
+
+	// The map grows up and to the left when the mouse nears those sides, and the charge
+	// stays on its tile
+	reopened := openEditor(t)
+	require.Equal(t, []maps.Item{charge(1, 2)}, reopened.items.All())
+	pointAt(reopened, 0, 1)
+	step(reopened)
+	require.NotZero(t, reopened.offsetRow)
+	require.NotZero(t, reopened.offsetCol)
+	moved := charge(1+reopened.offsetRow, 2+reopened.offsetCol)
+	assert.Equal(t, []maps.Item{moved}, reopened.items.All())
+	assert.True(t, hasFloor(reopened, moved.Tile.Row, moved.Tile.Col))
+	assert.Equal(t, []maps.Item{moved}, reopened.items.On(reopened.tileMap))
 }
 
 func TestEditorSaveFailure(t *testing.T) {

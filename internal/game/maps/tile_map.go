@@ -130,45 +130,52 @@ const MaxTileMapSide = 1024
 // MaxTileMapSide, which no map that was saved has.
 var ErrMapSize = errors.New("the map has a size this game does not read or write")
 
-// ReadTileMap reads a map that WriteTileMap wrote. A file that is not one, or that was cut
-// short, is an error: its width and height are checked against MaxTileMapSide and against
-// the data that follows them before anything is made of that size.
+// ReadTileMap reads the tiles of a map that WriteTileMap or WriteMap wrote. A file that is
+// not one, or that was cut short, is an error: its width and height are checked against
+// MaxTileMapSide and against the data that follows them before anything is made of that
+// size. What follows the last tile is not read: ReadMap reads the items there.
 func ReadTileMap(r io.Reader) (*TileMap, error) {
+	m, _, err := readTiles(r)
+	return m, err
+}
+
+// readTiles reads the tiles of a map, and returns what follows the last of them.
+func readTiles(r io.Reader) (*TileMap, []byte, error) {
 	byteReader := bufio.NewReader(r)
 
 	width, err := binary.ReadVarint(byteReader)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	height, err := binary.ReadVarint(byteReader)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	gridSize, err := binary.ReadVarint(byteReader)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if gridSize != constants.TileSize {
-		return nil, fmt.Errorf("%w: %d, want %d", ErrTileSize, gridSize, constants.TileSize)
+		return nil, nil, fmt.Errorf("%w: %d, want %d", ErrTileSize, gridSize, constants.TileSize)
 	}
 
 	if err := checkSize(width, height); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	// A tile takes at least one byte and at most MaxVarintLen64, so no more than that is
-	// read, and fewer bytes than tiles is a file that was cut short. Whatever follows the
-	// last tile is ignored, as it always was.
+	// A tile takes at least one byte and at most MaxVarintLen64, and the sections after the
+	// tiles no more than maxSectionBytes, so no more than that is read, and fewer bytes
+	// than tiles is a file that was cut short.
 	tiles := width * height
-	data, err := io.ReadAll(io.LimitReader(byteReader, tiles*binary.MaxVarintLen64))
+	data, err := io.ReadAll(io.LimitReader(byteReader, tiles*binary.MaxVarintLen64+maxSectionBytes(tiles)))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if int64(len(data)) < tiles {
-		return nil, fmt.Errorf(
+		return nil, nil, fmt.Errorf(
 			"%d by %d tiles with %d bytes after them: %w",
 			width, height, len(data), io.ErrUnexpectedEOF,
 		)
@@ -178,27 +185,37 @@ func ReadTileMap(r io.Reader) (*TileMap, error) {
 	for i := range m.data {
 		val, n := binary.Varint(data)
 		if n == 0 {
-			return nil, fmt.Errorf("tile %d of %d: %w", i, tiles, io.ErrUnexpectedEOF)
+			return nil, nil, fmt.Errorf("tile %d of %d: %w", i, tiles, io.ErrUnexpectedEOF)
 		}
 		if n < 0 {
-			return nil, fmt.Errorf("tile %d of %d: the value does not fit in 64 bits", i, tiles)
+			return nil, nil, fmt.Errorf("tile %d of %d: the value does not fit in 64 bits", i, tiles)
 		}
 
 		m.data[i] = val
 		data = data[n:]
 	}
 
-	return m, nil
+	return m, data, nil
 }
 
-// WriteTileMap writes a map for ReadTileMap. It refuses a map that ReadTileMap would, so
-// that nothing is saved that cannot be read back.
+// WriteTileMap writes the tiles of a map for ReadTileMap, with nothing after them. It
+// refuses a map that ReadTileMap would, so that nothing is saved that cannot be read back.
 func WriteTileMap(m *TileMap, w io.Writer) error {
-	if err := checkSize(int64(m.width), int64(m.height)); err != nil {
+	buf, err := appendTiles(nil, m)
+	if err != nil {
 		return err
 	}
 
-	var buf []byte
+	_, err = w.Write(buf)
+	return err
+}
+
+// appendTiles appends the tiles of a map as they are written to a file.
+func appendTiles(buf []byte, m *TileMap) ([]byte, error) {
+	if err := checkSize(int64(m.width), int64(m.height)); err != nil {
+		return nil, err
+	}
+
 	buf = binary.AppendVarint(buf, int64(m.width))
 	buf = binary.AppendVarint(buf, int64(m.height))
 	// The file has always recorded the size of a tile, so it still does
@@ -208,8 +225,7 @@ func WriteTileMap(m *TileMap, w io.Writer) error {
 		buf = binary.AppendVarint(buf, int64(val))
 	}
 
-	_, err := w.Write(buf)
-	return err
+	return buf, nil
 }
 
 // checkSize returns ErrMapSize for a width or height that a saved map cannot have.
@@ -315,7 +331,17 @@ func (m *TileMap) Clone() *TileMap {
 	return &TileMap{width: m.width, height: m.height, data: slices.Clone(m.data)}
 }
 
+// Trim returns the part of the map that has anything on it, with a tile to spare around
+// it.
 func (m *TileMap) Trim() *TileMap {
+	trimmed, _, _ := m.TrimShift()
+	return trimmed
+}
+
+// TrimShift returns what Trim does, and how far down and right a tile of this map lies in
+// it, which is not a positive number of tiles unless the map had nothing in its first row
+// or column. Whatever is placed by tile on the map, such as its items, moves by as much.
+func (m *TileMap) TrimShift() (trimmed *TileMap, dRow, dCol int) {
 	minRow, maxRow := math.MaxInt, -1
 	minCol, maxCol := math.MaxInt, -1
 
@@ -331,13 +357,13 @@ func (m *TileMap) Trim() *TileMap {
 	}
 
 	if maxRow < 0 || maxCol < 0 {
-		return NewTileMap(0, 0)
+		return NewTileMap(0, 0), 0, 0
 	}
 
 	const borderSize = 1
 	const padding = 2 * borderSize
 
-	trimmed := NewTileMap((maxCol-minCol+1)+padding, (maxRow-minRow+1)+padding)
+	trimmed = NewTileMap((maxCol-minCol+1)+padding, (maxRow-minRow+1)+padding)
 
 	for row := minRow; row <= maxRow; row++ {
 		for col := minCol; col <= maxCol; col++ {
@@ -349,5 +375,5 @@ func (m *TileMap) Trim() *TileMap {
 		}
 	}
 
-	return trimmed
+	return trimmed, borderSize - minRow, borderSize - minCol
 }

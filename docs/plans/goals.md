@@ -37,7 +37,8 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - The objective is to kill every other scientist. How many are alive of how many there
   were is in the corner of the window, and on the panel that tab holds up
   ([../world.md](../world.md#the-objective)). Nothing happens when it is done.
-- The base is drawn in a tile editor and saved to a file ([../editor.md](../editor.md)).
+- The base is drawn in a tile editor and saved to a file, with the charges that are
+  placed on it there ([../editor.md](../editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
   ([../releases.md](../releases.md)).
 - A player writes feedback in the terminal the game was started in, and it is kept on the

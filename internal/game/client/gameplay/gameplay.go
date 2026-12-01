@@ -92,7 +92,7 @@ func loadLevel() (level.Level, error) {
 		return level.Default(), nil
 	}
 
-	tileMap, found, err := savedmap.Read()
+	tileMap, items, found, err := savedmap.Read()
 	if err != nil {
 		return level.Level{}, err
 	}
@@ -100,7 +100,7 @@ func loadLevel() (level.Level, error) {
 		return level.Default(), nil
 	}
 
-	return level.Edited(tileMap), nil
+	return level.Edited(tileMap, items), nil
 }
 
 // unplayable is the view of a game whose level could not be loaded. A game is built off

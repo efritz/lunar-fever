@@ -395,3 +395,78 @@ func TestRemoveFixture(t *testing.T) {
 		assertRoundTrip(t, m, factory.Command(m, 2, 2), func(t *testing.T) {})
 	})
 }
+
+func TestItemCommands(t *testing.T) {
+	charge := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: row, Col: col}}
+	}
+
+	t.Run("affected tiles", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems()
+		add, remove := AddItem(items, maps.ItemCharge), RemoveItem(items)
+
+		assert.Equal(t, []maps.Tile{{2, 2}}, add.Affected(m, 2, 2))
+		assert.Nil(t, add.Affected(m, 0, 0), "no floor")
+		assert.Nil(t, remove.Affected(m, 2, 2), "nothing to remove")
+
+		AddFixture(maps.Fixtures[maps.FixtureBench]).Command(m, 2, 3).Execute()
+		assert.Nil(t, add.Affected(m, 2, 3), "under a bench")
+		assert.Nil(t, add.Affected(m, 3, 3), "under the far tile of a bench")
+
+		add.Command(m, 2, 2).Execute()
+		assert.Nil(t, add.Affected(m, 2, 2), "one to a tile")
+		assert.Equal(t, []maps.Tile{{2, 2}}, remove.Affected(m, 2, 2))
+	})
+
+	t.Run("an item changes no tile", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems()
+
+		assertRoundTrip(t, m, AddItem(items, maps.ItemCharge).Command(m, 2, 2), func(t *testing.T) {
+			assert.Equal(t, []maps.Item{charge(2, 2)}, items.All())
+		})
+		assert.Empty(t, items.All(), "undone")
+
+		before := snapshot(m)
+		AddItem(items, maps.ItemCharge).Command(m, 2, 2).Execute()
+		assert.Equal(t, before, snapshot(m))
+	})
+
+	t.Run("remove and undo", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems(charge(2, 2), charge(3, 3))
+
+		command := RemoveItem(items).Command(m, 2, 2)
+		command.Execute()
+		assert.Equal(t, []maps.Item{charge(3, 3)}, items.All())
+
+		command.Unexecute()
+		assert.ElementsMatch(t, []maps.Item{charge(2, 2), charge(3, 3)}, items.All())
+	})
+
+	t.Run("through the executor", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		items := maps.NewItems()
+		tool := Toggle{Add: AddItem(items, maps.ItemCharge), Remove: RemoveItem(items)}
+		executor := NewExecutor(m)
+
+		executor.PrepareAction(tool, 2, 2)
+		require.True(t, executor.ExecuteAction(2, 2))
+		require.Len(t, items.All(), 1)
+
+		_, isRemoveAction := executor.HasAction(tool, 2, 2)
+		assert.True(t, isRemoveAction, "a click on a charge takes it away")
+
+		executor.PrepareAction(tool, 2, 2)
+		require.True(t, executor.ExecuteAction(2, 2))
+		assert.Empty(t, items.All())
+
+		require.True(t, executor.Undo())
+		assert.Len(t, items.All(), 1)
+		require.True(t, executor.Undo())
+		assert.Empty(t, items.All())
+		require.True(t, executor.Redo())
+		assert.Equal(t, []maps.Item{charge(2, 2)}, items.All())
+	})
+}

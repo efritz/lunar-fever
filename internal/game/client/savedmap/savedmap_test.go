@@ -24,10 +24,11 @@ func inTempDir(t *testing.T) {
 func TestReadWithNoFileFindsNothing(t *testing.T) {
 	inTempDir(t)
 
-	tileMap, found, err := Read()
+	tileMap, items, found, err := Read()
 	require.NoError(t, err)
 	assert.False(t, found)
 	assert.Nil(t, tileMap)
+	assert.Nil(t, items)
 }
 
 func TestWriteReadRoundTrip(t *testing.T) {
@@ -39,12 +40,33 @@ func TestWriteReadRoundTrip(t *testing.T) {
 	m.SetBit(2, 3, maps.DoorEBit)
 	m.SetFixture(1, 1, maps.Fixtures[maps.FixtureBench])
 
-	require.NoError(t, Write(m))
+	require.NoError(t, Write(m, nil))
 
-	read, found, err := Read()
+	read, items, found, err := Read()
 	require.NoError(t, err)
 	require.True(t, found)
 	assert.Equal(t, m, read)
+	assert.Empty(t, items.All())
+}
+
+func TestWriteReadRoundTripWithItems(t *testing.T) {
+	inTempDir(t)
+
+	m := maps.NewTileMap(4, 3)
+	m.AddFloor(1, 1)
+	m.AddFloor(1, 2)
+	placed := maps.NewItems(
+		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 2}},
+		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 1}},
+	)
+
+	require.NoError(t, Write(m, placed))
+
+	read, items, found, err := Read()
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, m, read)
+	assert.Equal(t, placed.All(), items.All(), "in the order they were placed")
 }
 
 func TestWriteOverwritesLargerMap(t *testing.T) {
@@ -56,11 +78,11 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 			large.SetBits(row, col, -1)
 		}
 	}
-	require.NoError(t, Write(large))
+	require.NoError(t, Write(large, nil))
 
 	small := maps.NewTileMap(2, 2)
 	small.SetBit(0, 1, maps.FloorBit)
-	require.NoError(t, Write(small))
+	require.NoError(t, Write(small, nil))
 
 	// The file holds only the smaller map, with nothing of the larger one left after it.
 	var encoded bytes.Buffer
@@ -69,7 +91,7 @@ func TestWriteOverwritesLargerMap(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, encoded.Bytes(), contents)
 
-	read, found, err := Read()
+	read, _, found, err := Read()
 	require.NoError(t, err)
 	require.True(t, found)
 	assert.Equal(t, small, read)
@@ -82,7 +104,7 @@ func TestWriteThatFailsLeavesTheOldMap(t *testing.T) {
 
 	m := maps.NewTileMap(4, 3)
 	m.SetBit(1, 1, maps.FloorBit)
-	require.NoError(t, Write(m))
+	require.NoError(t, Write(m, nil))
 	saved, err := os.ReadFile(Path)
 	require.NoError(t, err)
 
@@ -110,7 +132,7 @@ func TestWriteThatCannotReplaceTheMapLeavesNothingBehind(t *testing.T) {
 	inTempDir(t)
 	require.NoError(t, os.Mkdir(Path, 0o755))
 
-	require.Error(t, Write(maps.NewTileMap(2, 2)))
+	require.Error(t, Write(maps.NewTileMap(2, 2), nil))
 
 	entries, err := os.ReadDir(".")
 	require.NoError(t, err)
@@ -120,7 +142,7 @@ func TestWriteThatCannotReplaceTheMapLeavesNothingBehind(t *testing.T) {
 
 func TestWriteLeavesNoFileBesideTheMap(t *testing.T) {
 	inTempDir(t)
-	require.NoError(t, Write(maps.NewTileMap(2, 2)))
+	require.NoError(t, Write(maps.NewTileMap(2, 2), nil))
 
 	entries, err := os.ReadDir(".")
 	require.NoError(t, err)
@@ -168,7 +190,7 @@ func TestReadFileThatCannotBeReadIsAnError(t *testing.T) {
 			inTempDir(t)
 			testCase.write(t)
 
-			tileMap, found, err := Read()
+			tileMap, _, found, err := Read()
 			require.Error(t, err)
 			assert.False(t, found)
 			assert.Nil(t, tileMap)

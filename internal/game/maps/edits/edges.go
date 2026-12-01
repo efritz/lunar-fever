@@ -47,8 +47,8 @@ func changeEdge(edge maps.TileEdge, from, to maps.EdgeKind) Edit {
 // same fixture, which a wall on the edge would cut in two.
 func underOneFixture(m *maps.TileMap, row, col int, edge maps.TileEdge) bool {
 	nRow, nCol := edge.Neighbor(row, col)
-	anchor, ok := fixtureCovering(m, row, col)
-	neighborAnchor, neighborOk := fixtureCovering(m, nRow, nCol)
+	anchor, ok := m.FixtureCovering(row, col)
+	neighborAnchor, neighborOk := m.FixtureCovering(nRow, nCol)
 
 	return ok && neighborOk && anchor == neighborAnchor
 }

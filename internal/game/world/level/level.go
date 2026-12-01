@@ -23,17 +23,33 @@ type ObjectSpawn struct {
 	Position math.Vector
 }
 
-// Edited returns a level over a map saved from the editor. Such a map says nothing of
-// who is on it, so the player and the rover start where they do on the default map, with a
-// single npc beside the player, wherever that turns out to be on the map that was drawn.
-func Edited(tileMap *maps.TileMap) Level {
+// Edited returns a level over a map saved from the editor, with the items that were placed
+// on it in the middle of their tiles, in the order they were placed. Such a map says
+// nothing of who is on it, so the player and the rover start where they do on the default
+// map, with a single npc beside the player, wherever that turns out to be on the map that
+// was drawn.
+func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
+	var objects []ObjectSpawn
+	for _, item := range items.On(tileMap) {
+		objects = append(objects, ObjectSpawn{
+			Kind:     objectKind(item.Kind),
+			Position: maps.TileCenter(item.Tile.Row, item.Tile.Col),
+		})
+	}
+
 	return Level{
 		TileMap: tileMap,
 		Player:  defaultPlayerSpawn,
 		Rover:   defaultRoverSpawn,
 		Npcs:    []npc.Spawn{{Position: math.Vector{X: 924, Y: 300}}},
-		Objects: []ObjectSpawn{{Kind: world.ObjectCharge, Position: math.Vector{X: 724, Y: 400}}},
+		Objects: objects,
 	}
+}
+
+// objectKind returns the kind of object that an item placed on a map is in the world.
+// There is one kind of each today, the charge.
+func objectKind(maps.ItemKind) world.ObjectKind {
+	return world.ObjectCharge
 }
 
 // Populate creates everything a level places in the world made over its map: the player, the

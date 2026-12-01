@@ -16,27 +16,27 @@ import (
 // Path is the file the map is saved to, in the directory the game is run from.
 const Path = "map.dat"
 
-// Read returns the saved map. found is false, with no error, only when no map has been
+// Read returns the saved map and the items placed on it. found is false, with no error, only when no map has been
 // saved. A file that is there and cannot be opened or decoded is an error that names it:
 // the caller must stop, not carry on with another map, since a save would then replace
 // whatever the file holds.
-func Read() (tileMap *maps.TileMap, found bool, err error) {
+func Read() (tileMap *maps.TileMap, items *maps.Items, found bool, err error) {
 	f, err := os.Open(Path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, false, nil
+			return nil, nil, false, nil
 		}
 
-		return nil, false, fmt.Errorf("read saved map: %w", err)
+		return nil, nil, false, fmt.Errorf("read saved map: %w", err)
 	}
 	defer f.Close()
 
-	tileMap, err = maps.ReadTileMap(f)
+	tileMap, items, err = maps.ReadMap(f)
 	if err != nil {
-		return nil, false, fmt.Errorf("read saved map %s: %w", Path, err)
+		return nil, nil, false, fmt.Errorf("read saved map %s: %w", Path, err)
 	}
 
-	return tileMap, true, nil
+	return tileMap, items, true, nil
 }
 
 // tempPath is the file a save is written to before it takes the place of the map. It is
@@ -44,11 +44,11 @@ func Read() (tileMap *maps.TileMap, found bool, err error) {
 // the map in one step.
 const tempPath = Path + ".tmp"
 
-// Write saves the map in place of the one saved before. A save that fails leaves the map
-// that was there as it was.
-func Write(tileMap *maps.TileMap) error {
+// Write saves the map and the items placed on it in place of the one saved before. A save
+// that fails leaves the map that was there as it was.
+func Write(tileMap *maps.TileMap, items *maps.Items) error {
 	return write(func(w io.Writer) error {
-		return maps.WriteTileMap(tileMap, w)
+		return maps.WriteMap(tileMap, items, w)
 	})
 }
 

@@ -18,6 +18,11 @@ type tool struct {
 	// that takes that back where there is.
 	edits edits.Toggle
 
+	// itemEdits are what the tool does if it places an item, which is not part of the tile
+	// map: its edits are made of the items of the map being edited. A tool has these or
+	// edits (toggle).
+	itemEdits func(items *maps.Items) edits.Toggle
+
 	// edge is the edge of a tile that the tool acts on, or nil if it acts on the whole of
 	// the tile. A tool with an edge picks the tile whose edge is nearest the mouse, and has
 	// that edge highlighted.
@@ -93,6 +98,41 @@ var tools = []*tool{
 			fill(x+size/4, y+2, size/2, size-4, iconFixtureColor)
 		},
 	},
+	{
+		name: "Charge",
+		hint: "Click floor to place a charge in the middle of the tile, or a charge to remove it",
+		itemEdits: func(items *maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddItem(items, maps.ItemCharge), Remove: edits.RemoveItem(items)}
+		},
+		icon: func(fill fillRect, x, y, size float32) {
+			fill(x, y, size, size, iconFloorColor)
+			fill(x+size/3, y+size/3, size/3, size/3, itemColor(maps.ItemCharge))
+		},
+	},
+}
+
+// toggle returns the pair of edits the tool makes on a map with the given items.
+func (t *tool) toggle(items *maps.Items) edits.Toggle {
+	if t.itemEdits != nil {
+		return t.itemEdits(items)
+	}
+
+	return t.edits
+}
+
+// itemSize is the width and height an item is drawn with on the map, which is that of its
+// body in the game.
+const itemSize = float32(16)
+
+// itemColor returns the color an item of a kind is drawn in, on the map and on the button
+// of its tool. The charge has the color it has in the game.
+func itemColor(kind maps.ItemKind) rendering.Color {
+	switch kind {
+	case maps.ItemCharge:
+		return rendering.Color{0.95, 0.55, 0.1, 1}
+	default:
+		return rendering.Color{0.7, 0.7, 0.7, 1}
+	}
 }
 
 // on returns the edge a wall or door tool acts on.

@@ -6,10 +6,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
-// fixtureExtents is the furthest up or to the left of a tile that a fixture covering the
-// tile can be anchored.
-const fixtureExtents = 8
-
 // AddFixture places a fixture with its top left corner on a tile. It applies where every
 // tile the fixture would cover has floor, none of them is covered by another fixture, and
 // no wall or door stands between two of them: a fixture is one thing, and does not lie
@@ -23,7 +19,7 @@ func AddFixture(fixture maps.Fixture) Edit {
 				if !m.GetBit(tile.Row, tile.Col, maps.FloorBit) {
 					return nil
 				}
-				if _, ok := fixtureCovering(m, tile.Row, tile.Col); ok {
+				if _, ok := m.FixtureCovering(tile.Row, tile.Col); ok {
 					return nil
 				}
 
@@ -65,26 +61,6 @@ func RemoveFixture() Edit {
 			return newSnapshotCommand(m, touched, func() { m.RemoveFixture(row, col) })
 		},
 	}
-}
-
-// fixtureCovering returns the tile that the fixture covering the tile at (row, col) has its
-// top left corner on, and false if no fixture covers the tile.
-func fixtureCovering(m *maps.TileMap, row, col int) (maps.Tile, bool) {
-	for anchorRow := row - fixtureExtents; anchorRow <= row; anchorRow++ {
-		for anchorCol := col - fixtureExtents; anchorCol <= col; anchorCol++ {
-			if anchorRow < 0 || anchorCol < 0 {
-				continue
-			}
-
-			if fixture, ok := m.GetFixture(anchorRow, anchorCol); ok {
-				if row < anchorRow+fixture.TileHeight && col < anchorCol+fixture.TileWidth {
-					return maps.Tile{anchorRow, anchorCol}, true
-				}
-			}
-		}
-	}
-
-	return maps.Tile{}, false
 }
 
 // fixtureTiles returns the tiles that placing or removing the given fixture at (row, col)

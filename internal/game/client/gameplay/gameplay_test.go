@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
@@ -120,11 +121,13 @@ func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {
 func TestLoadLevelPlaysTheSavedMap(t *testing.T) {
 	t.Chdir(t.TempDir())
 	tileMap := clienttest.DoorMap()
-	require.NoError(t, savedmap.Write(tileMap))
+	charge := maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 2}}
+	require.NoError(t, savedmap.Write(tileMap, maps.NewItems(charge)))
 
 	played, err := loadLevel()
 	require.NoError(t, err)
 	assert.Equal(t, tileMap, played.TileMap)
+	assert.Equal(t, []level.ObjectSpawn{{Kind: world.ObjectCharge, Position: maps.TileCenter(1, 2)}}, played.Objects)
 
 	t.Setenv(defaultMapEnvVar, "default")
 	played, err = loadLevel()

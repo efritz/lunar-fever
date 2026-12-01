@@ -52,9 +52,13 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Objects
 
-- Nothing ties where a level puts an object to the map it is played on: a map from the
-  editor gets one charge beside where the player starts, floor or not, as it gets its
-  player and npc. `internal/game/world/level/level.go`
+- A map from the editor still gets its player, its rover, and one npc where the default
+  map has them, floor or not: only its items are placed in the editor.
+  `internal/game/world/level/level.go`
+- The editor draws a charge as a square of a color of its own, which is the color of a
+  charge in the game only because both say so. `itemColor` in
+  `internal/game/client/editor/tools.go`, `objectColor` in
+  `internal/game/client/render/object_render_system.go`
 
 ## Performance
 
@@ -150,3 +154,6 @@ owner's to say.
   route of the default map. [../profiling.md](../profiling.md#done-since-the-audit)
 - A fixture is not placed across a wall or a door, and no wall is put between two tiles
   that one fixture covers. [../editor.md](../editor.md)
+- The objects of a map from the editor are the items placed on it there, in the middle of
+  their tiles, and are saved as an optional section of the map.
+  [../world.md](../world.md#items-on-a-map)

@@ -114,10 +114,35 @@ func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
 
 func TestEditedLevel(t *testing.T) {
 	tileMap := maps.NewTileMap(4, 4)
-	level := Edited(tileMap)
+	level := Edited(tileMap, nil)
 
 	assert.Same(t, tileMap, level.TileMap)
 	assert.Equal(t, Default().Player, level.Player)
 	assert.Equal(t, Default().Rover, level.Rover)
 	assert.Len(t, level.Npcs, 1)
+	assert.Empty(t, level.Objects, "a map with no items placed on it has no objects")
+}
+
+// The objects of a map from the editor are the items placed on it, each in the middle of
+// its tile, and one that the tiles have changed under is left out.
+func TestEditedLevelHasTheItemsOfItsMap(t *testing.T) {
+	tileMap := maps.NewTileMap(6, 6)
+	for col := 1; col <= 4; col++ {
+		tileMap.AddFloor(1, col)
+	}
+
+	level := Edited(tileMap, maps.NewItems(
+		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 3}},
+		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 4, Col: 4}},
+		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 1}},
+	))
+
+	assert.Equal(t, []ObjectSpawn{
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 3*64 + 32, Y: 64 + 32}},
+		{Kind: world.ObjectCharge, Position: math.Vector{X: 64 + 32, Y: 64 + 32}},
+	}, level.Objects, "in the order they were placed, without the one that is not on floor")
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	Populate(w, level)
+	assert.Len(t, w.ObjectCollection.Entities(), 2)
 }

@@ -13,7 +13,8 @@ type Command interface {
 // Edit is a kind of change the editor can make to a map: adding floor, turning a wall into a
 // door. It says where on a map the change applies and makes the command that applies it
 // there. The edits are AddFloor, RemoveFloor, the four that change an edge (AddWall,
-// RemoveWall, AddDoor, RemoveDoor), AddFixture, and RemoveFixture.
+// RemoveWall, AddDoor, RemoveDoor), AddFixture and RemoveFixture, and AddItem and RemoveItem, which change the
+// items placed on a map and not its tiles.
 type Edit struct {
 	affected func(m *maps.TileMap, row, col int) []maps.Tile
 	command  func(m *maps.TileMap, row, col int) Command

@@ -26,9 +26,10 @@ func TestEveryToolIsComplete(t *testing.T) {
 			// A tool adds where there is nothing of its kind. On an empty map that is
 			// somewhere for the floor tool and nowhere for the rest, and neither panics.
 			m := maps.NewTileMap(4, 4)
+			toggle := tool.toggle(maps.NewItems())
 			assert.NotPanics(t, func() {
-				tool.edits.Add.Affected(m, 1, 1)
-				tool.edits.Remove.Affected(m, 1, 1)
+				toggle.Add.Affected(m, 1, 1)
+				toggle.Remove.Affected(m, 1, 1)
 			})
 
 			drawn := 0

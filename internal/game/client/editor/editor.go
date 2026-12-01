@@ -23,6 +23,11 @@ type Editor struct {
 	tileMap  *maps.TileMap
 	executor *edits.Executor
 
+	// items are the items placed on the map, by its rows and columns. They are not part of
+	// the tile map, so they are moved with it when it grows and when it is trimmed to be
+	// saved, and only those that lie where an item can are drawn and saved (Items.On).
+	items *maps.Items
+
 	// baseRenderer draws tileMap. It is made by the first Render after the map is loaded or
 	// replaced and not by the update that did so, so that an update needs nothing of the
 	// window but its keyboard and mouse.
@@ -67,7 +72,11 @@ func (e *Editor) Save() error {
 		return errNoMap
 	}
 
-	if err := savedmap.Write(e.tileMap.Trim()); err != nil {
+	trimmed, dRow, dCol := e.tileMap.TrimShift()
+	items := maps.NewItems(e.items.On(e.tileMap)...)
+	items.Shift(dRow, dCol)
+
+	if err := savedmap.Write(trimmed, items); err != nil {
 		return err
 	}
 
@@ -82,15 +91,16 @@ var errNoMap = errors.New("the saved map could not be read, so there is nothing 
 // and cannot be read ends the game: starting blank in its place would let the next save
 // replace it. The editor is then left without a map, and is not updated or drawn again.
 func (e *Editor) Init() {
-	tm, found, err := savedmap.Read()
+	tm, items, found, err := savedmap.Read()
 	if err != nil {
 		e.Fail(err)
 		return
 	}
 	if !found {
-		tm = maps.NewTileMap(50, 50)
+		tm, items = maps.NewTileMap(50, 50), maps.NewItems()
 	}
 	e.tileMap = tm
+	e.items = items
 	e.baseRenderer = nil
 	e.executor = edits.NewExecutor(e.tileMap)
 	e.selected = tools[0]
@@ -149,6 +159,8 @@ func (e *Editor) ensureMapAccommodates(row, col int) bool {
 	e.tileMap = newMap
 	e.offsetRow += expandTop
 	e.offsetCol += expandLeft
+
+	e.items.Shift(expandTop, expandLeft)
 
 	e.baseRenderer = nil
 	e.executor.SetTileMap(e.tileMap)
@@ -230,7 +242,7 @@ func (e *Editor) trackMouse() (moved bool) {
 	e.ensureMapAccommodates(e.targetOnMap())
 
 	row, col := e.targetOnMap()
-	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected.edits, row, col)
+	e.affectedTileIndexes, e.isRemoveAction = e.executor.HasAction(e.selected.toggle(e.items), row, col)
 
 	return e.x != oldX || e.y != oldY
 }
@@ -251,7 +263,7 @@ func (e *Editor) useTool(moved bool) {
 	pressed := e.Mouse.LeftButtonNewlyDown()
 
 	if pressed {
-		e.executor.PrepareAction(e.selected.edits, row, col)
+		e.executor.PrepareAction(e.selected.toggle(e.items), row, col)
 		e.performingAction = true
 	}
 
@@ -310,6 +322,10 @@ func (e *Editor) Render(elapsedMs int64) {
 	}
 
 	e.SpriteBatch.Begin()
+	for _, item := range e.items.On(e.tileMap) {
+		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
+		e.SpriteBatch.FillRect(center.X-itemSize/2, center.Y-itemSize/2, itemSize, itemSize, itemColor(item.Kind))
+	}
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)
 		e.SpriteBatch.FillRect(x, y, w, h, color)
