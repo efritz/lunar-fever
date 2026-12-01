@@ -124,26 +124,69 @@ func TestPlanFindsNoWayOnceTheDoorOnItIsLocked(t *testing.T) {
 	assert.NotEmpty(t, waypoints)
 }
 
-// The way of an npc that may not go everywhere is planned every time: what it may enter is
-// asked of a function, and nothing says that the function answers as it did.
-func TestPlanHoldsNoWayForAnNpcThatMayNotGoEverywhere(t *testing.T) {
-	u := planningUpdate(t)
-	u.path.CanEnter = func(rooms.ID) bool { return true }
+// The way of an npc that may not go everywhere is held like any other, for as long as it
+// may still pass through every node of it. What it may enter is asked of a function, and
+// nothing says that the function answers as it did, so it is asked again every time.
+func TestPlanHoldsTheWayOfAnNpcThatMayNotGoEverywhereWhileItMayStillTakeIt(t *testing.T) {
+	const roomB = rooms.ID(4)
 
+	u := planningUpdate(t)
+	shut := false
+	u.path.CanEnter = func(id rooms.ID) bool { return !shut || id != roomB }
+
+	holdMarked(t, u)
 	waypoints, _, ok := u.plan()
 	require.True(t, ok)
-	assert.False(t, u.path.planned.held)
+	assert.Equal(t, marked, waypoints, "nothing has changed, and it is not planned for again")
 
-	u.path.planned.waypoints = marked
-	again, _, _ := u.plan()
-	assert.Equal(t, waypoints, again)
+	// It follows the nodes it holds as any npc does
+	end := misled(t, u)
+	u.position = u.position.Add(v(3, 0))
+	waypoints, _, ok = u.plan()
+	require.True(t, ok)
+	assert.Equal(t, end, last(t, waypoints))
 
-	// One that may go anywhere again is not given a way from when it could not
-	u.path.CanEnter = nil
-	u.path.planned.waypoints = marked
-	again, _, _ = u.plan()
-	assert.Equal(t, waypoints, again)
-	assert.True(t, u.path.planned.held)
+	// The room its way ends in is shut to it: the way is given up on the same update,
+	// standing still or moving
+	shut = true
+	_, _, ok = u.plan()
+	assert.False(t, ok, "standing where it stood")
+
+	shut = false
+	misled(t, u)
+	shut = true
+	u.position = u.position.Add(v(3, 0))
+	_, _, ok = u.plan()
+	assert.False(t, ok, "a step further on")
+
+	// That there is no way is not held: the room is opened again, and a way is found
+	shut = false
+	waypoints, _, ok = u.plan()
+	require.True(t, ok)
+	assert.Equal(t, *u.goal, last(t, waypoints))
+}
+
+// An npc that stands in a room it may not enter may walk out of it, and has no way back.
+func TestPlanLetsGoOfTheRoomAnNpcWasLetOutOf(t *testing.T) {
+	const roomA = rooms.ID(1)
+
+	u := planningUpdate(t)
+	require.Equal(t, roomA, u.s.Rooms.AtPoint(u.position))
+	u.path.CanEnter = func(id rooms.ID) bool { return id != roomA }
+
+	end := misled(t, u)
+
+	// Through the door and into room B, the nodes of room A are behind it and are let go:
+	// what is left is followed, though room A is shut to it now that it is out
+	u.position = maps.TileCenter(4, 8)
+	require.NotEqual(t, roomA, u.s.Rooms.AtPoint(u.position))
+
+	waypoints, route, ok := u.plan()
+	require.True(t, ok)
+	assert.Equal(t, end, last(t, waypoints), "the nodes that are held were followed")
+	for _, node := range route {
+		assert.NotEqual(t, roomA, u.s.NodeRoom(node))
+	}
 }
 
 func TestLocksCountsEveryLockAndUnlock(t *testing.T) {

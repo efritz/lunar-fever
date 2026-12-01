@@ -116,3 +116,24 @@ func TestAnNpcGivesUpATargetBehindLockedDoors(t *testing.T) {
 	assert.Nil(t, path.Target, "it has given up")
 	assert.Less(t, body.Position.Sub(start).Len(), float32(64))
 }
+
+// A room shut to an npc that is already on its way through it is not walked into: the way
+// it holds is asked about on every update, and not only when it is searched for.
+func TestAnNpcTurnsFromARoomThatIsShutToItOnTheWay(t *testing.T) {
+	const roomA, roomB = rooms.ID(1), rooms.ID(4)
+
+	// From the corridor under room B to room A, which is up through B until B is shut.
+	scene := worldtest.NewTestMapScene()
+	shut := false
+	body, path := walker(scene, 7, 8, 4, 4, func(id rooms.ID) bool { return !shut || id != roomB })
+
+	// It sets off toward room B, and the room is shut before it is there
+	scene.Run(400, func() {})
+	require.NotEqual(t, roomB, scene.World.Rooms.AtPoint(body.Position), "not there yet")
+	require.NotEmpty(t, path.Waypoints)
+	shut = true
+
+	visited := roomsVisited(scene, body, 60000)
+	assert.False(t, visited[roomB])
+	assert.Equal(t, roomA, scene.World.Rooms.AtPoint(body.Position), "by the other corridor")
+}

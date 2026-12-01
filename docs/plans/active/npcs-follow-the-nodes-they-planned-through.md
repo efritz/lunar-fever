@@ -46,10 +46,11 @@ through them from where it is, without a search.
    been pushed or carried out of them is searched for again, and so is one whose nodes are
    half a second old (`routeRefreshMs`), or a tenth of one if no way was clear of its
    blocked spots (`fallbackRefreshMs`).
-3. **An npc with a `CanEnter` follows too.** Today it is planned for on every update. It
-   needs the room the npc is in to be part of what is compared, and each node left to be
-   asked of `CanEnter` again on every update, so that an npc never walks into a room that
-   has just been forbidden. Not started.
+3. **An npc with a `CanEnter` follows too.** What `CanEnter` answers cannot be compared
+   with what it answered, so every node of the way that is held is asked of it again on
+   every update (`npcUpdate.mayEnter`), after the nodes behind the npc are let go. An npc
+   never walks on into a room that has just been shut to it. That there is no way is not
+   held for such an npc, since a room may have been opened to it.
 4. **The divergence is held by a test.** A test runs a crowd with every followed way also
    searched for afresh, counts how often the nodes differ, and fails over a bound. Not
    started.
@@ -74,7 +75,7 @@ through them from where it is, without a search.
 
 - [x] 2026-11-30: A plan is split into its parts.
 - [x] 2026-11-30: An npc follows the nodes it holds.
-- [ ] An npc with a `CanEnter` follows too.
+- [x] 2026-11-30: An npc with a `CanEnter` follows too.
 - [ ] The divergence is held by a test.
 - [ ] The documents say what is so.
 

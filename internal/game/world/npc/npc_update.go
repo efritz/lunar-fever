@@ -208,17 +208,25 @@ func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
 	avoiding := len(u.path.blockedSpots) > 0
 	navigation, locks := u.s.Navigation(), u.s.Locks()
 
-	// What CanEnter answers is not something that can be compared with what it answered
-	// before, so the way of an npc that has one is planned every time.
-	exact := u.path.CanEnter == nil
-	if exact && planned.from(u.position, *u.goal, u.path.obstructions, avoiding, navigation, locks) {
+	// The way that is held is good for as long as what it was searched for with is what
+	// it would be searched for with now. What CanEnter answers cannot be compared with
+	// what it answered before, so the nodes of the way of an npc that has one are asked
+	// of it again, every time: it never walks on into a room that has just been shut to
+	// it. That there was no way is not held for such an npc, since nothing says that a
+	// room has not been opened to it.
+	held := planned.to(*u.goal, u.path.obstructions, avoiding, navigation, locks)
+	if held && u.path.CanEnter != nil && !planned.found {
+		held = false
+	}
+
+	if held && planned.position == u.position && u.mayEnter(planned.route) {
 		return planned.waypoints, planned.route, planned.found
 	}
 
 	// One that has moved, toward the same goal in the same world, is nearly always still
 	// among the nodes it planned its way through. It keeps them, and only the way through
 	// what is left of them is worked out again, from where it now is.
-	if exact && planned.found && planned.to(*u.goal, u.path.obstructions, avoiding, navigation, locks) {
+	if held && planned.found {
 		if waypoints, route, ok := u.follow(); ok {
 			return waypoints, route, true
 		}
@@ -239,7 +247,7 @@ func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
 	*planned = plannedRoute{
 		end:          end,
 		fallback:     fallback,
-		held:         exact,
+		held:         true,
 		position:     u.position,
 		goal:         *u.goal,
 		obstructions: append(planned.obstructions[:0], u.path.obstructions...),
@@ -252,6 +260,24 @@ func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
 	}
 
 	return waypoints, route, ok
+}
+
+// mayEnter returns true if the npc may still pass through every one of the given nodes. One
+// that may go anywhere is not asked: a door locked on its way is a change to the locks of
+// the world, which the way that is held is compared with.
+func (u *npcUpdate) mayEnter(route []int) bool {
+	if u.path.CanEnter == nil {
+		return true
+	}
+
+	enter := u.s.entering(u.path, u.position)
+	for _, node := range route {
+		if !enter(node) {
+			return false
+		}
+	}
+
+	return true
 }
 
 const (
@@ -290,6 +316,12 @@ func (u *npcUpdate) follow() (waypoints []math.Vector, route []int, _ bool) {
 
 	at := slices.Index(planned.route, node)
 	if at < 0 {
+		return nil, nil, false
+	}
+
+	// The nodes behind the npc are let go before the rest are asked about: one that was
+	// let out of a room it may not enter has no way back into it.
+	if !u.mayEnter(planned.route[at:]) {
 		return nil, nil, false
 	}
 
