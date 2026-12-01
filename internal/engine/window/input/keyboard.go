@@ -10,15 +10,25 @@ type KeyboardState struct {
 	curr KeySet
 	prev KeySet
 	next KeySet
+
+	// struck holds the keys pressed, or repeated by the system while held, between the last
+	// two updates, and typed the characters those keys made, in the order they were typed.
+	// The next of each collects what arrives before the next update.
+	struck     KeySet
+	nextStruck KeySet
+	typed      []rune
+	nextTyped  []rune
 }
 
 type KeySet datastructures.Set[glfw.Key]
 
 func NewKeyboardState() *KeyboardState {
 	return &KeyboardState{
-		curr: KeySet{},
-		prev: KeySet{},
-		next: KeySet{},
+		curr:       KeySet{},
+		prev:       KeySet{},
+		next:       KeySet{},
+		struck:     KeySet{},
+		nextStruck: KeySet{},
 	}
 }
 
@@ -26,16 +36,31 @@ func (s *KeyboardState) OnKeyChange(key glfw.Key, action glfw.Action) {
 	switch action {
 	case glfw.Press:
 		s.next[key] = struct{}{}
+		s.nextStruck[key] = struct{}{}
+
+	case glfw.Repeat:
+		s.nextStruck[key] = struct{}{}
 
 	case glfw.Release:
 		delete(s.next, key)
 	}
 }
 
+// OnChar takes a character the keyboard typed: what the keys held stand for in the
+// player's layout, with shift and the rest applied. A key that types nothing, such as
+// enter or backspace, makes none.
+func (s *KeyboardState) OnChar(char rune) {
+	s.nextTyped = append(s.nextTyped, char)
+}
+
 func (s *KeyboardState) Update() {
 	s.curr, s.prev, s.next = s.next, s.curr, s.prev
 	clear(s.next)
 	maps.Copy(s.next, s.curr)
+
+	s.struck, s.nextStruck = s.nextStruck, s.struck
+	clear(s.nextStruck)
+	s.typed, s.nextTyped = s.nextTyped, s.typed[:0]
 }
 
 func (s *KeyboardState) IsKeyDown(key glfw.Key) bool {
@@ -50,6 +75,21 @@ func (s *KeyboardState) WasKeyDown(key glfw.Key) bool {
 
 func (s *KeyboardState) IsKeyNewlyDown(key glfw.Key) bool {
 	return s.IsKeyDown(key) && !s.WasKeyDown(key)
+}
+
+// IsKeyStruck reports whether the key was pressed since the last update, or repeated by
+// the system because it is held. It is for a key that edits text, which goes on doing so
+// while it is held. A control of the game asks IsKeyNewlyDown, which a held key answers
+// once.
+func (s *KeyboardState) IsKeyStruck(key glfw.Key) bool {
+	_, ok := s.struck[key]
+	return ok
+}
+
+// Typed returns the characters typed since the last update, in order. The slice is the
+// keyboard's, and holds something else after the next update.
+func (s *KeyboardState) Typed() []rune {
+	return s.typed
 }
 
 // Axis reads a pair of keys as a direction along an axis: -1 while only the first is held,

@@ -17,6 +17,7 @@ func InitContext(window *glfw.Window) Context {
 func initKeyboard(window *glfw.Window) *KeyboardState {
 	keyboard := NewKeyboardState()
 	window.SetKeyCallback(toGlfwKeyCallback(keyboard.OnKeyChange))
+	window.SetCharCallback(toGlfwCharCallback(keyboard.OnChar))
 
 	return keyboard
 }
@@ -34,6 +35,10 @@ func toGlfwKeyCallback(f func(key glfw.Key, action glfw.Action)) glfw.KeyCallbac
 	return func(_ *glfw.Window, key glfw.Key, _ int, action glfw.Action, _ glfw.ModifierKey) {
 		f(key, action)
 	}
+}
+
+func toGlfwCharCallback(f func(char rune)) glfw.CharCallback {
+	return func(_ *glfw.Window, char rune) { f(char) }
 }
 
 func toGlfwCursorPositionCallback(f func(xpos float64, ypos float64)) glfw.CursorPosCallback {

@@ -99,3 +99,52 @@ func TestKeyboardStateMultipleKeys(t *testing.T) {
 	assert.True(t, s.IsKeyNewlyDown(glfw.KeyP))
 	assert.False(t, s.IsKeyDown(glfw.KeyQ))
 }
+
+// What is typed is read on the update after it, in order, and once.
+func TestKeyboardStateTyped(t *testing.T) {
+	state := NewKeyboardState()
+	assert.Empty(t, state.Typed())
+
+	state.OnChar('h')
+	state.OnChar('i')
+	assert.Empty(t, state.Typed(), "nothing is seen before an update")
+
+	state.Update()
+	assert.Equal(t, []rune("hi"), state.Typed())
+
+	state.OnChar('!')
+	state.Update()
+	assert.Equal(t, []rune("!"), state.Typed())
+
+	state.Update()
+	assert.Empty(t, state.Typed())
+}
+
+// A held key is struck when it is pressed and each time the system repeats it, and is
+// newly down only the once.
+func TestKeyboardStateStruck(t *testing.T) {
+	state := NewKeyboardState()
+
+	state.OnKeyChange(glfw.KeyBackspace, glfw.Press)
+	state.Update()
+	assert.True(t, state.IsKeyStruck(glfw.KeyBackspace))
+	assert.True(t, state.IsKeyNewlyDown(glfw.KeyBackspace))
+
+	state.Update()
+	assert.False(t, state.IsKeyStruck(glfw.KeyBackspace), "held, and not repeated yet")
+	assert.True(t, state.IsKeyDown(glfw.KeyBackspace))
+
+	state.OnKeyChange(glfw.KeyBackspace, glfw.Repeat)
+	state.Update()
+	assert.True(t, state.IsKeyStruck(glfw.KeyBackspace))
+	assert.False(t, state.IsKeyNewlyDown(glfw.KeyBackspace))
+
+	// A key pressed and released between two updates was still struck.
+	state.OnKeyChange(glfw.KeyBackspace, glfw.Release)
+	state.Update()
+	state.OnKeyChange(glfw.KeyBackspace, glfw.Press)
+	state.OnKeyChange(glfw.KeyBackspace, glfw.Release)
+	state.Update()
+	assert.True(t, state.IsKeyStruck(glfw.KeyBackspace))
+	assert.False(t, state.IsKeyDown(glfw.KeyBackspace))
+}

@@ -225,9 +225,13 @@ an orientation, and velocities. There are no circles: round things are octagons
 - `internal/engine/window/input`: a key or button is newly down when it is down in this
   update and was not in the last. The loop advances the states once per update, before the
   views. A key pressed and released between two updates is never seen.
-- A key that the system repeats while it is held is down once. Only the left and right
-  mouse buttons are followed. What the wheel turns between two updates is added up and read
-  as `ScrollDelta`.
+- A key that the system repeats while it is held is down once. `IsKeyStruck` is the
+  exception, for a key that edits text: it answers for the press and for each repeat.
+- **Text is read as characters and not as keys.** `Keyboard.Typed` is what was typed
+  since the last update, as the player's layout and shift make it. Nothing but a text box
+  reads it, and what is typed with none open is dropped.
+- Only the left and right mouse buttons are followed. What the wheel turns between two
+  updates is added up and read as `ScrollDelta`.
 - The mouse position is in the window's coordinates, which are the world's units at a zoom
   of one. `Camera.Unproject` turns it into a point of the world.
 - `internal/engine/window/camera`: a camera is a position and a zoom, clamped between 0.25

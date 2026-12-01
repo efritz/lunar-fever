@@ -20,6 +20,15 @@ func TestToGlfwKeyCallback(t *testing.T) {
 	assert.Equal(t, glfw.Release, gotAction)
 }
 
+func TestToGlfwCharCallback(t *testing.T) {
+	var got []rune
+	cb := toGlfwCharCallback(func(char rune) { got = append(got, char) })
+
+	cb(nil, 'h')
+	cb(nil, 'é')
+	assert.Equal(t, []rune("hé"), got)
+}
+
 func TestToGlfwCursorPositionCallback(t *testing.T) {
 	var gotX, gotY float64
 	cb := toGlfwCursorPositionCallback(func(x, y float64) { gotX, gotY = x, y })
