@@ -72,37 +72,67 @@ func (m *Mesh) Plan(position, target math.Vector, blocked []Obstruction) (waypoi
 // in, which the body has to be let out of. There is no path to a target in a node that the
 // body may not enter. A nil enter lets it in everywhere.
 func (m *Mesh) PlanWhere(position, target math.Vector, blocked []Obstruction, enter func(node int) bool) (waypoints []math.Vector, route []int, _ bool) {
-	// The triangles nearest the two ends, and of two as near the one that comes first
-	nearestFrom, _ := m.grid.nearest(position, false)
-	nearestTo, _ := m.grid.nearest(target, false)
-	if nearestFrom < 0 || nearestTo < 0 {
-		return nil, nil, false
-	}
-	from, to := m.triangles[nearestFrom], m.triangles[nearestTo]
-
-	// While standing in a doorway the npc is between two rooms. Start from the door itself
-	// so that the path continues out the far side instead of turning back to approach it.
-	for _, node := range m.doors {
-		if math.BoundsOf(node.Bound.Vertices...).Contains(position) {
-			from = node.Bound
-			break
-		}
-	}
-
-	// The target may be inside a wall's margin or outside of the base entirely. End the
-	// path at the closest point the npc can actually stand on.
-	destination := to.ClosestPoint(target)
-
-	if m.islands[from.ID] != m.islands[to.ID] || (enter != nil && from.ID != to.ID && !enter(to.ID)) {
+	from, ok := m.Locate(position)
+	if !ok {
 		return nil, nil, false
 	}
 
-	route = m.searcher.find(m.neighbors, from.ID, to.ID, position, destination, blocked, enter)
+	to, destination, ok := m.End(target)
+	if !ok {
+		return nil, nil, false
+	}
+
+	if m.islands[from] != m.islands[to] || (enter != nil && from != to && !enter(to)) {
+		return nil, nil, false
+	}
+
+	route = m.searcher.find(m.neighbors, from, to, position, destination, blocked, enter)
 	if route == nil {
 		return nil, nil, false
 	}
 
-	return smoothPath(m.graph, route, position, destination)[1:], route, true
+	return m.Follow(route, position, destination), route, true
+}
+
+// Locate returns the node of the navigation graph that a path from a position starts in:
+// that of the triangle nearest it, and of two as near the one that comes first. The flag is
+// false if there is no mesh.
+func (m *Mesh) Locate(position math.Vector) (node int, _ bool) {
+	nearest, _ := m.grid.nearest(position, false)
+	if nearest < 0 {
+		return 0, false
+	}
+
+	// While standing in a doorway the npc is between two rooms. Start from the door itself
+	// so that the path continues out the far side instead of turning back to approach it.
+	for _, door := range m.doors {
+		if math.BoundsOf(door.Bound.Vertices...).Contains(position) {
+			return door.Bound.ID, true
+		}
+	}
+
+	return m.triangles[nearest].ID, true
+}
+
+// End returns where a path to a target ends: the node of the navigation graph, and the
+// point in it. The target may be inside a wall's margin or outside of the base entirely,
+// so the path ends at the closest point the npc can actually stand on. The flag is false if
+// there is no mesh.
+func (m *Mesh) End(target math.Vector) (node int, point math.Vector, _ bool) {
+	nearest, _ := m.grid.nearest(target, false)
+	if nearest < 0 {
+		return 0, math.Vector{}, false
+	}
+
+	return m.triangles[nearest].ID, m.triangles[nearest].ClosestPoint(target), true
+}
+
+// Follow returns the waypoints of the shortest path from a position through the given
+// nodes of the navigation graph, in order, to a point in the last of them. The position
+// is in the first. It is the last step of a plan, and all of one for a body that is still
+// among the nodes it planned its way through.
+func (m *Mesh) Follow(route []int, position, end math.Vector) []math.Vector {
+	return smoothPath(m.graph, route, position, end)[1:]
 }
 
 // Walk returns how far it is on foot from one point to another, keeping clear of the

@@ -67,16 +67,32 @@ type plannedRoute struct {
 	navigation int
 	locks      int
 
-	// waypoints and route are the way, and found is false if there was none.
+	// waypoints and route are the way, and found is false if there was none. end is the
+	// point of the mesh that the way ends at, which is the goal or as near it as the mesh
+	// comes.
 	waypoints []math.Vector
 	route     []int
+	end       math.Vector
 	found     bool
+
+	// fallback is true if no way was clear of the blocked spots, and the way is the
+	// shortest one whatever it passes.
+	fallback bool
+
+	// ageMs is how long ago the nodes of the way were searched for. The npc has since
+	// been following them, and they are searched for again when this is too long.
+	ageMs int64
 }
 
 // from returns true if the way that is held was planned from exactly the given.
 func (r *plannedRoute) from(position, goal math.Vector, obstructions []navmesh.Obstruction, avoiding bool, navigation, locks int) bool {
+	return r.position == position && r.to(goal, obstructions, avoiding, navigation, locks)
+}
+
+// to returns true if the way that is held was planned from exactly the given, from
+// wherever it started.
+func (r *plannedRoute) to(goal math.Vector, obstructions []navmesh.Obstruction, avoiding bool, navigation, locks int) bool {
 	return r.held &&
-		r.position == position &&
 		r.goal == goal &&
 		r.avoiding == avoiding &&
 		r.navigation == navigation &&

@@ -68,6 +68,7 @@ and the base renderer are under their own headings above.
   goes through are nearly always the ones it went through the update before. Keeping
   those and straightening the rest of them from where the npc is would change what the
   simulator prints. Row 1, and [../profiling.md](../profiling.md#done-since-the-audit).
+  [active/npcs-follow-the-nodes-they-planned-through.md](./active/npcs-follow-the-nodes-they-planned-through.md)
 - Each npc gathers every other scientist into a new slice on every update, which is
   quadratic and two thirds of what the systems allocate with forty npcs. Row 2.
 - `Collection.Entities` copies the collection for every caller, on every update and frame,

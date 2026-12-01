@@ -1,6 +1,8 @@
 package npc
 
 import (
+	"slices"
+
 	stdmath "math"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -213,15 +215,30 @@ func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
 		return planned.waypoints, planned.route, planned.found
 	}
 
+	// One that has moved, toward the same goal in the same world, is nearly always still
+	// among the nodes it planned its way through. It keeps them, and only the way through
+	// what is left of them is worked out again, from where it now is.
+	if exact && planned.found && planned.to(*u.goal, u.path.obstructions, avoiding, navigation, locks) {
+		if waypoints, route, ok := u.follow(); ok {
+			return waypoints, route, true
+		}
+	}
+
 	// Stay away from the places where the npc found its way blocked. If that leaves no
 	// way to the target, take the shortest way and wait at whatever blocks it.
 	enter := u.s.entering(u.path, u.position)
+	fallback := false
 	waypoints, route, ok := u.s.Mesh().PlanWhere(u.position, *u.goal, u.path.obstructions, enter)
 	if !ok && avoiding {
 		waypoints, route, ok = u.s.Mesh().PlanWhere(u.position, *u.goal, nil, enter)
+		fallback = ok
 	}
 
+	_, end, _ := u.s.Mesh().End(*u.goal)
+
 	*planned = plannedRoute{
+		end:          end,
+		fallback:     fallback,
 		held:         exact,
 		position:     u.position,
 		goal:         *u.goal,
@@ -235,6 +252,52 @@ func (u *npcUpdate) plan() (waypoints []math.Vector, route []int, _ bool) {
 	}
 
 	return waypoints, route, ok
+}
+
+const (
+	// routeRefreshMs is how long an npc follows the nodes it planned its way through
+	// before it searches for them again. Nothing tells it that a shorter way has opened
+	// that does not change the mesh or a lock, and this is how soon it finds out.
+	routeRefreshMs = int64(500)
+
+	// fallbackRefreshMs is how long it follows a way that is not clear of its blocked
+	// spots, having found none that is. Whether one is clear depends on where it stands,
+	// so it looks again sooner.
+	fallbackRefreshMs = int64(100)
+)
+
+// follow returns the way from where the npc is through what is left of the nodes it last
+// planned its way through, to where that way ended. The flag is false if it is no longer in
+// any of them, having been pushed or carried out of them, or if it has followed them for
+// long enough that they are to be searched for again.
+func (u *npcUpdate) follow() (waypoints []math.Vector, route []int, _ bool) {
+	planned := &u.path.planned
+
+	limitMs := routeRefreshMs
+	if planned.fallback {
+		limitMs = fallbackRefreshMs
+	}
+
+	planned.ageMs += u.elapsedMs
+	if planned.ageMs >= limitMs {
+		return nil, nil, false
+	}
+
+	node, ok := u.s.Mesh().Locate(u.position)
+	if !ok {
+		return nil, nil, false
+	}
+
+	at := slices.Index(planned.route, node)
+	if at < 0 {
+		return nil, nil, false
+	}
+
+	planned.position = u.position
+	planned.route = planned.route[at:]
+	planned.waypoints = u.s.Mesh().Follow(planned.route, u.position, planned.end)
+
+	return planned.waypoints, planned.route, true
 }
 
 // approachVelocity returns the velocity that takes the npc toward a waypoint with nothing in
