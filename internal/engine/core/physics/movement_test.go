@@ -145,6 +145,24 @@ func TestPhysicsComponentSystemAppliesForcesAndTorque(t *testing.T) {
 	assert.Less(t, body.LinearVelocity.X, 0.1*decay(10))
 }
 
+// A force beside the middle of a body is turned into both of its velocities by the step.
+func TestPhysicsComponentSystemTurnsABodyPushedOffItsMiddle(t *testing.T) {
+	w := newWorld()
+	system := NewMovementSystem(w.componentManager, w.collection, &w.moved)
+
+	body := newBox(0, 0, 1, 1, 1)
+	w.add(&PhysicsComponent{Body: body})
+
+	body.ApplyForceAt(math.Vector{Y: 0.04}, math.Vector{X: 1})
+	system.Process(10)
+
+	assert.Greater(t, body.LinearVelocity.Y, float32(0))
+	assert.Zero(t, body.LinearVelocity.X)
+	assert.Greater(t, body.AngularVelocity, float32(0), "clockwise on screen, with y pointing down")
+	assert.Greater(t, body.Orient, float32(0))
+	assert.Zero(t, body.torque, "the turn is spent with the force")
+}
+
 func TestPhysicsComponentSystemSkipsStaticBodies(t *testing.T) {
 	w := newWorld()
 	system := NewMovementSystem(w.componentManager, w.collection, &w.moved)

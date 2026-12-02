@@ -145,6 +145,55 @@ func TestForcesAccumulateAndClear(t *testing.T) {
 	assert.Zero(t, body.torque)
 }
 
+func TestApplyForceAt(t *testing.T) {
+	force := math.Vector{X: 0, Y: 2}
+
+	for name, tc := range map[string]struct {
+		point  math.Vector
+		torque float32
+	}{
+		"at the middle":                   {math.Vector{X: 10, Y: 20}, 0},
+		"along the line through it":       {math.Vector{X: 10, Y: 50}, 0},
+		"to one side turns it one way":    {math.Vector{X: 13, Y: 20}, 6},
+		"to the other turns it the other": {math.Vector{X: 7, Y: 20}, -6},
+		"off the body, by the arm alone":  {math.Vector{X: 110, Y: -400}, 200},
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := newBox(10, 20, 1, 1, 1)
+			body.ApplyForceAt(force, tc.point)
+
+			assert.Equal(t, force, body.force, "the body is pushed as it would be at its middle")
+			assert.Equal(t, tc.torque, body.torque)
+		})
+	}
+
+	// The turn has the sign that an impulse at the same point gives.
+	pushed, struck := newBox(10, 20, 1, 1, 1), newBox(10, 20, 1, 1, 1)
+	pushed.ApplyForceAt(force, math.Vector{X: 13, Y: 20})
+	struck.ApplyImpulse(force, math.Vector{X: 3, Y: 0}, false)
+	assert.Positive(t, pushed.torque)
+	assert.Positive(t, struck.AngularVelocity)
+
+	// Forces at two points add up, as do their turns.
+	body := newBox(0, 0, 1, 1, 1)
+	body.ApplyForceAt(math.Vector{Y: 1}, math.Vector{X: 1})
+	body.ApplyForceAt(math.Vector{Y: -1}, math.Vector{X: -1})
+	assert.Equal(t, math.Vector{}, body.force, "a couple moves nothing")
+	assert.Equal(t, float32(2), body.torque)
+}
+
+// Nothing clears the forces of a static body, so it is given none to keep.
+func TestStaticBodyTakesNoForce(t *testing.T) {
+	wall := newBox(0, 0, 1, 1, 0)
+
+	wall.ApplyForce(math.Vector{X: 1, Y: 2})
+	wall.ApplyForceAt(math.Vector{X: 1, Y: 2}, math.Vector{X: 5, Y: 5})
+	wall.ApplyTorque(0.5)
+
+	assert.Equal(t, math.Vector{}, wall.force)
+	assert.Zero(t, wall.torque)
+}
+
 func TestBodyApplyImpulse(t *testing.T) {
 	// Mass 4 (inverse 0.25), inertia 4*(4+4)/12 = 8/3 (inverse 0.375).
 	for _, tc := range []struct {

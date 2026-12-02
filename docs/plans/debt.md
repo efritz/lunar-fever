@@ -84,8 +84,6 @@ base or crowd pays. The breach is under its own heading above.
 `TODO`s of the engine, none described in a document. Whether each is still wanted is the
 owner's to say.
 
-- `Body.SetOrient` and `Body.ApplyTorque` are marked as possibly unused, and `ApplyForce`
-  cannot apply a force at a point. `internal/engine/core/physics/body.go`
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
   explanation. `internal/engine/core/physics/contact.go`
 
@@ -172,3 +170,6 @@ owner's to say.
   it read every other scientist on every update. The simulator prints what it printed,
   and an update costs what it did with forty npcs on the default map, where most of the
   crowd is in reach of each npc: it is a crowd spread over a larger base that is spared.
+- A force can be applied to a body at a point (`Body.ApplyForceAt`), which turns it as
+  well as moving it, and a static body keeps no force it is given. `SetOrient` and
+  `ApplyTorque` are both used. [../engine.md](../engine.md), under physics.

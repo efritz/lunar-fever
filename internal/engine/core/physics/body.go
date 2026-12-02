@@ -124,17 +124,36 @@ func (b *Body) Static() bool {
 	return b.inverseMass == 0
 }
 
-// ApplyForce adds to the force that the next step of the movement system turns into
-// velocity. It is not to be given to a static body, which is never moved and so never has
-// its forces cleared.
+// ApplyForce pushes the body at its middle, which moves it and does not turn it. The force
+// is added to what the next step of the movement system turns into velocity, and holds for
+// the whole of that step, so a push that lasts is applied again on every update.
+//
+// A static body takes no force: nothing moves it, and so nothing would clear what it was
+// given.
 func (b *Body) ApplyForce(force math.Vector) {
+	if b.Static() {
+		return
+	}
+
 	b.force = b.force.Add(force)
-	// TODO: if applied at a specific point
-	// this.torque += (point.x - position.x) * force.y - (point.y - position.y) * force.x;
 }
 
-// TODO - unused?
+// ApplyForceAt pushes the body at a point in the world, which need not be on the body. It
+// moves the body as the same force at its middle would, and turns it by how far to the
+// side of the middle the force passes. With y pointing down, a force down the screen at
+// a point to the right of the middle turns the body clockwise on screen.
+func (b *Body) ApplyForceAt(force, point math.Vector) {
+	b.ApplyForce(force)
+	b.ApplyTorque(point.Sub(b.Position).Cross(force))
+}
+
+// ApplyTorque turns the body without moving it, by what the next step of the movement
+// system turns into angular velocity. A static body takes none.
 func (b *Body) ApplyTorque(torque float32) {
+	if b.Static() {
+		return
+	}
+
 	b.torque += torque
 }
 

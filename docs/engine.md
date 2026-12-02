@@ -130,6 +130,13 @@ an orientation, and velocities. There are no circles: round things are octagons
   more steps, so a very fast body is slower on long updates. Only something small and
   fast meets the limit, which today is an object in a burst of air on an update of 16 ms
   or more: a scientist would have to go 3 units a millisecond in the simulator's step.
+- **A force lasts one step.** `ApplyForce` pushes a body at its middle and
+  `ApplyForceAt` at a point in the world, which also turns it by the cross product of
+  the arm from its middle and the force; `ApplyTorque` only turns it. Each adds to what
+  the next step of the movement system turns into velocity and then clears, so a push
+  that lasts is applied on every update, and one applied after the movement system has
+  run is felt on the next update. A static body takes none. Nothing in the game applies
+  a force at a point yet.
 - An orientation is in radians. With y pointing down, a positive angle turns clockwise on
   screen ([conventions.md](./conventions.md#units-and-coordinates)).
 - The movement system publishes `EntityMovedEvent` for each body that a step moved or
