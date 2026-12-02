@@ -473,14 +473,11 @@ func (u *npcUpdate) updateBlocked(by avoidanceNeighbor, blocked bool) {
 
 // steer accelerates the npc toward the velocity it would like to move at.
 func (u *npcUpdate) steer(preferred math.Vector) {
-	manager := NewSteeringManager(maxForce)
-	manager.AddBehavior(&VelocityMatch{
-		Velocity: &u.body.LinearVelocity,
-		Desired:  preferred,
-	}, steeringGain)
+	match := VelocityMatch{Velocity: &u.body.LinearVelocity, Desired: preferred}
+	force := match.Calculate().Muls(steeringGain).ClampLen(maxForce)
 
 	dt := float32(u.elapsedMs) / 1000.0
-	u.body.LinearVelocity = u.body.LinearVelocity.Add(manager.Calculate().Muls(dt))
+	u.body.LinearVelocity = u.body.LinearVelocity.Add(force.Muls(dt))
 
 	u.body.LinearVelocity = u.body.LinearVelocity.ClampLen(maxSpeed)
 }

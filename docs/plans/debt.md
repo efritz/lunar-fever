@@ -31,7 +31,7 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   1.5 MB of garbage. Less than a room cannot be built as the mesh is made, since the
   triangles of a room are cut from its whole outline. The graph and the lanes are made
   whole each time as well. [../rooms.md](../rooms.md#breaching-a-wall), and
-  [../profiling.md](../profiling.md#what-is-expensive-today), row 4.
+  [../profiling.md](../profiling.md#what-is-expensive-today), row 3.
 
 ## The map and the editor
 
@@ -62,10 +62,8 @@ base or crowd pays. The breach is under its own heading above.
   some fifty velocities against every body in reach of it, which on a base this small is
   most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
   `Mesh.Within`. Row 1.
-- The lanes and the steering of the npcs allocate on every update, and are nearly all of
-  what the update allocates. Row 2.
 - An npc that is following the nodes it holds still finds the node it stands in on every
-  update, and works out the points through them. Small when measured. Row 3.
+  update, and works out the points through them. Small when measured. Row 2.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [../profiling.md](../profiling.md#drawing)
@@ -173,3 +171,8 @@ owner's to say.
 - A force can be applied to a body at a point (`Body.ApplyForceAt`), which turns it as
   well as moving it, and a static body keeps no force it is given. `SetOrient` and
   `ApplyTorque` are both used. [../engine.md](../engine.md), under physics.
+- The lanes, the steering, and the npcs asking others to move allocate nothing on an
+  update, and neither do the contacts of the collision system, which are values with
+  room for their two points. The systems allocated 2.1 KB an update with forty npcs on the
+  default map and allocate 0.1 KB, and the simulator prints what it printed.
+  [../profiling.md](../profiling.md#what-is-expensive-today)

@@ -67,7 +67,7 @@ func TestLaneMapNext(t *testing.T) {
 	require.True(t, ok)
 
 	lanes := NewLaneMap(mesh)
-	crossing, ok := lanes.Next(route)
+	crossing, ok := lanes.Next(route, nil)
 	require.True(t, ok, "the path from room B to room C goes through the door and corridor")
 	assert.False(t, crossing.Inside)
 	require.NotEmpty(t, crossing.Legs)
@@ -77,6 +77,6 @@ func TestLaneMapNext(t *testing.T) {
 	// A route within a room passes through no lanes
 	_, route, ok = mesh.Plan(maps.TileCenter(1, 6), maps.TileCenter(1, 10), nil)
 	require.True(t, ok)
-	_, ok = lanes.Next(route)
+	_, ok = lanes.Next(route, nil)
 	assert.False(t, ok)
 }

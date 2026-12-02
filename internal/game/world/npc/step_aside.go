@@ -42,10 +42,17 @@ var (
 )
 
 // askers returns, for each body that has stopped an npc for long enough to be asked to move,
-// the npc that it has stopped for the longest.
+// the npc that it has stopped for the longest. The map is the system's, and holds what it
+// does until the next call.
 func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
-	askers := map[entity.Entity]entity.Entity{}
-	longest := map[entity.Entity]int64{}
+	if s.asked == nil {
+		s.asked = map[entity.Entity]entity.Entity{}
+		s.askedFor = map[entity.Entity]int64{}
+	}
+
+	askers, longest := s.asked, s.askedFor
+	clear(askers)
+	clear(longest)
 
 	for _, npc := range s.NpcCollection.Entities() {
 		component, ok := s.PathfindingComponentManager.GetComponent(npc)

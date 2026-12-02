@@ -32,6 +32,17 @@ type npcMovementSystem struct {
 	// meet soon (withinReach).
 	reach []avoidanceNeighbor
 
+	// legs and lanePath are scratch space for the lanes that the route of the npc being
+	// moved goes through next, and for its path from where it stands.
+	legs     []navmesh.LaneLeg
+	lanePath []math.Vector
+
+	// asked and askedFor are, for each body that an npc is asking to move, that npc and
+	// how long it has been stopped. They are made afresh on every update (askers), in maps
+	// that are kept.
+	asked    map[entity.Entity]entity.Entity
+	askedFor map[entity.Entity]int64
+
 	// crowd is the bodies that an npc keeps clear of, its own among them, gathered once at
 	// the start of an update, and finds the ones near a place.
 	crowd *crowd

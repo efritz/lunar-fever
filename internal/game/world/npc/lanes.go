@@ -149,12 +149,14 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 // negotiateLane claims the lane that the route goes through next, or has the npc wait short
 // of it while others are coming through the other way.
 func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
-	crossing, ok := u.s.LaneMap().Next(route)
+	crossing, ok := u.s.LaneMap().Next(route, u.s.legs)
+	u.s.legs = crossing.Legs
 	if !ok {
 		return
 	}
 
-	path := append([]math.Vector{u.position}, waypoints...)
+	u.s.lanePath = append(append(u.s.lanePath[:0], u.position), waypoints...)
+	path := u.s.lanePath
 	distance := float32(0)
 	if !crossing.Inside {
 		distance = math.DistanceAlongPath(path, crossing.Entry)

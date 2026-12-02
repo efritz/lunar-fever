@@ -114,13 +114,16 @@ func (m *LaneMap) lane(id int) (int, bool) {
 }
 
 // Next returns the first lanes that a route through the navigation graph passes through.
-func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
+// The legs of the crossing are held in the storage of the given slice, whatever was in it,
+// so that a caller that is done with one crossing before it asks for the next allocates
+// nothing.
+func (m *LaneMap) Next(route []int, legs []LaneLeg) (LaneCrossing, bool) {
 	for i, id := range route {
 		if _, ok := m.lane(id); !ok {
 			continue
 		}
 
-		crossing := LaneCrossing{Inside: i == 0}
+		crossing := LaneCrossing{Inside: i == 0, Legs: legs[:0]}
 		if i > 0 {
 			crossing.Entry = m.crossingPoint(route[i-1], id)
 		}
@@ -152,7 +155,7 @@ func (m *LaneMap) Next(route []int) (LaneCrossing, bool) {
 		return crossing, true
 	}
 
-	return LaneCrossing{}, false
+	return LaneCrossing{Legs: legs[:0]}, false
 }
 
 // crossingPoint returns the middle of the segment along which two adjacent nodes touch.

@@ -37,7 +37,7 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 - A reroute or wait npc on its way somewhere gets out of the way of an npc that it is in a standoff with, then carries on (`yields` in `npc/standoff.go`). In a lane the one nearer to where it came in backs out, and the npcs queued behind it back out in turn. Hold and shove npcs never do this, with a target or without.
 - Avoidance for every npc on every update, and a search for each about twice a second, cost well under a millisecond for a dozen npcs. Collision resolution costs several times more, so profile before changing how often either happens.
 - Mesh triangles are often long slivers. Do not use a triangle's center as a stand-in for where a path crosses it.
-- `npc/steering.go` holds `Seek`, `Flee`, and `Arrival` beside the `VelocityMatch` that the movement system steers with. Only their tests call those three.
+- `npc/steering.go` holds `Seek`, `Flee`, `Arrival`, and the `SteeringManager` that weighs several behaviors together, beside the `VelocityMatch` that the movement system steers with. Only their tests call those four: the movement system has one behavior, and works it out in place so that steering allocates nothing.
 - The numbers that tune all of this are constants at the top of the file that uses them, each with a comment that says what it means: `npc_update.go` (speeds, turning, arrival), `avoidance.go`, `blocked_spots.go`, `destinations.go`, `standoff.go`, `step_aside.go`, and `lanes.go` in both packages. They are distances in world units and times in milliseconds. Read them there: a copy here would be wrong by the next change.
 
 ## Decisions
