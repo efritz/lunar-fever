@@ -125,6 +125,42 @@ func TestNavMeshClosestPoint(t *testing.T) {
 	assert.Less(t, closest.X, float32(1.5*constants.TileSize))
 }
 
+// distanceToAll is what Mesh.Distance replaces: the distance to every node of the graph.
+func distanceToAll(graph *NavigationGraph, point math.Vector) float32 {
+	distance := float32(-1)
+	for _, node := range graph.Nodes {
+		var d float32
+		if len(node.Bound.Vertices) == 3 {
+			d = node.Bound.DistanceTo(point)
+		} else {
+			d = math.BoundsOf(node.Bound.Vertices...).DistanceTo(point)
+		}
+
+		if distance < 0 || d < distance {
+			distance = d
+		}
+	}
+
+	return distance
+}
+
+func TestNavMeshDistanceIsThatToTheNearestNodeOfTheGraph(t *testing.T) {
+	for name, mesh := range gridTestMeshes(t) {
+		t.Run(name, func(t *testing.T) {
+			for _, point := range gridTestPoints(mesh.triangles) {
+				require.Equal(t, distanceToAll(mesh.graph, point), mesh.Distance(point), "distance to %v", point)
+			}
+
+			// In a doorway, which no triangle covers.
+			for _, door := range mesh.doors {
+				assert.Zero(t, mesh.Distance(door.Center))
+			}
+		})
+	}
+
+	assert.Equal(t, float32(-1), NewMesh(Construct(maps.NewTileMap(4, 4))).Distance(v(10, 10)))
+}
+
 func TestNavMeshWithin(t *testing.T) {
 	mesh := testMesh()
 	point := maps.TileCenter(3, 3)

@@ -68,8 +68,6 @@ base or crowd pays. The breach is under its own heading above.
   update, and works out the points through them. Small when measured. Row 3.
 - The door opener holds every door against every scientist, from what it read of them
   once an update. Row 5.
-- The simulator spends three quarters of its CPU measuring a crowd of forty: a contact for
-  every pair whose bounds overlap, and the distance to every node of the graph. Row 6.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [../profiling.md](../profiling.md#drawing)
@@ -162,3 +160,8 @@ owner's to say.
   its forces before it does. [../engine.md](../engine.md), under physics.
 - A fixture knows the body it is part of, so its place in the world and a contact between
   two are asked of the fixtures alone. [../engine.md](../engine.md), under physics.
+- The simulator asks the body index for the bodies whose bounds overlap an actor's, where
+  it asked for a contact with every other actor and held the bounds of every obstacle
+  against it, and asks the mesh how far a point is from it (`Mesh.Distance`), where it
+  measured the distance to every node: a run of forty npcs went from 23.2 s to 4.5 s, and
+  the simulator prints what it printed.

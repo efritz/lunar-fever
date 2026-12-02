@@ -32,28 +32,24 @@ type Simulation struct {
 
 	// breached is what the world last said of a breach.
 	breached *world.WallBreachedEvent
+
+	// actorAt is where each body of the scenario being run is among its actors.
+	actorAt map[entity.Entity]int
+
+	// near is scratch space for the entities whose bounds overlap those of the body being
+	// measured, and nearActors for the actors among them, by their place among the actors.
+	// gather adds what the body index visits to near, and is made once so that asking the
+	// index allocates nothing.
+	near       []entity.Entity
+	nearActors []int
+	gather     func(entity entity.Entity, bounds math.Rect) bool
 }
 
+// staticBody is a body that was on the map before anyone was put on it: a wall, a door, or
+// a fixture.
 type staticBody struct {
 	entity    entity.Entity
 	component *physics.PhysicsComponent
-
-	// bound is what coverBound last worked out, for the body where it then lay.
-	bound       math.Rect
-	position    math.Vector
-	orientation float32
-	bounded     bool
-}
-
-// coverBound returns the bounds of the body in the world. Nearly every obstacle is a wall
-// that never moves, so they are worked out again only for a body that has moved or turned.
-func (b *staticBody) coverBound() math.Rect {
-	body := b.component.Body
-	if !b.bounded || b.position != body.Position || b.orientation != body.Orient {
-		b.bound, b.position, b.orientation, b.bounded = body.CoverBound(), body.Position, body.Orient, true
-	}
-
-	return b.bound
 }
 
 func New(tileMap *maps.TileMap) *Simulation {
@@ -71,6 +67,11 @@ func New(tileMap *maps.TileMap) *Simulation {
 		ctx:       ctx,
 		systems:   manager,
 		obstacles: obstacles,
+		actorAt:   map[entity.Entity]int{},
+	}
+	s.gather = func(entity entity.Entity, _ math.Rect) bool {
+		s.near = append(s.near, entity)
+		return true
 	}
 	s.npc = s.addActor(Actor{Name: "npc"})
 	ctx.WallBreached.Subscribe(func(e world.WallBreachedEvent) { s.breached = &e })
@@ -122,6 +123,10 @@ func (s *Simulation) IsClear(position math.Vector) bool {
 	previous := body.Position
 	defer func() { body.Position = previous }()
 
+	// The index is brought up to date while the npc is where it belongs, so that it is not
+	// left holding the npc at a place it was only tried at.
+	s.ctx.BodyIndex.Refresh()
+
 	body.Position = position
 	return len(s.snapshot(s.npc, nil, 0).Touching) == 0
 }
@@ -167,6 +172,11 @@ func (s *Simulation) run(scenario Scenario) Result {
 		}
 	}()
 
+	clear(s.actorAt)
+	for i, actor := range actors {
+		s.actorAt[actor.entity] = i
+	}
+
 	result := Result{Scenario: scenario}
 	for _, actor := range actors {
 		actor.reset()
@@ -194,6 +204,11 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		// A run with a breach still to come, or air still on the move, is not over
 		settled := len(pending) == 0 && len(s.ctx.Bursts) == 0
+
+		// The npcs were turned after the collision system last looked at the bodies, and
+		// what is measured below is asked of the index.
+		s.ctx.BodyIndex.Refresh()
+
 		for i, actor := range actors {
 			frame := s.snapshot(actor, actors, timeMs+constants.StepMs)
 			result.Tracks[i].Frames = append(result.Tracks[i].Frames, frame)
@@ -270,32 +285,56 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		frame.Target = &target
 	}
 
-	// A body touches very few of the obstacles of a map, and working out a contact is most
-	// of what a run costs, so one is asked for only where the bounds of the two overlap.
-	// Shapes that touch have bounds that do, so nothing that was a contact is passed over.
-	bound := body.CoverBound()
+	// A body touches very few of the bodies of a map, and working out a contact is most of
+	// what a run costs, so one is asked for only where the bounds of the two overlap, which
+	// the body index finds without looking at every body. Shapes that touch have bounds
+	// that do, so nothing that is a contact is passed over. The index holds every other
+	// body where it is: only the body being measured may have been moved since it looked
+	// (IsClear), and the bounds asked about are worked out from where that body is now.
+	s.near, s.nearActors = s.near[:0], s.nearActors[:0]
+	s.ctx.BodyIndex.Query(body.CoverBound(), s.gather)
 
-	for i := range s.obstacles {
-		obstacle := &s.obstacles[i]
-		if obstacle.component.CollisionsDisabled || !bound.Intersects(obstacle.coverBound()) {
+	// What is touched is listed in the order of the obstacles and then of the actors,
+	// which is not the order the index visits them in.
+	slices.SortFunc(s.near, func(a, b entity.Entity) int { return cmp.Compare(a.ID, b.ID) })
+
+	for _, near := range s.near {
+		if i, ok := s.actorAt[near]; ok {
+			if actors != nil && near != actor.entity {
+				s.nearActors = append(s.nearActors, i)
+			}
+
 			continue
 		}
 
-		for _, fixture := range obstacle.component.Body.Fixtures {
+		// The obstacles are in the order of their ids, as the collection they were read
+		// from is. An entity that is neither an actor nor an obstacle is something put on
+		// the map since, which is not measured against.
+		i, ok := slices.BinarySearchFunc(s.obstacles, near.ID, func(obstacle staticBody, id int64) int {
+			return cmp.Compare(obstacle.entity.ID, id)
+		})
+		if !ok || s.obstacles[i].component.CollisionsDisabled {
+			continue
+		}
+
+		obstacle := s.obstacles[i].component.Body
+		for _, fixture := range obstacle.Fixtures {
 			if physics.NewContact(body.Fixtures[0], fixture) != nil {
-				frame.Touching = append(frame.Touching, obstacle.component.Body.Name)
+				frame.Touching = append(frame.Touching, obstacle.Name)
 				break
 			}
 		}
 	}
 
-	for _, other := range actors {
-		if other == actor || other.component.CollisionsDisabled || actor.component.CollisionsDisabled {
+	slices.Sort(s.nearActors)
+
+	for _, i := range s.nearActors {
+		other := actors[i]
+		if other.component.CollisionsDisabled || actor.component.CollisionsDisabled {
 			continue
 		}
 
-		otherBody := other.component.Body
-		if physics.NewContact(body.Fixtures[0], otherBody.Fixtures[0]) != nil {
+		if physics.NewContact(body.Fixtures[0], other.component.Body.Fixtures[0]) != nil {
 			frame.TouchingBodies = append(frame.TouchingBodies, other.spec.Name)
 		}
 	}
@@ -303,25 +342,9 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 	return frame
 }
 
+// offMeshDistance returns how far a point is from the navigation mesh and its doorways.
 func (s *Simulation) offMeshDistance(p math.Vector) float32 {
-	minDist := float32(-1)
-	for _, node := range s.ctx.Base.NavigationGraph.Nodes {
-		vertices := node.Bound.Vertices
-
-		var dist float32
-		if len(vertices) == 3 {
-			dist = node.Bound.DistanceTo(p)
-		} else {
-			// Door nodes are axis-aligned rectangles
-			dist = math.BoundsOf(vertices...).DistanceTo(p)
-		}
-
-		if minDist < 0 || dist < minDist {
-			minDist = dist
-		}
-	}
-
-	return minDist
+	return s.ctx.Mesh().Distance(p)
 }
 
 func fixtureOutline(fixture physics.Fixture) []math.Vector {

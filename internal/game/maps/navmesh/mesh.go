@@ -173,6 +173,26 @@ func (m *Mesh) ClosestPoint(point math.Vector) (math.Vector, bool) {
 	return m.triangles[nearest].ClosestPoint(point), true
 }
 
+// Distance returns how far a point is from the nearest node of the navigation graph, which
+// is zero for a point on a triangle of the mesh or in a doorway, and -1 if there is neither.
+// It is what measuring the distance to every node gives, without measuring the triangles
+// that the grid files far from the point.
+func (m *Mesh) Distance(point math.Vector) float32 {
+	distance := float32(-1)
+	if nearest, d := m.grid.nearest(point, false); nearest >= 0 {
+		distance = d
+	}
+
+	for _, door := range m.doors {
+		// A doorway is a rectangle that lies along the axes.
+		if d := math.BoundsOf(door.Bound.Vertices...).DistanceTo(point); distance < 0 || d < distance {
+			distance = d
+		}
+	}
+
+	return distance
+}
+
 // Within appends the triangles of the navigation mesh within a distance of a point to the
 // given slice. A caller that asks on every update passes the slice it got last time, cut to
 // no length, to save allocating another.
