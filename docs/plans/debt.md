@@ -55,13 +55,13 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 Each is a row of a table in [../profiling.md](../profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
-felt on the default map with ten npcs, where an update is 0.008 ms. They are what a larger
+felt on the default map with ten npcs, where an update is 0.007 ms. They are what a larger
 base or crowd pays. The breach is under its own heading above.
 
-- Each npc reads every other scientist on every update to find the few it could meet,
-  which is quadratic, and `OnMesh` looks at every triangle the npcs hand it from
-  `Mesh.Within`. Keeping clear of the others is two fifths of the update with forty npcs.
-  Row 1.
+- Keeping clear of the others is a quarter of the update with forty npcs: an npc weighs
+  some fifty velocities against every body in reach of it, which on a base this small is
+  most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
+  `Mesh.Within`. Row 1.
 - The lanes and the steering of the npcs allocate on every update, and are nearly all of
   what the update allocates. Row 2.
 - An npc that is following the nodes it holds still finds the node it stands in on every
@@ -167,3 +167,8 @@ owner's to say.
   grid of the doors that it makes again when a door or a body comes or goes, where it held
   every door against every scientist. With forty npcs on the default map it costs what it
   did, 0.002 ms an update, and it no longer grows with one count times the other.
+- An npc asks a grid of the scientists (`crowd` in `internal/game/world/npc`) for the
+  bodies near itself, near where it is going, and near the spots it found blocked, where
+  it read every other scientist on every update. The simulator prints what it printed,
+  and an update costs what it did with forty npcs on the default map, where most of the
+  crowd is in reach of each npc: it is a crowd spread over a larger base that is spared.

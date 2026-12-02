@@ -1,6 +1,8 @@
 package npc
 
 import (
+	"cmp"
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -12,6 +14,26 @@ import (
 )
 
 func v(x, y float32) math.Vector { return math.Vector{X: x, Y: y} }
+
+// crowdOf returns a crowd of bodies that are where the given neighbors are and move as they
+// do, in the order of their ids, which is the order a system gathers them in.
+func crowdOf(neighbors ...avoidanceNeighbor) *crowd {
+	neighbors = slices.Clone(neighbors)
+	slices.SortStableFunc(neighbors, func(a, b avoidanceNeighbor) int { return cmp.Compare(a.Entity.ID, b.Entity.ID) })
+
+	c := newCrowd()
+	for _, neighbor := range neighbors {
+		body := physics.NewBody("neighbor", nil)
+		body.Position, body.LinearVelocity = neighbor.Position, neighbor.Velocity
+		c.add(neighbor.Entity, body)
+	}
+	c.file()
+
+	return c
+}
+
+// nobody is an entity that is in no crowd, for asking a crowd about all of its bodies.
+var nobody = entity.Entity{ID: -1}
 
 // testScene is a world over the test map (maps.NewTestMap) with the bodies of its walls and
 // one npc in it. It runs no systems: tests call the helpers of a system directly.

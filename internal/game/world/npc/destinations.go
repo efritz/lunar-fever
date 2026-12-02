@@ -43,7 +43,7 @@ const (
 // place to it that no other npc is walking to and no idle body is standing on. Several npcs
 // sent to one target spread out around it instead of crowding onto a point that only one of
 // them can reach.
-func (s *npcMovementSystem) destination(npc entity.Entity, position, target math.Vector, neighbors []avoidanceNeighbor) math.Vector {
+func (s *npcMovementSystem) destination(npc entity.Entity, position, target math.Vector) math.Vector {
 	anchor, ok := s.Mesh().ClosestPoint(target)
 	if !ok {
 		return target
@@ -56,7 +56,10 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 			taken = append(taken, *component.destination.position)
 		}
 	}
-	for _, neighbor := range neighbors {
+
+	// Every place looked at below is within the rings of the anchor, so a body standing
+	// further from the anchor than the rings and the spacing takes none of them.
+	for _, neighbor := range s.crowd.around(npc, anchor, float32(destinationRings+1)*destinationSpacing) {
 		if s.standing(neighbor) {
 			taken = append(taken, neighbor.Position)
 		}
@@ -115,10 +118,10 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 	return anchor
 }
 
-// destinationOccupied returns true if a body with nowhere to go is standing where an npc is
-// walking to.
-func (s *npcMovementSystem) destinationOccupied(destination math.Vector, neighbors []avoidanceNeighbor) bool {
-	for _, neighbor := range neighbors {
+// destinationOccupied returns true if a body with nowhere to go, other than the npc's own,
+// is standing where the npc is walking to.
+func (s *npcMovementSystem) destinationOccupied(npc entity.Entity, destination math.Vector) bool {
+	for _, neighbor := range s.crowd.around(npc, destination, destinationOccupiedRadius) {
 		if neighbor.Position.Sub(destination).Len() < destinationOccupiedRadius && s.standing(neighbor) {
 			return true
 		}

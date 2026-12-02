@@ -22,7 +22,6 @@ type npcUpdate struct {
 	entity    entity.Entity
 	body      *physics.Body
 	path      *PathfindingComponent
-	neighbors []avoidanceNeighbor
 	elapsedMs int64
 
 	// position is where the npc was when the update began. Nothing moves it before the next
@@ -83,7 +82,7 @@ const (
 // target that the npc walks to, and keeps track of how long it has gone without getting
 // anywhere.
 func (u *npcUpdate) chooseDestination() {
-	releaseSpots(u.path, u.neighbors, u.elapsedMs)
+	releaseSpots(u.path, u.s.crowd, u.entity, u.elapsedMs)
 
 	// An npc with nowhere to go moves out of the way of one that it has stopped
 	u.path.stepAside.cooldownMs = max(0, u.path.stepAside.cooldownMs-u.elapsedMs)
@@ -99,10 +98,10 @@ func (u *npcUpdate) chooseDestination() {
 	}
 
 	retargeted := !u.path.destination.chosenFor(*target)
-	occupied := !retargeted && u.path.destination.cooldownMs == 0 && u.s.destinationOccupied(*u.path.destination.position, u.neighbors)
+	occupied := !retargeted && u.path.destination.cooldownMs == 0 && u.s.destinationOccupied(u.entity, *u.path.destination.position)
 
 	if retargeted || occupied {
-		u.path.destination.choose(u.s.destination(u.entity, u.position, *target, u.neighbors), *target)
+		u.path.destination.choose(u.s.destination(u.entity, u.position, *target), *target)
 	}
 
 	// An npc that has not left the place where it last got somewhere is stuck
@@ -357,16 +356,14 @@ func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
 
 // avoidBodies adjusts the velocity the npc would like to move at so that it keeps clear of
 // the bodies around it, if it is one that does. It returns the adjusted velocity and the
-// index of the neighbor that has stopped the npc, or -1 if none has.
-func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker int) {
+// body that has stopped the npc, with a flag that is false if none has.
+func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoidanceNeighbor, blocked bool) {
 	// The velocity that the npc settles at if nothing is in its way
 	cruise := preferred.Muls(cruiseFactor)
 
 	// Every velocity weighed below is one the npc would settle at, and none is faster
 	// than this one
-	reach, reachOf := u.s.withinReach(u.position, cruise.Len(), u.neighbors)
-
-	blocker = -1
+	reach := u.s.withinReach(u.entity, u.position, cruise.Len())
 
 	if u.path.Behavior.traits().avoids {
 		nearby := u.s.Mesh().Within(u.position, avoidanceLookahead, u.s.nearby[:0])
@@ -385,7 +382,7 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 
 		if avoiding.Len() < impededSpeedFactor*preferred.Len() {
 			if _, i := firstCollision(u.position, cruise, reach); i >= 0 {
-				blocker = reachOf[i]
+				by, blocked = reach[i], true
 			}
 		}
 		preferred = avoiding
@@ -393,13 +390,13 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, blocker i
 
 	// An npc that is making less than half its speed with a body right in front of it is
 	// stopped by that body, whether it is pushing against the body or being pushed back
-	if blocker < 0 && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
+	if !blocked && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
 		if t, i := firstCollision(u.position, cruise, reach); t <= avoidanceMinTimeMs && i >= 0 {
-			blocker = reachOf[i]
+			by, blocked = reach[i], true
 		}
 	}
 
-	return preferred, blocker
+	return preferred, by, blocked
 }
 
 const (
@@ -412,8 +409,8 @@ const (
 // lean turns the velocity of an npc that walks into bodies to its right once one has stopped
 // it, so that two of them pushing against each other slide past instead of staying nose to
 // nose. It only turns the npc where the navigation mesh extends that way.
-func (u *npcUpdate) lean(preferred math.Vector, blocker int) math.Vector {
-	if !u.path.Behavior.traits().leans || blocker < 0 || u.path.BlockedMs < shoveLeanDelayMs {
+func (u *npcUpdate) lean(preferred math.Vector, blocked bool) math.Vector {
+	if !u.path.Behavior.traits().leans || !blocked || u.path.BlockedMs < shoveLeanDelayMs {
 		return preferred
 	}
 
@@ -427,32 +424,30 @@ func (u *npcUpdate) lean(preferred math.Vector, blocker int) math.Vector {
 	return preferred
 }
 
-// laneBlocker returns the index of the neighbor that has stopped the npc, given the one that
-// has stopped it bodily. An npc waiting for a lane with nothing else in its way is stopped
-// by the npc that is coming through it.
-func (u *npcUpdate) laneBlocker(blocker int) int {
-	if blocker >= 0 || !u.waitingForLane {
-		return blocker
+// laneBlocker returns the body that has stopped the npc, given the one that has stopped it
+// bodily, if any has. An npc waiting for a lane with nothing else in its way is stopped by
+// the npc that is coming through it, wherever that npc is, if it is one that can be run
+// into.
+func (u *npcUpdate) laneBlocker(by avoidanceNeighbor, blocked bool) (avoidanceNeighbor, bool) {
+	if blocked || !u.waitingForLane {
+		return by, blocked
 	}
 
-	for i, neighbor := range u.neighbors {
-		if neighbor.Entity.ID == u.laneHolderID {
-			blocker = i
-		}
+	if holder, ok := u.s.crowd.find(u.laneHolderID); ok && holder.Entity != u.entity {
+		return holder, true
 	}
 
-	return blocker
+	return by, false
 }
 
-// updateBlocked keeps track of how long the npc has been stopped by the neighbor at the given
-// index, and acts on its patience running out.
-func (u *npcUpdate) updateBlocked(blocker int) {
-	if blocker < 0 {
+// updateBlocked keeps track of how long the npc has been stopped by the given body, if it
+// has been stopped, and acts on its patience running out.
+func (u *npcUpdate) updateBlocked(by avoidanceNeighbor, blocked bool) {
+	if !blocked {
 		u.path.BlockedMs = 0
 		return
 	}
 
-	by := u.neighbors[blocker]
 	previousMs := u.path.stoppedBy(by.Entity, u.elapsedMs)
 
 	// Each time its patience runs out, an npc that reroutes gives up on getting past
@@ -524,7 +519,7 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 	// An npc that keeps clear of other bodies cannot reach a target that one of them
 	// is standing on. It has arrived once it has stopped for that body.
 	if u.path.Behavior.traits().avoids && u.body.LinearVelocity.Len() < constants.RestingSpeed {
-		for _, neighbor := range u.neighbors {
+		for _, neighbor := range u.s.crowd.around(u.entity, waypoint, avoidanceRadius) {
 			occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < constants.RestingSpeed
 			if occupied && neighbor.Position.Sub(u.body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
 				arrived = true

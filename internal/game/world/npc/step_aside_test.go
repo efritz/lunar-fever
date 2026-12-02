@@ -35,9 +35,10 @@ func TestStepAsidePoint(t *testing.T) {
 
 	position := maps.TileCenter(3, 8)
 	placeNpc(sim.npc, position)
-	neighbors := []avoidanceNeighbor{{Entity: askerEntity, Position: maps.TileCenter(3, 6)}}
+	npc := sim.npc.entity
+	s.crowd = crowdOf(avoidanceNeighbor{Entity: askerEntity, Position: maps.TileCenter(3, 6)})
 
-	point, ok := s.stepAsidePoint(position, askerEntity, neighbors)
+	point, ok := s.stepAsidePoint(npc, position, askerEntity)
 	require.True(t, ok)
 	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), minStepAsideClearance)
 	assert.LessOrEqual(t, point.Sub(position).Len(), maxStepAsideDistance)
@@ -45,10 +46,10 @@ func TestStepAsidePoint(t *testing.T) {
 
 	// Nothing to make way for without a path
 	askerPath.Waypoints = nil
-	_, ok = s.stepAsidePoint(position, askerEntity, neighbors)
+	_, ok = s.stepAsidePoint(npc, position, askerEntity)
 	assert.False(t, ok)
 
 	// Nor for a body that is not an npc
-	_, ok = s.stepAsidePoint(position, entity.Entity{ID: 99999}, neighbors)
+	_, ok = s.stepAsidePoint(npc, position, entity.Entity{ID: 99999})
 	assert.False(t, ok)
 }

@@ -21,13 +21,13 @@ func testUpdate(t *testing.T, position math.Vector, neighbors ...avoidanceNeighb
 	sim, s := testMovementSystem(t)
 	actor := sim.addNpc()
 	actor.component.Body.Position = position
+	s.crowd = crowdOf(neighbors...)
 
 	return &npcUpdate{
 		s:         s,
 		entity:    actor.entity,
 		body:      actor.component.Body,
 		path:      actor.path,
-		neighbors: neighbors,
 		position:  position,
 		elapsedMs: constants.StepMs,
 	}
@@ -136,16 +136,28 @@ func TestTurn(t *testing.T) {
 }
 
 func TestLaneBlocker(t *testing.T) {
-	u := testUpdate(t, v(100, 100), neighborAt(7, v(200, 100)), neighborAt(9, v(300, 100)))
+	inTheWay, inTheLane := neighborAt(7, v(200, 100)), neighborAt(9, v(5000, 100))
+	u := testUpdate(t, v(100, 100), inTheWay, inTheLane)
 
-	assert.Equal(t, -1, u.laneBlocker(-1), "not waiting for a lane")
+	_, blocked := u.laneBlocker(avoidanceNeighbor{}, false)
+	assert.False(t, blocked, "not waiting for a lane")
 
 	u.waitingForLane, u.laneHolderID = true, 9
-	assert.Equal(t, 1, u.laneBlocker(-1), "stopped by the npc in the lane")
-	assert.Equal(t, 0, u.laneBlocker(0), "a body in the way comes first")
+	by, blocked := u.laneBlocker(avoidanceNeighbor{}, false)
+	assert.True(t, blocked)
+	assert.Equal(t, inTheLane, by, "stopped by the npc in the lane, however far off it is")
+
+	by, blocked = u.laneBlocker(inTheWay, true)
+	assert.True(t, blocked)
+	assert.Equal(t, inTheWay, by, "a body in the way comes first")
 
 	u.laneHolderID = 11
-	assert.Equal(t, -1, u.laneBlocker(-1), "the npc in the lane is out of sight")
+	_, blocked = u.laneBlocker(avoidanceNeighbor{}, false)
+	assert.False(t, blocked, "the npc in the lane is not a body that can be run into")
+
+	u.laneHolderID = u.entity.ID
+	_, blocked = u.laneBlocker(avoidanceNeighbor{}, false)
+	assert.False(t, blocked, "an npc does not wait for itself")
 }
 
 func TestLean(t *testing.T) {
@@ -154,20 +166,20 @@ func TestLean(t *testing.T) {
 
 	u.path.Behavior = BehaviorShove
 	u.path.BlockedMs = shoveLeanDelayMs
-	assert.Equal(t, preferred, u.lean(preferred, -1), "nothing has stopped it")
+	assert.Equal(t, preferred, u.lean(preferred, false), "nothing has stopped it")
 
 	u.path.BlockedMs = shoveLeanDelayMs - 1
-	assert.Equal(t, preferred, u.lean(preferred, 0), "only just stopped")
+	assert.Equal(t, preferred, u.lean(preferred, true), "only just stopped")
 
 	// Leaning turns the npc to its right, which is down the screen for one walking right
 	u.path.BlockedMs = shoveLeanDelayMs
-	leaning := u.lean(preferred, 0)
+	leaning := u.lean(preferred, true)
 	assert.InDelta(t, preferred.Len(), leaning.Len(), 1e-6)
 	assert.Greater(t, leaning.Y, float32(0))
 	assert.InDelta(t, shoveLeanAngle, stdmath.Atan2(float64(leaning.Y), float64(leaning.X)), 1e-5)
 
 	u.path.Behavior = BehaviorHold
-	assert.Equal(t, preferred, u.lean(preferred, 0), "only an npc that walks into bodies leans")
+	assert.Equal(t, preferred, u.lean(preferred, true), "only an npc that walks into bodies leans")
 }
 
 func TestLeanStaysOnTheMesh(t *testing.T) {
@@ -177,7 +189,7 @@ func TestLeanStaysOnTheMesh(t *testing.T) {
 	u.path.BlockedMs = shoveLeanDelayMs
 
 	preferred := v(0, desiredSpeed)
-	assert.Equal(t, preferred, u.lean(preferred, 0))
+	assert.Equal(t, preferred, u.lean(preferred, true))
 }
 
 func TestUpdateBlocked(t *testing.T) {
@@ -195,16 +207,16 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("counts the time stopped by one body", func(t *testing.T) {
 		u := newUpdate(t)
 
-		u.updateBlocked(0)
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
+		u.updateBlocked(blocker, true)
 		assert.Equal(t, 2*constants.StepMs, u.path.BlockedMs)
 		assert.Equal(t, blocker.Entity, u.path.BlockedBy)
 
-		u.updateBlocked(1)
+		u.updateBlocked(other, true)
 		assert.Equal(t, constants.StepMs, u.path.BlockedMs, "starts again for another body")
 		assert.Equal(t, other.Entity, u.path.BlockedBy)
 
-		u.updateBlocked(-1)
+		u.updateBlocked(avoidanceNeighbor{}, false)
 		assert.Zero(t, u.path.BlockedMs)
 	})
 
@@ -213,11 +225,11 @@ func TestUpdateBlocked(t *testing.T) {
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		require.Len(t, u.path.BlockedSpots(), 1)
 		mathtest.AssertVectorNear(t, blocker.Position, u.path.BlockedSpots()[0], 1e-3)
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		assert.Len(t, u.path.BlockedSpots(), 1, "once each time its patience runs out")
 	})
 
@@ -227,17 +239,18 @@ func TestUpdateBlocked(t *testing.T) {
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		assert.Empty(t, u.path.BlockedSpots())
 	})
 
 	t.Run("a moving body is left to avoidance", func(t *testing.T) {
 		u := newUpdate(t)
-		u.neighbors[0].Velocity = v(desiredSpeed, 0)
+		moving := blocker
+		moving.Velocity = v(desiredSpeed, 0)
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(moving, true)
 		assert.Empty(t, u.path.BlockedSpots())
 	})
 
@@ -248,7 +261,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		assert.Nil(t, u.path.stepAside.position)
 		assert.Empty(t, u.path.BlockedSpots())
 		assert.NotNil(t, u.path.Target)
@@ -261,7 +274,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		assert.Nil(t, u.path.Target)
 	})
 
@@ -270,7 +283,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u.path.BlockedBy = blocker.Entity
 		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
 
-		u.updateBlocked(0)
+		u.updateBlocked(blocker, true)
 		assert.NotNil(t, u.path.Target)
 	})
 }
@@ -419,7 +432,7 @@ func TestPlanRouteWithoutGoal(t *testing.T) {
 	assert.Empty(t, u.path.Waypoints)
 }
 
-func TestNeighbors(t *testing.T) {
+func TestGatherScientists(t *testing.T) {
 	scene, system := testMovementSystem(t)
 	second, third := scene.addNpc(), scene.addNpc()
 
@@ -431,29 +444,34 @@ func TestNeighbors(t *testing.T) {
 	system.gatherScientists()
 
 	// Every other scientist that can be run into, and not the npc itself.
-	neighbors := system.neighbors(scene.npc.entity)
+	neighbors := system.crowd.around(scene.npc.entity, v(100, 100), 1000)
 	if len(neighbors) != 1 || neighbors[0].Entity != second.entity || neighbors[0].Position != v(200, 100) {
 		t.Fatalf("neighbors = %+v, want only the second npc at (200, 100)", neighbors)
 	}
 
 	// An npc moved earlier in an update is seen as it was steered, by the ones moved after.
 	second.component.Body.LinearVelocity = v(0.1, 0)
-	if neighbors = system.neighbors(scene.npc.entity); neighbors[0].Velocity != v(0.1, 0) {
+	if neighbors = system.crowd.around(scene.npc.entity, v(100, 100), 1000); neighbors[0].Velocity != v(0.1, 0) {
 		t.Errorf("velocity of the neighbor = %v, want what its body has now, (0.1, 0)", neighbors[0].Velocity)
 	}
 
-	if neighbors = system.neighbors(second.entity); len(neighbors) != 1 || neighbors[0].Entity != scene.npc.entity {
+	if neighbors = system.crowd.around(second.entity, v(100, 100), 1000); len(neighbors) != 1 || neighbors[0].Entity != scene.npc.entity {
 		t.Errorf("neighbors of the second npc = %+v, want only the first", neighbors)
 	}
 
 	// A scientist is gathered again for each update, so one that can now be run into is seen.
 	third.component.CollisionsDisabled = false
 	system.gatherScientists()
-	if neighbors = system.neighbors(scene.npc.entity); len(neighbors) != 2 {
+	if neighbors = system.crowd.around(scene.npc.entity, v(100, 100), 1000); len(neighbors) != 2 {
 		t.Errorf("%d neighbors once the third can be run into, want 2", len(neighbors))
 	}
 
-	if allocs := testing.AllocsPerRun(100, func() { system.neighbors(scene.npc.entity) }); allocs != 0 {
-		t.Errorf("asking for the neighbors of an npc allocates %v times, want 0", allocs)
+	allocs := testing.AllocsPerRun(100, func() {
+		system.gatherScientists()
+		system.crowd.around(scene.npc.entity, v(100, 100), 1000)
+		system.withinReach(scene.npc.entity, v(100, 100), desiredSpeed)
+	})
+	if allocs != 0 {
+		t.Errorf("gathering the scientists and asking for the ones near an npc allocates %v times, want 0", allocs)
 	}
 }

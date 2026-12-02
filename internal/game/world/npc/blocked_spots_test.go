@@ -40,17 +40,17 @@ func TestReleaseSpots(t *testing.T) {
 	blockSpot(component, v(300, 100))
 
 	// A body standing at the first spot keeps it while the other runs out
-	occupied := []avoidanceNeighbor{{Position: v(105, 100)}}
-	releaseSpots(component, occupied, blockedSpotGraceMs/2)
+	occupied := crowdOf(avoidanceNeighbor{Position: v(105, 100)}, avoidanceNeighbor{Position: v(5000, 100)})
+	releaseSpots(component, occupied, nobody, blockedSpotGraceMs/2)
 	assert.Len(t, component.blockedSpots, 2)
 
-	releaseSpots(component, occupied, blockedSpotGraceMs/2)
+	releaseSpots(component, occupied, nobody, blockedSpotGraceMs/2)
 	assert.Equal(t, []math.Vector{v(100, 100)}, component.BlockedSpots())
 	assert.Equal(t, blockedSpotGraceMs, component.blockedSpots[0].remainingMs)
 
 	// Once the body leaves the spot is released after the grace period
-	releaseSpots(component, nil, blockedSpotGraceMs-1)
+	releaseSpots(component, crowdOf(), nobody, blockedSpotGraceMs-1)
 	assert.Len(t, component.blockedSpots, 1)
-	releaseSpots(component, nil, 1)
+	releaseSpots(component, crowdOf(), nobody, 1)
 	assert.Empty(t, component.blockedSpots)
 }

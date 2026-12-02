@@ -66,7 +66,7 @@ func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
 // has stopped. It is the place that costs the least to walk to among those that are clear of
 // the other npc's path and of every other body, and that the npc can reach without passing
 // the other npc.
-func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.Entity, neighbors []avoidanceNeighbor) (math.Vector, bool) {
+func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vector, asker entity.Entity) (math.Vector, bool) {
 	askerPhysics, ok := s.PhysicsComponentManager.GetComponent(asker)
 	if !ok {
 		return math.Vector{}, false
@@ -105,6 +105,10 @@ func (s *npcMovementSystem) stepAsidePoint(position math.Vector, asker entity.En
 
 	// The npc cannot get past the one it has stopped
 	blocked := []navmesh.Obstruction{{Position: askerPhysics.Body.Position, Reach: avoidanceRadius}}
+
+	// No place further than maxStepAsideDistance is looked at, so the bodies that could be
+	// standing on one are no further than that and the room a body takes.
+	neighbors := s.crowd.around(npc, position, maxStepAsideDistance+avoidanceRadius+4)
 
 	best, bestCost, found := math.Vector{}, float32(0), false
 
@@ -150,7 +154,7 @@ candidates:
 // from the next update on. Whether or not there is one, the npc does not look again until
 // its cooldown has run out.
 func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
-	if point, ok := u.s.stepAsidePoint(u.position, asker, u.neighbors); ok {
+	if point, ok := u.s.stepAsidePoint(u.entity, u.position, asker); ok {
 		u.path.stepAside.position = &point
 		if forLane {
 			u.path.stepAside.forLane = true

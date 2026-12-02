@@ -29,24 +29,12 @@ type npcMovementSystem struct {
 	nearby []navmesh.Bound
 
 	// reach is scratch space for the neighbors near enough to the npc being moved for it to
-	// meet soon, and reachOf for where each is among all of its neighbors (withinReach).
-	reach   []avoidanceNeighbor
-	reachOf []int
+	// meet soon (withinReach).
+	reach []avoidanceNeighbor
 
-	// scientists are the bodies that an npc keeps clear of, its own among them, gathered
-	// once at the start of an update. Nothing in an update adds or removes a scientist or
-	// turns its collisions on or off, so what is gathered holds for every npc of it.
-	scientists []scientistBody
-
-	// around is scratch space for the neighbors of the npc being moved. Each npc's are
-	// written over the last one's, and no step of an update keeps them past it.
-	around []avoidanceNeighbor
-}
-
-// scientistBody is a scientist that can be run into, and its body.
-type scientistBody struct {
-	entity entity.Entity
-	body   *physics.Body
+	// crowd is the bodies that an npc keeps clear of, its own among them, gathered once at
+	// the start of an update, and finds the ones near a place.
+	crowd *crowd
 }
 
 func NewMovementSystem(ctx *world.World) system.System {
@@ -54,7 +42,7 @@ func NewMovementSystem(ctx *world.World) system.System {
 }
 
 func newMovementSystem(ctx *world.World) *npcMovementSystem {
-	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations()}
+	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations(), crowd: newCrowd()}
 	s.unlocked = func(node int) bool { return !ctx.NodeLocked(node) }
 
 	return s
@@ -89,58 +77,65 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		// A burst of air carries off a body that is standing or lying still, which is
-		// braked against it where it would otherwise be stopped dead.
-		swept := s.Swept(physicsComponent.Body.Position)
+		s.move(entity, physicsComponent.Body, pathfindingComponent, askers, elapsedMs)
 
-		if s.Fallen(entity) {
-			velocity := physicsComponent.Body.LinearVelocity
-			layToRest(physicsComponent.Body, pathfindingComponent)
-
-			if swept {
-				physicsComponent.Body.LinearVelocity = velocity
-				walking.BrakeBody(physicsComponent.Body, elapsedMs)
-			}
-			continue
-		}
-
-		u := &npcUpdate{
-			s:         s,
-			entity:    entity,
-			body:      physicsComponent.Body,
-			path:      pathfindingComponent,
-			neighbors: s.neighbors(entity),
-			position:  physicsComponent.Body.Position,
-			elapsedMs: elapsedMs,
-		}
-
-		u.chooseDestination()
-		u.chooseGoal(askers)
-		u.planRoute()
-
-		if len(u.path.Waypoints) == 0 {
-			if swept {
-				walking.BrakeBody(u.body, elapsedMs)
-			} else {
-				u.body.LinearVelocity = math.Vector{0, 0}
-			}
-			u.path.BlockedMs = 0
-			continue
-		}
-
-		// The waypoint is where the npc is headed for the whole of the update, whatever
-		// becomes of its path along the way
-		waypoint := u.path.Waypoints[0]
-
-		preferred, blocker := u.avoidBodies(u.approachVelocity(waypoint))
-		preferred = u.lean(preferred, blocker)
-		blocker = u.laneBlocker(blocker)
-
-		u.updateBlocked(blocker)
-		u.steer(preferred)
-		u.turn()
-		u.checkArrival(waypoint)
+		// The npcs moved after this one may meet it at the speed it now has.
+		s.crowd.sped(physicsComponent.Body.LinearVelocity)
 	}
+}
+
+// move takes one npc through an update.
+func (s *npcMovementSystem) move(entity entity.Entity, body *physics.Body, path *PathfindingComponent, askers map[entity.Entity]entity.Entity, elapsedMs int64) {
+	// A burst of air carries off a body that is standing or lying still, which is
+	// braked against it where it would otherwise be stopped dead.
+	swept := s.Swept(body.Position)
+
+	if s.Fallen(entity) {
+		velocity := body.LinearVelocity
+		layToRest(body, path)
+
+		if swept {
+			body.LinearVelocity = velocity
+			walking.BrakeBody(body, elapsedMs)
+		}
+		return
+	}
+
+	u := &npcUpdate{
+		s:         s,
+		entity:    entity,
+		body:      body,
+		path:      path,
+		position:  body.Position,
+		elapsedMs: elapsedMs,
+	}
+
+	u.chooseDestination()
+	u.chooseGoal(askers)
+	u.planRoute()
+
+	if len(u.path.Waypoints) == 0 {
+		if swept {
+			walking.BrakeBody(u.body, elapsedMs)
+		} else {
+			u.body.LinearVelocity = math.Vector{0, 0}
+		}
+		u.path.BlockedMs = 0
+		return
+	}
+
+	// The waypoint is where the npc is headed for the whole of the update, whatever
+	// becomes of its path along the way
+	waypoint := u.path.Waypoints[0]
+
+	preferred, by, blocked := u.avoidBodies(u.approachVelocity(waypoint))
+	preferred = u.lean(preferred, blocked)
+	by, blocked = u.laneBlocker(by, blocked)
+
+	u.updateBlocked(by, blocked)
+	u.steer(preferred)
+	u.turn()
+	u.checkArrival(waypoint)
 }
 
 // layToRest stops an npc that has fallen where it lies. It gives up wherever it was going,
@@ -162,37 +157,15 @@ func layToRest(body *physics.Body, path *PathfindingComponent) {
 }
 
 // gatherScientists finds the scientists that can be run into, and their bodies, for the
-// update that is starting.
+// update that is starting, and files them by where they are.
 func (s *npcMovementSystem) gatherScientists() {
-	// The bodies of the last update are let go of, and not only written over.
-	clear(s.scientists)
-	s.scientists = s.scientists[:0]
+	s.crowd.reset()
 
 	for _, scientist := range s.ScientistCollection.Entities() {
 		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist); ok && !physicsComponent.CollisionsDisabled {
-			s.scientists = append(s.scientists, scientistBody{entity: scientist, body: physicsComponent.Body})
+			s.crowd.add(scientist, physicsComponent.Body)
 		}
 	}
-}
 
-// neighbors returns the bodies that the given npc should keep clear of, which is every
-// other scientist that can be run into, as each is now. An npc moved earlier in the update
-// has the velocity it was steered to, so this is read from the bodies for each npc and not
-// gathered once. What is returned is good until the next npc asks.
-func (s *npcMovementSystem) neighbors(npc entity.Entity) []avoidanceNeighbor {
-	neighbors := s.around[:0]
-	for _, other := range s.scientists {
-		if other.entity == npc {
-			continue
-		}
-
-		neighbors = append(neighbors, avoidanceNeighbor{
-			Entity:   other.entity,
-			Position: other.body.Position,
-			Velocity: other.body.LinearVelocity,
-		})
-	}
-
-	s.around = neighbors
-	return neighbors
+	s.crowd.file()
 }

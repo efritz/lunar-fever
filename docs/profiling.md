@@ -61,12 +61,12 @@ to be.** A fix takes its row out, a new measurement replaces the numbers and the
 what was found and fixed before is in the history of this file. Each row has a line in
 [plans/debt.md](./plans/debt.md).
 
-- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.008 ms an
-  update and forty cost 0.036 ms, where a frame of the game is about a millisecond. What
+- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.007 ms an
+  update and forty cost 0.033 ms, where a frame of the game is about a millisecond. What
   grows with the crowd is the movement of the npcs, which is three quarters of the update
   with forty. The one thing that takes milliseconds is a breach beside a large room.
 - **The times here are high, by an amount that is not known.** Other sessions kept the
-  machine (Apple M4 Pro, 14 cores, Go 1.26.10) at a load average of 12 to 19 through every
+  machine (Apple M4 Pro, 14 cores, Go 1.26.10) at a load average of 12 to 31 through every
   run. A time is the mean of a span, or the least of three runs of a benchmark. The `max`
   of a span was the machine and not the game, and none is quoted. A share of CPU samples
   and a count of bytes or allocations do not move with load, so the ranking rests on
@@ -86,9 +86,9 @@ what was found and fixed before is in the history of this file. Each row has a l
 
   | Span                                            | A, 10 npcs | C, 40 npcs |
   | ----------------------------------------------- | ---------- | ---------- |
-  | `systems`                                       | 0.008      | 0.036      |
-  | `game/world/npc.npcMovementSystem`              | 0.004      | 0.027      |
-  | `engine/core/physics.collisionResolutionSystem` | 0.001      | 0.005      |
+  | `systems`                                       | 0.007      | 0.033      |
+  | `game/world/npc.npcMovementSystem`              | 0.004      | 0.025      |
+  | `engine/core/physics.collisionResolutionSystem` | 0.001      | 0.004      |
   | `game/world.doorOpenerSystem`                   | 0.000      | 0.002      |
   | `engine/core/physics.movementSystem`            | 0.001      | 0.001      |
 
@@ -96,14 +96,15 @@ what was found and fixed before is in the history of this file. Each row has a l
   profile) and 2.1 KB on each of C (93 MB). The `allocs/s` the simulator's report gives
   counts its own tracks and images too, and is not the game's.
 - Ranked by what a larger base or crowd will pay. "The systems" is everything under
-  `system.(*Manager).Process`: 0.07 s of the 1.10 s of CPU samples in A, and 1.30 s of the
-  15.92 s in C.
+  `system.(*Manager).Process`: 0.07 s of the 0.59 s of CPU samples in A, and 0.83 s of the
+  2.93 s in C. The simulator's own measuring of each actor (`Simulation.snapshot`) is
+  0.44 s of C, and is not a cost of the game.
 
   | #   | What                                                           | Where                                                                                                                                     | Measured                                                                                                                                                                                                                       | Why                                                                                                                                                                                                                                              | A fix would probably                                                                                                                                             |
   | --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | 1   | Keeping clear of the others is the largest part of an npc      | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `npcMovementSystem.neighbors`, `navmesh.OnMesh`           | C: `avoidBodies` is 0.54 s of the systems' 1.30 s (42%), 0.47 s of it in `avoid` and 0.14 s in `OnMesh`                                                                                                                        | Each npc reads every other scientist on every update to find the few it could meet inside the avoidance horizon, which is quadratic though it is one comparison for each. `OnMesh` looks at every triangle that `Mesh.Within` hands it           | ask `physics.BodyIndex` for the bodies within reach, which changes who an npc sees: the one it waits on for a lane is found among its neighbors wherever it is (`npcUpdate.laneBlocker`). Have `OnMesh` ask the grid of the mesh |
+  | 1   | Keeping clear of the others is a quarter of the update         | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `navmesh.OnMesh`                                          | C: `avoidBodies` is 0.23 s of the systems' 0.83 s (28%), 0.20 s of it in `avoid` and 0.03 s in `OnMesh`                                                                                                                        | `avoid` weighs up to 51 velocities, each against every body that could be met inside the avoidance horizon. Those bodies are found through a grid of the crowd (`crowd.around`) and no longer by reading every scientist, but on a base as small as this one most of a crowd of forty is in reach of each npc, so there are as many to weigh as there were. `OnMesh` looks at every triangle that `Mesh.Within` hands it, which are the ones within 24 units: the grid of the mesh files triangles by the tile and would hand it no fewer | weigh each velocity against fewer bodies: most of those in reach are not in the direction being weighed                                                                                                                          |
   | 2   | Lanes and steering are what the update allocates               | `LaneMap.Next` in `internal/game/maps/navmesh/lanes.go`; `negotiateLane`, `SteeringManager.AddBehavior`, `askers`, and `steer` in `internal/game/world/npc` | C: 31 MB, 16 MB, 14 MB, 11 MB, and 10 MB of the systems' 93 MB, in that order                                                                                                                                | Taken from the profile and not read further                                                                                                                                                                                                      | keep what each builds on the system or the lane map, as the neighbors and the waypoints are kept                                                                 |
-  | 3   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: 0.23 s of the systems' 1.30 s (18%), of which 0.09 s is the searches (`Mesh.PlanWhere`) and 0.07 s the lanes (`negotiateLane`)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
+  | 3   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: 0.26 s of the systems' 0.83 s (31%), of which 0.04 s is the searches (`Mesh.PlanWhere`) and 0.12 s the lanes (`negotiateLane`)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
   | 4   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the two largest rooms, 2.8 ms, 1.57 MB, 24,521 allocations. Over the 179 walls and doors of the default map, 0.15 to 2.5 ms and 1.1 ms in the mean                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is four rooms of the mesh with one most of the base ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll` is 60% of the bytes and `mergeBounds` 28% | allocate less in those two. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
 
 - The benchmarks of D, as the least of three. The allocations are the same on every run.
@@ -126,7 +127,7 @@ what was found and fixed before is in the history of this file. Each row has a l
   | `BenchmarkPlanTestMapUnreachable`          | 0.13 µs    | none                    |
 
 - The collision system is not in the table. It asks `physics.BodyIndex` for the bodies near
-  each one that can be pushed, and is a seventh of the update with forty npcs.
+  each one that can be pushed, and is an eighth of the update with forty npcs.
 
 ### Drawing
 

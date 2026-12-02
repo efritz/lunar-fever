@@ -3,6 +3,7 @@ package npc
 import (
 	stdmath "math"
 	"math/rand"
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -153,6 +154,7 @@ func TestAvoid(t *testing.T) {
 func TestNeighborsWithinReachGiveTheCollisionsThatAllOfThemGive(t *testing.T) {
 	random := rand.New(rand.NewSource(7))
 	s := &npcMovementSystem{}
+	npc := entity.Entity{ID: 1000}
 
 	point := func(spread float32) math.Vector {
 		return v((random.Float32()*2-1)*spread, (random.Float32()*2-1)*spread)
@@ -165,19 +167,22 @@ func TestNeighborsWithinReachGiveTheCollisionsThatAllOfThemGive(t *testing.T) {
 
 		neighbors := make([]avoidanceNeighbor, 1+random.Intn(30))
 		for i := range neighbors {
-			neighbors[i] = avoidanceNeighbor{Position: point(1200), Velocity: point(0.4)}
+			neighbors[i] = avoidanceNeighbor{Entity: entity.Entity{ID: int64(i)}, Position: point(1200), Velocity: point(0.4)}
 			if random.Intn(3) == 0 {
 				neighbors[i].Velocity = math.Vector{}
 			}
 		}
 
-		reach, reachOf := s.withinReach(position, speed, neighbors)
+		// The npc itself is in the crowd, as it is in the game, on top of where it asks from.
+		s.crowd = crowdOf(append(slices.Clone(neighbors), avoidanceNeighbor{Entity: npc, Position: position})...)
+
+		reach := s.withinReach(npc, position, speed)
 		kept, left = kept+len(reach), left+len(neighbors)-len(reach)
 
 		for i, neighbor := range reach {
-			assert.Equal(t, neighbors[reachOf[i]], neighbor)
+			assert.Equal(t, neighbors[neighbor.Entity.ID], neighbor)
 			if i > 0 {
-				assert.Less(t, reachOf[i-1], reachOf[i], "in the order they were given")
+				assert.Less(t, reach[i-1].Entity.ID, neighbor.Entity.ID, "in the order of their ids")
 			}
 		}
 
@@ -190,7 +195,7 @@ func TestNeighborsWithinReachGiveTheCollisionsThatAllOfThemGive(t *testing.T) {
 
 			if all < avoidanceHorizonMs {
 				assert.Equal(t, all, near)
-				assert.Equal(t, allIndex, reachOf[nearIndex])
+				assert.Equal(t, neighbors[allIndex], reach[nearIndex])
 			} else {
 				assert.GreaterOrEqual(t, near, avoidanceHorizonMs)
 			}

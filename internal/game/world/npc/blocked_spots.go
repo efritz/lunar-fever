@@ -2,6 +2,7 @@ package npc
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 )
 
@@ -58,10 +59,11 @@ func blockSpot(component *PathfindingComponent, body math.Vector) {
 }
 
 // releaseSpots stops an npc avoiding the spots that have had no body at them for a while.
-func releaseSpots(component *PathfindingComponent, neighbors []avoidanceNeighbor, elapsedMs int64) {
+// The bodies are those of the crowd other than the npc's own.
+func releaseSpots(component *PathfindingComponent, bodies *crowd, npc entity.Entity, elapsedMs int64) {
 	spots := component.blockedSpots[:0]
 	for _, spot := range component.blockedSpots {
-		for _, neighbor := range neighbors {
+		for _, neighbor := range bodies.around(npc, spot.Position, blockedSpotRadius) {
 			if neighbor.Position.Sub(spot.Position).Len() <= blockedSpotRadius {
 				spot.remainingMs = blockedSpotGraceMs + elapsedMs
 			}
