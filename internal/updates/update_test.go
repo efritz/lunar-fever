@@ -170,7 +170,7 @@ func assertFile(t *testing.T, path, content string) {
 	assert.Equal(t, content, string(actual), path)
 }
 
-func TestReplaceBinaryLeavesTheOldOneBesideTheNew(t *testing.T) {
+func TestReplaceBinaryRemovesTheOldOne(t *testing.T) {
 	targetPath := binaryDir(t)
 	oldPath := filepath.Join(filepath.Dir(targetPath), ".lunar-fever.old")
 
@@ -180,13 +180,20 @@ func TestReplaceBinaryLeavesTheOldOneBesideTheNew(t *testing.T) {
 	require.NoError(t, replaceBinary(targetPath, []byte("new"), os.Rename))
 
 	assertFile(t, targetPath, "new")
-	assertFile(t, oldPath, "old")
+	assert.NoFileExists(t, oldPath)
 
 	info, err := os.Stat(targetPath)
 	require.NoError(t, err)
 	if runtime.GOOS != "windows" {
 		assert.NotZero(t, info.Mode()&0100, "the new binary can be run")
 	}
+}
+
+func TestOldBinaryPath(t *testing.T) {
+	assert.Equal(t,
+		filepath.Join("games", ".lunar-fever.exe.old"),
+		oldBinaryPath(filepath.Join("games", "lunar-fever.exe")),
+	)
 }
 
 // An update that cannot move the running binary aside has changed nothing.

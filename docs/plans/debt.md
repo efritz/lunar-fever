@@ -20,8 +20,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   quarantined.
 - The Windows binary and its update have been built and never run on Windows.
 - There is no build for Intel Macs or for Linux.
-- The binary an update replaces is left beside the new one until the next update.
-  `TODO - remove old binary` in `internal/updates/update.go`.
 - Nothing limits how often one sender writes feedback. One sender can fill the 1000
   entries the server keeps, and feedback is then refused until some are cleared.
   [../releases.md](../releases.md#feedback).
@@ -160,3 +158,6 @@ owner's to say.
   id, the door opener reads the scientists once an update, and an npc weighs only the
   neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
   0.043 ms and 2.1 KB, and the simulator prints what it printed.
+- An update removes the binary it replaced once the new one is in place, and on Windows,
+  where a running binary cannot be removed, the game it restarts into does.
+  [../releases.md](../releases.md#the-update-check)

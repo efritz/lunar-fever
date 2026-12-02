@@ -37,7 +37,30 @@ type Updater struct {
 // NewUpdater asks the release server which binary is current for this platform. An updater
 // that found none reports no update.
 func NewUpdater() (*Updater, error) {
+	// The check below waits on the network, which gives a game that an update on Windows
+	// started the time it takes the game that started it to exit and let go of its binary.
+	defer removeOldBinary()
+
 	return newUpdater(releaseURL)
+}
+
+// removeOldBinary removes the binary that an update left beside the running one. Only
+// Windows leaves one, where the binary of a running game cannot be removed, so the game it
+// restarts into removes it. A binary that cannot be found or removed is left where it is:
+// it is in nobody's way, and the next update writes over it.
+func removeOldBinary() {
+	targetPath, err := os.Executable()
+	if err != nil {
+		return
+	}
+
+	_ = os.Remove(oldBinaryPath(targetPath))
+}
+
+// oldBinaryPath returns where the binary that was at targetPath is kept while an update
+// puts another there: beside it, as .<name>.old.
+func oldBinaryPath(targetPath string) string {
+	return filepath.Join(filepath.Dir(targetPath), fmt.Sprintf(".%s.old", filepath.Base(targetPath)))
 }
 
 func newUpdater(baseURL string) (*Updater, error) {
@@ -130,15 +153,15 @@ func (u *Updater) Update() error {
 	return restart(targetPath)
 }
 
-// replaceBinary puts contents at targetPath and leaves the binary that was there beside it,
-// as .<name>.old. If the new binary cannot be put in place, the old one is put back, so
-// that a failed update leaves a game to run. rename is os.Rename, which a test replaces
-// with one that fails.
+// replaceBinary puts contents at targetPath. The binary that was there is kept beside it,
+// as .<name>.old, until the new one is in place, and is then removed. If the new binary
+// cannot be put in place, the old one is put back, so that a failed update leaves a game
+// to run. rename is os.Rename, which a test replaces with one that fails.
 func replaceBinary(targetPath string, contents []byte, rename func(oldPath, newPath string) error) error {
 	updateDir := filepath.Dir(targetPath)
 	filename := filepath.Base(targetPath)
 	newPath := filepath.Join(updateDir, fmt.Sprintf(".%s.new", filename))
-	oldPath := filepath.Join(updateDir, fmt.Sprintf(".%s.old", filename))
+	oldPath := oldBinaryPath(targetPath)
 
 	fmt.Printf("writing new binary %s\n", newPath)
 	// The file is closed before it is renamed below, which Windows requires.
@@ -171,7 +194,11 @@ func replaceBinary(targetPath string, contents []byte, rename func(oldPath, newP
 		return fmt.Errorf("put the new binary in place, so the previous one was put back: %w", err)
 	}
 
-	// TODO - remove old binary
+	// The old binary is the one running. Windows refuses to remove it, and the game this
+	// one restarts into does (removeOldBinary). Anywhere else the file goes now and the
+	// process keeps what it has loaded of it.
+	fmt.Printf("removing %s\n", oldPath)
+	_ = os.Remove(oldPath)
 
 	return nil
 }
