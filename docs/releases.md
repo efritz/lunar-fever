@@ -85,7 +85,15 @@ imports nothing from `internal`.
   `render.yaml` deploys only when what the server is built from changes.
 - `lunarfever.com` redirects to `www.lunarfever.com`. The upload script and the game name
   the `www` host, because the upload does not follow a redirect.
-- Nothing removes an old release. The disk is 1 GB and a release is about 35 MB.
+- **An upload removes the releases that are past keeping** (`pruneReleases` in
+  `cmd/server/prune.go`): a file whose name begins with `lunar-fever-`, that the manifest
+  does not list, and that was uploaded more than seven days ago. The disk is 1 GB and a
+  release is about 35 MB. The files the manifest lists are the current release and are
+  kept however old they are. The seven days are counted from the upload and not from when
+  the release was replaced, so a release replaced within a week of its upload stays for
+  the rest of it, and one replaced later goes with the upload that replaces it. Nothing is removed while there is no
+  manifest, or one that cannot be read or lists no file. A prune that fails is logged and
+  the upload still succeeds.
 
 ## The update check
 

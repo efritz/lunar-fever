@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
@@ -105,6 +106,17 @@ func upload(dir string) echo.HandlerFunc {
 
 		if _, err := io.Copy(dst, src); err != nil {
 			return err
+		}
+
+		// Each upload is a chance to drop the releases that are past keeping: the disk is
+		// small beside a release. The file is saved either way, so a prune that fails is
+		// logged and does not fail the upload.
+		removed, err := pruneReleases(dir, time.Now())
+		if err != nil {
+			slog.Warn("pruning old releases", "error", err)
+		}
+		if len(removed) > 0 {
+			slog.Info("pruned old releases", "files", removed)
 		}
 
 		return c.String(http.StatusOK, "File uploaded successfully")

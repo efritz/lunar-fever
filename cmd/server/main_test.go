@@ -7,7 +7,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -95,6 +97,83 @@ func TestIndexWithOnePlatformReleased(t *testing.T) {
 	_, body := get(t, server, "/")
 	assert.Contains(t, body, "Download for macOS (Apple Silicon)")
 	assert.NotContains(t, body, "Windows")
+}
+
+// age makes the file in dir look as if it had been uploaded that long ago.
+func age(t *testing.T, dir, name string, ago time.Duration) {
+	t.Helper()
+
+	then := time.Now().Add(-ago)
+	require.NoError(t, os.Chtimes(filepath.Join(dir, name), then, then))
+}
+
+func TestUploadPrunesReleasesPastKeeping(t *testing.T) {
+	dir := t.TempDir()
+	server := newTestServer(t, dir)
+
+	for _, name := range []string{
+		"lunar-fever-darwin-arm64_1", "lunar-fever-darwin-arm64_1.sum256",
+		"lunar-fever-darwin-arm64_2", "lunar-fever-darwin-arm64_2.sum256",
+		"lunar-fever-darwin-arm64_3", "lunar-fever-darwin-arm64_3.sum256",
+		"notes.txt",
+	} {
+		require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, name, name))
+	}
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, feedbackDir), os.ModePerm))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, feedbackDir, feedbackFile), []byte("[]"), 0644))
+
+	// The first release is past keeping, the second is not, and the third is the current
+	// one, which is kept however old it is.
+	for name, ago := range map[string]time.Duration{
+		"lunar-fever-darwin-arm64_1":        8 * 24 * time.Hour,
+		"lunar-fever-darwin-arm64_1.sum256": 8 * 24 * time.Hour,
+		"lunar-fever-darwin-arm64_2":        6 * 24 * time.Hour,
+		"lunar-fever-darwin-arm64_2.sum256": 6 * 24 * time.Hour,
+		"lunar-fever-darwin-arm64_3":        30 * 24 * time.Hour,
+		"lunar-fever-darwin-arm64_3.sum256": 30 * 24 * time.Hour,
+		"notes.txt":                         30 * 24 * time.Hour,
+		feedbackDir:                         30 * 24 * time.Hour,
+	} {
+		age(t, dir, name, ago)
+	}
+
+	require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, "manifest.json",
+		`{"files": ["lunar-fever-darwin-arm64_3", "lunar-fever-darwin-arm64_3.sum256"]}`))
+
+	assert.NoFileExists(t, filepath.Join(dir, "lunar-fever-darwin-arm64_1"))
+	assert.NoFileExists(t, filepath.Join(dir, "lunar-fever-darwin-arm64_1.sum256"))
+	for _, name := range []string{
+		"lunar-fever-darwin-arm64_2", "lunar-fever-darwin-arm64_2.sum256",
+		"lunar-fever-darwin-arm64_3", "lunar-fever-darwin-arm64_3.sum256",
+		"notes.txt", "manifest.json", filepath.Join(feedbackDir, feedbackFile),
+	} {
+		assert.FileExists(t, filepath.Join(dir, name))
+	}
+}
+
+// Without a manifest that lists a release, nothing says which files are the current one,
+// and none is removed.
+func TestUploadPrunesNothingWithoutACurrentRelease(t *testing.T) {
+	for name, manifest := range map[string]string{
+		"no manifest":       "",
+		"an empty manifest": `{"files": []}`,
+		"a broken manifest": `{"files": `,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			server := newTestServer(t, dir)
+
+			require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, "lunar-fever-darwin-arm64_1", "mac"))
+			age(t, dir, "lunar-fever-darwin-arm64_1", 30*24*time.Hour)
+
+			if manifest != "" {
+				require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, "manifest.json", manifest))
+			}
+			require.Equal(t, http.StatusOK, uploadFile(t, server, testPassword, "lunar-fever-darwin-arm64_2", "mac"))
+
+			assert.FileExists(t, filepath.Join(dir, "lunar-fever-darwin-arm64_1"))
+		})
+	}
 }
 
 func TestUploadRequiresThePassword(t *testing.T) {

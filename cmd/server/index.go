@@ -3,13 +3,8 @@ package main
 import (
 	"bytes"
 	_ "embed"
-	"encoding/json"
-	"errors"
 	"html/template"
-	"io/fs"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/labstack/echo/v5"
@@ -55,16 +50,8 @@ func index(dir string) echo.HandlerFunc {
 // has a checksum beside it named the same with .sum256 (scripts/release-build.sh). The game
 // finds its update by the same prefix (internal/updates).
 func currentDownloads(dir string) ([]download, error) {
-	content, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
+	files, err := readManifest(dir)
 	if err != nil {
-		return nil, err
-	}
-
-	manifest := struct{ Files []string }{}
-	if err := json.Unmarshal(content, &manifest); err != nil {
 		return nil, err
 	}
 
@@ -77,7 +64,7 @@ func currentDownloads(dir string) ([]download, error) {
 		{"lunar-fever-darwin-arm64_", "macOS (Apple Silicon)", true},
 		{"lunar-fever-windows-amd64_", "Windows", false},
 	} {
-		for _, file := range manifest.Files {
+		for _, file := range files {
 			if strings.HasPrefix(file, platform.prefix) && !strings.HasSuffix(file, ".sum256") {
 				downloads = append(downloads, download{Platform: platform.name, File: file, MacOS: platform.macOS})
 				break

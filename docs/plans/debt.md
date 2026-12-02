@@ -23,8 +23,6 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 - Nothing limits how often one sender writes feedback. One sender can fill the 1000
   entries the server keeps, and feedback is then refused until some are cleared.
   [../releases.md](../releases.md#feedback).
-- Nothing removes an old release from the server, whose disk is 1 GB against about 35 MB a
-  release. [../releases.md](../releases.md), under the server.
 
 ## Rooms and the mesh
 
@@ -161,3 +159,5 @@ owner's to say.
 - An update removes the binary it replaced once the new one is in place, and on Windows,
   where a running binary cannot be removed, the game it restarts into does.
   [../releases.md](../releases.md#the-update-check)
+- An upload to the release server removes the releases the manifest no longer lists that
+  were uploaded more than seven days ago. [../releases.md](../releases.md#the-server)
