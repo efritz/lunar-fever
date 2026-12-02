@@ -91,9 +91,9 @@ imports nothing from `internal`.
   release is about 35 MB. The files the manifest lists are the current release and are
   kept however old they are. The seven days are counted from the upload and not from when
   the release was replaced, so a release replaced within a week of its upload stays for
-  the rest of it, and one replaced later goes with the upload that replaces it. Nothing is removed while there is no
-  manifest, or one that cannot be read or lists no file. A prune that fails is logged and
-  the upload still succeeds.
+  the rest of it, and one replaced later goes with the upload that replaces it. Nothing is
+  removed while there is no manifest, or one that cannot be read or lists no file. A prune
+  that fails is logged and the upload still succeeds.
 
 ## The update check
 

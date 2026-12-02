@@ -15,7 +15,8 @@ func NewCollection(entities *entity.Manager, componentManager *component.Manager
 	return entity.NewCollection(component.NewEntityMatcher(componentManager, physicsComponentType), entities)
 }
 
-// EntityMovedEvent says that the movement system has moved the body of an entity.
+// EntityMovedEvent says that the movement system has moved the body of an entity or turned
+// it. A body that a step left where it was and as it was turned is not announced.
 type EntityMovedEvent struct{ Entity entity.Entity }
 
 // movementSystem moves every body by its velocity and damps the velocity.
@@ -26,7 +27,7 @@ type movementSystem struct {
 }
 
 // NewMovementSystem returns the system that moves bodies by their velocity. It publishes to the given
-// topic for each body it moves.
+// topic for each body that a step moves or turns.
 func NewMovementSystem(componentManager *component.Manager, collection *entity.Collection, moved *event.Topic[EntityMovedEvent]) system.System {
 	return &movementSystem{
 		moved:                   moved,
@@ -71,6 +72,7 @@ func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
 		step = step.Muls(body.maxStep / length)
 	}
 
+	position, orient := body.Position, body.Orient
 	body.Position = body.Position.Add(step)
 	body.SetOrient(body.Orient + body.AngularVelocity*float32(elapsedMs))
 
@@ -80,9 +82,13 @@ func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
 	angularDecay := float32(stdmath.Exp(float64(-angularDamping * dt)))
 	body.LinearVelocity = body.LinearVelocity.Muls(linearDecay)
 	body.AngularVelocity = body.AngularVelocity * angularDecay
-	// TODO - only if position or orient actually changed
-	s.moved.Publish(EntityMovedEvent{entity})
 
-	// TODO - can do before dispatch?
+	// The forces are spent before anyone is told, so that what a subscriber applies is
+	// kept for the next step.
 	body.ClearForces()
+
+	// A body at rest is where it was and is not announced.
+	if body.Position != position || body.Orient != orient {
+		s.moved.Publish(EntityMovedEvent{entity})
+	}
 }

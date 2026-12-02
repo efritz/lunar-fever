@@ -127,8 +127,9 @@ an orientation, and velocities. There are no circles: round things are octagons
   or more: a scientist would have to go 3 units a millisecond in the simulator's step.
 - An orientation is in radians. With y pointing down, a positive angle turns clockwise on
   screen ([conventions.md](./conventions.md#units-and-coordinates)).
-- The movement system publishes `EntityMovedEvent` for every body that is not static, on
-  every step, whether or not it moved.
+- The movement system publishes `EntityMovedEvent` for each body that a step moved or
+  turned, and not for one it left as it was. A body that the collision system pushes is
+  not announced. Nothing subscribes to the topic today.
 - The collision system finds pairs through the `BodyIndex` (a grid), builds contacts by
   separating axes and clipping, and resolves them with ten passes of sequential impulses
   and then a positional correction. Two static bodies are never tested, and neither is a

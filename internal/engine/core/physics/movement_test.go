@@ -170,17 +170,47 @@ func TestPhysicsComponentSystemDispatchesEntityMoved(t *testing.T) {
 	recorder := &movedRecorder{}
 	w.moved.Subscribe(recorder.onEntityMoved)
 
-	e1 := w.add(&PhysicsComponent{Body: newBox(0, 0, 1, 1, 1)})
+	moving := newBox(0, 0, 1, 1, 1)
+	moving.LinearVelocity = math.Vector{X: 0.05}
+	turning := newBox(20, 0, 1, 1, 1)
+	turning.AngularVelocity = 0.01
+	pushed := newBox(40, 0, 1, 1, 1)
+	pushed.ApplyForce(math.Vector{Y: 1})
+
+	e1 := w.add(&PhysicsComponent{Body: moving})
 	w.add(&PhysicsComponent{Body: newBox(10, 0, 1, 1, 0)})
-	e3 := w.add(&PhysicsComponent{Body: newBox(20, 0, 1, 1, 1)})
+	e3 := w.add(&PhysicsComponent{Body: turning})
+	e4 := w.add(&PhysicsComponent{Body: pushed})
 
 	system.Process(16)
-	assert.Equal(t, []entity.Entity{e1, e3}, recorder.moved)
+	assert.Equal(t, []entity.Entity{e1, e3, e4}, recorder.moved)
 
 	w.entityManager.Remove(e1)
 	recorder.moved = nil
 	system.Process(16)
-	assert.Equal(t, []entity.Entity{e3}, recorder.moved)
+	assert.Equal(t, []entity.Entity{e3, e4}, recorder.moved)
+}
+
+// A body at rest is stepped like any other and ends where it began, which is not a move.
+func TestPhysicsComponentSystemDoesNotAnnounceABodyAtRest(t *testing.T) {
+	w := newWorld()
+	system := NewMovementSystem(w.componentManager, w.collection, &w.moved)
+
+	recorder := &movedRecorder{}
+	w.moved.Subscribe(recorder.onEntityMoved)
+
+	resting := newBox(3, 4, 1, 1, 1)
+	w.add(&PhysicsComponent{Body: resting})
+
+	system.Process(16)
+
+	assert.Equal(t, math.Vector{X: 3, Y: 4}, resting.Position)
+	assert.Empty(t, recorder.moved)
+
+	// It is announced on the step that moves it.
+	resting.LinearVelocity = math.Vector{X: 0.05}
+	system.Process(16)
+	assert.Len(t, recorder.moved, 1)
 }
 
 func TestPhysicsAndCollisionSystemsEndToEnd(t *testing.T) {

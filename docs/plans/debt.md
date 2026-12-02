@@ -88,8 +88,6 @@ base or crowd pays. The breach is under its own heading above.
 `TODO`s of the engine, none described in a document. Whether each is still wanted is the
 owner's to say.
 
-- The movement system announces that a body moved on every step, whether or not it did.
-  `internal/engine/core/physics/movement.go`
 - `Body.SetOrient` and `Body.ApplyTorque` are marked as possibly unused, and `ApplyForce`
   cannot apply a force at a point. `internal/engine/core/physics/body.go`
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
@@ -161,3 +159,5 @@ owner's to say.
   [../releases.md](../releases.md#the-update-check)
 - An upload to the release server removes the releases the manifest no longer lists that
   were uploaded more than seven days ago. [../releases.md](../releases.md#the-server)
+- The movement system announces a body only on a step that moved or turned it, and clears
+  its forces before it does. [../engine.md](../engine.md), under physics.
