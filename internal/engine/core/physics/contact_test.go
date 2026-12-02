@@ -10,7 +10,7 @@ import (
 )
 
 func newContactBetween(body1, body2 *Body) *Contact {
-	return NewContact(body1.Fixtures[0], body1, body2.Fixtures[0], body2)
+	return NewContact(body1.Fixtures[0], body2.Fixtures[0])
 }
 
 func TestNewContactMisses(t *testing.T) {
@@ -242,12 +242,12 @@ func TestSupportPointAndIncidentFace(t *testing.T) {
 	fixture := body.Fixtures[0]
 
 	// Vertices: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left.
-	assert.Equal(t, 1, getSupportPoint(fixture, body, math.Vector{X: 1, Y: -1}))
-	assert.Equal(t, 3, getSupportPoint(fixture, body, math.Vector{X: -1, Y: 1}))
+	assert.Equal(t, 1, getSupportPoint(fixture, math.Vector{X: 1, Y: -1}))
+	assert.Equal(t, 3, getSupportPoint(fixture, math.Vector{X: -1, Y: 1}))
 
 	// Normals: 0 up, 1 right, 2 down, 3 left. The incident face opposes the normal.
-	assert.Equal(t, 3, findIncidentFace(fixture, body, math.Vector{X: 1, Y: 0}))
-	assert.Equal(t, 0, findIncidentFace(fixture, body, math.Vector{X: 0, Y: 1}))
+	assert.Equal(t, 3, findIncidentFace(fixture, math.Vector{X: 1, Y: 0}))
+	assert.Equal(t, 0, findIncidentFace(fixture, math.Vector{X: 0, Y: 1}))
 }
 
 func TestContactApplyImpulseHeadOnInelastic(t *testing.T) {

@@ -33,8 +33,8 @@ func (s *physicsRenderSystem) Process(elapsedMs int64) {
 		// Outline the actual collision shape of each fixture
 		for _, fixture := range component.Body.Fixtures {
 			for i := range fixture.Vertices {
-				from := fixture.VertexInWorldSpace(component.Body, i)
-				to := fixture.VertexInWorldSpace(component.Body, (i+1)%len(fixture.Vertices))
+				from := fixture.VertexInWorldSpace(i)
+				to := fixture.VertexInWorldSpace((i + 1) % len(fixture.Vertices))
 
 				s.SpriteBatch.DrawLine(from, to, 2, rendering.Color{1, 1, 0, 1})
 			}

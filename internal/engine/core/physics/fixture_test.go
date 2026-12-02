@@ -102,23 +102,43 @@ func TestNewOctagonFixture(t *testing.T) {
 	}
 }
 
+func TestFixtureKnowsItsBody(t *testing.T) {
+	assert.Nil(t, NewBasicFixture(0, 0, 1, 1, 1, 0, 0, 0).Body(), "a fixture has no body until a body is made of it")
+
+	fixtures := []Fixture{
+		NewBasicFixture(-2, 0, 1, 1, 1, 0, 0, 0),
+		NewBasicFixture(+2, 0, 1, 1, 1, 0, 0, 0),
+	}
+	body := NewBody("pair", fixtures)
+
+	for i, fixture := range body.Fixtures {
+		assert.Same(t, body, fixture.Body(), "fixture %d", i)
+	}
+
+	// A fixture is a value, and a copy of one is still part of the body.
+	copied := body.Fixtures[1]
+	body.Position = math.Vector{X: 10}
+	assertVectorInDelta(t, copied.VertexInWorldSpace(0), body.Fixtures[1].VertexInWorldSpace(0))
+	assert.Greater(t, copied.VertexInWorldSpace(0).X, float32(10))
+}
+
 func TestFixtureWorldSpace(t *testing.T) {
 	body := newBox(10, 20, 2, 1, 1)
 
 	t.Run("unrotated", func(t *testing.T) {
-		assertVectorInDelta(t, math.Vector{X: 8, Y: 19}, body.Fixtures[0].VertexInWorldSpace(body, 0))
-		assertVectorInDelta(t, math.Vector{X: 12, Y: 21}, body.Fixtures[0].VertexInWorldSpace(body, 2))
-		assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, body.Fixtures[0].NormalInWorldSpace(body, 1))
+		assertVectorInDelta(t, math.Vector{X: 8, Y: 19}, body.Fixtures[0].VertexInWorldSpace(0))
+		assertVectorInDelta(t, math.Vector{X: 12, Y: 21}, body.Fixtures[0].VertexInWorldSpace(2))
+		assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, body.Fixtures[0].NormalInWorldSpace(1))
 	})
 
 	t.Run("rotated a quarter turn", func(t *testing.T) {
 		body.SetOrient(stdmath.Pi / 2)
 
 		// The rotation maps (x, y) to (-y, x).
-		assertVectorInDelta(t, math.Vector{X: 11, Y: 18}, body.Fixtures[0].VertexInWorldSpace(body, 0))
-		assertVectorInDelta(t, math.Vector{X: 9, Y: 22}, body.Fixtures[0].VertexInWorldSpace(body, 2))
-		assertVectorInDelta(t, math.Vector{X: 0, Y: 1}, body.Fixtures[0].NormalInWorldSpace(body, 1))
-		assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, body.Fixtures[0].NormalInWorldSpace(body, 0))
+		assertVectorInDelta(t, math.Vector{X: 11, Y: 18}, body.Fixtures[0].VertexInWorldSpace(0))
+		assertVectorInDelta(t, math.Vector{X: 9, Y: 22}, body.Fixtures[0].VertexInWorldSpace(2))
+		assertVectorInDelta(t, math.Vector{X: 0, Y: 1}, body.Fixtures[0].NormalInWorldSpace(1))
+		assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, body.Fixtures[0].NormalInWorldSpace(0))
 	})
 }
 

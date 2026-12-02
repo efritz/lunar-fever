@@ -23,6 +23,9 @@ type Body struct {
 	maxStep float32
 }
 
+// NewBody returns a body made of the given fixtures, which become its own: their vertices
+// are moved to be about the centroid of the body, and each is told which body it is part
+// of. A fixture is given to one body.
 func NewBody(name string, fixtures []Fixture) *Body {
 	mass := float32(0)
 	inertia := float32(0)
@@ -93,6 +96,11 @@ func NewBody(name string, fixtures []Fixture) *Body {
 		Rotation:       math.Matrix32{1, 0, 0, 1},
 	}
 
+	// A fixture is copied wherever it is handed on, and every copy knows its body.
+	for i := range fixtures {
+		fixtures[i].body = body
+	}
+
 	if len(fixtures) > 0 {
 		bounds := body.NonorientedBound()
 		body.maxStep = min(bounds.Width(), bounds.Height()) / 2
@@ -160,7 +168,7 @@ func (b *Body) bound(oriented bool) math.Rect {
 	for _, fixture := range b.Fixtures {
 		for i, vertex := range fixture.Vertices {
 			if oriented {
-				bounds = bounds.Including(fixture.VertexInWorldSpace(b, i))
+				bounds = bounds.Including(fixture.VertexInWorldSpace(i))
 			} else {
 				bounds = bounds.Including(vertex.Add(b.Position))
 			}

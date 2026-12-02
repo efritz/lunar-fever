@@ -91,8 +91,7 @@ owner's to say.
 - `Body.SetOrient` and `Body.ApplyTorque` are marked as possibly unused, and `ApplyForce`
   cannot apply a force at a point. `internal/engine/core/physics/body.go`
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
-  explanation, and a fixture does not know its body.
-  `internal/engine/core/physics/contact.go`
+  explanation. `internal/engine/core/physics/contact.go`
 
 ## Done
 
@@ -161,3 +160,5 @@ owner's to say.
   were uploaded more than seven days ago. [../releases.md](../releases.md#the-server)
 - The movement system announces a body only on a step that moved or turned it, and clears
   its forces before it does. [../engine.md](../engine.md), under physics.
+- A fixture knows the body it is part of, so its place in the world and a contact between
+  two are asked of the fixtures alone. [../engine.md](../engine.md), under physics.

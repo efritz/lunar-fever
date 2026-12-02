@@ -16,7 +16,7 @@ func TestScientistBodyFitsTheAgentRadius(t *testing.T) {
 
 	furthest := float32(0)
 	for i := range body.Fixtures[0].Vertices {
-		furthest = max(furthest, body.Fixtures[0].VertexInWorldSpace(body, i).Sub(body.Position).Len())
+		furthest = max(furthest, body.Fixtures[0].VertexInWorldSpace(i).Sub(body.Position).Len())
 	}
 
 	assert.LessOrEqual(t, furthest, constants.AgentRadius)

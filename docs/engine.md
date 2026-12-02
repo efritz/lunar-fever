@@ -113,6 +113,11 @@ an orientation, and velocities. There are no circles: round things are octagons
 - A body with no mass is static. `NewBody` finds mass and centroid from area and density and
   moves the fixtures' vertices to be about the centroid, changing the slices it was given.
 - `NewBasicFixture` takes the center of a box and its half-extents.
+- **A fixture knows its body** (`Fixture.Body`), from when `NewBody` is given it, and is
+  part of that one body. Its place in the world (`VertexInWorldSpace`,
+  `NormalInWorldSpace`) and a contact between two (`NewContact`) are asked of the fixture
+  alone, so a fixture cannot be held against a body that is not its own. A fixture that
+  no body was made of has no place in the world, and asking for one panics.
 - **Velocity is in world units per millisecond.** The movement system integrates per
   millisecond (velocity from force, then position from velocity), then damps linear and
   angular velocity by `exp(-2t)` with `t` in seconds (`LinearDamping`). A body steered

@@ -135,7 +135,7 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 
 		for _, fixture1 := range body1.Fixtures {
 			for _, fixture2 := range body2.Fixtures {
-				contact := NewContact(fixture1, body1, fixture2, body2)
+				contact := NewContact(fixture1, fixture2)
 				if contact == nil {
 					continue
 				}

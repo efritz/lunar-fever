@@ -131,7 +131,7 @@ func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []strin
 	for _, obstacle := range s.obstacles {
 		body := obstacle.component.Body
 		for _, fixture := range body.Fixtures {
-			outlines = append(outlines, fixtureOutline(body, fixture))
+			outlines = append(outlines, fixtureOutline(fixture))
 			names = append(names, body.Name)
 		}
 	}
@@ -238,7 +238,7 @@ func (s *Simulation) clearance(p math.Vector) float32 {
 	for _, obstacle := range s.obstacles {
 		body := obstacle.component.Body
 		for _, fixture := range body.Fixtures {
-			outline := fixtureOutline(body, fixture)
+			outline := fixtureOutline(fixture)
 			for i, v := range outline {
 				clearance = min(clearance, math.PointToSegmentDistance(p, v, outline[(i+1)%len(outline)]))
 			}
@@ -254,7 +254,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 	frame := Frame{
 		TimeMs:      timeMs,
 		Position:    body.Position,
-		Outline:     fixtureOutline(body, body.Fixtures[0]),
+		Outline:     fixtureOutline(body.Fixtures[0]),
 		OffMeshDist: s.offMeshDistance(body.Position),
 		Speed:       body.LinearVelocity.Len(),
 		Swept:       s.ctx.Swept(body.Position),
@@ -282,7 +282,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		}
 
 		for _, fixture := range obstacle.component.Body.Fixtures {
-			if physics.NewContact(body.Fixtures[0], body, fixture, obstacle.component.Body) != nil {
+			if physics.NewContact(body.Fixtures[0], fixture) != nil {
 				frame.Touching = append(frame.Touching, obstacle.component.Body.Name)
 				break
 			}
@@ -295,7 +295,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		}
 
 		otherBody := other.component.Body
-		if physics.NewContact(body.Fixtures[0], body, otherBody.Fixtures[0], otherBody) != nil {
+		if physics.NewContact(body.Fixtures[0], otherBody.Fixtures[0]) != nil {
 			frame.TouchingBodies = append(frame.TouchingBodies, other.spec.Name)
 		}
 	}
@@ -324,10 +324,10 @@ func (s *Simulation) offMeshDistance(p math.Vector) float32 {
 	return minDist
 }
 
-func fixtureOutline(body *physics.Body, fixture physics.Fixture) []math.Vector {
+func fixtureOutline(fixture physics.Fixture) []math.Vector {
 	outline := make([]math.Vector, 0, len(fixture.Vertices))
 	for i := range fixture.Vertices {
-		outline = append(outline, fixture.VertexInWorldSpace(body, i))
+		outline = append(outline, fixture.VertexInWorldSpace(i))
 	}
 
 	return outline

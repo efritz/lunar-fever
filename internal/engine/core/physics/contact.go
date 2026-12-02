@@ -25,23 +25,23 @@ type penetrationQueryResult struct {
 	distance float32
 }
 
-// TODO - attach body to fixtures
-
-func NewContact(fixture1 Fixture, body1 *Body, fixture2 Fixture, body2 *Body) *Contact {
-	penetration1 := queryFaceDirections(fixture1, body1, fixture2, body2)
+// NewContact returns the contact between two fixtures, each where its body is, or nil if
+// they do not touch.
+func NewContact(fixture1, fixture2 Fixture) *Contact {
+	penetration1 := queryFaceDirections(fixture1, fixture2)
 	if penetration1.distance >= 0 {
 		return nil
 	}
 
-	penetration2 := queryFaceDirections(fixture2, body2, fixture1, body1)
+	penetration2 := queryFaceDirections(fixture2, fixture1)
 	if penetration2.distance >= 0 {
 		return nil
 	}
 
 	if greaterThan(penetration1.distance, penetration2.distance) {
-		return newContact(fixture1, body1, fixture2, body2, penetration1.index, false)
+		return newContact(fixture1, fixture2, penetration1.index, false)
 	} else {
-		return newContact(fixture2, body2, fixture1, body1, penetration2.index, true)
+		return newContact(fixture2, fixture1, penetration2.index, true)
 	}
 }
 
@@ -55,16 +55,17 @@ func greaterThan(a, b float32) bool {
 	return a >= b*biasRelative+a*biasAbsolute
 }
 
-func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex int, flipped bool) *Contact {
-	incIndex := findIncidentFace(inc, incBody, ref.NormalInWorldSpace(refBody, refIndex))
+func newContact(ref, inc Fixture, refIndex int, flipped bool) *Contact {
+	refBody, incBody := ref.body, inc.body
+	incIndex := findIncidentFace(inc, ref.NormalInWorldSpace(refIndex))
 
-	refv1 := ref.VertexInWorldSpace(refBody, refIndex)
-	refv2 := ref.VertexInWorldSpace(refBody, (refIndex+1)%len(ref.Vertices))
+	refv1 := ref.VertexInWorldSpace(refIndex)
+	refv2 := ref.VertexInWorldSpace((refIndex + 1) % len(ref.Vertices))
 
-	incv1 := inc.VertexInWorldSpace(incBody, incIndex)
-	incv2 := inc.VertexInWorldSpace(incBody, (incIndex+1)%len(inc.Vertices))
+	incv1 := inc.VertexInWorldSpace(incIndex)
+	incv2 := inc.VertexInWorldSpace((incIndex + 1) % len(inc.Vertices))
 
-	refFaceNormal := ref.NormalInWorldSpace(refBody, refIndex)
+	refFaceNormal := ref.NormalInWorldSpace(refIndex)
 	sideNormal1 := refFaceNormal.Orthogonalize()
 	sideNormal2 := refFaceNormal.Orthogonalize().Neg()
 
@@ -140,14 +141,14 @@ func newContact(ref Fixture, refBody *Body, inc Fixture, incBody *Body, refIndex
 	return c
 }
 
-func queryFaceDirections(fixture1 Fixture, body1 *Body, fixture2 Fixture, body2 *Body) penetrationQueryResult {
+func queryFaceDirections(fixture1, fixture2 Fixture) penetrationQueryResult {
 	bestIndex := 0
 	bestDistance := float32(-stdmath.MaxFloat32)
 
 	for i := range fixture1.Vertices {
-		face := fixture1.NormalInWorldSpace(body1, i)
-		support := fixture2.VertexInWorldSpace(body2, getSupportPoint(fixture2, body2, face.Neg()))
-		distance := face.Dot(support) - face.Dot(fixture1.VertexInWorldSpace(body1, i))
+		face := fixture1.NormalInWorldSpace(i)
+		support := fixture2.VertexInWorldSpace(getSupportPoint(fixture2, face.Neg()))
+		distance := face.Dot(support) - face.Dot(fixture1.VertexInWorldSpace(i))
 
 		if distance > bestDistance {
 			bestIndex = i
@@ -161,12 +162,12 @@ func queryFaceDirections(fixture1 Fixture, body1 *Body, fixture2 Fixture, body2 
 	}
 }
 
-func getSupportPoint(fixture Fixture, body *Body, direction math.Vector) int {
+func getSupportPoint(fixture Fixture, direction math.Vector) int {
 	bestIndex := 0
 	bestDistance := float32(-stdmath.MaxFloat32)
 
 	for i := range fixture.Vertices {
-		distance := fixture.VertexInWorldSpace(body, i).Dot(direction)
+		distance := fixture.VertexInWorldSpace(i).Dot(direction)
 
 		if distance > bestDistance {
 			bestIndex = i
@@ -177,12 +178,12 @@ func getSupportPoint(fixture Fixture, body *Body, direction math.Vector) int {
 	return bestIndex
 }
 
-func findIncidentFace(fixture Fixture, body *Body, normal math.Vector) int {
+func findIncidentFace(fixture Fixture, normal math.Vector) int {
 	bestIndex := 0
 	bestDistance := float32(stdmath.MaxFloat32)
 
 	for i := range fixture.Vertices {
-		distance := normal.Dot(fixture.NormalInWorldSpace(body, i))
+		distance := normal.Dot(fixture.NormalInWorldSpace(i))
 
 		if distance < bestDistance {
 			bestIndex = i

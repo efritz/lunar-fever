@@ -7,8 +7,15 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 )
 
+// Fixture is one convex polygon of a body. Its vertices are about the centroid of the body
+// it is part of, which NewBody moves them to.
 type Fixture struct {
-	Vertices        []math.Vector
+	Vertices []math.Vector
+
+	// body is the body the fixture is part of, which NewBody sets. A fixture belongs to
+	// one body and is in no world space until it does.
+	body *Body
+
 	normals         []math.Vector
 	density         float32
 	restitution     float32
@@ -68,12 +75,20 @@ func NewFixture(vertices []math.Vector, density, restitution, staticFriction, dy
 	}
 }
 
-func (f Fixture) VertexInWorldSpace(body *Body, index int) math.Vector {
-	return body.Rotation.Mul(f.Vertices[index]).Add(body.Position)
+// Body returns the body the fixture is part of, which is nil until it is given to NewBody.
+func (f Fixture) Body() *Body {
+	return f.body
 }
 
-func (f Fixture) NormalInWorldSpace(body *Body, index int) math.Vector {
-	return body.Rotation.Mul(f.normals[index])
+// VertexInWorldSpace returns a vertex of the fixture where its body is and as it is turned.
+func (f Fixture) VertexInWorldSpace(index int) math.Vector {
+	return f.body.Rotation.Mul(f.Vertices[index]).Add(f.body.Position)
+}
+
+// NormalInWorldSpace returns the normal of the face that begins at a vertex, as the
+// fixture's body is turned.
+func (f Fixture) NormalInWorldSpace(index int) math.Vector {
+	return f.body.Rotation.Mul(f.normals[index])
 }
 
 func sortByPolarAngle(vertices []math.Vector) {
