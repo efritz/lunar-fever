@@ -319,7 +319,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 
 		obstacle := s.obstacles[i].component.Body
 		for _, fixture := range obstacle.Fixtures {
-			if physics.NewContact(body.Fixtures[0], fixture) != nil {
+			if _, ok := physics.NewContact(body.Fixtures[0], fixture); ok {
 				frame.Touching = append(frame.Touching, obstacle.Name)
 				break
 			}
@@ -334,7 +334,7 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 			continue
 		}
 
-		if physics.NewContact(body.Fixtures[0], other.component.Body.Fixtures[0]) != nil {
+		if _, ok := physics.NewContact(body.Fixtures[0], other.component.Body.Fixtures[0]); ok {
 			frame.TouchingBodies = append(frame.TouchingBodies, other.spec.Name)
 		}
 	}

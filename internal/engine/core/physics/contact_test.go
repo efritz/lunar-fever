@@ -10,7 +10,12 @@ import (
 )
 
 func newContactBetween(body1, body2 *Body) *Contact {
-	return NewContact(body1.Fixtures[0], body2.Fixtures[0])
+	contact, ok := NewContact(body1.Fixtures[0], body2.Fixtures[0])
+	if !ok {
+		return nil
+	}
+
+	return &contact
 }
 
 func TestNewContactMisses(t *testing.T) {
@@ -95,7 +100,7 @@ func TestNewContactAxisAlignedOverlap(t *testing.T) {
 			assert.Same(t, body2, contact.body2)
 			assertVectorInDelta(t, tc.expectedNormal, contact.normal)
 			assert.InDelta(t, tc.expectedPenetration, contact.penetration, delta)
-			assert.ElementsMatch(t, tc.expectedContacts, roundAll(contact.contacts))
+			assert.ElementsMatch(t, tc.expectedContacts, roundAll(contact.points()))
 
 			// Swapping the bodies flips the normal but finds the same manifold.
 			swapped := newContactBetween(body2, body1)
@@ -130,8 +135,8 @@ func TestNewContactRotatedCorner(t *testing.T) {
 	require.NotNil(t, contact)
 	assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, contact.normal)
 	assert.InDelta(t, 0.2, contact.penetration, delta)
-	require.Len(t, contact.contacts, 1)
-	assertVectorInDelta(t, math.Vector{X: 0.8, Y: 0}, contact.contacts[0])
+	require.Len(t, contact.points(), 1)
+	assertVectorInDelta(t, math.Vector{X: 0.8, Y: 0}, contact.points()[0])
 }
 
 func TestNewContactOctagonAgainstBox(t *testing.T) {
@@ -142,7 +147,7 @@ func TestNewContactOctagonAgainstBox(t *testing.T) {
 	require.NotNil(t, contact)
 	assertVectorInDelta(t, math.Vector{X: 1, Y: 0}, contact.normal)
 	assert.InDelta(t, 3, contact.penetration, delta)
-	require.Len(t, contact.contacts, 2)
+	require.Len(t, contact.points(), 2)
 
 	wall.Position.X += 3
 	assert.Nil(t, newContactBetween(scientist, wall), "flush against the wall")
@@ -258,7 +263,7 @@ func TestContactApplyImpulseHeadOnInelastic(t *testing.T) {
 
 	contact := newContactBetween(body1, body2)
 	require.NotNil(t, contact)
-	require.Len(t, contact.contacts, 2)
+	require.Len(t, contact.points(), 2)
 
 	for range impulsePasses {
 		contact.ApplyImpulse()
@@ -293,7 +298,7 @@ func TestContactApplyImpulseRestitutionSingleContact(t *testing.T) {
 
 			contact := newContactBetween(body1, body2)
 			require.NotNil(t, contact)
-			require.Len(t, contact.contacts, 1)
+			require.Len(t, contact.points(), 1)
 
 			for range impulsePasses {
 				contact.ApplyImpulse()
@@ -326,7 +331,7 @@ func TestContactApplyImpulseRestitutionTwoContacts(t *testing.T) {
 
 			contact := newContactBetween(body1, body2)
 			require.NotNil(t, contact)
-			require.Len(t, contact.contacts, 2)
+			require.Len(t, contact.points(), 2)
 
 			for range impulsePasses {
 				contact.ApplyImpulse()

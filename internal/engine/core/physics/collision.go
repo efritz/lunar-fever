@@ -46,9 +46,11 @@ type collisionResolutionSystem struct {
 
 	// moving holds the bodies of the step being resolved that can be pushed, and pairs the
 	// bodies whose bounds touch. Both are kept between steps so that gathering them
-	// allocates nothing, and so are the collisions that are announced once the step is done.
+	// allocates nothing, and so are the contacts between them and the collisions that are
+	// announced once the step is done.
 	moving     []collider
 	pairs      []colliderPair
+	contacts   []Contact
 	collisions []EntitiesCollidedEvent
 
 	// candidate is the body whose neighbors are being asked of the index, and visit is
@@ -93,8 +95,6 @@ func NewCollisionResolutionSystem(componentManager *component.Manager, collectio
 const impulsePasses = 10
 
 func (s *collisionResolutionSystem) Process(elapsedMs int64) {
-	var contacts []*Contact
-
 	s.index.Refresh()
 
 	// Two bodies that cannot be pushed are never tested against one another, and most
@@ -128,6 +128,7 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	})
 
 	s.collisions = s.collisions[:0]
+	s.contacts = s.contacts[:0]
 	for _, pair := range s.pairs {
 		body1 := pair.collider1.body
 		body2 := pair.collider2.body
@@ -135,11 +136,11 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 
 		for _, fixture1 := range body1.Fixtures {
 			for _, fixture2 := range body2.Fixtures {
-				contact := NewContact(fixture1, fixture2)
-				if contact == nil {
+				contact, ok := NewContact(fixture1, fixture2)
+				if !ok {
 					continue
 				}
-				contacts = append(contacts, contact)
+				s.contacts = append(s.contacts, contact)
 
 				// A pair is announced once, by the first of its fixtures found to touch, with
 				// the velocities the bodies have before any contact is resolved.
@@ -158,14 +159,14 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	}
 
 	for range impulsePasses {
-		for _, contact := range contacts {
-			contact.ApplyImpulse()
+		for i := range s.contacts {
+			s.contacts[i].ApplyImpulse()
 		}
 	}
 
 	fraction := correctionFraction(elapsedMs)
-	for _, contact := range contacts {
-		contact.Correct(fraction)
+	for i := range s.contacts {
+		s.contacts[i].Correct(fraction)
 	}
 
 	// Only the bodies that can be pushed were, and the index holds them where they were.

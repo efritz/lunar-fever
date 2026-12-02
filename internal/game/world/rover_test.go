@@ -323,7 +323,7 @@ func TestRoverColliderFollowsItsHullAndTires(t *testing.T) {
 		scientist.Position = v(x, y)
 
 		for _, fixture := range roverPhysics.Body.Fixtures {
-			if physics.NewContact(scientist.Fixtures[0], fixture) != nil {
+			if _, ok := physics.NewContact(scientist.Fixtures[0], fixture); ok {
 				return true
 			}
 		}

@@ -6,13 +6,17 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 )
 
+// Contact is where two fixtures touch. It is a value that holds its points in place, so
+// that finding the contacts of a step allocates nothing: two faces meet at no more than
+// two points.
 type Contact struct {
 	fixture1        Fixture
 	body1           *Body
 	fixture2        Fixture
 	body2           *Body
-	contacts        []math.Vector
-	bounces         []float32
+	contacts        [2]math.Vector
+	bounces         [2]float32
+	count           int
 	penetration     float32
 	normal          math.Vector
 	restitution     float32
@@ -25,17 +29,17 @@ type penetrationQueryResult struct {
 	distance float32
 }
 
-// NewContact returns the contact between two fixtures, each where its body is, or nil if
-// they do not touch.
-func NewContact(fixture1, fixture2 Fixture) *Contact {
+// NewContact returns the contact between two fixtures, each where its body is. The flag is
+// false if they do not touch.
+func NewContact(fixture1, fixture2 Fixture) (Contact, bool) {
 	penetration1 := queryFaceDirections(fixture1, fixture2)
 	if penetration1.distance >= 0 {
-		return nil
+		return Contact{}, false
 	}
 
 	penetration2 := queryFaceDirections(fixture2, fixture1)
 	if penetration2.distance >= 0 {
-		return nil
+		return Contact{}, false
 	}
 
 	if greaterThan(penetration1.distance, penetration2.distance) {
@@ -55,7 +59,7 @@ func greaterThan(a, b float32) bool {
 	return a >= b*biasRelative+a*biasAbsolute
 }
 
-func newContact(ref, inc Fixture, refIndex int, flipped bool) *Contact {
+func newContact(ref, inc Fixture, refIndex int, flipped bool) (Contact, bool) {
 	refBody, incBody := ref.body, inc.body
 	incIndex := findIncidentFace(inc, ref.NormalInWorldSpace(refIndex))
 
@@ -73,51 +77,56 @@ func newContact(ref, inc Fixture, refIndex int, flipped bool) *Contact {
 	incv1, incv2, clip2 := clip(sideNormal1, refv2, incv1, incv2)
 
 	if !clip1 || !clip2 {
-		return nil
+		return Contact{}, false
 	}
 
 	penetration := float32(0)
-	var contacts []math.Vector
+	var contacts [2]math.Vector
+	count := 0
 
 	d1 := refFaceNormal.Dot(incv1) - refFaceNormal.Dot(refv1)
 	d2 := refFaceNormal.Dot(incv2) - refFaceNormal.Dot(refv2)
 
 	if d1 <= 0 {
 		penetration += -d1
-		contacts = append(contacts, incv1)
+		contacts[count] = incv1
+		count++
 	}
 
 	if d2 <= 0 {
 		penetration += -d2
-		contacts = append(contacts, incv2)
+		contacts[count] = incv2
+		count++
 	}
 
-	if len(contacts) == 0 {
-		return nil
+	if count == 0 {
+		return Contact{}, false
 	}
 
-	var c *Contact
+	var c Contact
 	if !flipped {
-		c = &Contact{
+		c = Contact{
 			fixture1:        ref,
 			body1:           refBody,
 			fixture2:        inc,
 			body2:           incBody,
 			contacts:        contacts,
-			penetration:     penetration / float32(len(contacts)),
+			count:           count,
+			penetration:     penetration / float32(count),
 			normal:          refFaceNormal,
 			restitution:     max(inc.restitution, ref.restitution),
 			staticFriction:  math.Sqrt32(inc.staticFriction * ref.staticFriction),
 			dynamicFriction: math.Sqrt32(inc.dynamicFriction * ref.dynamicFriction),
 		}
 	} else {
-		c = &Contact{
+		c = Contact{
 			fixture1:        inc,
 			body1:           incBody,
 			fixture2:        ref,
 			body2:           refBody,
 			contacts:        contacts,
-			penetration:     penetration / float32(len(contacts)),
+			count:           count,
+			penetration:     penetration / float32(count),
 			normal:          refFaceNormal.Neg(),
 			restitution:     max(inc.restitution, ref.restitution),
 			staticFriction:  math.Sqrt32(inc.staticFriction * ref.staticFriction),
@@ -128,8 +137,7 @@ func newContact(ref, inc Fixture, refIndex int, flipped bool) *Contact {
 	// The speed at which each contact point should separate is fixed by how fast the bodies
 	// approach before any impulses are applied. Deriving it from the velocity during the solver
 	// passes would scale the bounce down with every one.
-	c.bounces = make([]float32, len(c.contacts))
-	for i, contact := range c.contacts {
+	for i, contact := range c.points() {
 		r1 := contact.Sub(c.body1.Position)
 		r2 := contact.Sub(c.body2.Position)
 
@@ -138,7 +146,12 @@ func newContact(ref, inc Fixture, refIndex int, flipped bool) *Contact {
 		}
 	}
 
-	return c
+	return c, true
+}
+
+// points returns the points at which the fixtures touch.
+func (c *Contact) points() []math.Vector {
+	return c.contacts[:c.count]
 }
 
 func queryFaceDirections(fixture1, fixture2 Fixture) penetrationQueryResult {
@@ -236,13 +249,13 @@ func correctionFraction(elapsedMs int64) float32 {
 	return float32(-stdmath.Expm1(-penetrationCorrectionRate * float64(elapsedMs) / 1000))
 }
 
-func (c Contact) ApplyImpulse() {
-	for i, contact := range c.contacts {
+func (c *Contact) ApplyImpulse() {
+	for i, contact := range c.points() {
 		c.applyImpulse(contact, c.bounces[i])
 	}
 }
 
-func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
+func (c *Contact) applyImpulse(contact math.Vector, bounce float32) {
 	r1 := contact.Sub(c.body1.Position)
 	r2 := contact.Sub(c.body2.Position)
 
@@ -257,7 +270,7 @@ func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
 
 	magnitude1 := bounce - vn
 	magnitude1 /= invMassSum
-	magnitude1 /= float32(len(c.contacts))
+	magnitude1 /= float32(c.count)
 
 	c.body1.ApplyImpulse(c.normal.Muls(magnitude1), r1, true)
 	c.body2.ApplyImpulse(c.normal.Muls(magnitude1), r2, false)
@@ -267,7 +280,7 @@ func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
 
 	magnitude2 := -rv.Dot(tangent)
 	magnitude2 /= invMassSum
-	magnitude2 /= float32(len(c.contacts))
+	magnitude2 /= float32(c.count)
 
 	if math.Equal(magnitude2, 0) {
 		return
@@ -283,7 +296,7 @@ func (c Contact) applyImpulse(contact math.Vector, bounce float32) {
 
 // Correct pushes the bodies apart by the given fraction of their overlap, each by its share
 // of the mass, and stops them from closing any further.
-func (c Contact) Correct(fraction float32) {
+func (c *Contact) Correct(fraction float32) {
 	if c.penetration < penetrationAllowance {
 		return
 	}
