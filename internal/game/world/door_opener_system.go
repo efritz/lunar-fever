@@ -1,80 +1,76 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/datastructures"
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
 // doorOpenerSystem opens each door while a scientist who is up and on foot is near it, and shuts it behind
 // them. A locked door opens for nobody, and no door shuts on a body that is in it.
+//
+// Each scientist is held against the doors near them, which a grid of the doors finds, and
+// not every door against every scientist: an update costs what the doors and the
+// scientists do together, and not one times the other.
 type doorOpenerSystem struct {
 	*World
 
-	// walkers holds the scientists that a door can open for or stay open for, gathered
-	// once an update. It is kept between updates so that gathering them allocates nothing.
-	walkers []doorWalker
+	// doors are the doors that have a body, in the order of their ids, and grid finds the
+	// ones near a place by where each is among them. A door is a static body, which nothing
+	// moves, so both are made again only when a door or a body has come or gone, which the
+	// versions of the two collections say.
+	doors          []openableDoor
+	grid           *datastructures.SpatialGrid[int32]
+	doorVersion    uint64
+	physicsVersion uint64
+	listed         bool
+
+	// walker is the scientist whose doors are being looked for, and visit holds one door
+	// against them. It is made once so that asking the grid allocates nothing.
+	walker doorWalker
+	visit  func(door int32, bounds math.Rect) bool
 }
 
-// doorWalker is what a door asks of a scientist who is not in the rover: where they are,
-// the bounds of their body, and whether they have fallen.
+// openableDoor is a door with what is asked of it on every update: its component, and
+// where its body is, which is where it stays.
+type openableDoor struct {
+	entity    entity.Entity
+	component *physics.PhysicsComponent
+	position  math.Vector
+	bounds    math.Rect
+
+	// held is true once a scientist has been found, in the update being processed, that
+	// the door is open for.
+	held bool
+}
+
+// doorWalker is what a door asks of a scientist who is not in the rover: who and where they
+// are, and the bounds of their body. Whether they have fallen is asked only once a door is
+// near enough for it to matter.
 type doorWalker struct {
+	entity   entity.Entity
 	position math.Vector
 	bounds   math.Rect
-	fallen   bool
+
+	fallen      bool
+	fallenKnown bool
 }
 
 func NewDoorOpenerSystem(ctx *World) system.System {
-	return &doorOpenerSystem{World: ctx}
+	s := &doorOpenerSystem{World: ctx}
+	s.visit = s.hold
+
+	return s
 }
 
 // doorOpeningDistance is how near a door a scientist has to be for it to open.
 const doorOpeningDistance = 50
 
 func (s *doorOpenerSystem) Process(elapsedMs int64) {
-	s.gatherWalkers()
-
-	for _, entity := range s.DoorCollection.Entities() {
-		component, ok := s.PhysicsComponentManager.GetComponent(entity)
-		if !ok {
-			continue
-		}
-
-		locked := false
-		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
-			locked = doorComponent.Locked
-		}
-
-		// An open door does not shut on a scientist in it, whether the door has been locked
-		// since or the scientist has fallen there. One who has fallen beside a door is not on
-		// their way through it, and does not hold it open.
-		wasOpen := component.CollisionsDisabled
-		bounds := component.Body.CoverBound()
-		position := component.Body.Position
-
-		collisionsDisabled := false
-		for i := range s.walkers {
-			walker := &s.walkers[i]
-
-			if wasOpen && bounds.Intersects(walker.bounds) {
-				collisionsDisabled = true
-				break
-			}
-
-			if !locked && !walker.fallen && position.Sub(walker.position).Len() < doorOpeningDistance {
-				collisionsDisabled = true
-				break
-			}
-		}
-
-		component.CollisionsDisabled = collisionsDisabled
-	}
-}
-
-// gatherWalkers reads what every door asks of the scientists, once for all of the doors:
-// each door would otherwise look up the body, the health, and the rover of every scientist
-// again.
-func (s *doorOpenerSystem) gatherWalkers() {
-	s.walkers = s.walkers[:0]
+	s.listDoors()
 
 	for _, scientist := range s.ScientistCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist)
@@ -87,10 +83,93 @@ func (s *doorOpenerSystem) gatherWalkers() {
 			continue
 		}
 
-		s.walkers = append(s.walkers, doorWalker{
-			position: physicsComponent.Body.Position,
-			bounds:   physicsComponent.Body.CoverBound(),
-			fallen:   s.Fallen(scientist),
+		position := physicsComponent.Body.Position
+		bounds := physicsComponent.Body.CoverBound()
+		s.walker = doorWalker{entity: scientist, position: position, bounds: bounds}
+
+		// A door that this scientist opens or holds open either overlaps their body or
+		// is within the opening distance of their middle, which its own middle is inside
+		// its bounds, so its bounds touch this area.
+		reach := math.Vector{X: doorOpeningDistance, Y: doorOpeningDistance}
+		s.grid.Query(bounds.Including(position.Sub(reach)).Including(position.Add(reach)), s.visit)
+	}
+
+	// A door is opened or shut once every scientist has been held against it as it was.
+	for i := range s.doors {
+		door := &s.doors[i]
+		door.component.CollisionsDisabled = door.held
+		door.held = false
+	}
+}
+
+// hold marks a door near the scientist being looked at as open if it is open for them.
+func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
+	door := &s.doors[index]
+	if door.held {
+		return true
+	}
+
+	// An open door does not shut on a scientist in it, whether the door has been locked
+	// since or the scientist has fallen there. One who has fallen beside a door is not on
+	// their way through it, and does not hold it open.
+	if door.component.CollisionsDisabled && door.bounds.Intersects(s.walker.bounds) {
+		door.held = true
+		return true
+	}
+
+	if door.position.Sub(s.walker.position).Len() >= doorOpeningDistance {
+		return true
+	}
+
+	if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok && doorComponent.Locked {
+		return true
+	}
+
+	if !s.walker.fallenKnown {
+		s.walker.fallen, s.walker.fallenKnown = s.Fallen(s.walker.entity), true
+	}
+
+	door.held = !s.walker.fallen
+	return true
+}
+
+// listDoors makes the list of the doors and the grid that finds them, unless they are those
+// of the doors and bodies there are.
+func (s *doorOpenerSystem) listDoors() {
+	doorVersion, physicsVersion := s.DoorCollection.Version(), s.PhysicsCollection.Version()
+	if s.listed && doorVersion == s.doorVersion && physicsVersion == s.physicsVersion {
+		return
+	}
+	s.doorVersion, s.physicsVersion, s.listed = doorVersion, physicsVersion, true
+
+	// The doors of the last list are let go of, and not only written over.
+	for i := range s.doors {
+		s.doors[i] = openableDoor{}
+	}
+	s.doors = s.doors[:0]
+	area := math.BoundsOf()
+
+	for _, entity := range s.DoorCollection.Entities() {
+		component, ok := s.PhysicsComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+
+		bounds := component.Body.CoverBound()
+		area = area.Including(bounds.Min).Including(bounds.Max)
+
+		s.doors = append(s.doors, openableDoor{
+			entity:    entity,
+			component: component,
+			position:  component.Body.Position,
+			bounds:    bounds,
 		})
+	}
+
+	// A grid is made over where the doors are. It is not kept from one list to the next: a
+	// list is made when the base changes, which is seldom.
+	s.grid = datastructures.NewSpatialGrid[int32](area, constants.TileSize)
+	for i := range s.doors {
+		s.grid.Set(int32(i), s.doors[i].bounds)
 	}
 }

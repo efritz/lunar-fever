@@ -66,8 +66,6 @@ base or crowd pays. The breach is under its own heading above.
   what the update allocates. Row 2.
 - An npc that is following the nodes it holds still finds the node it stands in on every
   update, and works out the points through them. Small when measured. Row 3.
-- The door opener holds every door against every scientist, from what it read of them
-  once an update. Row 5.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [../profiling.md](../profiling.md#drawing)
@@ -165,3 +163,7 @@ owner's to say.
   against it, and asks the mesh how far a point is from it (`Mesh.Distance`), where it
   measured the distance to every node: a run of forty npcs went from 23.2 s to 4.5 s, and
   the simulator prints what it printed.
+- The door opener holds each scientist against the doors near them, which it finds in a
+  grid of the doors that it makes again when a door or a body comes or goes, where it held
+  every door against every scientist. With forty npcs on the default map it costs what it
+  did, 0.002 ms an update, and it no longer grows with one count times the other.

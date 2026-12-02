@@ -394,6 +394,10 @@ update to what the player did.
   door open.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
+- **The opener finds the doors near each scientist in a grid of the doors**, and does not
+  hold every door against every scientist. It lists the doors that have a body, with where
+  each is, and makes the list and the grid again when a door or a body comes or goes. So
+  a door's body stays where it was made: the opener does not see one that is moved.
 
 ## Decisions
 
