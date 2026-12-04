@@ -66,9 +66,6 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
   on 2026-11-30 doors were to be magic. An open door lets two rooms even out their air, as a
   gap does ([../rooms.md](../rooms.md#decompression)). Keep it if the simulator's scenarios
   and the feel of the game hold up, and put it back under Not wanted for now if not.
-- **The air is seen moving.** The owner, 2026-12-04: wind rushing between rooms, drawn as a
-  ripple in the picture along the way the air goes, which wants the engine to draw a frame
-  through a pass of its own. [active/the-air-is-seen-moving.md](./active/the-air-is-seen-moving.md)
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the
   game is won, or lost when the player dies ([../world.md](../world.md#the-objective)).
@@ -81,6 +78,13 @@ proposed again without it.
 ## Done
 
 Features that were on this page, with the plan that built them.
+
+- **The air is seen moving.** The owner, 2026-12-04: wind rushing between rooms, drawn as a
+  ripple in the picture along the way the air goes, which wanted the engine to draw a frame
+  through a pass of its own. It became a ring through the picture at a breach, wind along the
+  flow of a burst, and dust that hangs in the rooms and thins with their air
+  ([../client.md](../client.md#effects)).
+  [completed/the-air-is-seen-moving.md](./completed/the-air-is-seen-moving.md)
 
 - **The player breaches a wall with an explosive charge.** The owner, 2026-11-30: it is
   armed from the radial menu and goes off after a fuse, breaches the one wall or door

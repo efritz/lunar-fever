@@ -196,3 +196,32 @@ Words that are this plan's own:
   which is inside the run-to-run noise.
 
 ## Outcome
+
+Finished 2026-12-04, the day it began. A player sees the air go: a ring goes through the
+picture of the base from a breached wall, streaks of wind run along the way the air goes
+toward a hole or through an open door, dust hangs over every room in view and thins and goes
+with the room's air, and a body that moves stirs it and a breach throws it. All of it is in
+the client, so the world, the simulator, and the mesh hashes are as they were.
+
+What the engine gained, in the order it was built: a shader type, blend modes, and textures
+that are filtered and clamped; render targets on a stack; the frame in two halves with a
+composite pass between them, which is the frame to the byte until an effect says otherwise;
+textures read on more than one unit and a field of floats for a shader; a GL test harness
+that the game's packages use too, which skips where there is no window; and all text through
+the one sprite batch, with `Font.Printf` and the font library gone. What the client gained
+is `client/effects`.
+
+What was not done as planned, and where it is: the constants of the wind and the dust are
+chosen by eye and want the owner's eye (debt.md, under Effects). The wind through an open
+door was tested in its parts and was not watched in the running game. The dust is seen as
+stills only. Debris thrown at a breach, which was the first form of milestone 7, was given up
+for ambient dust at the owner's word.
+
+What to do differently: the screenshot program that this plan used four times (a view that
+wraps the real one, adds a transparent view above all others to take the picture last, and
+injects keys) cost an hour to get right each time it was made again, and the layering check
+had nowhere to let it live. It should be a committed tool, `dev/`, with the check told of it
+(the struggle log has the entry). Two bugs that were already in the code came out of the
+work and are fixed: `gl.Strs` adds no terminator and the shader compiler was given none, and
+a hull burst was worked out again on every update that a door passed air on.
+

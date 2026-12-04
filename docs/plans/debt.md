@@ -85,6 +85,23 @@ owner's to say.
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
   explanation. `internal/engine/core/physics/contact.go`
 
+## Effects
+
+From [completed/the-air-is-seen-moving.md](./completed/the-air-is-seen-moving.md); the topic
+document is [../client.md](../client.md#effects).
+
+- The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) and
+  of the dust (the `dust` constants of `effects/dust.go` and `effects/dust_system.go`) were
+  chosen by looking at stills of a hull breach, and have not been tuned in motion or by the
+  owner.
+- The wind through an open door has been tested in its parts (the share of the force on the
+  tile across a hole, the flow field, the shader) and not watched in the running game.
+- A door opening or shutting is not an event of the world, so nothing is drawn at one: a
+  puff of dust, or a sound. A breach is the only event the effects hear.
+- There is no committed tool that takes a screenshot of a real view in the real game. The
+  plan made one four times and threw it away, and the layering check has nowhere to let one
+  live: `harness-lint` finds a package under `cmd/`, an underscore, or a dot directory.
+
 ## Done
 
 - The base renderer keeps the tile bits that exist only for drawing until the tiles change,
