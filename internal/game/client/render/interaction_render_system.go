@@ -4,7 +4,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
-	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // interactionRenderSystem draws the key that opens the interaction menu beside the player
@@ -18,18 +17,15 @@ func NewInteractionRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *interactionRenderSystem) Process(elapsedMs int64) {
-	if s.InteractionMenu.Open() {
+	// What is in the player's reach is what the last update found (client.Reach), and not
+	// looked for again on every frame
+	if s.InteractionMenu.Open() || !s.Reach.Offers {
 		return
 	}
 
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
-			continue
-		}
-
-		target, ok := world.InteractableFor(s.World, entity)
-		if !ok || !offersSomething(world.Choices(s.World, entity, target)) {
 			continue
 		}
 
@@ -49,16 +45,4 @@ func (s *interactionRenderSystem) Process(elapsedMs int64) {
 		)
 		s.SpriteBatch.End()
 	}
-}
-
-// offersSomething returns true if any of the choices can be made. The rover offers its
-// driver nothing until it has stopped where there is room to get out.
-func offersSomething(choices []world.Choice) bool {
-	for _, choice := range choices {
-		if choice.Enabled {
-			return true
-		}
-	}
-
-	return false
 }

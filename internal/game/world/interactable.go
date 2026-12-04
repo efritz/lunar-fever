@@ -292,37 +292,43 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 // same for everyone. Whether one can be done may depend on who asks: an object can be
 // taken only by a scientist with room to carry it.
 func Choices(ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return AppendChoices(nil, ctx, scientist, target)
+}
+
+// AppendChoices is Choices, written to the end of a list that the caller keeps and reuses
+// where it asks on every update or frame, so that asking allocates nothing.
+func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	if target.Kind == InteractableFallen {
-		return []Choice{{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Fallen)}}
+		return append(choices, Choice{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Fallen)})
 	}
 
 	if target.Kind == InteractableObject {
-		return []Choice{
-			{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)},
-			{Action: ActionArm, Enabled: CanArm(ctx, target.Object)},
-		}
+		return append(choices,
+			Choice{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)},
+			Choice{Action: ActionArm, Enabled: CanArm(ctx, target.Object)},
+		)
 	}
 
 	if target.Kind == InteractableRover {
 		roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Rover)
 		_, canExit := exitSpot(ctx, target.Rover)
 
-		return []Choice{
-			{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
-			{Action: ActionExitRover, Enabled: canExit},
-		}
+		return append(choices,
+			Choice{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
+			Choice{Action: ActionExitRover, Enabled: canExit},
+		)
 	}
 
 	if target.Kind == InteractableBreach {
-		return []Choice{{Action: ActionSealBreach, Enabled: CanSeal(ctx, target.Breach)}}
+		return append(choices, Choice{Action: ActionSealBreach, Enabled: CanSeal(ctx, target.Breach)})
 	}
 
 	locked := ctx.DoorLocked(target.Door)
 
-	return []Choice{
-		{Action: ActionLockDoor, Enabled: !locked},
-		{Action: ActionUnlockDoor, Enabled: locked},
-	}
+	return append(choices,
+		Choice{Action: ActionLockDoor, Enabled: !locked},
+		Choice{Action: ActionUnlockDoor, Enabled: locked},
+	)
 }
 
 // Interact has a scientist do an action to something. It returns false, and does nothing,

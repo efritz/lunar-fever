@@ -71,8 +71,6 @@ base or crowd pays. The breach is under its own heading above.
   eleven scientists alone, a body and a head from files of their own.
   [sprites-draw-from-packed-atlases.md](./active/sprites-draw-from-packed-atlases.md)
   [../profiling.md](../profiling.md#drawing)
-- The prompt beside the player measures the distance to every door on every frame. Read and
-  not measured. [../profiling.md](../profiling.md#drawing)
 - Every time in the profiling document was taken on a machine other sessions kept busy.
   They want a run on a quiet machine.
   [../profiling.md](../profiling.md#what-is-expensive-today)
@@ -104,6 +102,15 @@ document is [../client.md](../client.md#effects).
 
 ## Done
 
+- What the player could work at is looked for once an update and kept on the context
+  (`client.Reach`), where the prompt beside the player looked through every door, object,
+  rover, and fallen scientist on every frame and built a slice to ask whether one key was to
+  be drawn. `AppendChoices` writes into a list that is kept, and the menu keeps a copy.
+- The objective is counted from the npcs once for each update and not on every frame, and the
+  interface lays out the text that does not change once.
+- A scientist's animation is found in a slice by its entity id and given up when the entity is
+  removed, and the drivers of the rovers are found once a frame, where it was a map that was
+  never pruned and a search of every rover for every scientist.
 - Each tile in view is read once and tested against the textures that exist, where the
   base renderer asked a map of textures for every kind of bit, twice a frame (a render of
   32 by 18 tiles went from 131 µs to 23 µs). `tileLayer` in `internal/game/client/maprender`

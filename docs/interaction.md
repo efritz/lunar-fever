@@ -49,6 +49,11 @@ add an `Action` with a `Label` and handle it in those two.
 
 ## The menu
 
+- **What the player could work at is looked for once for each update** (`client.Reach`,
+  `internal/game/client/reach.go`, filled by the interaction system and kept on
+  `GameContext.Reach`): the target, what it offers, and whether any of it can be done, which
+  is when the prompt (the `e` beside the player) is drawn. It is as old as the last update. The
+  menu keeps a copy of what it is given.
 - `client.InteractionMenu` (`internal/game/client/interaction_menu.go`) is the state of the
   menu, kept on the `GameContext`: whether it is open, what it was opened on, its choices,
   and which the mouse points at. The first choice is at the top of the ring and the rest go

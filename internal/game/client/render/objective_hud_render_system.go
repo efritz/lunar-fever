@@ -33,6 +33,11 @@ type objectiveHudRenderSystem struct {
 	title    *rendering.PreparedText
 	shown    world.Objective
 	progress *rendering.PreparedText
+
+	// counted is the update that the objective was last counted at. The npcs are counted from
+	// the world at most once for each update, as nothing but an update can change who is
+	// alive, and not on every frame.
+	counted uint64
 }
 
 func NewObjectiveHudRenderSystem(ctx *client.GameContext) system.System {
@@ -50,6 +55,13 @@ func (s *objectiveHudRenderSystem) Init() {
 }
 
 func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
+	if s.progress != nil && s.counted == s.Updates {
+		s.draw()
+		return
+	}
+
+	s.counted = s.Updates
+
 	if objective := s.Objective(); objective != s.shown || s.progress == nil {
 		s.shown = objective
 
@@ -66,6 +78,11 @@ func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
 		)
 	}
 
+	s.draw()
+}
+
+// draw draws the plate and what is on it, as they are laid out.
+func (s *objectiveHudRenderSystem) draw() {
 	plate, _, _ := objectiveHud()
 
 	s.SpriteBatch.Begin()

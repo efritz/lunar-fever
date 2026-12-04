@@ -14,6 +14,10 @@ import (
 // that cannot be made, does nothing.
 type interactionSystem struct {
 	*client.GameContext
+
+	// choices is what an open menu offers as it is asked of the world on each update. It is
+	// kept so that asking allocates nothing.
+	choices []world.Choice
 }
 
 func NewInteractionSystem(ctx *client.GameContext) system.System {
@@ -34,12 +38,14 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 		interactionComponent.CooldownTimer -= elapsedMs
 		interactionComponent.Interacting = false
 
+		// What is in reach is looked for here, once for each update, and what the interface
+		// wants to know of it (the prompt) reads it from the context.
+		s.Reach.Update(s.World, player)
+
 		if s.InteractionMenu.Open() {
 			s.updateMenu(player, interactionComponent)
-		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) {
-			if target, ok := world.InteractableFor(s.World, player); ok {
-				s.InteractionMenu.Show(target, world.Choices(s.World, player, target))
-			}
+		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && s.Reach.Found {
+			s.InteractionMenu.Show(s.Reach.Target, s.Reach.Choices)
 		}
 	}
 }
@@ -55,7 +61,8 @@ func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponen
 
 	// The rover rolls on under an open menu, and getting out of it becomes possible once
 	// it has stopped
-	s.InteractionMenu.Follow(target, world.Choices(s.World, player, target))
+	s.choices = world.AppendChoices(s.choices[:0], s.World, player, target)
+	s.InteractionMenu.Follow(target, s.choices)
 
 	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
 	if s.Keyboard.IsKeyDown(interactionKey) {

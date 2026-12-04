@@ -210,7 +210,10 @@ One commit for each, to `main`, with the frame rate before and after in the line
 - [x] 2026-12-04: 9. Findings b and c: a scientist's animation is found in a slice by its
   entity id and dropped when the entity is removed, and the drivers of the rovers are found
   once a frame where each scientist asked every rover.
-- [ ] 10. Findings g and h.
+- [x] 2026-12-04: 10. Findings g and h: what the player could work at is looked for once an
+  update (`client.Reach`, 52 ns and no allocation) and `AppendChoices` writes into a list that
+  is kept; the objective is counted at most once for each update (`GameContext.Updates`).
+  The `e` prompt still shows.
 - [ ] 11. Findings j and k.
 - [ ] 12. Color in four bytes.
 - [ ] 13. Documents, and the proof.

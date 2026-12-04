@@ -49,15 +49,16 @@ func (m *InteractionMenu) Open() bool {
 	return m.open
 }
 
-// Show opens the menu on something, with the actions it offers.
+// Show opens the menu on something, with the actions it offers. The menu keeps a copy of them,
+// so the list given is the caller's to reuse.
 func (m *InteractionMenu) Show(target world.Interactable, choices []world.Choice) {
-	*m = InteractionMenu{open: true, Target: target, Choices: choices, Highlighted: -1}
+	*m = InteractionMenu{open: true, Target: target, Choices: append(m.Choices[:0], choices...), Highlighted: -1}
 }
 
 // Follow keeps the open menu on what it was opened on, where that is now and with what it
 // offers now. What the mouse points at is left as it is.
 func (m *InteractionMenu) Follow(target world.Interactable, choices []world.Choice) {
-	m.Target, m.Choices = target, choices
+	m.Target, m.Choices = target, append(m.Choices[:0], choices...)
 }
 
 // Close takes the menu down without choosing anything.

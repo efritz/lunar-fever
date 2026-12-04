@@ -34,6 +34,14 @@ type GameContext struct {
 	// shows and hides them together.
 	Debug DebugOverlay
 
+	// Reach is what the player could work at, looked for once for each update.
+	Reach Reach
+
+	// Updates counts the updates the game has run, so that what is worked out from the world
+	// for the interface once an update, and not on every frame, can tell that it is out of
+	// date.
+	Updates uint64
+
 	// InteractionMenu is the radial menu of what the player can do to the thing in their
 	// reach. The world runs slowly while it is open.
 	InteractionMenu *InteractionMenu

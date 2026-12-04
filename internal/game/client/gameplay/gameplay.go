@@ -278,6 +278,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	}
 
 	g.updateSystemManager.Process(elapsedMs)
+	g.Updates++
 }
 
 func (g *Gameplay) Render(elapsedMs int64) {
