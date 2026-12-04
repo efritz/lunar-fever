@@ -21,8 +21,10 @@ const (
 	ventMsPerTile = float32(60)
 
 	// burstClearance is how far past a hole in the hull a body is pushed: far enough to be
-	// out of the way of the next, and short of the next tile, which may be off the map.
-	burstClearance = float32(constants.TileSize * 3 / 4)
+	// out of the way of the next (more than AgentRadius), and no further, so that what it
+	// has of its speed when the push ends carries it on without reaching the next tile,
+	// which may be off the map.
+	burstClearance = float32(constants.TileSize / 2)
 
 	// minBurstStrength is the difference in pressure below which a burst is over.
 	minBurstStrength = float32(0.02)

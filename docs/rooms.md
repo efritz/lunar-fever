@@ -198,8 +198,11 @@ of the bursts to the bodies of the world.
   tiles from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`.
   At the hole of a sealed room it is `burstForce`, which gives a scientist that is braking
   about its walking speed. A body on the tile at the hole is drawn to the middle of it, and
-  one that is through the hull is pushed on three quarters of a tile (`burstClearance`), far
-  enough to be out of the way of the next and short of a tile that may be off the map.
+  one that is through the hull is pushed on half a tile (`burstClearance`), more than a
+  scientist's radius so that it is out of the way of the next. The push stops there and the
+  body coasts on, so what is left of the outside tile is the margin it stops in: no body of
+  the breach scenarios on the test map gets within 15 units of the edge of the map, and the
+  hull of a map that ends at the hull has no margin at all.
 - The force is applied with `Body.ApplyForce`, so a heavy body barely moves, and a static
   one is passed over. An object is given a quarter of it and is light, so it is carried
   out faster than anyone ([world.md](./world.md#objects)). The system
