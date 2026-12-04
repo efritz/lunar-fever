@@ -122,6 +122,12 @@ Words that are this plan's own:
   sandbox, so the tests that draw run there and need no skip in practice. The main goroutine
   has to be the one that makes the window (a locked main thread), which `TestMain` does.
 
+- 2026-12-04: milestone 6 goes in steps, each a commit. 6a is engine support: textures on
+  more than one unit (`BindTexture`), a two-float `FloatTexture` for the flow field, a
+  `vec4` uniform, and the GL test harness moved out to `rendering/gltest` so that the game's
+  packages can test their shaders. 6b is the composite pass with the distortion buffer and
+  the shockwave of a breach drawn into it. 6c is the flow field and the wind it moves.
+  6d is the door and the hull, tuning, and looking at it.
 - 2026-12-04: the frame through a target is the frame drawn directly, to the byte: in a test
   of the rendering package with translucent, turned sprites off the pixel grid, and in the
   game, where a screenshot of the default level after ten frames is byte-identical before

@@ -88,3 +88,14 @@ func (t Texture) Region(x, y, width, height float32) Texture {
 func (t Texture) Equals(other Texture) bool {
 	return t.ID == other.ID && t.Width == other.Width && t.Height == other.Height && t.U1 == other.U1 && t.V1 == other.V1 && t.U2 == other.U2 && t.V2 == other.V2
 }
+
+// BindTexture makes a texture the one that a shader reads from the sampler on a texture unit
+// other than zero. Unit 0 is the batch's own: it binds the texture of each sprite there, and
+// the sampler `u_texture` reads it. A shader with a sampler of its own is pointed at a unit
+// with Shader.SetInt, and the texture is bound before the draw that the batch sends to GL,
+// which is at the latest its End.
+func BindTexture(unit int, texture Texture) {
+	gl.ActiveTexture(uint32(gl.TEXTURE0 + unit))
+	gl.BindTexture(gl.TEXTURE_2D, texture.ID)
+	gl.ActiveTexture(gl.TEXTURE0)
+}

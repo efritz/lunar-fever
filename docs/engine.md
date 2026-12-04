@@ -273,9 +273,19 @@ an orientation, and velocities. There are no circles: round things are octagons
   batch's matrices are in units and do not care.
 - `Context.Screenshot` and `ReadPixels` read the pixels back, top row first. They wait for
   the card, so they are for a test and a screenshot, and not for a frame.
-- **The tests that draw open a hidden window** (`rendering/gl_test.go`), run on the main
-  thread, and skip where there is no GL context. Inside one, fail with `assert`: `require`
-  ends the goroutine that every such test runs on.
+- **The tests that draw open a hidden window** (`rendering/gltest`, which a package calls
+  from its `TestMain` and its tests draw inside `gltest.Run`), run on the main thread, and
+  skip where there is no GL context. Inside one, fail with `assert`: `require` ends the
+  goroutine that every such test runs on. `gltest` knows nothing of `rendering`, so the tests
+  of both and of the game's render code use it.
+- **A shader may read more than one texture.** `BindTexture(unit, texture)` puts a texture on
+  a unit above zero, which is what the batch leaves alone (it binds each sprite's texture on
+  unit 0 as `u_texture`), and `Shader.SetInt` points a sampler of the shader's own at the
+  unit. Bind before the draw that is sent to GL, which is at the latest `End`.
+- **A `FloatTexture` is a field of numbers for a shader**: two 32-bit floats a pixel, made
+  all zero and replaced whole by `Update` (rows from the top, a vertical coordinate of zero
+  at the first), sampled linearly and clamped at its edge. A map of vectors, one for each
+  tile, is one.
 - The sprite batch's buffers, its white texture, and the glyph atlas's texture are made on
   first use, the first point at which a context is known to exist. The shader program and
   the font are made with the window (`rendering.InitContext`). A test never calls that, so

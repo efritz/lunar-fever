@@ -141,3 +141,7 @@ func (s *Shader) SetVec2(name string, value math.Vector) {
 func (s *Shader) SetColor(name string, value Color) {
 	gl.ProgramUniform4f(s.id, s.location(name), value.R, value.G, value.B, value.A)
 }
+
+func (s *Shader) SetVec4(name string, x, y, z, w float32) {
+	gl.ProgramUniform4f(s.id, s.location(name), x, y, z, w)
+}
