@@ -78,7 +78,7 @@ Words that are this plan's own:
 
 - [x] 2026-12-04: 1. Clean up the context.
 - [x] 2026-12-04: 2. A shader type, and the state a batch draws with.
-- [ ] 3. Textures that can be filtered and clamped.
+- [x] 2026-12-04: 3. Textures that can be filtered and clamped.
 - [ ] 4. Targets.
 - [ ] 5. The frame in two halves.
 - [ ] 6. The distortion buffer and the flow field.

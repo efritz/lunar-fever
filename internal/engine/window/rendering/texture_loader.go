@@ -47,11 +47,6 @@ func (l *TextureLoader) LoadFrames(format string, count int, width, height float
 	return frames
 }
 
-var texParameters = map[uint32]int32{
-	gl.TEXTURE_MIN_FILTER: gl.NEAREST,
-	gl.TEXTURE_MAG_FILTER: gl.NEAREST,
-}
-
 // uploadTexture hands an image to the graphics card.
 func uploadTexture(rgba *image.RGBA) Texture {
 	var (
@@ -76,9 +71,7 @@ func uploadTexture(rgba *image.RGBA) Texture {
 		gl.Ptr(rgba.Pix), // pixels
 	)
 
-	for k, v := range texParameters {
-		gl.TexParameteri(gl.TEXTURE_2D, k, v)
-	}
-
-	return NewTexture(id, float32(width), float32(height))
+	texture := NewTexture(id, float32(width), float32(height))
+	texture.SetFilter(FilterNearest)
+	return texture
 }

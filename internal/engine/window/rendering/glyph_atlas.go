@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 
-	"github.com/go-gl/gl/all-core/gl"
 	"github.com/golang/freetype/truetype"
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
@@ -148,9 +147,7 @@ func (a *glyphAtlas) texture() Texture {
 
 		// Text is drawn at many sizes, most of them smaller than the atlas holds it at, so
 		// it is smoothed where sprites, which are drawn at the size they are stored, are not.
-		gl.BindTexture(gl.TEXTURE_2D, texture.ID)
-		gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-		gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+		texture.SetFilter(FilterLinear)
 
 		a.uploaded = &texture
 	}

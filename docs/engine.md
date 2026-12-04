@@ -238,7 +238,10 @@ an orientation, and velocities. There are no circles: round things are octagons
   identity. `Font.Printf` draws in window space with a program of its own, and is for the
   interface. **Call `Font.Printf` outside `Begin` and `End`**: it leaves its own program
   bound, and the batch does not bind its program again. Only printable ASCII is drawn.
-- Sprites are sampled to the nearest pixel and text is smoothed.
+- Sprites are sampled to the nearest pixel and text is smoothed. That is `Texture.SetFilter`
+  (`FilterNearest`, `FilterLinear`), and `SetWrap` says what a point past the edge gives
+  (`WrapRepeat`, which is GL's own, or `WrapClamp`). Both are set on the image in the graphics
+  card and so hold for every region and copy of the `Texture` value.
 - Options to a draw are functions over values and not pointers, so that a draw allocates
   nothing.
 - Textures and fonts come from a `rendering.Assets`, which the game implements over files
