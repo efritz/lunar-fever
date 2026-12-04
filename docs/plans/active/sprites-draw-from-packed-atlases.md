@@ -198,7 +198,10 @@ One commit for each, to `main`, with the frame rate before and after in the line
   or matrix, on a change of target, and before the swap; `Begin` sets nothing in GL. Still
   screens are the same to the byte, and a breach (the custom shaders) draws as before. **12
   draws a frame became 3**, at about 975 fps (the loop is the limit, as before).
-- [ ] 7. Indexed quads.
+- [x] 2026-12-04: 7. Indexed quads: four vertices and six indices (one buffer, made once)
+  for each sprite, and 144 bytes sent where 216 were. A render of 32 by 18 tiles went from
+  25.2 µs to 21.7 µs, and `Draw` from 16.6 ns to 15.6 ns. Still screens are the same to the
+  byte.
 - [ ] 8. Glyph UVs and prepared text.
 - [ ] 9. Findings b and c.
 - [ ] 10. Findings g and h.

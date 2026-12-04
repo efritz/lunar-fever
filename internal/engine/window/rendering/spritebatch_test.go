@@ -37,14 +37,12 @@ func batchVertices(t *testing.T, sb *SpriteBatch) []vertex {
 	return vs
 }
 
-// corners returns the quad corners in (top-left, top-right, bottom-right, bottom-left)
-// order from the two emitted triangles (tl, tr, bl) and (tr, br, bl).
+// corners returns the quad corners, which are written in (top-left, top-right, bottom-right,
+// bottom-left) order and drawn as two triangles by index (see quadIndices).
 func corners(t *testing.T, vs []vertex) [4]vertex {
 	t.Helper()
-	require.Len(t, vs, 6)
-	assert.Equal(t, vs[1], vs[3], "triangles share the second corner")
-	assert.Equal(t, vs[2], vs[5], "triangles share the fourth corner")
-	return [4]vertex{vs[0], vs[1], vs[4], vs[2]}
+	require.Len(t, vs, 4)
+	return [4]vertex{vs[0], vs[1], vs[2], vs[3]}
 }
 
 func assertCorner(t *testing.T, v vertex, x, y, u, vv float32) {
@@ -269,7 +267,7 @@ func TestSpriteBatchAccumulatesSameTexture(t *testing.T) {
 
 	assert.Len(t, sb.vertices, int(5*numVerticesPerRect*numValuesPerVertex))
 	vs := batchVertices(t, sb)
-	assert.InDelta(t, 4, vs[len(vs)-6].x, 1e-6, "last quad starts at x=4")
+	assert.InDelta(t, 4, vs[len(vs)-4].x, 1e-6, "last quad starts at x=4")
 }
 
 func TestSpriteBatchDrawLineMatchesDraw(t *testing.T) {
@@ -491,4 +489,20 @@ func TestWhatIsDrawnWithAnotherShaderIsSentBeforeTheNextStretchBegins(t *testing
 		assert.Equal(t, [4]uint8{0, 0, 255, 255}, scene.pixel(4, 4), "tinted")
 		assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(12, 4), "and the next is not")
 	})
+}
+
+// The indices of a rectangle draw the same two triangles that were once written out as six
+// vertices: its first, second, and fourth corner, and its second, third, and fourth, so that
+// together they cover it and share its diagonal.
+func TestQuadIndicesDrawEachRectangleAsTwoTriangles(t *testing.T) {
+	indices := quadIndices(3)
+
+	assert.Equal(t, []uint16{
+		0, 1, 3, 1, 2, 3,
+		4, 5, 7, 5, 6, 7,
+		8, 9, 11, 9, 10, 11,
+	}, indices)
+
+	assert.Equal(t, int(SpriteBatchSize*numIndicesPerRect), len(quadIndices(SpriteBatchSize)))
+	assert.Less(t, int(SpriteBatchSize*numVerticesPerRect), 1<<16, "a full buffer is indexed by 16 bits")
 }

@@ -9,7 +9,8 @@ import (
 
 const (
 	SpriteBatchSize    = 1024
-	numVerticesPerRect = int32(6) // drawn via two triangles
+	numVerticesPerRect = int32(4) // the corners of a rectangle
+	numIndicesPerRect  = int32(6) // which two triangles of them draw (see quadIndices)
 	sizeOfFloat        = int32(4) // int32 is 4 bytes
 )
 
@@ -49,10 +50,13 @@ type SpriteBatch struct {
 	appliedBlend BlendMode
 	blendApplied bool
 
-	// The vertex array and its buffer are created on the first flush, which is the first
-	// point at which a GL context is known to exist, and reused for every flush after.
+	// The vertex array, its buffer, and the buffer of indices are created on the first flush,
+	// which is the first point at which a GL context is known to exist, and reused for every
+	// flush after. The indices are the same for every flush: they say which corners of a
+	// rectangle are the two triangles that draw it, and there are enough for a full buffer.
 	vao uint32
 	vbo uint32
+	ibo uint32
 
 	// white is what FillRect and DrawLine draw with (see whiteTexture).
 	white *Texture
@@ -319,10 +323,9 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 		snap = 1
 	}
 
+	// The corners, from the top left and clockwise, which are what quadIndices draws
 	sb.vertices = append(sb.vertices,
 		x1, y1, u1, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
-		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
-		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x3, y3, u2, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
@@ -430,9 +433,9 @@ func (sb *SpriteBatch) render() {
 	sb.bind()
 
 	var (
-		numVertices  = len(sb.vertices)
-		bufferSize   = numVertices * int(sizeOfFloat)
-		numTriangles = int32(numVertices) / numValuesPerVertex
+		numValues  = len(sb.vertices)
+		bufferSize = numValues * int(sizeOfFloat)
+		numRects   = int32(numValues) / (numVerticesPerRect * numValuesPerVertex)
 	)
 
 	if sb.vao == 0 {
@@ -440,6 +443,12 @@ func (sb *SpriteBatch) render() {
 		gl.BindVertexArray(sb.vao)
 		gl.GenBuffers(1, &sb.vbo)
 		gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
+
+		// The buffer of indices is recorded in the vertex array, and never changes
+		indices := quadIndices(SpriteBatchSize)
+		gl.GenBuffers(1, &sb.ibo)
+		gl.BindBuffer(gl.ELEMENT_ARRAY_BUFFER, sb.ibo)
+		gl.BufferData(gl.ELEMENT_ARRAY_BUFFER, len(indices)*2, gl.Ptr(&indices[0]), gl.STATIC_DRAW)
 
 		// The attribute layout is recorded in the vertex array, so it is set up only once
 		offset := uintptr(0)
@@ -450,7 +459,6 @@ func (sb *SpriteBatch) render() {
 		}
 	}
 
-	// Text is drawn with a vertex array and buffer of its own, so rebind ours on every flush
 	gl.BindVertexArray(sb.vao)
 	gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
 	// A pointer to the first value and not the slice, which would be moved to the heap on
@@ -458,5 +466,20 @@ func (sb *SpriteBatch) render() {
 	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(&sb.vertices[0]), gl.STREAM_DRAW)
 
 	gl.BindTexture(gl.TEXTURE_2D, sb.textureID)
-	gl.DrawArrays(gl.TRIANGLES, 0, numTriangles)
+	gl.DrawElements(gl.TRIANGLES, numRects*numIndicesPerRect, gl.UNSIGNED_SHORT, nil)
+}
+
+// quadIndices returns the indices that draw n rectangles of four corners each, in the order
+// that Draw writes them (top left, top right, bottom right, bottom left): the triangle of the
+// first, second, and fourth corner, and that of the second, third, and fourth. They are 16 bits,
+// which holds the corners of a full buffer many times over.
+func quadIndices(n int) []uint16 {
+	indices := make([]uint16, 0, n*int(numIndicesPerRect))
+
+	for i := range n {
+		first := uint16(i * int(numVerticesPerRect))
+		indices = append(indices, first, first+1, first+3, first+1, first+2, first+3)
+	}
+
+	return indices
 }

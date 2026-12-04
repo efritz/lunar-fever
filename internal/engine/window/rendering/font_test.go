@@ -44,9 +44,9 @@ func TestTheWidthOfTextIsHowFarDrawingItMovesThePen(t *testing.T) {
 	// Two quads, a glyph each. The second is where the pen is after the first, and the glyph's
 	// own offset from it.
 	vertices := batchVertices(t, sb)
-	require.Len(t, vertices, 12)
+	require.Len(t, vertices, 8)
 
 	b, _ := font.atlas.glyph('b')
 	expected := x + font.Width("a", scale) + b.offsetX*scale
-	assert.InDelta(t, expected, vertices[6].x, 1e-3)
+	assert.InDelta(t, expected, vertices[4].x, 1e-3)
 }

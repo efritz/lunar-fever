@@ -234,6 +234,11 @@ an orientation, and velocities. There are no circles: round things are octagons
   between two draws with the same shader is followed by a `Flush` before it changes (the
   composite and the shockwave set theirs before they draw, and a shader that is not the
   default is sent at the `End` of the stretch that used it).
+- **A rectangle is four vertices and six indices.** `Draw` writes the corners from the top left
+  and clockwise, and one buffer of 16-bit indices, made once, draws each as the two triangles
+  of its first, second, and fourth corner and its second, third, and fourth
+  (`quadIndices`), so a sprite is 144 bytes sent to the card where it was 216. A vertex is
+  nine floats: position, texture coordinate, color, and `Snap`.
 - `FillRect` and `DrawLine` draw with a white pixel, which is a sprite of the atlas in the
   game (`SetWhite`) and a texture of the batch's own where there is none.
 - **A `Shader` is a program the batch can draw with.** `rendering.NewShader` returns the

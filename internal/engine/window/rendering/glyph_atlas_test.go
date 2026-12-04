@@ -88,7 +88,7 @@ func TestSpriteBatchDrawText(t *testing.T) {
 
 	// One rectangle for each letter, and none for the space between them
 	vs := batchVertices(t, sb)
-	require.Len(t, vs, 12)
+	require.Len(t, vs, 8)
 	assert.Equal(t, uint32(7), sb.textureID)
 
 	a, _ := font.atlas.glyph('a')
@@ -98,8 +98,8 @@ func TestSpriteBatchDrawText(t *testing.T) {
 	// The first vertex of a rectangle is its top left corner
 	assert.InDelta(t, 100+a.offsetX, vs[0].x, 1e-3)
 	assert.InDelta(t, 200+a.offsetY, vs[0].y, 1e-3)
-	assert.InDelta(t, 100+a.advance+space.advance+b.offsetX, vs[6].x, 1e-3, "the pen advances past each character")
-	assert.InDelta(t, 200+b.offsetY, vs[6].y, 1e-3)
+	assert.InDelta(t, 100+a.advance+space.advance+b.offsetX, vs[4].x, 1e-3, "the pen advances past each character")
+	assert.InDelta(t, 200+b.offsetY, vs[4].y, 1e-3)
 
 	// It is drawn from the letter's rectangle of the atlas, in the color asked for
 	assert.InDelta(t, a.x/font.atlas.uploaded.Width, vs[0].u, 1e-6)
@@ -116,14 +116,14 @@ func TestSpriteBatchDrawTextScale(t *testing.T) {
 	sb := newDrawingBatch()
 	sb.DrawText(font, 100, 200, "aa", WithTextScale(0.5))
 	vs := batchVertices(t, sb)
-	require.Len(t, vs, 12)
+	require.Len(t, vs, 8)
 
 	// A scale shrinks the letters toward the pen and the distance between them alike. The
 	// second vertex of a rectangle is its top right corner.
 	assert.InDelta(t, 100+a.offsetX/2, vs[0].x, 1e-3)
 	assert.InDelta(t, 200+a.offsetY/2, vs[0].y, 1e-3)
 	assert.InDelta(t, a.w/2, vs[1].x-vs[0].x, 1e-3)
-	assert.InDelta(t, a.advance/2, vs[6].x-vs[0].x, 1e-3)
+	assert.InDelta(t, a.advance/2, vs[4].x-vs[0].x, 1e-3)
 	assert.Equal(t, Black, vs[0].color, "text is black unless a color is given")
 }
 

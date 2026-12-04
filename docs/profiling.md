@@ -156,7 +156,9 @@ looked up in a map of textures for every kind of bit and drawn through option fu
 now read once and tested against a list of the textures that exist, in the order they are
 drawn in, with options made once (`tileLayer`). `BaseRenderer.Render` on a hidden window,
 three runs each, went from 131 µs to 23 µs for 32 by 18 tiles, and from 171 µs to 29 µs for the
-whole default map (33 by 23).
+whole default map (33 by 23). Drawing a rectangle as four vertices and six indices, where it
+was six vertices, took the same 32 by 18 tiles from 25.2 µs to 21.7 µs (three runs each), and a
+rotated sprite from 16.6 ns to 15.6 ns on the CPU.
 
 | What                                                            | Where                                                                                           | Why it looks costly                                                                                                                                                                                                                                                              | A fix would probably                                                                                              |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
