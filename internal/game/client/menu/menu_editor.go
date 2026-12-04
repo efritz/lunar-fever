@@ -46,7 +46,6 @@ func (m *EditorMenu) Render(elapsedMs int64) {
 
 	m.SpriteBatch.Begin()
 	m.SpriteBatch.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, rendering.Color{0, 0, 0, 0.75 * alpha})
-	m.SpriteBatch.End()
 
 	status := "All changes saved"
 	if m.saveErr != nil {
@@ -55,11 +54,13 @@ func (m *EditorMenu) Render(elapsedMs int64) {
 		status = "Unsaved changes"
 	}
 
-	m.Font.Printf(
+	m.SpriteBatch.DrawText(
+		m.Font,
 		float32(128),
 		float32(96),
 		status,
 		rendering.WithTextScale(0.25),
 		rendering.WithTextColor(rendering.Color{1, 1, 1, 0.5 * alpha}),
 	)
+	m.SpriteBatch.End()
 }

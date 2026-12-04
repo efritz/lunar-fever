@@ -1,27 +1,17 @@
 package rendering
 
-import (
-	"github.com/go-gl/gl/all-core/gl"
-	"github.com/nullboundary/glfont"
-)
-
-// Font draws text two ways. Printf draws in the space of the window, whatever the sprite
-// batch is doing, and is for menus and the rest of the interface. SpriteBatch.DrawText draws
-// through the batch from an atlas of the font's glyphs, in the space the batch is drawing
-// in, and is for text that belongs to something in the world or that there is much of.
+// Font is a font that text is drawn in, through the sprite batch (SpriteBatch.DrawText), from
+// an atlas of its glyphs. Text is drawn like anything else: between Begin and End, in the
+// space the batch is drawing in, with the batch's shader and blend, into whichever target is
+// current. A frame's text goes to the graphics card with the sprites around it.
 type Font struct {
-	font  *glfont.Font
 	atlas *glyphAtlas
 }
 
-// LoadFont loads a font by name for a window of the given size.
-func LoadFont(assets Assets, name string, windowWidth, windowHeight int) (*Font, error) {
+// LoadFont loads a font by name. It needs no window: the glyphs are drawn into an image now
+// and handed to the graphics card the first time text is drawn.
+func LoadFont(assets Assets, name string) (*Font, error) {
 	fontBytes, err := assets.LoadFont(name)
-	if err != nil {
-		return nil, err
-	}
-
-	font, err := glfont.LoadFontBytes(fontBytes, 50, windowWidth, windowHeight)
 	if err != nil {
 		return nil, err
 	}
@@ -31,10 +21,7 @@ func LoadFont(assets Assets, name string, windowWidth, windowHeight int) (*Font,
 		return nil, err
 	}
 
-	return &Font{
-		font:  font,
-		atlas: atlas,
-	}, nil
+	return &Font{atlas: atlas}, nil
 }
 
 type TextOptions struct {
@@ -54,33 +41,26 @@ func WithTextScale(scale float32) TextOptionFunc {
 	return func(o TextOptions) TextOptions { o.Scale = scale; return o }
 }
 
-// Printf draws text with the left end of its baseline at (x, y) in the window, black and
-// at a scale of one unless the options say otherwise.
-func (f Font) Printf(x, y float32, text string, optionFns ...TextOptionFunc) {
-	options := TextOptions{
-		Color: Black,
-		Scale: 1,
+// Width returns the width in pixels of the given text when it is drawn at the given scale:
+// how far the pen moves over it. Characters the font's atlas does not hold have none, as
+// they are left out when it is drawn.
+func (f *Font) Width(text string, scale float32) float32 {
+	var width float32
+
+	for _, r := range text {
+		if g, ok := f.atlas.glyph(r); ok {
+			width += g.advance
+		}
 	}
 
-	for _, fn := range optionFns {
-		options = fn(options)
-	}
-
-	f.font.SetColor(options.Color.R, options.Color.G, options.Color.B, options.Color.A)
-	f.font.Printf(x, y, options.Scale, "%s", text)
-	gl.Enable(gl.BLEND)
-}
-
-// Width returns the width in pixels of the given text when printed at the given scale.
-func (f Font) Width(text string, scale float32) float32 {
-	return f.font.Width(scale, "%s", text)
+	return width * scale
 }
 
 // DrawText draws text with the left end of its baseline at (x, y), black and at a scale of
 // one unless the options say otherwise. It is drawn as sprites are: between Begin and End,
 // in the space the batch is drawing in, so text given the position of something in the
-// world stays on it wherever the camera is. Characters the font's atlas does not hold are
-// left out.
+// world stays on it wherever the camera is, and text of the window is drawn with the identity
+// matrix. Characters the font's atlas does not hold are left out.
 func (sb *SpriteBatch) DrawText(font *Font, x, y float32, text string, optionFns ...TextOptionFunc) {
 	options := TextOptions{
 		Color: Black,

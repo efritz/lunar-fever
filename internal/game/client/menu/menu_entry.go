@@ -41,15 +41,14 @@ func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha floa
 		a *= 0.5
 	}
 
-	// e.SpriteBatch.Begin()
-	// e.SpriteBatch.FillRect(float32(e.xpos), float32(e.ypos)+8, 256, 2, rendering.Color{1, 1, 1, a})
-	// e.SpriteBatch.End()
-
-	e.Font.Printf(
+	e.SpriteBatch.Begin()
+	e.SpriteBatch.DrawText(
+		e.Font,
 		float32(128),
 		float32(128+32*index),
 		strings.ToUpper(e.text),
 		rendering.WithTextScale(0.4),
 		rendering.WithTextColor(rendering.Color{1, 1, 1, a}),
 	)
+	e.SpriteBatch.End()
 }

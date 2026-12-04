@@ -130,13 +130,13 @@ func (m *FeedbackMenu) Render(elapsedMs int64) {
 	m.SpriteBatch.Begin()
 	m.SpriteBatch.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, rendering.Color{0, 0, 0, 0.85 * alpha})
 	m.SpriteBatch.FillRect(feedbackBoxX, feedbackBoxY, feedbackBoxWidth, feedbackBoxHeight, rendering.Color{1, 1, 1, 0.1 * alpha})
-	m.SpriteBatch.End()
 
 	white := rendering.Color{1, 1, 1, alpha}
 	dim := rendering.Color{1, 1, 1, 0.5 * alpha}
 
-	m.Font.Printf(feedbackBoxX, 128, "FEEDBACK", rendering.WithTextScale(0.4), rendering.WithTextColor(white))
-	m.Font.Printf(
+	m.SpriteBatch.DrawText(m.Font, feedbackBoxX, 128, "FEEDBACK", rendering.WithTextScale(0.4), rendering.WithTextColor(white))
+	m.SpriteBatch.DrawText(
+		m.Font,
 		feedbackBoxX, 156,
 		"Tell the makers of the game what you think. Enter sends it, escape goes back.",
 		rendering.WithTextScale(0.25), rendering.WithTextColor(dim),
@@ -152,7 +152,8 @@ func (m *FeedbackMenu) Render(elapsedMs int64) {
 	// in view.
 	lines := m.lines[max(0, len(m.lines)-feedbackBoxLines):]
 	for i, line := range lines {
-		m.Font.Printf(
+		m.SpriteBatch.DrawText(
+			m.Font,
 			feedbackBoxX+feedbackBoxPadding,
 			float32(feedbackBoxY+feedbackBoxPadding+feedbackLineHeight*(i+1)-6),
 			line,
@@ -160,11 +161,13 @@ func (m *FeedbackMenu) Render(elapsedMs int64) {
 		)
 	}
 
-	m.Font.Printf(
+	m.SpriteBatch.DrawText(
+		m.Font,
 		feedbackBoxX, feedbackBoxY+feedbackBoxHeight+28,
 		m.status,
 		rendering.WithTextScale(0.25), rendering.WithTextColor(dim),
 	)
+	m.SpriteBatch.End()
 }
 
 func (m *FeedbackMenu) IsOverlay() bool {

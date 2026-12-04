@@ -99,11 +99,10 @@ func (e *Editor) renderUI() {
 
 		t.icon(fill, x+iconInset, y+iconInset, buttonSize-2*iconInset)
 	}
-	e.SpriteBatch.End()
 
 	for i := range tools {
 		x, y := buttonPosition(i)
-		e.Font.Printf(x+2, y+10, strconv.Itoa((i+1)%10), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
+		e.SpriteBatch.DrawText(e.Font, x+2, y+10, strconv.Itoa((i+1)%10), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
 	}
 
 	// Describe the tool under the mouse, or the selected one when the mouse is elsewhere.
@@ -114,8 +113,8 @@ func (e *Editor) renderUI() {
 
 	baseline := statusBarY + 17
 	name := described.name + " tool"
-	e.Font.Printf(10, baseline, name, rendering.WithTextColor(rendering.White), rendering.WithTextScale(statusTextScale))
-	e.Font.Printf(10+e.Font.Width(name, statusTextScale)+12, baseline, described.hint, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	e.SpriteBatch.DrawText(e.Font, 10, baseline, name, rendering.WithTextColor(rendering.White), rendering.WithTextScale(statusTextScale))
+	e.SpriteBatch.DrawText(e.Font, 10+e.Font.Width(name, statusTextScale)+12, baseline, described.hint, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
 
 	status, statusColor := "Saved", dimTextColor
 	if e.dirty {
@@ -123,6 +122,7 @@ func (e *Editor) renderUI() {
 	}
 	keys := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu"
 	statusX := constants.DisplayWidth - 10 - e.Font.Width(status, statusTextScale)
-	e.Font.Printf(statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
-	e.Font.Printf(statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	e.SpriteBatch.DrawText(e.Font, statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
+	e.SpriteBatch.DrawText(e.Font, statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	e.SpriteBatch.End()
 }

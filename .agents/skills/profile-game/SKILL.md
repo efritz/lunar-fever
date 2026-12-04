@@ -137,5 +137,5 @@ The game builds with PGO from `cmd/lunar-fever/default.pgo` when it exists (`go 
 - **Do not read the CPU profile for GL cost.** It is `cgocall`.
 - **Do not analyze a 3 second run.** Use 30 seconds or more of the real game, or the full headless run. One sample is noise.
 - **Do not optimize `sleep`, `swap`, or `poll`.** They are waiting.
-- **Do not recommend changes to third-party code** (`polygol`, `glfont`). Reduce the call rate at the caller.
+- **Do not recommend changes to third-party code** (`polygol`). Reduce the call rate at the caller.
 - **Do not leave profiles in the repo.** Clean up anything you wrote outside the scratchpad.

@@ -253,12 +253,13 @@ an orientation, and velocities. There are no circles: round things are octagons
   what was drawn. That is why it is drawn whole: a `Region` of it counts from the wrong edge.
   Drawing a target's texture while it is current reads what is being written, and GL does
   not define what comes of that.
-- There are two ways to draw text, from the one font the context loads.
-  `SpriteBatch.DrawText` draws through the batch from an atlas of the font's glyphs, in the
-  space the batch is drawing in: the world under a camera's matrix, the window under the
-  identity. `Font.Printf` draws in window space with a program of its own, and is for the
-  interface. **Call `Font.Printf` outside `Begin` and `End`**: it leaves its own program
-  bound, and the batch does not bind its program again. Only printable ASCII is drawn.
+- **Text is drawn through the batch, like anything else.** `SpriteBatch.DrawText` draws from
+  an atlas of the one font's glyphs, between `Begin` and `End`, in the space the batch is
+  drawing in: the world under a camera's matrix, the window under the identity. It takes the
+  batch's shader and blend and goes into the current target, and is batched with the sprites
+  around it, so text on the interface is drawn the way a sprite there is. `Font.Width` is how
+  far drawing a piece of text moves the pen, and needs no window, as loading the font does
+  not either. Only printable ASCII is drawn.
 - Sprites are sampled to the nearest pixel and text is smoothed. That is `Texture.SetFilter`
   (`FilterNearest`, `FilterLinear`), and `SetWrap` says what a point past the edge gives
   (`WrapRepeat`, which is GL's own, or `WrapClamp`). Both are set on the image in the graphics
@@ -362,12 +363,13 @@ costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
   before the call returns. There is no queue to drain and no frame in which something is
   half removed. The cost is that a subscriber runs in the middle of whatever published, and
   that a collection which changes after it was handed out is copied once by that change.
-- **Text is drawn in two ways.** `Font.Printf` is the font library's own drawing, a
-  texture for each glyph and a program of its own, in window space. `DrawText` draws from
-  one atlas through the sprite batch, so that text placed on something in the world stays
-  on it and is batched with what is around it. Both are drawn at the same size (50, written
-  in `font.go` and in `glyph_atlas.go`), so that text looks the same either way. Nothing
-  holds the two numbers together.
+- **Text is drawn by the batch alone.** The font library's own drawing (`Font.Printf`, a
+  texture for each glyph and a program of its own, called outside `Begin` and `End`) is
+  gone, and with it the dependency. Chosen over keeping it for the interface because it
+  left its program bound for the next draw, could not be drawn into a target or through a
+  pass, and was a second way to draw everything that was drawn. The cost was that every
+  screen that printed moved onto the batch, which draws the same glyphs from the same face
+  at the same size and differs only in the anti-aliasing of a few pixels in a thousand.
 - **The engine is handed what it needs of the game** (`window.Config`: the title and size
   of the window, the font, the art) and imports nothing of it. The one place it
   knows the game's name is the `LUNAR_FEVER_` variables that `core/profiling` reads.

@@ -61,8 +61,8 @@ type Context struct {
 	// Targets is where drawing goes: the window, or the target that a pass has pushed.
 	Targets *TargetStack
 
-	// Font is the font that all text is drawn in. It is loaded once: every load builds a
-	// texture for each of its glyphs.
+	// Font is the font that all text is drawn in, through the sprite batch. It is loaded once:
+	// every load draws each of its glyphs into an image.
 	Font *Font
 }
 
@@ -83,7 +83,7 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, fmt.Errorf("default shader: %w", err)
 	}
 
-	font, err := LoadFont(config.Assets, config.Font, config.Width, config.Height)
+	font, err := LoadFont(config.Assets, config.Font)
 	if err != nil {
 		return Context{}, err
 	}

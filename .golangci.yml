@@ -151,8 +151,6 @@ linters:
               desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
-            - pkg: github.com/nullboundary/glfont
-              desc: the engine core is headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/ebitengine
               desc: the engine core is headless and may not open a sound device; the mixer is here and the device is in internal/engine/window/audio (docs/layering.md)
           allow:
@@ -189,8 +187,6 @@ linters:
               desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the other map packages (docs/layering.md)
             - pkg: github.com/go-gl
               desc: the map packages are headless and may not link the window libraries (docs/layering.md)
-            - pkg: github.com/nullboundary/glfont
-              desc: the map packages are headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/constants
@@ -212,8 +208,6 @@ linters:
             - pkg: github.com/efritz/lunar-fever
               desc: the world may import only internal/common, internal/constants, the engine core, and the map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
             - pkg: github.com/go-gl
-              desc: the world is headless and may not link the window libraries (docs/layering.md)
-            - pkg: github.com/nullboundary/glfont
               desc: the world is headless and may not link the window libraries (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common

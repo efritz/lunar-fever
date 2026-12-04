@@ -346,13 +346,16 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.interfaceSystemManager.Process(elapsedMs)
 
 	if g.Debug.Shows(client.DebugRates) {
-		g.Font.Printf(
+		g.SpriteBatch.Begin()
+		g.SpriteBatch.DrawText(
+			g.Font,
 			constants.DisplayWidth-200,
 			30,
 			fmt.Sprintf("%d ups, %d fps", g.updates.Count(), g.renders.Count()),
 			rendering.WithTextScale(0.5),
 			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
 		)
+		g.SpriteBatch.End()
 	}
 }
 

@@ -103,7 +103,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 5. The frame in two halves.
 - [x] 2026-12-04: 6. The distortion buffer and the flow field.
 - [x] 2026-12-04: 7. Ambient dust.
-- [ ] 8. Text through the batch.
+- [x] 2026-12-04: 8. Text through the batch.
 
 ## Decisions
 
@@ -150,6 +150,17 @@ Words that are this plan's own:
 
 ## Discoveries
 
+- 2026-12-04: milestone 8 is done. `Font.Printf` and `glfont` are gone, and every screen that
+  printed draws through the batch: the main, editor, objective, and feedback menus, the
+  editor's toolbar, and the debug rates. Each was captured before and after with a
+  throwaway program that drove the real views and read the framebuffer back, and put side
+  by side enlarged. The layout, the wrapping, and where every glyph is are the same, and
+  between 0.01% and 0.05% of the pixels of a screen differ, by a shade of anti-aliasing:
+  74 pixels of the main menu, 237 of the feedback box, 156 of the editor's bar. (The first
+  capture of the editor showed a green square that the second did not, which was the tile
+  under a mouse that the harness never moved, and not text.) `Font.Width` is the atlas's
+  advances, which `glfont` truncated to whole pixels, and the hinted face has none that are
+  not, so no width changed.
 - 2026-12-04: `gl.Strs` copies the bytes of a string and adds no terminator after them,
   though its documentation says it takes strings with or without one. `compileShader` handed
   its result to GL with no length, so a compile read whatever followed the source in memory,

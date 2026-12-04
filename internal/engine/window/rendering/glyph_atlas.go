@@ -11,7 +11,7 @@ import (
 
 const (
 	// glyphAtlasFontSize is the size in pixels the glyphs of an atlas are drawn at. Text
-	// drawn at a scale of one is this size, which is the size glfont draws text at.
+	// drawn at a scale of one is this size.
 	glyphAtlasFontSize = 50
 
 	// The atlas holds the printable ASCII characters.
@@ -53,9 +53,8 @@ type glyphAtlas struct {
 	uploaded *Texture
 }
 
-// newGlyphAtlas draws the characters of the given TrueType font into an atlas, with the
-// rasterizer and at the size glfont draws them, so that text looks the same drawn either
-// way. It needs no window.
+// newGlyphAtlas draws the characters of the given TrueType font into an atlas. It needs no
+// window.
 func newGlyphAtlas(fontBytes []byte) (*glyphAtlas, error) {
 	parsed, err := truetype.Parse(fontBytes)
 	if err != nil {

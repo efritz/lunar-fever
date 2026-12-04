@@ -50,20 +50,20 @@ func (m *ObjectiveMenu) Render(elapsedMs int64) {
 		constants.DisplayWidth/2,  // w
 		constants.DisplayHeight/2, // h
 		rendering.WithColor(rendering.Color{1, 1, 1, .75 * m.transition.Alpha()}))
-	m.SpriteBatch.End()
 
 	objective := m.objective()
 	color := rendering.Color{0, 0, 0, m.transition.Alpha()}
-	m.printCentered(constants.DisplayHeight/2-20, "OBJECTIVE", 0.4, color)
-	m.printCentered(constants.DisplayHeight/2+20, world.ObjectiveText, 0.6, color)
-	m.printCentered(constants.DisplayHeight/2+60, objective.Progress(), 0.4, color)
+	m.drawCentered(constants.DisplayHeight/2-20, "OBJECTIVE", 0.4, color)
+	m.drawCentered(constants.DisplayHeight/2+20, world.ObjectiveText, 0.6, color)
+	m.drawCentered(constants.DisplayHeight/2+60, objective.Progress(), 0.4, color)
+	m.SpriteBatch.End()
 }
 
-// printCentered draws a line of text with its baseline at y and its middle in the middle
-// of the window.
-func (m *ObjectiveMenu) printCentered(y float32, text string, scale float32, color rendering.Color) {
+// drawCentered draws a line of text with its baseline at y and its middle in the middle of
+// the window. It is for between Begin and End.
+func (m *ObjectiveMenu) drawCentered(y float32, text string, scale float32, color rendering.Color) {
 	x := (constants.DisplayWidth - m.Font.Width(text, scale)) / 2
-	m.Font.Printf(x, y, text, rendering.WithTextScale(scale), rendering.WithTextColor(color))
+	m.SpriteBatch.DrawText(m.Font, x, y, text, rendering.WithTextScale(scale), rendering.WithTextColor(color))
 }
 
 func (m *ObjectiveMenu) IsOverlay() bool {
