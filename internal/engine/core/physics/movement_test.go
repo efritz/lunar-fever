@@ -79,7 +79,7 @@ func TestPhysicsComponentSystemLimitsAStepToHalfTheBody(t *testing.T) {
 func TestAFastBodyDoesNotPassThroughAThinWall(t *testing.T) {
 	w := newWorld()
 	movement := NewMovementSystem(w.componentManager, w.collection, &w.moved)
-	collision := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	collision := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	// A wall four thick, and a box sixteen wide that would cover sixty in a step
 	wall := newBox(0, 0, 2, 40, 0)
@@ -234,7 +234,7 @@ func TestPhysicsComponentSystemDoesNotAnnounceABodyAtRest(t *testing.T) {
 func TestPhysicsAndCollisionSystemsEndToEnd(t *testing.T) {
 	w := newWorld()
 	movement := NewMovementSystem(w.componentManager, w.collection, &w.moved)
-	collision := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	collision := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	// Two boxes slide toward each other along x until they meet, and a third box drifts
 	// into a static wall.

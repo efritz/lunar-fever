@@ -177,7 +177,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 		s.actorAt[actor.entity] = i
 	}
 
-	result := Result{Scenario: scenario}
+	result := Result{}
 	for _, actor := range actors {
 		actor.reset()
 		result.Tracks = append(result.Tracks, Track{Actor: actor.spec})

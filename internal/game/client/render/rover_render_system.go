@@ -12,9 +12,6 @@ type roverRenderSystem struct {
 	baseTexture rendering.Texture
 	axleTexture rendering.Texture
 	tireTexture rendering.Texture
-
-	animationDelta int64
-	animationIndex int64
 }
 
 func NewRoverRenderSystem(ctx *client.GameContext) system.System {
@@ -28,12 +25,6 @@ func (s *roverRenderSystem) Init() {
 }
 
 func (s *roverRenderSystem) Process(elapsedMs int64) {
-	s.animationDelta += elapsedMs
-	for s.animationDelta > 150 {
-		s.animationDelta -= 150
-		s.animationIndex += 1
-	}
-
 	s.SpriteBatch.Begin()
 
 	for _, entity := range s.RoverCollection.Entities() {

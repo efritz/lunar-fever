@@ -40,8 +40,7 @@ type Track struct {
 }
 
 type Result struct {
-	Scenario Scenario
-	Tracks   []Track // the scenario's own npc comes first
+	Tracks []Track // the scenario's own npc comes first
 
 	// Breaches says what became of each breach of the scenario that came due, in the order
 	// they were made. Vented are the rooms left with less air than a sealed room.

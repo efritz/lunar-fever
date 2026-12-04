@@ -10,9 +10,7 @@ import (
 // that finding the contacts of a step allocates nothing: two faces meet at no more than
 // two points.
 type Contact struct {
-	fixture1        Fixture
 	body1           *Body
-	fixture2        Fixture
 	body2           *Body
 	contacts        [2]math.Vector
 	bounces         [2]float32
@@ -106,9 +104,7 @@ func newContact(ref, inc Fixture, refIndex int, flipped bool) (Contact, bool) {
 	var c Contact
 	if !flipped {
 		c = Contact{
-			fixture1:        ref,
 			body1:           refBody,
-			fixture2:        inc,
 			body2:           incBody,
 			contacts:        contacts,
 			count:           count,
@@ -120,9 +116,7 @@ func newContact(ref, inc Fixture, refIndex int, flipped bool) (Contact, bool) {
 		}
 	} else {
 		c = Contact{
-			fixture1:        inc,
 			body1:           incBody,
-			fixture2:        ref,
 			body2:           refBody,
 			contacts:        contacts,
 			count:           count,

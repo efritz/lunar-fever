@@ -88,7 +88,7 @@ func TestBodyIndexQueryRadius(t *testing.T) {
 // resolution finds a body where the resolution left it.
 func TestCollisionResolutionKeepsTheIndexCurrent(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body := newBox(0, 0, 1, 1, 1)
 	e := w.add(&PhysicsComponent{Body: body})
@@ -110,7 +110,7 @@ func TestCollisionResolutionOrderOfContacts(t *testing.T) {
 		w := newWorld()
 		area := math.Rect{Min: math.Vector{X: -16, Y: -16}, Max: math.Vector{X: 16, Y: 16}}
 		w.index = NewBodyIndex(w.componentManager, w.collection, area, cellSize)
-		system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+		system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 		var bodies []*Body
 		for i := range 40 {

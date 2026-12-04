@@ -40,7 +40,6 @@ func (e EntitiesCollidedEvent) ClosingSpeed() float32 {
 // collisionResolutionSystem pushes apart the bodies that overlap.
 type collisionResolutionSystem struct {
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
-	entityCollection        *entity.Collection
 	index                   *BodyIndex
 	collided                *event.Topic[EntitiesCollidedEvent]
 
@@ -78,10 +77,9 @@ type colliderPair struct {
 // collection. It keeps the index of those bodies up to date, and finds through it the bodies
 // that are near enough to one another to test. It publishes to the given topic for each pair
 // of bodies that it pushed apart.
-func NewCollisionResolutionSystem(componentManager *component.Manager, collection *entity.Collection, index *BodyIndex, collided *event.Topic[EntitiesCollidedEvent]) system.System {
+func NewCollisionResolutionSystem(componentManager *component.Manager, index *BodyIndex, collided *event.Topic[EntitiesCollidedEvent]) system.System {
 	s := &collisionResolutionSystem{
 		physicsComponentManager: component.NewTypedManager[*PhysicsComponent](componentManager),
-		entityCollection:        collection,
 		index:                   index,
 		collided:                collided,
 	}

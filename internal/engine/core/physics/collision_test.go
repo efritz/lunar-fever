@@ -9,7 +9,7 @@ import (
 
 func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -30,7 +30,7 @@ func TestCollisionResolutionSeparatesOverlappingBodies(t *testing.T) {
 
 func TestCollisionResolutionAgainstStaticWall(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body := newBox(0, 0, 1, 1, 1)
 	wall := newBox(1.5, 0, 1, 4, 0)
@@ -64,7 +64,7 @@ func TestCollisionResolutionSeparatesByTimeAndNotByUpdates(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
-			system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+			system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 			body1 := newBox(0, 0, 1, 1, 1)
 			body2 := newBox(1.5, 0, 1, 1, 1)
@@ -86,7 +86,7 @@ func TestCollisionResolutionSeparatesByTimeAndNotByUpdates(t *testing.T) {
 // whole second, which removes all of an overlap, does not push the bodies past one another.
 func TestCollisionResolutionOfALongUpdateStopsWhereBodiesTouch(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -103,7 +103,7 @@ func TestCollisionResolutionOfALongUpdateStopsWhereBodiesTouch(t *testing.T) {
 // game makes while a menu holds the world still, leaves overlapping bodies where they are.
 func TestCollisionResolutionOfNoTimeMovesNothing(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -132,7 +132,7 @@ func TestCollisionResolutionSkips(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld()
-			system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+			system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 			body1 := newBox(0, 0, 1, 1, tc.density1)
 			body2 := newBox(tc.x2, 0, 1, 1, tc.density2)
@@ -161,7 +161,7 @@ func (r *collisionRecorder) onEntitiesCollided(e EntitiesCollidedEvent) {
 
 func TestCollisionResolutionAnnouncesBodiesThatMeet(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	recorder := &collisionRecorder{}
 	w.collided.Subscribe(recorder.onEntitiesCollided)
@@ -198,7 +198,7 @@ func TestCollisionResolutionAnnouncesBodiesThatMeet(t *testing.T) {
 
 func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	body1 := newBox(0, 0, 1, 1, 1)
 	body2 := newBox(1.5, 0, 1, 1, 1)
@@ -214,7 +214,7 @@ func TestCollisionResolutionIgnoresRemovedEntities(t *testing.T) {
 
 func TestCollisionResolutionManyBodies(t *testing.T) {
 	w := newWorld()
-	system := NewCollisionResolutionSystem(w.componentManager, w.collection, w.index, &w.collided)
+	system := NewCollisionResolutionSystem(w.componentManager, w.index, &w.collided)
 
 	// A row of three overlapping boxes between two static walls. Each pair is resolved,
 	// and the middle box, pushed equally from both sides, stays put.

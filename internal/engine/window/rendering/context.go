@@ -57,8 +57,6 @@ type Context struct {
 	FramebufferWidth  int
 	FramebufferHeight int
 
-	// DefaultShader is what the sprite batch draws with, and what the batch goes back to.
-	DefaultShader *Shader
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
 
@@ -102,7 +100,6 @@ func InitContext(config Config) (Context, error) {
 		FramebufferWidth:  framebufferWidth,
 		FramebufferHeight: framebufferHeight,
 
-		DefaultShader: defaultShader,
 		TextureLoader: NewTextureLoader(config.Assets),
 		SpriteBatch:   spriteBatch,
 		Targets:       NewTargetStack(spriteBatch, framebufferWidth, framebufferHeight),

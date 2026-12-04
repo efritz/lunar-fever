@@ -19,7 +19,7 @@ import (
 // the same update to what they did.
 func Add(manager *system.Manager, ctx *world.World, controllers ...system.System) {
 	manager.Add(physics.NewMovementSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
-	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.PhysicsCollection, ctx.BodyIndex, &ctx.EntitiesCollided), 0)
+	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.BodyIndex, &ctx.EntitiesCollided), 0)
 	manager.Add(world.NewHealthSystem(ctx), 0)
 	manager.Add(world.NewRoverImpactSystem(ctx), 0)
 
