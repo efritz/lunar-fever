@@ -9,6 +9,8 @@ import (
 // Screenshot returns what the window shows, as it is drawn so far this frame: the back
 // buffer before the swap, at the size of the framebuffer.
 func (c *Context) Screenshot() *image.RGBA {
+	c.SpriteBatch.Flush()
+
 	gl.BindFramebuffer(gl.READ_FRAMEBUFFER, 0)
 	gl.ReadBuffer(gl.BACK)
 

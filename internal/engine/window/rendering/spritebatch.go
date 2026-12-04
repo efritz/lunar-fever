@@ -38,6 +38,17 @@ type SpriteBatch struct {
 	vertices         []float32
 	textureID        uint32
 
+	// deferred says that End does not send what the batch holds: it is held until something
+	// about how it is drawn changes, or it is sent (Flush). A frame of the window is drawn
+	// this way, so that a system that follows another with the same state costs nothing.
+	deferred bool
+
+	// used is the program GL was last told to use, and blendApplied and appliedBlend how GL was
+	// last told to blend. They are what a flush has to change, and nothing else.
+	used         *Shader
+	appliedBlend BlendMode
+	blendApplied bool
+
 	// The vertex array and its buffer are created on the first flush, which is the first
 	// point at which a GL context is known to exist, and reused for every flush after.
 	vao uint32
@@ -88,46 +99,62 @@ func (sb *SpriteBatch) combinedMatrix() math.Matrix4f32 {
 	return sb.projectionMatrix.Transpose().Multiply(sb.viewMatrix)
 }
 
+// SetViewMatrix draws what follows through the given matrix. What is held is sent first, with
+// the matrix it was drawn with.
 func (sb *SpriteBatch) SetViewMatrix(m math.Matrix4f32) {
-	if !sb.drawing {
-		sb.viewMatrix = m
+	if m == sb.viewMatrix {
 		return
 	}
 
 	sb.flush()
 	sb.viewMatrix = m
-	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
 }
 
+// SetDeferred says whether End holds what was drawn instead of sending it. It is for a frame:
+// the window's loop sets it for the views it renders and sends what is held before it swaps
+// buffers. Held draws are sent, in the order they were made, when a texture, shader, blend
+// mode, or matrix is changed, when the buffer is full, and by Flush, so anything else that
+// changes where drawing goes or reads what has been drawn (a target, a read of pixels) sends
+// them first.
+func (sb *SpriteBatch) SetDeferred(deferred bool) {
+	sb.deferred = deferred
+}
+
+// Flush sends what the batch holds to the graphics card now.
+func (sb *SpriteBatch) Flush() {
+	sb.flush()
+}
+
+// Begin starts a stretch of drawing. It sets nothing in GL: what a draw needs is set when it is
+// sent, and only if it is not so already.
 func (sb *SpriteBatch) Begin() {
 	if sb.drawing {
 		panic("already drawing")
 	}
 
-	// What another drawer left in GL (text is drawn with a program of its own) is not
-	// relied on.
-	sb.shader.Use()
-	sb.shader.SetTexture()
-	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
-	sb.blend.apply()
 	sb.drawing = true
 	sb.stats.Begins++
 }
 
+// End ends a stretch of drawing, and sends what was drawn unless the batch is deferred.
 func (sb *SpriteBatch) End() {
 	if !sb.drawing {
 		panic("not drawing")
 	}
 
 	sb.drawing = false
-	sb.flush()
 
 	// What was set between Begin and End does not outlast it, so that a system that draws
-	// next is not drawn with another's shader or blend.
-	sb.shader = sb.defaultShader
-	if sb.blend != BlendAlpha {
+	// next is not drawn with another's shader or blend. What was drawn with them is sent
+	// first.
+	if sb.shader != sb.defaultShader || sb.blend != BlendAlpha {
+		sb.flush()
+		sb.shader = sb.defaultShader
 		sb.blend = BlendAlpha
-		sb.blend.apply()
+	}
+
+	if !sb.deferred {
+		sb.flush()
 	}
 }
 
@@ -152,9 +179,6 @@ func (sb *SpriteBatch) SetShader(shader *Shader) {
 
 	sb.flush()
 	sb.shader = shader
-	sb.shader.Use()
-	sb.shader.SetTexture()
-	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
 }
 
 // SetBlendMode draws what follows with the given blend mode. What is drawn so far is sent
@@ -170,7 +194,6 @@ func (sb *SpriteBatch) SetBlendMode(mode BlendMode) {
 
 	sb.flush()
 	sb.blend = mode
-	sb.blend.apply()
 }
 
 type DrawOptions struct {
@@ -383,10 +406,28 @@ func (sb *SpriteBatch) flush() {
 	sb.stats.Flushes++
 }
 
+// bind sets in GL what a draw of what the batch holds needs and is not set already: the
+// program, what the program is told, and how it blends.
+func (sb *SpriteBatch) bind() {
+	if sb.used != sb.shader {
+		sb.shader.Use()
+		sb.used = sb.shader
+	}
+
+	sb.shader.prepare(sb.combinedMatrix())
+
+	if !sb.blendApplied || sb.appliedBlend != sb.blend {
+		sb.blend.apply()
+		sb.appliedBlend, sb.blendApplied = sb.blend, true
+	}
+}
+
 func (sb *SpriteBatch) render() {
 	if sb.textureID == 0 {
 		panic("texture is not set")
 	}
+
+	sb.bind()
 
 	var (
 		numVertices  = len(sb.vertices)

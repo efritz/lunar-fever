@@ -34,6 +34,12 @@ type Shader struct {
 	textureLocation  int32
 	projViewLocation int32
 	projView         [16]float32
+
+	// What the batch has told the program, so that it is told again only when it changes: the
+	// sampler is pointed at unit 0 once, and the matrix is the last one given.
+	texturePointed bool
+	matrix         math.Matrix4f32
+	matrixGiven    bool
 }
 
 // NewShader compiles and links a program from the source of its two shaders. It returns the
@@ -131,11 +137,25 @@ func (s *Shader) Use() {
 // texture it draws.
 func (s *Shader) SetTexture() {
 	gl.ProgramUniform1i(s.id, s.textureLocation, 0)
+	s.texturePointed = true
 }
 
 func (s *Shader) SetProjectionMatrix(m math.Matrix4f32) {
 	m.IntoBuffer(s.projView[:0])
 	gl.ProgramUniformMatrix4fv(s.id, s.projViewLocation, 1, false, &s.projView[0])
+	s.matrix, s.matrixGiven = m, true
+}
+
+// prepare gives the program what the batch draws it with, for a draw that is about to be sent:
+// the sampler, and the matrix, each only if it is not what the program was last given.
+func (s *Shader) prepare(m math.Matrix4f32) {
+	if !s.texturePointed {
+		s.SetTexture()
+	}
+
+	if !s.matrixGiven || s.matrix != m {
+		s.SetProjectionMatrix(m)
+	}
 }
 
 // The setters below set a uniform by name, whether or not the program is the one in use. A

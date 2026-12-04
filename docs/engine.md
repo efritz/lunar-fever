@@ -216,11 +216,26 @@ an orientation, and velocities. There are no circles: round things are octagons
 - A sprite is placed by its top left corner and rotated about `Origin`, which is relative
   to that corner.
 - Drawing is `Begin`, then draws, then `End`. A draw outside of those panics.
-- The batch is sent to the GPU when the texture changes, when it holds 1024 rectangles, when
-  the view matrix is set, and on `End`. It draws in the order it is told and sorts nothing,
-  so the caller keeps draws that share a texture together.
-- `FillRect` and `DrawLine` draw with a white texture of the batch's own, which counts as a
-  texture like any other when draws are grouped.
+- **The batch is sent to the GPU when something about how it draws changes**: the texture
+  (sprites of one atlas share one), the shader, the blend mode, or the view matrix, and when
+  it holds 1024 rectangles, and on `Flush`. It draws in the order it is told and sorts
+  nothing. `End` sends what is held only when the batch is not deferred: a batch is
+  deferred for the frame of the window, which `windowLoop.Render` sets with `SetDeferred`
+  around the views and ends with a `Flush` before it counts and swaps. In a frame, then, a
+  system that follows another with the same state costs no send, and `Begin` and `End` are
+  bookkeeping: `Begin` sets nothing in GL, and what a send needs (the program, its matrix,
+  the blend) is set then, and only if it is not set already. A frame of the default map is 3
+  draws (the scene into its target, the composite, the interface).
+- **Whatever changes where drawing goes, or reads what was drawn, sends what is held first.**
+  `TargetStack.Push` and `Pop` and `Context.Screenshot` do. Code that reads the framebuffer
+  by `ReadPixels`, or clears it with `Clear`, outside a frame is not deferred and has nothing
+  held; one that does so within a frame calls `SpriteBatch.Flush` first. A uniform of a
+  shader is read when what is held is sent, and not when it was drawn, so one that changes
+  between two draws with the same shader is followed by a `Flush` before it changes (the
+  composite and the shockwave set theirs before they draw, and a shader that is not the
+  default is sent at the `End` of the stretch that used it).
+- `FillRect` and `DrawLine` draw with a white pixel, which is a sprite of the atlas in the
+  game (`SetWhite`) and a texture of the batch's own where there is none.
 - **A `Shader` is a program the batch can draw with.** `rendering.NewShader` returns the
   compiler's log as an error. Its vertices are the batch's, so a shader reads `Position`,
   `TexCoord`, and `Color` and, if it declares them, `u_texture` (unit 0) and `u_projView`,
@@ -230,9 +245,8 @@ an orientation, and velocities. There are no circles: round things are octagons
   given to GL with its length, since `gl.Strs` puts no terminator after a string.
 - **`SetShader` and `SetBlendMode` change what the batch draws with, between `Begin` and
   `End` only,** after sending what is drawn so far, and `End` puts the default shader and
-  `BlendAlpha` back, so one system's choice never reaches the next. `Begin` binds the
-  default program itself and does not rely on what another drawer left in GL. The blend
-  modes are alpha, additive, and opaque. The blend function is applied to alpha as well, so
+  `BlendAlpha` back (sending what was drawn with them first), so one system's choice never
+  reaches the next. The blend modes are alpha, additive, and opaque. The blend function is applied to alpha as well, so
   alpha over alpha is not alpha.
 - **A `Target` is an image that is drawn into instead of the window**: a framebuffer object
   and its texture, in `TargetRGBA8` or `TargetRGBA16F` (which keeps what is above one or
@@ -286,7 +300,8 @@ an orientation, and velocities. There are no circles: round things are octagons
 - **A shader may read more than one texture.** `BindTexture(unit, texture)` puts a texture on
   a unit above zero, which is what the batch leaves alone (it binds each sprite's texture on
   unit 0 as `u_texture`), and `Shader.SetInt` points a sampler of the shader's own at the
-  unit. Bind before the draw that is sent to GL, which is at the latest `End`.
+  unit. Bind before the draw that is sent to GL, which is at the latest `End` of a stretch that
+  uses a shader of the caller's.
 - **A `FloatTexture` is a field of numbers for a shader**: two 32-bit floats a pixel, made
   all zero and replaced whole by `Update` (rows from the top, a vertical coordinate of zero
   at the first), sampled linearly and clamped at its edge. A map of vectors, one for each

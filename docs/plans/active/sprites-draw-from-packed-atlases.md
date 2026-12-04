@@ -193,7 +193,11 @@ One commit for each, to `main`, with the frame rate before and after in the line
   byte. **38 draws a frame became 12** (scientists 22 to 1, rover 3 to 1, each HUD 2 to 1),
   and the rate stays at about 975 fps: the loop waits for a whole millisecond (engine.md,
   the loop), so the counter cannot rise above 1000 and a frame is never under 1 ms there.
-- [ ] 6. A flush is for a change.
+- [x] 2026-12-04: 6. A flush is for a change. `End` defers in a frame (`SetDeferred`, set by
+  the window loop around the views), a send happens on a change of texture, shader, blend,
+  or matrix, on a change of target, and before the swap; `Begin` sets nothing in GL. Still
+  screens are the same to the byte, and a breach (the custom shaders) draws as before. **12
+  draws a frame became 3**, at about 975 fps (the loop is the limit, as before).
 - [ ] 7. Indexed quads.
 - [ ] 8. Glyph UVs and prepared text.
 - [ ] 9. Findings b and c.

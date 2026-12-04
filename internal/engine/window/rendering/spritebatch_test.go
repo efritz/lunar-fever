@@ -358,3 +358,137 @@ func TestTheBatchCountsWhatItDraws(t *testing.T) {
 		assert.Equal(t, BatchStats{}, scene.batch.TakeStats(), "asking starts the count again")
 	})
 }
+
+// A deferred batch holds what End was given, and sends it once, in one draw, however many
+// stretches of drawing there were.
+func TestADeferredBatchHoldsWhatIsDrawnUntilItIsSent(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		scene.batch.SetDeferred(true)
+		scene.batch.TakeStats()
+
+		for i := range 5 {
+			scene.batch.Begin()
+			scene.batch.FillRect(float32(i*8), 0, 8, 8, redColor)
+			scene.batch.End()
+		}
+
+		assert.Equal(t, BatchStats{Begins: 5, Sprites: 5}, scene.batch.TakeStats(), "nothing was sent")
+
+		scene.batch.Flush()
+		assert.Equal(t, BatchStats{Flushes: 1}, scene.batch.TakeStats(), "five stretches are one draw")
+		assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(36, 4), "all of it was drawn")
+
+		scene.batch.Flush()
+		assert.Equal(t, BatchStats{}, scene.batch.TakeStats(), "there is nothing left to send")
+
+		scene.batch.SetDeferred(false)
+		scene.batch.Begin()
+		scene.batch.FillRect(0, 16, 8, 8, greenColor)
+		scene.batch.End()
+		assert.Equal(t, 1, scene.batch.TakeStats().Flushes, "a batch that is not deferred sends at End")
+	})
+}
+
+// What is held is sent, with what it was drawn with, before something about how it is drawn
+// changes, so that draws come out as they would have if each were sent as it was made.
+func TestAChangeOfHowToDrawSendsWhatIsHeldFirst(t *testing.T) {
+	other := image.NewRGBA(image.Rect(0, 0, 1, 1))
+
+	for name, test := range map[string]struct {
+		change  func(scene *glScene)
+		flushes int
+	}{
+		"a texture": {func(scene *glScene) {
+			scene.batch.Begin()
+			scene.batch.Draw(uploadTexture(other), 0, 8, 8, 8)
+			scene.batch.End()
+		}, 1},
+		// Sent when the blend changes, and what is drawn with it is sent at End, which puts the
+		// default back
+		"a blend mode": {func(scene *glScene) {
+			scene.batch.Begin()
+			scene.batch.SetBlendMode(BlendAdditive)
+			scene.batch.FillRect(0, 8, 8, 8, greenColor)
+			scene.batch.End()
+		}, 2},
+		"a view matrix": {func(scene *glScene) {
+			scene.batch.SetViewMatrix(math.IdentityMatrix.Translate(0, 8))
+			scene.batch.Begin()
+			scene.batch.FillRect(0, 0, 8, 8, greenColor)
+			scene.batch.End()
+		}, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			withGL(t, func(scene *glScene) {
+				scene.batch.SetDeferred(true)
+				scene.batch.TakeStats()
+
+				scene.batch.Begin()
+				scene.batch.FillRect(0, 0, 8, 8, redColor)
+				scene.batch.End()
+				assert.Equal(t, 0, scene.batch.TakeStats().Flushes)
+
+				test.change(scene)
+				assert.Equal(t, test.flushes, scene.batch.TakeStats().Flushes, "the first draw was sent when the second asked to be drawn differently")
+
+				scene.batch.Flush()
+				scene.batch.SetViewMatrix(math.IdentityMatrix)
+				assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(4, 4), "the first was drawn as it was made, and not as the change would have it")
+			})
+		})
+	}
+}
+
+// Held draws go to the window, or the target, that they were made for.
+func TestAChangeOfTargetSendsWhatIsHeldToTheOneItWasDrawnFor(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		target, err := NewTarget(glWidth, glHeight, TargetRGBA8)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer target.Delete()
+
+		scene.batch.SetDeferred(true)
+
+		scene.batch.Begin()
+		scene.batch.FillRect(0, 0, 8, 8, redColor)
+		scene.batch.End()
+
+		scene.targets.Push(target)
+		assert.Equal(t, [4]uint8{0, 0, 0, 0}, scene.pixelOfCurrent(glWidth, glHeight, 4, 4), "nothing was drawn into the target")
+		scene.targets.Pop()
+
+		assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(4, 4), "it went to the window it was drawn for")
+	})
+}
+
+// What a stretch of drawing does with another shader or blend is sent when it ends, with
+// them, and does not reach the stretch that follows.
+func TestWhatIsDrawnWithAnotherShaderIsSentBeforeTheNextStretchBegins(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		other, err := NewShader(vertexShaderSource, tintFragmentShader)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer other.Delete()
+		other.SetFloat("u_strength", 1)
+		other.SetColor("u_tint", blueColor)
+
+		scene.batch.SetDeferred(true)
+		scene.batch.TakeStats()
+
+		scene.batch.Begin()
+		scene.batch.SetShader(other)
+		scene.batch.FillRect(0, 0, 8, 8, redColor)
+		scene.batch.End()
+		assert.Equal(t, 1, scene.batch.TakeStats().Flushes, "sent at End, with the shader it was drawn with")
+
+		scene.batch.Begin()
+		scene.batch.FillRect(8, 0, 8, 8, redColor)
+		scene.batch.End()
+		scene.batch.Flush()
+
+		assert.Equal(t, [4]uint8{0, 0, 255, 255}, scene.pixel(4, 4), "tinted")
+		assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(12, 4), "and the next is not")
+	})
+}

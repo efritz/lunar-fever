@@ -124,6 +124,7 @@ func (s *TargetStack) Current() *Target {
 // Push makes a target the one that is drawn into, with a viewport of its own size.
 func (s *TargetStack) Push(target *Target) {
 	s.checkNotDrawing()
+	s.flush()
 
 	s.targets = append(s.targets, target)
 	s.bind()
@@ -132,6 +133,7 @@ func (s *TargetStack) Push(target *Target) {
 // Pop puts back the target that was current before the last Push, or the window.
 func (s *TargetStack) Pop() {
 	s.checkNotDrawing()
+	s.flush()
 
 	if len(s.targets) == 0 {
 		panic("no target to pop")
@@ -140,6 +142,14 @@ func (s *TargetStack) Pop() {
 	s.targets[len(s.targets)-1] = nil
 	s.targets = s.targets[:len(s.targets)-1]
 	s.bind()
+}
+
+// flush sends what the batch holds into the target it was drawn for, before drawing goes to
+// another.
+func (s *TargetStack) flush() {
+	if s.batch != nil {
+		s.batch.Flush()
+	}
 }
 
 func (s *TargetStack) checkNotDrawing() {

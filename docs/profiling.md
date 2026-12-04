@@ -146,9 +146,12 @@ behind a row but the count of draw calls.
 
 A count of the batches of one frame of the default map, by the system that began each, found
 14 `Begin`s and 38 draws of the buffer to the graphics card (645 sprites). **Most of the draws
-are changes of texture and not systems**: the scientists were 22 of them, a body and then a
+were changes of texture and not systems**: the scientists were 22 of them, a body and then a
 head from files of their own for each of eleven, and the rover 3. Two of the 14 batches were
-empty (the badges and bars of npcs, none of whom were in view). Each tile in view used to be
+empty (the badges and bars of npcs, none of whom were in view). Since the art is one atlas
+and the batch holds a frame's draws until something about them changes
+([engine.md](./engine.md#drawing)), the same frame is 3 draws, and the rate line on the
+terminal says so. Each tile in view used to be
 looked up in a map of textures for every kind of bit and drawn through option functions. It is
 now read once and tested against a list of the textures that exist, in the order they are
 drawn in, with options made once (`tileLayer`). `BaseRenderer.Render` on a hidden window,

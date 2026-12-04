@@ -126,7 +126,13 @@ func (l *windowLoop) Render(elapsedMs int64) {
 	gl.LoadIdentity()
 	clear.End()
 
+	// The views are rendered with the batch holding what they draw, so that a system that
+	// follows another costs nothing if nothing about how it draws has changed. What is held is
+	// sent before the frame is counted and swapped.
+	l.SpriteBatch.SetDeferred(true)
 	l.ViewManager.Render(elapsedMs)
+	l.SpriteBatch.Flush()
+	l.SpriteBatch.SetDeferred(false)
 
 	if l.onRates != nil {
 		if rates, ok := l.rates.frame(elapsedMs, l.SpriteBatch.TakeStats()); ok {
