@@ -58,6 +58,9 @@ type Context struct {
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
 
+	// Targets is where drawing goes: the window, or the target that a pass has pushed.
+	Targets *TargetStack
+
 	// Font is the font that all text is drawn in. It is loaded once: every load builds a
 	// texture for each of its glyphs.
 	Font *Font
@@ -85,6 +88,8 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, err
 	}
 
+	spriteBatch := NewSpriteBatch(defaultShader, float32(config.Width), float32(config.Height))
+
 	return Context{
 		Window: window,
 		Width:  float32(config.Width),
@@ -95,7 +100,8 @@ func InitContext(config Config) (Context, error) {
 
 		DefaultShader: defaultShader,
 		TextureLoader: NewTextureLoader(config.Assets),
-		SpriteBatch:   NewSpriteBatch(defaultShader, float32(config.Width), float32(config.Height)),
+		SpriteBatch:   spriteBatch,
+		Targets:       NewTargetStack(spriteBatch, framebufferWidth, framebufferHeight),
 		Font:          font,
 	}, nil
 }

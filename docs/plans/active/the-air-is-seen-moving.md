@@ -82,7 +82,7 @@ Words that are this plan's own:
   (`telemetry` spans per pass, [profiling.md](../../profiling.md)).
 - **Nothing draws text but the batch.** `Font.Printf`, `glfont`, and the rule about calling
   something outside `Begin` and `End` are gone from `internal/engine/window/rendering`, and
-  `grep -rn "Printf(" internal/game/client` finds no call on a font. The screenshots of the
+  `grep -rn "Font\.Printf(" internal` finds no call. The screenshots of the
   menus, the editor, and the pause and feedback screens before and after are the same, or
   differ where this plan says they do.
 - Throughout: `./scripts/check.sh` passes, and the simulator's output does not change, since
@@ -93,7 +93,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 1. Clean up the context.
 - [x] 2026-12-04: 2. A shader type, and the state a batch draws with.
 - [x] 2026-12-04: 3. Textures that can be filtered and clamped.
-- [ ] 4. Targets.
+- [x] 2026-12-04: 4. Targets.
 - [ ] 5. The frame in two halves.
 - [ ] 6. The distortion buffer and the flow field.
 - [ ] 7. Debris and dust.

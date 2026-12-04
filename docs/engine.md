@@ -232,6 +232,20 @@ an orientation, and velocities. There are no circles: round things are octagons
   default program itself and does not rely on what another drawer left in GL. The blend
   modes are alpha, additive, and opaque. The blend function is applied to alpha as well, so
   alpha over alpha is not alpha.
+- **A `Target` is an image that is drawn into instead of the window**: a framebuffer object
+  and its texture, in `TargetRGBA8` or `TargetRGBA16F` (which keeps what is above one or
+  below zero, for what is summed or points either way). `Context.Targets` is the stack of
+  where drawing goes: `Push` makes a target current, with a viewport of its size, and `Pop`
+  puts back what was. **Targets change between a batch's `End` and its next `Begin`**, which
+  both check, and `Clear` sets the current one to a color. A target's pixels are the
+  framebuffer's and not the window's, so a target the size of the window is
+  `Context.FramebufferWidth` across, and the batch's matrices, which are in units, fill it
+  whatever its size.
+- **`Target.Texture()` is the right way up.** GL stores an image bottom row first, so the
+  texture has its vertical coordinates turned over and drawing it through the batch shows
+  what was drawn. That is why it is drawn whole: a `Region` of it counts from the wrong edge.
+  Drawing a target's texture while it is current reads what is being written, and GL does
+  not define what comes of that.
 - There are two ways to draw text, from the one font the context loads.
   `SpriteBatch.DrawText` draws through the batch from an atlas of the font's glyphs, in the
   space the batch is drawing in: the world under a camera's matrix, the window under the

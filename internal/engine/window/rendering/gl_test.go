@@ -90,7 +90,8 @@ func withGL(t *testing.T, fn func(scene *glScene)) {
 		gl.Enable(gl.BLEND)
 		gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
 
-		fn(&glScene{t: t, batch: NewSpriteBatch(glTests.shader, glWidth, glHeight)})
+		batch := NewSpriteBatch(glTests.shader, glWidth, glHeight)
+		fn(&glScene{t: t, batch: batch, targets: NewTargetStack(batch, glWidth, glHeight)})
 		assert.Equal(t, uint32(gl.NO_ERROR), gl.GetError(), "GL reported an error")
 	})
 
@@ -101,14 +102,24 @@ func withGL(t *testing.T, fn func(scene *glScene)) {
 
 // glScene is what a test that draws is given.
 type glScene struct {
-	t     *testing.T
-	batch *SpriteBatch
+	t       *testing.T
+	batch   *SpriteBatch
+	targets *TargetStack
 }
 
 // pixel returns the color at a pixel of the window, counted from its top left corner, as
 // four values from 0 to 255.
 func (s *glScene) pixel(x, y int) [4]uint8 {
 	img := ReadPixels(glWidth, glHeight)
+	i := img.PixOffset(x, y)
+
+	return [4]uint8{img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3]}
+}
+
+// pixelOfCurrent returns the color at a pixel of whatever is drawn into, which is a target of
+// the given size, counted from its top left corner.
+func (s *glScene) pixelOfCurrent(width, height, x, y int) [4]uint8 {
+	img := ReadPixels(width, height)
 	i := img.PixOffset(x, y)
 
 	return [4]uint8{img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3]}
