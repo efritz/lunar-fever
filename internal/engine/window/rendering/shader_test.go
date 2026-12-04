@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -167,5 +168,23 @@ func TestABlendModeIsUndoneByEnd(t *testing.T) {
 
 		got := scene.pixel(8, 8)
 		assert.InDelta(t, 128, got[0], 2, "alpha again: half of each")
+	})
+}
+
+// gl.Strs puts no terminator after a source, and a compile that reads one that is not there
+// fails now and then, on whatever the memory after the source holds. Many compiles of a long
+// source are the way to meet it, which is why this is not a single one.
+func TestAShaderCompilesEveryTimeWhateverFollowsItsSourceInMemory(t *testing.T) {
+	long := tintFragmentShader + "\n// " + strings.Repeat("padding ", 400) + "\n"
+
+	withGL(t, func(scene *glScene) {
+		for i := 0; i < 300; i++ {
+			shader, err := NewShader(vertexShaderSource, long+strings.Repeat("\n", i%7))
+			if !assert.NoError(t, err, "compile %d", i) {
+				return
+			}
+
+			shader.Delete()
+		}
 	})
 }

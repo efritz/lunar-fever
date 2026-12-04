@@ -10,11 +10,14 @@ import (
 // compileShader compiles the source of one shader, and returns the compiler's log if it
 // does not compile.
 func compileShader(shaderType uint32, source string) (uint32, error) {
+	// gl.Strs copies the bytes of a string and puts no terminator after them, whatever its
+	// documentation says, so the length is given and nothing depends on one.
 	csources, free := gl.Strs(source)
 	defer free()
+	length := int32(len(source))
 
 	shader := gl.CreateShader(shaderType)
-	gl.ShaderSource(shader, 1, csources, nil)
+	gl.ShaderSource(shader, 1, csources, &length)
 	gl.CompileShader(shader)
 
 	if log, ok := glTestSuccess(shader, gl.COMPILE_STATUS, glShaderLogFns); !ok {
