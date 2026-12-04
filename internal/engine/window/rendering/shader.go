@@ -92,9 +92,12 @@ func NewDefaultShader() (*Shader, error) {
 
 // NewSpriteShader returns a shader with the vertex shader that sprites are drawn with and a
 // fragment shader of the caller's. The fragment shader reads `vTexCoord`, the position in
-// the sprite's texture, and `vColor`, the sprite's color, which a shader that draws a shape
-// of its own can use as parameters, as nothing says a color is one: it is four floats that
-// reach the fragment shader as they were given, whatever their size.
+// the sprite's texture, and `vColor`, the sprite's color. A color is held as four bytes, so
+// what reaches the fragment shader is each part to the nearest 256th and from zero to one:
+// it is no place for a number that is outside of that, or that has to be exact. A shader that
+// draws a shape of its own takes what it needs as a uniform (SetVec4 and the others), which
+// is read when what the batch holds is sent, so a draw that wants its own is followed by
+// SpriteBatch.Flush before the uniform changes.
 func NewSpriteShader(fragmentShaderSource string) (*Shader, error) {
 	return NewShader(vertexShaderSource, fragmentShaderSource)
 }

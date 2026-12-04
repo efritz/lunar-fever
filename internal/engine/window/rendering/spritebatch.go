@@ -2,6 +2,7 @@ package rendering
 
 import (
 	"image"
+	"unsafe"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/go-gl/gl/all-core/gl"
@@ -11,19 +12,6 @@ const (
 	SpriteBatchSize    = 1024
 	numVerticesPerRect = int32(4) // the corners of a rectangle
 	numIndicesPerRect  = int32(6) // which two triangles of them draw (see quadIndices)
-	sizeOfFloat        = int32(4) // int32 is 4 bytes
-)
-
-var (
-	numValuesPerVertex int32 = func() (total int32) {
-		for _, attr := range vertexAttributes {
-			total += attr.numValues
-		}
-
-		return total
-	}()
-
-	renderStride = int32(numValuesPerVertex) * sizeOfFloat
 )
 
 type SpriteBatch struct {
@@ -36,7 +24,7 @@ type SpriteBatch struct {
 	projectionMatrix math.Matrix4f32
 	width, height    float32
 	drawing          bool
-	vertices         []float32
+	vertices         []batchVertex
 	textureID        uint32
 
 	// deferred says that End does not send what the batch holds: it is held until something
@@ -63,6 +51,11 @@ type SpriteBatch struct {
 
 	// stats counts what the batch has done since TakeStats last said.
 	stats BatchStats
+
+	// lastColor and lastPacked are the color that was last drawn with and its four bytes.
+	// Sprites are drawn in runs of one color, so most need no conversion.
+	lastColor  Color
+	lastPacked uint32
 }
 
 // BatchStats is what a batch has done over some time, which says how well it is batching:
@@ -85,7 +78,7 @@ func (sb *SpriteBatch) TakeStats() BatchStats {
 // NewSpriteBatch returns a batch that draws to a window of the given size, with the given
 // shader unless it is told to use another.
 func NewSpriteBatch(shader *Shader, width, height float32) *SpriteBatch {
-	n := SpriteBatchSize * numVerticesPerRect * numValuesPerVertex
+	n := SpriteBatchSize * numVerticesPerRect
 	projectionMatrix := math.OrthoMatrix(0, width, 0, height, 1, -1)
 
 	return &SpriteBatch{
@@ -95,7 +88,7 @@ func NewSpriteBatch(shader *Shader, width, height float32) *SpriteBatch {
 		projectionMatrix: projectionMatrix,
 		width:            width,
 		height:           height,
-		vertices:         make([]float32, 0, n),
+		vertices:         make([]batchVertex, 0, n),
 	}
 }
 
@@ -268,17 +261,27 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 		sb.flush()
 	}
 
-	sb.vertices = appendRect(sb.vertices, texture, x, y, w, h, options)
+	sb.vertices = appendRect(sb.vertices, texture, x, y, w, h, options, sb.packed(options.Color))
 
 	// Keep reference to texture for future flush
 	sb.textureID = texture.ID
+}
+
+// packed returns the four bytes of a color, which are those of the last color it was asked
+// for if that is this one.
+func (sb *SpriteBatch) packed(color Color) uint32 {
+	if color != sb.lastColor {
+		sb.lastColor, sb.lastPacked = color, packColor(color)
+	}
+
+	return sb.lastPacked
 }
 
 // appendRect writes the four corners of a rectangle to the end of a list of vertices, as
 // DrawWithOptions draws it: where it is, which part of a texture it is, and in what color, turned
 // and scaled as the options say. It is the same for every rectangle whatever it is drawn
 // with, and for text that is laid out ahead of the frame it is drawn in.
-func appendRect(vertices []float32, texture Texture, x, y, w, h float32, options DrawOptions) []float32 {
+func appendRect(vertices []batchVertex, texture Texture, x, y, w, h float32, options DrawOptions, color uint32) []batchVertex {
 	var (
 		x1, y1 float32
 		x2, y2 float32
@@ -329,17 +332,17 @@ func appendRect(vertices []float32, texture Texture, x, y, w, h float32, options
 		v1, v2 = v2, v1
 	}
 
-	var snap float32
+	var snap uint32
 	if texture.Pixelated {
 		snap = 1
 	}
 
 	// The corners, from the top left and clockwise, which are what quadIndices draws
 	return append(vertices,
-		x1, y1, u1, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
-		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
-		x3, y3, u2, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
-		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		batchVertex{x: x1, y: y1, u: u1, v: v1, color: color, snap: snap},
+		batchVertex{x: x2, y: y2, u: u2, v: v1, color: color, snap: snap},
+		batchVertex{x: x3, y: y3, u: u2, v: v2, color: color, snap: snap},
+		batchVertex{x: x4, y: y4, u: u1, v: v2, color: color, snap: snap},
 	)
 }
 
@@ -441,9 +444,8 @@ func (sb *SpriteBatch) render() {
 	sb.bind()
 
 	var (
-		numValues  = len(sb.vertices)
-		bufferSize = numValues * int(sizeOfFloat)
-		numRects   = int32(numValues) / (numVerticesPerRect * numValuesPerVertex)
+		bufferSize = len(sb.vertices) * int(vertexSize)
+		numRects   = int32(len(sb.vertices)) / numVerticesPerRect
 	)
 
 	if sb.vao == 0 {
@@ -459,19 +461,17 @@ func (sb *SpriteBatch) render() {
 		gl.BufferData(gl.ELEMENT_ARRAY_BUFFER, len(indices)*2, gl.Ptr(&indices[0]), gl.STATIC_DRAW)
 
 		// The attribute layout is recorded in the vertex array, so it is set up only once
-		offset := uintptr(0)
 		for _, attr := range vertexAttributes {
 			gl.EnableVertexAttribArray(attr.location)
-			gl.VertexAttribPointerWithOffset(attr.location, int32(attr.numValues), gl.FLOAT, false, renderStride, offset)
-			offset += uintptr(attr.numValues * sizeOfFloat)
+			gl.VertexAttribPointerWithOffset(attr.location, attr.numValues, attr.kind, attr.normalized, vertexSize, attr.offset)
 		}
 	}
 
 	gl.BindVertexArray(sb.vao)
 	gl.BindBuffer(gl.ARRAY_BUFFER, sb.vbo)
-	// A pointer to the first value and not the slice, which would be moved to the heap on
+	// A pointer to the first vertex and not the slice, which would be moved to the heap on
 	// every flush to be handed over as an interface. flush never renders an empty batch.
-	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, gl.Ptr(&sb.vertices[0]), gl.STREAM_DRAW)
+	gl.BufferData(gl.ARRAY_BUFFER, bufferSize, unsafe.Pointer(&sb.vertices[0]), gl.STREAM_DRAW)
 
 	gl.BindTexture(gl.TEXTURE_2D, sb.textureID)
 	gl.DrawElements(gl.TRIANGLES, numRects*numIndicesPerRect, gl.UNSIGNED_SHORT, nil)

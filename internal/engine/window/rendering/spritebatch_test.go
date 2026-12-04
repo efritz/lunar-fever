@@ -24,17 +24,24 @@ type vertex struct {
 	color      Color
 }
 
+// batchVertices returns what the batch holds, with each color as the shader reads it: a byte
+// as a fraction of 255.
 func batchVertices(t *testing.T, sb *SpriteBatch) []vertex {
 	t.Helper()
-	require.Zero(t, int32(len(sb.vertices))%numValuesPerVertex)
+	require.Zero(t, int32(len(sb.vertices))%numVerticesPerRect)
 
 	var vs []vertex
-	for i := 0; i < len(sb.vertices); i += int(numValuesPerVertex) {
-		f := sb.vertices[i : i+int(numValuesPerVertex)]
-		vs = append(vs, vertex{f[0], f[1], f[2], f[3], Color{f[4], f[5], f[6], f[7]}})
+	for _, v := range sb.vertices {
+		vs = append(vs, vertex{v.x, v.y, v.u, v.v, Color{float32(v.color&0xff) / 255, float32(v.color>>8&0xff) / 255, float32(v.color>>16&0xff) / 255, float32(v.color>>24) / 255}})
 	}
 
 	return vs
+}
+
+// quantized is a color as the batch holds it, and as a shader reads it: each part to the
+// nearest of 256.
+func quantized(c Color) Color {
+	return Color{float32(colorByte(c.R)) / 255, float32(colorByte(c.G)) / 255, float32(colorByte(c.B)) / 255, float32(colorByte(c.A)) / 255}
 }
 
 // corners returns the quad corners, which are written in (top-left, top-right, bottom-right,
@@ -57,7 +64,7 @@ func TestNewSpriteBatch(t *testing.T) {
 	sb := NewSpriteBatch(nil, 1024, 576)
 	assert.False(t, sb.drawing)
 	assert.Empty(t, sb.vertices)
-	assert.Equal(t, int(SpriteBatchSize*numVerticesPerRect*numValuesPerVertex), cap(sb.vertices))
+	assert.Equal(t, int(SpriteBatchSize*numVerticesPerRect), cap(sb.vertices))
 	assert.Equal(t, math.IdentityMatrix, sb.viewMatrix)
 	assert.Equal(t, math.OrthoMatrix(0, 1024, 0, 576, 1, -1), sb.projectionMatrix)
 }
@@ -223,7 +230,7 @@ func TestSpriteBatchDraw(t *testing.T) {
 				assertCorner(t, c, w[0], w[1], w[2], w[3])
 			}
 			for _, v := range vs {
-				assert.Equal(t, tc.color, v.color)
+				assert.Equal(t, quantized(tc.color), v.color, "a color is held as four bytes")
 			}
 			assert.Equal(t, tc.texture.ID, sb.textureID)
 		})
@@ -265,7 +272,7 @@ func TestSpriteBatchAccumulatesSameTexture(t *testing.T) {
 		sb.Draw(tex, float32(i), 0, 1, 1)
 	}
 
-	assert.Len(t, sb.vertices, int(5*numVerticesPerRect*numValuesPerVertex))
+	assert.Len(t, sb.vertices, int(5*numVerticesPerRect))
 	vs := batchVertices(t, sb)
 	assert.InDelta(t, 4, vs[len(vs)-4].x, 1e-6, "last quad starts at x=4")
 }
@@ -505,4 +512,23 @@ func TestQuadIndicesDrawEachRectangleAsTwoTriangles(t *testing.T) {
 
 	assert.Equal(t, int(SpriteBatchSize*numIndicesPerRect), len(quadIndices(SpriteBatchSize)))
 	assert.Less(t, int(SpriteBatchSize*numVerticesPerRect), 1<<16, "a full buffer is indexed by 16 bits")
+}
+
+// A color is held as four bytes: from zero to one in 256 steps, to the nearest, and a value
+// outside of that is as near as the range gets.
+func TestAColorIsHeldAsBytesToTheNearestAndWithinTheRange(t *testing.T) {
+	for value, want := range map[float32]uint8{
+		0: 0, 1: 255, 0.5: 128, 0.2: 51, 0.3: 77, 0.004: 1, 0.0019: 0,
+		-0.5: 0, 3: 255, 18: 255,
+	} {
+		assert.Equal(t, want, colorByte(value), "%v", value)
+	}
+
+	sb := newDrawingBatch()
+	sb.SetWhite(NewTexture(1, 1, 1)) // there is no GL here to make one
+	sb.FillRect(0, 0, 1, 1, Color{R: 2, G: -1, B: 0.5, A: 1})
+
+	v := sb.vertices[0]
+	assert.Equal(t, [4]uint8{255, 0, 128, 255}, [4]uint8{uint8(v.color), uint8(v.color >> 8), uint8(v.color >> 16), uint8(v.color >> 24)}, "red first")
+	assert.Equal(t, int32(24), int32(vertexSize), "a corner is 24 bytes where it was 36")
 }

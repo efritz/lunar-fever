@@ -105,7 +105,7 @@ func TestSpriteBatchDrawText(t *testing.T) {
 	assert.InDelta(t, a.x/font.atlas.uploaded.Width, vs[0].u, 1e-6)
 	assert.InDelta(t, a.y/font.atlas.uploaded.Height, vs[0].v, 1e-6)
 	for _, v := range vs {
-		assert.Equal(t, Color{1, 0, 0, 0.5}, v.color)
+		assert.Equal(t, quantized(Color{1, 0, 0, 0.5}), v.color, "a color is held as four bytes")
 	}
 }
 

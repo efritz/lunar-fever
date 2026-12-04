@@ -217,7 +217,13 @@ One commit for each, to `main`, with the frame rate before and after in the line
 - [x] 2026-12-04: 11. Findings j and k: a menu entry is made upper case once, and the
   badge and the health bar of an npc are drawn by one system in one pass
   (`npcOverlayRenderSystem`).
-- [ ] 12. Color in four bytes.
+- [x] 2026-12-04: 12. Color in four bytes: a corner is 24 bytes where it was 36 (96 a
+  sprite sent where it was 216 before indexing), and the shockwave takes its three numbers
+  as a uniform, a draw for each ring. **No faster here**: a render of 32 by 18 tiles is 23.9 µs
+  either way, and `Draw` 19.3 ns against 18.6 (it was 24.5 before the last color was
+  remembered), so the gain is the bandwidth, which this machine does not show. Pixels
+  differ from before by at most 1 of 255 in a channel, in 0.4% of the editor and 0.05% of
+  the pause screen.
 - [ ] 13. Documents, and the proof.
 
 ## Decisions

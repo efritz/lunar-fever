@@ -27,8 +27,19 @@ func TestVertexAttributes(t *testing.T) {
 	assert.Equal(t, "Color\x00", vertexAttributes[2].name)
 	assert.Equal(t, "Snap\x00", vertexAttributes[3].name)
 
-	assert.Equal(t, int32(9), numValuesPerVertex)
-	assert.Equal(t, int32(36), renderStride)
+	// A corner is 24 bytes, and each attribute begins inside it, after the one before
+	assert.Equal(t, int32(24), vertexSize)
+	last := uintptr(0)
+	for i, attr := range vertexAttributes {
+		if i > 0 {
+			assert.Greater(t, attr.offset, last, attr.name)
+		}
+		assert.Less(t, attr.offset, uintptr(vertexSize), attr.name)
+		last = attr.offset
+	}
+
+	assert.True(t, vertexAttributes[2].normalized, "a color is bytes that become from zero to one")
+	assert.False(t, vertexAttributes[3].normalized, "a snap is the number of a byte")
 }
 
 func TestNewTexture(t *testing.T) {

@@ -107,7 +107,7 @@ func (f *Font) eachGlyph(x, y float32, text string, scale float32, draw func(gly
 // moved.
 type PreparedText struct {
 	textureID uint32
-	vertices  []float32
+	vertices  []batchVertex
 }
 
 // Prepare lays text out as DrawText would draw it at (x, y) with the same options, once. It needs
@@ -124,10 +124,11 @@ func (f *Font) Prepare(x, y float32, text string, optionFns ...TextOptionFunc) *
 
 	prepared := &PreparedText{}
 	drawOptions := DrawOptions{Color: options.Color, ScaleX: 1, ScaleY: 1}
+	color := packColor(options.Color)
 
 	f.eachGlyph(x, y, text, options.Scale, func(glyph Texture, x, y, w, h float32) {
 		prepared.textureID = glyph.ID
-		prepared.vertices = appendRect(prepared.vertices, glyph, x, y, w, h, drawOptions)
+		prepared.vertices = appendRect(prepared.vertices, glyph, x, y, w, h, drawOptions, color)
 	})
 
 	return prepared
@@ -141,8 +142,6 @@ func (sb *SpriteBatch) DrawPrepared(prepared *PreparedText) {
 		panic("not drawing")
 	}
 
-	perRect := int(numVerticesPerRect * numValuesPerVertex)
-
 	for rest := prepared.vertices; len(rest) > 0; {
 		if prepared.textureID != sb.textureID || len(sb.vertices) == cap(sb.vertices) {
 			sb.flush()
@@ -152,7 +151,7 @@ func (sb *SpriteBatch) DrawPrepared(prepared *PreparedText) {
 		n := min(len(rest), cap(sb.vertices)-len(sb.vertices))
 		sb.vertices = append(sb.vertices, rest[:n]...)
 		sb.textureID = prepared.textureID
-		sb.stats.Sprites += n / perRect
+		sb.stats.Sprites += n / int(numVerticesPerRect)
 
 		rest = rest[n:]
 	}

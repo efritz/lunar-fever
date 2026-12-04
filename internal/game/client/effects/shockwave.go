@@ -103,7 +103,7 @@ func (s *Shockwaves) age(elapsedMs int64) {
 	s.waves = live
 }
 
-// draw draws every ring that is in view into the distortion buffer, summed.
+// draw draws every ring that is in view into the distortion buffer, summed, a draw for each.
 func (s *Shockwaves) draw(batch *rendering.SpriteBatch, view math.Rect) {
 	batch.Begin()
 	batch.SetBlendMode(rendering.BlendAdditive)
@@ -119,11 +119,11 @@ func (s *Shockwaves) draw(batch *rendering.SpriteBatch, view math.Rect) {
 			continue
 		}
 
+		// A uniform is read when what the batch holds is sent, so each ring is sent with its own
 		radius, width, strength := ring(w.ageMs / shockwaveMs)
-		batch.FillRect(
-			w.center.X-half, w.center.Y-half, 2*half, 2*half,
-			rendering.Color{R: radius / half, G: width / half, B: strength, A: 1},
-		)
+		s.shader.SetVec4("u_ring", radius/half, width/half, strength, 0)
+		batch.FillRect(w.center.X-half, w.center.Y-half, 2*half, 2*half, rendering.White)
+		batch.Flush()
 	}
 
 	batch.End()

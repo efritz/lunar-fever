@@ -237,8 +237,14 @@ an orientation, and velocities. There are no circles: round things are octagons
 - **A rectangle is four vertices and six indices.** `Draw` writes the corners from the top left
   and clockwise, and one buffer of 16-bit indices, made once, draws each as the two triangles
   of its first, second, and fourth corner and its second, third, and fourth
-  (`quadIndices`), so a sprite is 144 bytes sent to the card where it was 216. A vertex is
-  nine floats: position, texture coordinate, color, and `Snap`.
+  (`quadIndices`), so a sprite is 96 bytes sent to the card where it was 216. **A vertex is 24
+  bytes** (`batchVertex`): position and texture coordinate as floats, a color as four bytes
+  that GL reads as from zero to one, and `Snap`. The color of a draw is converted once for a
+  run of sprites of one color, and each part is held to the nearest 256th, so a color is
+  as much as one level of 255 off what it was asked to be, and nothing is brighter than one
+  or below zero. That is no place for a number outside of that: **the shockwave's three
+  numbers are a uniform** (`u_ring`) and each ring is sent on its own, since a uniform is read
+  when what is held is sent.
 - `FillRect` and `DrawLine` draw with a white pixel, which is a sprite of the atlas in the
   game (`SetWhite`) and a texture of the batch's own where there is none.
 - **A `Shader` is a program the batch can draw with.** `rendering.NewShader` returns the
