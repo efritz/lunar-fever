@@ -132,6 +132,13 @@ Words that are this plan's own:
   or a split without being told of either. Dust is only simulated where the camera looks,
   with a margin, and a tile that comes into that range is filled to the density it would
   have had, so panning does not show it growing in.
+- 2026-12-04: 7a and 7b are done: the model, tested without a window (density by pressure,
+  the room emptied and refilled, the wind, walls and doors, the view, the cap, a seed), and
+  the system in layer 4 of the scene. Seen in the game with the throwaway program: specks
+  over the floor of the room and none on the regolith, and after a hull breach the room
+  that vented has lost most of its dust where the sealed room beside it keeps its own. The
+  first density of 0.9 was invisible against the light floor and is 2.2 with larger, darker
+  motes. How it looks in motion is not something a screenshot says.
 - 2026-12-04: dust is the client's and not the world's. It pushes nothing, so the world's
   determinism and the simulator are untouched, and it draws on `math/rand` as the camera
   shake does, and counts its time in the frames.

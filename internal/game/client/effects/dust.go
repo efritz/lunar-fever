@@ -13,7 +13,7 @@ const (
 	// dustDensity is how many motes hang over each floor tile in a room that is full of air,
 	// and dustLifeSec how long one lasts. The rate that they come at is the first over the
 	// second for every tile in view.
-	dustDensity = float32(0.9)
+	dustDensity = float32(2.2)
 	dustLifeSec = float32(14)
 
 	// dustLifeSpread is how much a mote's life may differ from that, as a share of it, so
@@ -207,7 +207,7 @@ func (d *dustModel) newMote(row, col int, pressure float32) mote {
 	return mote{
 		pos:     origin.Add(math.Vector{X: d.rng.Float32() * constants.TileSize, Y: d.rng.Float32() * constants.TileSize}),
 		lifeSec: dustLifeSec * (1 + dustLifeSpread*(2*d.rng.Float32()-1)),
-		size:    1.5 + 2*d.rng.Float32(),
+		size:    2 + 3*d.rng.Float32(),
 		shade:   0.4 + 0.6*d.rng.Float32(),
 		air:     pressure,
 	}

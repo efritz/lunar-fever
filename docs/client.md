@@ -54,7 +54,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 1     | the base, and with debug on the navigation mesh and graph               |
   | 2     | debug: the tint of each room, the flow of air                           |
   | 3     | the objects on the floor, the scientists, the rover                     |
-  | 4     | debug: colliders                                                        |
+  | 4     | the dust, then debug: colliders                                         |
   | 5     | the doors                                                               |
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
@@ -103,6 +103,28 @@ world, after it is drawn.
   along and 11 across, 9 units of movement at the most, 0.9 to 2.5 cycles a second) were
   chosen by looking at a hull breach in the game, and are the place to start when the wind
   should be softer or louder.
+- **Dust hangs in the air of every room in view** (`Dust`, a system of the scene in layer 4,
+  and `dustModel`, which holds the rules and asks the world only through three functions).
+  There are 2.2 motes over each floor tile of a room full of air, and each lasts about 14
+  seconds, fading in and out. **A room has no record of its dust.** How much it is to have is
+  worked out from its pressure when motes are made: a floor tile takes a new mote with
+  probability of the square of its pressure, so a room that is half full has a quarter of the
+  dust, and a mote in air under 0.02 ages eight times as fast and is gone in a moment, as
+  one is that the hole in the hull has taken. So a room is seen to lose its dust as it loses
+  its air and to regain it as it fills, and a room that merges with another or is split
+  keeps what is in it without being told of either.
+- Dust is kept only for the tiles in view and two tiles past them. A tile that comes into
+  that range is filled to the density it would have had, so panning shows dust that was
+  there, and a tile that leaves it loses its motes. At most 3072 are kept, which a view
+  zoomed right out would otherwise pass.
+- A mote the air is not carrying wanders (14 units a second of change, losing 1.2 of its
+  speed each second) and comes to rest. Where a burst is going it is carried the way the air
+  goes, 130 units a second for each unit of force up to 320, and drawn as a line along its
+  way once it is faster than 35. **A wall holds a mote, and so does a door unless the air is
+  going through it**: dust is turned back at an edge with a barrier on it, and an edge with
+  none, such as a hole in the hull, lets it out.
+- The dust is the client's. It pushes nothing and draws on `math/rand` as the camera shake
+  does, so the world and the simulator do not see it. It counts time in the frames.
 - The shaders are in `effects/shaders` and embedded in the package. The ring is drawn by a
   fragment shader over a square, and its parameters are the sprite's color: a color is four
   floats that reach the shader as they were given, so `r` is the radius, `g` the width, and

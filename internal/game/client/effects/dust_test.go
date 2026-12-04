@@ -14,6 +14,9 @@ import (
 const (
 	dustRoomTiles = 10 // a room of 10 by 10 tiles, from the top left corner of the map
 	dustMapTiles  = 14
+
+	// fullRoom is how many motes a room of that size has when it is full of air.
+	fullRoom = float64(dustRoomTiles*dustRoomTiles) * float64(dustDensity)
 )
 
 // dustRoom is a map of 14 by 14 tiles with a room of floor in its top left corner, in the
@@ -72,9 +75,9 @@ func TestDustIsInTheRoomAtItsDensityFromTheFirstFrame(t *testing.T) {
 
 	d.step(0.016, everything)
 
-	// 100 tiles of 0.9 a tile. The count is a sum of a hundred draws, of which the chance of
-	// one outside this is nothing to worry about.
-	assert.InDelta(t, 90, len(d.motes), 25)
+	// A hundred tiles of the density, to within a fifth, which the count of a hundred draws
+	// does not leave
+	assert.InDelta(t, fullRoom, len(d.motes), fullRoom/5)
 	assert.Equal(t, len(d.motes), d.inRoom(), "and none is where there is no floor and no air")
 }
 
@@ -86,8 +89,8 @@ func TestDustIsFewerInThinnerAirAndNoneWhereThereIsNone(t *testing.T) {
 		delta    float64
 	}{
 		// Of the square of the pressure
-		{"half full", 0.5, 22.5, 12},
-		{"a tenth full", 0.1, 0.9, 3},
+		{"half full", 0.5, fullRoom / 4, fullRoom / 4 / 2},
+		{"a tenth full", 0.1, fullRoom / 100, 4},
 		{"empty", 0, 0, 0},
 		{"too thin to hold any", dustThinAir / 2, 0, 0},
 	} {
@@ -108,14 +111,14 @@ func TestDustHoldsItsDensityAsMotesComeAndGo(t *testing.T) {
 		d.step(1.0/60, everything)
 	}
 
-	assert.InDelta(t, 90, len(d.motes), 30)
+	assert.InDelta(t, fullRoom, len(d.motes), fullRoom/4)
 }
 
 func TestDustIsGoneFromAnEmptiedRoomAndComesBackWithTheAir(t *testing.T) {
 	room := &dustRoom{pressure: 1, wall: -1}
 	d := newDust(room, 4)
 	d.step(0.016, everything)
-	require.Greater(t, len(d.motes), 50)
+	require.Greater(t, float64(len(d.motes)), fullRoom/2)
 
 	room.pressure = 0
 	for range 60 * 4 {
@@ -129,7 +132,7 @@ func TestDustIsGoneFromAnEmptiedRoomAndComesBackWithTheAir(t *testing.T) {
 		d.step(1.0/60, everything)
 	}
 
-	assert.InDelta(t, 90, len(d.motes), 30, "and has it again when it has air again")
+	assert.InDelta(t, fullRoom, len(d.motes), fullRoom/4, "and has it again when it has air again")
 }
 
 func TestDustIsCarriedByTheAirTheWayItGoes(t *testing.T) {
