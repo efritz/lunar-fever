@@ -1,17 +1,19 @@
 package window
 
 import (
+	"github.com/efritz/lunar-fever/internal/engine/window/audio"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 )
 
 // Context is what the engine hands to every view: the window and what draws to it, the
-// keyboard and mouse, and the stack of views. A view that looks around a world makes a
-// camera of its own (the camera package).
+// keyboard and mouse, what plays sounds, and the stack of views. A view that looks around a
+// world makes a camera of its own (the camera package).
 type Context struct {
 	RenderingContext
 	InputContext
+	AudioContext
 	ViewManager *view.Manager
 
 	// quit is set by Quit and read by the loop at the start of its next update.
@@ -24,17 +26,25 @@ type Context struct {
 type (
 	RenderingContext = rendering.Context
 	InputContext     = input.Context
+	AudioContext     = audio.Context
 )
 
-func newContext(config rendering.Config) (*Context, error) {
-	renderingCtx, err := rendering.InitContext(config)
+func newContext(config Config) (*Context, error) {
+	audioCtx, err := audio.InitContext(config.Audio)
 	if err != nil {
+		return nil, err
+	}
+
+	renderingCtx, err := rendering.InitContext(config.Window)
+	if err != nil {
+		audioCtx.Close()
 		return nil, err
 	}
 
 	return &Context{
 		RenderingContext: renderingCtx,
 		InputContext:     input.InitContext(renderingCtx.Window),
+		AudioContext:     audioCtx,
 		ViewManager:      view.NewManager(),
 	}, nil
 }

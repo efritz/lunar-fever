@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/assets"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
+	"github.com/efritz/lunar-fever/internal/engine/window/audio"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/debug"
@@ -23,6 +24,7 @@ func main() {
 			Font:   "Roboto-Light",
 			Assets: assets.Source{},
 		},
+		Audio: audio.Config{Assets: assets.Source{}},
 	}
 
 	// The terminal the game was started in takes the debug commands, for as long as the

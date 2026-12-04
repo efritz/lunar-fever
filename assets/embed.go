@@ -12,8 +12,8 @@ import (
 //go:embed **/*
 var assets embed.FS
 
-// Source is the art embedded in the game binary, in the form the engine loads it from
-// (rendering.Assets).
+// Source is the art and sounds embedded in the game binary, in the form the engine loads
+// them from (rendering.Assets, and audio.Assets).
 type Source struct{}
 
 // LoadTexture decodes textures/<name>.png.
@@ -27,6 +27,14 @@ func (Source) LoadTexture(name string) (*image.RGBA, error) {
 		rgba := image.NewRGBA(img.Bounds())
 		draw.Draw(rgba, rgba.Bounds(), img, image.Pt(0, 0), draw.Src)
 		return rgba, nil
+	})
+}
+
+// LoadSound returns the bytes of sounds/<name>.wav, which the engine decodes. The sounds are
+// placeholders made by dev/soundgen, and a recording of the same name replaces one.
+func (Source) LoadSound(name string) ([]byte, error) {
+	return decodeAsset("sounds", name, "wav", func(r io.Reader) ([]byte, error) {
+		return io.ReadAll(r)
 	})
 }
 

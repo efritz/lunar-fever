@@ -103,22 +103,26 @@ are what use it: the main menu asks it for an update, and the feedback box sends
 ### engine core
 
 The parts of the engine that need no window: entities, components, and systems (`ecs`),
-events, physics, the game loop (`loop`), telemetry, and profiling. May import
-`common` and itself. No cgo.
+events, physics, the game loop (`loop`), telemetry, and profiling, and what a game asks
+for a sound with (`audio`): the names, the placing of a sound between the speakers, the
+loading and decoding of a file, and the player that mixes them, but no device. May import `common` and itself. No cgo.
 
-**Packages:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/loop`, `internal/engine/core/physics`, `internal/engine/core/profiling`, `internal/engine/core/telemetry`.
+**Packages:** `internal/engine/core/audio`, `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/loop`, `internal/engine/core/physics`, `internal/engine/core/profiling`, `internal/engine/core/telemetry`.
 **Rule:** `engine-core-is-headless`
 **Headless:** yes
-**Deterministic:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/physics`. The game loop, telemetry, and profiling read the clock.
+**Deterministic:** `internal/engine/core/ecs/component`, `internal/engine/core/ecs/entity`, `internal/engine/core/ecs/entity/group`, `internal/engine/core/ecs/entity/tag`, `internal/engine/core/ecs/system`, `internal/engine/core/event`, `internal/engine/core/physics`. The game loop, telemetry, and profiling read the clock, and the mixer is read by the
+thread of a sound device, so `audio` is not run inside an update.
 
 ### engine window
 
-The window, input, drawing, the camera, and the stack of views. May import `common`,
+The window, input, drawing, the camera, the stack of views, and the sound device
+(`window/audio`, the `Context` a game plays through, which feeds the engine core's mixed
+sounds to the operating system). May import `common`,
 and any of the engine. It knows nothing of the game: a second game could be built on it.
 The title and size of the window, the font, and where the art is
 are given to `window.Run` in a `window.Config`, and the sprite shaders are its own.
 
-**Packages:** `internal/engine/window`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/view`.
+**Packages:** `internal/engine/window`, `internal/engine/window/audio`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/view`.
 **Rule:** `engine-window-is-not-the-game`
 
 ### maps
@@ -202,6 +206,8 @@ it:
 - `client/controls` turns the keyboard and mouse into what the player does.
 - `client/render` draws what is always drawn: the ground, scientists, the rover, doors.
 - `client/debug` is the debug overlay, and the keys that only work while it is up.
+- `client/sound` is what the game sounds like: it hears what the world announces and asks
+  the player of the engine for a sound ([audio.md](./audio.md)).
 - `client/gameplay` is the view of a game. It is the one place that knows every system of
   the game, and adds them to the update and render managers in the order they run.
 - `client/savedmap` reads and writes `map.dat`, the map the editor saves and the game
@@ -212,7 +218,7 @@ it:
   the menus and the screens the game moves between. The check for a newer release that the
   main menu offers is not of the game: it is the `updates` layer.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/sound`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd

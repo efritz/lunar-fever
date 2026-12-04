@@ -1,0 +1,147 @@
+# Audio
+
+How the game makes sound: what a game asks for, how it is mixed, and which events make which
+noise. Read this before adding a sound, changing when one is played, or touching the sound
+device. The packages are in [layering.md](./layering.md), and the events the sounds follow
+are announced by the world ([world.md](./world.md), [engine.md](./engine.md#events)).
+
+## How a sound gets to the speakers
+
+```
+world event ──▶ client/sound ──▶ window.Context.Play ──▶ MixingPlayer ──▶ oto ──▶ device
+                (cue, placed)     (audio.Context)         (core: loads,    (window/audio,
+                                                           mixes)           output.go)
+```
+
+- **`engine/core/audio` is everything but the device.** `Sound` is a name, `Player` is the
+  interface a game asks (`Play(sound, Options)`), and `Options` are a volume from 0 to 1 and a
+  pan from -1 to 1. `Discard` plays nothing and `Recorder` remembers what it was asked, which
+  is what a test looks at. `Listener.Place` turns where a sound happened into those options.
+  `MixingPlayer` is the player that does the work: it loads a sound from the game's `Assets`
+  the first time it is asked for it (`DecodeWAV`), keeps it, and mixes what is playing in a
+  `Mixer` into one stream. A sound that cannot be loaded is said on stderr once and dropped
+  on every request after. None of it needs a device, so all of it is tested without one.
+- **`engine/window/audio.Context` is the one thing a game holds.** It is made by
+  `audio.InitContext`, embedded in `window.Context` as `AudioContext` beside the rendering and
+  input contexts, and is a `Player`: the game calls `ctx.AudioContext.Play`. It owns what
+  sound depends on the machine for: the volume, the device, and what to do without one.
+  Only `output.go` of that package touches [oto](https://github.com/ebitengine/oto) (no cgo on
+  macOS or Windows): it opens the device and plays the `MixingPlayer`'s stream.
+- **A context that cannot play is silent, never an error.** Its zero value, which a context
+  made by hand has, plays nothing. `InitContext` leaves it that way where `window.Config` has
+  no `Audio.Assets`, where the volume is zero, and where the machine has no device to open (the
+  failure is printed once). A machine that cannot make noise is no reason to refuse to run.
+  The only error is a volume that is not understood.
+- **`audio.NewContext(player)`** is a context over any player and opens no device. The tests
+  of the game use it through `clienttest.RecordAudio`.
+- **`LUNAR_FEVER_VOLUME`** is the volume of the device, from 0 to 1, and half by default.
+  Zero opens no device at all, which is what a profiling run wants
+  ([profiling.md](./profiling.md)). A value that is not a number from 0 to 1 stops the game
+  from starting, as the profiling variables do.
+
+## The mixer
+
+`audio.Mixer` adds the sounds that are playing into one stream, and the device reads it from
+a thread of its own, while the game asks for sounds from its thread. It holds a lock for as
+long as an append or a read takes.
+
+- **It never runs dry.** Nothing playing reads as silence. oto reports a player stopped once
+  its source is exhausted, with sound still in the device's buffer, so a source that ended
+  would cut the last sound short.
+- **A sound is placed with an equal-power pan**, the cosine and sine of a quarter turn, so
+  that it is as loud on its way across as in either speaker.
+- **Sounds that pile up are squeezed, not cut**: the sum is bent by `tanh`, so eight
+  explosions at once are loud and not a buzz.
+- **At most 32 sounds play at once.** The ones asked for after that are dropped.
+- **A read allocates nothing** once its buffer has grown to the size the device asks for.
+- Every sound is mono, 16-bit, at 44.1 kHz. A file of another rate or with two channels is
+  refused, rather than resampled or folded, so that a recording is fixed before it is added.
+
+## What makes which noise
+
+`internal/game/client/sound/cue_system.go`. The cue system subscribes to the topics of the
+world in `Init` and asks the player for a sound when one is announced. It is in the game's
+update manager only, last, so the simulator, which has nobody to hear it, does not run it.
+It stands still beneath a menu with the rest of the game.
+
+| Heard                              | When                                                            | Sound       |
+| ---------------------------------- | --------------------------------------------------------------- | ----------- |
+| a wall or door going                | `WallBreached`, at the middle of the edge                        | `breach`    |
+| a charge going off                  | `ChargeDetonated`, where it lay, before the breach it makes      | `explosion` |
+| an armed charge counting down       | `ChargeFuseTicked`, as it is armed and every half second of its fuse | `fuse_tick` |
+| a scientist hurt                    | `EntityDamaged`, if they are still alive, at most every 400 ms   | `hurt`      |
+| a scientist dying                   | `EntityDied`                                                     | `death`     |
+| the rover hitting something         | `EntitiesCollided` with the rover, closing at 0.1 or faster      | `thud`      |
+
+- **A sound is placed by where it happened, as heard from the middle of the camera**
+  (`Listener`): twenty tiles away it is gone, it is quieter by the square of how much of
+  that distance is left, and a sound at the side of the window is heard from that speaker
+  alone. A sound that would be below 1% is not asked for, so that it takes no voice.
+- **A thing that happens on every update is heard once in a while.** Being outside costs
+  health on every update, so a scientist cries out at most once in 400 ms; the rover pressed
+  against a wall meets it on every step, so a body it hit is quiet for 250 ms. The thud is as
+  loud as the blow is fast, and a speed under 0.1 is not a blow.
+- **A blow that kills is a death and not a hurt.** The health system announces a death from
+  inside the damage that caused it, so the cue system asks whether the scientist has any
+  health left and does not depend on which of the two heard it first.
+- A sound that follows its source (the hiss through a breach, which is in `assets/sounds` and
+  not yet played) is not made: each sound is asked for once, with its volume and pan fixed.
+
+## Adding a sound
+
+1. Put `<name>.wav` in `assets/sounds`: mono, 16-bit PCM, 44.1 kHz. A file the engine
+   cannot decode is found by `TestEveryCueHasAFileThatCanBePlayed`.
+2. Name it in `client/sound/cue_system.go` and add it to `Sounds`.
+3. Subscribe to the topic of what it is about, and place it with `playAt` or `playAtEntity`.
+   If the world announces nothing for it, add a topic to the `World` (as `ChargeDetonated`
+   is) and not a call from the world into the client: the world knows nothing of sound.
+4. Test it against a recorder (`clienttest.RecordAudio`), as `cue_system_test.go` does, and add it to the table
+   above.
+
+### The placeholder sounds
+
+Every file in `assets/sounds` is made by `dev/soundgen`, from sine waves and seeded noise, so
+that none carries a license and the files are the same on every run. **They are not committed.**
+`./scripts/generate.sh` writes them, and `check.sh`, `run.sh`, `release-build.sh`, and so CI
+and a release, run that first ([conventions.md](./conventions.md#generated-files)). To make
+them by hand:
+
+```sh
+./scripts/generate.sh                                # or, for the generator alone:
+go -C dev/soundgen run . ../../assets/sounds
+```
+
+A bare `go build` or `go test` with no sounds made builds a game that is silent, and
+`TestEveryCueHasAFileThatCanBePlayed` fails and says so.
+
+They are stand-ins, and the format is fixed (mono, 16-bit, 44.1 kHz). A real recording needs
+somewhere that is committed, as `assets/sounds` is ignored whole. When the first one exists,
+`assets.Source.LoadSound` looks there before `sounds`, and `soundgen` drops that name from
+its list. `dev/soundgen` is a module of its own with only the standard library, so that no
+build of the game compiles it.
+
+## Decisions
+
+- **A sound is played because an event was announced, and for no other reason.** The world
+  announces what happened on its topics, which the game's cue system subscribes to, and the
+  cue system looks at no state to find something to play. The world must run without a
+  device and without a clock, and a sound would be neither. When something should be heard
+  and nothing is announced, the world gains the event (`ChargeDetonated`,
+  `ChargeFuseTicked`) and does not get a poll in the client: an event is also what another
+  subscriber (a particle, a screen shake) would want. What the cue system does decide is
+  presentation: where a sound is heard from, how loud, and how often (the throttles).
+- **A sound is decided in an update and mixed on the device's thread.** Events are
+  announced in the middle of an update, so that is where a sound is asked for. A render
+  system plays none: renders are not repeatable, and a sound asked for in one would be asked
+  for on every frame of an update.
+- **oto under a mixer of our own, not beep or malgo.** oto needs no cgo and was shown to
+  link with GLFW under `-linkmode=external`. It mixes nothing but volume, so pan and
+  distance are the mixer's. malgo (miniaudio) needs cgo, and beep adds decoders and effects
+  that nothing here uses. The `Player` interface makes a second device a package, not a
+  change to the game.
+- **A game without a device plays on in silence.** Failing to start is for what the game
+  cannot do without.
+- **Everything that needs no device is in the engine core, behind one context.** The loading,
+  the cache, and the mixing are one `MixingPlayer` there, so that what a game gets from a
+  sound it asks for is tested whole and a second device is only a second `output`. What is
+  left in `window/audio` is what depends on the machine, and the game sees one `Context`.

@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/audio"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/window"
+	windowaudio "github.com/efritz/lunar-fever/internal/engine/window/audio"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -17,11 +19,21 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// EngineContext returns an engine context with a keyboard and a mouse and no window.
+// EngineContext returns an engine context with a keyboard and a mouse and no window, and
+// nothing to play sounds on (see RecordAudio).
 func EngineContext() *window.Context {
 	return &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
+}
+
+// RecordAudio has the sounds of a game played to a recorder, which it returns, for a test to
+// look at what the game asked for.
+func RecordAudio(ctx *client.GameContext) *audio.Recorder {
+	recorder := &audio.Recorder{}
+	ctx.AudioContext = windowaudio.NewContext(recorder)
+
+	return recorder
 }
 
 // GameContext returns a game context over an empty map with a player in it.

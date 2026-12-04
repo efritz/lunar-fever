@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/loop"
 	"github.com/efritz/lunar-fever/internal/engine/core/profiling"
 	"github.com/efritz/lunar-fever/internal/engine/core/telemetry"
+	"github.com/efritz/lunar-fever/internal/engine/window/audio"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/go-gl/gl/all-core/gl"
@@ -17,6 +18,9 @@ import (
 type Config struct {
 	// Window says what the window is called, how large it is, and where the game's art is.
 	Window rendering.Config
+
+	// Audio says where the game's sounds are. A game without any is silent.
+	Audio audio.Config
 }
 
 // Run opens the window and runs the game until the window is closed or something calls
@@ -37,7 +41,7 @@ func Run(config Config, initialView func(engineCtx *Context) view.View) error {
 		return err
 	}
 
-	engineCtx, err := newContext(config.Window)
+	engineCtx, err := newContext(config)
 	if err != nil {
 		return err
 	}
@@ -68,6 +72,9 @@ func (l *windowLoop) Init() {
 
 func (l *windowLoop) Exit() {
 	l.ViewManager.Exit()
+
+	l.AudioContext.Close()
+
 	glfw.Terminate()
 
 	if err := l.profiler.Stop(); err != nil {

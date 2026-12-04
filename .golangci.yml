@@ -135,6 +135,7 @@ linters:
         engine-core-is-headless:
           list-mode: lax
           files:
+            - "**/internal/engine/core/audio/*.go"
             - "**/internal/engine/core/ecs/component/*.go"
             - "**/internal/engine/core/ecs/entity/*.go"
             - "**/internal/engine/core/ecs/entity/group/*.go"
@@ -152,6 +153,8 @@ linters:
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
             - pkg: github.com/nullboundary/glfont
               desc: the engine core is headless and may not link the window libraries (docs/layering.md)
+            - pkg: github.com/ebitengine
+              desc: the engine core is headless and may not open a sound device; the mixer is here and the device is in internal/engine/window/audio (docs/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/engine/core
@@ -160,6 +163,7 @@ linters:
           list-mode: lax
           files:
             - "**/internal/engine/window/*.go"
+            - "**/internal/engine/window/audio/*.go"
             - "**/internal/engine/window/camera/*.go"
             - "**/internal/engine/window/input/*.go"
             - "**/internal/engine/window/rendering/*.go"

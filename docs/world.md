@@ -13,7 +13,8 @@ in [engine.md](./engine.md).
 `internal/game/world/world.go`. One value holds the whole state of a game: the tile map, the
 navigation mesh and lanes, the rooms, the entity, component, tag, and group managers, the
 collections the systems walk, the index of bodies, and the topics things are announced on
-(`EntityMoved`, `EntitiesCollided`, `EntityDamaged`, `EntityDied`, `WallBreached`).
+(`EntityMoved`, `EntitiesCollided`, `EntityDamaged`, `EntityDied`, `WallBreached`,
+`ChargeFuseTicked`, `ChargeDetonated`).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](./layering.md)).
@@ -29,7 +30,8 @@ collections the systems walk, the index of bodies, and the topics things are ann
 - Everything announced on a topic is heard before `Publish` returns
   ([engine.md](./engine.md)), so a subscriber runs inside whatever made the announcement:
   the decompression system starts a burst inside `world.Breach`, in the middle of the
-  controller that called it. Nothing subscribes to `EntityMoved` or `EntityDied` yet.
+  controller that called it. The sounds of the game are the subscribers of most of them
+  (`client/sound`, [audio.md](./audio.md)); nothing subscribes to `EntityMoved` yet.
 - The game's `GameContext` embeds the `World` ([client.md](./client.md)). Code under
   `internal/game/world` takes the `World` and never a `GameContext`.
 - **A concern whose logic needs nothing of the `World` is a package beneath it that does
@@ -143,6 +145,12 @@ constants in `internal/constants`.
   and one that has been carried outside takes the hull from there. Of two edges as near
   as each other it is the first in the order they are asked. A charge with no wall that
   near is spent and breaches nothing.
+- **A charge announces its fuse and its going off.** `ChargeFuseTicked` (with where it lies)
+  is published as it is armed and each time another `ChargeFuseTickMs`, half a second, has run
+  out of the fuse, however long the updates are; an update that spans several gives one.
+  `ChargeDetonated` comes before the wall it breaches is taken away, so that the bang is
+  heard before the hole. Neither says anything of sound: the cue system of the client
+  hears them ([audio.md](./audio.md)).
 - **An explosion hurts nobody and throws nothing.** What moves and hurts bodies is the
   air that leaves by the hole.
 - Charges whose fuses run out in the same update go off in the order they were made, each

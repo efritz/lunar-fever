@@ -17,6 +17,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/client/render"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
+	"github.com/efritz/lunar-fever/internal/game/client/sound"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
@@ -158,7 +159,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
-// leaves for them, and then the camera.
+// leaves for them, then the camera, and then the sounds.
 func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
@@ -176,6 +177,10 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 		debug.NewBreachFeedbackSystem(gameCtx),
 	)
 	manager.Add(gameCtx.CameraDirector, 0)
+
+	// Last, to hear everything that the update did. The world announces what is heard, and
+	// the simulator, which has no one to hear it, does not build this.
+	manager.Add(sound.NewCueSystem(gameCtx), 0)
 
 	return manager
 }

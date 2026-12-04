@@ -10,6 +10,7 @@ when to read it.
 | [world.md](./world.md)             | adding a kind of entity, a component, or an update system, or changing levels, the tile map, health, or doors           |
 | [navigation.md](./navigation.md)   | changing pathfinding, steering, avoidance, lanes, or how the mesh is built                                              |
 | [rooms.md](./rooms.md)             | changing rooms, door locks, breaches, pressure, or decompression                                                        |
+| [audio.md](./audio.md)             | adding a sound, changing when one is played, or touching the sound device or the mixer                                  |
 | [interaction.md](./interaction.md) | changing what the player can work at, or the radial menu it is chosen from                                              |
 | [client.md](./client.md)           | adding a control, a render system, a menu, or a screen, or testing one                                                  |
 | [editor.md](./editor.md)           | adding an editor tool or a map edit                                                                                     |

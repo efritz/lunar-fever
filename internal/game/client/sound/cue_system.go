@@ -1,0 +1,191 @@
+// Package sound makes the noises of the game: it listens to what the world announces and
+// asks the engine's player for the sound that goes with it.
+package sound
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/audio"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
+)
+
+// The sounds the game plays, which are the files of assets/sounds.
+const (
+	Breach    audio.Sound = "breach"
+	Explosion audio.Sound = "explosion"
+	FuseTick  audio.Sound = "fuse_tick"
+	Hurt      audio.Sound = "hurt"
+	Death     audio.Sound = "death"
+	Thud      audio.Sound = "thud"
+)
+
+// Sounds are all of them, for a test that holds that each has a file.
+var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud}
+
+const (
+	// hearingRange is how far from the middle of the view a sound can still be heard: twenty
+	// tiles, which is a little more than the width of the window.
+	hearingRange = float32(20 * constants.TileSize)
+
+	// panRange is how far to one side of the middle of the view a sound is heard from one
+	// speaker alone: the edge of the window. A sound that happens on screen is heard from
+	// where it is seen.
+	panRange = float32(constants.DisplayWidth) / 2
+
+	// inaudible is the volume below which a sound is not asked for. It would take one of the
+	// mixer's voices and nobody could hear it.
+	inaudible = 0.01
+)
+
+const (
+	// hurtGapMs is how long a scientist is quiet for after crying out. Being outside costs
+	// health on every update, and would otherwise be a cry on every one.
+	hurtGapMs = int64(400)
+
+	// thudGapMs is how long a thing that the rover hit stays quiet for. The rover pressed
+	// against a wall meets it on every step.
+	thudGapMs = int64(250)
+
+	// thudMinSpeed is the slowest blow from the rover that is heard, in units per
+	// millisecond, and thudLoudSpeed the speed at which it is as loud as it gets. A rover
+	// that settles against a wall, or a scientist that walks into it, is below the first.
+	thudMinSpeed  = float32(0.1)
+	thudLoudSpeed = float32(0.35)
+)
+
+// cueSystem plays the sound that goes with what the world announces. It acts when it is told
+// of something, and from one update to the next only keeps the time.
+//
+// A sound is placed by where it happened, as heard from the middle of the view: it is quieter
+// the further it is, and comes from the side that it is on.
+type cueSystem struct {
+	*client.GameContext
+
+	// nowMs is how long the game has been updated for.
+	nowMs int64
+
+	// hurt and thud are when each scientist last cried out, and each body the rover hit last
+	// sounded, by entity id.
+	hurt quiet
+	thud quiet
+}
+
+func NewCueSystem(ctx *client.GameContext) system.System {
+	return newCueSystem(ctx)
+}
+
+func newCueSystem(ctx *client.GameContext) *cueSystem {
+	return &cueSystem{
+		GameContext: ctx,
+		hurt:        quiet{gapMs: hurtGapMs, lastMs: map[int64]int64{}},
+		thud:        quiet{gapMs: thudGapMs, lastMs: map[int64]int64{}},
+	}
+}
+
+func (s *cueSystem) Init() {
+	s.WallBreached.Subscribe(s.onWallBreached)
+	s.ChargeFuseTicked.Subscribe(s.onChargeFuseTicked)
+	s.ChargeDetonated.Subscribe(s.onChargeDetonated)
+	s.EntityDamaged.Subscribe(s.onEntityDamaged)
+	s.EntityDied.Subscribe(s.onEntityDied)
+	s.EntitiesCollided.Subscribe(s.onEntitiesCollided)
+	s.EntityManager.Removed.Subscribe(s.onEntityRemoved)
+}
+
+func (s *cueSystem) Process(elapsedMs int64) {
+	s.nowMs += elapsedMs
+}
+
+func (s *cueSystem) onWallBreached(e world.WallBreachedEvent) {
+	from, to := e.Ends()
+	s.playAt(Breach, from.Add(to).Divs(2), 0.8)
+}
+
+func (s *cueSystem) onChargeFuseTicked(e world.ChargeFuseTickedEvent) {
+	s.playAt(FuseTick, e.Position, 0.5)
+}
+
+func (s *cueSystem) onChargeDetonated(e world.ChargeDetonatedEvent) {
+	s.playAt(Explosion, e.Position, 1)
+}
+
+func (s *cueSystem) onEntityDamaged(e world.EntityDamagedEvent) {
+	// A blow that killed is heard as a death, which is announced on its own.
+	if s.Fallen(e.Entity) || !s.hurt.allow(e.Entity.ID, s.nowMs) {
+		return
+	}
+
+	s.playAtEntity(Hurt, e.Entity, 0.8)
+}
+
+func (s *cueSystem) onEntityDied(e world.EntityDeathEvent) {
+	s.playAtEntity(Death, e.Entity, 1)
+}
+
+func (s *cueSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
+	rover, other := e.Entity1, e.Entity2
+	switch {
+	case s.TagManager.HasTag(e.Entity1, constants.TagRover):
+	case s.TagManager.HasTag(e.Entity2, constants.TagRover):
+		rover, other = e.Entity2, e.Entity1
+	default:
+		return
+	}
+
+	// The rover is what is heard, as it is where the blow was, near enough, where the other
+	// body may be a long wall.
+	speed := e.ClosingSpeed()
+	if speed < thudMinSpeed || !s.thud.allow(other.ID, s.nowMs) {
+		return
+	}
+
+	s.playAtEntity(Thud, rover, 0.9*min(1, speed/thudLoudSpeed))
+}
+
+func (s *cueSystem) onEntityRemoved(e entity.RemovedEvent) {
+	s.hurt.forget(e.Entity.ID)
+	s.thud.forget(e.Entity.ID)
+}
+
+// playAtEntity plays a sound where an entity is. An entity with no body is not heard.
+func (s *cueSystem) playAtEntity(sound audio.Sound, e entity.Entity, volume float32) {
+	if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e); ok {
+		s.playAt(sound, physicsComponent.Body.Position, volume)
+	}
+}
+
+// playAt plays a sound that happened at a position in the world, at the volume it has where it
+// happened, as heard from the middle of the view.
+func (s *cueSystem) playAt(sound audio.Sound, position math.Vector, volume float32) {
+	listener := audio.Listener{Position: s.Camera.Bounds().Center(), Range: hearingRange, PanRange: panRange}
+
+	if options := listener.Place(position, volume); options.Volume >= inaudible {
+		s.AudioContext.Play(sound, options)
+	}
+}
+
+// quiet remembers when each thing last made a sound, to keep something that happens on every
+// update from being heard on every update.
+type quiet struct {
+	gapMs  int64
+	lastMs map[int64]int64
+}
+
+// allow returns true, and remembers the time, if the thing with an id has not sounded in the
+// last gap. It is only ever asked about one thing, never walked.
+func (q *quiet) allow(id, nowMs int64) bool {
+	if last, ok := q.lastMs[id]; ok && nowMs-last < q.gapMs {
+		return false
+	}
+
+	q.lastMs[id] = nowMs
+	return true
+}
+
+func (q *quiet) forget(id int64) {
+	delete(q.lastMs, id)
+}

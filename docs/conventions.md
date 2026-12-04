@@ -34,8 +34,8 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 **A file that code can make is not committed.** It is built where it is needed, from the
 generator that is committed, so that a clone carries the generator and a diff carries a
 change to it, and neither carries megabytes that say nothing the generator does not. The
-sounds of the game are the first: `dev/soundgen` writes `assets/sounds/*.wav`, and the files
-are not in git.
+sounds of the game are the first ([audio.md](./audio.md)): `dev/soundgen` writes
+`assets/sounds/*.wav`, and the files are not in git.
 
 - **`scripts/generate.sh` is the one place that makes them.** It names what it writes on
   `# generates: <path>` lines, and runs each generator. `check.sh` runs it first, so that
@@ -135,6 +135,7 @@ The one statement of each. Other documents and comments point here and do not re
   | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------ |
   | `LUNAR_FEVER_START`                                                                                 | `cmd/lunar-fever/main.go`                                 | [client.md](./client.md)       |
   | `LUNAR_FEVER_MAP`                                                                                   | `internal/game/client/gameplay/gameplay.go`               | [world.md](./world.md)         |
+  | `LUNAR_FEVER_VOLUME`                                                                                | `internal/engine/window/audio`                            | [audio.md](./audio.md)         |
   | `LUNAR_FEVER_PPROF`, `_PROFILE_DIR`, `_PROFILE_SECONDS`, `_CPUPROFILE`, `_MEMPROFILE`, `_TELEMETRY` | `internal/engine/core/profiling`                          | [profiling.md](./profiling.md) |
 
   The simulator, which is run by hand and by scripts, takes flags. `NAVMESH_GOLDEN_DIR` is

@@ -58,6 +58,10 @@ with a count of how many are alive of how many there are.
 No order is meant. A feature with a plan links to it. Each of these is *stated*, unless it
 says otherwise: the owner kept or asked for it on 2026-11-30.
 
+- **The game plays sounds for what happens in the world.** The owner, 2026-12-03: a system
+  for playing sounds during updates or renders. A breach, a blow, a death, and a charge
+  going off are heard, louder and panned by where they happened.
+  [active/the-game-plays-sounds.md](./active/the-game-plays-sounds.md)
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the
   game is won, or lost when the player dies ([../world.md](../world.md#the-objective)).

@@ -148,3 +148,70 @@ func TestTwoChargesByOneWallGoOffTogether(t *testing.T) {
 	assert.Equal(t, maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}, ctx.Breaches()[0].EdgeRef)
 	assert.Equal(t, maps.EdgeRef{Row: 2, Col: 5, Edge: maps.EastEdge}, ctx.Breaches()[1].EdgeRef)
 }
+
+func TestDetonateAnnouncesTheChargeBeforeTheBreach(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+
+	var heard []string
+	var at []math.Vector
+	ctx.ChargeDetonated.Subscribe(func(e ChargeDetonatedEvent) {
+		heard = append(heard, "detonated")
+		at = append(at, e.Position)
+	})
+	ctx.WallBreached.Subscribe(func(WallBreachedEvent) { heard = append(heard, "breached") })
+
+	// Against a wall, which it breaches
+	position := math.Vector{X: 64 + 12, Y: 64 + 12}
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, position)))
+	assert.Equal(t, []string{"detonated", "breached"}, heard)
+
+	// Far from any, where it only goes off
+	heard = nil
+	middle := maps.TileCenter(3, 3)
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, middle)))
+	assert.Equal(t, []string{"detonated"}, heard)
+	assert.Equal(t, []math.Vector{position, middle}, at)
+
+	// A charge that is carried is not set off, and says nothing
+	player, _ := carrier(t, ctx)
+	carried := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
+	require.True(t, PickUp(ctx, player, carried))
+	heard = nil
+	assert.False(t, Detonate(ctx, carried))
+	assert.Empty(t, heard)
+}
+
+func TestAFuseTicksWhenItIsArmedAndOnEveryHalfSecondOfIt(t *testing.T) {
+	// Whatever the size of the updates, since the game's are not the simulator's
+	for _, stepMs := range []int64{1, 8, 17, 250, 1000} {
+		scene := newTestScene()
+		ctx := scene.ctx
+		charges := NewChargeSystem(ctx)
+
+		var ticks []math.Vector
+		ctx.ChargeFuseTicked.Subscribe(func(e ChargeFuseTickedEvent) { ticks = append(ticks, e.Position) })
+
+		position := maps.TileCenter(3, 3)
+		charge := CreateObject(ctx, ObjectCharge, position)
+
+		charges.Process(stepMs)
+		assert.Empty(t, ticks, "an unarmed charge is silent")
+
+		require.True(t, Arm(ctx, charge))
+		assert.Equal(t, []math.Vector{position}, ticks, "it ticks as it is armed")
+
+		for elapsed := int64(0); elapsed < ChargeFuseMs; elapsed += stepMs {
+			charges.Process(min(stepMs, ChargeFuseMs-elapsed))
+		}
+
+		// As it is armed, and with 2500, 2000, 1500, 1000, and 500 ms of it left. The one at
+		// the end of it is the charge going off, which is announced as that.
+		if stepMs <= ChargeFuseTickMs {
+			assert.Len(t, ticks, 6, "step of %d ms", stepMs)
+		} else {
+			assert.GreaterOrEqual(t, len(ticks), 2, "an update that spans ticks gives one for them all (step of %d ms)", stepMs)
+		}
+		assert.False(t, ctx.ObjectComponentManager.HasComponent(charge))
+	}
+}

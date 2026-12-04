@@ -85,6 +85,8 @@ type World struct {
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
+	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
+	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
