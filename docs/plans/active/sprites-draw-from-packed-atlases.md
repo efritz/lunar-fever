@@ -174,7 +174,7 @@ the audit's report and in [debt.md](../debt.md).
 
 One commit for each, to `main`, with the frame rate before and after in the line below it.
 
-- [x] 1. The draws are counted, and shown (2026-12-04). Shown on the terminal and not in the
+- [x] 2026-12-04: 1. The draws are counted, and shown on the terminal and not in the
   window. Baseline on the default map, before any of this: about 950 fps, 38 draws a frame.
 - [ ] 2. atlaspack, and its hook in `scripts/generate.sh`.
 - [ ] 3. The art reorganized.
