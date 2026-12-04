@@ -62,9 +62,9 @@ what was found and fixed before is in the history of this file. Each row has a l
 [plans/debt.md](./plans/debt.md).
 
 - **Nothing in the update is felt today.** Ten npcs on the default map cost 0.007 ms an
-  update and forty cost 0.033 ms, where a frame of the game is about a millisecond. What
-  grows with the crowd is the movement of the npcs, which is three quarters of the update
-  with forty. The one thing that takes milliseconds is a breach beside a large room.
+  update and forty cost 0.033 ms, where a frame of the game is about a millisecond. That is
+  the size of this base: what a larger one costs is in [Scale](#scale). What grows with the
+  crowd is the movement of the npcs, which is three quarters of the update with forty. The one thing that takes milliseconds is a breach beside a large room.
 - **The times here are high, by an amount that is not known.** Other sessions kept the
   machine (Apple M4 Pro, 14 cores, Go 1.26.10) at a load average of 12 to 31 through every
   run. A time is the mean of a span, or the least of three runs of a benchmark. The `max`

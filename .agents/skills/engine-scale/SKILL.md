@@ -69,9 +69,13 @@ Each ladder prints three things. Read them in this order.
 3. **Where a step goes**: the three costliest systems of each size. A system whose share
    grows up the ladder is the one that does not scale.
 
-Then say, in terms of the 8 ms of a 120 Hz frame, at what size an update would no longer fit.
-The update runs every `constants.StepMs` (8 ms) and the game draws as well, so the update
-alone should hold well under that: name the size where it passes a quarter of it.
+Then say, in terms of the 8 ms of a 120 Hz frame (`profile-game`'s yardstick), at what size an
+update would no longer fit: name the size where it passes a quarter of it. The game has no
+step (`docs/engine.md`, "The loop"): it runs one update in each frame and tells it the time
+since the last, usually a millisecond or a few, where this runs `constants.StepMs`, 8 ms. So a
+step here is about what a frame pays for its update. The work done on every update (planning,
+avoidance) is the same, and what follows the time told (how far a body moves) is a little more
+here than in the game.
 
 ## 3. Profile the size that hurts
 
@@ -92,7 +96,9 @@ in its section 3), with these differences:
 
 ## 4. Report
 
-For each finding: **what** (function and file:line, and which ladder and size), **evidence**
+Findings are written as `profile-game` writes them (its section 4: what, evidence, why it is
+hot, fix, expected effect), with these differences. For each: **what** (function and file:line,
+and which ladder and size), **evidence**
 (the growth exponent, the µs/npc at each size, the system's share, the profile share),
 **why it grows** (from the source: a search that spreads over the whole mesh, an all-pairs
 loop, an allocation per npc a step), **fix**, and **what it would buy** at the size that

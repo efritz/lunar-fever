@@ -40,7 +40,11 @@ profiles with telemetry **off** (so measuring does not pollute the profile), onc
 telemetry. Both are needed; do not read the telemetry run's profile.
 
 The simulator's workload is a crowd of npcs walking the default map. It says nothing about
-the player, the editor, or rendering. Say which workload a finding came from.
+the player, the editor, or rendering, and nothing about **a larger base or crowd**: ten npcs
+on four rooms hide a cost that grows with the square of the crowd or the length of a walk.
+For that, use the `engine-scale` skill, which runs the same systems over bases of up to a
+thousand rooms and reports how the cost grew, and then come back here to read the profile it
+writes. Say which workload a finding came from.
 
 ## 2. Read telemetry first
 
