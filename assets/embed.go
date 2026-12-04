@@ -40,6 +40,32 @@ func (Source) LoadSound(name string) ([]byte, error) {
 	})
 }
 
+// LoadManifest returns the manifest of the atlas, atlases/manifest.json, which dev/atlaspack
+// wrote.
+func (Source) LoadManifest() ([]byte, error) {
+	return decodeAsset("atlases", "manifest", "json", func(r io.Reader) ([]byte, error) {
+		return io.ReadAll(r)
+	})
+}
+
+// LoadAtlasImage decodes an image of the atlas, atlases/<file>.
+func (Source) LoadAtlasImage(file string) (*image.RGBA, error) {
+	f, err := assets.Open("atlases/" + file)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+
+	img, err := png.Decode(f)
+	if err != nil {
+		return nil, err
+	}
+
+	rgba := image.NewRGBA(img.Bounds())
+	draw.Draw(rgba, rgba.Bounds(), img, image.Pt(0, 0), draw.Src)
+	return rgba, nil
+}
+
 // LoadFont returns the bytes of fonts/<name>.ttf.
 func (Source) LoadFont(name string) ([]byte, error) {
 	return decodeAsset("fonts", name, "ttf", func(r io.Reader) ([]byte, error) {

@@ -12,7 +12,8 @@ import (
 // can draw with (SpriteBatch.SetShader).
 //
 // The batch's vertices are fixed, so a shader reads them under the names and in the layout
-// that the default shaders do: `in vec2 Position`, `in vec2 TexCoord`, and `in vec4 Color`.
+// that the default shaders do: `in vec2 Position`, `in vec2 TexCoord`, `in vec4 Color`, and
+// `in float Snap`, which only the default fragment shader reads (see Texture.Pixelated).
 // The two uniforms the batch itself sets are `uniform sampler2D u_texture`, always unit 0,
 // and `uniform mat4 u_projView`. A shader that declares neither (a fullscreen pass with a
 // vertex shader of its own) is told of neither. Any other uniform is the caller's, set by

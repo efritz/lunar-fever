@@ -338,7 +338,27 @@ directory to write to:
   A sprite's rectangle is in pixels of its atlas and does not include the margin. The
   version changes when the format does.
   `dev/atlaspack/testdata/manifest.golden.json` is a manifest as it is written, and a test
-  holds the packer to it (`go -C dev/atlaspack test . -update` writes it again).
+  holds the packer to it (`go -C dev/atlaspack test . -update` writes it again), and the
+  engine's tests read the same file.
+- **The engine reads it once, at game init** (`rendering.InitContext`, `LoadAtlas`): the
+  images of `assets/atlases` go to the graphics card, and `Context.Atlas` has `Sprite(name)`
+  and `Group(name)`, which panic on a name that is not there, `Has`, and `Names`. The game's
+  `rendering.Assets` gives it `LoadManifest` and `LoadAtlasImage`. A sprite is a `Texture`
+  that is part of an image, and `Texture.Region` is relative to the texture it is called
+  on, so a sheet that is a sprite is cut as it was when it was a file. There is no `atlas`
+  without `generate.sh`, as there is no sound.
+- **The image of an atlas is smooth and a sprite is drawn as nearest.** Text is drawn from
+  the same image as sprites, so that they do not change texture, and text wants a linear
+  filter where a sprite wants a nearest one. A sprite is `Texture.Pixelated`, which puts
+  one in the `Snap` attribute of each of its vertices, and the default fragment shader
+  samples such a sprite at the middle of the texel it is over, where a linear filter gives
+  that texel alone. A texture that is not an atlas's sprite is sampled as its image is set
+  to, as it always was. A shader of the caller's, which has its own fragment shader, reads
+  no `Snap`.
+- **The atlas also holds two things the engine asks of it**: the sprite `white`, a pixel
+  that `FillRect` and `DrawLine` draw from (`SpriteBatch.SetWhite`), and the space `glyphs`,
+  which the engine writes the glyphs of the font into at init (`glyphAtlas.placeIn`), so
+  that a rectangle and the text on it are one texture.
 
 ## Input and the camera
 

@@ -15,7 +15,7 @@ func TestColors(t *testing.T) {
 }
 
 func TestVertexAttributes(t *testing.T) {
-	require.Len(t, vertexAttributes, 3)
+	require.Len(t, vertexAttributes, 4)
 
 	for i, attr := range vertexAttributes {
 		assert.Equal(t, uint32(i), attr.location, "locations are dense and ordered")
@@ -25,9 +25,10 @@ func TestVertexAttributes(t *testing.T) {
 	assert.Equal(t, "Position\x00", vertexAttributes[0].name)
 	assert.Equal(t, "TexCoord\x00", vertexAttributes[1].name)
 	assert.Equal(t, "Color\x00", vertexAttributes[2].name)
+	assert.Equal(t, "Snap\x00", vertexAttributes[3].name)
 
-	assert.Equal(t, int32(8), numValuesPerVertex)
-	assert.Equal(t, int32(32), renderStride)
+	assert.Equal(t, int32(9), numValuesPerVertex)
+	assert.Equal(t, int32(36), renderStride)
 }
 
 func TestNewTexture(t *testing.T) {

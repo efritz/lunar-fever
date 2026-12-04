@@ -32,7 +32,19 @@ type Config struct {
 type Assets interface {
 	LoadTexture(name string) (*image.RGBA, error)
 	LoadFont(name string) ([]byte, error)
+
+	// LoadManifest returns manifest.json of the atlas, and LoadAtlasImage an image that it
+	// names by file. They are what dev/atlaspack wrote.
+	LoadManifest() ([]byte, error)
+	LoadAtlasImage(file string) (*image.RGBA, error)
 }
+
+// The sprites that the engine itself asks of an atlas: the space kept for the glyphs of the
+// font, and a pixel of white that rectangles and lines are drawn from.
+const (
+	atlasGlyphs = "glyphs"
+	atlasWhite  = "white"
+)
 
 // The shaders are the engine's own: a sprite batch draws every sprite with them.
 var (
@@ -59,6 +71,10 @@ type Context struct {
 
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
+
+	// Atlas holds the sprites of the game and their groups. It is loaded once, with the
+	// window, and no frame loads anything.
+	Atlas *Atlas
 
 	// Targets is where drawing goes: the window, or the target that a pass has pushed.
 	Targets *TargetStack
@@ -90,7 +106,20 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, err
 	}
 
+	atlas, err := LoadAtlas(config.Assets)
+	if err != nil {
+		return Context{}, err
+	}
+
+	// The glyphs of the font are written into the space the atlas kept for them, so that text
+	// is drawn from the image that sprites are, and a rectangle from its white pixel, without
+	// a change of texture between them.
+	if err := font.atlas.placeIn(atlas, atlasGlyphs); err != nil {
+		return Context{}, fmt.Errorf("font: %w", err)
+	}
+
 	spriteBatch := NewSpriteBatch(defaultShader, float32(config.Width), float32(config.Height))
+	spriteBatch.SetWhite(atlas.Sprite(atlasWhite))
 
 	return Context{
 		Window: window,
@@ -102,6 +131,7 @@ func InitContext(config Config) (Context, error) {
 
 		TextureLoader: NewTextureLoader(config.Assets),
 		SpriteBatch:   spriteBatch,
+		Atlas:         atlas,
 		Targets:       NewTargetStack(spriteBatch, framebufferWidth, framebufferHeight),
 		Font:          font,
 	}, nil

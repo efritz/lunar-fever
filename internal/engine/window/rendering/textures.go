@@ -54,11 +54,23 @@ func (t Texture) SetWrap(wrap Wrap) {
 	gl.TexParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, mode)
 }
 
+// Texture is a rectangle of an image in the graphics card: the whole of it, or a part of it,
+// such as a sprite of an atlas.
 type Texture struct {
-	ID             uint32
-	Width          float32
-	Height         float32
+	ID uint32
+
+	// Width and Height are the size in pixels of the whole image, whatever part of it this is.
+	Width  float32
+	Height float32
+
+	// U1, V1, U2, and V2 are the rectangle of the image that this is, from zero to one.
 	U1, V1, U2, V2 float32
+
+	// Pixelated says that the batch is to take each pixel of the sprite from the one texel
+	// that it is over, as a nearest filter does, whatever the filter of the image is. It is
+	// what lets a sprite and smoothed text share the image of an atlas: the image is smooth,
+	// and a sprite is drawn from it as if it were not. A Region keeps it.
+	Pixelated bool
 }
 
 func NewTexture(id uint32, width, height float32) Texture {
@@ -73,20 +85,27 @@ func NewTexture(id uint32, width, height float32) Texture {
 	}
 }
 
+// Region returns the part of the texture that is width by height pixels, with its top left
+// corner x and y pixels from the top left corner of this texture. It is relative to the
+// texture it is asked of, which for the whole of an image is to the image, and for a sprite
+// of an atlas is to the sprite.
 func (t Texture) Region(x, y, width, height float32) Texture {
+	left, top := t.U1*t.Width, t.V1*t.Height
+
 	return Texture{
-		ID:     t.ID,
-		Width:  t.Width,
-		Height: t.Height,
-		U1:     x / t.Width,
-		V1:     y / t.Height,
-		U2:     (x + width) / t.Width,
-		V2:     (y + height) / t.Height,
+		ID:        t.ID,
+		Width:     t.Width,
+		Height:    t.Height,
+		U1:        (left + x) / t.Width,
+		V1:        (top + y) / t.Height,
+		U2:        (left + x + width) / t.Width,
+		V2:        (top + y + height) / t.Height,
+		Pixelated: t.Pixelated,
 	}
 }
 
 func (t Texture) Equals(other Texture) bool {
-	return t.ID == other.ID && t.Width == other.Width && t.Height == other.Height && t.U1 == other.U1 && t.V1 == other.V1 && t.U2 == other.U2 && t.V2 == other.V2
+	return t.ID == other.ID && t.Width == other.Width && t.Height == other.Height && t.U1 == other.U1 && t.V1 == other.V1 && t.U2 == other.U2 && t.V2 == other.V2 && t.Pixelated == other.Pixelated
 }
 
 // BindTexture makes a texture the one that a shader reads from the sampler on a texture unit

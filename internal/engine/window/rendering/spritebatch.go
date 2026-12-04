@@ -291,13 +291,18 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 		v1, v2 = v2, v1
 	}
 
+	var snap float32
+	if texture.Pixelated {
+		snap = 1
+	}
+
 	sb.vertices = append(sb.vertices,
-		x1, y1, u1, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
-		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
-		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
-		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
-		x3, y3, u2, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
-		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A,
+		x1, y1, u1, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		x3, y3, u2, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
+		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 	)
 
 	// Keep reference to texture for future flush
@@ -344,6 +349,13 @@ func (sb *SpriteBatch) DrawLine(from, to math.Vector, thickness float32, color C
 		WithRotation(math.Atan232(along.Y, along.X)),
 		WithOrigin(0, thickness/2),
 	)
+}
+
+// SetWhite says what rectangles and lines are drawn from: a texture of a single white pixel,
+// which a sprite of an atlas is. Drawn from the atlas that sprites are, a rectangle between
+// two of them is not a change of texture. Without it the batch makes a pixel of its own.
+func (sb *SpriteBatch) SetWhite(white Texture) {
+	sb.white = &white
 }
 
 // whiteTexture returns a texture of a single white pixel, which tinted with a color gives a

@@ -138,6 +138,21 @@ func (a *glyphAtlas) glyph(r rune) (glyph, bool) {
 	return a.glyphs[r], true
 }
 
+// placeIn writes the image of the atlas into the space that an atlas kept for it, and draws
+// from there from then on. The glyphs keep their places in the image, which a Region of the
+// texture is relative to.
+func (a *glyphAtlas) placeIn(atlas *Atlas, name string) error {
+	bounds := a.image.Bounds()
+
+	texture, err := atlas.place(name, a.image.Pix, bounds.Dx(), bounds.Dy())
+	if err != nil {
+		return err
+	}
+
+	a.uploaded = &texture
+	return nil
+}
+
 // texture returns the image of the atlas as a texture, handing it to the graphics card the
 // first time it is asked for.
 func (a *glyphAtlas) texture() Texture {

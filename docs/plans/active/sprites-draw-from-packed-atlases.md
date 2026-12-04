@@ -182,7 +182,11 @@ One commit for each, to `main`, with the frame rate before and after in the line
 - [x] 2026-12-04: 3. The art reorganized under the source tree, one pack (`game`), with the
   hook in `scripts/generate.sh`. The atlas it makes is 1024 by 764, 58 sprites, 72% sprite.
   The game still draws from the single files, by their new names.
-- [ ] 4. The engine reads the atlas; glyphs and a white pixel in it.
+- [x] 2026-12-04: 4. The engine reads the atlas, with the glyphs and a white pixel in it.
+  Sprites are `Pixelated` and drawn as nearest by the default shader (a `Snap` vertex
+  attribute); text stays smooth. Nothing but text and rectangles draws from it yet.
+  Still screens (editor, pause) are the same to the byte. 38 draws a frame became 35, at
+  about 1000 fps.
 - [ ] 5. The sprites package; findings a and i.
 - [ ] 6. A flush is for a change.
 - [ ] 7. Indexed quads.
@@ -205,6 +209,11 @@ One commit for each, to `main`, with the frame rate before and after in the line
   a second generated file would have to exist before anything could be compiled or opened.
 - 2026-12-04: **Glyphs go in the atlas** at a space the packer reserves, which the engine
   fills at init, so the packer needs no font library.
+- 2026-12-04: **The atlas image is smooth, and a sprite of it is snapped to its texel in the
+  default shader**, because one image has one filter and text wants linear where sprites
+  want nearest. The other way (a nearest image and text smoothed by four reads in the
+  shader) would have changed the pixels of every piece of text. This costs a vertex attribute
+  (`Snap`) that milestone 12 packs with the color.
 - 2026-12-04: **The interactable and the objective are kept per update**, in the client and
   the world's accessor, so the headless world is unchanged. **Drivers are collected per frame**
   in the render system, with no change to the world.

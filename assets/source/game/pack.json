@@ -5,6 +5,7 @@
     {"name": "world/regolith/small", "file": "world/regolith.png", "rect": [0, 0, 71, 71]},
     {"name": "world/regolith/medium", "file": "world/regolith.png", "rect": [0, 71, 141, 141]},
     {"name": "world/regolith/large", "file": "world/regolith.png", "rect": [0, 212, 373, 373]},
+    {"name": "white", "file": "ui/white.png"},
     {"name": "ui/pause", "file": "world/base.png", "rect": [192, 0, 32, 32]},
     {"name": "ui/objectives", "file": "world/base.png", "rect": [224, 0, 32, 32]},
     {"name": "rover/base", "file": "rover/base.png"},
