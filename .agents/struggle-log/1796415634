@@ -1,0 +1,1 @@
+A throwaway program (screenshot harness) needed the module for internal imports, but harness-lint's layering check flagged it under cmd/, _dirs, and .scratch; nothing says where one may live untracked or be gitignored.
