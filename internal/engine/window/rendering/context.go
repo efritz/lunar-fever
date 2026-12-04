@@ -2,6 +2,7 @@ package rendering
 
 import (
 	_ "embed"
+	"fmt"
 	"image"
 
 	"github.com/go-gl/gl/all-core/gl"
@@ -52,7 +53,8 @@ type Context struct {
 	FramebufferWidth  int
 	FramebufferHeight int
 
-	ShaderProgram *ShaderProgram
+	// DefaultShader is what the sprite batch draws with, and what the batch goes back to.
+	DefaultShader *Shader
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
 
@@ -73,7 +75,10 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, err
 	}
 
-	shaderProgram := NewShaderProgram(vertexShaderSource, fragmentShaderSource)
+	defaultShader, err := NewShader(vertexShaderSource, fragmentShaderSource)
+	if err != nil {
+		return Context{}, fmt.Errorf("default shader: %w", err)
+	}
 
 	font, err := LoadFont(config.Assets, config.Font, config.Width, config.Height)
 	if err != nil {
@@ -88,9 +93,9 @@ func InitContext(config Config) (Context, error) {
 		FramebufferWidth:  framebufferWidth,
 		FramebufferHeight: framebufferHeight,
 
-		ShaderProgram: shaderProgram,
+		DefaultShader: defaultShader,
 		TextureLoader: NewTextureLoader(config.Assets),
-		SpriteBatch:   NewSpriteBatch(shaderProgram, float32(config.Width), float32(config.Height)),
+		SpriteBatch:   NewSpriteBatch(defaultShader, float32(config.Width), float32(config.Height)),
 		Font:          font,
 	}, nil
 }

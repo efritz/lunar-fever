@@ -30,7 +30,7 @@ var glTests = struct {
 	jobs   chan func()
 	made   bool
 	err    error
-	shader *ShaderProgram
+	shader *Shader
 }{}
 
 func init() {
@@ -143,8 +143,9 @@ func makeGLWindow() (err error) {
 		return err
 	}
 
-	glTests.shader = NewShaderProgram(vertexShaderSource, fragmentShaderSource)
-	return nil
+	shader, err := NewShader(vertexShaderSource, fragmentShaderSource)
+	glTests.shader = shader
+	return err
 }
 
 func TestTheFramebufferIsReadTopRowFirst(t *testing.T) {

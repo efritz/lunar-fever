@@ -26,7 +26,11 @@ var (
 )
 
 type SpriteBatch struct {
-	program          *ShaderProgram
+	// shader is what draws, which is the default unless SetShader has said otherwise since
+	// Begin, and blend is how it blends. Both are put back by End.
+	defaultShader    *Shader
+	shader           *Shader
+	blend            BlendMode
 	viewMatrix       math.Matrix4f32
 	projectionMatrix math.Matrix4f32
 	drawing          bool
@@ -42,13 +46,15 @@ type SpriteBatch struct {
 	white *Texture
 }
 
-// NewSpriteBatch returns a batch that draws to a window of the given size.
-func NewSpriteBatch(program *ShaderProgram, width, height float32) *SpriteBatch {
+// NewSpriteBatch returns a batch that draws to a window of the given size, with the given
+// shader unless it is told to use another.
+func NewSpriteBatch(shader *Shader, width, height float32) *SpriteBatch {
 	n := SpriteBatchSize * numVerticesPerRect * numValuesPerVertex
 	projectionMatrix := math.OrthoMatrix(0, width, 0, height, 1, -1)
 
 	return &SpriteBatch{
-		program:          program,
+		defaultShader:    shader,
+		shader:           shader,
 		viewMatrix:       math.IdentityMatrix,
 		projectionMatrix: projectionMatrix,
 		vertices:         make([]float32, 0, n),
@@ -67,7 +73,7 @@ func (sb *SpriteBatch) SetViewMatrix(m math.Matrix4f32) {
 
 	sb.flush()
 	sb.viewMatrix = m
-	sb.program.SetProjectionMatrix(sb.combinedMatrix())
+	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
 }
 
 func (sb *SpriteBatch) Begin() {
@@ -75,9 +81,12 @@ func (sb *SpriteBatch) Begin() {
 		panic("already drawing")
 	}
 
-	sb.program.Use()
-	sb.program.SetTexture()
-	sb.program.SetProjectionMatrix(sb.combinedMatrix())
+	// What another drawer left in GL (text is drawn with a program of its own) is not
+	// relied on.
+	sb.shader.Use()
+	sb.shader.SetTexture()
+	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
+	sb.blend.apply()
 	sb.drawing = true
 }
 
@@ -88,6 +97,56 @@ func (sb *SpriteBatch) End() {
 
 	sb.drawing = false
 	sb.flush()
+
+	// What was set between Begin and End does not outlast it, so that a system that draws
+	// next is not drawn with another's shader or blend.
+	sb.shader = sb.defaultShader
+	if sb.blend != BlendAlpha {
+		sb.blend = BlendAlpha
+		sb.blend.apply()
+	}
+}
+
+// SetShader draws what follows with the given shader, or with the default shader if it is
+// nil. What is drawn so far is sent first, with the shader it was drawn with. It is only
+// for between Begin and End, and End puts the default back.
+//
+// The shader is handed the batch's matrix and texture unit, and anything else it reads is
+// the caller's to set on the shader (Shader.SetFloat and the others), before this or after.
+func (sb *SpriteBatch) SetShader(shader *Shader) {
+	if !sb.drawing {
+		panic("not drawing")
+	}
+
+	if shader == nil {
+		shader = sb.defaultShader
+	}
+
+	if shader == sb.shader {
+		return
+	}
+
+	sb.flush()
+	sb.shader = shader
+	sb.shader.Use()
+	sb.shader.SetTexture()
+	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
+}
+
+// SetBlendMode draws what follows with the given blend mode. What is drawn so far is sent
+// first. It is only for between Begin and End, and End puts BlendAlpha back.
+func (sb *SpriteBatch) SetBlendMode(mode BlendMode) {
+	if !sb.drawing {
+		panic("not drawing")
+	}
+
+	if mode == sb.blend {
+		return
+	}
+
+	sb.flush()
+	sb.blend = mode
+	sb.blend.apply()
 }
 
 type DrawOptions struct {

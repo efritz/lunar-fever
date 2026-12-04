@@ -77,7 +77,7 @@ Words that are this plan's own:
 ## Progress
 
 - [x] 2026-12-04: 1. Clean up the context.
-- [ ] 2. A shader type, and the state a batch draws with.
+- [x] 2026-12-04: 2. A shader type, and the state a batch draws with.
 - [ ] 3. Textures that can be filtered and clamped.
 - [ ] 4. Targets.
 - [ ] 5. The frame in two halves.
@@ -90,6 +90,10 @@ Words that are this plan's own:
   drawn into by sprites) are built together, over client-side streaks alone, because the
   engine work is the same and E is what a shockwave or a heat haze would reuse. Streak
   sprites (option A) stay as the fallback if the engine work is given up.
+- 2026-12-04: `NewShader` returns an error where `NewShaderProgram` panicked, so that a
+  shader that does not compile can be tested. `InitContext` is where that becomes the game's
+  failure. Uniforms are set with `glProgramUniform*`, which GL 4.1 has, so a setter does not
+  depend on which program is in use.
 - 2026-12-04: `Font.Printf` is not retired in milestone 2. It is called from about twenty
   places that draw outside a `Begin`, and moving them onto the batch's text is a change to
   how every menu looks that wants its own check. It is kept on its rule (call it outside

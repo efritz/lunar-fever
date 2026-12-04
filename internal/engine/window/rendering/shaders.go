@@ -7,7 +7,9 @@ import (
 	"github.com/go-gl/gl/all-core/gl"
 )
 
-func compileShader(shaderType uint32, source string) uint32 {
+// compileShader compiles the source of one shader, and returns the compiler's log if it
+// does not compile.
+func compileShader(shaderType uint32, source string) (uint32, error) {
 	csources, free := gl.Strs(source)
 	defer free()
 
@@ -16,10 +18,11 @@ func compileShader(shaderType uint32, source string) uint32 {
 	gl.CompileShader(shader)
 
 	if log, ok := glTestSuccess(shader, gl.COMPILE_STATUS, glShaderLogFns); !ok {
-		panic(fmt.Errorf("failed to compile shader: %s", log))
+		gl.DeleteShader(shader)
+		return 0, fmt.Errorf("failed to compile shader: %s", strings.TrimRight(log, "\x00\n "))
 	}
 
-	return shader
+	return shader, nil
 }
 
 type glProgramShaderLogFns struct {

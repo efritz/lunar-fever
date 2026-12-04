@@ -220,6 +220,18 @@ an orientation, and velocities. There are no circles: round things are octagons
   so the caller keeps draws that share a texture together.
 - `FillRect` and `DrawLine` draw with a white texture of the batch's own, which counts as a
   texture like any other when draws are grouped.
+- **A `Shader` is a program the batch can draw with.** `rendering.NewShader` returns the
+  compiler's log as an error. Its vertices are the batch's, so a shader reads `Position`,
+  `TexCoord`, and `Color` and, if it declares them, `u_texture` (unit 0) and `u_projView`,
+  which the batch sets. Other uniforms are the caller's (`SetFloat`, `SetVec2`, `SetColor`,
+  `SetInt`), by name, found once and kept, and set whether or not the shader is in use. A
+  name the program does not have is ignored, so ask `HasUniform` when it matters.
+- **`SetShader` and `SetBlendMode` change what the batch draws with, between `Begin` and
+  `End` only,** after sending what is drawn so far, and `End` puts the default shader and
+  `BlendAlpha` back, so one system's choice never reaches the next. `Begin` binds the
+  default program itself and does not rely on what another drawer left in GL. The blend
+  modes are alpha, additive, and opaque. The blend function is applied to alpha as well, so
+  alpha over alpha is not alpha.
 - There are two ways to draw text, from the one font the context loads.
   `SpriteBatch.DrawText` draws through the batch from an atlas of the font's glyphs, in the
   space the batch is drawing in: the world under a camera's matrix, the window under the
