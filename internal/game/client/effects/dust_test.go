@@ -137,12 +137,6 @@ func TestDustIsCarriedByTheAirTheWayItGoes(t *testing.T) {
 	d := newDust(room, 5)
 	d.step(0.016, everything)
 
-	var meanX float32
-	for _, m := range d.motes {
-		meanX += m.pos.X
-	}
-	meanX /= float32(len(d.motes))
-
 	room.force = math.Vector{X: 1.5}
 	for range 30 {
 		d.step(1.0/60, everything)
