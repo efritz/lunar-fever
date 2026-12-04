@@ -13,6 +13,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/go-env.sh
 
+# The sounds are not committed, and are embedded in the binaries.
+./scripts/generate.sh
+
 # The game shows this beside the version of the update it is offered (internal/updates).
 VERSION="${VERSION:-$(git describe --tags --always --dirty)}"
 VERSION_FLAG="-X github.com/efritz/lunar-fever/internal/updates.version=$VERSION"

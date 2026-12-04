@@ -493,12 +493,14 @@ func TestDocPaths(t *testing.T) {
 	repo := repoWith(t, map[string]string{
 		"internal/world/world.go":                "package world\n",
 		"scripts/check.sh":                       "",
+		"scripts/generate.sh":                    "# generates: internal/made\n",
 		".agents/skills/profile/scripts/run.sh":  "",
 		".agents/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
 		".agents/struggle-log/1780000001":        "`internal/gone` is not checked in an entry\n",
 		"docs/plans/completed/a-record.md":       "`internal/gone` is not checked in a completed plan\n",
 		"docs/good.md": "Paths that exist: `internal/world/world.go`, `internal/world`, `./scripts/check.sh`,\n" +
 			"`internal/world/...`, `internal/world/world.go:12`, `internal/world/`.\n\n" +
+			"What is generated and not committed: `internal/made` and `internal/made/a.wav`.\n\n" +
 			"Not paths from the root: `world/world.go`, `go build ./internal/...`, `a/b`, `internal/*/x.go`,\n" +
 			"`**/internal/world/*.go`, `internal/<layer>/x.go`, `cmd/lunar-fever/default.pgo`.\n\n" +
 			"```\ninternal/gone/in/a/fence.go and `internal/gone/too.go`\n```\n",
@@ -737,6 +739,37 @@ func TestPlans(t *testing.T) {
 			if tt.problem != "" && len(findings) > 0 && findings[0].Problem != tt.problem {
 				t.Errorf("problem = %q, want %q", findings[0].Problem, tt.problem)
 			}
+		})
+	}
+}
+
+func TestGenerated(t *testing.T) {
+	script := "#!/usr/bin/env bash\n# purpose: x\n# generates: assets/sounds\n\ngo run .\n"
+	check := "step generate ./scripts/generate.sh\n"
+
+	tests := []struct {
+		name  string
+		files map[string]string
+		codes []string
+	}{
+		{"no generator", map[string]string{"assets/textures/a.png": ""}, nil},
+		{"made, ignored, and made by check", map[string]string{generateScript: script, checkScript: check, gitignoreFile: "/assets/sounds/\n"}, nil},
+		{"ignored without the slashes", map[string]string{generateScript: script, checkScript: check, gitignoreFile: "assets/sounds\n"}, nil},
+		{"other files beside it are fine", map[string]string{generateScript: script, checkScript: check, gitignoreFile: "/assets/sounds/\n", "assets/textures/a.png": "", "assets/sounds.go": ""}, nil},
+		{"not ignored", map[string]string{generateScript: script, checkScript: check, gitignoreFile: "map.dat\n"}, []string{"generated-not-ignored"}},
+		{"only a comment names it", map[string]string{generateScript: script, checkScript: check, gitignoreFile: "# /assets/sounds/\n"}, []string{"generated-not-ignored"}},
+		{
+			"committed, or made and not ignored",
+			map[string]string{generateScript: script, checkScript: check, gitignoreFile: "/assets/sounds/\n", "assets/sounds/breach.wav": ""},
+			[]string{"generated-file-committed"},
+		},
+		{"names nothing", map[string]string{generateScript: "#!/usr/bin/env bash\n", checkScript: check, gitignoreFile: ""}, []string{"generates-nothing"}},
+		{"check does not run it", map[string]string{generateScript: script, checkScript: "step build\n", gitignoreFile: "/assets/sounds/\n"}, []string{"generate-not-run-by-check"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertCodes(t, runGenerated(repoWith(t, tt.files)), tt.codes...)
 		})
 	}
 }

@@ -12,6 +12,7 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 
 | Step           | Holds                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------ |
+| `generate`     | `scripts/generate.sh` makes the files that are generated and not committed ([below](#generated-files)) |
 | `harness`      | documents, lint configuration, skills, and the struggle log (`dev/harness-lint/README.md`) |
 | `build`        | every package under `internal`, and harness-lint, compiles                                 |
 | `headless`     | the headless layers vet, tests included, and `cmd/simulate` builds, without cgo            |
@@ -27,6 +28,31 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 - A standard package imported beside one of ours with the same name is given the alias
   `std` and its name, as in `stdmath`.
 - A `//nolint` names its linter and gives a reason that is true of that line.
+
+## Generated files
+
+**A file that code can make is not committed.** It is built where it is needed, from the
+generator that is committed, so that a clone carries the generator and a diff carries a
+change to it, and neither carries megabytes that say nothing the generator does not. The
+sounds of the game are the first: `dev/soundgen` writes `assets/sounds/*.wav`, and the files
+are not in git.
+
+- **`scripts/generate.sh` is the one place that makes them.** It names what it writes on
+  `# generates: <path>` lines, and runs each generator. `check.sh` runs it first, so that
+  CI and a release build and test with what it makes; `run.sh` and `release-build.sh` run
+  it too. Run it yourself before a bare `go build` or `go test`.
+- **A generator is deterministic.** The same code gives the same bytes, so that running it
+  again changes nothing and two machines build the same game. Randomness comes from a seed.
+- **What a generator makes is ignored**: a line in `.gitignore`, for the path it writes.
+  `harness-lint --check generated` fails when a path named in `generate.sh` is not ignored
+  or has a file in it that git would commit, when `generate.sh` names nothing, and when
+  `check.sh` does not run it.
+- **Adding one**: write the generator (a module of its own under `dev/` if it has no use
+  in the game, so that no build of the game compiles it), add its command and a
+  `# generates:` line to `scripts/generate.sh`, add the path to `.gitignore`, and say in
+  the topic document how to run it by hand.
+- **What is not generated stays committed**: a texture, a font, a recording. It lives in a
+  directory that is not a generated one, as the whole of a generated path is ignored.
 
 ## Units and coordinates
 

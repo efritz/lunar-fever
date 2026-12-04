@@ -9,6 +9,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 source scripts/go-env.sh
 
+# The sounds are not committed.
+./scripts/generate.sh
+
 # The update entry of the main menu names this as the running version (internal/updates):
 # the commit that is checked out, with -dirty when the tree has changes that are not in it.
 # No tag is matched, so that a build from a checkout is never named like a release.

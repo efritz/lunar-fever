@@ -144,6 +144,14 @@ var (
 	lineSuffix = regexp.MustCompile(`:\d+(-\d+)?$`)
 )
 
+// underGenerated reports whether a path is one that scripts/generate.sh makes, or is beneath
+// one. It is not in the repository until the script has run, and a document may name it.
+func underGenerated(generated []string, target string) bool {
+	return slices.ContainsFunc(generated, func(g string) bool {
+		return target == g || strings.HasPrefix(target, g+"/")
+	})
+}
+
 // docPathAllowlist holds paths that documents name and that are deliberately not in the
 // tree, each with the reason.
 var docPathAllowlist = map[string]string{
@@ -163,6 +171,7 @@ var docPathAllowlist = map[string]string{
 // they were when the work finished.
 func runDocPaths(repo *Repo) []Finding {
 	top := repo.TopLevel()
+	generated := generatedPaths(repo)
 
 	var findings []Finding
 	for _, file := range repo.Files("", ".md") {
@@ -191,7 +200,7 @@ func runDocPaths(repo *Repo) []Finding {
 			if !slices.Contains(top, first) || strings.Contains(target, "...") {
 				continue
 			}
-			if _, allowed := docPathAllowlist[target]; allowed || existsFrom(repo, path.Dir(file), target) || slices.Contains(seen, target) {
+			if _, allowed := docPathAllowlist[target]; allowed || existsFrom(repo, path.Dir(file), target) || slices.Contains(seen, target) || underGenerated(generated, target) {
 				continue
 			}
 

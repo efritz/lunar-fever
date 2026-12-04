@@ -8,6 +8,9 @@ map.dat.tmp
 /custom-gcl
 /custom-gcl.stamp
 
+# What scripts/generate.sh makes, which is built where it is needed and not committed.
+/assets/sounds/
+
 # Binaries that a bare go build of a command writes at the root.
 /simulate
 /server

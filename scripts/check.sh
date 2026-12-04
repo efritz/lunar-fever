@@ -10,6 +10,7 @@
 # Exit codes: 0 = every step passed, 1 = a step reported a problem, 2 = a step could not run.
 #
 # The steps, in the order they run:
+#   generate      ./scripts/generate.sh, which makes the files that are not committed
 #   harness       ./scripts/harness-lint.sh
 #   build         go build ./internal/... ./dev/...   (compiles every package without linking)
 #   headless      the layers docs/layering.md marks headless build and vet, tests included,
@@ -142,6 +143,9 @@ headless() {
     CGO_ENABLED=0 go vet -composites=false ${packages} || return 1
     CGO_ENABLED=0 go build -o /dev/null ./cmd/simulate
 }
+
+# The sounds are not committed, and the build, the tests, and the harness read them.
+step generate ./scripts/generate.sh
 
 step harness ./scripts/harness-lint.sh
 
