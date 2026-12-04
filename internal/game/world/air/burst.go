@@ -46,6 +46,11 @@ type Burst struct {
 	// room falls with the strength of the burst.
 	outside bool
 
+	// door is true if the hole is a door that is open between two rooms. Its strength is
+	// the difference in pressure across the door, which Equalize sets on every update for as
+	// long as the door is open, and it empties only the tiles of its own room.
+	door bool
+
 	// steps holds, for each tile of the map, how many tiles a body on it walks to reach
 	// the tile at the hole, or -1 for a tile the burst does not reach. toward holds which
 	// of maps.TileSides is the way there.
@@ -57,8 +62,9 @@ type Burst struct {
 
 // flow fills in how a body on each tile gets to the hole. Air goes over a fixture and a
 // body goes round it, so the way is one that can be walked. The tile across the hole is
-// not reached: what is there is not being emptied.
-func (b *Burst) flow(tileMap *maps.TileMap) {
+// not reached: what is there is not being emptied. A tile for which keep is false is not
+// reached either, and every tile is if keep is nil.
+func (b *Burst) flow(tileMap *maps.TileMap, keep func(row, col int) bool) {
 	b.width = tileMap.Width()
 	b.steps = make([]int32, tileMap.Width()*tileMap.Height())
 	b.toward = make([]int8, len(b.steps))
@@ -78,6 +84,10 @@ func (b *Burst) flow(tileMap *maps.TileMap) {
 		for i, side := range maps.TileSides {
 			row, col := side.Neighbor(tile.Row, tile.Col)
 			if !tileMap.CanStep(tile.Row, tile.Col, side) || (row == farRow && col == farCol) {
+				continue
+			}
+
+			if keep != nil && !keep(row, col) {
 				continue
 			}
 

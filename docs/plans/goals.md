@@ -62,6 +62,10 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
   for playing sounds during updates or renders. A breach, a blow, a death, and a charge
   going off are heard, louder and panned by where they happened.
   [active/the-game-plays-sounds.md](./active/the-game-plays-sounds.md)
+- **A room empties through an open door.** The owner, 2026-12-04: an experiment, where
+  on 2026-11-30 doors were to be magic. An open door lets two rooms even out their air, as a
+  gap does ([../rooms.md](../rooms.md#decompression)). Keep it if the simulator's scenarios
+  and the feel of the game hold up, and put it back under Not wanted for now if not.
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the
   game is won, or lost when the player dies ([../world.md](../world.md#the-objective)).
@@ -70,11 +74,6 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
 
 Features that were considered and put aside, with the reason, so that they are not
 proposed again without it.
-
-- **A room empties through an open door.** Only a breach moves air, and a door holds it
-  whether it is open or shut. The owner, 2026-11-30: doors can be magic for the moment,
-  and this may come back if airlocks become a thing of the game
-  ([../rooms.md](../rooms.md), under Decompression).
 
 ## Done
 

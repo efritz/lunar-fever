@@ -58,6 +58,9 @@ func (a *Air) SideAt(partition *rooms.Partition, row, col int) Side {
 // worked out again: sides are the rooms on its two sides as they were before it opened,
 // first that of the tile at the row and column of the edge.
 func (a *Air) EdgeOpened(partition *rooms.Partition, tileMap *maps.TileMap, edge maps.EdgeRef, sides [2]Side) {
+	// The rooms of the bursts through doors may be others now. Equalize starts them again.
+	a.dropDoorBursts()
+
 	// Whatever a burst was emptying may be part of a larger room now.
 	for _, burst := range a.Bursts {
 		burst.Room = partition.At(burst.Tile.Row, burst.Tile.Col)
@@ -74,7 +77,7 @@ func (a *Air) EdgeOpened(partition *rooms.Partition, tileMap *maps.TileMap, edge
 
 	if low.Room != rooms.Outside && high.Room != low.Room && high.Pressure-low.Pressure >= minBurstStrength {
 		burst := &Burst{Room: partition.At(tile.Row, tile.Col), Tile: tile, Side: side, Strength: high.Pressure - low.Pressure}
-		burst.flow(tileMap)
+		burst.flow(tileMap, nil)
 		a.Bursts = append(a.Bursts, burst)
 	}
 
@@ -86,6 +89,8 @@ func (a *Air) EdgeOpened(partition *rooms.Partition, tileMap *maps.TileMap, edge
 // on through a base that has a wall where it had none. The air that is left stays where it
 // is.
 func (a *Air) EdgeClosed(partition *rooms.Partition, tileMap *maps.TileMap, edge maps.EdgeRef) {
+	a.dropDoorBursts()
+
 	live := a.Bursts[:0]
 	for _, burst := range a.Bursts {
 		if maps.EdgeOnSide(burst.Tile, burst.Side) == edge {
@@ -94,7 +99,7 @@ func (a *Air) EdgeClosed(partition *rooms.Partition, tileMap *maps.TileMap, edge
 
 		// What a burst was emptying may be a smaller room now, or a room of another id.
 		burst.Room = partition.At(burst.Tile.Row, burst.Tile.Col)
-		burst.flow(tileMap)
+		burst.flow(tileMap, nil)
 		live = append(live, burst)
 	}
 
@@ -124,7 +129,7 @@ func (a *Air) VentOpenings(partition *rooms.Partition, tileMap *maps.TileMap) {
 	// A burst through the hull empties the whole of its room, which may have grown.
 	for _, burst := range a.Bursts {
 		if burst.outside {
-			burst.flow(tileMap)
+			burst.flow(tileMap, nil)
 		}
 	}
 }
@@ -145,6 +150,12 @@ func (a *Air) venting(opening rooms.Opening) bool {
 func (a *Air) Vent(elapsedMs int64) {
 	live := a.Bursts[:0]
 	for _, burst := range a.Bursts {
+		// A burst through a door is Equalize's, and falls as the pressures do.
+		if burst.door {
+			live = append(live, burst)
+			continue
+		}
+
 		kept := float32(stdmath.Exp(-float64(elapsedMs) / float64(ventMsPerTile*float32(burst.tiles))))
 
 		if burst.outside {
@@ -208,4 +219,143 @@ func open(partition *rooms.Partition, id rooms.ID) bool {
 	}
 
 	return false
+}
+
+// doorMsPerTile is how long each tile of the smaller of two rooms adds to the time that the
+// difference in pressure between them takes to fall to about a third through an open door.
+// It is the same as through a hole: a door is no narrower than the hole of a charge.
+const doorMsPerTile = ventMsPerTile
+
+// doorEven is the difference in pressure under which the rooms either side of an open door
+// are taken to have shared their air, and are given the same pressure.
+const doorEven = float32(0.001)
+
+// Equalize lets the air of two rooms that an open door joins even out, a little for each
+// update, and keeps a burst through the door for as long as the difference is worth one.
+// open says whether the door on an edge of the map is open. The rooms keep their ids and
+// their sizes, and the air between them is conserved: what one loses the other gains.
+//
+// A sealed base is at one pressure everywhere, and there this does nothing.
+func (a *Air) Equalize(partition *rooms.Partition, tileMap *maps.TileMap, open func(maps.EdgeRef) bool, elapsedMs int64) {
+	for _, burst := range a.Bursts {
+		if burst.door {
+			burst.Strength = 0
+		}
+	}
+
+	exchanged := false
+	for _, portal := range partition.Portals() {
+		if portal.A == portal.B || portal.A == rooms.Outside || portal.B == rooms.Outside {
+			continue
+		}
+
+		// Both are asked for before either is used: asking may move the states.
+		a.roomState(max(portal.A, portal.B))
+		first, second := a.roomState(portal.A), a.roomState(portal.B)
+		if abs(first.Pressure-second.Pressure) < doorEven || !open(portal.EdgeRef) {
+			continue
+		}
+
+		exchanged = true
+		a.share(partition, tileMap, portal, elapsedMs)
+	}
+
+	a.endDoorBursts()
+	if exchanged {
+		// What a room that is open to the outside took in has to go out again.
+		a.VentOpenings(partition, tileMap)
+	}
+}
+
+// share moves air through an open door from the room with more of it, for an update.
+func (a *Air) share(partition *rooms.Partition, tileMap *maps.TileMap, portal rooms.Portal, elapsedMs int64) {
+	from, into := a.roomState(portal.A), a.roomState(portal.B)
+	roomFrom, _ := partition.Room(portal.A)
+	roomInto, _ := partition.Room(portal.B)
+	sizeFrom, sizeInto := float32(roomFrom.Tiles), float32(roomInto.Tiles)
+	if sizeFrom == 0 || sizeInto == 0 {
+		return
+	}
+
+	// The air moved is the difference that is to go, and it leaves the two at that much
+	// less apart: it is weighted by sizes so that a small room takes up a large one's air
+	// quickly, and a large one barely feels it.
+	both := sizeFrom * sizeInto / (sizeFrom + sizeInto)
+	fall := 1 - float32(stdmath.Exp(-float64(elapsedMs)/float64(doorMsPerTile*both)))
+	moved := (from.Pressure - into.Pressure) * fall * both
+	from.Pressure -= moved / sizeFrom
+	into.Pressure += moved / sizeInto
+
+	if abs(from.Pressure-into.Pressure) < doorEven {
+		shared := (from.Pressure*sizeFrom + into.Pressure*sizeInto) / (sizeFrom + sizeInto)
+		from.Pressure, into.Pressure = shared, shared
+	}
+
+	a.pushThrough(partition, tileMap, portal, from.Pressure-into.Pressure)
+}
+
+// pushThrough sets the strength of the burst through an open door to the difference in
+// pressure across it, which is from the room of the door's tile if it is positive. It starts
+// the burst if there is none.
+func (a *Air) pushThrough(partition *rooms.Partition, tileMap *maps.TileMap, portal rooms.Portal, difference float32) {
+	tile, side := maps.Tile{Row: portal.Row, Col: portal.Col}, portal.Edge.Side()
+	room := portal.A
+	if difference < 0 {
+		tile.Row, tile.Col = side.Neighbor(portal.Row, portal.Col)
+		side, room, difference = side.Opposite(), portal.B, -difference
+	}
+
+	for _, burst := range a.Bursts {
+		if !burst.door || maps.EdgeOnSide(burst.Tile, burst.Side) != portal.EdgeRef {
+			continue
+		}
+
+		// The air may have turned round to go the other way, which is a burst from the
+		// other room.
+		if burst.Tile == tile {
+			burst.Strength = difference
+			return
+		}
+	}
+
+	if difference < minBurstStrength {
+		return
+	}
+
+	burst := &Burst{Room: room, Tile: tile, Side: side, Strength: difference, door: true}
+	burst.flow(tileMap, func(row, col int) bool { return partition.At(row, col) == room })
+	a.Bursts = append(a.Bursts, burst)
+}
+
+// endDoorBursts ends the bursts through doors that nothing has kept up on this update: the
+// door has shut, or the rooms have come to the same pressure.
+func (a *Air) endDoorBursts() {
+	a.dropBursts(func(burst *Burst) bool { return burst.door && burst.Strength < minBurstStrength })
+}
+
+// dropDoorBursts ends every burst through a door.
+func (a *Air) dropDoorBursts() {
+	a.dropBursts(func(burst *Burst) bool { return burst.door })
+}
+
+func (a *Air) dropBursts(drop func(*Burst) bool) {
+	live := a.Bursts[:0]
+	for _, burst := range a.Bursts {
+		if !drop(burst) {
+			live = append(live, burst)
+		}
+	}
+
+	for i := len(live); i < len(a.Bursts); i++ {
+		a.Bursts[i] = nil
+	}
+	a.Bursts = live
+}
+
+func abs(x float32) float32 {
+	if x < 0 {
+		return -x
+	}
+
+	return x
 }

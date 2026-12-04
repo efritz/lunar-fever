@@ -3,15 +3,16 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
 // decompressionSystem lets the air out of a room that a hole has opened to less pressure,
 // and pushes the bodies in it toward the hole until the two sides are even. It also puts
 // air back, slowly, into a room that is short of it and has no hole in its hull.
 //
-// A door holds air whether it is open or shut. Letting the air of a room out through an
-// open door into a room that has none is still to be done: it wants a burst through the
-// portal, for as long as the door is open.
+// An open door lets the air of the two rooms it joins even out, with a burst through it
+// while they differ. A shut door holds air.
+//
 // objectBurstShare is how much of the force of a burst an object feels. An object has
 // about a seventh of the mass of a scientist, so at this share it is pushed nearly twice
 // as hard for its weight, and nothing in it pushes back as a scientist's legs do: it is
@@ -41,6 +42,9 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 	// A room that has been sealed fills again, whether or not air is leaving another.
 	s.Air.Refill(s.Rooms, elapsedMs)
 
+	// The doors were opened and shut by the system before this one.
+	s.Air.Equalize(s.Rooms, s.TileMap, s.doorOpen, elapsedMs)
+
 	if len(s.Bursts) == 0 {
 		return
 	}
@@ -65,4 +69,20 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 
 		physicsComponent.Body.ApplyForce(force)
 	}
+}
+
+// doorOpen returns true if the door on an edge of the map is open, which is a body of it
+// with its collisions off ([doorOpenerSystem]).
+func (s *decompressionSystem) doorOpen(edge maps.EdgeRef) bool {
+	for _, entity := range s.edgeBodies[edge] {
+		if !s.DoorComponentManager.HasComponent(entity) {
+			continue
+		}
+
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity); ok && physicsComponent.CollisionsDisabled {
+			return true
+		}
+	}
+
+	return false
 }

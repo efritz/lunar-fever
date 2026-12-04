@@ -208,8 +208,25 @@ of the bursts to the bodies of the world.
 - Whatever stops a body dead has to ask `World.Swept` first and brake it if so: an npc with
   nowhere to go, an npc that has fallen, and the dead player all do. A new controller that
   sets a velocity outright will pin its body against a burst.
-- **A door holds air whether it is open or shut.** Only a breach moves air. That is chosen
-  for now, and may change if the game gets airlocks ([plans/goals.md](./plans/goals.md)).
+- **An open door lets the air of its two rooms even out** (`Air.Equalize`, an experiment
+  as of 2026-12-04). A shut door holds air. A door is open when a body of it has its
+  collisions off ([world.md](./world.md#doors)), which the door opener decided earlier in
+  the same update. While it is open the two rooms trade air, conserved and weighted by their
+  sizes, and the difference between them falls to about a third in `doorMsPerTile` (60 ms)
+  for each tile of the pair's reduced size (`a*b/(a+b)`), so two small rooms even out fast
+  and a closet next to a large room soon takes its air. A pair within `doorEven` (0.001) of
+  one pressure are given the same.
+- **A burst through a door is Equalize's, not the vent's.** While the difference is at least
+  `minBurstStrength` there is a burst (`Burst.door`) from the room with more air, with the
+  difference as its strength, and it is set again on each update, so it ends when the door
+  shuts or the rooms are even. It pushes only the bodies on the tiles of its own room that
+  can be walked to the door, and not those of the room it fills, or of another that the
+  flow would otherwise reach through a second door. A breach or a seal ends them all, and
+  the next update starts them again on the rooms as they are.
+- A room with a hole in its hull that an open door gives air to loses it out of the hole
+  (`Air.VentOpenings` is run after any exchange), so a sealed room beside a room open to the
+  outside empties through the door. It also means a scientist standing in a door of a room
+  that is emptying keeps it topped up from the room beyond, and is carried for longer.
 - A scientist who ends up outside, or in a room whose air is too thin, loses health until
   they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
   a body there.

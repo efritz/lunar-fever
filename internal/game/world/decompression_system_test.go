@@ -223,3 +223,39 @@ func TestAHoleThatAMapComesWithLetsTheAirOut(t *testing.T) {
 	assert.Zero(t, ctx.RoomState(1).Pressure)
 	assert.InDelta(t, 1, ctx.RoomState(4).Pressure, 0.001)
 }
+
+func TestAnOpenDoorLetsTheAirOfTwoRoomsEvenOut(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	roomA, roomB := ctx.Rooms.At(3, 5), ctx.Rooms.At(3, 6)
+	require.NotEqual(t, roomA, roomB)
+
+	// Breach a wall of room A and seal it again, so that it is the one that is thin.
+	breachHullOfRoomA(t, ctx)
+	scene.Run(10000)
+	require.Zero(t, ctx.RoomState(roomA).Pressure)
+	require.True(t, world.Seal(ctx, maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}))
+	before := ctx.RoomState(roomB).Pressure
+	require.InDelta(t, 1, before, 0.001)
+
+	// Nobody is at the door: it stays shut, and the room fills as it did.
+	scene.Run(100)
+	assert.Less(t, ctx.RoomState(roomA).Pressure, float32(0.1))
+	assert.InDelta(t, 1, ctx.RoomState(roomB).Pressure, 0.001)
+	assert.Empty(t, ctx.Bursts)
+
+	// A scientist at the door opens it.
+	walker := scene.AddNpc(maps.TileCenter(3, 6)).Body()
+	scene.Run(16)
+
+	assert.Len(t, ctx.Bursts, 1, "a burst through the door")
+	assert.Less(t, ctx.RoomState(roomB).Pressure, float32(1))
+	assert.True(t, ctx.Swept(walker.Position), "the scientist is on the side with more air")
+
+	scene.Run(5000)
+
+	pressureA, pressureB := ctx.RoomState(roomA).Pressure, ctx.RoomState(roomB).Pressure
+	assert.InDelta(t, pressureA, pressureB, 0.05, "the two are at about one pressure")
+	assert.Greater(t, pressureA, float32(0.3))
+}
