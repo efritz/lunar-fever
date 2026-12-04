@@ -61,7 +61,13 @@ Words that are this plan's own:
    from the bursts into the distortion buffer with the camera's matrix, the flow field is
    uploaded, and the composite shader moves the scene by the first and shows wind in the
    second.
-7. **Debris and dust** carried by the wind, as ordinary sprites, if the above looks flat.
+7. **Ambient dust** that sits in a room and is disturbed. Motes hang in the air of every
+   room in view, thinner as the pressure falls and gone from a room that has none, drift
+   slowly, are carried by the wind of a burst out of the hull, are pushed aside by whatever
+   walks or drives through them, and are blown outward by a breach. In steps, each a commit:
+   7a the model, which asks the world only through functions and is tested without a window;
+   7b the system that draws it, in a layer of the scene, looked at in the game; 7c the
+   disturbances (bodies, breaches) and the tuning.
 8. **Text through the batch.** `Font.Printf` and the `glfont` dependency go, and every piece
    of text in the game is drawn by `SpriteBatch.DrawText`, so that text is drawn like
    everything else: through the one batch, under the one shader and blend state, into
@@ -96,7 +102,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 4. Targets.
 - [x] 2026-12-04: 5. The frame in two halves.
 - [x] 2026-12-04: 6. The distortion buffer and the flow field.
-- [ ] 7. Debris and dust.
+- [ ] 7. Ambient dust.
 - [ ] 8. Text through the batch.
 
 ## Decisions
@@ -115,6 +121,20 @@ Words that are this plan's own:
   not dropped. It is milestone 8 and part of what finishes this plan, so that the engine
   ends with one way to draw anything. Until then it is kept on its rule (call it outside
   `Begin` and `End`).
+
+- 2026-12-04: milestone 7 is ambient dust and not debris carried by the wind, which the
+  owner found far more interesting. Chosen over debris that is only thrown at a breach
+  because it shows the state of the air all the time: a room's dust is thinner as its
+  pressure falls and gone when it is empty, so the player can see a room lose and regain its
+  air. **There is no stored per-room state**, which this plan first expected it would need:
+  the dust of a room is whatever motes are in its tiles, and how much a room is to have
+  comes from its pressure each frame (`RoomState`), so a room keeps its dust through a merge
+  or a split without being told of either. Dust is only simulated where the camera looks,
+  with a margin, and a tile that comes into that range is filled to the density it would
+  have had, so panning does not show it growing in.
+- 2026-12-04: dust is the client's and not the world's. It pushes nothing, so the world's
+  determinism and the simulator are untouched, and it draws on `math/rand` as the camera
+  shake does, and counts its time in the frames.
 
 ## Discoveries
 
