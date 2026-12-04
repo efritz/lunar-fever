@@ -62,6 +62,15 @@ Words that are this plan's own:
    uploaded, and the composite shader moves the scene by the first and shows wind in the
    second.
 7. **Debris and dust** carried by the wind, as ordinary sprites, if the above looks flat.
+8. **Text through the batch.** `Font.Printf` and the `glfont` dependency go, and every piece
+   of text in the game is drawn by `SpriteBatch.DrawText`, so that text is drawn like
+   everything else: through the one batch, under the one shader and blend state, into
+   whichever target is current, and so also through a post-processing pass where the frame
+   calls for it. The menus, the editor's toolbar, and the debug panel are moved a screen at
+   a time, each checked against a screenshot taken before the change
+   (`Context.Screenshot`), since the layout of the two paths has to agree to the pixel or
+   the difference is found and settled on purpose. This is part of what finishes the plan,
+   and may be done after the effects above.
 
 ## Validation
 
@@ -71,6 +80,11 @@ Words that are this plan's own:
 - After milestone 5, a screenshot of the default map taken through the new path equals one
   taken through the old, and a frame costs no more than a few percent more
   (`telemetry` spans per pass, [profiling.md](../../profiling.md)).
+- **Nothing draws text but the batch.** `Font.Printf`, `glfont`, and the rule about calling
+  something outside `Begin` and `End` are gone from `internal/engine/window/rendering`, and
+  `grep -rn "Printf(" internal/game/client` finds no call on a font. The screenshots of the
+  menus, the editor, and the pause and feedback screens before and after are the same, or
+  differ where this plan says they do.
 - Throughout: `./scripts/check.sh` passes, and the simulator's output does not change, since
   none of this is in the world.
 
@@ -83,6 +97,7 @@ Words that are this plan's own:
 - [ ] 5. The frame in two halves.
 - [ ] 6. The distortion buffer and the flow field.
 - [ ] 7. Debris and dust.
+- [ ] 8. Text through the batch.
 
 ## Decisions
 
@@ -96,8 +111,10 @@ Words that are this plan's own:
   depend on which program is in use.
 - 2026-12-04: `Font.Printf` is not retired in milestone 2. It is called from about twenty
   places that draw outside a `Begin`, and moving them onto the batch's text is a change to
-  how every menu looks that wants its own check. It is kept on its rule (call it outside
-  `Begin` and `End`) and noted here.
+  how every menu looks that wants its own check. The owner, the same day: it is deferred and
+  not dropped. It is milestone 8 and part of what finishes this plan, so that the engine
+  ends with one way to draw anything. Until then it is kept on its rule (call it outside
+  `Begin` and `End`).
 
 ## Discoveries
 
