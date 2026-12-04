@@ -41,9 +41,12 @@ func TestAHoleInTheHullPullsTheBodiesOfItsRoomTowardIt(t *testing.T) {
 	assert.Zero(t, out.X)
 	assert.Less(t, out.Y, float32(0))
 
+	// From two tiles along, the hole is in sight, and the air goes straight to the middle of it
+	// and not along the wall and then up
 	along := ctx.PressureForce(maps.TileCenter(1, 3))
 	assert.Less(t, along.X, float32(0))
-	assert.Zero(t, along.Y)
+	assert.Less(t, along.Y, float32(0), "a little toward the wall that the hole is in")
+	assert.InDelta(t, 0, along.Normalize().Sub(worldtest.V(64+32, 64).Sub(maps.TileCenter(1, 3)).Normalize()).Len(), 0.001)
 	assert.Less(t, along.Len(), out.Len(), "weaker further from the hole")
 
 	assert.Zero(t, ctx.PressureForce(nextDoorStart), "the room next door is sealed")

@@ -192,10 +192,32 @@ of the bursts to the bodies of the world.
   Where the air comes from is not said.
 - A map that comes with a hole in its hull starts to empty on the first update. A room
   that new floor or a new wall makes later starts sealed, at a pressure of one.
-- A burst knows, for every tile it empties, how many tiles a body walks to reach the hole
-  and which way (`Burst.flow`), so the force goes round corners and fixtures and not into
-  them. The force is strongest at the hole and is down to a half `burstFalloffTiles` (4)
-  tiles from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`.
+- **The air goes straight to a hole it can see, and to the corner of a wall it cannot.** A
+  burst knows, for every tile it empties, the point on its way to the hole that a body there
+  makes for, and how far it is from there on (`Burst.flow`). The tiles are found a ring at a
+  time from the hole, which says which are reached and that nothing is through a wall or a
+  fixture, but a path of steps from tile to tile is a right angle at every bend and in an
+  empty room, so each tile is then given the farthest point on its way that it can see (any
+  angle, after Theta\*): the point of the tile before it if that is in sight, and the middle
+  of that tile if not. A body in sight of the hole goes straight to the middle of it, one
+  round a corner goes straight to the corner, and none is aimed along the edge of a wall.
+- **In sight is a line with room at its sides** (`flowTrace.sees`): the line and a line
+  `flowClearance` (a little under half a scientist's radius, 11.7 units) to each side of it,
+  walked every eight units, may cross only edges that a body can walk, and the tiles at the
+  sides must be ones that a body at the line can walk to, so a wall that runs between the
+  line and its side stops it though the line never crosses it. The room narrows to nothing
+  over the last tile, since the hole is in a wall and a line to it at a slant has a side on
+  the far side of the wall. A line along the hull at under about ten degrees to it is not in
+  sight of a hole in it from far along, and the air bends a few degrees at the tile before.
+- The force is strongest at the hole and is down to a half `burstFalloffTiles` (4) tiles of
+  the way from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`,
+  where the tiles are the length of the way and not the number of steps, so it is stronger
+  across a room on the diagonal than the steps along the sides were.
+- Working out the way costs 185 microseconds for a hole in the hull of the hub of the default
+  map, from 35 for steps alone (`BenchmarkVentHullOfDefaultMap`), and a breach builds the
+  mesh in a millisecond or more besides. It is done when a burst begins and when a breach or
+  a seal changes the rooms, and not on the updates that an open door passes air on: the
+  bursts that are under way keep the way that they have.
   At the hole of a sealed room it is `burstForce`, which gives a scientist that is braking
   about its walking speed. A body on the tile at the hole is drawn to the middle of it, and
   one that is through the hull is pushed on half a tile (`burstClearance`), more than a

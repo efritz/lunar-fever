@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 )
 
 // These are the cost of each stage of building the mesh of the default map, and of asking
@@ -94,6 +95,29 @@ func BenchmarkBreachDefaultMap(b *testing.B) {
 
 		if !world.Breach(ctx, 3, 12, maps.SouthEdge) {
 			b.Fatal("nothing to breach")
+		}
+	}
+}
+
+// The hull wall at the west of the hub, one of the two largest rooms of the default map, which
+// is a hole in the hull that empties the whole room: the burst, and the way to the hole worked
+// out from every tile of it. The breach above has none of this, as no air is under way until
+// the decompression system hears of it, so this runs the air directly. The mesh is the larger
+// part of a breach.
+func BenchmarkVentHullOfDefaultMap(b *testing.B) {
+	tileMap := NewDefaultTileMap()
+	tileMap.SetEdge(6, 9, maps.EastEdge, maps.EdgeOpen)
+	partition := rooms.Build(tileMap)
+
+	b.ReportAllocs()
+	b.ResetTimer()
+
+	for i := 0; i < b.N; i++ {
+		a := air.New(partition)
+		a.VentOpenings(partition, tileMap)
+
+		if len(a.Bursts) == 0 {
+			b.Fatal("no burst")
 		}
 	}
 }

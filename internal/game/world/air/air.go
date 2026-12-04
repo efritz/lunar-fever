@@ -112,8 +112,17 @@ func (a *Air) EdgeClosed(partition *rooms.Partition, tileMap *maps.TileMap, edge
 // VentOpenings starts a burst through every hole in the hull of a room that has air, whether
 // the hole is new or the air is: a room that had none may just have been joined to one that
 // has. What little air a room has that is not worth a burst is gone at once, so that no room
-// open to the outside is left with any.
+// open to the outside is left with any. It works out the way to each hole again, since the
+// room that it is in may have grown.
 func (a *Air) VentOpenings(partition *rooms.Partition, tileMap *maps.TileMap) {
+	a.ventOpenings(partition, tileMap, true)
+}
+
+// ventOpenings is VentOpenings, and where the rooms are as they were it is told not to work
+// out the way to each hole again, which is what the bursts that are already under way have.
+func (a *Air) ventOpenings(partition *rooms.Partition, tileMap *maps.TileMap, reflow bool) {
+	started := len(a.Bursts)
+
 	for _, opening := range partition.Openings() {
 		state := a.roomState(opening.Room)
 		if state.Pressure < minBurstStrength {
@@ -126,9 +135,10 @@ func (a *Air) VentOpenings(partition *rooms.Partition, tileMap *maps.TileMap) {
 		}
 	}
 
-	// A burst through the hull empties the whole of its room, which may have grown.
-	for _, burst := range a.Bursts {
-		if burst.outside {
+	// A burst through the hull empties the whole of its room, which may have grown. The ones
+	// that this began have nothing yet.
+	for i, burst := range a.Bursts {
+		if burst.outside && (reflow || i >= started) {
 			burst.flow(tileMap, nil)
 		}
 	}
@@ -262,8 +272,9 @@ func (a *Air) Equalize(partition *rooms.Partition, tileMap *maps.TileMap, open f
 
 	a.endDoorBursts()
 	if exchanged {
-		// What a room that is open to the outside took in has to go out again.
-		a.VentOpenings(partition, tileMap)
+		// What a room that is open to the outside took in has to go out again. No room has
+		// changed, so the bursts that there are keep the way that they had.
+		a.ventOpenings(partition, tileMap, false)
 	}
 }
 
