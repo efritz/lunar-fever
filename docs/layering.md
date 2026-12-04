@@ -122,7 +122,7 @@ and any of the engine. It knows nothing of the game: a second game could be buil
 The title and size of the window, the font, and where the art is
 are given to `window.Run` in a `window.Config`, and the sprite shaders are its own.
 
-**Packages:** `internal/engine/window`, `internal/engine/window/audio`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/view`.
+**Packages:** `internal/engine/window`, `internal/engine/window/audio`, `internal/engine/window/camera`, `internal/engine/window/input`, `internal/engine/window/rendering`, `internal/engine/window/rendering/gltest`, `internal/engine/window/view`.
 **Rule:** `engine-window-is-not-the-game`
 
 ### maps

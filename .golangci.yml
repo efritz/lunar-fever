@@ -167,6 +167,7 @@ linters:
             - "**/internal/engine/window/camera/*.go"
             - "**/internal/engine/window/input/*.go"
             - "**/internal/engine/window/rendering/*.go"
+            - "**/internal/engine/window/rendering/gltest/*.go"
             - "**/internal/engine/window/view/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
