@@ -77,6 +77,21 @@ func NewShader(vertexShaderSource, fragmentShaderSource string) (*Shader, error)
 	return s, nil
 }
 
+// NewDefaultShader returns the shader that sprites are drawn with unless the batch is told
+// otherwise: each pixel is the texture times the color of the sprite.
+func NewDefaultShader() (*Shader, error) {
+	return NewShader(vertexShaderSource, fragmentShaderSource)
+}
+
+// NewSpriteShader returns a shader with the vertex shader that sprites are drawn with and a
+// fragment shader of the caller's. The fragment shader reads `vTexCoord`, the position in
+// the sprite's texture, and `vColor`, the sprite's color, which a shader that draws a shape
+// of its own can use as parameters, as nothing says a color is one: it is four floats that
+// reach the fragment shader as they were given, whatever their size.
+func NewSpriteShader(fragmentShaderSource string) (*Shader, error) {
+	return NewShader(vertexShaderSource, fragmentShaderSource)
+}
+
 // Delete frees the program. The shader is not used again.
 func (s *Shader) Delete() {
 	gl.DeleteProgram(s.id)

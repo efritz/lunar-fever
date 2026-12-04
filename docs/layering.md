@@ -206,6 +206,9 @@ it:
 - `client/controls` turns the keyboard and mouse into what the player does.
 - `client/render` draws what is always drawn: the ground, scientists, the rover, doors.
 - `client/debug` is the debug overlay, and the keys that only work while it is up.
+- `client/effects` changes the picture of the world as a picture: the pass that draws the
+  world over the window moved by what the effects drew into the distortion buffer, and the
+  effects, such as the wind and the ring that goes out from a breach.
 - `client/sound` is what the game sounds like: it hears what the world announces and asks
   the player of the engine for a sound ([audio.md](./audio.md)).
 - `client/gameplay` is the view of a game. It is the one place that knows every system of
@@ -218,7 +221,7 @@ it:
   the menus and the screens the game moves between. The check for a newer release that the
   main menu offers is not of the game: it is the `updates` layer.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/sound`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/effects`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/sound`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd

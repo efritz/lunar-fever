@@ -27,20 +27,27 @@ manager, and a render manager, and is the only place the systems of the game are
 - **Update** is `systems.Add` from the world with the client's controllers in the place the
   world leaves for them, and then the camera director. Every update system is in layer
   zero, so the order they are added in is the order they run in.
-- **Render** is two managers and then the interface, whose layers are one list of the draw
+- **Render** is three managers and then the interface, whose layers are one list of the draw
   order, from the ground up. Systems that share a layer draw in the order they were added.
   A new render system takes the layer of what it should cover.
-  - **The scene** (layers 0 to 5) is drawn into a target of its own, `Gameplay.scene`, and
-    the target is then drawn over the window whole (`renderScene`, in the `scene` and
-    `composite` telemetry spans). Between the two is where the picture of the world can be
-    changed as a picture, and today nothing is: a frame comes out to the pixel as it did when
-    the scene was drawn straight to the window.
+  - **The scene** (layers 0 to 5) is drawn into a target of its own.
+  - **The distortion** is what `client/effects` draws into a second, smaller target: for each
+    part of the picture of the world, how far to move it, in units of the world. The
+    effects are in `newDistortionSystems`, each drawn through the camera like the scene.
+  - **The composite** (`effects.Composite.Render`, in the `scene`, `distortion`, and
+    `composite` telemetry spans) then draws the scene over the window, moved by the
+    distortion. Where nothing was drawn into the distortion the picture is the scene to the
+    byte, which is every frame of a base that nothing has breached.
   - **The overlay** (layers 6 to 10) is drawn through the camera onto the window over that
-    picture, so nothing that moves or tints the scene reaches the prompts, labels, bars, and
-    the radial menu.
+    picture, so nothing that moves the scene reaches the prompts, labels, bars, and the
+    radial menu.
   - A system goes in the scene if it is something of the world that the air or a blast
     would move, and in the overlay if it is read and not seen through.
-
+  - **An effect is in world units**, so it follows the camera, zoom, and shake, and the
+    composite turns units into pixels. It writes with `BlendAdditive` into a buffer of
+    floats, so that effects sum and one can push the picture the other way from another.
+  - **An effect knows what happened from an event and how long ago from the time of the
+    frame,** not of the world: it goes on while the radial menu slows the world.
   | Layer | Draws (0 to 5 the scene, 6 to 10 the overlay)                           |
   | ----- | ----------------------------------------------------------------------- |
   | 0     | the regolith                                                            |
@@ -70,6 +77,22 @@ manager, and a render manager, and is the only place the systems of the game are
   lost.
 - The keys the view itself reads: escape for the pause menu, tab for the objective, space to
   bring the camera to the player, `p` for the debug overlay.
+
+## Effects
+
+`internal/game/client/effects`. The pictures that are made by moving the picture of the
+world, after it is drawn.
+
+- **A breach sends a ring through the picture** (`Shockwaves`): it goes out from the middle
+  of the wall in 700 ms (`shockwaveMs`) to three tiles, slowing, widening, and fading before
+  it gets there, and moves what is under it by up to 18 units. It begins on the
+  `WallBreached` event and counts its age in the time of the frame.
+- The shaders are in `effects/shaders` and embedded in the package. The ring is drawn by a
+  fragment shader over a square, and its parameters are the sprite's color: a color is four
+  floats that reach the shader as they were given, so `r` is the radius, `g` the width, and
+  `b` the strength, and none of them is held to one.
+- A test of a shader draws it into a float target and reads the target back with
+  `rendering.ReadPixelsFloat`, which keeps the sign that a byte cannot.
 
 ## Controls
 

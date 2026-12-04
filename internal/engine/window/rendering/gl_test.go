@@ -36,7 +36,7 @@ func withGL(t *testing.T, fn func(scene *glScene)) {
 	gltest.Run(t, func() {
 		if !glTests.made {
 			glTests.made = true
-			glTests.shader, glTests.err = NewShader(vertexShaderSource, fragmentShaderSource)
+			glTests.shader, glTests.err = NewDefaultShader()
 		}
 
 		if !assert.NoError(t, glTests.err) {

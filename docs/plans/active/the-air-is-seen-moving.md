@@ -128,6 +128,10 @@ Words that are this plan's own:
   packages can test their shaders. 6b is the composite pass with the distortion buffer and
   the shockwave of a breach drawn into it. 6c is the flow field and the wind it moves.
   6d is the door and the hull, tuning, and looking at it.
+- 2026-12-04: 6b is done: `client/effects` has the composite pass, the distortion buffer (a
+  float target at half the window), and the ring that a breach sends through the picture.
+  Seen in the game with the throwaway screenshot program: the tile grid bends in a ring
+  around a breached wall, the ring spreads over the next 400 ms, and the HUD is untouched.
 - 2026-12-04: the frame through a target is the frame drawn directly, to the byte: in a test
   of the rendering package with translucent, turned sprites off the pixel grid, and in the
   game, where a screenshot of the default level after ten frames is byte-identical before

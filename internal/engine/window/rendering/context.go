@@ -78,7 +78,7 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, err
 	}
 
-	defaultShader, err := NewShader(vertexShaderSource, fragmentShaderSource)
+	defaultShader, err := NewDefaultShader()
 	if err != nil {
 		return Context{}, fmt.Errorf("default shader: %w", err)
 	}

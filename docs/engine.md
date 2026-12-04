@@ -271,7 +271,8 @@ an orientation, and velocities. There are no circles: round things are octagons
   display the framebuffer is twice the window (`Context.FramebufferWidth`), so whatever is
   the size of the window on the screen, such as a target, is sized from the first. The
   batch's matrices are in units and do not care.
-- `Context.Screenshot` and `ReadPixels` read the pixels back, top row first. They wait for
+- `Context.Screenshot` and `ReadPixels` read the pixels back, top row first, and
+  `ReadPixelsFloat` as floats, for a target that holds them. They wait for
   the card, so they are for a test and a screenshot, and not for a frame.
 - **The tests that draw open a hidden window** (`rendering/gltest`, which a package calls
   from its `TestMain` and its tests draw inside `gltest.Run`), run on the main thread, and

@@ -21,6 +21,6 @@ func TestFlipRowsTurnsAnImageUpsideDown(t *testing.T) {
 }
 
 func TestFlipRowsOfNothingDoesNothing(t *testing.T) {
-	flipRows(nil, 0, 0)
+	flipRows[uint8](nil, 0, 0)
 	flipRows([]uint8{7, 7}, 2, 1)
 }
