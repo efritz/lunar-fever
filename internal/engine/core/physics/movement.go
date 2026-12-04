@@ -58,8 +58,13 @@ func (s *movementSystem) Process(elapsedMs int64) {
 		s.list()
 	}
 
+	// Every body is damped by the same amount in a step, which depends only on its length.
+	dt := float32(elapsedMs) / 1000.0
+	linearDecay := float32(stdmath.Exp(float64(-LinearDamping * dt)))
+	angularDecay := float32(stdmath.Exp(float64(-angularDamping * dt)))
+
 	for _, entity := range s.movable {
-		s.move(entity, elapsedMs)
+		s.move(entity, elapsedMs, linearDecay, angularDecay)
 	}
 }
 
@@ -73,7 +78,9 @@ func (s *movementSystem) list() {
 	}
 }
 
-func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
+// move takes a body through a step of elapsedMs, and damps its velocities by the given
+// factors, which are those of a step of that length.
+func (s *movementSystem) move(entity entity.Entity, elapsedMs int64, linearDecay, angularDecay float32) {
 	physicsComponent, ok := s.physicsComponentManager.GetComponent(entity)
 	if !ok {
 		return
@@ -101,9 +108,6 @@ func (s *movementSystem) move(entity entity.Entity, elapsedMs int64) {
 	body.SetOrient(body.Orient + body.AngularVelocity*float32(elapsedMs))
 
 	// Time-based exponential damping
-	dt := float32(elapsedMs) / 1000.0
-	linearDecay := float32(stdmath.Exp(float64(-LinearDamping * dt)))
-	angularDecay := float32(stdmath.Exp(float64(-angularDamping * dt)))
 	body.LinearVelocity = body.LinearVelocity.Muls(linearDecay)
 	body.AngularVelocity = body.AngularVelocity * angularDecay
 
