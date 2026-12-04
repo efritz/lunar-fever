@@ -95,7 +95,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 3. Textures that can be filtered and clamped.
 - [x] 2026-12-04: 4. Targets.
 - [x] 2026-12-04: 5. The frame in two halves.
-- [ ] 6. The distortion buffer and the flow field.
+- [x] 2026-12-04: 6. The distortion buffer and the flow field.
 - [ ] 7. Debris and dust.
 - [ ] 8. Text through the batch.
 
@@ -118,6 +118,13 @@ Words that are this plan's own:
 
 ## Discoveries
 
+- 2026-12-04: `gl.Strs` copies the bytes of a string and adds no terminator after them,
+  though its documentation says it takes strings with or without one. `compileShader` handed
+  its result to GL with no length, so a compile read whatever followed the source in memory,
+  and a source that was long enough failed one run in four with a syntax error on a line
+  past the end of the file. The default shaders had survived it by luck. It showed as a
+  test that failed under `check.sh` and not alone, and was found by running the GL tests
+  forty times in parallel. `ShaderSource` is now given the length.
 - 2026-12-04: a hidden window and a GL 4.1 core context can be made inside the Claude
   sandbox, so the tests that draw run there and need no skip in practice. The main goroutine
   has to be the one that makes the window (a locked main thread), which `TestMain` does.
@@ -132,6 +139,12 @@ Words that are this plan's own:
   float target at half the window), and the ring that a breach sends through the picture.
   Seen in the game with the throwaway screenshot program: the tile grid bends in a ring
   around a breached wall, the ring spreads over the next 400 ms, and the HUD is untouched.
+- 2026-12-04: 6c and 6d are done together: the flow grid and its texture, the wind in the
+  composite shader, and the share of the force on the tile across a hole, which carries the
+  wind through a doorway and out of the hull. A hull breach seen in the game with the
+  throwaway program: the wind streaks converge on the hole across the room, strongest at it,
+  and the HUD is not moved. The constants are chosen by eye, and wanted a second look from
+  the owner (`wind` and `streaks` in the composite shader).
 - 2026-12-04: the frame through a target is the frame drawn directly, to the byte: in a test
   of the rendering package with translucent, turned sprites off the pixel grid, and in the
   game, where a screenshot of the default level after ten frames is byte-identical before

@@ -87,6 +87,22 @@ world, after it is drawn.
   of the wall in 700 ms (`shockwaveMs`) to three tiles, slowing, widening, and fading before
   it gets there, and moves what is under it by up to 18 units. It begins on the
   `WallBreached` event and counts its age in the time of the frame.
+- **The air goes in the picture as wind** (`FlowField`, and `wind` in
+  `shaders/composite.frag.glsl`), with the debug overlay or without. The force that a burst
+  puts on a body at the middle of each tile of the map (`World.PressureForce`) is sent to the
+  shader as a texture of two floats a tile (`flowGrid`), and the shader moves the picture
+  of the world by streaks that are long along the way the air goes and short across it, which
+  go along it faster where it blows harder. It is rebuilt on each frame that a burst is
+  under way, zeroed once when the last ends, and costs nothing in a base that nothing has
+  breached. The tile across the hole of a burst is not one that it empties, but the air goes
+  out through it, so it is given 0.6 of the force at the hole (`pastHoleShare`) and the wind
+  carries on through a doorway.
+- The streaks are a flow map: noise taken from further back along the flow as time goes on,
+  begun again each cycle, with two layers half a cycle apart faded into each other so that
+  the beginning again is not seen. The numbers in `wind` and `streaks` (a cell of 70 units
+  along and 11 across, 9 units of movement at the most, 0.9 to 2.5 cycles a second) were
+  chosen by looking at a hull breach in the game, and are the place to start when the wind
+  should be softer or louder.
 - The shaders are in `effects/shaders` and embedded in the package. The ring is drawn by a
   fragment shader over a square, and its parameters are the sprite's color: a color is four
   floats that reach the shader as they were given, so `r` is the radius, `g` the width, and

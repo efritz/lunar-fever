@@ -225,7 +225,8 @@ an orientation, and velocities. There are no circles: round things are octagons
   `TexCoord`, and `Color` and, if it declares them, `u_texture` (unit 0) and `u_projView`,
   which the batch sets. Other uniforms are the caller's (`SetFloat`, `SetVec2`, `SetColor`,
   `SetInt`), by name, found once and kept, and set whether or not the shader is in use. A
-  name the program does not have is ignored, so ask `HasUniform` when it matters.
+  name the program does not have is ignored, so ask `HasUniform` when it matters. A source is
+  given to GL with its length, since `gl.Strs` puts no terminator after a string.
 - **`SetShader` and `SetBlendMode` change what the batch draws with, between `Begin` and
   `End` only,** after sending what is drawn so far, and `End` puts the default shader and
   `BlendAlpha` back, so one system's choice never reaches the next. `Begin` binds the

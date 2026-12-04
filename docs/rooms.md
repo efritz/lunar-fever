@@ -236,6 +236,11 @@ of the bursts to the bodies of the world.
 
 ## Seeing it
 
+With or without the overlay, the air is seen going: a breach sends a ring through the picture
+of the base, and while a burst is under way streaks of wind run along the way the air goes
+toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
+what the wind is made from, and the scenario for it is a breach in the game.
+
 With the debug overlay on (`p` in gameplay):
 
 - every room is tinted by its id, darkening to blue as it loses pressure, and labeled with

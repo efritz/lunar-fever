@@ -1,0 +1,108 @@
+package effects
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world/air"
+)
+
+// pastHoleShare is how much of the force at a hole is the wind on the tile across it, which
+// the burst does not push but the air still goes through.
+const pastHoleShare = float32(0.6)
+
+// flowGrid is the way the air goes on each tile of the map, as the force that a burst puts on
+// a body there: two numbers a tile, in rows from the top. It is what the wind is drawn from.
+//
+// It is rebuilt on every frame that a burst is under way, and zeroed once when the last
+// burst ends, so that a base that nothing has breached costs nothing.
+type flowGrid struct {
+	width, height int
+	values        []float32
+
+	// set is true if values holds anything but zero.
+	set bool
+}
+
+func newFlowGrid(width, height int) *flowGrid {
+	return &flowGrid{width: width, height: height, values: make([]float32, width*height*2)}
+}
+
+// fill works the grid out again from the force at the middle of each tile, and returns true
+// if it is not what it was: there are bursts, or there were. The tile across the hole of a
+// burst is not one that it empties, so no force is put on a body there, but the air goes out
+// through it, and it is given a share of the force at the hole.
+func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst) bool {
+	if len(bursts) == 0 {
+		if !g.set {
+			return false
+		}
+
+		clear(g.values)
+		g.set = false
+		return true
+	}
+
+	for row := 0; row < g.height; row++ {
+		for col := 0; col < g.width; col++ {
+			f := force(maps.TileCenter(row, col))
+			g.values[(row*g.width+col)*2] = f.X
+			g.values[(row*g.width+col)*2+1] = f.Y
+		}
+	}
+
+	for _, burst := range bursts {
+		row, col := burst.Side.Neighbor(burst.Tile.Row, burst.Tile.Col)
+		if row < 0 || row >= g.height || col < 0 || col >= g.width {
+			continue
+		}
+
+		// Another burst, or the push of this one past the hull, is already there
+		i := (row*g.width + col) * 2
+		if g.values[i] != 0 || g.values[i+1] != 0 {
+			continue
+		}
+
+		atHole := force(maps.TileCenter(burst.Tile.Row, burst.Tile.Col)).Len()
+		out := burst.Side.Direction().Muls(atHole * pastHoleShare)
+		g.values[i], g.values[i+1] = out.X, out.Y
+	}
+
+	g.set = true
+	return true
+}
+
+// FlowField is the grid of the way the air goes, as a texture that the composite shader reads.
+type FlowField struct {
+	grid    *flowGrid
+	texture *rendering.FloatTexture
+}
+
+// NewFlowField returns the field of a map of the given size in tiles. It needs a window.
+func NewFlowField(width, height int) *FlowField {
+	return &FlowField{grid: newFlowGrid(width, height), texture: rendering.NewFloatTexture(width, height)}
+}
+
+// Update sends the texture the way the air goes now, where that has changed.
+func (f *FlowField) Update(force func(math.Vector) math.Vector, bursts []*air.Burst) error {
+	if !f.grid.fill(force, bursts) {
+		return nil
+	}
+
+	return f.texture.Update(f.grid.values)
+}
+
+// Texture is what the shader reads, with a vertical coordinate that grows down the map.
+func (f *FlowField) Texture() rendering.Texture {
+	return f.texture.Texture()
+}
+
+// Size is the size of the map that the field covers, in units of the world.
+func (f *FlowField) Size() math.Vector {
+	return maps.TileOrigin(f.grid.height, f.grid.width)
+}
+
+// Delete frees the texture.
+func (f *FlowField) Delete() {
+	f.texture.Delete()
+}
