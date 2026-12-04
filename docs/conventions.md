@@ -15,7 +15,7 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 | `generate`     | `scripts/generate.sh` makes the files that are generated and not committed ([below](#generated-files)) |
 | `harness`      | documents, lint configuration, skills, and the struggle log (`dev/harness-lint/README.md`) |
 | `build`        | every package under `internal`, and harness-lint, compiles                                 |
-| `headless`     | the headless layers vet, tests included, and `cmd/simulate` builds, without cgo            |
+| `headless`     | the headless layers vet, tests included, and the simulator and scale commands build, without cgo            |
 | `programs`     | the game, the simulator, and the server link                                               |
 | `lint`         | golangci-lint with the custom linters (`dev/linters/README.md`), on the game               |
 | `lint-linters` | the same configuration, on the linters themselves                                          |

@@ -14,7 +14,7 @@
 #   harness       ./scripts/harness-lint.sh
 #   build         go build ./internal/... ./dev/...   (compiles every package without linking)
 #   headless      the layers docs/layering.md marks headless build and vet, tests included,
-#                 with CGO_ENABLED=0, and cmd/simulate links without it
+#                 with CGO_ENABLED=0, and cmd/simulate and cmd/scale link without it
 #   programs      go build ./cmd/... with external linking (the game, the simulator, and the
 #                 release server, which is deployed from here, all link)
 #   lint          ./scripts/lint.sh, over the game
@@ -141,7 +141,7 @@ headless() {
 
     # shellcheck disable=SC2086 # one package per line
     CGO_ENABLED=0 go vet -composites=false ${packages} || return 1
-    CGO_ENABLED=0 go build -o /dev/null ./cmd/simulate
+    CGO_ENABLED=0 go build -o /dev/null ./cmd/simulate ./cmd/scale
 }
 
 # The sounds are not committed, and the build, the tests, and the harness read them.
