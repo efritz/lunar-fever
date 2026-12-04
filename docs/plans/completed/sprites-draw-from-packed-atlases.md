@@ -178,7 +178,8 @@ One commit for each, to `main`, with the frame rate before and after in the line
 
 - [x] 2026-12-04: 1. The draws are counted, and shown on the terminal and not in the
   window. Baseline on the default map, before any of this: about 950 fps, 38 draws a frame.
-- [ ] 2. atlaspack, and its hook in `scripts/generate.sh`.
+- [x] 2026-12-04: 2. atlaspack, with its tests and its step of `check.sh`. The hook in
+  `scripts/generate.sh` went in with the art, in 3, since the packer has nothing to read before.
 - [x] 2026-12-04: 3. The art reorganized under the source tree, one pack (`game`), with the
   hook in `scripts/generate.sh`. The atlas it makes is 1024 by 764, 58 sprites, 72% sprite.
   The game still draws from the single files, by their new names.
@@ -224,7 +225,9 @@ One commit for each, to `main`, with the frame rate before and after in the line
   remembered), so the gain is the bandwidth, which this machine does not show. Pixels
   differ from before by at most 1 of 255 in a channel, in 0.4% of the editor and 0.05% of
   the pause screen.
-- [ ] 13. Documents, and the proof.
+- [x] 2026-12-04: 13. Documents, and the proof: `engine.md`, `client.md`, `conventions.md`,
+  `layering.md`, `profiling.md` (with the table of before and after), and the debt. The plan is
+  finished.
 
 ## Decisions
 
@@ -261,4 +264,43 @@ One commit for each, to `main`, with the frame rate before and after in the line
 
 ## Outcome
 
-Written when the plan is finished.
+Finished the day it began, in thirteen commits.
+
+**Against the goal.** A frame of the default map is 3 draws, where it was 38: the scene into its
+target, the composite, and the interface (and an overlay of npcs and prompts when one is in
+view). Everything but the picture of the world is drawn from one atlas that `dev/atlaspack`
+packs from `assets/source` and `generate.sh` makes, which the game loads once at init; a render
+system takes its sprites from `GameContext.Sprites`, and a test holds that every name it asks
+for is in the atlas. The measurements are in [../../profiling.md](../../profiling.md#drawing):
+the scene went from 0.074 ms to 0.035 ms, `scientistRenderSystem` from 0.023 ms to 0.001 ms,
+and `render` from 0.487 ms to 0.422 ms. The loop holds the game under 1000 frames a second
+whatever is drawn, so the rate stayed at about 930 to 975 and says nothing of this; the terminal
+shows it anyway, with the draws a frame, because the owner asked for a count that draws
+nothing.
+
+**What went in that the plan did not say.** The rate on the terminal (milestone 1, after the owner
+asked for it); a `Snap` attribute and a default shader that samples a sprite of the atlas
+from the middle of its texel, which is what lets one smooth image hold sprites that are drawn
+as nearest and text that is smooth (the other way would have changed every pixel of text);
+`rendering.FrameQueue` made generic, so that a frame can carry its pose; `ReadAtlasManifest`,
+which reads an atlas with no window, for the test of the sprites; and `Reach` and
+`GameContext.Updates`.
+
+**What the measurements did not support.** Packing a color into four bytes (milestone 12) is no
+faster on this machine: it was 30% slower on the CPU until the last color was remembered, and
+is level with six floats now, with a third of the data sent. It is kept for the bandwidth,
+which nothing here shows, and it costs one level of 255 in a channel in a few pixels. Drawing a
+rectangle as an index of four (milestone 7) was 14% on the render of the map. The deferral of a
+flush (milestone 6) is what took the draws from 12 to 3, and it saves little time on this machine
+because the cost of a frame is the swap.
+
+**What was left out**, on the owner's word, is in [../debt.md](../debt.md): the dust against every
+body, the air asked of the world for every mote, the composite when nothing moves the picture,
+and the flow field. Heads were not drawn after bodies (the atlas made it unnecessary).
+
+**For the next plan.** The harness found that `check.sh --short` does not catch a stale path in a
+plan until `harness-lint` runs it, which it does; and that a frame can only be shown the same
+to the byte where it is still, which the objective panel is not, so the pause menu and the
+editor are the screens that say. A shader that takes a number outside of zero to one takes a
+uniform and a `Flush`, and a test of drawing that reads pixels after a deferred batch has to call
+`Flush` first.

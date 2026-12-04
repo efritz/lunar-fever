@@ -67,10 +67,11 @@ base or crowd pays. The breach is under its own heading above.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [../profiling.md](../profiling.md#drawing)
-- A frame makes 38 draw calls for 14 batches: most are a change of texture, 22 from the
-  eleven scientists alone, a body and a head from files of their own.
-  [sprites-draw-from-packed-atlases.md](./active/sprites-draw-from-packed-atlases.md)
-  [../profiling.md](../profiling.md#drawing)
+- Left out of the atlas work on the owner's word, each a row of the drawing table:
+  every moving body is measured against every mote of dust with a square root for each pair;
+  every mote asks the world for the air at its point on every frame; the composite is a full
+  pass of a target when nothing moves the picture; and the flow field is worked out and sent
+  whole on every frame of a burst. [../profiling.md](../profiling.md#drawing)
 - Every time in the profiling document was taken on a machine other sessions kept busy.
   They want a run on a quiet machine.
   [../profiling.md](../profiling.md#what-is-expensive-today)
@@ -102,6 +103,12 @@ document is [../client.md](../client.md#effects).
 
 ## Done
 
+- A frame of the default map is 3 draws and not 38, the art is one atlas that the build packs
+  and the game loads at init, and the render systems place sprites by name and load nothing.
+  The scenes, a render system, and the text of the interface each cost less (the scene 0.074
+  ms to 0.035 ms), and a rectangle is four vertices and six indices of 24 bytes. The audit that
+  began it is in the plan.
+  [completed/sprites-draw-from-packed-atlases.md](./completed/sprites-draw-from-packed-atlases.md)
 - What the player could work at is looked for once an update and kept on the context
   (`client.Reach`), where the prompt beside the player looked through every door, object,
   rover, and fallen scientist on every frame and built a slice to ask whether one key was to

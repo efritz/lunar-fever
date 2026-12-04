@@ -137,35 +137,46 @@ what was found and fixed before is in the history of this file. Each row has a l
 Run W. **Nothing drawn is near a frame of the display**: a frame of the game was 1.15 ms
 in the mean and 3.8 ms at p99, of which 0.52 ms was the swap, 0.55 ms the wait for a whole
 millisecond, 0.16 ms the render systems, and 0.03 ms the update. `baseRenderSystem`, the
-costliest of the render systems, is 0.038 ms. A frame makes 38 draw calls, and the game
-allocates 1.35 MB a second, nearly all of it the npcs, with 14 collections in the run.
+costliest of the render systems, is 0.038 ms. The game allocates 1.35 MB a second, nearly all
+of it the npcs, with 14 collections in the run.
 
-What is left comes from reading `internal/game/client/render`,
-`internal/game/client/maprender`, and `internal/engine/window/rendering`. No number stands
-behind a row but the count of draw calls.
+**What drawing was and is.** [The plan that changed it](./plans/completed/sprites-draw-from-packed-atlases.md)
+has the steps; these are the measurements, on the default map at about 930 frames a second, which
+is what the loop allows (the wait for a whole millisecond holds it under 1000, so the rate
+does not show a gain here, and the means of the spans do):
 
-A count of the batches of one frame of the default map, by the system that began each, found
-14 `Begin`s and 38 draws of the buffer to the graphics card (645 sprites). **Most of the draws
-were changes of texture and not systems**: the scientists were 22 of them, a body and then a
-head from files of their own for each of eleven, and the rover 3. Two of the 14 batches were
-empty (the badges and bars of npcs, none of whom were in view). Since the art is one atlas
-and the batch holds a frame's draws until something about them changes
-([engine.md](./engine.md#drawing)), the same frame is 3 draws, and the rate line on the
-terminal says so. Each tile in view used to be
-looked up in a map of textures for every kind of bit and drawn through option functions. It is
-now read once and tested against a list of the textures that exist, in the order they are
-drawn in, with options made once (`tileLayer`). `BaseRenderer.Render` on a hidden window,
-three runs each, went from 131 µs to 23 µs for 32 by 18 tiles, and from 171 µs to 29 µs for the
-whole default map (33 by 23). Drawing a rectangle as four vertices and six indices, where it
-was six vertices, took the same 32 by 18 tiles from 25.2 µs to 21.7 µs (three runs each), and a
-rotated sprite from 16.6 ns to 15.6 ns on the CPU. What the player could work at is looked for once
-an update (`client.Reach.Update`, 52 ns on the test world, no allocations) where the prompt
-looked for it again on every frame and built a slice to ask whether it offered anything.
+| | Before | After |
+| --- | --- | --- |
+| Draws of the buffer to the card, for a frame | 38 (14 `Begin`s, 645 sprites) | 3 |
+| `render`, mean | 0.487 ms | 0.422 ms |
+| `scene`, mean | 0.074 ms | 0.035 ms |
+| The render systems of the scene, mean | 0.065 ms | 0.017 ms |
+| `scientistRenderSystem`, mean | 0.023 ms | 0.001 ms |
+| `BaseRenderer.Render`, 32 by 18 tiles, hidden window | 131 µs | 24 µs |
+| A 20 character line of text | 302 ns | 24 ns (prepared) |
+
+Most of the 38 draws were changes of texture and not systems: the scientists were 22 of
+them, a body and then a head from files of their own for each of eleven, and the rover 3.
+Now the art is one atlas and the batch holds a frame's draws until something about them
+changes ([engine.md](./engine.md#drawing)): the scene, the composite, and the interface.
+Each tile in view was looked up in a map of textures for every kind of bit and drawn through
+option functions, and is now read once and tested against the textures that exist
+(`tileLayer`). A rectangle is four vertices and six indices, with a corner of 24 bytes, so a
+sprite is 96 bytes sent where it was 216; that is no faster on this machine and is a third of
+the data. What the player could work at is looked for once an update (`client.Reach.Update`, 52
+ns, no allocations), and the interface lays out no text that does not change.
+
+What is left comes from reading `internal/game/client/effects`, `internal/game/client/maprender`,
+and the render systems. None has a number behind it but the dust step (`BenchmarkDustStep`,
+10 µs for 1,311 motes, no allocations).
 
 | What                                                            | Where                                                                                           | Why it looks costly                                                                                                                                                                                                                                                              | A fix would probably                                                                                              |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | The tiles are compared on every frame                           | `BaseRenderer.decoratedTileMap` in `internal/game/client/maprender/base_renderer.go`            | The bits that exist only for drawing are kept for as long as the tiles are what they were, which the renderer finds by comparing them, since neither an edit nor a breach tells it. The cost follows the size of the map and not of the view                                     | have the tile map count its changes, and compare the count                                                        |
-| Every render system flushes a batch of its own                  | `SpriteBatch.Begin`, `End`, and `render` in `internal/engine/window/rendering/spritebatch.go`   | Gameplay adds about twenty render systems (`internal/game/client/gameplay/gameplay.go`), and each of the ones read has a `Begin` and an `End` of its own. `Begin` sets the program and its uniforms, and each flush uploads the buffer and draws. A change of texture flushes too | begin and end once around all of them, so that a flush happens only when the texture changes or the batch is full |
+| Every moving body is measured against every mote of dust        | `dustModel.disturb` in `internal/game/client/effects/dust.go`                                   | A square root for each body and each mote, up to 3,072 motes, with no rejection by squared distance and no grid: with thirty bodies moving that is about 92,000 roots a frame                                                                                                   | reject on the squared distance first, or find the motes near a body by tile                                       |
+| Every mote asks the world for the air at its point              | `dustModel.move`, through `dustAir`                                                             | Per mote, per frame: the room at its point, that room's pressure, and the force of every burst, though a mote is mostly in the tile it was in                                                                                                                                  | keep the pressure of a tile for a frame                                                                           |
+| The composite is a full pass when nothing moves the picture     | `Composite.Render` in `internal/game/client/effects/composite.go`                               | The scene is drawn into a target of the size of the window and copied over the window by a shader on every frame, with no distortion and no wind                                                                                                                                 | draw the scene to the window while there is nothing in the distortion buffer and no burst                         |
+| The flow field is worked out and sent whole while a burst goes  | `flowGrid.fill` and `FloatTexture.Update` in `internal/game/client/effects/flow.go`             | Every tile of the map, on every frame that a burst is under way: nothing on the default map (33 by 23), and linear in the size of a map                                                                                                                                         | only the rows near a burst                                                                                        |
 
 ## Scale
 
