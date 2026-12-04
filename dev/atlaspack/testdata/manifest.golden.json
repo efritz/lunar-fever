@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "atlases": [
+    {
+      "name": "game",
+      "file": "game.png",
+      "width": 64,
+      "height": 28
+    }
+  ],
+  "sprites": {
+    "glyphs": {
+      "atlas": "game",
+      "x": 0,
+      "y": 16,
+      "w": 20,
+      "h": 10
+    },
+    "one": {
+      "atlas": "game",
+      "x": 2,
+      "y": 2,
+      "w": 10,
+      "h": 12
+    },
+    "tile/0_0": {
+      "atlas": "game",
+      "x": 16,
+      "y": 2,
+      "w": 8,
+      "h": 8
+    },
+    "tile/1_0": {
+      "atlas": "game",
+      "x": 28,
+      "y": 2,
+      "w": 8,
+      "h": 8
+    },
+    "walk/1": {
+      "atlas": "game",
+      "x": 40,
+      "y": 2,
+      "w": 8,
+      "h": 8
+    },
+    "walk/2": {
+      "atlas": "game",
+      "x": 52,
+      "y": 2,
+      "w": 8,
+      "h": 8
+    }
+  },
+  "groups": {
+    "walk": [
+      "walk/1",
+      "walk/2"
+    ]
+  }
+}

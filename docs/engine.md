@@ -295,6 +295,51 @@ an orientation, and velocities. There are no circles: round things are octagons
   the font are made with the window (`rendering.InitContext`). A test never calls that, so
   a view can be constructed and updated without a window as long as it is not rendered.
 
+### Atlases
+
+`dev/atlaspack` packs the art into a few large images and a manifest that says where each
+sprite is, so that a frame can draw from one image and not change texture between sprites. It
+is a module of its own that uses only the standard library, as `dev/soundgen` does, and it is
+a generator in the sense of [conventions.md](./conventions.md#generated-files): what it writes
+is not committed. Run by hand, from the root of the repository, with the source tree and the
+directory to write to:
+
+    go -C dev/atlaspack run . ../../assets/source ../../assets/atlases
+
+- **A pack is a directory of the source tree with a `pack.json` in it**, and each pack is
+  one atlas (or more than one, `<pack>-2`, if it does not fit in `maxSize`, 2048 by
+  default). Its files are relative to the pack. `pack.json` has four lists, all optional:
+  `sprites` (a `name`, a `file`, and an optional `rect` of `[x, y, width, height]` that cuts
+  part of the file), `grids` (a sheet cut into cells of `cell`, `[width, height]`, from the
+  top left, each named by `name` given its column and then its row, as `tile/%d_%d`, and a
+  cell with nothing in it left out unless `keepEmpty`), `frames` (a `group`, a `file`
+  with one `%d`, a `count`, and an optional `rect` for every file: the sprites are
+  `group/1` to `group/count`, and the group is them in order), and `reserve` (a `name`
+  and a size `w` and `h` of space left empty for the game to write into, such as the glyphs
+  of the font). A sprite name is unique across every pack.
+- **Every sprite is kept two pixels (`margin`) from every other, with its own edge pixels
+  repeated in that space**, so that a neighbor does not show where a sprite is drawn off the
+  pixel grid or scaled. The pixels inside are copied exactly as the file has them, and not
+  blended or scaled. Sprites are never turned.
+- **The same files give the same bytes**: sprites are placed in rows, tallest first and then
+  by name, whatever order `pack.json` lists them in, and written the same way each time.
+  `atlaspack`'s tests hold that, and that nothing overlaps and nothing leaves its image.
+- **`manifest.json` is the whole of what the game reads besides the images**:
+
+  ```json
+  {
+    "version": 1,
+    "atlases": [{ "name": "game", "file": "game.png", "width": 512, "height": 512 }],
+    "sprites": { "scientist/walk/1": { "atlas": "game", "x": 2, "y": 2, "w": 64, "h": 64 } },
+    "groups": { "scientist/walk": ["scientist/walk/1", "scientist/walk/2"] }
+  }
+  ```
+
+  A sprite's rectangle is in pixels of its atlas and does not include the margin. The
+  version changes when the format does.
+  `dev/atlaspack/testdata/manifest.golden.json` is a manifest as it is written, and a test
+  holds the packer to it (`go -C dev/atlaspack test . -update` writes it again).
+
 ## Input and the camera
 
 - `internal/engine/window/input`: a key or button is newly down when it is down in this

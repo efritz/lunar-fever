@@ -79,7 +79,9 @@ are checked.
      packer's, and the loader's, which read the same fixture).
    - `scripts/generate.sh` runs it after `soundgen`; its `# generates:` lines and `.gitignore`
      gain the atlas output. **Nothing it makes is committed.** A failing packer fails the
-     `generate` step of `check.sh`, which is what holds `pack.json` to the files.
+     `generate` step of `check.sh`, which is what holds `pack.json` to the files. That hook
+     goes in with the art (milestone 3), since the packer has nothing to read before it; the
+     packer's own tests run as the `atlaspack` step of `check.sh` from this milestone.
    - It is checked and run, and the game does not read its output yet.
 
 3. **Reorganize the art.** `git mv` the textures into the source tree under one pack, named

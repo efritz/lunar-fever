@@ -20,6 +20,7 @@
 #   lint          ./scripts/lint.sh, over the game
 #   lint-linters  ./scripts/lint.sh --linters, over dev/linters
 #   linters       go test in dev/linters
+#   atlaspack     go test in dev/atlaspack, the packer that makes the atlases
 #   test          go test ./... with external linking
 #
 # When build fails, the steps that compile the same packages (headless, programs, lint, and
@@ -164,6 +165,7 @@ fi
 
 step lint-linters ./scripts/lint.sh --linters
 step linters go -C dev/linters test ./...
+step atlaspack go -C dev/atlaspack test ./...
 
 if [[ ${built} -eq 1 ]]; then
     step test go test -ldflags -linkmode=external "${SHORT[@]}" ./...
