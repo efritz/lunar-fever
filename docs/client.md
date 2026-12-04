@@ -247,9 +247,8 @@ told that debug is on.
 - Draws that share a texture are kept together, because a change of texture sends the batch
   ([engine.md](./engine.md)). Everything the game draws but the picture of the world itself
   comes from one atlas, so a change of texture is rare, and a frame of the default map is
-  12 draws. The npc badges, the inventory, and the radial menu still draw every square and
-  then every letter, which is only an order that was kept from when text was a texture of
-  its own.
+  3 draws. The npc badges, the inventory, and the radial menu draw every square and then
+  every letter, so that no letter is covered by a square beside it.
 - **A system draws from `GameContext.Sprites` and loads nothing.** `client/sprites` is the one
   place that knows what a sprite is called, where a sheet is cut (`Tile(col, row)`,
   `Fixture(...)`), and which frames make an animation. It is found in the atlas once, when

@@ -106,9 +106,7 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 			s.letters = append(s.letters, inventoryLetter{slot: slot, inventoryLabel: s.label(objectComponent.Kind)})
 		}
 
-		// The squares and the letters are drawn from different textures, and the batch
-		// goes to the graphics card whenever the texture changes, so the letters follow
-		// every square.
+		// The letters follow every square, so that nothing is drawn over one.
 		for _, l := range s.letters {
 			center := l.slot.Center()
 			s.SpriteBatch.DrawText(

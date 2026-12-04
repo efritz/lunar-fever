@@ -60,10 +60,8 @@ func (s *behaviorBadgeRenderSystem) Process(elapsedMs int64) {
 		})
 	}
 
-	// The squares and the letters are drawn from different textures, and the batch goes to
-	// the graphics card whenever the texture changes. Drawing every square and then every
-	// letter sends it twice a frame, where a letter after each square would send it twice
-	// an npc.
+	// Every square is drawn and then every letter, so that no letter is covered by the square
+	// of an npc beside it.
 	for _, l := range s.letters {
 		s.SpriteBatch.DrawText(s.Font, l.x, l.y, l.text, rendering.WithTextScale(0.24))
 	}

@@ -24,9 +24,8 @@ const (
 )
 
 // labelPlates draws the labels of one frame, each on a plate centered on a point of the
-// world. Every plate is drawn before any text, because the batch goes to the graphics card
-// whenever the texture changes. The labels are kept between frames so that drawing them
-// allocates nothing.
+// world. Every plate is drawn before any text, so that no plate covers the text of another.
+// The labels are kept between frames so that drawing them allocates nothing.
 type labelPlates struct {
 	labels []labelPlacement
 }

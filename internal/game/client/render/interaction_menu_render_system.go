@@ -77,8 +77,7 @@ func (s *interactionMenuRenderSystem) Process(elapsedMs int64) {
 		s.fillWedge(center, middle-sweep/2+wedgeGap/2, middle+sweep/2-wedgeGap/2, color)
 	}
 
-	// The wedges and their names are drawn from different textures, and the batch goes to
-	// the graphics card whenever the texture changes, so the names follow every wedge.
+	// The names follow every wedge, so that none is covered by the wedge beside it.
 	labelRadius := (client.InteractionMenuInnerRadius + client.InteractionMenuOuterRadius) / 2
 	for i, choice := range menu.Choices {
 		_, color := wedgeColors(choice.Enabled, i == menu.Highlighted)
