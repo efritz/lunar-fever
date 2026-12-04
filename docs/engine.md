@@ -41,6 +41,7 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - `Context.Quit` only asks. The running update finishes, its frame is rendered, and the loop
   exits where the next update would begin. Closing the window and the end of a timed
   profiling run ([profiling.md](./profiling.md)) stop it the same way.
+- **`window.Config.OnRates`, if set, is told how fast the game went once for each second of frames**: updates and frames a second, and the times the sprite batch sent what it held to the graphics card for each frame (`rendering.BatchStats`). It is counted by the loop for whatever view is up and draws nothing, so it is how the true rate is read. The game points it at the terminal ([client.md](./client.md#the-debug-overlay)).
 - **`Context.Fail(err)` is how a view ends the game over something outside it**, such as a
   file it cannot read. A view's `Init` and `Update` return nothing, so the error is left on
   the context: the running update finishes, nothing is rendered after it, the views exit,

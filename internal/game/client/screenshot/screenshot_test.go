@@ -196,9 +196,9 @@ func TestDebugDisplaysAreShownOnlyAndNoneHidesThem(t *testing.T) {
 	game, _ := clienttest.GameContext(t)
 	env := &Env{Ctx: game.Context, Game: game}
 
-	require.NoError(t, env.Do(Action{Kind: KindDebug, Displays: client.DebugPressure | client.DebugRates}))
+	require.NoError(t, env.Do(Action{Kind: KindDebug, Displays: client.DebugPressure | client.DebugColliders}))
 	assert.True(t, game.Debug.Shows(client.DebugPressure))
-	assert.True(t, game.Debug.Shows(client.DebugRates))
+	assert.True(t, game.Debug.Shows(client.DebugColliders))
 
 	require.NoError(t, env.Do(Action{Kind: KindDebug, Displays: client.DebugRooms}))
 	assert.True(t, game.Debug.Shows(client.DebugRooms))

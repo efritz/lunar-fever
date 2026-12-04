@@ -5,11 +5,8 @@ package client
 type DebugDisplay uint16
 
 const (
-	// DebugRates is the count of updates and frames in the last second.
-	DebugRates DebugDisplay = 1 << iota
-
 	// DebugColliders is the cover bound and the fixtures of every body.
-	DebugColliders
+	DebugColliders DebugDisplay = 1 << iota
 
 	// DebugNavmesh is the navigation mesh and graph, drawn over the base.
 	DebugNavmesh
@@ -46,7 +43,6 @@ type NamedDebugDisplays struct {
 // DebugDisplayNames names each display. A new display gets a constant above, a row here,
 // and a check of DebugOverlay.Shows in whatever draws it.
 var DebugDisplayNames = []NamedDebugDisplays{
-	{"fps", DebugRates, "updates and frames per second"},
 	{"collision", DebugColliders, "the bounds and fixtures of every body"},
 	{"navmesh", DebugNavmesh, "the navigation mesh and graph"},
 	{"paths", DebugPaths, "each npc's waypoints and blocked spots"},

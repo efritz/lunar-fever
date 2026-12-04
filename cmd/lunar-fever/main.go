@@ -31,6 +31,11 @@ func main() {
 	// program runs: every game is handed the same one.
 	terminal := debug.OpenTerminal(os.Stdin, os.Stdout)
 
+	// The true rate is read from the terminal, where nothing is drawn in the window for it.
+	config.OnRates = func(rates window.Rates) {
+		terminal.Rates(rates.Updates, rates.Frames, rates.DrawsPerFrame)
+	}
+
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
 		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
 			return gameplay.New(engineCtx, screens, terminal)

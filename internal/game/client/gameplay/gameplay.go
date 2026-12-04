@@ -1,14 +1,11 @@
 package gameplay
 
 import (
-	"fmt"
 	"os"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window"
-	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/controls"
@@ -42,56 +39,9 @@ type Gameplay struct {
 	interfaceSystemManager  *system.Manager
 	composite               *effects.Composite
 
-	// updates and renders count the updates and frames of the last second, for the debug
-	// overlay.
-	updates rateWindow
-	renders rateWindow
-
 	// slowedCarryMs is the time not yet handed to the world while it runs slowly, less
 	// than a millisecond of the world's time.
 	slowedCarryMs int64
-}
-
-// rateWindow counts how many times something happened in the last second.
-//
-// It is added to on every update and every frame, so what it remembers is held in a ring
-// that is allocated again only when a second holds more than it ever has.
-type rateWindow struct {
-	elapsedMss []int64 // a ring: the oldest is at head, and count of them are in use
-	head       int
-	count      int
-	totalMs    int64
-}
-
-// Add records one more, elapsedMs after the last, and forgets those more than a second old.
-func (w *rateWindow) Add(elapsedMs int64) {
-	if w.count == len(w.elapsedMss) {
-		w.grow()
-	}
-
-	w.elapsedMss[(w.head+w.count)%len(w.elapsedMss)] = elapsedMs
-	w.count++
-	w.totalMs += elapsedMs
-
-	for w.totalMs > 1000 {
-		w.totalMs -= w.elapsedMss[w.head]
-		w.head = (w.head + 1) % len(w.elapsedMss)
-		w.count--
-	}
-}
-
-// grow doubles the ring, moving the oldest to its start.
-func (w *rateWindow) grow() {
-	elapsedMss := make([]int64, max(64, 2*len(w.elapsedMss)))
-	n := copy(elapsedMss, w.elapsedMss[w.head:])
-	copy(elapsedMss[n:], w.elapsedMss[:w.head])
-
-	w.elapsedMss, w.head = elapsedMss, 0
-}
-
-// Count returns how many were recorded in the last second.
-func (w *rateWindow) Count() int {
-	return w.count
 }
 
 // setTransitionOnTime(250);
@@ -290,8 +240,6 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		return
 	}
 
-	g.updates.Add(elapsedMs)
-
 	// Menu management
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
 		g.ViewManager.Add(g.screens.PauseMenu())
@@ -333,8 +281,6 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 }
 
 func (g *Gameplay) Render(elapsedMs int64) {
-	g.renders.Add(elapsedMs)
-
 	if err := g.composite.Render(elapsedMs, g.sceneSystemManager, g.distortionSystemManager); err != nil {
 		g.Fail(err)
 		return
@@ -344,19 +290,6 @@ func (g *Gameplay) Render(elapsedMs int64) {
 	g.overlaySystemManager.Process(elapsedMs)
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
 	g.interfaceSystemManager.Process(elapsedMs)
-
-	if g.Debug.Shows(client.DebugRates) {
-		g.SpriteBatch.Begin()
-		g.SpriteBatch.DrawText(
-			g.Font,
-			constants.DisplayWidth-200,
-			30,
-			fmt.Sprintf("%d ups, %d fps", g.updates.Count(), g.renders.Count()),
-			rendering.WithTextScale(0.5),
-			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
-		)
-		g.SpriteBatch.End()
-	}
 }
 
 func (g *Gameplay) IsOverlay() bool {

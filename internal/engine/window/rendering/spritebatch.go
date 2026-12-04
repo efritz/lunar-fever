@@ -45,6 +45,26 @@ type SpriteBatch struct {
 
 	// white is what FillRect and DrawLine draw with (see whiteTexture).
 	white *Texture
+
+	// stats counts what the batch has done since TakeStats last said.
+	stats BatchStats
+}
+
+// BatchStats is what a batch has done over some time, which says how well it is batching:
+// the sprites it was given against the draws that it took to put them on the screen.
+type BatchStats struct {
+	// Begins is how many times a batch was begun, Flushes how many times the buffer was sent
+	// to the graphics card to be drawn, and Sprites how many rectangles were drawn.
+	Begins, Flushes, Sprites int
+}
+
+// TakeStats returns what the batch has done since it was last asked, and starts counting
+// again.
+func (sb *SpriteBatch) TakeStats() BatchStats {
+	stats := sb.stats
+	sb.stats = BatchStats{}
+
+	return stats
 }
 
 // NewSpriteBatch returns a batch that draws to a window of the given size, with the given
@@ -91,6 +111,7 @@ func (sb *SpriteBatch) Begin() {
 	sb.shader.SetProjectionMatrix(sb.combinedMatrix())
 	sb.blend.apply()
 	sb.drawing = true
+	sb.stats.Begins++
 }
 
 func (sb *SpriteBatch) End() {
@@ -212,6 +233,8 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 	if !sb.drawing {
 		panic("not drawing")
 	}
+
+	sb.stats.Sprites++
 
 	// Flush if we're changing textures or buffer is full
 	if texture.ID != sb.textureID || len(sb.vertices) == cap(sb.vertices) {
@@ -345,6 +368,7 @@ func (sb *SpriteBatch) flush() {
 
 	sb.render()
 	sb.vertices = sb.vertices[:0]
+	sb.stats.Flushes++
 }
 
 func (sb *SpriteBatch) render() {

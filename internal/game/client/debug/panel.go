@@ -124,6 +124,9 @@ type panel struct {
 	shown  client.DebugDisplay
 	queued int
 
+	// rates is how fast the game last said it was going, as a line to show under the rest.
+	rates string
+
 	// drawn is how many lines of the terminal the panel takes up, and zero before it has
 	// been drawn.
 	drawn int
@@ -187,6 +190,16 @@ func (p *panel) report(ran int, shown client.DebugDisplay) {
 
 	p.queued = max(0, p.queued-ran)
 	p.shown = shown
+	p.drawLocked()
+}
+
+// setRates changes the line that says how fast the game is going, and draws the panel again.
+// The game says so once a second, so the panel is written no more often than that.
+func (p *panel) setRates(rates string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.rates = rates
 	p.drawLocked()
 }
 
@@ -267,5 +280,6 @@ func (p *panel) lines() []panelLine {
 		panelLine{"", stylePlain},
 		panelLine{"↑↓ move   space toggle   o only   a all   n none   ^C quit", styleDim},
 		panelLine{status, stylePlain},
+		panelLine{p.rates, styleTitle},
 	)
 }

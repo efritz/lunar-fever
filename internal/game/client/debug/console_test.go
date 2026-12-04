@@ -17,18 +17,18 @@ func TestExecute(t *testing.T) {
 		shown client.DebugDisplay
 		reply string
 	}{
-		{"on shows a display", []string{"on fps"}, client.DebugRates, "showing fps"},
-		{"on shows several", []string{"on fps breach"}, client.DebugRates | client.DebugBreach, "showing fps, breach"},
+		{"on shows a display", []string{"on collision"}, client.DebugColliders, "showing collision"},
+		{"on shows several", []string{"on collision breach"}, client.DebugColliders | client.DebugBreach, "showing collision, breach"},
 		{"on shows a set", []string{"on decompression"}, client.DebugRooms | client.DebugPressure | client.DebugBreach, "showing rooms, pressure, breach"},
 		{"off hides a display of a set", []string{"on decompression", "off breach"}, client.DebugRooms | client.DebugPressure, "showing rooms, pressure"},
-		{"off hides the last", []string{"on fps", "off fps"}, 0, "showing nothing"},
-		{"a name alone flips it", []string{"fps", "breach", "fps"}, client.DebugBreach, "showing breach"},
+		{"off hides the last", []string{"on collision", "off collision"}, 0, "showing nothing"},
+		{"a name alone flips it", []string{"collision", "breach", "collision"}, client.DebugBreach, "showing breach"},
 		{"toggle shows a set shown in part", []string{"on breach", "toggle decompression"}, client.DebugRooms | client.DebugPressure | client.DebugBreach, "showing rooms, pressure, breach"},
-		{"toggle hides a set shown in full", []string{"on decompression fps", "toggle decompression"}, client.DebugRates, "showing fps"},
-		{"only hides every other", []string{"on all", "only fps"}, client.DebugRates, "showing fps"},
-		{"case and space do not matter", []string{"  ON   Fps "}, client.DebugRates, "showing fps"},
-		{"an unknown name changes nothing", []string{"on fps", "on breach nope"}, client.DebugRates, `no display or set is called "nope": list names them`},
-		{"an unknown first word is an unknown name", []string{"nope fps"}, 0, `no display or set is called "nope": list names them`},
+		{"toggle hides a set shown in full", []string{"on decompression collision", "toggle decompression"}, client.DebugColliders, "showing collision"},
+		{"only hides every other", []string{"on all", "only collision"}, client.DebugColliders, "showing collision"},
+		{"case and space do not matter", []string{"  ON   Collision "}, client.DebugColliders, "showing collision"},
+		{"an unknown name changes nothing", []string{"on collision", "on breach nope"}, client.DebugColliders, `no display or set is called "nope": list names them`},
+		{"an unknown first word is an unknown name", []string{"nope collision"}, 0, `no display or set is called "nope": list names them`},
 		{"a command with no names", []string{"on"}, 0, "on what? list names the displays and sets"},
 		{"an empty line", []string{""}, 0, ""},
 	} {
@@ -52,11 +52,11 @@ func TestExecute(t *testing.T) {
 
 func TestExecuteListMarksWhatIsShown(t *testing.T) {
 	var overlay client.DebugOverlay
-	overlay.Show(client.DebugColliders | client.DebugNavmesh | client.DebugRooms | client.DebugPressure | client.DebugBreach)
+	overlay.Show(client.DebugNavmesh | client.DebugRooms | client.DebugPressure | client.DebugBreach)
 
 	list := execute(&overlay, "list")
-	assert.Contains(t, list, "[x] collision")
-	assert.Contains(t, list, "[ ] fps")
+	assert.Contains(t, list, "[x] navmesh")
+	assert.Contains(t, list, "[ ] collision")
 	assert.Contains(t, list, "[~] pathfinding")
 	assert.Contains(t, list, "[x] decompression")
 
@@ -100,7 +100,7 @@ func TestConsoleSystemWithoutATerminal(t *testing.T) {
 
 func TestTerminalReadsLines(t *testing.T) {
 	var out bytes.Buffer
-	terminal := NewTerminal(strings.NewReader("on fps\nlist\n"), &out)
+	terminal := NewTerminal(strings.NewReader("on collision\nlist\n"), &out)
 
 	// The reader closes the channel at the end of the input, so ranging over it reads all.
 	var lines []string
@@ -108,6 +108,6 @@ func TestTerminalReadsLines(t *testing.T) {
 		lines = append(lines, line)
 	}
 
-	assert.Equal(t, []string{"on fps", "list"}, lines)
+	assert.Equal(t, []string{"on collision", "list"}, lines)
 	assert.Contains(t, out.String(), "help")
 }

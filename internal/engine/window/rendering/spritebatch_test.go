@@ -1,6 +1,7 @@
 package rendering
 
 import (
+	"image"
 	stdmath "math"
 	"testing"
 
@@ -338,4 +339,22 @@ func TestSpriteBatchDrawDoesNotAllocate(t *testing.T) {
 		sb.FillRect(10, 20, 30, 40, White, WithRotation(1))
 	})
 	assert.Zero(t, allocs, "a sprite is drawn many hundreds of times a frame")
+}
+
+func TestTheBatchCountsWhatItDraws(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		other := uploadTexture(image.NewRGBA(image.Rect(0, 0, 1, 1)))
+
+		scene.batch.TakeStats()
+
+		scene.batch.Begin()
+		for range 3 {
+			scene.batch.FillRect(0, 0, 4, 4, redColor)
+		}
+		scene.batch.Draw(other, 8, 8, 4, 4)
+		scene.batch.End()
+
+		assert.Equal(t, BatchStats{Begins: 1, Flushes: 2, Sprites: 4}, scene.batch.TakeStats(), "a change of texture is a flush, as is the end")
+		assert.Equal(t, BatchStats{}, scene.batch.TakeStats(), "asking starts the count again")
+	})
 }

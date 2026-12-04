@@ -134,6 +134,22 @@ func (t *Terminal) report(ran int, shown client.DebugDisplay) {
 	}
 }
 
+// Rates shows how fast the game is going, as a line under the panel that is written over
+// again each time the game says: updates and frames a second, how long a frame took on
+// average, and how many times the sprite batch drew for each. It is for reading the true rate,
+// which nothing is drawn in the window for. Where lines are typed and answered there is no
+// panel to write it on, and a line a second would bury the answers, so it says nothing.
+func (t *Terminal) Rates(updates, frames, drawsPerFrame float64) {
+	if t == nil || t.panel == nil || frames <= 0 {
+		return
+	}
+
+	t.panel.setRates(fmt.Sprintf(
+		"%.0f ups   %.0f fps (%.2f ms a frame)   %.1f draws a frame",
+		updates, frames, 1000/frames, drawsPerFrame,
+	))
+}
+
 // terminalBacklog is how many lines may be typed between two updates before the reader waits
 // for the game.
 const terminalBacklog = 16

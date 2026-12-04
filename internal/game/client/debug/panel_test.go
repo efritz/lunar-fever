@@ -29,9 +29,9 @@ func testPanel(width int) (*panel, *bytes.Buffer) {
 func TestPanelPress(t *testing.T) {
 	p, _ := testPanel(80)
 
-	assert.Equal(t, "toggle fps", p.press(keyToggle))
+	assert.Equal(t, "toggle collision", p.press(keyToggle))
 	assert.Empty(t, p.press(keyDown))
-	assert.Equal(t, "only collision", p.press(keyOnly))
+	assert.Equal(t, "only navmesh", p.press(keyOnly))
 	assert.Equal(t, "on all", p.press(keyAll))
 	assert.Equal(t, "off all", p.press(keyNone))
 
@@ -39,7 +39,7 @@ func TestPanelPress(t *testing.T) {
 	assert.Empty(t, p.press(keyUp))
 	assert.Equal(t, "toggle decompression", p.press(keyToggle), "up from the first row is the last, a set")
 	assert.Empty(t, p.press(keyDown))
-	assert.Equal(t, "toggle fps", p.press(keyToggle))
+	assert.Equal(t, "toggle collision", p.press(keyToggle))
 }
 
 // Every line a key can stand for is one the console runs.
@@ -67,13 +67,13 @@ func plainLines(p *panel) []string {
 
 func TestPanelLines(t *testing.T) {
 	p, _ := testPanel(80)
-	p.report(0, client.DebugColliders|client.DebugNavmesh|client.DebugRooms|client.DebugPressure|client.DebugBreach)
+	p.report(0, client.DebugNavmesh|client.DebugRooms|client.DebugPressure|client.DebugBreach)
 	p.press(keyDown)
 
 	lines := plainLines(p)
 	text := strings.Join(lines, "\n")
-	assert.Contains(t, text, "   [ ] fps ")
-	assert.Contains(t, text, " > [x] collision ")
+	assert.Contains(t, text, "   [ ] collision ")
+	assert.Contains(t, text, " > [x] navmesh ")
 	assert.Contains(t, text, "   [~] pathfinding ")
 	assert.Contains(t, text, "   [x] decompression ")
 
@@ -93,9 +93,9 @@ func TestPanelCountsWhatIsQueued(t *testing.T) {
 	p.dropped()
 	assert.Equal(t, 2, p.queued)
 
-	p.report(2, client.DebugRates)
+	p.report(2, client.DebugColliders)
 	assert.Zero(t, p.queued)
-	assert.Equal(t, client.DebugRates, p.shown)
+	assert.Equal(t, client.DebugColliders, p.shown)
 }
 
 func TestPanelDraw(t *testing.T) {
@@ -116,7 +116,7 @@ func TestPanelDraw(t *testing.T) {
 	p.report(0, 0)
 	assert.Empty(t, out.String())
 
-	p.report(0, client.DebugRates)
+	p.report(0, client.DebugColliders)
 	assert.NotEmpty(t, out.String())
 }
 
@@ -133,10 +133,42 @@ func TestConsoleSystemReportsToThePanel(t *testing.T) {
 
 	s.Process(8)
 	assert.Zero(t, p.queued)
-	assert.Equal(t, client.DebugRates, p.shown)
+	assert.Equal(t, client.DebugColliders, p.shown)
 	assert.NotContains(t, out.String(), "showing")
 
 	ctx.Debug.Toggle()
 	s.Process(8)
 	assert.Zero(t, p.shown)
+}
+
+// The game says how fast it is going and the panel writes it under the rest, over the one
+// before, so that it is a line that changes and not a log.
+func TestPanelShowsHowFastTheGameGoes(t *testing.T) {
+	p, out := testPanel(80)
+	terminal := &Terminal{panel: p, out: out}
+
+	terminal.Rates(120, 905, 4.5)
+
+	lines := plainLines(p)
+	assert.Equal(t, "120 ups   905 fps (1.10 ms a frame)   4.5 draws a frame", lines[len(lines)-1])
+
+	out.Reset()
+	terminal.Rates(120, 1000, 4)
+	assert.Contains(t, out.String(), "1000 fps (1.00 ms a frame)")
+	assert.NotContains(t, out.String(), "905 fps", "drawn over the last, not after it")
+}
+
+// Without a panel, or a game, there is nowhere to write it, and no frames is no rate.
+func TestRatesAreWrittenOnlyWhereThereIsAPanel(t *testing.T) {
+	var out bytes.Buffer
+
+	var none *Terminal
+	none.Rates(1, 1, 1)
+
+	NewTerminal(strings.NewReader(""), &out).Rates(120, 905, 4)
+	assert.NotContains(t, out.String(), "fps", "lines are typed and answered here, and a line a second would bury them")
+
+	p, panelOut := testPanel(80)
+	(&Terminal{panel: p, out: panelOut}).Rates(0, 0, 0)
+	assert.Empty(t, panelOut.String())
 }

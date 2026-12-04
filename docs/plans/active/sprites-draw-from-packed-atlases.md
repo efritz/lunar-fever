@@ -58,8 +58,9 @@ are checked.
 ### Phase A: the packer lands
 
 1. **Count the draws, and keep the count.** The batch counts `Begin`s, flushes, and sprites
-   (`SpriteBatch.TakeStats`), and the debug overlay's rates line shows draws a frame beside
-   updates and frames a second. Record the baseline (14, 38, 645) here.
+   (`SpriteBatch.TakeStats`), and the loop reports updates and frames a second and draws a
+   frame once a second to the terminal the game was started in (`window.Config.OnRates`), which
+   draws nothing in the window. Record the baseline (14, 38, 645) here.
 
 2. **atlaspack.** A module of its own, standard library only, run as `soundgen` is (`go -C`
    the module, `run .`, the source tree and the atlas output as arguments). For each pack it
@@ -173,7 +174,8 @@ the audit's report and in [debt.md](../debt.md).
 
 One commit for each, to `main`, with the frame rate before and after in the line below it.
 
-- [ ] 1. The draws are counted, and shown.
+- [x] 1. The draws are counted, and shown (2026-12-04). Shown on the terminal and not in the
+  window. Baseline on the default map, before any of this: about 950 fps, 38 draws a frame.
 - [ ] 2. atlaspack, and its hook in `scripts/generate.sh`.
 - [ ] 3. The art reorganized.
 - [ ] 4. The engine reads the atlas; glyphs and a white pixel in it.
@@ -203,6 +205,9 @@ One commit for each, to `main`, with the frame rate before and after in the line
   the world's accessor, so the headless world is unchanged. **Drivers are collected per frame**
   in the render system, with no change to the world.
 - 2026-12-04: Dust and composite items are skipped for now.
+- 2026-12-04: **The rate is read from the terminal, and there is no on-screen counter** (the
+  owner's word): the `fps` display of the debug overlay is removed, and the loop, not
+  gameplay, counts, so it covers menus too. A terminal that is not a panel prints nothing.
 
 ## Discoveries
 

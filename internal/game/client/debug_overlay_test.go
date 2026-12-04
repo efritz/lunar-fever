@@ -14,13 +14,13 @@ func TestDebugOverlayToggle(t *testing.T) {
 	overlay.Toggle()
 	assert.True(t, overlay.ShowsAll(client.DebugAll))
 
-	overlay.Only(client.DebugRates | client.DebugPaths)
+	overlay.Only(client.DebugColliders | client.DebugPaths)
 	overlay.Toggle()
 	assert.False(t, overlay.Shows(client.DebugAll))
 
 	overlay.Toggle()
-	assert.True(t, overlay.ShowsAll(client.DebugRates|client.DebugPaths))
-	assert.False(t, overlay.Shows(client.DebugAll&^(client.DebugRates|client.DebugPaths)))
+	assert.True(t, overlay.ShowsAll(client.DebugColliders|client.DebugPaths))
+	assert.False(t, overlay.Shows(client.DebugAll&^(client.DebugColliders|client.DebugPaths)))
 }
 
 func TestDebugOverlayFlip(t *testing.T) {

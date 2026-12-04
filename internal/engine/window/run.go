@@ -21,6 +21,11 @@ type Config struct {
 
 	// Audio says where the game's sounds are. A game without any is silent.
 	Audio audio.Config
+
+	// OnRates, if it is set, is called on the game's thread once for each second of frames,
+	// with how fast the game went in it. Nothing is drawn for it, so it is how the true rate
+	// is read: a game that draws its own rate is slower for it.
+	OnRates func(Rates)
 }
 
 // Run opens the window and runs the game until the window is closed or something calls
@@ -46,7 +51,7 @@ func Run(config Config, initialView func(engineCtx *Context) view.View) error {
 		return err
 	}
 
-	delegate := &windowLoop{Context: engineCtx, initialView: initialView, profiler: profiler}
+	delegate := &windowLoop{Context: engineCtx, initialView: initialView, profiler: profiler, onRates: config.OnRates}
 	delegate.loop = loop.New(delegate)
 	delegate.loop.Start()
 
@@ -60,6 +65,11 @@ type windowLoop struct {
 	loop        *loop.Game
 	initialView func(engineCtx *Context) view.View
 	profiler    *profiling.Session
+
+	// onRates is told how fast the game went, and rates counts for it. Neither is used when
+	// onRates is nil.
+	onRates func(Rates)
+	rates   rateReporter
 }
 
 func (l *windowLoop) Init() {
@@ -88,6 +98,10 @@ func (l *windowLoop) Update(elapsedMs int64) {
 		return
 	}
 
+	if l.onRates != nil {
+		l.rates.update(elapsedMs)
+	}
+
 	input := telemetry.Start("input")
 	l.Keyboard.Update()
 	l.Mouse.Update()
@@ -113,6 +127,12 @@ func (l *windowLoop) Render(elapsedMs int64) {
 	clear.End()
 
 	l.ViewManager.Render(elapsedMs)
+
+	if l.onRates != nil {
+		if rates, ok := l.rates.frame(elapsedMs, l.SpriteBatch.TakeStats()); ok {
+			l.onRates(rates)
+		}
+	}
 
 	// Vsync is off (rendering.InitContext), so a swap hands the frame over and does not wait
 	// for the display.
