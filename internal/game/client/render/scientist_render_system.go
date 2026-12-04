@@ -2,6 +2,7 @@ package render
 
 import (
 	stdmath "math"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -9,34 +10,72 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
-	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn
 // with is up to its scientistAnimation.
 type scientistRenderSystem struct {
 	*client.GameContext
-	sprites    *scientistSprites
-	animations map[int64]*scientistAnimation
+	sprites *scientistSprites
+
+	// animations are by the id of the entity, as the components of a manager are: ids are
+	// counted from one and never used again, so a slice is read where a map would be hashed.
+	// An entity that is removed gives its slot up.
+	animations []*scientistAnimation
+
+	// drivers are the scientists at the wheel of a rover, found once for each frame and not
+	// by asking every rover about every scientist.
+	drivers []entity.Entity
 }
 
 func NewScientistRenderSystem(ctx *client.GameContext) system.System {
-	return &scientistRenderSystem{
-		GameContext: ctx,
-		animations:  map[int64]*scientistAnimation{},
-	}
+	return &scientistRenderSystem{GameContext: ctx}
 }
 
 func (s *scientistRenderSystem) Init() {
 	s.sprites = newScientistSprites(s.Sprites.Scientist)
+	s.EntityManager.Removed.Subscribe(s.onEntityRemoved)
+}
+
+func (s *scientistRenderSystem) onEntityRemoved(e entity.RemovedEvent) {
+	if id := int(e.Entity.ID); id < len(s.animations) {
+		s.animations[id] = nil
+	}
+}
+
+// animation returns the animation of a scientist, which it begins the first time it is asked.
+func (s *scientistRenderSystem) animation(e entity.Entity) *scientistAnimation {
+	id := int(e.ID)
+	if id >= len(s.animations) {
+		s.animations = append(s.animations, make([]*scientistAnimation, id+1-len(s.animations))...)
+	}
+
+	if s.animations[id] == nil {
+		s.animations[id] = newScientistAnimation(s.sprites)
+	}
+
+	return s.animations[id]
+}
+
+// findDrivers lists the scientists at the wheel of a rover, which are not seen.
+func (s *scientistRenderSystem) findDrivers() {
+	s.drivers = s.drivers[:0]
+
+	for _, rover := range s.RoverCollection.Entities() {
+		if roverComponent, ok := s.RoverComponentManager.GetComponent(rover); ok && roverComponent.Driven {
+			s.drivers = append(s.drivers, roverComponent.Driver)
+		}
+	}
 }
 
 func (s *scientistRenderSystem) Process(elapsedMs int64) {
+	s.findDrivers()
+
 	s.SpriteBatch.Begin()
 
 	for _, entity := range s.ScientistCollection.Entities() {
 		// A scientist in the rover is not seen
-		if _, driving := world.Driving(s.World, entity); driving {
+		if slices.Contains(s.drivers, entity) {
 			continue
 		}
 
@@ -53,11 +92,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	}
 	body := physicsComponent.Body
 
-	animation, ok := s.animations[entity.ID]
-	if !ok {
-		animation = newScientistAnimation(s.sprites)
-		s.animations[entity.ID] = animation
-	}
+	animation := s.animation(entity)
 
 	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over

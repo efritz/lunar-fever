@@ -3,9 +3,14 @@ package render
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/sprites"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // testScientistSprites returns sprites whose frames can be told apart without loading any
@@ -133,4 +138,39 @@ func TestScientistSpritesFallenHead(t *testing.T) {
 
 	_, _, ok := sprites.fallenHead(sprites.standing())
 	assert.False(t, ok, "a frame that is not of the fall has no fallen head")
+}
+
+// A scientist keeps one animation for as long as it is there, found by its id in a slice that
+// grows to hold it, and gives it up when it is removed.
+func TestAScientistKeepsItsAnimationUntilItIsRemoved(t *testing.T) {
+	s := &scientistRenderSystem{sprites: testScientistSprites()}
+
+	first, other := entity.Entity{ID: 3}, entity.Entity{ID: 40}
+
+	a := s.animation(first)
+	assert.NotNil(t, a)
+	assert.Same(t, a, s.animation(first), "the same animation each time")
+	assert.NotSame(t, a, s.animation(other), "and one of its own for another")
+
+	s.onEntityRemoved(entity.RemovedEvent{Entity: first})
+	assert.NotSame(t, a, s.animation(first), "a removed entity starts again")
+
+	assert.NotPanics(t, func() { s.onEntityRemoved(entity.RemovedEvent{Entity: entity.Entity{ID: 9999}}) }, "one that was never drawn is nothing to forget")
+}
+
+// The scientists that are not drawn are those at the wheel of a rover, as world.Driving says.
+func TestTheDriversOfRoversAreTheScientistsThatAreNotSeen(t *testing.T) {
+	ctx, player := clienttest.GameContext(t)
+	rover := world.CreateRover(ctx.World, math.Vector{X: 100, Y: 100})
+	s := &scientistRenderSystem{GameContext: ctx}
+
+	s.findDrivers()
+	assert.Empty(t, s.drivers)
+
+	require.True(t, world.EnterRover(ctx.World, player, rover))
+	s.findDrivers()
+	assert.Equal(t, []entity.Entity{player}, s.drivers)
+
+	_, driving := world.Driving(ctx.World, player)
+	assert.True(t, driving, "which is who world.Driving says")
 }

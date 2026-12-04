@@ -207,7 +207,9 @@ One commit for each, to `main`, with the frame rate before and after in the line
   health number are laid out once and when they change. A 20 character line is 24 ns to
   replay and 302 ns to lay out. The pause screen (the game frozen, HUD and all) is the same
   to the byte.
-- [ ] 9. Findings b and c.
+- [x] 2026-12-04: 9. Findings b and c: a scientist's animation is found in a slice by its
+  entity id and dropped when the entity is removed, and the drivers of the rovers are found
+  once a frame where each scientist asked every rover.
 - [ ] 10. Findings g and h.
 - [ ] 11. Findings j and k.
 - [ ] 12. Color in four bytes.
