@@ -149,3 +149,59 @@ func TestAFloatTargetKeepsWhatIsAboveOne(t *testing.T) {
 		})
 	}
 }
+
+// drawSomeFrame draws what a frame holds that could come out differently when it goes through a
+// target: overlapping sprites that are translucent, turned, and not on whole pixels, and a
+// sprite of a texture.
+func drawSomeFrame(batch *SpriteBatch, texture Texture) {
+	batch.Begin()
+	batch.FillRect(0, 0, glWidth, glHeight, Color{R: 0.2, G: 0.3, B: 0.4, A: 1})
+	batch.FillRect(5.3, 7.7, 30.2, 20.9, Color{R: 1, G: 0.5, B: 0, A: 0.6}, WithRotation(0.4))
+	batch.FillRect(20.5, 12.25, 33.3, 25.1, Color{R: 0, G: 0.9, B: 0.7, A: 0.35})
+	batch.Draw(texture, 3.5, 40.25, 21.5, 11.5, WithColor(Color{R: 1, G: 1, B: 1, A: 0.8}))
+	batch.End()
+}
+
+func TestAFrameDrawnThroughATargetIsThePictureDrawnDirectly(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		texture := redAndBlue()
+
+		drawSomeFrame(scene.batch, texture)
+		direct := ReadPixels(glWidth, glHeight)
+
+		Clear(Color{})
+		target, err := NewTarget(glWidth, glHeight, TargetRGBA8)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer target.Delete()
+
+		scene.targets.Push(target)
+		Clear(Color{})
+		drawSomeFrame(scene.batch, texture)
+		scene.targets.Pop()
+
+		scene.batch.Begin()
+		scene.batch.SetBlendMode(BlendOpaque)
+		scene.batch.DrawFullscreen(target.Texture())
+		scene.batch.End()
+		through := ReadPixels(glWidth, glHeight)
+
+		assert.Equal(t, direct.Pix, through.Pix)
+	})
+}
+
+func TestDrawFullscreenIgnoresTheViewMatrixAndPutsItBack(t *testing.T) {
+	withGL(t, func(scene *glScene) {
+		shifted := scene.batch.viewMatrix
+		shifted.M03 = 20
+
+		scene.batch.SetViewMatrix(shifted)
+		scene.batch.Begin()
+		scene.batch.DrawFullscreen(redAndBlue(), WithColor(White))
+		assert.Equal(t, shifted, scene.batch.viewMatrix)
+		scene.batch.End()
+
+		assert.Equal(t, [4]uint8{255, 0, 0, 255}, scene.pixel(1, 8), "still at the left edge of the window")
+	})
+}

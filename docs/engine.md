@@ -241,6 +241,12 @@ an orientation, and velocities. There are no circles: round things are octagons
   framebuffer's and not the window's, so a target the size of the window is
   `Context.FramebufferWidth` across, and the batch's matrices, which are in units, fill it
   whatever its size.
+- **`SpriteBatch.DrawFullscreen` draws a texture over the whole of what is drawn into,** in
+  the space of the window whatever the view matrix is, and puts the matrix back. It is how a
+  target is drawn from, with `BlendOpaque` to copy it and with `SetShader` to pass it
+  through a shader. A frame drawn into a target and copied over the window comes out byte
+  for byte as it would drawn to the window (`target_test.go` holds that, with translucent
+  and turned sprites off the pixel grid).
 - **`Target.Texture()` is the right way up.** GL stores an image bottom row first, so the
   texture has its vertical coordinates turned over and drawing it through the batch shows
   what was drawn. That is why it is drawn whole: a `Region` of it counts from the wrong edge.

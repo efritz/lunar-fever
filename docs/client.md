@@ -27,11 +27,21 @@ manager, and a render manager, and is the only place the systems of the game are
 - **Update** is `systems.Add` from the world with the client's controllers in the place the
   world leaves for them, and then the camera director. Every update system is in layer
   zero, so the order they are added in is the order they run in.
-- **Render** is one manager whose layers are the draw order, from the ground up. Systems
-  that share a layer draw in the order they were added. A new render system takes the
-  layer of what it should cover.
+- **Render** is two managers and then the interface, whose layers are one list of the draw
+  order, from the ground up. Systems that share a layer draw in the order they were added.
+  A new render system takes the layer of what it should cover.
+  - **The scene** (layers 0 to 5) is drawn into a target of its own, `Gameplay.scene`, and
+    the target is then drawn over the window whole (`renderScene`, in the `scene` and
+    `composite` telemetry spans). Between the two is where the picture of the world can be
+    changed as a picture, and today nothing is: a frame comes out to the pixel as it did when
+    the scene was drawn straight to the window.
+  - **The overlay** (layers 6 to 10) is drawn through the camera onto the window over that
+    picture, so nothing that moves or tints the scene reaches the prompts, labels, bars, and
+    the radial menu.
+  - A system goes in the scene if it is something of the world that the air or a blast
+    would move, and in the overlay if it is read and not seen through.
 
-  | Layer | Draws                                                                   |
+  | Layer | Draws (0 to 5 the scene, 6 to 10 the overlay)                           |
   | ----- | ----------------------------------------------------------------------- |
   | 0     | the regolith                                                            |
   | 1     | the base, and with debug on the navigation mesh and graph               |

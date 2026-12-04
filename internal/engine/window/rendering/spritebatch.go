@@ -33,6 +33,7 @@ type SpriteBatch struct {
 	blend            BlendMode
 	viewMatrix       math.Matrix4f32
 	projectionMatrix math.Matrix4f32
+	width, height    float32
 	drawing          bool
 	vertices         []float32
 	textureID        uint32
@@ -57,6 +58,8 @@ func NewSpriteBatch(shader *Shader, width, height float32) *SpriteBatch {
 		shader:           shader,
 		viewMatrix:       math.IdentityMatrix,
 		projectionMatrix: projectionMatrix,
+		width:            width,
+		height:           height,
 		vertices:         make([]float32, 0, n),
 	}
 }
@@ -276,6 +279,20 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 
 	// Keep reference to texture for future flush
 	sb.textureID = texture.ID
+}
+
+// DrawFullscreen draws a texture over the whole of the window, or of the target that is being
+// drawn into, in the space of the window and whatever the view matrix is: a camera's matrix
+// is set aside for it and put back. It is how a target is drawn from, whole, to be shown or
+// to be passed through a shader (SetShader). The options are those of Draw.
+func (sb *SpriteBatch) DrawFullscreen(texture Texture, optionFns ...DrawOptionFunc) {
+	view := sb.viewMatrix
+	if view != math.IdentityMatrix {
+		sb.SetViewMatrix(math.IdentityMatrix)
+		defer sb.SetViewMatrix(view)
+	}
+
+	sb.Draw(texture, 0, 0, sb.width, sb.height, optionFns...)
 }
 
 // FillRect draws a rectangle of one color. It takes the options Draw does, such as a

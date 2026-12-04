@@ -94,7 +94,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 2. A shader type, and the state a batch draws with.
 - [x] 2026-12-04: 3. Textures that can be filtered and clamped.
 - [x] 2026-12-04: 4. Targets.
-- [ ] 5. The frame in two halves.
+- [x] 2026-12-04: 5. The frame in two halves.
 - [ ] 6. The distortion buffer and the flow field.
 - [ ] 7. Debris and dust.
 - [ ] 8. Text through the batch.
@@ -121,5 +121,12 @@ Words that are this plan's own:
 - 2026-12-04: a hidden window and a GL 4.1 core context can be made inside the Claude
   sandbox, so the tests that draw run there and need no skip in practice. The main goroutine
   has to be the one that makes the window (a locked main thread), which `TestMain` does.
+
+- 2026-12-04: the frame through a target is the frame drawn directly, to the byte: in a test
+  of the rendering package with translucent, turned sprites off the pixel grid, and in the
+  game, where a screenshot of the default level after ten frames is byte-identical before
+  and after (taken with a throwaway program that wrapped the gameplay view, not committed).
+  Three thousand frames took 3.2 to 3.7 seconds on the old path and 3.2 to 3.5 on the new,
+  which is inside the run-to-run noise.
 
 ## Outcome

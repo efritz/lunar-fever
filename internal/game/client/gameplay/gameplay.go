@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/telemetry"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
@@ -29,10 +30,18 @@ type Gameplay struct {
 
 	screens             *menu.Screens
 	updateSystemManager *system.Manager
-	renderSystemManager *system.Manager
 
-	// interfaceSystemManager draws what is laid over the world in the space of the window.
+	// sceneSystemManager draws the world, from the ground up, into the scene target, which a
+	// pass then draws to the window. overlaySystemManager draws what is laid over the world
+	// through the camera, on the window, and interfaceSystemManager what is laid over that in
+	// the space of the window.
+	sceneSystemManager     *system.Manager
+	overlaySystemManager   *system.Manager
 	interfaceSystemManager *system.Manager
+
+	// scene is what the world is drawn into. It is made on the first frame: building a game
+	// is not done on the game's thread, and a target needs the window.
+	scene *rendering.Target
 
 	// updates and renders count the updates and frames of the last second, for the debug
 	// overlay.
@@ -149,7 +158,8 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 		GameContext:            gameCtx,
 		screens:                screens,
 		updateSystemManager:    newUpdateSystems(gameCtx, terminal),
-		renderSystemManager:    newRenderSystems(gameCtx),
+		sceneSystemManager:     newSceneSystems(gameCtx),
+		overlaySystemManager:   newOverlaySystems(gameCtx),
 		interfaceSystemManager: newInterfaceSystems(gameCtx),
 	}
 
@@ -185,8 +195,10 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 	return manager
 }
 
-// newRenderSystems returns what draws a frame, from the ground up.
-func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
+// newSceneSystems returns what draws the world, from the ground up. These are drawn into a
+// target of their own and then to the window, which is where the picture of the world can be
+// moved, tinted, or blurred before what is laid over it is drawn.
+func newSceneSystems(gameCtx *client.GameContext) *system.Manager {
 	// The mesh is asked of the world on every frame: a breach puts a new one in its place.
 	base := func() *navmesh.Base { return gameCtx.Base }
 	debugging := func() bool { return gameCtx.Debug.Shows(client.DebugNavmesh) }
@@ -201,6 +213,15 @@ func newRenderSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewRoverRenderSystem(gameCtx), 3)
 	manager.Add(debug.NewPhysicsRenderSystem(gameCtx), 4)
 	manager.Add(render.NewDoorRenderSystem(gameCtx), 5)
+
+	return manager
+}
+
+// newOverlaySystems returns what is drawn through the camera over the picture of the world,
+// which no effect on the world moves: prompts, labels, bars, and the radial menu. Their
+// layers go on from those of the scene, so that the order of all of them is one list.
+func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
+	manager := system.NewManager()
 	manager.Add(render.NewInteractionRenderSystem(gameCtx), 6)
 	manager.Add(debug.NewRoomLabelRenderSystem(gameCtx), 7)
 	manager.Add(debug.NewRoomGraphRenderSystem(gameCtx), 7)
@@ -230,14 +251,21 @@ func newInterfaceSystems(gameCtx *client.GameContext) *system.Manager {
 
 func (g *Gameplay) Init() {
 	g.updateSystemManager.Init()
-	g.renderSystemManager.Init()
+	g.sceneSystemManager.Init()
+	g.overlaySystemManager.Init()
 	g.interfaceSystemManager.Init()
 }
 
 func (g *Gameplay) Exit() {
 	g.updateSystemManager.Exit()
-	g.renderSystemManager.Exit()
+	g.sceneSystemManager.Exit()
+	g.overlaySystemManager.Exit()
 	g.interfaceSystemManager.Exit()
+
+	if g.scene != nil {
+		g.scene.Delete()
+		g.scene = nil
+	}
 }
 
 func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
@@ -298,8 +326,10 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 func (g *Gameplay) Render(elapsedMs int64) {
 	g.renders.Add(elapsedMs)
 
+	g.renderScene(elapsedMs)
+
 	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
-	g.renderSystemManager.Process(elapsedMs)
+	g.overlaySystemManager.Process(elapsedMs)
 	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
 	g.interfaceSystemManager.Process(elapsedMs)
 
@@ -312,6 +342,38 @@ func (g *Gameplay) Render(elapsedMs int64) {
 			rendering.WithTextColor(rendering.Color{0, 0, 0, 1}),
 		)
 	}
+}
+
+// renderScene draws the world into the scene target and then the target over the window,
+// whole and as it is. Everything that is to change the picture of the world does so between
+// the two, and nothing does yet: what the window shows is what drawing the world straight to
+// it showed, to the pixel.
+func (g *Gameplay) renderScene(elapsedMs int64) {
+	if g.scene == nil {
+		scene, err := rendering.NewTarget(g.FramebufferWidth, g.FramebufferHeight, rendering.TargetRGBA8)
+		if err != nil {
+			g.Fail(fmt.Errorf("scene target: %w", err))
+			return
+		}
+
+		g.scene = scene
+	}
+
+	drawing := telemetry.Start("scene")
+	g.Targets.Push(g.scene)
+	rendering.Clear(rendering.Color{})
+	g.SpriteBatch.SetViewMatrix(g.Camera.ViewMatrix())
+	g.sceneSystemManager.Process(elapsedMs)
+	g.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
+	g.Targets.Pop()
+	drawing.End()
+
+	composite := telemetry.Start("composite")
+	g.SpriteBatch.Begin()
+	g.SpriteBatch.SetBlendMode(rendering.BlendOpaque)
+	g.SpriteBatch.DrawFullscreen(g.scene.Texture())
+	g.SpriteBatch.End()
+	composite.End()
 }
 
 func (g *Gameplay) IsOverlay() bool {
