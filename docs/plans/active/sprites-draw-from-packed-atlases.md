@@ -27,8 +27,8 @@ are the same to the byte, and in tests that read pixels.
 **Today** (`internal/engine/window/rendering/textures.go`, `texture_loader.go`,
 `assets/embed.go`):
 
-- 47 PNGs under `assets/textures`, each its own GL texture, loaded by name on first use from a
-  render system's `Init`. Frames of an animation are a file each (`LoadFrames`). `base.png`,
+- 47 PNGs (before milestone 3 moved them), each its own GL texture, loaded by name on first
+  use from a render system's `Init`. Frames of an animation are a file each (`LoadFrames`). `base.png`,
   `fixtures.png`, and `regolith.png` are sheets cut with `Region(x*64, y*64, ...)`, and those
   numbers are scattered through `maprender`, `door_render_system.go`, the menus, and the rover.
   Every image is exactly the size the code crops it to.
@@ -161,8 +161,8 @@ the audit's report and in [debt.md](../debt.md).
   default map: flushes from 38 to five or fewer, sprites the same 645 (a body and a head are
   still two sprites). `BaseRenderer.Render` stays at 23 µs, and the frame rate is recorded at
   each step in Progress.
-- **Still screens are the same to the byte**: the pause menu, the objective panel, and the
-  editor by `./scripts/screenshot.sh`, before and after each milestone that changes drawing. A
+- **Still screens are the same to the byte**: the pause menu and the editor (the objective
+  panel is laid over a game that is running, and is not still) by `./scripts/screenshot.sh`, before and after each milestone that changes drawing. A
   moving scene is compared by looking. `target_test.go` holds that a frame drawn into a target
   is the window's frame, and still must.
 - A test of each: the packer places nothing over anything, keeps every margin, and writes the
@@ -179,7 +179,9 @@ One commit for each, to `main`, with the frame rate before and after in the line
 - [x] 2026-12-04: 1. The draws are counted, and shown on the terminal and not in the
   window. Baseline on the default map, before any of this: about 950 fps, 38 draws a frame.
 - [ ] 2. atlaspack, and its hook in `scripts/generate.sh`.
-- [ ] 3. The art reorganized.
+- [x] 2026-12-04: 3. The art reorganized under the source tree, one pack (`game`), with the
+  hook in `scripts/generate.sh`. The atlas it makes is 1024 by 764, 58 sprites, 72% sprite.
+  The game still draws from the single files, by their new names.
 - [ ] 4. The engine reads the atlas; glyphs and a white pixel in it.
 - [ ] 5. The sprites package; findings a and i.
 - [ ] 6. A flush is for a change.

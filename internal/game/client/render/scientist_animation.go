@@ -34,12 +34,12 @@ type scientistSprites struct {
 
 func loadScientistSprites(loader *rendering.TextureLoader) *scientistSprites {
 	return &scientistSprites{
-		heads:    loader.LoadFrames("character/headspack/head_1/head_1_%d", 4, 64, 64),
-		walk:     loader.LoadFrames("character/scientist_1/walk_1/sci_walk_1_%d", 8, 64, 64),
-		run:      loader.LoadFrames("character/scientist_1/run_1/sci_run_1_%d", 10, 64, 64),
-		interact: loader.LoadFrames("character/scientist_1/interact_1/sci_interact_1_%d", 3, 64, 64),
-		idle:     loader.LoadFrames("character/scientist_1/idle_2/sci_idle_2_%d", 8, 64, 64),
-		death:    loader.LoadFrames("character/scientist_1/die_1/sci_fall_1_%d", 6, fallFrameWidth, fallFrameHeight),
+		heads:    loader.LoadFrames("scientist/head/%d", 4, 64, 64),
+		walk:     loader.LoadFrames("scientist/walk/%d", 8, 64, 64),
+		run:      loader.LoadFrames("scientist/run/%d", 10, 64, 64),
+		interact: loader.LoadFrames("scientist/interact/%d", 3, 64, 64),
+		idle:     loader.LoadFrames("scientist/idle/%d", 8, 64, 64),
+		death:    loader.LoadFrames("scientist/death/%d", 6, fallFrameWidth, fallFrameHeight),
 	}
 }
 

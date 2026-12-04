@@ -1,0 +1,28 @@
+{
+  "sprites": [
+    {"name": "world/fixtures", "file": "world/fixtures.png"},
+    {"name": "world/door", "file": "world/base.png", "rect": [192, 126, 64, 2]},
+    {"name": "world/regolith/small", "file": "world/regolith.png", "rect": [0, 0, 71, 71]},
+    {"name": "world/regolith/medium", "file": "world/regolith.png", "rect": [0, 71, 141, 141]},
+    {"name": "world/regolith/large", "file": "world/regolith.png", "rect": [0, 212, 373, 373]},
+    {"name": "ui/pause", "file": "world/base.png", "rect": [192, 0, 32, 32]},
+    {"name": "ui/objectives", "file": "world/base.png", "rect": [224, 0, 32, 32]},
+    {"name": "rover/base", "file": "rover/base.png"},
+    {"name": "rover/axle", "file": "rover/axle.png"},
+    {"name": "rover/tire", "file": "rover/tire.png"}
+  ],
+  "grids": [
+    {"name": "world/tile/%d_%d", "file": "world/base.png", "cell": [64, 64]}
+  ],
+  "frames": [
+    {"group": "scientist/head", "file": "scientist/head/%d.png", "count": 4},
+    {"group": "scientist/walk", "file": "scientist/walk/%d.png", "count": 8},
+    {"group": "scientist/run", "file": "scientist/run/%d.png", "count": 10},
+    {"group": "scientist/interact", "file": "scientist/interact/%d.png", "count": 3},
+    {"group": "scientist/idle", "file": "scientist/idle/%d.png", "count": 8},
+    {"group": "scientist/death", "file": "scientist/death/%d.png", "count": 6}
+  ],
+  "reserve": [
+    {"name": "glyphs", "w": 512, "h": 256}
+  ]
+}

@@ -28,7 +28,7 @@ func (s *Screens) PauseMenu() view.View {
 }
 
 func (m *PauseMenu) Init() {
-	m.texture = m.TextureLoader.Load("base").Region(6*32, 0*32, 32, 32)
+	m.texture = m.TextureLoader.Load("world/base").Region(6*32, 0*32, 32, 32)
 }
 
 func (m *PauseMenu) Exit() {}

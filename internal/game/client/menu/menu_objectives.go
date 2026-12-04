@@ -29,7 +29,7 @@ func (s *Screens) ObjectiveMenu(objective func() world.Objective) view.View {
 }
 
 func (m *ObjectiveMenu) Init() {
-	m.texture = m.TextureLoader.Load("base").Region(7*32, 0*32, 32, 32)
+	m.texture = m.TextureLoader.Load("world/base").Region(7*32, 0*32, 32, 32)
 }
 
 func (m *ObjectiveMenu) Exit() {}

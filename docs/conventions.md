@@ -35,7 +35,9 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 generator that is committed, so that a clone carries the generator and a diff carries a
 change to it, and neither carries megabytes that say nothing the generator does not. The
 sounds of the game are the first ([audio.md](./audio.md)): `dev/soundgen` writes
-`assets/sounds/*.wav`, and the files are not in git.
+`assets/sounds/*.wav`, and the files are not in git. The atlases are the second
+([engine.md](./engine.md#atlases)): `dev/atlaspack` packs `assets/source` into
+`assets/atlases`.
 
 - **`scripts/generate.sh` is the one place that makes them.** It names what it writes on
   `# generates: <path>` lines, and runs each generator. `check.sh` runs it first, so that

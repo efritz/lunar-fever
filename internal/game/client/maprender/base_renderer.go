@@ -64,12 +64,12 @@ func newTileLayers(textures map[maps.TileBitIndex]baseTexture) (floor, overlay [
 }
 
 func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *rendering.TextureLoader, tileMap *maps.TileMap, renderDoors bool) *BaseRenderer {
-	floor, overlay := newTileLayers(newBaseTextureMap(textureLoader.Load("base"), renderDoors))
+	floor, overlay := newTileLayers(newBaseTextureMap(textureLoader.Load("world/base"), renderDoors))
 
 	return &BaseRenderer{
 		spriteBatch:   spriteBatch,
 		tileMap:       tileMap,
-		fixturesAtlas: textureLoader.Load("fixtures"),
+		fixturesAtlas: textureLoader.Load("world/fixtures"),
 		floor:         floor,
 		overlay:       overlay,
 	}

@@ -16,9 +16,11 @@ var assets embed.FS
 // them from (rendering.Assets, and audio.Assets).
 type Source struct{}
 
-// LoadTexture decodes textures/<name>.png.
+// LoadTexture decodes source/game/<name>.png, a file of the art that is packed into the
+// atlas (assets/source, and dev/atlaspack). The game draws from single files until the engine
+// reads the atlas.
 func (Source) LoadTexture(name string) (*image.RGBA, error) {
-	return decodeAsset("textures", name, "png", func(r io.Reader) (*image.RGBA, error) {
+	return decodeAsset("source/game", name, "png", func(r io.Reader) (*image.RGBA, error) {
 		img, err := png.Decode(r)
 		if err != nil {
 			return nil, err
