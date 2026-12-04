@@ -67,10 +67,9 @@ base or crowd pays. The breach is under its own heading above.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [../profiling.md](../profiling.md#drawing)
-- Each tile in view is asked for every kind of bit through a map of textures, twice a frame.
-  Read and not measured. [../profiling.md](../profiling.md#drawing)
-- Every render system begins and ends a sprite batch of its own, so a frame makes 38 draw
-  calls: one for each system and not for each texture. [../profiling.md](../profiling.md#drawing)
+- A frame makes 38 draw calls for 14 batches: most are a change of texture, 22 from the
+  eleven scientists alone, a body and a head from files of their own.
+  [../profiling.md](../profiling.md#drawing)
 - The prompt beside the player measures the distance to every door on every frame. Read and
   not measured. [../profiling.md](../profiling.md#drawing)
 - Every time in the profiling document was taken on a machine other sessions kept busy.
@@ -104,6 +103,9 @@ document is [../client.md](../client.md#effects).
 
 ## Done
 
+- Each tile in view is read once and tested against the textures that exist, where the
+  base renderer asked a map of textures for every kind of bit, twice a frame (a render of
+  32 by 18 tiles went from 131 µs to 23 µs). `tileLayer` in `internal/game/client/maprender`
 - The base renderer keeps the tile bits that exist only for drawing until the tiles change,
   where it derived them from a clone of the whole map on every frame, and a flush, a
   `Begin`, and a door no longer allocate.

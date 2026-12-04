@@ -15,16 +15,63 @@ type BaseRenderer struct {
 	tileMap       *maps.TileMap
 	decorated     *maps.TileMap
 	decoratedFrom *maps.TileMap
-	textures      map[maps.TileBitIndex]baseTexture
 	fixturesAtlas rendering.Texture
+
+	// floor and overlay are what a tile is drawn with, in the order that its bits are drawn
+	// in: the floor first, and then the rest of the bits that have a texture.
+	floor, overlay []tileLayer
+}
+
+// tileLayer is how a tile that has a bit set is drawn for it: the bit, and the texture with
+// the options to draw it, which are the same for every tile and so are made once and not on
+// every draw.
+type tileLayer struct {
+	mask    int64
+	texture rendering.Texture
+	options rendering.DrawOptions
+}
+
+// newTileLayers splits the textures of the bits into those of the floor and of everything
+// else, each in the order of maps.TileBitIndexes, which is the order that they are drawn in.
+func newTileLayers(textures map[maps.TileBitIndex]baseTexture) (floor, overlay []tileLayer) {
+	for _, bitIndex := range maps.TileBitIndexes {
+		baseTexture, ok := textures[bitIndex]
+		if !ok {
+			continue
+		}
+
+		layer := tileLayer{
+			mask:    1 << bitIndex,
+			texture: baseTexture.texture,
+			options: rendering.DrawOptions{
+				Color:    rendering.White,
+				ScaleX:   1,
+				ScaleY:   1,
+				Rotation: baseTexture.rotation,
+				OriginX:  constants.TileSize / 2,
+				OriginY:  constants.TileSize / 2,
+			},
+		}
+
+		if bitIndex == maps.FloorBit {
+			floor = append(floor, layer)
+		} else {
+			overlay = append(overlay, layer)
+		}
+	}
+
+	return floor, overlay
 }
 
 func NewBaseRenderer(spriteBatch *rendering.SpriteBatch, textureLoader *rendering.TextureLoader, tileMap *maps.TileMap, renderDoors bool) *BaseRenderer {
+	floor, overlay := newTileLayers(newBaseTextureMap(textureLoader.Load("base"), renderDoors))
+
 	return &BaseRenderer{
 		spriteBatch:   spriteBatch,
 		tileMap:       tileMap,
-		textures:      newBaseTextureMap(textureLoader.Load("base"), renderDoors),
 		fixturesAtlas: textureLoader.Load("fixtures"),
+		floor:         floor,
+		overlay:       overlay,
 	}
 }
 
@@ -62,27 +109,31 @@ func (r *BaseRenderer) decoratedTileMap() *maps.TileMap {
 }
 
 // drawTiles draws, on every tile in view, either the texture of its floor or the textures
-// of every other bit it has.
+// of every other bit it has. A tile's bits are read once, and a tile with none is passed over.
 func (r *BaseRenderer) drawTiles(tileMap *maps.TileMap, visible maps.TileRange, floor bool) {
+	layers := r.overlay
+	if floor {
+		layers = r.floor
+	}
+
 	for col := visible.StartCol; col < visible.EndCol; col++ {
 		for row := visible.StartRow; row < visible.EndRow; row++ {
-			for _, bitIndex := range maps.TileBitIndexes {
-				if (bitIndex == maps.FloorBit) != floor {
-					continue
-				}
-				baseTexture, ok := r.textures[bitIndex]
-				if !ok {
+			bits := tileMap.GetBits(row, col)
+			if bits == 0 {
+				continue
+			}
+
+			for i := range layers {
+				layer := &layers[i]
+				if bits&layer.mask == 0 {
 					continue
 				}
 
-				if tileMap.GetBit(row, col, bitIndex) {
-					r.spriteBatch.Draw(
-						baseTexture.texture,
-						float32(col)*constants.TileSize, float32(row)*constants.TileSize, constants.TileSize, constants.TileSize,
-						rendering.WithRotation(baseTexture.rotation),
-						rendering.WithOrigin(constants.TileSize/2, constants.TileSize/2),
-					)
-				}
+				r.spriteBatch.DrawWithOptions(
+					layer.texture,
+					float32(col)*constants.TileSize, float32(row)*constants.TileSize, constants.TileSize, constants.TileSize,
+					layer.options,
+				)
 			}
 		}
 	}
