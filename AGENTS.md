@@ -58,12 +58,12 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 ## Skills
 
-- Slow frames, hitches, allocations, PGO → `profile-game`
+- Slow frames, allocations, PGO → `profile-game`; cost at scale → `engine-scale`
 - Seeing the real game, scripted keys → `screenshot`
 - A new ECS system or component → `add-a-system`
 - A new custom linter, or changing one → `add-a-linter`
-- The same friction keeps coming up, or the harness itself needs changing → `harness-improve`
-- Player feedback on the server → `harvest-feedback`
+- Friction that keeps coming up, or changing the harness → `harness-improve`
+- Player feedback → `harvest-feedback`
 - A new goal or debt line → `set-goals`
 
 ## Leave it better

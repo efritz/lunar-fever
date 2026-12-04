@@ -149,3 +149,88 @@ behind a row but the count of draw calls.
 | Each tile in view is asked for every kind of bit, twice         | `BaseRenderer.drawTiles` in the same file                                                       | For each tile in view it walks all of `maps.TileBitIndexes`, looks each up in a map of textures, and tests the bit, once for the floor and once for the rest. Only the tiles in view are walked (`maps.TilesIn`)                                                                 | read the bits of a tile once and walk the ones set, with the textures in a slice by bit                           |
 | Every render system flushes a batch of its own                  | `SpriteBatch.Begin`, `End`, and `render` in `internal/engine/window/rendering/spritebatch.go`   | Gameplay adds about twenty render systems (`internal/game/client/gameplay/gameplay.go`), and each of the ones read has a `Begin` and an `End` of its own. `Begin` sets the program and its uniforms, and each flush uploads the buffer and draws. A change of texture flushes too | begin and end once around all of them, so that a flush happens only when the texture changes or the batch is full |
 | The prompt beside the player searches every door on every frame | `interactionRenderSystem.Process` in `internal/game/client/render/interaction_render_system.go` | `world.InteractableFor` measures the distance to every door and rover, and `world.Choices` builds a slice, each frame, to decide whether one key is drawn                                                                                                                        | ask the body index for what is in reach, or keep what the update worked out                                       |
+
+## Scale
+
+`cmd/scale` measures what the update costs as the base and the crowd grow, which the default
+map (four rooms, ten npcs) cannot show. The `engine-scale` skill (`.agents/skills/engine-scale`)
+is the procedure; this is the reference for what exists and the last measurement.
+
+- `internal/game/world/simulation/scale` builds the workload. `NewLayout(rooms)` is a grid of
+  rooms of 8 by 6 tiles as square as the number allows, each joined to its neighbors by a wall
+  with a door of one tile in it, and each with a short wall in it. `NewWorkload` puts npcs on
+  tiles of their own on a world over it (`systems.NewWorld`, so the systems are the game's and
+  the simulator's), with the behaviors of `-mixed`, and `Step` sends each npc that has nowhere
+  to go to a random tile before it runs the systems. A run of any length is the same work
+  throughout. It reads no clock; the same rooms, npcs, and seed give the same map, the same
+  walks, and the same `Digest` on one kind of processor (some fuse a multiply and an add, and
+  some do not).
+- **What is the same for the same flags** is printed under `workload`: the tiles, static
+  bodies, navigation nodes, npcs, how many walks were started, and the digest of where every
+  npc ended. `cmd/scale/main_test.go` runs the command twice to hold it to that. A change to
+  the room size, the behaviors, or how an npc is sent somewhere makes every earlier number
+  mean something else.
+- **What is not** is printed under `measured`: the build of the base (`world ms` is the
+  navigation mesh, the rooms, and the bodies of the walls, and the one cost of a large base
+  before anything moves), the mean, p50, p99, and max of a step, the mean per npc, how the step
+  grew from the size before as an exponent of the npcs (`n^1` is linear, and it is called
+  `superlinear` past `n^1.25`), allocations and bytes a step, collections, and the live heap.
+  Each size is run `-repeat` times (3) and the run with the least mean step is reported,
+  because other work on the machine only adds to a time. A step is the systems and sending an
+  idle npc somewhere, over `-steps` (1500) after `-warmup` (500) that are not measured.
+- The flags:
+
+  | Flag                          | Does                                                                                                      |
+  | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
+  | `-rooms n`, `-npcs n`         | one size: `n` rooms and `n` npcs (3 for each room when not given)                                         |
+  | `-ladder rooms\|crowd`        | a series of sizes: `rooms` grows the base and the crowd together from 4 rooms, `crowd` grows the crowd on 64 rooms |
+  | `-rungs n`                    | the first `n` sizes of a ladder; its standard four when zero, up to five (1,024 rooms, 1,280 npcs)         |
+  | `-seed n`, `-steps n`, `-warmup n`, `-repeat n` | the workload and how it is measured                                                     |
+  | `-json file`                  | writes the report as json                                                                                 |
+  | `-baseline file`, `-tolerance pct`, `-strict` | compares with an earlier `-json` report: a size is `slower` past the tolerance (25) and `allocates more` past 10% and two a step, and either is exit status 1 with `-strict`. A time is judged only against a machine of the same OS, architecture, and cores, and a digest only against the same seed and steps |
+  | `-cpuprofile`, `-memprofile`  | write profiles of the last run of the last size. `-profile-phase steps` (the default), `build`, or `all` says what the cpu profile covers; the allocation profile holds the build as well |
+  | `-telemetry`                  | prints the time of each system for the last size                                                          |
+
+- `.agents/skills/engine-scale/scripts/run-ladder.sh <out-dir>` runs both ladders, writes their
+  reports, and profiles 256 rooms with 768 npcs. `BASELINE=<an earlier out-dir>` compares each
+  with its report.
+- It does not run the player, a breach, a burst of air, the dust, or any drawing.
+
+### What scales badly today
+
+Measured on 2026-12-04 on an Apple M4 Pro with 14 cores and Go 1.26.11, at a load average of
+about 6 to 7 (so the times are upper bounds), as `run-ladder.sh` runs it. **This section says
+what is costly now and nothing of how it came to be**: a fix takes its row out, and a new run
+replaces the numbers and the date.
+
+- **The cost of an npc grows with the size of the base and with the crowd.** Where it would be
+  flat, a step costs each npc more at each size, and a step at 256 rooms spikes to 40 ms at
+  p99, which is five frames of a 120 Hz display.
+
+  | Size       | Rooms | Npcs | Step ms | µs/npc | Growth   | p99 ms | Allocs a step | Build ms |
+  | ---------- | ----- | ---- | ------- | ------ | -------- | ------ | ------------- | -------- |
+  | rooms-0004 | 4     | 12   | 0.017   | 1.44   |          | 0.05   | 2             | 1.5      |
+  | rooms-0016 | 16    | 48   | 0.101   | 2.11   | n^1.28   | 0.22   | 7             | 8        |
+  | rooms-0064 | 64    | 192  | 0.738   | 3.84   | n^1.43   | 3.4    | 30            | 67       |
+  | rooms-0256 | 256   | 768  | 5.80    | 7.55   | n^1.49   | 40     | 129           | 756      |
+  | crowd-0010 | 64    | 10   | 0.025   | 2.53   |          | 0.15   | 1             | 66       |
+  | crowd-0040 | 64    | 40   | 0.108   | 2.69   | n^1.05   | 0.78   | 3.5           | 67       |
+  | crowd-0160 | 64    | 160  | 0.533   | 3.33   | n^1.15   | 2.7    | 25            | 66       |
+  | crowd-0640 | 64    | 640  | 4.40    | 6.87   | n^1.52   | 7.7    | 161           | 65       |
+
+- **Planning and following a route is most of it at scale.** The npc system is 95% of a step at
+  every size. In a profile of 256 rooms, `planRoute` is 66% of the CPU samples of the steps
+  (`plan` 62%, of which `Mesh.PlanWhere` is 25% and following the nodes with `Mesh.FollowInto`
+  and `Mesh.Locate` 38%) and `avoidBodies` is 19%. Inside the mesh, `smoother.smooth` is 17%, most of it
+  `crossingPoint` (16%), `math.BoundsOf` is 10% flat, `findSharedEdge` 8%, and `Mesh.Locate`
+  21%. The flat share of `BoundsOf` and of `findSharedEdge` says that each is called far more
+  often than it is expensive: the source of the calls was not read. At four rooms the same functions are small, which is why
+  [the table above](#what-is-expensive-today) ranks `planRoute` second and leaves it alone.
+- **Allocations a step grow faster than the crowd**: 2 at 12 npcs, 129 at 768, and 161 at 640
+  npcs on 64 rooms, with collections in the measured steps from 64 rooms up. Most are
+  likely the path an npc plans: `alloc_objects` of `allocs.pprof` says which.
+- **Making a base grows faster than its rooms**: 1.5 ms for 4 rooms, 67 for 64, 756 for 256,
+  where the rooms are 64 times as many and the time 500. It is the one cost of a large map that
+  is paid on loading, and a breach beside a large room pays part of it
+  ([What is expensive today](#what-is-expensive-today), row 3). `-profile-phase build`
+  profiles it.
