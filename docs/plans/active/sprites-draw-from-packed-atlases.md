@@ -202,7 +202,11 @@ One commit for each, to `main`, with the frame rate before and after in the line
   for each sprite, and 144 bytes sent where 216 were. A render of 32 by 18 tiles went from
   25.2 µs to 21.7 µs, and `Draw` from 16.6 ns to 15.6 ns. Still screens are the same to the
   byte.
-- [ ] 8. Glyph UVs and prepared text.
+- [x] 2026-12-04: 8. Glyph textures worked out once (finding e) and prepared text
+  (finding d): the legend of the controls, the title and progress of the objective, and the
+  health number are laid out once and when they change. A 20 character line is 24 ns to
+  replay and 302 ns to lay out. The pause screen (the game frozen, HUD and all) is the same
+  to the byte.
 - [ ] 9. Findings b and c.
 - [ ] 10. Findings g and h.
 - [ ] 11. Findings j and k.

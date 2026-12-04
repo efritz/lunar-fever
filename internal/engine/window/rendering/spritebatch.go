@@ -268,6 +268,17 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 		sb.flush()
 	}
 
+	sb.vertices = appendRect(sb.vertices, texture, x, y, w, h, options)
+
+	// Keep reference to texture for future flush
+	sb.textureID = texture.ID
+}
+
+// appendRect writes the four corners of a rectangle to the end of a list of vertices, as
+// DrawWithOptions draws it: where it is, which part of a texture it is, and in what color, turned
+// and scaled as the options say. It is the same for every rectangle whatever it is drawn
+// with, and for text that is laid out ahead of the frame it is drawn in.
+func appendRect(vertices []float32, texture Texture, x, y, w, h float32, options DrawOptions) []float32 {
 	var (
 		x1, y1 float32
 		x2, y2 float32
@@ -324,15 +335,12 @@ func (sb *SpriteBatch) DrawWithOptions(texture Texture, x, y, w, h float32, opti
 	}
 
 	// The corners, from the top left and clockwise, which are what quadIndices draws
-	sb.vertices = append(sb.vertices,
+	return append(vertices,
 		x1, y1, u1, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x2, y2, u2, v1, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x3, y3, u2, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 		x4, y4, u1, v2, options.Color.R, options.Color.G, options.Color.B, options.Color.A, snap,
 	)
-
-	// Keep reference to texture for future flush
-	sb.textureID = texture.ID
 }
 
 // DrawFullscreen draws a texture over the whole of the window, or of the target that is being

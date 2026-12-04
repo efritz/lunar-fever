@@ -26,40 +26,52 @@ var objectiveHudDone = rendering.Color{0.45, 0.85, 0.4, 1}
 type objectiveHudRenderSystem struct {
 	*client.GameContext
 
-	// shown is the objective last drawn and text its progress, kept so that a frame on
-	// which nobody has died formats nothing.
-	shown world.Objective
-	text  string
+	// title is the line that says what is asked, which never changes, laid out once in Init.
+	// shown is the objective last drawn and progress its progress laid out, which is made
+	// again only when the objective is not what it was, so that a frame on which nobody has
+	// died formats and lays out nothing.
+	title    *rendering.PreparedText
+	shown    world.Objective
+	progress *rendering.PreparedText
 }
 
 func NewObjectiveHudRenderSystem(ctx *client.GameContext) system.System {
 	return &objectiveHudRenderSystem{GameContext: ctx}
 }
 
-func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
-	if objective := s.Objective(); objective != s.shown || s.text == "" {
-		s.shown, s.text = objective, objective.Progress()
-	}
+func (s *objectiveHudRenderSystem) Init() {
+	_, title, _ := objectiveHud()
 
-	color := rendering.White
-	if s.shown.Complete() {
-		color = objectiveHudDone
-	}
-
-	plate, title, progress := objectiveHud()
-
-	s.SpriteBatch.Begin()
-	fillRect(s.SpriteBatch, plate, healthBarBacking)
-	s.SpriteBatch.DrawText(
-		s.Font, title.X, title.Y, world.ObjectiveText,
+	s.title = s.Font.Prepare(
+		title.X, title.Y, world.ObjectiveText,
 		rendering.WithTextScale(objectiveHudTextScale),
 		rendering.WithTextColor(rendering.White),
 	)
-	s.SpriteBatch.DrawText(
-		s.Font, progress.X, progress.Y, s.text,
-		rendering.WithTextScale(objectiveHudTextScale),
-		rendering.WithTextColor(color),
-	)
+}
+
+func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
+	if objective := s.Objective(); objective != s.shown || s.progress == nil {
+		s.shown = objective
+
+		color := rendering.White
+		if objective.Complete() {
+			color = objectiveHudDone
+		}
+
+		_, _, progress := objectiveHud()
+		s.progress = s.Font.Prepare(
+			progress.X, progress.Y, objective.Progress(),
+			rendering.WithTextScale(objectiveHudTextScale),
+			rendering.WithTextColor(color),
+		)
+	}
+
+	plate, _, _ := objectiveHud()
+
+	s.SpriteBatch.Begin()
+	fillRect(s.SpriteBatch, plate, healthBarBacking)
+	s.SpriteBatch.DrawPrepared(s.title)
+	s.SpriteBatch.DrawPrepared(s.progress)
 	s.SpriteBatch.End()
 }
 

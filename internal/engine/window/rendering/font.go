@@ -71,26 +71,89 @@ func (sb *SpriteBatch) DrawText(font *Font, x, y float32, text string, optionFns
 		options = fn(options)
 	}
 
-	texture := font.atlas.texture()
 	drawOptions := DrawOptions{Color: options.Color, ScaleX: 1, ScaleY: 1}
 
+	font.eachGlyph(x, y, text, options.Scale, func(glyph Texture, x, y, w, h float32) {
+		sb.DrawWithOptions(glyph, x, y, w, h, drawOptions)
+	})
+}
+
+// eachGlyph lays text out as DrawText does, and calls draw with the texture and the place of
+// each rectangle that is to be drawn, in order. A character with nothing to draw is a space
+// and a character that is not in the atlas is left out, and neither is drawn.
+func (f *Font) eachGlyph(x, y float32, text string, scale float32, draw func(glyph Texture, x, y, w, h float32)) {
+	f.atlas.texture() // so that the glyphs have textures
+
 	for _, r := range text {
-		g, ok := font.atlas.glyph(r)
+		g, ok := f.atlas.glyph(r)
 		if !ok {
 			continue
 		}
 
 		if g.w > 0 {
-			sb.DrawWithOptions(
-				texture.Region(g.x, g.y, g.w, g.h),
-				x+g.offsetX*options.Scale,
-				y+g.offsetY*options.Scale,
-				g.w*options.Scale,
-				g.h*options.Scale,
-				drawOptions,
-			)
+			draw(f.atlas.glyphTextures[r], x+g.offsetX*scale, y+g.offsetY*scale, g.w*scale, g.h*scale)
 		}
 
-		x += g.advance * options.Scale
+		x += g.advance * scale
+	}
+}
+
+// PreparedText is text that is laid out ahead of the frame it is drawn in, for text that stays
+// where it is and as it is: a legend, a title, a number that changes once in a while. It is
+// the vertices of every letter, which SpriteBatch.DrawPrepared adds to the batch as they are,
+// where DrawText looks up and places each letter every time. The vertices are in the space
+// that the batch is drawn in, so a piece of text that was laid out for the window is drawn with
+// the window's matrix, and one that was laid out for the world with a camera's that has not
+// moved.
+type PreparedText struct {
+	textureID uint32
+	vertices  []float32
+}
+
+// Prepare lays text out as DrawText would draw it at (x, y) with the same options, once. It needs
+// a window, as drawing does: the texture of the glyphs has to be made.
+func (f *Font) Prepare(x, y float32, text string, optionFns ...TextOptionFunc) *PreparedText {
+	options := TextOptions{
+		Color: Black,
+		Scale: 1,
+	}
+
+	for _, fn := range optionFns {
+		options = fn(options)
+	}
+
+	prepared := &PreparedText{}
+	drawOptions := DrawOptions{Color: options.Color, ScaleX: 1, ScaleY: 1}
+
+	f.eachGlyph(x, y, text, options.Scale, func(glyph Texture, x, y, w, h float32) {
+		prepared.textureID = glyph.ID
+		prepared.vertices = appendRect(prepared.vertices, glyph, x, y, w, h, drawOptions)
+	})
+
+	return prepared
+}
+
+// DrawPrepared draws text that was laid out by Font.Prepare, between Begin and End, as if
+// DrawText had drawn it where it was prepared to be. It is a copy of its vertices, and costs
+// nothing else.
+func (sb *SpriteBatch) DrawPrepared(prepared *PreparedText) {
+	if !sb.drawing {
+		panic("not drawing")
+	}
+
+	perRect := int(numVerticesPerRect * numValuesPerVertex)
+
+	for rest := prepared.vertices; len(rest) > 0; {
+		if prepared.textureID != sb.textureID || len(sb.vertices) == cap(sb.vertices) {
+			sb.flush()
+		}
+
+		// What fits is a whole number of rectangles, as the buffer's capacity is
+		n := min(len(rest), cap(sb.vertices)-len(sb.vertices))
+		sb.vertices = append(sb.vertices, rest[:n]...)
+		sb.textureID = prepared.textureID
+		sb.stats.Sprites += n / perRect
+
+		rest = rest[n:]
 	}
 }

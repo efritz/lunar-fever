@@ -51,6 +51,12 @@ type glyphAtlas struct {
 	// uploaded is the image as a texture. It is made the first time text is drawn, which is
 	// the first point at which a GL context is known to exist.
 	uploaded *Texture
+
+	// glyphTextures is the part of that texture that each glyph is, worked out once when the
+	// texture is known (bake) and not for every letter that is drawn. A glyph with nothing to
+	// draw has none.
+	glyphTextures [glyphAtlasLast + 1]Texture
+	baked         bool
 }
 
 // newGlyphAtlas draws the characters of the given TrueType font into an atlas. It needs no
@@ -150,7 +156,19 @@ func (a *glyphAtlas) placeIn(atlas *Atlas, name string) error {
 	}
 
 	a.uploaded = &texture
+	a.baked = false
 	return nil
+}
+
+// bake works out the texture of each glyph from the texture of the atlas.
+func (a *glyphAtlas) bake() {
+	for r := glyphAtlasFirst; r <= glyphAtlasLast; r++ {
+		if g := a.glyphs[r]; g.w > 0 {
+			a.glyphTextures[r] = a.uploaded.Region(g.x, g.y, g.w, g.h)
+		}
+	}
+
+	a.baked = true
 }
 
 // texture returns the image of the atlas as a texture, handing it to the graphics card the
@@ -164,6 +182,11 @@ func (a *glyphAtlas) texture() Texture {
 		texture.SetFilter(FilterLinear)
 
 		a.uploaded = &texture
+		a.baked = false
+	}
+
+	if !a.baked {
+		a.bake()
 	}
 
 	return *a.uploaded

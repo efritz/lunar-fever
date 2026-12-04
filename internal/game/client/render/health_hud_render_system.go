@@ -32,10 +32,10 @@ const (
 type healthHudRenderSystem struct {
 	*client.GameContext
 
-	// shown is the number last drawn and text its digits, kept so that a frame on which the
-	// number has not changed formats nothing.
-	shown int
-	text  string
+	// shown is the number last drawn and number its digits laid out, kept so that a frame on
+	// which the number has not changed formats and lays out nothing.
+	shown  int
+	number *rendering.PreparedText
 }
 
 func NewHealthHudRenderSystem(ctx *client.GameContext) system.System {
@@ -52,19 +52,20 @@ func (s *healthHudRenderSystem) Process(elapsedMs int64) {
 		fraction := healthFraction(healthComponent)
 		plate, whole, left := healthHud(fraction)
 
-		if number := healthNumber(healthComponent.Health); number != s.shown {
-			s.shown, s.text = number, strconv.Itoa(number)
+		if number := healthNumber(healthComponent.Health); number != s.shown || s.number == nil {
+			s.shown = number
+			s.number = s.Font.Prepare(
+				whole.Max.X+healthHudPadding+2, whole.Max.Y, strconv.Itoa(number),
+				rendering.WithTextScale(healthHudNumberScale),
+				rendering.WithTextColor(rendering.White),
+			)
 		}
 
 		s.SpriteBatch.Begin()
 		fillRect(s.SpriteBatch, plate, healthBarBacking)
 		fillRect(s.SpriteBatch, whole, healthBarBacking)
 		fillRect(s.SpriteBatch, left, healthColor(fraction))
-		s.SpriteBatch.DrawText(
-			s.Font, whole.Max.X+healthHudPadding+2, whole.Max.Y, s.text,
-			rendering.WithTextScale(healthHudNumberScale),
-			rendering.WithTextColor(rendering.White),
-		)
+		s.SpriteBatch.DrawPrepared(s.number)
 		s.SpriteBatch.End()
 	}
 }

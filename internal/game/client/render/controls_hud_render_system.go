@@ -56,31 +56,44 @@ type controlsHudRenderSystem struct {
 	*client.GameContext
 
 	controls []control
+
+	// plate is where the legend is, and lines the text of each of its lines, a key and then
+	// what it does. None of it changes, so it is laid out once, in Init, where the font is.
+	plate math.Rect
+	lines []*rendering.PreparedText
 }
 
 func NewControlsHudRenderSystem(ctx *client.GameContext) system.System {
 	return &controlsHudRenderSystem{GameContext: ctx, controls: controls()}
 }
 
-func (s *controlsHudRenderSystem) Process(elapsedMs int64) {
-	plate := controlsHud(len(s.controls))
-
-	s.SpriteBatch.Begin()
-	fillRect(s.SpriteBatch, plate, healthBarBacking)
+func (s *controlsHudRenderSystem) Init() {
+	s.plate = controlsHud(len(s.controls))
 
 	for i, control := range s.controls {
-		key, does := controlsHudLineAt(plate, i)
+		key, does := controlsHudLineAt(s.plate, i)
 
-		s.SpriteBatch.DrawText(
-			s.Font, key.X, key.Y, control.key,
-			rendering.WithTextScale(controlsHudTextScale),
-			rendering.WithTextColor(controlsHudKeyColor),
+		s.lines = append(s.lines,
+			s.Font.Prepare(
+				key.X, key.Y, control.key,
+				rendering.WithTextScale(controlsHudTextScale),
+				rendering.WithTextColor(controlsHudKeyColor),
+			),
+			s.Font.Prepare(
+				does.X, does.Y, control.does,
+				rendering.WithTextScale(controlsHudTextScale),
+				rendering.WithTextColor(rendering.White),
+			),
 		)
-		s.SpriteBatch.DrawText(
-			s.Font, does.X, does.Y, control.does,
-			rendering.WithTextScale(controlsHudTextScale),
-			rendering.WithTextColor(rendering.White),
-		)
+	}
+}
+
+func (s *controlsHudRenderSystem) Process(elapsedMs int64) {
+	s.SpriteBatch.Begin()
+	fillRect(s.SpriteBatch, s.plate, healthBarBacking)
+
+	for _, line := range s.lines {
+		s.SpriteBatch.DrawPrepared(line)
 	}
 
 	s.SpriteBatch.End()

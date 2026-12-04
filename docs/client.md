@@ -269,6 +269,10 @@ told that debug is on.
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
   Both are green, amber under six tenths, and red under three. The fallen have no bar.
+- **Text that does not change is laid out once** (`Font.Prepare`, [engine.md](./engine.md#drawing)):
+  the legend of the controls and the title of the objective in `Init`, and the health number
+  and the objective's progress again when they change, so that a frame lays out no text for
+  the interface.
 - **The objective is always shown** (`render/objective_hud_render_system.go`): what is
   asked, and under it how many npcs are alive of how many there were, in the top left
   corner of the window. The panel that tab holds up says the same in the middle of the
