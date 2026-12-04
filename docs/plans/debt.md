@@ -69,6 +69,7 @@ base or crowd pays. The breach is under its own heading above.
   [../profiling.md](../profiling.md#drawing)
 - A frame makes 38 draw calls for 14 batches: most are a change of texture, 22 from the
   eleven scientists alone, a body and a head from files of their own.
+  [sprites-draw-from-packed-atlases.md](./active/sprites-draw-from-packed-atlases.md)
   [../profiling.md](../profiling.md#drawing)
 - The prompt beside the player measures the distance to every door on every frame. Read and
   not measured. [../profiling.md](../profiling.md#drawing)
