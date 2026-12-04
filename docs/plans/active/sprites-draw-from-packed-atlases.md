@@ -214,7 +214,9 @@ One commit for each, to `main`, with the frame rate before and after in the line
   update (`client.Reach`, 52 ns and no allocation) and `AppendChoices` writes into a list that
   is kept; the objective is counted at most once for each update (`GameContext.Updates`).
   The `e` prompt still shows.
-- [ ] 11. Findings j and k.
+- [x] 2026-12-04: 11. Findings j and k: a menu entry is made upper case once, and the
+  badge and the health bar of an npc are drawn by one system in one pass
+  (`npcOverlayRenderSystem`).
 - [ ] 12. Color in four bytes.
 - [ ] 13. Documents, and the proof.
 

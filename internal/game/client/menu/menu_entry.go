@@ -11,6 +11,10 @@ type MenuEntry struct {
 	*window.Context
 	onSelect func()
 	text     string
+
+	// label is the text as it is drawn, in capitals, which is made once and not on every
+	// frame the menu is up.
+	label string
 }
 
 // NewMenuEntry returns an entry with the given label that calls onSelect when it is chosen.
@@ -18,6 +22,7 @@ func NewMenuEntry(engineCtx *window.Context, text string, onSelect func()) *Menu
 	return &MenuEntry{
 		Context:  engineCtx,
 		text:     text,
+		label:    strings.ToUpper(text),
 		onSelect: onSelect,
 	}
 }
@@ -46,7 +51,7 @@ func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha floa
 		e.Font,
 		float32(128),
 		float32(128+32*index),
-		strings.ToUpper(e.text),
+		e.label,
 		rendering.WithTextScale(0.4),
 		rendering.WithTextColor(rendering.Color{1, 1, 1, a}),
 	)

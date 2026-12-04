@@ -59,7 +59,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
   | 8     | debug: npc routes and paths, the force of air on bodies                 |
-  | 9     | the npc health bars, the npc badges                                     |
+  | 9     | the npc health bars and badges (one system, one pass over the npcs)     |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
   space goes through the sprite batch, and the interface is drawn in window space.
