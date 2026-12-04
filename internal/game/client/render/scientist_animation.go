@@ -1,10 +1,9 @@
 package render
 
 import (
-	"slices"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -22,24 +21,54 @@ const (
 	fallFrameHeight = 128
 )
 
+// pose is what a frame of a scientist shows it doing.
+type pose uint8
+
+const (
+	poseWalk pose = iota
+	poseRun
+	poseInteract
+	poseIdle
+	poseDeath
+)
+
+// frame is a texture of a scientist and what is known of it, so that what has to be told of a
+// frame is read from it and not looked for in the lists of frames on every draw: which pose it
+// is of, and where it is in that pose.
+type frame struct {
+	texture rendering.Texture
+	pose    pose
+	index   int
+}
+
 // scientistSprites are the frames that every scientist is drawn from.
 type scientistSprites struct {
 	heads    []rendering.Texture // the head from above, then tipping back until it is face up
-	walk     []rendering.Texture // frames 3 and 7 are the two standing poses
-	run      []rendering.Texture // ten frames covering the same stride as the eight of walk
-	interact []rendering.Texture
-	idle     []rendering.Texture
-	death    []rendering.Texture
+	walk     []frame             // frames 3 and 7 are the two standing poses
+	run      []frame             // ten frames covering the same stride as the eight of walk
+	interact []frame
+	idle     []frame
+	death    []frame
 }
 
-func loadScientistSprites(loader *rendering.TextureLoader) *scientistSprites {
+// newScientistSprites makes the frames of the sprites of a scientist.
+func newScientistSprites(s sprites.Scientist) *scientistSprites {
+	frames := func(p pose, textures []rendering.Texture) []frame {
+		frames := make([]frame, len(textures))
+		for i, texture := range textures {
+			frames[i] = frame{texture: texture, pose: p, index: i}
+		}
+
+		return frames
+	}
+
 	return &scientistSprites{
-		heads:    loader.LoadFrames("scientist/head/%d", 4, 64, 64),
-		walk:     loader.LoadFrames("scientist/walk/%d", 8, 64, 64),
-		run:      loader.LoadFrames("scientist/run/%d", 10, 64, 64),
-		interact: loader.LoadFrames("scientist/interact/%d", 3, 64, 64),
-		idle:     loader.LoadFrames("scientist/idle/%d", 8, 64, 64),
-		death:    loader.LoadFrames("scientist/death/%d", 6, fallFrameWidth, fallFrameHeight),
+		heads:    s.Head,
+		walk:     frames(poseWalk, s.Walk),
+		run:      frames(poseRun, s.Run),
+		interact: frames(poseInteract, s.Interact),
+		idle:     frames(poseIdle, s.Idle),
+		death:    frames(poseDeath, s.Death),
 	}
 }
 
@@ -48,41 +77,42 @@ func (s *scientistSprites) head() rendering.Texture {
 	return s.heads[0]
 }
 
-// fallenHead returns the head that goes with a frame of the fall, and how far the center of
-// the head is from the center of that frame, in pixels of the image. The frames of the fall
-// have no head in them, and the neck moves from the bottom of the image to the top of it as
-// the body goes down, so each frame has a place of its own.
-func (s *scientistSprites) fallenHead(frame rendering.Texture) (rendering.Texture, math.Vector, bool) {
-	// Which head, and where its center is in the 64 by 128 image of the body
-	placements := [...]struct {
-		head int
-		x, y float32
-	}{
-		{0, 32, 96},
-		{1, 32, 85},
-		{1, 33, 70},
-		{2, 32, 40},
-		{3, 31, 13},
-		{3, 30, 10},
-	}
+// fallenHeads is, for each frame of the fall, which head goes with it and where its center is
+// in the 64 by 128 image of the body. The frames of the fall have no head in them, and the neck
+// moves from the bottom of the image to the top of it as the body goes down, so each frame has
+// a place of its own.
+var fallenHeads = [...]struct {
+	head int
+	x, y float32
+}{
+	{0, 32, 96},
+	{1, 32, 85},
+	{1, 33, 70},
+	{2, 32, 40},
+	{3, 31, 13},
+	{3, 30, 10},
+}
 
-	i := slices.IndexFunc(s.death, frame.Equals)
-	if i < 0 || i >= len(placements) {
+// fallenHead returns the head that goes with a frame of the fall, and how far the center of the
+// head is from the center of that frame, in pixels of the image. A frame that is not of the
+// fall has none.
+func (s *scientistSprites) fallenHead(f frame) (rendering.Texture, math.Vector, bool) {
+	if f.pose != poseDeath || f.index >= len(fallenHeads) {
 		return rendering.Texture{}, math.Vector{}, false
 	}
 
-	p := placements[i]
+	p := fallenHeads[f.index]
 	return s.heads[p.head], math.Vector{p.x - fallFrameWidth/2, p.y - fallFrameHeight/2}, true
 }
 
 // standing is the frame of a scientist standing still.
-func (s *scientistSprites) standing() rendering.Texture {
+func (s *scientistSprites) standing() frame {
 	return s.walk[2]
 }
 
 // isInteracting returns true if a frame is one of those of a scientist reaching for something.
-func (s *scientistSprites) isInteracting(frame rendering.Texture) bool {
-	return slices.ContainsFunc(s.interact, frame.Equals)
+func (f frame) isInteracting() bool {
+	return f.pose == poseInteract
 }
 
 // scientistAnimation chooses the frame that one scientist's body is drawn with from how fast
@@ -90,8 +120,8 @@ func (s *scientistSprites) isInteracting(frame rendering.Texture) bool {
 // drawn, so it can be driven without a window.
 type scientistAnimation struct {
 	sprites          *scientistSprites
-	lastFrame        rendering.Texture
-	queue            *rendering.FrameQueue
+	lastFrame        frame
+	queue            *rendering.FrameQueue[frame]
 	distanceTraveled float32
 	wasMoving        bool
 	died             bool
@@ -103,12 +133,12 @@ func newScientistAnimation(sprites *scientistSprites) *scientistAnimation {
 	return &scientistAnimation{
 		sprites:   sprites,
 		lastFrame: sprites.standing(),
-		queue:     rendering.NewFrameQueue(transitionMs),
+		queue:     rendering.NewFrameQueue[frame](transitionMs),
 	}
 }
 
 // deathFrame returns the frame of a scientist that has died: it falls once and stays down.
-func (a *scientistAnimation) deathFrame(elapsedMs int64) rendering.Texture {
+func (a *scientistAnimation) deathFrame(elapsedMs int64) frame {
 	if !a.died && a.queue.Empty() {
 		a.died = true
 		a.queue.Load(a.sprites.death)
@@ -122,7 +152,7 @@ func (a *scientistAnimation) deathFrame(elapsedMs int64) rendering.Texture {
 }
 
 // bodyFrame returns the frame of a living scientist moving at the given speed.
-func (a *scientistAnimation) bodyFrame(speed float32, interacting bool, elapsedMs int64) rendering.Texture {
+func (a *scientistAnimation) bodyFrame(speed float32, interacting bool, elapsedMs int64) frame {
 	if a.canWalk(speed) {
 		// Animate movement
 		a.idleTimer = 0
@@ -186,7 +216,7 @@ func (a *scientistAnimation) canWalk(speed float32) bool {
 	return false
 }
 
-func (a *scientistAnimation) movingFrame(speed float32, elapsedMs int64) rendering.Texture {
+func (a *scientistAnimation) movingFrame(speed float32, elapsedMs int64) frame {
 	a.distanceTraveled += speed * float32(elapsedMs) / 1000.0
 	progress := int(a.distanceTraveled / frameInterval)
 
@@ -199,7 +229,7 @@ func (a *scientistAnimation) movingFrame(speed float32, elapsedMs int64) renderi
 
 // pathToStanding returns the walking frames that take a scientist from the stride it stopped
 // in to the nearer of the two standing poses.
-func (a *scientistAnimation) pathToStanding() []rendering.Texture {
+func (a *scientistAnimation) pathToStanding() []frame {
 	walk := a.sprites.walk
 
 	switch int(a.distanceTraveled/frameInterval) % len(walk) {

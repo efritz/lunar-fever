@@ -16,22 +16,6 @@ var assets embed.FS
 // them from (rendering.Assets, and audio.Assets).
 type Source struct{}
 
-// LoadTexture decodes source/game/<name>.png, a file of the art that is packed into the
-// atlas (assets/source, and dev/atlaspack). The game draws from single files until the engine
-// reads the atlas.
-func (Source) LoadTexture(name string) (*image.RGBA, error) {
-	return decodeAsset("source/game", name, "png", func(r io.Reader) (*image.RGBA, error) {
-		img, err := png.Decode(r)
-		if err != nil {
-			return nil, err
-		}
-
-		rgba := image.NewRGBA(img.Bounds())
-		draw.Draw(rgba, rgba.Bounds(), img, image.Pt(0, 0), draw.Src)
-		return rgba, nil
-	})
-}
-
 // LoadSound returns the bytes of sounds/<name>.wav, which the engine decodes. The sounds are
 // placeholders made by dev/soundgen, and a recording of the same name replaces one.
 func (Source) LoadSound(name string) ([]byte, error) {

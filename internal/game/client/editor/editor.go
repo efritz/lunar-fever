@@ -11,6 +11,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
+	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -304,7 +305,7 @@ func (e *Editor) Render(elapsedMs int64) {
 	e.SpriteBatch.SetViewMatrix(combinedMatrix)
 
 	if e.baseRenderer == nil {
-		e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.TextureLoader, e.tileMap, true)
+		e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, sprites.Load(e.Atlas), e.tileMap, true)
 	}
 	e.baseRenderer.Render(e.camera.Bounds().Translate(math.Vector{X: -offsetX, Y: -offsetY}), nil, nil, false)
 

@@ -245,10 +245,22 @@ told that debug is on.
 - **Nothing drawn from the mesh, the rooms, or a breach is kept between frames.** A breach
   replaces them, so a render system asks the world again each frame.
 - Draws that share a texture are kept together, because a change of texture sends the batch
-  ([engine.md](./engine.md)). The npc badges draw every square and then every letter for
-  that reason.
-- Textures are loaded in a system's `Init`, which runs on the game's thread once there is a
-  window, and never in its constructor.
+  ([engine.md](./engine.md)). Everything the game draws but the picture of the world itself
+  comes from one atlas, so a change of texture is rare, and a frame of the default map is
+  12 draws. The npc badges, the inventory, and the radial menu still draw every square and
+  then every letter, which is only an order that was kept from when text was a texture of
+  its own.
+- **A system draws from `GameContext.Sprites` and loads nothing.** `client/sprites` is the one
+  place that knows what a sprite is called, where a sheet is cut (`Tile(col, row)`,
+  `Fixture(...)`), and which frames make an animation. It is found in the atlas once, when
+  the game is made ([engine.md](./engine.md#atlases)), and a name that is wrong panics then
+  and fails `sprites_test.go`. A system takes its handles in `Init` (which runs on the game's
+  thread once there is a window, and never in its constructor), and where it needs a frame
+  asked for by what it is, the frame says so: a scientist's frame is a texture with its pose
+  and place in it (`render/scientist_animation.go`), so nothing searches a list for it. A
+  new sprite is a PNG in the source tree, a line in its `pack.json`, and a field of the set.
+  The menus and the editor make a set of their own from the atlas when they open.
+  `GameContext.Sprites` is nil where there is no window, as in `clienttest`.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.

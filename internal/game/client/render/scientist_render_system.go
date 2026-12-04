@@ -28,7 +28,7 @@ func NewScientistRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *scientistRenderSystem) Init() {
-	s.sprites = loadScientistSprites(s.TextureLoader)
+	s.sprites = newScientistSprites(s.Sprites.Scientist)
 }
 
 func (s *scientistRenderSystem) Process(elapsedMs int64) {
@@ -66,7 +66,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		w, h := bounds.Width(), bounds.Height()
 
 		frame := animation.deathFrame(elapsedMs)
-		s.SpriteBatch.Draw(frame, bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+		s.SpriteBatch.Draw(frame.texture, bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
 
 		// The head follows the neck down, and is as wide as the body it is drawn over
 		if head, offset, ok := s.sprites.fallenHead(frame); ok {
@@ -93,10 +93,10 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	// behind a body that faces the top of it, so they are turned around.
 	frame := animation.bodyFrame(body.LinearVelocity.Len(), interacting, elapsedMs)
 	rotation := body.Orient
-	if s.sprites.isInteracting(frame) {
+	if frame.isInteracting() {
 		rotation += stdmath.Pi
 	}
-	s.SpriteBatch.Draw(frame, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2))
+	s.SpriteBatch.Draw(frame.texture, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2))
 
 	// The head is always drawn, over the body
 	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))

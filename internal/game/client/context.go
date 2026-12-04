@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/camera"
+	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -18,6 +19,10 @@ type GameContext struct {
 
 	// PathfindingComponentManager finds what an npc knows about where it is going.
 	PathfindingComponentManager *npc.Components
+
+	// Sprites is what the game draws, found in the atlas when the game was made. It is nil
+	// where there is no window and so no atlas, which nothing draws in.
+	Sprites *sprites.Set
 
 	// Camera is the game's view of the base, and CameraDirector moves it on the game's
 	// behalf (centering on the player) where the arrow keys move it on the player's.
@@ -38,9 +43,15 @@ func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navm
 	camera := camera.NewCamera(constants.DisplayWidth, constants.DisplayHeight)
 	w := world.New(tileMap, base)
 
+	var spriteSet *sprites.Set
+	if engineCtx.Atlas != nil {
+		spriteSet = sprites.Load(engineCtx.Atlas)
+	}
+
 	return &GameContext{
 		Context: engineCtx,
 		World:   w,
+		Sprites: spriteSet,
 
 		PathfindingComponentManager: npc.NewComponents(w),
 

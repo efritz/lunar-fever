@@ -28,9 +28,9 @@ type Config struct {
 	Assets Assets
 }
 
-// Assets is where a game keeps its art.
+// Assets is where a game keeps its art: the font, and the atlas that its sprites are packed
+// into.
 type Assets interface {
-	LoadTexture(name string) (*image.RGBA, error)
 	LoadFont(name string) ([]byte, error)
 
 	// LoadManifest returns manifest.json of the atlas, and LoadAtlasImage an image that it
@@ -69,8 +69,7 @@ type Context struct {
 	FramebufferWidth  int
 	FramebufferHeight int
 
-	TextureLoader *TextureLoader
-	SpriteBatch   *SpriteBatch
+	SpriteBatch *SpriteBatch
 
 	// Atlas holds the sprites of the game and their groups. It is loaded once, with the
 	// window, and no frame loads anything.
@@ -129,11 +128,10 @@ func InitContext(config Config) (Context, error) {
 		FramebufferWidth:  framebufferWidth,
 		FramebufferHeight: framebufferHeight,
 
-		TextureLoader: NewTextureLoader(config.Assets),
-		SpriteBatch:   spriteBatch,
-		Atlas:         atlas,
-		Targets:       NewTargetStack(spriteBatch, framebufferWidth, framebufferHeight),
-		Font:          font,
+		SpriteBatch: spriteBatch,
+		Atlas:       atlas,
+		Targets:     NewTargetStack(spriteBatch, framebufferWidth, framebufferHeight),
+		Font:        font,
 	}, nil
 }
 

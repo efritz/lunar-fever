@@ -21,7 +21,7 @@ func NewDoorRenderSystem(ctx *client.GameContext) system.System {
 var lockedDoorColor = rendering.Color{1, 0.35, 0.3, 1}
 
 func (s *doorRenderSystem) Init() {
-	s.texture = s.TextureLoader.Load("world/base").Region(3*64, 128-2, 64, 2)
+	s.texture = s.Sprites.Door
 }
 
 func (s *doorRenderSystem) Process(elapsedMs int64) {

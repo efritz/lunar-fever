@@ -267,9 +267,10 @@ an orientation, and velocities. There are no circles: round things are octagons
   card and so hold for every region and copy of the `Texture` value.
 - Options to a draw are functions over values and not pointers, so that a draw allocates
   nothing.
-- Textures and fonts come from a `rendering.Assets`, which the game implements over files
-  embedded in the binary (`assets/embed.go`). `TextureLoader.Load` caches by name and
-  panics on a name that is not there.
+- The atlas, the manifest of it, and the font come from a `rendering.Assets`, which the game
+  implements over files embedded in the binary (`assets/embed.go`). There is no loader of
+  single textures: a sprite is a name in the atlas, and `Context.Atlas.Sprite` panics on one
+  that is not there.
 - **The viewport is in pixels of the framebuffer, and a window is in units.** On a retina
   display the framebuffer is twice the window (`Context.FramebufferWidth`), so whatever is
   the size of the window on the screen, such as a target, is sized from the first. The

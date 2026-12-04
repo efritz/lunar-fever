@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -11,24 +12,24 @@ import (
 // textures: each has an id of its own.
 func testScientistSprites() *scientistSprites {
 	next := uint32(0)
-	frames := func(n int) []rendering.Texture {
-		var frames []rendering.Texture
+	textures := func(n int) []rendering.Texture {
+		var textures []rendering.Texture
 		for range n {
 			next++
-			frames = append(frames, rendering.Texture{ID: next})
+			textures = append(textures, rendering.Texture{ID: next})
 		}
 
-		return frames
+		return textures
 	}
 
-	return &scientistSprites{
-		heads:    frames(4),
-		walk:     frames(8),
-		run:      frames(10),
-		interact: frames(3),
-		idle:     frames(8),
-		death:    frames(6),
-	}
+	return newScientistSprites(sprites.Scientist{
+		Head:     textures(4),
+		Walk:     textures(8),
+		Run:      textures(10),
+		Interact: textures(3),
+		Idle:     textures(8),
+		Death:    textures(6),
+	})
 }
 
 func TestScientistAnimationStandsStill(t *testing.T) {
@@ -46,13 +47,13 @@ func TestScientistAnimationWalksAndRuns(t *testing.T) {
 	// A stride frame lasts frameInterval of distance, so each second at this speed is ten frames
 	seen := map[uint32]bool{}
 	for range 125 {
-		seen[a.bodyFrame(0.2, false, 8).ID] = true
+		seen[a.bodyFrame(0.2, false, 8).texture.ID] = true
 	}
 	for _, frame := range sprites.walk {
-		assert.True(t, seen[frame.ID], "walk frame %d is shown", frame.ID)
+		assert.True(t, seen[frame.texture.ID], "walk frame %d is shown", frame.texture.ID)
 	}
 	for _, frame := range sprites.run {
-		assert.False(t, seen[frame.ID], "run frame %d is not shown while walking", frame.ID)
+		assert.False(t, seen[frame.texture.ID], "run frame %d is not shown while walking", frame.texture.ID)
 	}
 
 	frame := a.bodyFrame(runThreshold, false, 8)
@@ -69,7 +70,7 @@ func TestScientistAnimationSettlesIntoStanding(t *testing.T) {
 	}
 
 	frame := a.bodyFrame(0, false, 8)
-	assert.True(t, frame.Equals(sprites.walk[2]) || frame.Equals(sprites.walk[6]), "ends on a standing pose")
+	assert.True(t, frame == sprites.walk[2] || frame == sprites.walk[6], "ends on a standing pose")
 }
 
 func TestScientistAnimationInteracts(t *testing.T) {
@@ -77,23 +78,39 @@ func TestScientistAnimationInteracts(t *testing.T) {
 	a := newScientistAnimation(sprites)
 
 	frame := a.bodyFrame(0, true, 8)
-	assert.True(t, sprites.isInteracting(frame))
-	assert.False(t, sprites.isInteracting(sprites.standing()))
+	assert.True(t, frame.isInteracting())
+	assert.False(t, sprites.standing().isInteracting())
 }
 
 func TestScientistAnimationDies(t *testing.T) {
 	sprites := testScientistSprites()
 	a := newScientistAnimation(sprites)
 
-	var shown []rendering.Texture
+	var shown []frame
 	for range 200 {
 		frame := a.deathFrame(8)
-		if len(shown) == 0 || !shown[len(shown)-1].Equals(frame) {
+		if len(shown) == 0 || shown[len(shown)-1] != frame {
 			shown = append(shown, frame)
 		}
 	}
 
 	assert.Equal(t, sprites.death, shown, "it falls once, frame by frame, and stays down")
+}
+
+// A frame says what it is, so that nothing looks for it in the lists of frames: what pose it
+// is of and where it is in it.
+func TestFramesKnowTheirPoseAndPlace(t *testing.T) {
+	sprites := testScientistSprites()
+
+	for p, frames := range map[pose][]frame{
+		poseWalk: sprites.walk, poseRun: sprites.run, poseInteract: sprites.interact,
+		poseIdle: sprites.idle, poseDeath: sprites.death,
+	} {
+		for i, f := range frames {
+			assert.Equal(t, p, f.pose)
+			assert.Equal(t, i, f.index)
+		}
+	}
 }
 
 func TestScientistSpritesFallenHead(t *testing.T) {

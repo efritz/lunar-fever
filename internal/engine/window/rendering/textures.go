@@ -1,6 +1,10 @@
 package rendering
 
-import "github.com/go-gl/gl/all-core/gl"
+import (
+	"image"
+
+	"github.com/go-gl/gl/all-core/gl"
+)
 
 // Filter is how a texture is sampled when it is drawn at a size other than its own.
 type Filter uint8
@@ -117,4 +121,33 @@ func BindTexture(unit int, texture Texture) {
 	gl.ActiveTexture(uint32(gl.TEXTURE0 + unit))
 	gl.BindTexture(gl.TEXTURE_2D, texture.ID)
 	gl.ActiveTexture(gl.TEXTURE0)
+}
+
+// uploadTexture hands an image to the graphics card.
+func uploadTexture(rgba *image.RGBA) Texture {
+	var (
+		bounds = rgba.Bounds()
+		width  = bounds.Dx()
+		height = bounds.Dy()
+	)
+
+	var id uint32
+	gl.GenTextures(1, &id)
+	gl.BindTexture(gl.TEXTURE_2D, id)
+
+	gl.TexImage2D(
+		gl.TEXTURE_2D,    // target
+		0,                // level
+		gl.RGBA,          // internal format
+		int32(width),     // width
+		int32(height),    // height
+		0,                // border
+		gl.RGBA,          //format
+		gl.UNSIGNED_BYTE, // xtype; uint8
+		gl.Ptr(rgba.Pix), // pixels
+	)
+
+	texture := NewTexture(id, float32(width), float32(height))
+	texture.SetFilter(FilterNearest)
+	return texture
 }

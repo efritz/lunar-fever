@@ -84,6 +84,23 @@ func LoadAtlas(assets Assets) (*Atlas, error) {
 	return newAtlas(m, pages)
 }
 
+// ReadAtlasManifest returns the atlas that a manifest describes, with no image behind it: its
+// sprites have places and sizes and nothing is drawn from them. It needs no window, and is
+// for a test or a tool that asks what is in an atlas.
+func ReadAtlasManifest(data []byte) (*Atlas, error) {
+	m, err := parseManifest(data)
+	if err != nil {
+		return nil, err
+	}
+
+	pages := map[string]Texture{}
+	for _, info := range m.Atlases {
+		pages[info.Name] = NewTexture(0, float32(info.Width), float32(info.Height))
+	}
+
+	return newAtlas(m, pages)
+}
+
 // parseManifest reads a manifest, and refuses one of a version it does not know.
 func parseManifest(data []byte) (manifest, error) {
 	var m manifest
@@ -144,9 +161,8 @@ func newAtlas(m manifest, pages map[string]Texture) (*Atlas, error) {
 	return a, nil
 }
 
-// Sprite returns the sprite of the name. It panics on a name that is not there, as
-// TextureLoader.Load does: a name is checked by a test, and one that is wrong is no use
-// to a frame.
+// Sprite returns the sprite of the name. It panics on a name that is not there: a name is
+// checked by a test, and one that is wrong is no use to a frame.
 func (a *Atlas) Sprite(name string) Texture {
 	sprite, ok := a.sprites[name]
 	if !ok {

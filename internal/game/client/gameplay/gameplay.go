@@ -156,7 +156,7 @@ func newSceneSystems(gameCtx *client.GameContext) *system.Manager {
 
 	manager := system.NewManager()
 	manager.Add(render.NewRegolithRenderSystem(gameCtx), 0)
-	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.TileMap, base, debugging), 1)
+	manager.Add(maprender.NewBaseRenderSystem(gameCtx.Context, gameCtx.Camera, gameCtx.Sprites, gameCtx.TileMap, base, debugging), 1)
 	manager.Add(debug.NewRoomTintRenderSystem(gameCtx), 2)
 	manager.Add(debug.NewPressureFlowRenderSystem(gameCtx), 2)
 	manager.Add(render.NewObjectRenderSystem(gameCtx), 3)

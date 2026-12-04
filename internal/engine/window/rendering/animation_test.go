@@ -8,7 +8,7 @@ import (
 
 func TestFrameQueue(t *testing.T) {
 	a, b := Texture{ID: 1}, Texture{ID: 2}
-	q := NewFrameQueue(100)
+	q := NewFrameQueue[Texture](100)
 
 	assert.True(t, q.Empty())
 	_, ok := q.Next(1000)

@@ -17,10 +17,7 @@ func NewRegolithRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *regolithRenderSystem) Init() {
-	texture := s.TextureLoader.Load("world/regolith")
-	s.textures = append(s.textures, texture.Region(0, 0, 71, 71))
-	s.textures = append(s.textures, texture.Region(0, 71, 141, 141))
-	s.textures = append(s.textures, texture.Region(0, 71+141, 373, 373))
+	s.textures = s.Sprites.Regolith
 }
 
 func (s *regolithRenderSystem) Process(elapsedMs int64) {

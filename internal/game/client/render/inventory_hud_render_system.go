@@ -29,19 +29,50 @@ var inventoryLetterColor = rendering.Color{0.1, 0.08, 0.02, 1}
 type inventoryHudRenderSystem struct {
 	*client.GameContext
 
+	// slots is where each slot is drawn, which is the same on every frame, so it is worked
+	// out once.
+	slots [world.InventoryCapacity]math.Rect
+
+	// labels is the letter of each kind of object and how wide it is drawn, which is the same
+	// every time, so each is worked out the first time it is wanted.
+	labels map[world.ObjectKind]inventoryLabel
+
 	// letters holds the letters of the frame being drawn. It is kept between frames so that
 	// drawing them allocates nothing.
 	letters []inventoryLetter
 }
 
+// inventoryLabel is the letter that stands for a kind of object, and its width on a slot.
+type inventoryLabel struct {
+	text  string
+	width float32
+}
+
 // inventoryLetter is the letter of an object and the slot it is drawn in.
 type inventoryLetter struct {
 	slot math.Rect
-	text string
+	inventoryLabel
 }
 
 func NewInventoryHudRenderSystem(ctx *client.GameContext) system.System {
-	return &inventoryHudRenderSystem{GameContext: ctx}
+	s := &inventoryHudRenderSystem{GameContext: ctx, labels: map[world.ObjectKind]inventoryLabel{}}
+	for i := range s.slots {
+		s.slots[i] = inventorySlot(i)
+	}
+
+	return s
+}
+
+// label returns the letter of a kind of object, and how wide it is.
+func (s *inventoryHudRenderSystem) label(kind world.ObjectKind) inventoryLabel {
+	label, ok := s.labels[kind]
+	if !ok {
+		text := objectLetter(kind)
+		label = inventoryLabel{text: text, width: s.Font.Width(text, inventoryLetterScale)}
+		s.labels[kind] = label
+	}
+
+	return label
 }
 
 func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
@@ -55,7 +86,7 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 		s.SpriteBatch.Begin()
 
 		for i := range world.InventoryCapacity {
-			slot := inventorySlot(i)
+			slot := s.slots[i]
 			fillRect(s.SpriteBatch, slot, healthBarBacking)
 
 			if i >= len(inventoryComponent.Items) {
@@ -72,17 +103,16 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 				Max: slot.Max.Sub(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
 			}
 			fillRect(s.SpriteBatch, inner, objectColor(objectComponent.Kind))
-			s.letters = append(s.letters, inventoryLetter{slot: slot, text: objectLetter(objectComponent.Kind)})
+			s.letters = append(s.letters, inventoryLetter{slot: slot, inventoryLabel: s.label(objectComponent.Kind)})
 		}
 
 		// The squares and the letters are drawn from different textures, and the batch
 		// goes to the graphics card whenever the texture changes, so the letters follow
 		// every square.
 		for _, l := range s.letters {
-			width := s.Font.Width(l.text, inventoryLetterScale)
 			center := l.slot.Center()
 			s.SpriteBatch.DrawText(
-				s.Font, center.X-width/2, center.Y+4, l.text,
+				s.Font, center.X-l.width/2, center.Y+4, l.text,
 				rendering.WithTextScale(inventoryLetterScale),
 				rendering.WithTextColor(inventoryLetterColor),
 			)

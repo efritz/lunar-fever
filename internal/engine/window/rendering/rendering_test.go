@@ -88,15 +88,6 @@ func TestTextureEquals(t *testing.T) {
 	}
 }
 
-func TestTextureLoaderCacheHit(t *testing.T) {
-	l := NewTextureLoader(nil)
-	require.NotNil(t, l.cache)
-
-	cached := NewTexture(42, 10, 10)
-	l.cache["floor"] = cached
-	assert.Equal(t, cached, l.Load("floor"), "cached textures are returned without touching GL")
-}
-
 func TestTextOptions(t *testing.T) {
 	o := TextOptions{Color: Black, Scale: 1}
 	o = WithTextColor(White)(o)

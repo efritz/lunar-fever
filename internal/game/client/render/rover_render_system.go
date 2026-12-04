@@ -19,9 +19,9 @@ func NewRoverRenderSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *roverRenderSystem) Init() {
-	s.baseTexture = s.TextureLoader.Load("rover/base").Region(0, 0, 69, 123)
-	s.axleTexture = s.TextureLoader.Load("rover/axle").Region(0, 0, 177, 45)
-	s.tireTexture = s.TextureLoader.Load("rover/tire").Region(0, 0, 22, 45)
+	s.baseTexture = s.Sprites.Rover.Base
+	s.axleTexture = s.Sprites.Rover.Axle
+	s.tireTexture = s.Sprites.Rover.Tire
 }
 
 func (s *roverRenderSystem) Process(elapsedMs int64) {

@@ -187,7 +187,12 @@ One commit for each, to `main`, with the frame rate before and after in the line
   attribute); text stays smooth. Nothing but text and rectangles draws from it yet.
   Still screens (editor, pause) are the same to the byte. 38 draws a frame became 35, at
   about 1000 fps.
-- [ ] 5. The sprites package; findings a and i.
+- [x] 2026-12-04: 5. The sprites package, with every system and menu placed on it, and
+  `TextureLoader` gone; finding a (frames carry their pose and place) and finding i (the
+  inventory HUD works out its slots and letters once). Still screens are the same to the
+  byte. **38 draws a frame became 12** (scientists 22 to 1, rover 3 to 1, each HUD 2 to 1),
+  and the rate stays at about 975 fps: the loop waits for a whole millisecond (engine.md,
+  the loop), so the counter cannot rise above 1000 and a frame is never under 1 ms there.
 - [ ] 6. A flush is for a change.
 - [ ] 7. Indexed quads.
 - [ ] 8. Glyph UVs and prepared text.

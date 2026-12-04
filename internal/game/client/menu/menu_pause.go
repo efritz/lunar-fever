@@ -5,6 +5,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
+	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
@@ -28,7 +29,7 @@ func (s *Screens) PauseMenu() view.View {
 }
 
 func (m *PauseMenu) Init() {
-	m.texture = m.TextureLoader.Load("world/base").Region(6*32, 0*32, 32, 32)
+	m.texture = sprites.Load(m.Atlas).Icons.Pause
 }
 
 func (m *PauseMenu) Exit() {}
