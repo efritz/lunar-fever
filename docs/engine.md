@@ -232,6 +232,15 @@ an orientation, and velocities. There are no circles: round things are octagons
 - Textures and fonts come from a `rendering.Assets`, which the game implements over files
   embedded in the binary (`assets/embed.go`). `TextureLoader.Load` caches by name and
   panics on a name that is not there.
+- **The viewport is in pixels of the framebuffer, and a window is in units.** On a retina
+  display the framebuffer is twice the window (`Context.FramebufferWidth`), so whatever is
+  the size of the window on the screen, such as a target, is sized from the first. The
+  batch's matrices are in units and do not care.
+- `Context.Screenshot` and `ReadPixels` read the pixels back, top row first. They wait for
+  the card, so they are for a test and a screenshot, and not for a frame.
+- **The tests that draw open a hidden window** (`rendering/gl_test.go`), run on the main
+  thread, and skip where there is no GL context. Inside one, fail with `assert`: `require`
+  ends the goroutine that every such test runs on.
 - The sprite batch's buffers, its white texture, and the glyph atlas's texture are made on
   first use, the first point at which a context is known to exist. The shader program and
   the font are made with the window (`rendering.InitContext`). A test never calls that, so

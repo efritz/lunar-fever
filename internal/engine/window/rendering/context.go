@@ -46,6 +46,12 @@ type Context struct {
 	Width  float32
 	Height float32
 
+	// FramebufferWidth and FramebufferHeight are the size of the window's framebuffer in
+	// pixels, which is what a viewport or a target the size of the window has to be. It is
+	// the size of the window on most displays and twice that on a retina one.
+	FramebufferWidth  int
+	FramebufferHeight int
+
 	ShaderProgram *ShaderProgram
 	TextureLoader *TextureLoader
 	SpriteBatch   *SpriteBatch
@@ -61,7 +67,9 @@ func InitContext(config Config) (Context, error) {
 		return Context{}, err
 	}
 
-	if err := initOpenGL(config); err != nil {
+	framebufferWidth, framebufferHeight := window.GetFramebufferSize()
+
+	if err := initOpenGL(framebufferWidth, framebufferHeight); err != nil {
 		return Context{}, err
 	}
 
@@ -73,9 +81,13 @@ func InitContext(config Config) (Context, error) {
 	}
 
 	return Context{
-		Window:        window,
-		Width:         float32(config.Width),
-		Height:        float32(config.Height),
+		Window: window,
+		Width:  float32(config.Width),
+		Height: float32(config.Height),
+
+		FramebufferWidth:  framebufferWidth,
+		FramebufferHeight: framebufferHeight,
+
 		ShaderProgram: shaderProgram,
 		TextureLoader: NewTextureLoader(config.Assets),
 		SpriteBatch:   NewSpriteBatch(shaderProgram, float32(config.Width), float32(config.Height)),
@@ -108,18 +120,16 @@ func initGlfw(config Config) (*glfw.Window, error) {
 	return window, nil
 }
 
-func initOpenGL(config Config) error {
+func initOpenGL(framebufferWidth, framebufferHeight int) error {
 	if err := gl.Init(); err != nil {
 		return err
 	}
 
 	gl.Enable(gl.BLEND)
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
-	gl.Enable(gl.TEXTURE_2D)
 
-	gl.MatrixMode(gl.PROJECTION)
-	gl.LoadIdentity()
-	gl.Ortho(0, float64(config.Width), 0, float64(config.Height), 1, -1)
-	gl.MatrixMode(gl.MODELVIEW)
+	// The viewport is in pixels of the framebuffer and not in units of the window. What is
+	// drawn is placed by the batch's own matrices, so nothing else is set up here.
+	gl.Viewport(0, 0, int32(framebufferWidth), int32(framebufferHeight))
 	return nil
 }

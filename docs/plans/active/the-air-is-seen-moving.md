@@ -76,7 +76,7 @@ Words that are this plan's own:
 
 ## Progress
 
-- [ ] 1. Clean up the context.
+- [x] 2026-12-04: 1. Clean up the context.
 - [ ] 2. A shader type, and the state a batch draws with.
 - [ ] 3. Textures that can be filtered and clamped.
 - [ ] 4. Targets.
@@ -96,5 +96,9 @@ Words that are this plan's own:
   `Begin` and `End`) and noted here.
 
 ## Discoveries
+
+- 2026-12-04: a hidden window and a GL 4.1 core context can be made inside the Claude
+  sandbox, so the tests that draw run there and need no skip in practice. The main goroutine
+  has to be the one that makes the window (a locked main thread), which `TestMain` does.
 
 ## Outcome
