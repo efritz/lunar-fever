@@ -44,11 +44,22 @@ func TestBodyIndexRefresh(t *testing.T) {
 	assert.Equal(t, []entity.Entity{e1}, indexed(w, -12, -2, -8, 2))
 
 	// A component that is given another body is found by the bounds of that one.
+	component1, _ := w.physics.GetComponent(e1)
+	component1.Body = newBox(10, 10, 1, 1, 1)
+	w.index.Refresh()
+	assert.Empty(t, indexed(w, -12, -2, -8, 2))
+	assert.Equal(t, []entity.Entity{e1}, indexed(w, 8, 8, 12, 12))
+
+	// A body without mass is where it was put when it joined, until the members of the
+	// collection next change.
 	component2, _ := w.physics.GetComponent(e2)
 	component2.Body = newBox(10, 10, 1, 1, 0)
 	w.index.Refresh()
-	assert.Empty(t, indexed(w, 8, -2, 12, 2))
-	assert.Equal(t, []entity.Entity{e2}, indexed(w, 8, 8, 12, 12))
+	assert.Contains(t, indexed(w, 8, -2, 12, 2), e2)
+	e5 := w.add(&PhysicsComponent{Body: newBox(-5, -5, 1, 1, 1)})
+	w.index.Refresh()
+	assert.NotContains(t, indexed(w, 8, -2, 12, 2), e2)
+	assert.Contains(t, indexed(w, 8, 8, 12, 12), e2)
 
 	// An entity that is removed, or loses its body, is dropped, and one that is added since
 	// is found.
@@ -56,7 +67,7 @@ func TestBodyIndexRefresh(t *testing.T) {
 	w.physics.RemoveComponent(e3)
 	e4 := w.add(&PhysicsComponent{Body: newBox(0, 0, 1, 1, 1)})
 	w.index.Refresh()
-	assert.Equal(t, []entity.Entity{e2, e4}, indexed(w, -50, -50, 200, 200))
+	assert.Equal(t, []entity.Entity{e2, e5, e4}, indexed(w, -50, -50, 200, 200))
 }
 
 func TestBodyIndexQueryRadius(t *testing.T) {

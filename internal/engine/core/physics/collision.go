@@ -101,8 +101,9 @@ func (s *collisionResolutionSystem) Process(elapsedMs int64) {
 	// bodies are walls. So the pairs are found from the bodies that can be pushed, each of
 	// which asks the index for what its bounds touch.
 	s.moving = s.moving[:0]
-	for i, indexed := range s.index.indexed {
-		if indexed.component.CollisionsDisabled || indexed.body.inverseMass == 0 {
+	for _, i := range s.index.dynamic {
+		indexed := &s.index.indexed[i]
+		if indexed.component.CollisionsDisabled || indexed.component.Body.Static() {
 			continue
 		}
 

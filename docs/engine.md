@@ -183,6 +183,10 @@ an orientation, and velocities. There are no circles: round things are octagons
 - **The `BodyIndex` knows where a body was at the last step.** A body moved by anything
   else is found where it was until the next step or a call to `Refresh`. The index may not
   be refreshed while it is being queried.
+  - **A body without mass is looked at once**, when its entity joins the collection. Moving
+    one, or giving its component another body, is found when the collection's members next
+    change. The movement and collision systems likewise run over the bodies that had mass
+    when their entity joined, and not over the walls.
 - A world makes one collection of bodies (`physics.NewCollection`) and hands it to both
   systems and the index.
 - A static body must not be given a force.

@@ -25,6 +25,11 @@ type BodyIndex struct {
 	indexed  []indexedBody
 	previous []indexedBody
 
+	// dynamic holds the places in indexed of the bodies that have mass. Most bodies are
+	// walls, which nothing moves: one is put in the grid when it joins the index and is not
+	// looked at again, so a step looks only at these.
+	dynamic []int
+
 	// version is that of the collection when its entities were last listed, and listed is
 	// false until they have been.
 	version uint64
@@ -56,15 +61,23 @@ func NewBodyIndex(componentManager *component.Manager, collection *entity.Collec
 // Refresh brings the index in line with the bodies as they are: it adds the entities that
 // have gained a body, moves the ones whose bodies have moved, and drops the ones that are
 // gone.
+//
+// A body without mass is where it is put when its entity joins the index, and a body that
+// is given to it, or a move of it, is found when the members of the collection next change.
+// A body that has mass is looked at on every refresh.
 func (x *BodyIndex) Refresh() {
 	// On most steps no entity has joined or left, and the bodies to look at are the ones
 	// that were looked at last.
 	if version := x.collection.Version(); !x.listed || version != x.version {
 		x.version, x.listed = version, true
 		x.list()
+
+		for i := range x.indexed {
+			x.place(&x.indexed[i])
+		}
 	}
 
-	for i := range x.indexed {
+	for _, i := range x.dynamic {
 		x.place(&x.indexed[i])
 	}
 }
@@ -101,6 +114,13 @@ func (x *BodyIndex) list() {
 
 	for ; i < len(x.previous); i++ {
 		x.grid.Remove(x.previous[i].entity)
+	}
+
+	x.dynamic = x.dynamic[:0]
+	for i := range x.indexed {
+		if !x.indexed[i].component.Body.Static() {
+			x.dynamic = append(x.dynamic, i)
+		}
 	}
 }
 

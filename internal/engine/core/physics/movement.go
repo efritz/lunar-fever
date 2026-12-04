@@ -24,6 +24,15 @@ type movementSystem struct {
 	moved                   *event.Topic[EntityMovedEvent]
 	physicsComponentManager *component.TypedManager[*PhysicsComponent, PhysicsComponentType]
 	collection              *entity.Collection
+
+	// movable holds the entities of the collection whose bodies have mass, in the order of
+	// the collection. Most bodies are walls, which nothing moves, so a step does not look at
+	// them. It is listed again whenever the collection's members change (version). A body is
+	// told apart by its mass when its entity is listed: a component given a body of another
+	// kind after that is moved or left by the kind it had.
+	movable []entity.Entity
+	version uint64
+	listed  bool
 }
 
 // NewMovementSystem returns the system that moves bodies by their velocity. It publishes to the given
@@ -44,8 +53,23 @@ const (
 )
 
 func (s *movementSystem) Process(elapsedMs int64) {
-	for _, entity := range s.collection.Entities() {
+	if version := s.collection.Version(); !s.listed || version != s.version {
+		s.version, s.listed = version, true
+		s.list()
+	}
+
+	for _, entity := range s.movable {
 		s.move(entity, elapsedMs)
+	}
+}
+
+// list makes movable the entities of the collection that have a body with mass.
+func (s *movementSystem) list() {
+	s.movable = s.movable[:0]
+	for _, entity := range s.collection.Entities() {
+		if physicsComponent, ok := s.physicsComponentManager.GetComponent(entity); ok && !physicsComponent.Body.Static() {
+			s.movable = append(s.movable, entity)
+		}
 	}
 }
 
