@@ -67,7 +67,7 @@ func PickUp(ctx *World, scientist, object entity.Entity) bool {
 	}
 
 	inventoryComponent.Items = append(inventoryComponent.Items, object)
-	objectComponent.Carried, objectComponent.Carrier = true, scientist
+	objectComponent.Carried = true
 	ctx.PhysicsComponentManager.RemoveComponent(object)
 
 	return true
@@ -96,7 +96,7 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 	}
 
 	inventoryComponent.Items = inventoryComponent.Items[:last]
-	objectComponent.Carried, objectComponent.Carrier = false, entity.Entity{}
+	objectComponent.Carried = false
 	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(spot)})
 
 	// What is asked next, in this update, finds the object where it was put.
@@ -179,9 +179,6 @@ func Loot(ctx *World, scientist, fallen entity.Entity) bool {
 			break
 		}
 
-		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
-			objectComponent.Carrier = scientist
-		}
 		inventoryComponent.Items = append(inventoryComponent.Items, object)
 		taken++
 	}

@@ -40,7 +40,6 @@ func TestPickUpTakesAnObjectOutOfTheWorld(t *testing.T) {
 
 	assert.Equal(t, []entity.Entity{object}, inventory.Items)
 	assert.True(t, objectComponent.Carried)
-	assert.Equal(t, player, objectComponent.Carrier)
 	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object), "a carried object has no body")
 	assert.Len(t, ctx.PhysicsCollection.Entities(), bodies-1)
 	assert.Equal(t, []entity.Entity{object}, ctx.ObjectCollection.Entities(), "it is still an object")
@@ -234,7 +233,7 @@ func TestCreateCarriedObject(t *testing.T) {
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
 	require.True(t, ok)
-	assert.Equal(t, &ObjectComponent{Kind: ObjectCharge, Carried: true, Carrier: player}, objectComponent)
+	assert.Equal(t, &ObjectComponent{Kind: ObjectCharge, Carried: true}, objectComponent)
 
 	// It is set down like one that was picked up
 	require.True(t, Drop(ctx, player))
@@ -276,7 +275,6 @@ func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
 		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
 		require.True(t, ok)
 		assert.True(t, objectComponent.Carried)
-		assert.Equal(t, player, objectComponent.Carrier)
 	}
 
 	_, ok = InteractableFor(ctx, player)

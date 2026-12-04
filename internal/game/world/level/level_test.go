@@ -49,7 +49,7 @@ func TestPopulate(t *testing.T) {
 		for j, kind := range spawn.Carries {
 			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[j])
 			require.True(t, ok)
-			assert.Equal(t, &world.ObjectComponent{Kind: kind, Carried: true, Carrier: npcs[i]}, object, "npc %d", i)
+			assert.Equal(t, &world.ObjectComponent{Kind: kind, Carried: true}, object, "npc %d", i)
 			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items[j]))
 		}
 		carried += len(spawn.Carries)

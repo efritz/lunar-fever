@@ -35,10 +35,9 @@ func (k ObjectKind) Name() string {
 type ObjectComponent struct {
 	Kind ObjectKind
 
-	// Carried is true while the object is in an inventory, and Carrier is then whose. A
-	// carried object has no body: it is nowhere in the world until it is set down.
+	// Carried is true while the object is in an inventory, which says whose. A carried
+	// object has no body: it is nowhere in the world until it is set down.
 	Carried bool
-	Carrier entity.Entity
 
 	// Armed is true for a charge whose fuse is running, and FuseMs is then the time that is
 	// left of it. The charge system counts it down and sets the charge off.
@@ -90,7 +89,7 @@ func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (en
 
 	object := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(object, constants.KindObject)
-	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind, Carried: true, Carrier: carrier})
+	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind, Carried: true})
 	inventoryComponent.Items = append(inventoryComponent.Items, object)
 
 	return object, true
