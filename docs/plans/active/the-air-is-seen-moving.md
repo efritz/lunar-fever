@@ -102,7 +102,7 @@ Words that are this plan's own:
 - [x] 2026-12-04: 4. Targets.
 - [x] 2026-12-04: 5. The frame in two halves.
 - [x] 2026-12-04: 6. The distortion buffer and the flow field.
-- [ ] 7. Ambient dust.
+- [x] 2026-12-04: 7. Ambient dust.
 - [ ] 8. Text through the batch.
 
 ## Decisions
@@ -139,6 +139,11 @@ Words that are this plan's own:
   that vented has lost most of its dust where the sealed room beside it keeps its own. The
   first density of 0.9 was invisible against the light floor and is 2.2 with larger, darker
   motes. How it looks in motion is not something a screenshot says.
+- 2026-12-04: 7c is done: a body that moves drags dust along and pushes it aside, and a
+  breach throws it outward (`disturb`, `blast`, tested without a window). Seen in the game
+  after a breach between two rooms: short streaks of dust radiate from the wall on both
+  sides, with the ring through the picture. A step of the dust of a map as large as the
+  default, all in view, takes about 12 microseconds (`BenchmarkDustStep`).
 - 2026-12-04: dust is the client's and not the world's. It pushes nothing, so the world's
   determinism and the simulator are untouched, and it draws on `math/rand` as the camera
   shake does, and counts its time in the frames.

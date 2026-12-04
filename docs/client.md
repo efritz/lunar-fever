@@ -123,6 +123,15 @@ world, after it is drawn.
   way once it is faster than 35. **A wall holds a mote, and so does a door unless the air is
   going through it**: dust is turned back at an edge with a barrier on it, and an edge with
   none, such as a hole in the hull, lets it out.
+- **Dust is disturbed.** A body that is moving faster than 20 units a second drags the motes
+  round it along with it and pushes them out of its way, the more the nearer they are, as far
+  from it as its own size and 34 units more (`disturb`): dust is seen to part for whoever walks
+  through it and to trail behind. A breach throws the dust within four tiles of the wall
+  outward, once, at up to 900 units a second at the wall and less the further (`blast`), which
+  is the dust's part of the ring that goes through the picture. No speed is more than 320.
+- **The cost is small**: an update of the dust of a map as large as the default one with all
+  of it in view (about 1,300 motes, a wind, and a body moving among them) takes about 12
+  microseconds and allocates nothing (`BenchmarkDustStep`).
 - The dust is the client's. It pushes nothing and draws on `math/rand` as the camera shake
   does, so the world and the simulator do not see it. It counts time in the frames.
 - The shaders are in `effects/shaders` and embedded in the package. The ring is drawn by a

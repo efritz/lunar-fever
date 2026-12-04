@@ -54,6 +54,17 @@ const (
 	// dustBounce is how much of its speed a mote keeps, turned round, when it meets a wall.
 	dustBounce = float32(0.4)
 
+	// A body that moves drags the motes round it along and pushes them aside, as far from it as
+	// its own size and dustWakeReach more. dustWakeDrag is the share of the body's speed that
+	// the motes closest to it are brought to, dustWakeSpread how hard they are pushed away
+	// from it, as a share of its speed, and dustWakeRelax how quickly, for each second. A
+	// body slower than dustWakeSpeed, in units a second, stirs nothing.
+	dustWakeReach  = float32(34)
+	dustWakeDrag   = float32(0.7)
+	dustWakeSpread = float32(0.35)
+	dustWakeRelax  = float32(8)
+	dustWakeSpeed  = float32(20)
+
 	// dustMaxStepSec is the longest time that dust is moved in one go. A frame that took
 	// longer, after a pause, would move motes through walls.
 	dustMaxStepSec = float32(0.05)
@@ -210,6 +221,65 @@ func (d *dustModel) newMote(row, col int, pressure float32) mote {
 		size:    2 + 3*d.rng.Float32(),
 		shade:   0.4 + 0.6*d.rng.Float32(),
 		air:     pressure,
+	}
+}
+
+// disturber is a body that stirs the dust as it moves: where it is, how fast it is going in
+// units a second, and how far from its middle the motes are stirred.
+type disturber struct {
+	pos, vel math.Vector
+	radius   float32
+}
+
+// disturb drags and pushes the motes round every body that is moving, for a time, so that dust
+// is seen to part for whoever walks through it and to trail behind them. Motes nearer a body
+// are moved more, and by the square of how near.
+func (d *dustModel) disturb(dtSec float32, bodies []disturber) {
+	dtSec = min(dtSec, dustMaxStepSec)
+
+	for _, b := range bodies {
+		speed := b.vel.Len()
+		if speed < dustWakeSpeed {
+			continue
+		}
+
+		for i := range d.motes {
+			m := &d.motes[i]
+
+			away := m.pos.Sub(b.pos)
+			distance := away.Len()
+			if distance >= b.radius {
+				continue
+			}
+
+			near := 1 - distance/b.radius
+			near *= near
+
+			// Along with the body, and out of its way
+			m.vel = m.vel.Add(b.vel.Muls(dustWakeDrag).Sub(m.vel).Muls(min(1, dustWakeRelax*dtSec*near)))
+			if distance > 0.001 {
+				m.vel = m.vel.Add(away.Muls(speed * dustWakeSpread * dustWakeRelax * dtSec * near / distance))
+			}
+
+			m.vel = m.vel.ClampLen(dustWindMax)
+		}
+	}
+}
+
+// blast throws the motes round a point outward, once: those at the point as fast as the
+// strength, in units a second, and fewer the further from it, to none at the radius.
+func (d *dustModel) blast(center math.Vector, radius, strength float32) {
+	for i := range d.motes {
+		m := &d.motes[i]
+
+		away := m.pos.Sub(center)
+		distance := away.Len()
+		if distance >= radius || distance < 0.001 {
+			continue
+		}
+
+		near := 1 - distance/radius
+		m.vel = m.vel.Add(away.Muls(strength * near * near / distance)).ClampLen(dustWindMax)
 	}
 }
 

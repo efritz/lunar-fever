@@ -316,3 +316,123 @@ func TestAMoteFadesInAndOutAndWithTheAir(t *testing.T) {
 	m.air, m.shade = 1, 0.5
 	assert.InDelta(t, 0.5, m.alpha(), 0.01)
 }
+
+// still holds motes at rest at the given points, in a room that fills the map.
+func stillDust(points ...math.Vector) *dustModel {
+	d := newDust(&dustRoom{pressure: 1, wall: -1}, 20)
+	for _, p := range points {
+		d.motes = append(d.motes, mote{pos: p, lifeSec: 100, shade: 1, air: 1})
+	}
+
+	return d
+}
+
+func TestABodyThatMovesDragsDustAlongAndPushesItAside(t *testing.T) {
+	body := disturber{pos: math.Vector{X: 300, Y: 300}, vel: math.Vector{X: 200}, radius: 60}
+	d := stillDust(
+		math.Vector{X: 320, Y: 300}, // ahead of it, and in its path
+		math.Vector{X: 300, Y: 330}, // below it
+		math.Vector{X: 300, Y: 270}, // above it
+		math.Vector{X: 300, Y: 420}, // well out of reach
+	)
+
+	for range 10 {
+		d.disturb(1.0/60, []disturber{body})
+	}
+
+	ahead, below, above, far := d.motes[0], d.motes[1], d.motes[2], d.motes[3]
+	assert.Greater(t, ahead.vel.X, float32(20), "dragged the way the body is going")
+	assert.Greater(t, below.vel.X, float32(5), "and so are those at its side")
+	assert.Greater(t, below.vel.Y, float32(5), "and pushed away from it: down below it")
+	assert.Less(t, above.vel.Y, float32(-5), "and up above it")
+	assert.Zero(t, far.vel, "and those beyond its reach are not touched")
+}
+
+func TestABodyStirsDustMoreWhereItIsNearer(t *testing.T) {
+	body := disturber{pos: math.Vector{X: 300, Y: 300}, vel: math.Vector{X: 200}, radius: 60}
+	d := stillDust(math.Vector{X: 310, Y: 300}, math.Vector{X: 340, Y: 300}, math.Vector{X: 355, Y: 300})
+
+	d.disturb(1.0/60, []disturber{body})
+
+	assert.Greater(t, d.motes[0].vel.Len(), d.motes[1].vel.Len())
+	assert.Greater(t, d.motes[1].vel.Len(), d.motes[2].vel.Len())
+}
+
+func TestABodyThatIsStandingStillOrCreepingStirsNothing(t *testing.T) {
+	d := stillDust(math.Vector{X: 310, Y: 300})
+	d.motes[0].vel = math.Vector{X: 50}
+
+	d.disturb(1.0/60, []disturber{
+		{pos: math.Vector{X: 300, Y: 300}, radius: 60},
+		{pos: math.Vector{X: 300, Y: 300}, vel: math.Vector{X: dustWakeSpeed / 2}, radius: 60},
+	})
+
+	assert.Equal(t, math.Vector{X: 50}, d.motes[0].vel, "dust that is moving is not stopped by a body that is not")
+}
+
+func TestStirredDustIsNeverFasterThanTheMost(t *testing.T) {
+	d := stillDust(math.Vector{X: 310, Y: 300})
+
+	for range 120 {
+		d.disturb(1.0/60, []disturber{{pos: math.Vector{X: 300, Y: 300}, vel: math.Vector{X: 5000}, radius: 60}})
+	}
+
+	assert.LessOrEqual(t, d.motes[0].vel.Len(), dustWindMax+0.01)
+}
+
+func TestABlastThrowsDustOutwardAndLessTheFurther(t *testing.T) {
+	center := math.Vector{X: 300, Y: 300}
+	d := stillDust(
+		center.Add(math.Vector{X: 20}),  // near, to the right
+		center.Add(math.Vector{Y: -20}), // near, above
+		center.Add(math.Vector{X: 100}), // further
+		center.Add(math.Vector{X: 250}), // past the reach
+	)
+
+	d.blast(center, 200, 400)
+
+	assert.Greater(t, d.motes[0].vel.X, float32(100), "outward")
+	assert.InDelta(t, 0, d.motes[0].vel.Y, 0.001)
+	assert.Less(t, d.motes[1].vel.Y, float32(-100), "in every direction")
+	assert.Greater(t, d.motes[2].vel.X, float32(0))
+	assert.Less(t, d.motes[2].vel.X, d.motes[0].vel.X, "less the further")
+	assert.Zero(t, d.motes[3].vel, "and none past the reach")
+}
+
+func TestABlastThatLandsOnAMoteIsNotAMoteThatIsThrownEverywhere(t *testing.T) {
+	d := stillDust(math.Vector{X: 300, Y: 300})
+
+	d.blast(math.Vector{X: 300, Y: 300}, 200, 400)
+
+	assert.Zero(t, d.motes[0].vel, "a mote at the very point has no way that is out, and is left")
+}
+
+// BenchmarkDustStep is an update of the dust of a map as large as the default one, all in view:
+// about 1,700 motes, a wind blowing through some of them, and a body moving among them. A
+// frame has well under a millisecond to spare for it.
+func BenchmarkDustStep(b *testing.B) {
+	const width, height = 33, 23
+
+	air := dustAir{
+		pressure: func(math.Vector) float32 { return 1 },
+		force:    func(math.Vector) math.Vector { return math.Vector{X: 0.5} },
+		canCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
+	}
+	d := newDustModel(air, rand.New(rand.NewSource(1)), width, height)
+	whole := math.Rect{Max: math.Vector{X: width * constants.TileSize, Y: height * constants.TileSize}}
+	body := []disturber{{pos: math.Vector{X: 300, Y: 300}, vel: math.Vector{X: 200}, radius: 60}}
+
+	for range 600 {
+		d.step(1.0/60, whole)
+	}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+
+	for range b.N {
+		d.disturb(1.0/60, body)
+		d.step(1.0/60, whole)
+	}
+
+	b.ReportMetric(float64(len(d.motes)), "motes")
+}

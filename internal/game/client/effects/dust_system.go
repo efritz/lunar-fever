@@ -4,15 +4,22 @@ import (
 	"math/rand"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 const (
 	// dustAlpha is how much of its color the darkest mote in full air is drawn with.
 	dustAlpha = float32(0.85)
+
+	// dustBlastReach and dustBlastSpeed are how far from a breach the dust is thrown, and how
+	// fast at the wall.
+	dustBlastReach = float32(constants.TileSize * 4)
+	dustBlastSpeed = float32(900)
 
 	// dustStreakSpeed is how fast a mote is going, in units a second, for it to be drawn as a
 	// line along the way it is going and not as a point, and dustStreakSec how long a line of
@@ -35,6 +42,9 @@ type Dust struct {
 	*client.GameContext
 
 	model *dustModel
+
+	// bodies are the bodies that are moving, found again on every frame.
+	bodies []disturber
 }
 
 func NewDust(ctx *client.GameContext) system.System {
@@ -69,9 +79,50 @@ func NewDust(ctx *client.GameContext) system.System {
 	return &Dust{GameContext: ctx, model: newDustModel(air, rng, ctx.TileMap.Width(), ctx.TileMap.Height())}
 }
 
+func (s *Dust) Init() {
+	s.WallBreached.Subscribe(s.onWallBreached)
+}
+
+// onWallBreached throws the dust round the wall outward, which the ring that goes through the
+// picture does for the picture.
+func (s *Dust) onWallBreached(e world.WallBreachedEvent) {
+	from, to := e.Ends()
+	s.model.blast(from.Add(to).Divs(2), dustBlastReach, dustBlastSpeed)
+}
+
+// findBodies lists every body that is moving, with how far from it dust is stirred.
+func (s *Dust) findBodies(view math.Rect) {
+	s.bodies = s.bodies[:0]
+
+	for _, entity := range s.PhysicsCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+		if !ok || physicsComponent.Body.Static() {
+			continue
+		}
+
+		bound := physicsComponent.Body.CoverBound()
+		radius := max(bound.Width(), bound.Height())/2 + dustWakeReach
+		reach := math.Vector{X: radius, Y: radius}
+		if !view.Intersects(math.Rect{Min: bound.Center().Sub(reach), Max: bound.Center().Add(reach)}) {
+			continue
+		}
+
+		// A body's velocity is in units a millisecond
+		s.bodies = append(s.bodies, disturber{
+			pos:    physicsComponent.Body.Position,
+			vel:    physicsComponent.Body.LinearVelocity.Muls(1000),
+			radius: radius,
+		})
+	}
+}
+
 func (s *Dust) Process(elapsedMs int64) {
 	view := s.Camera.Bounds()
-	s.model.step(float32(elapsedMs)/1000, view)
+	dtSec := float32(elapsedMs) / 1000
+
+	s.findBodies(view)
+	s.model.disturb(dtSec, s.bodies)
+	s.model.step(dtSec, view)
 
 	s.SpriteBatch.Begin()
 	for _, m := range s.model.motes {
