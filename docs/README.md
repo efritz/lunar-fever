@@ -25,6 +25,7 @@ The tools that check the code and these documents:
 | ------------------------- | --------------------------------------------------------------------------------------------- |
 | `scripts/check.sh`        | Everything a change has to pass.                                                              |
 | `scripts/lint.sh`         | golangci-lint with the layer rules and the custom linters (`dev/linters/README.md`).          |
+| `scripts/screenshot.sh`   | Plays the real game by script and saves screenshots, for something other than a person ([client.md](./client.md#screenshots)). |
 | `scripts/harness-lint.sh` | Checks that the documents, the lint rules, and the tree agree (`dev/harness-lint/README.md`). |
 | `.agents/struggle-log`    | Where friction gets written down (`.agents/struggle-log/README.md`).                          |
 

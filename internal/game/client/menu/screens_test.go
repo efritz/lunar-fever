@@ -128,3 +128,14 @@ func TestPauseMenuLeadsToTheMainMenuAndBackToTheGame(t *testing.T) {
 	awaitLoaded(t, engineCtx)
 	assert.Equal(t, 2, *games, "playing from the main menu starts the game again")
 }
+
+func TestAnOfflineGameSendsNoFeedback(t *testing.T) {
+	sent := false
+	screens := &Screens{sendFeedback: func(string) error { sent = true; return nil }}
+
+	assert.Same(t, screens, screens.Offline(), "it is the screens that are offline, and they are returned to be chained")
+
+	err := screens.sendFeedback("something that a script typed and entered")
+	assert.ErrorIs(t, err, errOffline)
+	assert.False(t, sent, "nothing reached what sends")
+}

@@ -1,6 +1,8 @@
 package menu
 
 import (
+	"errors"
+
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
@@ -31,6 +33,17 @@ func NewScreens(engineCtx *window.Context, newGameplay func(engineCtx *window.Co
 		sendFeedback: updates.SendFeedback,
 	}
 }
+
+// Offline makes the screens send nothing to the network: feedback that is written in the box is
+// not sent, and the box says so. It is for a program that plays the game by script, which must
+// not post to the release server whatever keys it presses.
+func (s *Screens) Offline() *Screens {
+	s.sendFeedback = func(string) error { return errOffline }
+	return s
+}
+
+// errOffline is what a screen that is offline says of what it was asked to send.
+var errOffline = errors.New("this game is offline")
 
 // Gameplay returns a new game.
 func (s *Screens) Gameplay() view.View {

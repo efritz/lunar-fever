@@ -20,6 +20,10 @@ type Config struct {
 	// Font is the name of the font that all text is drawn in.
 	Font string
 
+	// Hidden makes the window without showing it. It is drawn into and read back as any is,
+	// and a program that takes screenshots of the game does not put a window on a screen.
+	Hidden bool
+
 	// Assets is where textures and fonts are loaded from by name.
 	Assets Assets
 }
@@ -112,6 +116,9 @@ func initGlfw(config Config) (*glfw.Window, error) {
 	}
 
 	glfw.WindowHint(glfw.Resizable, glfw.False)
+	if config.Hidden {
+		glfw.WindowHint(glfw.Visible, glfw.False)
+	}
 	glfw.WindowHint(glfw.ContextVersionMajor, 4)
 	glfw.WindowHint(glfw.ContextVersionMinor, 1)
 	glfw.WindowHint(glfw.OpenGLProfile, glfw.OpenGLCoreProfile)

@@ -206,6 +206,8 @@ it:
 - `client/controls` turns the keyboard and mouse into what the player does.
 - `client/render` draws what is always drawn: the ground, scientists, the rover, doors.
 - `client/debug` is the debug overlay, and the keys that only work while it is up.
+- `client/screenshot` plays the game by script and saves what it draws as images: the steps
+  of a script, the views that do them, and the screens it begins at. `cmd/screenshot` runs it.
 - `client/effects` changes the picture of the world as a picture: the pass that draws the
   world over the window moved by what the effects drew into the distortion buffer, and the
   effects, such as the wind and the ring that goes out from a breach.
@@ -221,17 +223,18 @@ it:
   the menus and the screens the game moves between. The check for a newer release that the
   main menu offers is not of the game: it is the `updates` layer.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/effects`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/sound`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/effects`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/screenshot`, `internal/game/client/sound`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd
 
-The programs. `cmd/lunar-fever` is the game, `cmd/simulate` is the headless simulator and
+The programs. `cmd/lunar-fever` is the game, `cmd/screenshot` plays it by script and saves
+screenshots, `cmd/simulate` is the headless simulator and
 must build with `CGO_ENABLED=0`, and `cmd/server` serves release files and imports nothing
 from `internal`.
 
-**Packages:** `cmd/lunar-fever`, `cmd/server`, `cmd/simulate`.
-**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` without cgo is what holds it to the headless layers. `./scripts/check.sh` links all three; `cmd/server` is deployed.
+**Packages:** `cmd/lunar-fever`, `cmd/screenshot`, `cmd/server`, `cmd/simulate`.
+**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` without cgo is what holds it to the headless layers. `./scripts/check.sh` links all four; `cmd/server` is deployed.
 
 ## Where new code goes
 
