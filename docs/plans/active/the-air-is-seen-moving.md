@@ -1,0 +1,100 @@
+# The air is seen moving, with post-processing effects
+
+For: the feature "The air is seen moving" in [goals.md](../goals.md). The owner asked for it
+on 2026-12-04: animate wind rushing between rooms, with fullscreen distortion and heat haze
+if the engine can be changed to allow it, and said that what exists in the rendering system
+may be changed for something better.
+
+This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
+discoveries are written here in the commit they belong to.
+
+## Goal
+
+When a wall is breached or an open door lets two rooms even out, a player sees the air go:
+a ripple in the picture along the way a body would be carried, strongest at the hole or the
+doorway, thinning as the pressure evens out. The same machinery can later draw a shockwave
+from a charge or a haze above the rover. Nothing about this reaches the world: the simulator
+and the tests of the world are untouched.
+
+## Context
+
+Read [engine.md](../../engine.md#drawing) and [client.md](../../client.md#drawing) first.
+`internal/engine/window/rendering` has one shader program (`ShaderProgram`), one
+`SpriteBatch` that draws every sprite with it, one alpha blend function, and no framebuffer
+objects: a frame is drawn straight to the window by `windowLoop.Render`
+(`internal/engine/window/run.go`). The world already says which way the air goes:
+`World.PressureForce(point)` is the flow field of every burst, and the debug overlay draws it
+(`client/debug/pressure_render_system.go`, [rooms.md](../../rooms.md#seeing-it)).
+
+Words that are this plan's own:
+
+- **Target**: an offscreen image that a frame, or part of one, can be drawn into and then
+  drawn from as a texture.
+- **Distortion buffer**: a target the render systems draw displacements into, a vector for
+  each pixel of how far to move what is under it. The composite pass reads it.
+- **Composite pass**: the one fullscreen draw that turns the scene target, the distortion
+  buffer, and the flow field into the picture of the window.
+- **Flow field texture**: `PressureForce` sampled per tile into a small texture each frame,
+  which a shader reads at the world position of each pixel.
+
+## Plan of work
+
+1. **Clean up the context.** Take the fixed-function calls that do nothing in a core profile
+   out of `initOpenGL`, set the viewport from the size of the framebuffer (which is not the
+   size of the window on a retina display), and give `Context` that size. Add
+   `ReadPixels`/`Screenshot`, so that a later milestone can be shown to leave the picture as
+   it was.
+2. **A shader type, and the state a batch draws with.** `Shader` replaces `ShaderProgram`:
+   uniforms by name, found once and kept, set without the program having to be in use.
+   `SpriteBatch.SetShader` and `SetBlendMode` change what the batch draws with in the middle
+   of a `Begin`, flushing first, and `End` puts both back. A test that opens a hidden window
+   draws with them and reads the pixels back.
+3. **Textures that can be filtered and clamped**, which a target or a data texture needs and
+   which a sprite does not. `Texture.SetFilter`, `Texture.SetWrap`.
+4. **Targets.** A `Target` over a framebuffer object, with a stack so that passes nest, and a
+   fullscreen quad. Sized from the framebuffer.
+5. **The frame in two halves.** The gameplay view draws layers up to the doors into the scene
+   target, composites it to the window through a pass that changes nothing, and then draws
+   the overlays and the interface over it. The picture must be pixel for pixel what it is
+   today.
+6. **The distortion buffer and the flow field.** Render systems draw displacement sprites
+   from the bursts into the distortion buffer with the camera's matrix, the flow field is
+   uploaded, and the composite shader moves the scene by the first and shows wind in the
+   second.
+7. **Debris and dust** carried by the wind, as ordinary sprites, if the above looks flat.
+
+## Validation
+
+- A test of the rendering package opens a hidden window where there is one, and skips where
+  there is not (CI without a display, the Claude sandbox). It draws with each blend mode and
+  with a custom shader and reads the pixels back.
+- After milestone 5, a screenshot of the default map taken through the new path equals one
+  taken through the old, and a frame costs no more than a few percent more
+  (`telemetry` spans per pass, [profiling.md](../../profiling.md)).
+- Throughout: `./scripts/check.sh` passes, and the simulator's output does not change, since
+  none of this is in the world.
+
+## Progress
+
+- [ ] 1. Clean up the context.
+- [ ] 2. A shader type, and the state a batch draws with.
+- [ ] 3. Textures that can be filtered and clamped.
+- [ ] 4. Targets.
+- [ ] 5. The frame in two halves.
+- [ ] 6. The distortion buffer and the flow field.
+- [ ] 7. Debris and dust.
+
+## Decisions
+
+- 2026-12-04: D (a shader that moves noise along the flow field) and E (a distortion buffer
+  drawn into by sprites) are built together, over client-side streaks alone, because the
+  engine work is the same and E is what a shockwave or a heat haze would reuse. Streak
+  sprites (option A) stay as the fallback if the engine work is given up.
+- 2026-12-04: `Font.Printf` is not retired in milestone 2. It is called from about twenty
+  places that draw outside a `Begin`, and moving them onto the batch's text is a change to
+  how every menu looks that wants its own check. It is kept on its rule (call it outside
+  `Begin` and `End`) and noted here.
+
+## Discoveries
+
+## Outcome
