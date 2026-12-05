@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -185,11 +186,16 @@ func TestUploadRequiresThePassword(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, status)
 }
 
-// newTestServer returns a server over dir that asks testPassword of an upload.
+// newTestServer returns a server over dir that asks testPassword of an upload. Its clock is a
+// day on at each look, so that the limits of a sender never apply to a test that is not
+// about them (limit_test.go).
 func newTestServer(t *testing.T, dir string) http.Handler {
 	t.Helper()
 
-	server, err := newServer(dir, testPassword)
+	var ticks atomic.Int64
+	now := func() time.Time { return time.Unix(0, 0).Add(time.Duration(ticks.Add(1)) * 24 * time.Hour) }
+
+	server, err := newServerAt(dir, testPassword, now)
 	require.NoError(t, err)
 
 	return server

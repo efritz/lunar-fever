@@ -51,6 +51,11 @@ var errNoPassword = errors.New(passwordEnvVar + " is not set or is empty: the se
 // There is no server without a password: an empty one would match the empty password of a
 // request that gives none, and anyone could replace the release that every game updates to.
 func newServer(dir, authPassword string) (*echo.Echo, error) {
+	return newServerAt(dir, authPassword, time.Now)
+}
+
+// newServerAt is newServer with the clock that the limits of a sender are counted by.
+func newServerAt(dir, authPassword string, now func() time.Time) (*echo.Echo, error) {
 	if authPassword == "" {
 		return nil, errNoPassword
 	}
@@ -60,18 +65,23 @@ func newServer(dir, authPassword string) (*echo.Echo, error) {
 		return subtle.ConstantTimeCompare([]byte(password), []byte(authPassword)) == 1, nil
 	})
 
+	// A sender that fails to log in too often is refused before its password is looked at.
+	logins := limitFailedLogins(newRateLimiter(loginFailuresPerWindow, loginWindow, now))
+
 	e := echo.New()
 	e.Use(middleware.RequestLogger(), middleware.Recover())
 
 	e.GET("/", index(dir))
-	e.POST("/upload", upload(dir), auth)
+	e.POST("/upload", upload(dir), logins, auth)
 	e.StaticFS("/assets", publicFS{os.DirFS(dir)})
 
 	// Anyone may send feedback, and only someone with the password may read it or change it.
 	feedback := newFeedbackStore(dir)
-	e.POST("/feedback", sendFeedback(feedback), middleware.BodyLimit(maxFeedbackBody))
+	// One sender may not fill the box that everyone shares.
+	feedbackLimit := limitSenders(newRateLimiter(feedbackPerWindow, feedbackWindow, now))
+	e.POST("/feedback", sendFeedback(feedback), feedbackLimit, middleware.BodyLimit(maxFeedbackBody))
 
-	admin := e.Group("/admin", auth)
+	admin := e.Group("/admin", logins, auth)
 	admin.GET("/feedback", listFeedback(feedback))
 	admin.DELETE("/feedback", clearFeedback(feedback))
 	admin.POST("/feedback/consolidate", consolidateFeedback(feedback))

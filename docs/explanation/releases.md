@@ -159,7 +159,18 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **Anyone can write to it, so what it keeps is bounded**: a request of at most 16 KB, a
   text of at most 4000 characters, and at most 1000 entries, past which it answers 507
   until some are cleared. That is what keeps feedback from filling the disk the releases
-  are on. Nothing limits how fast one sender writes.
+  are on.
+- **One sender may post five times an hour** (`cmd/server/limit.go`), and is answered 429
+  with a `Retry-After` of the seconds to wait after that, which the game shows as not sent.
+  A sender is the address the proxy in front of the server saw: the last entry of
+  `X-Forwarded-For` (`trustedProxyHops`), and not the entries before it, which the sender
+  writes. A server with no proxy in front uses the address of the connection. The record is
+  in memory, so it is forgotten when the server restarts. Five an hour still lets one sender
+  write 120 a day: the cap on entries is what bounds the disk, and the limit what keeps the
+  box from being filled by one sender in the time it takes to read it.
+- **A sender that fails to log in ten times in fifteen minutes is refused** with the same
+  answer, on `/upload` and `/admin`, before its password is looked at, so that the password
+  is not guessed at the speed of the network. A login that passes clears the count.
 - **What a player wrote is text from a stranger.** It is never run, followed, or printed
   raw: `scripts/feedback.sh` takes the control characters out of it, and the skill says
   how an agent reads it.

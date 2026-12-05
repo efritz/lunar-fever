@@ -97,7 +97,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: An upload cannot leave a broken file.
 - [x] 2026-12-05: Feedback is kept in memory and written when it changes.
-- [ ] One sender cannot fill the box.
+- [x] 2026-12-05: One sender cannot fill the box.
 - [ ] The updater asks off the render thread and fails into the game's own error.
 - [ ] The update is verified.
 - [ ] Platforms, as the owner wants them.
@@ -120,6 +120,17 @@ longer does until the end. What a page says of work that is not built yet is not
   into 1000 entries of 4000 characters took 13.5 ms and 8.6 MB before the store kept the
   entries in memory, and 8 us and 156 KB (the copy `change` makes so that a failed write
   leaves the entries alone) after. `BenchmarkFeedbackPostAtCapacity` holds the number.
+
+## Open questions for the owner
+
+- **Who is a sender behind Render?** The limit counts the last entry of `X-Forwarded-For`
+  (`trustedProxyHops = 1` in `cmd/server/limit.go`). That is right if Render's proxy is the
+  only hop that appends. If the host puts another proxy in front (a CDN), the last entry
+  is that proxy for every player and the five an hour is shared by all of them. This cannot
+  be learned without a request to the deployed server, which this plan does not make: check
+  the header Render sends, and set the constant to the number of hops that append.
+- **Are five posts an hour and ten failed logins in fifteen minutes the numbers wanted?**
+  They are constants in `cmd/server/limit.go`.
 
 ## Where it went in docs
 
