@@ -25,16 +25,15 @@ The terminal that a panic leaves in raw mode is in
 
 ## Rooms and the mesh
 
-- A breach beside a large room of the mesh builds all of that room again: 1.3 ms for most
-  edges of the default map, whose mesh is four rooms with one most of the base, and
-  1.5 MB of garbage. Less than a room cannot be built as the mesh is made, since the
-  triangles of a room are cut from its whole outline. The graph and the lanes are made
-  whole each time as well. [explanation/rooms.md](../docs/explanation/rooms.md#breaching-a-wall), and
+- A breach beside a large room of the mesh builds all of that room again: 2.5 ms between the
+  two largest rooms of the default map, and 1.3 ms for most edges, whose mesh is four rooms
+  with one most of the base. 63% of the 1.2 MB it allocates is polygol's `Difference`, which
+  `subtract` calls for each bound, and less than a room cannot be built as the mesh is made,
+  since the triangles of a room are cut from its whole outline. The graph and the lanes are
+  made whole each time as well. Replacing polygol with exact rectilinear geometry for the
+  bounds is a rewrite of `subtract`, held to what it was by the golden hashes of the mesh.
+  [explanation/rooms.md](../docs/explanation/rooms.md#breaching-a-wall), and
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), row 3.
-- Building the base computes the door edges again in `split.go` and `subtract.go` of
-  `internal/game/maps/navmesh`, and `combinedVertices` is not sized beforehand.
-
-## The map and the editor
 
 ## Objects
 
@@ -61,36 +60,23 @@ The terminal that a panic leaves in raw mode is in
 
 Each is a row of a table in [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
-felt on the default map with ten npcs, where an update is 0.007 ms. They are what a larger
+felt on the default map with ten npcs, where an update is 0.005 ms. They are what a larger
 base or crowd pays. The breach is under its own heading above.
 
-- Keeping clear of the others is a quarter of the update with forty npcs: an npc weighs
+- Keeping clear of the others is over half of the update with forty npcs: an npc weighs
   some fifty velocities against every body in reach of it, which on a base this small is
   most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
   `Mesh.Within`. Row 1.
 - An npc that is following the nodes it holds still finds the node it stands in on every
   update, and works out the points through them. Small when measured. Row 2.
 - The base renderer compares every tile of the map on every frame to learn whether the
-  bits it keeps for drawing still hold. Read and not measured.
+  bits it keeps for drawing still hold: 0.17 µs for the default map, 0.28 ms for a map of
+  1024 by 1024 tiles (`BenchmarkDecoratedTileMap`). A count of the changes of a tile map
+  would make it nothing, and would mean changing every test that compares tile maps with
+  `assert.Equal`. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
+- Left out of the atlas work on the owner's word, a row of the drawing table: the flow field
+  is worked out and sent whole on every frame of a burst.
   [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
-- Left out of the atlas work on the owner's word, each a row of the drawing table: the
-  composite is a full pass of a target when nothing moves the picture, and the flow field is
-  worked out and sent whole on every frame of a burst. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
-- At `cmd/scale -rooms 256` a step is 5.1 ms (p99 35 ms), and about 37% of it is three
-  things, from an audit at `1142078eca97`. `crossingPoint` in
-  `internal/game/maps/navmesh/search.go` runs a 24-step ternary search (19.8% of step CPU),
-  where the exact formula is a reflection of `to` across the edge when both are on one side,
-  and the intersection of its line with the segment, clamped to [0, 1]. `Mesh.Locate` and
-  `Mesh.Distance` in `mesh.go` take `math.BoundsOf` of every door on every call (about 8%),
-  where `NewMesh` could keep `doorRects`. The smoother in `smooth.go` finds portals the
-  graph already stores (`appendPortals`, `findSharedEdge`: 7.7%, and `doorApproachPoint`:
-  2.3%), where it could look each crossing up in the mesh's `neighbors` as `LaneMap` does
-  (`lanes.go`). A fix is a step of about 3.2 ms and a p99 of about 15 ms, changes the
-  `engine-scale` digest so its baseline is recorded again, and means correcting the
-  profiling document, which names the wrong `crossingPoint` (there are two, and one wants
-  renaming).
-- The renderer in `internal/engine/window/run.go` calls `gl.LoadIdentity`, a discarded
-  `glfw.GetCurrentContext()`, and a depth clear, none of which is used.
 - The times in the profiling document were taken on 2026-12-05 at a load average of 5 to 6,
   which is as quiet as this machine gets (its management services alone keep it there). A
   time is an upper bound. The per-edge range of a breach and the shares of CPU samples in
@@ -145,6 +131,24 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- A step at 256 rooms is 3.1 ms where it was 5.0, and its p99 is 14 ms where it was 35, and a
+  path planned across the default map takes 1.4 µs where it took 5.3: `crossingPoint` is
+  worked out from the ends of the path and not by a ternary search, the mesh keeps the
+  rectangle of each doorway, and the smoother takes the crossings from the mesh's neighbors
+  where it searched the triangles for the edge they share. The simulator prints what it
+  printed on the default map, and the digest of `cmd/scale` is what it was up to 48 npcs
+  and differs from 192, where the paths cross at a point worked out exactly.
+  [explanation/profiling.md](../docs/explanation/profiling.md#scale)
+- Merging bounds sizes what it builds beforehand and keeps the shared vertices off the heap,
+  and the doors are expanded once for every bound: a breach allocates 1.20 MB in 21,301
+  allocations where it was 1.57 MB in 24,521.
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today)
+- A frame in which nothing moves the picture is drawn over the window without the scene
+  target, the distortion buffer, or the composite pass: the render of a frame of the default
+  map is 0.37 ms where it was 0.44, and the scene 0.020 ms where scene, distortion, and
+  composite were 0.055. [explanation/client.md](../docs/explanation/client.md#the-gameplay-view)
+- A frame no longer clears the depth buffer, loads an identity matrix, or asks GLFW for its
+  context, which nothing used. `internal/engine/window/run.go`
 - Harness-lint holds that every script, step of `check.sh`, flag of `cmd/simulate` and
   `cmd/scale`, and variable the Go code reads is in its reference page, that no Markdown file
   tells an agent to run `go` bare, that paths in code blocks and in comments of code exist,
