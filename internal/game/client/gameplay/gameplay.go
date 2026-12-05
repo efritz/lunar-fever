@@ -144,6 +144,7 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console) *syst
 		controls.NewInteractionSystem(gameCtx),
 		controls.NewDropKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
+		controls.NewPoisonKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
 		debug.NewConsoleSystem(gameCtx, console),
 		debug.NewBreachKeySystem(gameCtx),

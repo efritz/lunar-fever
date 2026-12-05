@@ -1,0 +1,138 @@
+package simulation
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func poisonScenario(t *testing.T, name string) Scenario {
+	t.Helper()
+
+	for _, scenario := range PoisonScenarios() {
+		if scenario.Name == name {
+			return scenario
+		}
+	}
+
+	require.FailNow(t, "no poison scenario is named "+name)
+	return Scenario{}
+}
+
+// infectedNames returns who a run infected, in order.
+func infectedNames(result Result) []string {
+	var names []string
+	for _, infection := range result.Infections {
+		names = append(names, infection.Actor)
+	}
+
+	return names
+}
+
+func TestPoisonScenariosHaveDistinctNamesAndReleaseSomething(t *testing.T) {
+	seen := map[string]struct{}{}
+	for _, scenario := range PoisonScenarios() {
+		assert.NotContains(t, seen, scenario.Name)
+		seen[scenario.Name] = struct{}{}
+
+		assert.NotEmpty(t, scenario.Releases, scenario.Name)
+		assert.NotZero(t, scenario.Seed, "%s names its seed", scenario.Name)
+	}
+}
+
+func TestPoisonInARoomInfectsTheScientistsNearItAndNoOthers(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(poisonScenario(t, "poison-room"))
+
+	require.True(t, result.Poisoned())
+	require.Len(t, result.Releases, 1)
+	assert.Equal(t, 80, result.Releases[0].Made)
+
+	names := infectedNames(result)
+	assert.Contains(t, names, "npc-2")
+	assert.Contains(t, names, "npc-3")
+	assert.NotContains(t, names, "far", "the far side of the room is out of reach")
+	assert.NotContains(t, names, "neighbor", "and so is the room next door")
+
+	for _, infection := range result.Infections {
+		assert.Greater(t, infection.TimeMs, result.Releases[0].TimeMs, "nobody is infected before the release")
+	}
+	assert.NotNil(t, result.Aftermath(), "it ran on a world of its own")
+}
+
+func TestAPoisonScenarioRunTwiceWithOneSeedInfectsTheSameBodiesAtTheSameTimes(t *testing.T) {
+	for _, scenario := range PoisonScenarios() {
+		first := New(maps.NewTestMap()).Run(scenario)
+		second := New(maps.NewTestMap()).Run(scenario)
+
+		assert.Equal(t, first.Infections, second.Infections, scenario.Name)
+		assert.Equal(t, first.Releases, second.Releases, scenario.Name)
+		assert.Equal(t, positions(first), positions(second), scenario.Name)
+	}
+
+	// Another seed is another puff, which the count and the times show
+	scenario := poisonScenario(t, "poison-room")
+	other := scenario
+	other.Seed = 2
+	assert.NotEqual(t,
+		New(maps.NewTestMap()).Run(scenario).Infections,
+		New(maps.NewTestMap()).Run(other).Infections,
+	)
+}
+
+func TestPoisonThatIsCarriedOutThroughAHoleInfectsFewerThanPoisonThatStaysIn(t *testing.T) {
+	scenario := poisonScenario(t, "poison-breach")
+	require.NotEmpty(t, scenario.Breaches)
+
+	breached := New(maps.NewTestMap()).Run(scenario)
+	assert.True(t, breached.Breached())
+
+	scenario.Breaches = nil
+	sealed := New(maps.NewTestMap()).Run(scenario)
+
+	assert.NotEmpty(t, sealed.Infections, "left in the room the poison infects")
+	assert.Less(t, len(breached.Infections), len(sealed.Infections), "and carried out of it, less so")
+	assert.NotContains(t, infectedNames(breached), "neighbor")
+}
+
+func TestPoisonInTheWayOfAWalkerInfectsThem(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(poisonScenario(t, "poison-walker"))
+
+	assert.Equal(t, []string{"npc"}, infectedNames(result))
+	assert.GreaterOrEqual(t, result.Tracks[0].Metrics().ArrivedAtMs, int64(0), "and they get where they were going")
+}
+
+func TestARunWithNoPoisonIsWhatItWasAndSaysNothingOfPoison(t *testing.T) {
+	scenario := poisonScenario(t, "poison-none")
+	result := New(maps.NewTestMap()).Run(scenario)
+
+	assert.False(t, result.Poisoned())
+	assert.Empty(t, result.Infections)
+
+	// The same walk with no release at all, on the shared world, is the same run
+	scenario.Releases = nil
+	assert.Equal(t, positions(New(maps.NewTestMap()).Run(scenario)), positions(result))
+}
+
+func TestAPoisonedRunLeavesTheWorldOfTheSimulationAsItWas(t *testing.T) {
+	sim := New(maps.NewTestMap())
+	fixed := FixedScenarios()[0]
+
+	before := sim.Run(fixed)
+	sim.Run(poisonScenario(t, "poison-room"))
+	after := sim.Run(fixed)
+
+	assert.Equal(t, positions(before), positions(after), "its poison and its infected are gone with its world")
+	assert.Empty(t, after.Infections)
+	assert.False(t, after.Poisoned())
+}
+
+func TestSummaryCountsReleasesAndTheInfected(t *testing.T) {
+	var summary Summary
+	summary.Add(New(maps.NewTestMap()).Run(poisonScenario(t, "poison-room")))
+	summary.Add(New(maps.NewTestMap()).Run(poisonScenario(t, "poison-none")))
+
+	assert.Equal(t, 1, summary.Releases, "a release that made nothing is not counted")
+	assert.GreaterOrEqual(t, summary.Infected, 2)
+}

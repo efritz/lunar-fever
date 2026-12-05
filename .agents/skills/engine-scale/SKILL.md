@@ -29,7 +29,9 @@ The reference for the tool, its flags, and the last measurement is `docs/explana
   and `crowd` grows the crowd on 64 rooms. The first shows what a larger base costs, the
   second what a crowd costs each npc in it.
 
-It does not run the player, a breach, a burst of air, the dust, or any drawing. A finding says
+It does not run the player, a breach, a burst of air, poison, or any drawing. It does run the
+motes of the world (dust over every floor tile, up to a cap), which cost the same whatever the
+crowd and grow with the base. A finding says
 which workload it came from; for render cost use `profile-game` on the real game.
 
 ## 1. Run it

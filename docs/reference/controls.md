@@ -19,6 +19,7 @@ the lines the debug console takes are under
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
 | `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
 | `b`                      | takes 15 health from the player                                                        | `controls/damage_key_system.go`                          |
+| `v`                      | releases a puff of poison (40 motes) at the mouse                                      | `controls/poison_key_system.go`                          |
 | left click               | sends the npcs to that point                                                           | `controls/npc_command_system.go`                         |
 | `x`                      | breaches the wall or door under the mouse, while the `breach` display is up            | `internal/game/client/debug/breach_key_system.go`        |
 | `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |

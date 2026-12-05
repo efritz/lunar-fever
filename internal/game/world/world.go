@@ -1,6 +1,8 @@
 package world
 
 import (
+	"math/rand"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
@@ -13,6 +15,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world/air"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 )
 
 // World is the base and everything in it: the tile map and its navigation mesh, the entities
@@ -57,6 +60,11 @@ type World struct {
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
 
+	// Motes are the dust and poison that hang in the air of the whole base. They are made and
+	// moved by the motes system, from the air above, and they draw on a source of randomness
+	// that the world owns, seeded when it is made (WithSeed).
+	Motes *motes.Motes
+
 	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
 	// two where both of the tiles it stands between are floor.
 	edgeBodies map[maps.EdgeRef][]entity.Entity
@@ -77,6 +85,7 @@ type World struct {
 	RoverComponentManager       *component.TypedManager[*RoverComponent, RoverComponentType]
 	ObjectComponentManager      *component.TypedManager[*ObjectComponent, ObjectComponentType]
 	InventoryComponentManager   *component.TypedManager[*InventoryComponent, InventoryComponentType]
+	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -90,6 +99,7 @@ type World struct {
 	EntitiesCollided event.Topic[physics.EntitiesCollidedEvent]
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
+	EntityInfected   event.Topic[EntityInfectedEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
 	DoorOpened       event.Topic[DoorOpenedEvent]
 	DoorShut         event.Topic[DoorShutEvent]
@@ -106,7 +116,26 @@ type World struct {
 	BodyIndex *physics.BodyIndex
 }
 
-func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
+// DefaultSeed is the seed of the world's source of randomness unless WithSeed says another.
+const DefaultSeed = int64(1)
+
+// Option changes how New makes a world.
+type Option func(*options)
+
+type options struct{ seed int64 }
+
+// WithSeed seeds the source of randomness of the world, which the motes draw on. Two worlds
+// of one map, one seed, and the same updates are the same.
+func WithSeed(seed int64) Option {
+	return func(o *options) { o.seed = seed }
+}
+
+func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
+	settings := options{seed: DefaultSeed}
+	for _, opt := range opts {
+		opt(&settings)
+	}
+
 	entityManager := entity.NewManager()
 	componentManager := component.NewManager(entityManager)
 	groupManager := group.NewManager(entityManager)
@@ -124,7 +153,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 
 	partition := rooms.Build(tileMap)
 
-	return &World{
+	w := &World{
 		TileMap: tileMap,
 		Base:    base,
 		mesh:    mesh,
@@ -148,6 +177,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		RoverComponentManager:       component.NewTypedManager[*RoverComponent](componentManager),
 		ObjectComponentManager:      component.NewTypedManager[*ObjectComponent](componentManager),
 		InventoryComponentManager:   component.NewTypedManager[*InventoryComponent](componentManager),
+		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
@@ -157,6 +187,38 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		ObjectCollection:    entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
 		PhysicsCollection:   physicsCollection,
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
+	}
+
+	w.Motes = motes.New(w.atmosphere(), rand.New(rand.NewSource(settings.seed)), tileMap.Width(), tileMap.Height())
+
+	return w
+}
+
+// atmosphere is the air as the motes ask of it.
+func (w *World) atmosphere() motes.Atmosphere {
+	return motes.Atmosphere{
+		Room: func(point math.Vector) int { return int(w.Rooms.AtPoint(point)) },
+
+		// The outside, which is room zero, has none, nor has a room that the partition has
+		// no more of
+		Pressure: func(room int) float32 { return w.RoomState(rooms.ID(room)).Pressure },
+
+		Force: w.PressureForce,
+
+		// A wall holds a mote, and so does a door unless the air is going somewhere and
+		// takes it through
+		CanCross: func(tile maps.Tile, side maps.TileSide, flowing bool) bool {
+			if !w.TileMap.HasBarrier(tile.Row, tile.Col, side) {
+				return true
+			}
+
+			if !flowing {
+				return false
+			}
+
+			edge := maps.EdgeOnSide(tile, side)
+			return w.TileMap.EdgeIs(edge.Row, edge.Col, edge.Edge, maps.EdgeDoor)
+		},
 	}
 }
 

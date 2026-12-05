@@ -54,13 +54,18 @@ type Result struct {
 	// update, which the rule of the air lock keeps at zero.
 	OpenTogetherMs int64
 
-	// world is the simulation that a scenario with a breach was run on. Its map, mesh, and
-	// walls are as the run left them, which is what an image of the run is drawn over.
+	// Releases says what became of each release of poison that came due, and Infections who
+	// was infected and when, both in the order they happened.
+	Releases   []ReleaseRecord
+	Infections []InfectionRecord
+
+	// world is the simulation that a scenario with a breach or a release was run on. Its map,
+	// mesh, and walls are as the run left them, which is what an image of the run is drawn over.
 	world *Simulation
 }
 
-// Aftermath returns the simulation that a scenario with a breach was run on, with its map,
-// mesh, and walls as the run left them, and nil for a run without one.
+// Aftermath returns the simulation that a scenario with a breach or a release of poison was
+// run on, with its map, mesh, and walls as the run left them, and nil for a run without one.
 func (r Result) Aftermath() *Simulation {
 	return r.world
 }

@@ -65,6 +65,13 @@ in
   bring each cost under its row of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today). The
   owner, 2026-12-05.
+- The motes are stepped over the whole map, seen or not: 0.013 ms of the 0.018 ms update of
+  the default map, 0.13 ms on 64 rooms, and 0.3 ms on 256 rooms, where the cap of 8,192
+  motes of dust is reached and dust is thinner a tile than in a smaller base. Row 4 of
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today).
+- A mote of poison that nobody is near is stepped as it is when it is seen, and every living
+  scientist asks the grid of the motes for poison within reach on every update that there is
+  any. Cheap while there are few, and linear in the scientists times the cells they touch.
 
 ## Performance
 
@@ -116,8 +123,11 @@ What the effects of the air leave open. The topic document is
 
 - The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) were
   chosen by looking at stills of a hull breach, and have not been tuned in motion or by the
-  owner. The numbers of the dust are in the plan that moves it into the world
-  ([active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md)).
+  owner. The numbers of the dust (the density, life, drift, wind, and wake in
+  `internal/game/world/motes/motes.go`, and the fade and the streak in
+  `internal/game/client/effects/dust.go`) were chosen by looking at stills of a hull breach
+  and are the ones the client had before the dust moved into the world: they have not been
+  tuned in motion or by the owner.
 - The wind through an open door has been tested in its parts (the share of the force on the
   tile across a hole, the flow field, the shader) and not watched in the running game, and
   neither has an air lock, which was built and tested in the simulator and in tests and not

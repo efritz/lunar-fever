@@ -22,6 +22,7 @@ returns, and a typed manager that is a field of the `World` (`XComponentManager`
 | `RoverComponent`       | `internal/game/world`         | the driver, `Throttle`, `Steer`, `Brake`, and how far the front tires are turned       | `RoverComponentManager`       |
 | `ObjectComponent`      | `internal/game/world`         | the `Kind` of an object, which a scientist can carry, whether it is `Carried`, and for a charge whether it is `Armed` and the `FuseMs` left | `ObjectComponentManager`      |
 | `InventoryComponent`   | `internal/game/world`         | `Items`: the objects a scientist carries, in the order picked up                       | `InventoryComponentManager`   |
+| `InfectedComponent`    | `internal/game/world`         | nothing: a scientist that has it is infected (`world.Infect` adds it, nothing removes it) | `InfectedComponentManager`    |
 | `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `CanEnter`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
 
 ## Entities
@@ -32,8 +33,8 @@ What each is, how it is built, and what it behaves like is in
 
 | Thing      | Made by                 | Tag or groups     | Components                                    |
 | ---------- | ----------------------- | ----------------- | --------------------------------------------- |
-| the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory       |
-| an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory       |
+| the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory, and infected once infected |
+| an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, and infected once infected |
 | the rover  | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
 | a door     | `world.CreateMapBodies` | door              | physics, door                                 |

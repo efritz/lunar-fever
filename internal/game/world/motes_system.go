@@ -1,0 +1,148 @@
+package world
+
+import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
+)
+
+const (
+	// moteBlastReach and moteBlastSpeed are how far from a breach the motes are thrown, and
+	// how fast at the wall, in units a second.
+	moteBlastReach = float32(constants.TileSize * 4)
+	moteBlastSpeed = float32(900)
+
+	// PoisonReach is how near the middle of a scientist a mote of poison has to be to infect
+	// them: it is touching their body, which is an octagon of the apothem of an agent.
+	PoisonReach = float32(constants.AgentApothem)
+
+	// motePuffReach and motePuffSpeed are how far from a door that opens or shuts the motes
+	// are stirred, and how fast at the door: a puff, and not a breach.
+	motePuffReach = float32(constants.TileSize * 1.5)
+	motePuffSpeed = float32(160)
+)
+
+// Emit makes motes of a kind at a point of the world, which spread from it, and returns how many it made:
+// fewer than asked if the world is at the most it holds of the kind. It is what a controller
+// calls to release poison.
+func Emit(ctx *World, kind motes.Kind, point math.Vector, count int) int {
+	return ctx.Motes.Emit(kind, point, count)
+}
+
+// motesSystem steps the motes of the world, stirs them round the bodies that move, throws
+// them out through a wall that is breached, and infects the scientists that poison reaches.
+// It runs after the decompression system, so that the force on a mote is that of the same
+// update as the force on a body.
+type motesSystem struct {
+	*World
+
+	// bodies are the bodies that are moving, found again on every update.
+	bodies []motes.Disturber
+
+	// spent are the indexes of the motes of poison that have infected someone in this update.
+	spent []int
+}
+
+func NewMotesSystem(ctx *World) system.System {
+	return &motesSystem{World: ctx}
+}
+
+func (s *motesSystem) Init() {
+	s.WallBreached.Subscribe(s.onWallBreached)
+	s.DoorOpened.Subscribe(func(e DoorOpenedEvent) { s.puff(e.EdgeRef) })
+	s.DoorShut.Subscribe(func(e DoorShutEvent) { s.puff(e.EdgeRef) })
+}
+
+// puff stirs the motes at a door that has opened or shut, as the leaf moving through the air
+// does.
+func (s *motesSystem) puff(edge maps.EdgeRef) {
+	from, to := edge.Ends()
+	s.Motes.Blast(from.Add(to).Divs(2), motePuffReach, motePuffSpeed)
+}
+
+// onWallBreached throws the motes round the wall outward.
+func (s *motesSystem) onWallBreached(e WallBreachedEvent) {
+	from, to := e.Ends()
+	s.Motes.Blast(from.Add(to).Divs(2), moteBlastReach, moteBlastSpeed)
+}
+
+// findBodies lists every body that is moving, with how far from it motes are stirred.
+func (s *motesSystem) findBodies() {
+	s.bodies = s.bodies[:0]
+
+	for _, entity := range s.PhysicsCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+		if !ok || physicsComponent.Body.Static() {
+			continue
+		}
+
+		// A body's velocity is in units a millisecond
+		body := physicsComponent.Body
+		velocity := body.LinearVelocity.Muls(1000)
+		if velocity.Len() < motes.WakeSpeed {
+			continue
+		}
+
+		bound := body.CoverBound()
+		s.bodies = append(s.bodies, motes.DisturberOf(body.Position, velocity, bound.Width(), bound.Height()))
+	}
+}
+
+func (s *motesSystem) Process(elapsedMs int64) {
+	dtSec := float32(elapsedMs) / 1000
+
+	s.findBodies()
+	s.Motes.Disturb(dtSec, s.bodies)
+	s.Motes.Step(dtSec)
+	s.infect()
+}
+
+// infect infects every scientist that a mote of poison has reached and uses the mote up: a
+// scientist who is up and not infected, with a mote of poison within PoisonReach of the
+// middle of their body. A mote infects one scientist, the first to reach it in the order
+// of the scientist collection, and a scientist is infected by one mote, the first that
+// the grid of the motes offers.
+func (s *motesSystem) infect() {
+	if s.Motes.Count(motes.Poison) == 0 {
+		return
+	}
+
+	s.spent = s.spent[:0]
+
+	for _, entity := range s.ScientistCollection.Entities() {
+		if !CanInfect(s.World, entity) {
+			continue
+		}
+
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+		if !ok {
+			continue
+		}
+
+		reaching := -1
+		s.Motes.Within(physicsComponent.Body.Position, PoisonReach, func(index int) {
+			if reaching < 0 && s.Motes.All()[index].Kind == motes.Poison && !slices.Contains(s.spent, index) {
+				reaching = index
+			}
+		})
+
+		if reaching < 0 {
+			continue
+		}
+
+		// Infect announces it, and what hears may do anything but change the motes
+		if Infect(s.World, entity) {
+			s.spent = append(s.spent, reaching)
+		}
+	}
+
+	// From the last, so that the mote that takes the place of one is not one to be removed
+	slices.SortFunc(s.spent, func(a, b int) int { return b - a })
+	for _, index := range s.spent {
+		s.Motes.Remove(index)
+	}
+}

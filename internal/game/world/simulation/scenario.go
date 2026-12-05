@@ -42,6 +42,12 @@ type Scenario struct {
 	// scenario with any is run on a world of its own, like one with a breach.
 	AirLocks []maps.Tile
 
+	// Releases are the puffs of poison that are let go during the run. Like a breach, one
+	// puts a scenario on a map and a world of its own, whose motes draw on Seed (zero is the
+	// default seed of the world), so that the same scenario infects the same bodies.
+	Releases []Release
+	Seed     int64
+
 	// Each is called with the world after every update, for a test to measure what a run does
 	// not. It has no effect on the run, and the scenarios of the simulator have none.
 	Each func(ctx *world.World, timeMs int64)

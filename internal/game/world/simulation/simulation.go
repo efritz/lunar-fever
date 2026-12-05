@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 )
@@ -21,9 +22,13 @@ import (
 // the same physics, collision, door, and npc movement systems as the real game. Targets
 // are written to each npc directly, since a click in the real game targets every npc at once.
 type Simulation struct {
-	// tileMap is the map every scenario starts from. A scenario without a breach runs on
-	// it and leaves it as it was.
+	// tileMap is the map every scenario starts from. A scenario without a breach or a
+	// release of poison runs on it and leaves it as it was.
 	tileMap *maps.TileMap
+
+	// options are what the world was made with, and what the world of a scenario of its own is
+	// made with.
+	options []world.Option
 
 	ctx       *world.World
 	systems   *system.Manager
@@ -32,6 +37,10 @@ type Simulation struct {
 
 	// breached is what the world last said of a breach.
 	breached *world.WallBreachedEvent
+
+	// infected are the scientists that the world has said were infected, which a run takes
+	// the record of after each update.
+	infected []entity.Entity
 
 	// actorAt is where each body of the scenario being run is among its actors.
 	actorAt map[entity.Entity]int
@@ -52,8 +61,10 @@ type staticBody struct {
 	component *physics.PhysicsComponent
 }
 
-func New(tileMap *maps.TileMap) *Simulation {
-	ctx, manager := systems.NewWorld(tileMap)
+// New returns a simulation of a map. The options are those of world.New, such as the seed
+// that the motes of its world draw on.
+func New(tileMap *maps.TileMap, options ...world.Option) *Simulation {
+	ctx, manager := systems.NewWorld(tileMap, options...)
 
 	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {
@@ -64,6 +75,7 @@ func New(tileMap *maps.TileMap) *Simulation {
 
 	s := &Simulation{
 		tileMap:   tileMap,
+		options:   options,
 		ctx:       ctx,
 		systems:   manager,
 		obstacles: obstacles,
@@ -75,6 +87,7 @@ func New(tileMap *maps.TileMap) *Simulation {
 	}
 	s.npc = s.addActor(Actor{Name: "npc"})
 	ctx.WallBreached.Subscribe(func(e world.WallBreachedEvent) { s.breached = &e })
+	ctx.EntityInfected.Subscribe(func(e world.EntityInfectedEvent) { s.infected = append(s.infected, e.Entity) })
 
 	return s
 }
@@ -146,10 +159,16 @@ func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []strin
 
 func (s *Simulation) Run(scenario Scenario) Result {
 	// A breach changes the tile map, and with it the walls, the rooms, their air, and the
-	// mesh. None of that can be put back, so the scenario gets a world of its own, built
-	// from a copy of the map as it was, and this one is never breached.
-	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 {
-		fork := New(s.tileMap.Clone())
+	// mesh. Poison is left in the air, and infects whoever is in it later. None of that can
+	// be put back, so the scenario gets a world of its own, built from a copy of the map as
+	// it was, and this one is never breached or poisoned.
+	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Releases) > 0 {
+		options := slices.Clone(s.options)
+		if scenario.Seed != 0 {
+			options = append(options, world.WithSeed(scenario.Seed))
+		}
+
+		fork := New(s.tileMap.Clone(), options...)
 		result := fork.run(scenario)
 		result.world = fork
 
@@ -193,6 +212,10 @@ func (s *Simulation) run(scenario Scenario) Result {
 	slices.SortStableFunc(pending, func(a, b Breach) int { return cmp.Compare(a.AtMs, b.AtMs) })
 	breached := false
 
+	releases := slices.Clone(scenario.Releases)
+	slices.SortStableFunc(releases, func(a, b Release) int { return cmp.Compare(a.AtMs, b.AtMs) })
+	s.infected = s.infected[:0]
+
 	settledMs := int64(0)
 	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += constants.StepMs {
 		for len(pending) > 0 && pending[0].AtMs <= timeMs {
@@ -202,11 +225,17 @@ func (s *Simulation) run(scenario Scenario) Result {
 			pending = pending[1:]
 		}
 
+		for len(releases) > 0 && releases[0].AtMs <= timeMs {
+			result.Releases = append(result.Releases, s.release(releases[0], timeMs))
+			releases = releases[1:]
+		}
+
 		for _, actor := range actors {
 			actor.advance(timeMs)
 		}
 
 		s.systems.Process(constants.StepMs)
+		result.Infections = append(result.Infections, s.infections(actors, timeMs+constants.StepMs)...)
 
 		if scenario.Each != nil {
 			scenario.Each(s.ctx, timeMs+constants.StepMs)
@@ -218,8 +247,9 @@ func (s *Simulation) run(scenario Scenario) Result {
 			}
 		}
 
-		// A run with a breach still to come, or air still on the move, is not over
-		settled := len(pending) == 0 && len(s.ctx.Bursts) == 0
+		// A run with a breach or a release still to come, air still on the move, or poison
+		// still in it, is not over
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.

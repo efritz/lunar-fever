@@ -121,3 +121,25 @@ func TestAir(t *testing.T) {
 	result.Vented = []simulation.RoomEnd{{ID: 1, Pressure: 0}, {ID: 4, Pressure: 0.5}}
 	assert.Equal(t, "room 1 at 0.00, room 4 at 0.50 | 0 of 2 bodies outside | peak swept speed 0.000", Air(result))
 }
+
+func TestPoison(t *testing.T) {
+	result := simulation.Result{
+		Tracks: make([]simulation.Track, 5),
+		Releases: []simulation.ReleaseRecord{
+			{Release: simulation.Release{Count: 80}, TimeMs: 504, Made: 80},
+			{Release: simulation.Release{Count: 40}, TimeMs: 2000, Made: 12},
+			{Release: simulation.Release{Count: 5}, TimeMs: 3000},
+		},
+		Infections: []simulation.InfectionRecord{{Actor: "npc-2", TimeMs: 1088}, {Actor: "npc-3", TimeMs: 1176}},
+	}
+
+	assert.Equal(t, "released 80 at 504ms, 12 at 2000ms | 2 of 5 bodies infected", Poison(result))
+	assert.Equal(t, "npc-2 at 1088ms", Infection(result.Infections[0]))
+}
+
+func TestSummaryOfPoison(t *testing.T) {
+	summary := simulation.Summary{Releases: 3, Infected: 4}
+
+	// Only a run with poison adds a line, so that the totals of the others stay what they were
+	assert.Equal(t, Summary(simulation.Summary{})+"3 releases of poison, 4 bodies infected\n", Summary(summary))
+}

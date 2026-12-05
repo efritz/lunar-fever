@@ -67,6 +67,24 @@ func Air(r simulation.Result) string {
 	return fmt.Sprintf("%s | %d of %d bodies outside | peak swept speed %.3f", lost, r.Outside(), len(r.Tracks), peak)
 }
 
+// Poison says what poison did over a run in which some was let go: how much, when, and how many
+// of the bodies it infected.
+func Poison(r simulation.Result) string {
+	var released []string
+	for _, record := range r.Releases {
+		if record.Made > 0 {
+			released = append(released, fmt.Sprintf("%d at %dms", record.Made, record.TimeMs))
+		}
+	}
+
+	return fmt.Sprintf("released %s | %d of %d bodies infected", strings.Join(released, ", "), len(r.Infections), len(r.Tracks))
+}
+
+// Infection says which body was infected, and when.
+func Infection(r simulation.InfectionRecord) string {
+	return fmt.Sprintf("%s at %dms", r.Actor, r.TimeMs)
+}
+
 // Swept says how a burst of air moved one body, which must have been swept.
 func Swept(m simulation.Metrics) string {
 	ended := fmt.Sprintf("ended in room %d", m.EndRoom)
@@ -141,6 +159,9 @@ func Summary(s simulation.Summary) string {
 	// Runs without a breach print what they always have, so that their text can be compared
 	if s.Breaches > 0 {
 		fmt.Fprintf(&b, "%d breaches, %d bodies ended outside\n", s.Breaches, s.Outside)
+	}
+	if s.Releases > 0 {
+		fmt.Fprintf(&b, "%d releases of poison, %d bodies infected\n", s.Releases, s.Infected)
 	}
 
 	return b.String()

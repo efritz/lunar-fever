@@ -12,6 +12,10 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client"
 )
 
+// infectedTint is the color an infected scientist is drawn in, in place of white: a sickly
+// green, which is a placeholder for how the hive mind is to look.
+var infectedTint = rendering.Color{R: 0.55, G: 1, B: 0.5, A: 1}
+
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn
 // with is up to its scientistAnimation.
 type scientistRenderSystem struct {
@@ -94,6 +98,11 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 	animation := s.animation(entity)
 
+	tint := rendering.White
+	if s.Infected(entity) {
+		tint = infectedTint
+	}
+
 	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over
 		// the whole of it
@@ -101,13 +110,13 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		w, h := bounds.Width(), bounds.Height()
 
 		frame := animation.deathFrame(elapsedMs)
-		s.SpriteBatch.Draw(frame.texture, bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+		s.SpriteBatch.Draw(frame.texture, bounds.Min.X, bounds.Min.Y, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
 
 		// The head follows the neck down, and is as wide as the body it is drawn over
 		if head, offset, ok := s.sprites.fallenHead(frame); ok {
 			scale := w / fallFrameWidth
 			center := body.Position.Add(body.Rotation.Mul(math.Vector{offset.X * scale, offset.Y * scale}))
-			s.SpriteBatch.Draw(head, center.X-w/2, center.Y-w/2, w, w, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, w/2))
+			s.SpriteBatch.Draw(head, center.X-w/2, center.Y-w/2, w, w, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, w/2), rendering.WithColor(tint))
 		}
 
 		return
@@ -131,8 +140,8 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	if frame.isInteracting() {
 		rotation += stdmath.Pi
 	}
-	s.SpriteBatch.Draw(frame.texture, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2))
+	s.SpriteBatch.Draw(frame.texture, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
 
 	// The head is always drawn, over the body
-	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2))
+	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
 }

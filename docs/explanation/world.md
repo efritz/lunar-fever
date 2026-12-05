@@ -13,15 +13,17 @@ in [engine.md](./engine.md).
 ## The `World`
 
 `internal/game/world/world.go`. One value holds the whole state of a game: the tile map, the
-navigation mesh and lanes, the rooms, the entity, component, tag, and group managers, the
-collections the systems walk, the index of bodies, and the topics things are announced on
+navigation mesh and lanes, the rooms, the motes, the entity, component, tag, and group
+managers, the collections the systems walk, the index of bodies, and the topics things are announced on
 ([events and topics](../reference/events-and-topics.md)).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](../reference/layering.md)).
 - `world.New` takes a tile map and the `navmesh.Base` its caller built from it
-  (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, and the index of bodies.
-  It makes no entities.
+  (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, the motes, and the index
+  of bodies. It makes no entities. It takes options: `world.WithSeed` seeds the source of
+  randomness the world owns, which only the motes draw on, and the default is
+  `world.DefaultSeed` (1). `systems.NewWorld` passes them on.
 - **The mesh and the lanes are asked of the world each time they are needed and never
   kept** (`Base`, `Mesh()`, `LaneMap()`). A breach puts new ones in their place.
   `Navigation()` counts how often, for what must notice. The rooms are one `Partition` that
@@ -228,6 +230,77 @@ The things, what makes each, and the components each carries are a table in
   exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
   entity exists. A door does not open for a fallen scientist beside it (Doors, below).
 
+## Infection
+
+`internal/game/world/infected.go`.
+
+- **Infected is a state of a scientist**: a member of the hive mind. A scientist, the player
+  or an npc, is infected if it has an `InfectedComponent`, which holds nothing. Ask
+  `World.Infected(entity)`.
+- **`world.Infect(ctx, entity)` is the one way to infect**, and returns whether it did. It
+  refuses what is not a scientist, a scientist that has fallen, and one that is infected
+  already (`world.CanInfect` asks the same without doing it). It announces `EntityInfected`
+  once, before it returns ([events and topics](../reference/events-and-topics.md)).
+- Nothing cures, and a scientist that dies infected stays infected.
+- **Poison infects** ([motes](#motes)): the one thing that calls `Infect` today.
+- An infected scientist does what it did before: nothing in the world acts on the state yet.
+  The scientist render system draws it in a green tint.
+
+## Motes
+
+`internal/game/world/motes` (the model) and `internal/game/world/motes_system.go`.
+
+- **Motes are specks that hang in the air of the whole base**: `World.Motes`, a
+  `*motes.Motes`, holds them all, as a slice of `motes.Mote` with a `Kind` (`motes.Dust`
+  or `motes.Poison`), a position, a velocity, an age and a life, and the size and shade that
+  drawing wants. Read them with `All()` and `Count(kind)`; `Emit(kind, point, count)` makes
+  some at the point, each with a random speed of up to 100 units a second along each axis so
+  that a puff spreads to a tile and a half at most, up to the cap of the kind (8,192 of dust,
+  4,096 of poison), and `Remove(i)` takes the one at an index of `All()` away by moving the
+  last into its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
+- **They draw on a source of randomness that the world owns**, a `*rand.Rand` made from the
+  seed of `world.New`, so that a world made with one seed and updated the same way has the
+  same motes, and so the same infections. Nothing else draws on it. Motes push no body, so the
+  bodies of an update, and what the simulator prints of them, are the same with and without
+  motes.
+- **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
+  each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
+  of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
+  under 0.02 ages eight times as fast and is gone in a moment, as one is that a hole in the
+  hull has taken. No room records its dust: a room that merges or splits keeps the motes in
+  it. The first update fills every tile with what it would have had, so that there is dust
+  from the first frame, in every room, whether or not anyone is looking. Poison is never
+  made of the air: it lasts about 24 seconds, and is gone in thin air as dust is.
+- **What carries a mote is the air** ([rooms.md](./rooms.md#what-carries-a-mote)). It asks the
+  world through an `Atmosphere` of functions: the room a point is in and the pressure of a
+  room, the force of the bursts at a point, and whether a mote may cross a side of a tile.
+- **The motes system runs after decompression**, so that a mote is carried by the air as the
+  update left it, as a body is. It also hears `WallBreached` and throws the motes within
+  four tiles of the wall outward, once, at up to 900 units a second at the wall and less the
+  further (`Blast`). It hears `DoorOpened` and `DoorShut` too, and puffs the motes within a tile
+  and a half of the door at up to 160 units a second, as the leaf moving through the air does.
+- **Poison infects.** After the motes are stepped, each scientist that is up and not infected
+  (`world.CanInfect`) and has a mote of poison within `world.PoisonReach` (24 units, the
+  apothem of the body) of the middle of their body is infected with `world.Infect`, and the
+  mote is used up. A mote infects one scientist and a scientist takes one mote: scientists
+  are taken in the order of the scientist collection, and the motes are found through the
+  grid. A scientist that is fallen or infected takes none, and the mote stays. Dust infects
+  nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
+  with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
+  poison at the mouse ([controls](../reference/controls.md)).
+- **A body that moves stirs the motes round it.** Every body that is not static and is going
+  faster than 20 units a second drags the motes near it along and pushes them out of its
+  way, the more the nearer they are, as far from it as its own size and 34 units more: they
+  are seen to part for whoever walks through them and to trail behind. No speed is more than
+  320. A scientist, an object, and the rover all do it.
+- **The motes near a point are found through a grid of the motes by tile**
+  (`Motes.Within`), made again from the list once for each update that asks, and not by
+  measuring every body against every mote. **The air of a room is asked for once for each
+  room in a step**, and not for each mote, by its number, so that a mote asks only which room
+  it is in.
+- The model has a step, and no clock: it moves on by the time of the update, at most 50
+  milliseconds in one go, which a step of a paused game would pass.
+
 ## The objective
 
 `internal/game/world/objective.go`.
@@ -368,8 +441,10 @@ so a system added there runs in both. In order:
 6. Doors open for the scientists beside them.
 7. Npcs plan and steer.
 8. Suffocation, once everything has said where each scientist is and who is driving.
-9. Decompression, last, so that the force on a body is worked out from where the update
+9. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
+10. The motes, last: they are carried by the air as decompression left it, and the
+    scientists that poison reached are infected ([above](#motes)).
 
 Controllers run after physics and before doors and npcs so that both react in the same
 update to what the player did.
@@ -381,7 +456,7 @@ update to what the player did.
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:
   `SteerBody`, `BrakeBody`, and `Facing` of `world/walking` to move a body, `Damage`,
-  `Breach`, `Drop`, `Arm`, and the functions of [interaction.md](./interaction.md).
+  `Breach`, `Drop`, `Arm`, `Emit`, and the functions of [interaction.md](./interaction.md).
 - Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
   physics damps it, so it settles below the speed asked for: a player walking settles at
   two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.
@@ -436,6 +511,25 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   three components and the doors). A package for one of them would hold a component and a
   few constants while every function stayed behind, and `world` cannot be imported from
   beneath itself. The cost is that `world` is still the largest package of the game.
+- **Dust and poison are one model, in the world, over the whole map.** Chosen over dust that
+  stays in the client over the same rules, which is cheaper (only the view is kept) and which
+  poison and a vent could not use: whether poison reaches a scientist is a fact of the world
+  that the simulator and the tests must see, and it has to be carried by the same air as the
+  bodies are, in the same update. The cost is that dust is made and stepped where nobody looks
+  (row 4 of [profiling.md](./profiling.md#what-is-expensive-today)).
+- **The motes are a field of the `World` and a package beneath it, not embedded as the air
+  is**, because what it offers (`Step`, `Emit`, `Remove`, `Count`) is too general to be
+  promoted onto the `World` and every system that embeds it.
+- **The seed is an option of `world.New`** (`world.WithSeed`, default `world.DefaultSeed`) and
+  not a parameter, so that the many callers of `New` that have no use for it are unchanged.
+  The game seeds its world from the shared random source, so that the motes differ between
+  games; the simulator seeds a world of its own for each scenario that releases poison.
+- **A mote of poison infects one scientist and is used up**, chosen over a dose that thins or
+  a mote that goes on to infect another, which is more to decide and shows nothing yet. A
+  scientist takes one mote, whatever the number in reach.
+- **Infected is an empty component that nothing removes**, and `Infect` is the one way to
+  set it, so that whatever infects (poison, and what comes after it) goes through the one
+  rule about who can be and announces it once.
 - **A dead scientist is laid down by the health system, not by what draws it**, so that
   the body is the same whether or not anything is drawing it. The simulator and the tests
   see the collider the game does.

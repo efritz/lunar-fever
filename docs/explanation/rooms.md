@@ -301,13 +301,27 @@ of the bursts to the bodies of the world.
   they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
   a body there.
 
+## What carries a mote
+
+The specks in the air of the world ([world.md](./world.md#motes)) ask the rooms three things.
+
+- **How much air is at a point**: the pressure of the room the point is in, none outside and
+  none where there is no floor. It sets how much dust a room is to have and how fast a mote
+  in thin air goes.
+- **Where the air is going**: the force of the bursts at the point (`PressureForce`), the
+  same that pushes a body. A mote in a burst is brought toward 130 units a second for each
+  unit of force, up to 320, and one in air that is going nowhere wanders and comes to rest.
+- **Where a mote may go**: a wall holds it, and so does a door unless the air is going
+  through it. An edge with nothing on it, such as a hole in the hull, lets it out, and once
+  outside it is in no air and is gone in a moment.
+
 ## Seeing it
 
 With or without the overlay, the air is seen going: a breach sends a ring through the picture
 of the base, and while a burst is under way streaks of wind run along the way the air goes
 toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
 what the wind is made from, and the scenario for it is a breach in the game. Dust hangs over
-every room in view, thinner as the room's pressure falls and gone when it is empty, so a room
+every room, thinner as the room's pressure falls and gone when it is empty, so a room
 is seen to lose its air and to gain it again.
 
 With the debug overlay on (`p` in gameplay):
