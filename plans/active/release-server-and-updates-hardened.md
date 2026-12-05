@@ -98,7 +98,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: An upload cannot leave a broken file.
 - [x] 2026-12-05: Feedback is kept in memory and written when it changes.
 - [x] 2026-12-05: One sender cannot fill the box.
-- [ ] The updater asks off the render thread and fails into the game's own error.
+- [x] 2026-12-05: The updater asks off the render thread and fails into the game's own error.
 - [ ] The update is verified.
 - [ ] Platforms, as the owner wants them.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -120,6 +120,15 @@ longer does until the end. What a page says of work that is not built yet is not
   into 1000 entries of 4000 characters took 13.5 ms and 8.6 MB before the store kept the
   entries in memory, and 8 us and 156 KB (the copy `change` makes so that a failed write
   leaves the entries alone) after. `BenchmarkFeedbackPostAtCapacity` holds the number.
+
+- 2026-12-05: The plan was wrong about where the work waits. The check runs once, before the
+  first frame (`cmd/lunar-fever/main.go`), where it costs at most two 5 second requests and
+  nothing stalls a frame. What ran on the render thread, and panicked, was choosing "Download
+  update": up to 5 minutes of download, then `panic(err)`. That is what moved (`Download` on a
+  goroutine, `Install` on the game's thread, `updateInstall` in `menu_main.go`), and the
+  error goes into the menu's text and not `Context.Fail`, since a failed update leaves a
+  game that is fine to play. The start-up check was left where it is: moving it would need
+  the entry to appear in a menu that is already up, for a wait that is bounded.
 
 ## Open questions for the owner
 

@@ -120,9 +120,16 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   main menu without "Download update". A response that is not a 200 is an error, so that an
   error page is never read as a manifest or a checksum. Each request of the check gives up
   after five seconds, and the download of the binary after five minutes.
-- A download that fails is not caught: choosing "Download update" stops the game with the
-  error if the binary cannot be fetched, verified, or put in place.
-- `Update` fetches the binary, verifies it against the checksum it was offered, writes it
+- **Choosing "Download update" does not stop the game.** The binary is fetched on a goroutine
+  (`Download`), while the menu says "Downloading update..." and goes on being drawn; it is
+  then put in place on the game's thread (`Install`), where it restarts. A binary that
+  cannot be fetched, verified, or put in place is said under the entries as `Update failed:
+  <error>`, and the game is left to play. Choosing the entry again while a download is under
+  way does nothing.
+- The check itself (`NewUpdater`, `HasUpdate`) runs in the function that makes the first
+  view, before the first frame, so a server that does not answer holds the window back for
+  as long as its requests wait, five seconds each.
+- `Update` (`Download` and then `Install`) fetches the binary, verifies it against the checksum it was offered, writes it
   beside the running one, renames the running one aside, renames the new one into place,
   removes the one it renamed aside, and restarts into it. The checksum comes from the same server as the binary, so it guards
   against a download that was cut short and not against a server that was taken over.

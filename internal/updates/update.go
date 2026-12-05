@@ -135,12 +135,26 @@ func (u *Updater) HasUpdate() (bool, error) {
 	return binaryChecksum != u.updateChecksum, nil
 }
 
+// Update downloads the update, puts it in place of the running binary, and restarts into it.
 func (u *Updater) Update() error {
-	contents, err := u.getBinary()
+	contents, err := u.Download()
 	if err != nil {
 		return err
 	}
 
+	return u.Install(contents)
+}
+
+// Download fetches the update and verifies it against the checksum it was offered. It waits
+// on the network, for as long as five minutes, so a game calls it off its own thread and
+// then calls Install on it.
+func (u *Updater) Download() ([]byte, error) {
+	return u.getBinary()
+}
+
+// Install puts contents, which Download returned, in place of the running binary and
+// restarts into it, which does not return when it works.
+func (u *Updater) Install(contents []byte) error {
 	targetPath, err := os.Executable()
 	if err != nil {
 		return err

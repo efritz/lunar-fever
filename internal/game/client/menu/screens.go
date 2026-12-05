@@ -18,7 +18,7 @@ type Screens struct {
 
 	// update is the newer binary the main menu offers, and nil when there is none or none
 	// was looked for.
-	update *updates.Updater
+	update updateOffer
 
 	// sendFeedback sends the release server what a player wrote in the feedback box. It
 	// waits on the network.
