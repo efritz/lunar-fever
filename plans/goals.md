@@ -73,13 +73,6 @@ owner wants them built**, on 2026-12-05, and a plan is written when each starts
 ([README.md](./README.md)). Where a feature has something to place in a map, the editor gets
 it too, with a placeholder asset that tells it from the others, and no more art than that.
 
-- **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
-  room is joined to another room that is not breached to it. Air and motes go through it.
-  Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
-  ([explanation/rooms.md](../docs/explanation/rooms.md)). *Stated* for keeping, 2026-12-05
-  (first reported by 1 player the same day). MVP: a vent in two rooms, and what passes
-  between them, dust and poison.
-  Plan: [active/air-vents-carry-air-and-motes.md](./active/air-vents-carry-air-and-motes.md).
 - **The player can absorb control of an npc, and switch between bodies.** The way the
   player gets in and out of the rover, for a scientist: the player is one body at a time,
   and can move to another. The bodies that can be switched to are marked, so a player can
@@ -176,3 +169,8 @@ one.
 - **Health can be seen.** A small health bar on each npc, and a small HUD in the player's
   view. It took no plan: [explanation/client.md](../docs/explanation/client.md#drawing) describes it.
 - **Goals, plans, and debt are kept in the repository.** [README.md](./README.md) says how.
+- **Air vents.** *Stated* for keeping, 2026-12-05 (first reported by 1 player the same day). A
+  vent is two floor tiles, placed in the editor as a pair of items, that join their rooms for
+  air and motes, dust and poison, with no door or hole between them
+  ([explanation/rooms.md](../docs/explanation/rooms.md#vents)). Left over: a vent is no way for a
+  body, and the default map has none ([debt.md](./debt.md#mechanics)).

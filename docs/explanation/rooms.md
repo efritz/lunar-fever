@@ -26,8 +26,8 @@ of this does anything.
 - A room keeps its id for as long as it has a tile. `Partition.Update` finds the rooms again
   after the map has changed: rooms that have become one have the lowest of their ids, an id
   is never used again, and the `rooms.Merge`s it returns say which rooms went into which.
-- A `rooms.Portal` is a door between two floor tiles, and the only way from one room to
-  another. A `rooms.Opening` is a side of a floor tile that faces the outside with no wall:
+- A `rooms.Portal` is a door between two floor tiles, and the only way for a body to go from one
+  room to another (a [vent](#vents) joins rooms for air and motes only). A `rooms.Opening` is a side of a floor tile that faces the outside with no wall:
   a hole in the hull.
 - `Partition.Route` is the graph over the rooms: the rooms to go through from one point to
   another, measured from door to door in straight lines, through only the rooms that a
@@ -405,3 +405,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **A burst pushes with a force and does not set a velocity**, so that mass and whatever
   else acts on the body still count: the rover barely moves, and a scientist can walk
   against it. The cost is the rule above for whatever stops a body dead.
+- **A vent carries air and motes and not bodies.** Chosen over a way for a scientist to crawl
+  through, which nothing wanted and which would put vents into `Partition.Route` and the
+  navigation mesh. So the vents are a graph of their own that only the air and the motes read.
+- **A vent is two tiles to the air, and the rooms are asked of the partition on every update.**
+  Chosen over a list of room ids kept up to date by `MergeRooms` and `SplitRoom`, which a split
+  cannot do: the air does not know which tiles went to the new room. The cost is two lookups of
+  a tile for each vent on every update.
+- **A vent passes motes with no difference in pressure, slowly, and faster with one.** Chosen over
+  passing them only with a difference, which would leave poison where it was in a base at one
+  pressure, and that is the usual one.
