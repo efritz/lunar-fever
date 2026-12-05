@@ -1,0 +1,83 @@
+# The body the player controls infects a scientist near it
+
+For: "Direct infection" in [goals.md](../goals.md). The fifth of seven plans, in the owner's
+order. It stands on the infected state of [plan 1](./poison-motes-in-the-world.md) and on the
+controlled body of [plan 4](./player-switches-bodies.md).
+
+This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
+discoveries are written here in the commit they belong to. It is deleted in the commit that
+finishes the work, after what it established is in [docs](../../docs/README.md).
+
+## Goal
+
+Stand near a scientist who is not infected, and after a moment they are, with a placeholder
+animation drawn between the two while it happens. In a test, a controlled body beside an
+npc infects it after the time that is set, and one that walks away in time does not.
+
+## Context
+
+Written ahead, on 2026-12-05, at the owner's request. Read the code again before starting.
+
+- `world.Infect` and the `InfectedComponent` are plan 1's. The controlled body is the one
+  with the `player` tag, which plan 4 moves.
+- **Nothing in the world takes time that a body is near another today** except the charge's
+  fuse (`internal/game/world/charge_system.go`), which counts down by the time each update is
+  told and so runs slowly under the radial menu ([world.md](../../docs/explanation/world.md#charges)).
+  The infecting does the same.
+- **Events** are heard inside whatever announced them, and the client's sound cues are the
+  subscribers ([audio.md](../../docs/explanation/audio.md)). Sound is not part of this plan,
+  and the events are the place it will go.
+- **Drawing** a line between two bodies is a render system of the client
+  (`internal/game/client/render`), like the health bars.
+
+## Plan of work
+
+1. **The system.** An `InfectionSystem` in `internal/game/world`, after the controllers and
+   before the npcs, so that what the player did this update is what it sees. Each update:
+   the controlled body, if it is alive and infected, looks for the nearest living scientist
+   who is not infected within `InfectionReach` (a tile and a half to start with, in
+   `internal/constants` if the client draws from it), where nothing that collides is between
+   them. It keeps one target and the time spent on it, and starts again when the target
+   changes. `InfectionMs` is the time it takes; the target is infected when it is reached.
+   The time is the update's, so it is tested at any rate.
+2. **What it announces.** `InfectionStarted` (source, target) and `InfectionCompleted`, and a
+   target that goes out of reach announces nothing and loses its time.
+3. **The picture.** A render system draws a line from the controlled body to its target that
+   brightens as the time fills, with a pulse at the target. A placeholder, drawn from
+   `World` state the system keeps and the client reads.
+4. **Dead hosts and driven ones.** A dead scientist is not infected, and neither is one
+   driving the rover (their body collides with nothing, and they are not in reach).
+5. **The simulator** has no player, so a scenario places an infected body that is marked as
+   the carrier, and runs the system on it, so that the count of infected after a run is
+   something a test and the simulator both see.
+
+## Validation
+
+- Tests: the time (at two update lengths, one result), the reach, a wall between the two, a
+  target that walks off, a dead target, a second target nearer.
+- In the game: stand beside an npc and watch the line fill and the npc change.
+- What must not change: a world with no infected body does no work.
+
+## Progress
+
+- [ ] The system.
+- [ ] What it announces.
+- [ ] The picture.
+- [ ] Dead hosts and driven ones.
+- [ ] The simulator.
+
+## Decisions
+
+- 2026-12-05: Infection is by being near and not by a key. The goal says "caused by being near
+  the carrier". If it infects the npc the player meant to leave for later, a key is the
+  second thing to try.
+- 2026-12-05: Only the controlled body infects. Other infected bodies do nothing of their
+  own yet.
+
+## Discoveries
+
+## Where it went in docs
+
+- [ ] `docs/explanation/world.md`: infection by being near.
+- [ ] `docs/explanation/client.md`: the picture of it.
+- [ ] `docs/reference/events-and-topics.md`: the two events.

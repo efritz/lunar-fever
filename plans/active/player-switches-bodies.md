@@ -1,0 +1,102 @@
+# The player is one body at a time, and can switch to another infected one
+
+For: "The player can absorb control of an npc, and switch between bodies" in
+[goals.md](../goals.md). The fourth of seven plans, in the owner's order. It uses the
+infected state that [plan 1](./poison-motes-in-the-world.md) defines.
+
+This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
+discoveries are written here in the commit they belong to. It is deleted in the commit that
+finishes the work, after what it established is in [docs](../../docs/README.md).
+
+## Goal
+
+A map with two infected scientists on it, patient zero a and b, where the player controls
+one, sees the other marked, and switches to it from the radial menu. The body they left
+stays where it is, and is the other one that can be switched back to. In the simulator, a
+test switches and the world carries on.
+
+## Context
+
+Written ahead, on 2026-12-05, at the owner's request. Read the code again before starting.
+
+- **The player is the one entity with the `player` tag** (`constants.TagPlayer`, set in
+  `CreatePlayer`, `internal/game/world/entities.go`), found through `World.PlayerCollection`.
+  The player's other differences from an npc are components: an `InteractionComponent` (only
+  the player is given one) and no pathfinding component, which an npc has
+  (`npc.Create`, `internal/game/world/npc/create.go`). The inventory and health are on
+  every scientist.
+- **The client finds the player through that collection**: the controls under
+  `internal/game/client/controls`, the camera, the HUDs
+  (`internal/game/client/render`). A switch changes what the collection holds, and each of
+  those has to be looked at for what it kept of the old body (a cached entity, an open menu,
+  a cooldown).
+- **The rover is the model.** Something is entered and left with the radial menu, and the
+  player's body is carried by it ([world.md](../../docs/explanation/world.md#the-rover),
+  [interaction.md](../../docs/explanation/interaction.md)).
+- **The objective counts npcs** (`internal/game/world/objective.go`) as the group `GroupNpc`.
+  A body the player has left would be an npc and one they have entered would not be, which
+  moves what the count says. Plan 7 replaces the count; until then it moves by one.
+- **Items** are placed on tiles and saved in a section of the map, and the player and the npcs
+  are among them ([world.md](../../docs/explanation/world.md#items-on-a-map)).
+- **Words.** *Patient zero a* is the body the player starts in, the player item of the map.
+  *Patient zero b* is a second infected body placed beside it, for trying the switch.
+
+## Plan of work
+
+1. **An infected patient item.** A new `ItemKind`, not `Single`, which is an npc that starts
+   infected: the editor tool (a placeholder color), the level's placement
+   (`level.Edited`, [world.md](../../docs/explanation/world.md#placing-a-level)), and the
+   default level, which gets one beside the player so that the game can be tried.
+2. **`world.Possess(ctx, from, to)`.** It moves what makes a body the player's from one to
+   the other: the tag, the `InteractionComponent` with what it holds (the cooldown, so there
+   is none to wait out), and the group and pathfinding component that the left body takes as
+   an npc, where it idles. It refuses a target that is not infected, not alive, or not in
+   reach, and a driver. A controlled body that is in the rover has to leave it first, or the
+   switch is refused: decide, and write it in the decisions.
+3. **The offer.** An infected scientist in reach is something to work at (`Interactable`,
+   [interaction.md](../../docs/explanation/interaction.md#in-the-world)), offering `Take
+   control`, which is disabled if it cannot be done as things stand. Added to `Choices` and
+   `Interact` as the rover is. Which of two things in reach the menu opens on is the order
+   `InteractableInReach` already has; put the scientist where it would be least in the way.
+4. **What watches the player.** Each of the client's places that kept the player is read and
+   fixed: the camera follows the new body, the HUDs read the new body, an open menu closes,
+   and the controls find the body again by the collection and not by what they kept.
+5. **The choice is shown.** The bodies the player can switch to are marked with a ring or
+   a badge over them, a placeholder, drawn by a render system in the way of the health
+   bars. Only bodies that are infected and alive are marked.
+6. **The old body.** It stops where the player left it and does what an npc does with no
+   order. Sending npcs with a click (`npc_command_system.go`) goes on sending whom it sent.
+
+## Validation
+
+- Tests: `Possess` refuses what it should and moves what it should, the level places the
+  patient, the offer and the choice (in the interaction tests), and the controls follow a
+  switch in the client's test harness.
+- In the game: start on the default map, switch to the second body and back, and see the
+  camera, the health bar, and the inventory follow.
+- What must not change: the simulator's output (it has no player), and a map with no patient
+  plays as it did.
+
+## Progress
+
+- [ ] An infected patient item.
+- [ ] `world.Possess`.
+- [ ] The offer.
+- [ ] What watches the player.
+- [ ] The choice is shown.
+- [ ] The old body.
+
+## Decisions
+
+- 2026-12-05: Only infected bodies can be switched to. The hive mind is the infected ones, and
+  a switch to anyone would be a second way to infect.
+- 2026-12-05: One controlled body at a time. Controlling a group is not yet.
+
+## Discoveries
+
+## Where it went in docs
+
+- [ ] `docs/explanation/world.md`: possessing a body, and the patient item.
+- [ ] `docs/explanation/interaction.md`: the offer.
+- [ ] `docs/explanation/client.md`: what follows the player, and the marker.
+- [ ] `docs/explanation/editor.md`: the tool.

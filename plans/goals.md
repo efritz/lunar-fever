@@ -83,6 +83,7 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   body, what it does to an npc (it is a member of the hive mind, and does nothing of its own
   yet), and how it is drawn. Not yet: npcs that react to poison. Built for working first
   and not for speed: see [debt.md](./debt.md#mechanics).
+  Plan: [active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md).
 - **Air locks.** A pair of doors that keeps a room's air in while a body goes through. Today
   a door is open or locked, and an open door lets the air of two rooms even out
   ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). *Stated* for
@@ -90,12 +91,14 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   one rule for when its doors open (never both at once), and a place in the code where more
   rules are added later. Not yet: a keycard that overrides the controls, which is a hint of
   where the place is for and is not built.
+  Plan: [active/air-locks-with-rules.md](./active/air-locks-with-rules.md).
 - **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
   room is joined to another room that is not breached to it. Air and motes go through it.
   Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
   ([explanation/rooms.md](../docs/explanation/rooms.md)). *Stated* for keeping, 2026-12-05
   (first reported by 1 player the same day). MVP: a vent in two rooms, and what passes
   between them, dust and poison.
+  Plan: [active/air-vents-carry-air-and-motes.md](./active/air-vents-carry-air-and-motes.md).
 - **The player can absorb control of an npc, and switch between bodies.** The way the
   player gets in and out of the rover, for a scientist: the player is one body at a time,
   and can move to another. The bodies that can be switched to are marked, so a player can
@@ -105,16 +108,20 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   `internal/game/world/rover.go`). MVP: one controlled body, a switch to a body in reach,
   the choice of bodies shown, tried with two patients zero (0a and 0b) put in the map for
   it. Not yet: control of a group.
+  Plan: [active/player-switches-bodies.md](./active/player-switches-bodies.md).
 - **Direct infection.** The body the player controls infects an npc that is a short
   distance away, with a placeholder animation between the two. MVP: the infected state of
   poison, caused by being near the carrier, and seen.
+  Plan: [active/direct-infection.md](./active/direct-infection.md).
 - **Spores.** The player launches a spore that acts as poison does, from the
   body they control. MVP: one launch, one spore that flies and then behaves as poison. Not
   yet: anything more than that, such as a count or a range.
+  Plan: [active/spores-launched.md](./active/spores-launched.md).
 - **The game is won and lost.** The objective counts infected, uninfected, and dead hosts
   where it counts the dead only
   ([explanation/world.md](../docs/explanation/world.md#the-objective)), and the game ends as
   is said under what it is to become. MVP: the counts, a win, and a loss, each shown.
+  Plan: [active/win-and-loss.md](./active/win-and-loss.md).
 
 ## Not wanted for now
 
