@@ -43,7 +43,7 @@ tick. `internal/engine/window/run.go` is the delegate of the game: `window.Run` 
 - `Context.Quit` only asks. The running update finishes, its frame is rendered, and the loop
   exits where the next update would begin. Closing the window and the end of a timed
   profiling run ([profiling.md](./profiling.md)) stop it the same way.
-- **`window.Config.OnRates`, if set, is told how fast the game went once for each second of frames**: updates and frames a second, and the times the sprite batch sent what it held to the graphics card for each frame (`rendering.BatchStats`). It is counted by the loop for whatever view is up and draws nothing, so it is how the true rate is read. The game points it at the terminal ([client.md](./client.md#the-debug-overlay)).
+- **`window.Config.OnRates`, if set, is told how fast the game went once for each second of frames**: updates and frames a second, and the times the sprite batch sent what it held to the graphics card for each frame (`rendering.BatchStats`). It is counted by the loop for whatever view is up and draws nothing, so it is how the true rate is read. The game points it at a line of the terminal ([client.md](./client.md#the-debug-overlay)).
 - **`Context.Fail(err)` is how a view ends the game over something outside it**, such as a
   file it cannot read. A view's `Init` and `Update` return nothing, so the error is left on
   the context: the running update finishes, nothing is rendered after it, the views exit,
@@ -401,6 +401,12 @@ directory to write to:
 - **Text is read as characters and not as keys.** `Keyboard.Typed` is what was typed
   since the last update, as the player's layout and shift make it. Nothing but a text box
   reads it, and what is typed with none open is dropped.
+- **A keyboard can be captured.** `Capture` has the keyboard report no key and no character
+  from then on, including the rest of the update, and `Captured` is a second keyboard that
+  reports them. Keys are still followed, so what is held is down again after `Release`,
+  which keeps the keyboard silent until the next update so that the key that released it
+  reaches nothing. Whatever reads text from a game that goes on running, such as the debug
+  console, captures, and so a control added later needs no check.
 - Only the left and right mouse buttons are followed. What the wheel turns between two
   updates is added up and read as `ScrollDelta`.
 - The mouse position is in the window's coordinates, which are the world's units at a zoom
@@ -470,3 +476,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The engine is handed what it needs of the game** (`window.Config`: the title and size
   of the window, the font, the art) and imports nothing of it. The one place it
   knows the game's name is the `LUNAR_FEVER_` variables that `core/profiling` reads.
+- **A reader of text takes the keyboard, and the game is not asked to look away.** While
+  the debug console is open, `KeyboardState.Capture` has the keyboard report nothing, so a
+  control that is added later is kept from the typing without a line of its own. Chosen over
+  a flag on the game's context that every control checks, which is missed by the one that
+  forgets, and over handing the game another keyboard, since the camera controller keeps
+  the one it was made with. The cost is a second keyboard to read from for whatever took
+  the first, and that a key held when the capture ends is newly down again for the game.

@@ -51,7 +51,7 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
-	g := newGameplay(engineCtx, nil, nil, openRoomLevel())
+	g := newGameplay(engineCtx, nil, openRoomLevel())
 	g.updateSystemManager.Init()
 
 	var deaths []entity.Entity
@@ -177,7 +177,7 @@ func TestObjectiveOfARunningGameIsToKillItsNpcs(t *testing.T) {
 	}
 	played := openRoomLevel()
 	played.Npcs = append(played.Npcs, npc.Spawn{Position: math.Vector{X: 150, Y: 350}})
-	g := newGameplay(engineCtx, nil, nil, played)
+	g := newGameplay(engineCtx, nil, played)
 	g.updateSystemManager.Init()
 
 	require.Equal(t, world.Objective{Alive: 2, Total: 2}, g.Objective())

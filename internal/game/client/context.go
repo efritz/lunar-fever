@@ -30,7 +30,7 @@ type GameContext struct {
 	CameraDirector *CameraDirector
 
 	// Debug is which displays of the debug overlay are drawn. Each is shown and hidden on
-	// its own from the terminal the game was started in (debug.NewConsoleSystem), and p
+	// its own from the console that the backtick opens (debug.NewConsoleSystem), and p
 	// shows and hides them together.
 	Debug DebugOverlay
 

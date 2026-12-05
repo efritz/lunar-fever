@@ -286,36 +286,10 @@ A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, 
 `routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
 and the air means.
 
-**The terminal the game was started in controls it**, as a panel (`debug/panel.go`): a
-list of every display and set with what is shown marked, drawn in place and kept up to
-date with the game, `p` included.
-
-| Key                  | Does                                              |
-| -------------------- | ------------------------------------------------- |
-| up, down, `k`, `j`   | move the cursor                                   |
-| space, enter         | toggle the display or set under the cursor        |
-| `o`                  | show only it                                      |
-| `a`, `n`             | show everything, show nothing                     |
-| control-C            | end the game                                      |
-
-- The panel needs the terminal in raw mode (`golang.org/x/term`), which `main` puts back
-  with `Terminal.Close` before it prints an error or exits. Raw mode takes control-C from
-  the terminal's driver, so the panel sends the interrupt itself.
-- **The last line of the panel is the rate the game is going at**: updates and frames a
-  second, how long a frame took, and how many times the sprite batch drew for each, written
-  over itself once a second. It is told by the engine (`window.Config.OnRates`, which
-  `main` points at `Terminal.Rates`) and counted for every view, menus included, and
-  nothing is drawn in the window for it, so it is the true rate. Where lines are typed and
-  answered, with no panel to write it on, it is not shown.
-- The panel changes nothing. A key becomes one of the lines below, which the console system
-  runs, and the system tells the panel what is shown after every update.
-- Something else printed to the terminal while the panel is up lands in the middle of it,
-  and the next draw covers part of it. What the game reports while running goes in the
-  window or in a file, not on stderr.
-
-**Where stdin or stdout is not a terminal, lines are read instead** (a pipe, an unattended
-run, the Windows build, which has no console), and each is answered on stdout. A name is a
-display or a set.
+**The backtick opens a console in the window**, a REPL over the top of it: the lines typed
+and what each answered, and under them the line being typed. It is the one place a command
+is typed and the one place an answer is printed. The backtick or escape closes it. A name is
+a display or a set.
 
 | Line               | Does                                                         |
 | ------------------ | ------------------------------------------------------------ |
@@ -328,17 +302,36 @@ display or a set.
 | `help`             | the commands                                                 |
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
+The keys of the console are in [controls.md](../reference/controls.md#the-debug-console).
 
-- `cmd/lunar-fever/main.go` opens one `debug.Terminal` over stdin and stdout and hands it to
-  every game. A goroutine reads the keys or lines, since a read blocks, and the console
-  system (`debug/console.go`) takes them on the game's thread, among the controllers,
-  without waiting. Nothing but that system touches what a command changes.
-- A game that is not updated runs no commands: what is asked for in a menu or while paused
-  is run when a game next updates, and the panel says how many are waiting. It holds
-  sixteen, and drops what is asked for past that. Which displays are up belongs to one
-  game, so a new game starts with none.
+- **It holds the keyboard while it is open** (`input.KeyboardState.Capture`,
+  [engine.md](./engine.md#input-and-the-camera)): no other system sees a key or a character,
+  so `w` does not walk, `p` does not hide the overlay, and escape does not open the pause
+  menu. Closing it keeps the keyboard silent for the rest of that update. The world goes on
+  running, since what the overlays show is the world moving. A game that ends with the
+  console open gives the keyboard back.
+- `Console` (`debug/console.go`) is the state, with no window and no keys: the line and the
+  cursor, the history that up and down go through (a hundred lines), and the log that page
+  up and page down scroll (five hundred lines). `consoleSystem` reads the keys among the
+  controllers and runs a line with `execute` (`debug/commands.go`), and
+  `consoleRenderSystem` draws it, the last of the interface. The line takes the printable
+  characters of ASCII, which the font holds.
+- A game that is not updated, because a menu has the focus, reads no keys, and the console
+  cannot be open then: escape closes it before it could open the pause menu. Which displays
+  are up belongs to one game, so a new game starts with none, and so does its console.
+- **stdout is output only.** Nothing is read from the terminal the game was started in, and
+  it is never put in raw mode, so a panic leaves it as it was found. What is written there
+  is what should not affect drawing: the rate the game is going at (`debug/rates.go`),
+  which is updates and frames a second, how long a frame took, and how many times the
+  sprite batch drew for each, on one line written over itself once a second. It is told by
+  the engine (`window.Config.OnRates`, which `main` points at `RatesLine.Report`) and counted
+  for every view, menus included, and nothing is drawn in the window for it, so it is the
+  true rate. It is written only where stdout is a terminal, since a line a second would bury
+  the rest of a pipe, and `main` takes it off the terminal when the game ends. Something
+  else printed to the terminal while the game runs lands in the middle of that line: what the
+  game reports while running goes in the window or in a file, not on stderr.
 - A new display is a constant and a row in `client/debug_overlay.go`, and a check of
-  `Debug.Shows` in what draws it. A new command is a case in `execute`.
+  `Debug.Shows` in what draws it. A new command is a case in `execute`, and `help` lists it.
 
 Everything in `internal/game/client/debug` that draws or reads a key checks its display
 first and costs nothing when it is off. Something worth seeing while working on a system is
@@ -396,3 +389,19 @@ is the same point of the world for as long as the test leaves the camera where i
   because a system's constructor loads nothing.
 - What a control does is asserted on the world (where the body went, whether the door is
   locked), and not on what would be drawn.
+
+## Decisions
+
+Choices that were made between alternatives, with what each was chosen over and what it
+costs. [How to write a document](../how-to/write-a-document.md#where-a-fact-goes) says what
+belongs here.
+
+- **The debug commands are typed in the window and not in the terminal.** Chosen over a
+  panel in the terminal the game was started in, which needed raw mode (left on after a
+  panic, and not there on Windows), a goroutine for its reads, and ANSI drawing of its own.
+  The console reads the keys the game reads, runs on the game's thread, and is drawn by the
+  sprite batch, so it is the same on every platform. The cost is that the console covers the
+  top of the window while it is open, and that a command cannot be piped in.
+- **The frame rate is written to stdout and not drawn.** Chosen over a counter in the window,
+  which adds a draw to the frame it measures. The cost is that the rate is read from the
+  terminal the game was started in, and is not seen at all from a launcher that has none.

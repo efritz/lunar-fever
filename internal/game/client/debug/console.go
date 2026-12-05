@@ -1,334 +1,198 @@
 package debug
 
-import (
-	"bufio"
-	"fmt"
-	"io"
-	"os"
-	"strings"
-	"sync"
+import "strings"
 
-	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
-	"github.com/efritz/lunar-fever/internal/game/client"
-	"golang.org/x/term"
+const (
+	// consoleHistory is how many lines typed are kept to go back to, and consoleLog how many
+	// lines of what was typed and answered are kept to scroll back to.
+	consoleHistory = 100
+	consoleLog     = 500
 )
 
-// Terminal is the terminal the game was started in: the lines typed there, and somewhere to
-// answer them. The program makes one and every game reads it, so that it outlasts a game.
-//
-// It is one of two things. Opened on a real terminal it is a panel (panel.go): a list of the
-// displays that keys move over and flip, each key becoming the line it stands for. Over
-// anything else (a pipe, a file, a test) it reads the lines themselves and prints an answer
-// to each.
-type Terminal struct {
-	// lines is nil once the input has ended, and a nil channel is never ready.
-	lines <-chan string
-	out   io.Writer
+// Console is the state of the REPL: the line being typed and the cursor in it, the lines
+// that were typed before, and the log of those and their answers. It reads no keys and draws
+// nothing, so that its editing is tested without a window (consoleSystem reads the keys and
+// consoleRenderSystem draws).
+type Console struct {
+	line   []rune
+	cursor int
 
-	// panel is nil where lines are typed and answered.
-	panel *panel
+	// history is the lines entered, oldest first. back is how many lines before the end of
+	// it the line is, with 0 for a line being typed, and draft is that line while it is set
+	// aside to look at an older one.
+	history []string
+	back    int
+	draft   []rune
 
-	// restore puts the terminal back as it was found, once.
-	restore func()
+	// log is what is shown above the line: each line entered, after "> ", and each line of
+	// its answer. scrolled is how many lines of it, from the end, are below the window.
+	log      []string
+	scrolled int
+
+	open bool
 }
 
-// OpenTerminal returns the terminal behind the given files. If both are a terminal it is put
-// in raw mode and drawn as a panel, and Close puts it back. Otherwise, and if raw mode is
-// refused, lines are read from in as NewTerminal reads them.
-func OpenTerminal(in, out *os.File) *Terminal {
-	inFd, outFd := int(in.Fd()), int(out.Fd())
-	if !term.IsTerminal(inFd) || !term.IsTerminal(outFd) {
-		return NewTerminal(in, out)
-	}
-
-	state, err := term.MakeRaw(inFd)
-	if err != nil {
-		return NewTerminal(in, out)
-	}
-
-	lines := make(chan string, terminalBacklog)
-	panel := newPanel(out, func() int {
-		width, _, err := term.GetSize(outFd)
-		if err != nil {
-			return 0
-		}
-
-		return width
-	})
-
-	t := &Terminal{
-		lines: lines,
-		out:   out,
-		panel: panel,
-		restore: sync.OnceFunc(func() {
-			_ = term.Restore(inFd, state)
-			fmt.Fprint(out, ansiShowCursor)
-		}),
-	}
-
-	go func() {
-		read := make([]byte, 32)
-
-		for {
-			n, err := in.Read(read)
-			if err != nil {
-				return
-			}
-
-			for _, key := range parseKeys(read[:n]) {
-				// Raw mode takes control-C from the terminal's driver, so it is a key like
-				// any other, and the interrupt it used to send is sent here.
-				if key == keyInterrupt {
-					t.Close()
-					interrupt()
-
-					return
-				}
-
-				line := panel.press(key)
-				if line == "" {
-					continue
-				}
-
-				// With no game running nothing takes the lines. One more than the backlog
-				// holds is dropped, where waiting would stop control-C from being read.
-				select {
-				case lines <- line:
-				default:
-					panel.dropped()
-				}
-			}
-
-			panel.draw()
-		}
-	}()
-
-	panel.draw()
-	return t
+// NewConsole returns a closed console with nothing typed.
+func NewConsole() *Console {
+	return &Console{}
 }
 
-// interrupt sends the program the signal control-C would have, which ends the game the way
-// it always has. Where a signal cannot be sent, the program ends here.
-func interrupt() {
-	process, err := os.FindProcess(os.Getpid())
-	if err == nil {
-		err = process.Signal(os.Interrupt)
-	}
-	if err != nil {
-		os.Exit(1)
-	}
+// Open reports whether the console is open.
+func (c *Console) Open() bool {
+	return c.open
 }
 
-// Close puts the terminal back as it was found. The program calls it before it ends: a
-// shell handed a terminal in raw mode echoes nothing that is typed.
-func (t *Terminal) Close() {
-	if t != nil && t.restore != nil {
-		t.restore()
-	}
+// SetOpen opens or closes the console. What is typed is kept while it is closed.
+func (c *Console) SetOpen(open bool) {
+	c.open = open
 }
 
-// report tells the panel how many lines the game ran and what is shown after them.
-func (t *Terminal) report(ran int, shown client.DebugDisplay) {
-	if t != nil && t.panel != nil {
-		t.panel.report(ran, shown)
-	}
+// Line returns the line being typed and the place of the cursor in it, in characters.
+func (c *Console) Line() (string, int) {
+	return string(c.line), c.cursor
 }
 
-// Rates shows how fast the game is going, as a line under the panel that is written over
-// again each time the game says: updates and frames a second, how long a frame took on
-// average, and how many times the sprite batch drew for each. It is for reading the true rate,
-// which nothing is drawn in the window for. Where lines are typed and answered there is no
-// panel to write it on, and a line a second would bury the answers, so it says nothing.
-func (t *Terminal) Rates(updates, frames, drawsPerFrame float64) {
-	if t == nil || t.panel == nil || frames <= 0 {
+// Type inserts a character at the cursor. The font holds the printable characters of ASCII
+// and a character it cannot draw would be run without having been seen, so no other is taken.
+func (c *Console) Type(char rune) {
+	if char < ' ' || char > '~' {
 		return
 	}
 
-	t.panel.setRates(fmt.Sprintf(
-		"%.0f ups   %.0f fps (%.2f ms a frame)   %.1f draws a frame",
-		updates, frames, 1000/frames, drawsPerFrame,
-	))
+	c.edited()
+	c.line = append(c.line, 0)
+	copy(c.line[c.cursor+1:], c.line[c.cursor:])
+	c.line[c.cursor] = char
+	c.cursor++
 }
 
-// terminalBacklog is how many lines may be typed between two updates before the reader waits
-// for the game.
-const terminalBacklog = 16
-
-// NewTerminal returns a terminal that reads commands from in, a line at a time, and writes
-// the answers to out. Reading blocks, so it is done on a goroutine of its own, and the lines
-// are handed to the game's thread, which takes them when it updates and never waits for one.
-func NewTerminal(in io.Reader, out io.Writer) *Terminal {
-	lines := make(chan string, terminalBacklog)
-	t := &Terminal{lines: lines, out: out}
-
-	go func() {
-		defer close(lines)
-
-		scanner := bufio.NewScanner(in)
-		for scanner.Scan() {
-			lines <- scanner.Text()
-		}
-
-		// The end of the input is not an error: a game started with none is still a game.
-		if err := scanner.Err(); err != nil {
-			fmt.Fprintln(out, "debug console:", err)
-		}
-	}()
-
-	fmt.Fprintln(out, "debug console: type help for the commands")
-	return t
-}
-
-// next returns a line that has been typed and not yet read, without waiting for one. A game
-// with no terminal has a nil one, which has no lines.
-func (t *Terminal) next() (string, bool) {
-	if t == nil {
-		return "", false
+// Backspace deletes the character before the cursor, and Delete the one after it.
+func (c *Console) Backspace() {
+	if c.cursor == 0 {
+		return
 	}
 
-	select {
-	case line, ok := <-t.lines:
-		if !ok {
-			t.lines = nil
-		}
-
-		return line, ok
-
-	default:
-		return "", false
-	}
+	c.edited()
+	c.line = append(c.line[:c.cursor-1], c.line[c.cursor:]...)
+	c.cursor--
 }
 
-// consoleSystem runs the commands typed in the terminal against the debug overlay. It runs
-// among the controllers, on the game's thread, so nothing a command changes is changed
-// under a system that is reading it. A game that is paused is not updated, so what is typed
-// then is run when it resumes.
-type consoleSystem struct {
-	*client.GameContext
-	terminal *Terminal
-}
-
-func NewConsoleSystem(ctx *client.GameContext, terminal *Terminal) system.System {
-	return &consoleSystem{GameContext: ctx, terminal: terminal}
-}
-
-func (s *consoleSystem) Process(elapsedMs int64) {
-	ran := 0
-
-	for {
-		line, ok := s.terminal.next()
-		if !ok {
-			break
-		}
-
-		// A panel shows what a line did, and an answer printed over it would spoil it.
-		reply := execute(&s.Debug, line)
-		if reply != "" && s.terminal.panel == nil {
-			fmt.Fprintln(s.terminal.out, reply)
-		}
-
-		ran++
+func (c *Console) Delete() {
+	if c.cursor == len(c.line) {
+		return
 	}
 
-	// The panel is told on every update, and not only after a line: p changes what is
-	// shown too.
-	s.terminal.report(ran, s.Debug.Shown())
+	c.edited()
+	c.line = append(c.line[:c.cursor], c.line[c.cursor+1:]...)
 }
 
-// execute runs one line typed in the terminal and returns what to answer it with. A line is
-// a command and the names of displays or sets it applies to, and a line of names alone flips
-// each of them.
-func execute(overlay *client.DebugOverlay, line string) string {
-	fields := strings.Fields(strings.ToLower(line))
-	if len(fields) == 0 {
+// Left and Right move the cursor along the line, and Home and End to its ends.
+func (c *Console) Left() {
+	c.cursor = max(0, c.cursor-1)
+}
+
+func (c *Console) Right() {
+	c.cursor = min(len(c.line), c.cursor+1)
+}
+
+func (c *Console) Home() {
+	c.cursor = 0
+}
+
+func (c *Console) End() {
+	c.cursor = len(c.line)
+}
+
+// Older puts the line entered before the one shown in place of it, and Newer the one after,
+// ending at the line that was being typed.
+func (c *Console) Older() {
+	if c.back == len(c.history) {
+		return
+	}
+
+	if c.back == 0 {
+		c.draft = append(c.draft[:0], c.line...)
+	}
+
+	c.back++
+	c.show([]rune(c.history[len(c.history)-c.back]))
+}
+
+func (c *Console) Newer() {
+	if c.back == 0 {
+		return
+	}
+
+	c.back--
+	if c.back == 0 {
+		c.show(c.draft)
+		return
+	}
+
+	c.show([]rune(c.history[len(c.history)-c.back]))
+}
+
+// Enter takes the line being typed, logs it, and returns it for whoever runs it, which
+// then gives the answer to Answer. A line of only spaces is not logged or kept, and an
+// entry equal to the one before is logged but is kept once.
+func (c *Console) Enter() string {
+	line := string(c.line)
+	c.line, c.cursor, c.back, c.scrolled = c.line[:0], 0, 0, 0
+
+	if strings.TrimSpace(line) == "" {
 		return ""
 	}
 
-	apply, names := overlay.Flip, fields
-	switch fields[0] {
-	case "help", "?":
-		return consoleHelp
-	case "list", "ls":
-		return listDisplays(overlay)
-	case "on":
-		apply, names = overlay.Show, fields[1:]
-	case "off":
-		apply, names = overlay.Hide, fields[1:]
-	case "toggle":
-		apply, names = overlay.Flip, fields[1:]
-	case "only":
-		apply, names = overlay.Only, fields[1:]
-	}
-
-	if len(names) == 0 {
-		return fmt.Sprintf("%s what? list names the displays and sets", fields[0])
-	}
-
-	// Nothing is changed by a line with a name in it that is not known.
-	var displays client.DebugDisplay
-	for _, name := range names {
-		named, ok := client.LookupDebugDisplays(name)
-		if !ok {
-			return fmt.Sprintf("no display or set is called %q: list names them", name)
+	if n := len(c.history); n == 0 || c.history[n-1] != line {
+		c.history = append(c.history, line)
+		if len(c.history) > consoleHistory {
+			c.history = c.history[len(c.history)-consoleHistory:]
 		}
-
-		displays |= named
 	}
 
-	apply(displays)
-	return showing(overlay)
+	c.appendLog("> " + line)
+	return line
 }
 
-const consoleHelp = `on <name>...      show these displays
-off <name>...     hide them
-toggle <name>...  hide them if they are all shown, and show them otherwise
-<name>...         the same as toggle
-only <name>...    show these and hide every other
-list              every display and set, and which are shown
-help              this
-A name is a display or a set of them. In the game, p hides and shows the overlay.`
-
-// showing names the displays that are shown, on one line.
-func showing(overlay *client.DebugOverlay) string {
-	var names []string
-	for _, named := range client.DebugDisplayNames {
-		if overlay.Shows(named.Displays) {
-			names = append(names, named.Name)
-		}
+// Answer logs the answer to the line last entered, a line of the log for each of its own.
+func (c *Console) Answer(reply string) {
+	if reply == "" {
+		return
 	}
 
-	if len(names) == 0 {
-		return "showing nothing"
+	for _, line := range strings.Split(reply, "\n") {
+		c.appendLog(line)
 	}
-
-	return "showing " + strings.Join(names, ", ")
 }
 
-// listDisplays names every display and set, what each shows, and whether it is shown: x for
-// shown, ~ for a set shown in part.
-func listDisplays(overlay *client.DebugOverlay) string {
-	var b strings.Builder
+// Log returns up to n lines of the log that are in view: the last ones, or the ones
+// before them where the log has been scrolled back from its end. The slice is the
+// console's.
+func (c *Console) Log(n int) []string {
+	end := len(c.log) - c.scrolled
+	return c.log[max(0, end-n):end]
+}
 
-	for _, table := range []struct {
-		title string
-		rows  []client.NamedDebugDisplays
-	}{
-		{"displays", client.DebugDisplayNames},
-		{"sets", client.DebugDisplaySets},
-	} {
-		fmt.Fprintln(&b, table.title)
+// Scroll moves the view of the log back by n lines, or forward for a negative n, without
+// leaving the log. A line entered returns it to the end.
+func (c *Console) Scroll(n int) {
+	c.scrolled = max(0, min(len(c.log)-1, c.scrolled+n))
+}
 
-		for _, named := range table.rows {
-			mark := " "
-			if overlay.ShowsAll(named.Displays) {
-				mark = "x"
-			} else if overlay.Shows(named.Displays) {
-				mark = "~"
-			}
-
-			fmt.Fprintf(&b, "  [%s] %-14s %s\n", mark, named.Name, named.Shows)
-		}
+func (c *Console) appendLog(line string) {
+	c.log = append(c.log, line)
+	if len(c.log) > consoleLog {
+		c.log = c.log[len(c.log)-consoleLog:]
 	}
+}
 
-	return strings.TrimRight(b.String(), "\n")
+// edited makes the line being shown the line being typed: an older line that is changed is
+// a new one, and not a change to the history.
+func (c *Console) edited() {
+	c.back = 0
+}
+
+func (c *Console) show(line []rune) {
+	c.line = append(c.line[:0], line...)
+	c.cursor = len(c.line)
 }

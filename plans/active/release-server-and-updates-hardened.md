@@ -3,7 +3,7 @@
 For: the items under "Releases and updates" in [debt.md](../debt.md#releases-and-updates),
 which the owner asked on 2026-12-05 to have gathered into a plan. They are known gaps in
 what is built, not a feature. Everything the page lists is here, but the terminal that is
-left in raw mode, which is the [console plan's](./debug-console-in-the-window.md).
+left in raw mode, which the console plan has since removed (there is no raw mode).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

@@ -1,0 +1,1 @@
+A worktree-isolated Bash refused commands that mixed git with python heredocs or pipes ("too complex to verify"); one plain command per call, and the Edit tool for files, got past it.

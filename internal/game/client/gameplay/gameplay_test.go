@@ -24,7 +24,7 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 	level := level.Default()
-	g := newGameplay(engineCtx, nil, nil, level)
+	g := newGameplay(engineCtx, nil, level)
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
 	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs))
@@ -53,7 +53,7 @@ func TestGameplayUpdateWithoutFocusDoesNothing(t *testing.T) {
 // The systems of a game are wired so that the key breaches and the breach shakes.
 func TestGameplayBreachesWithTheKey(t *testing.T) {
 	tileMap := clienttest.BreachMap()
-	g := newGameplay(clienttest.EngineContext(), nil, nil, clienttest.BreachLevel(tileMap))
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(tileMap))
 	g.updateSystemManager.Init()
 
 	g.Debug.Show(client.DebugBreach)
@@ -82,7 +82,7 @@ func doorLevel(tileMap *maps.TileMap) level.Level {
 // the game losing the focus.
 func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 	tileMap := clienttest.DoorMap()
-	g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
+	g := newGameplay(clienttest.EngineContext(), nil, doorLevel(tileMap))
 	g.updateSystemManager.Init()
 
 	player := g.PlayerCollection.Entities()[0]
@@ -108,6 +108,84 @@ func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 
 	g.Update(8, true)
 	assert.Equal(t, int64(-24-8/client.InteractionMenuSlowdown), interaction.CooldownTimer, "back to full speed")
+}
+
+// The console opens on the backtick and takes every key: the player does not walk, and a
+// letter typed is not the key of a command. A line typed turns a display on or off, and the
+// keys are the game's again once it is closed.
+func TestGameplayConsoleTakesTheKeys(t *testing.T) {
+	// The game has no screens to open the pause menu from, so escape reaching the game
+	// would panic
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(clienttest.BreachMap()))
+	g.updateSystemManager.Init()
+
+	player := g.PlayerCollection.Entities()[0]
+	physics, ok := g.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
+
+	// step is one update of the window: the keys that arrived, then the game
+	step := func() {
+		g.Keyboard.Update()
+		g.Update(8, true)
+	}
+	press := func(key glfw.Key) {
+		g.Keyboard.OnKeyChange(key, glfw.Press)
+		step()
+		g.Keyboard.OnKeyChange(key, glfw.Release)
+		step()
+	}
+	typeText := func(text string) {
+		for _, char := range text {
+			g.Keyboard.OnChar(char)
+		}
+		step()
+	}
+
+	// The key is held for a few updates, as a hand holds it, and does not close the console
+	g.Keyboard.OnKeyChange(glfw.KeyGraveAccent, glfw.Press)
+	for range 5 {
+		step()
+	}
+	require.True(t, g.console.Open())
+	g.Keyboard.OnKeyChange(glfw.KeyGraveAccent, glfw.Release)
+	step()
+	require.True(t, g.console.Open())
+
+	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Press)
+	g.Keyboard.OnChar('w')
+	step()
+	step()
+	assert.Zero(t, physics.Body.LinearVelocity.Len(), "w does not walk the player")
+	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Release)
+	step()
+
+	// The w is in the line, where it was typed
+	line, _ := g.console.Line()
+	assert.Equal(t, "w", line)
+	press(glfw.KeyBackspace)
+
+	g.Debug.Show(client.DebugColliders)
+	press(glfw.KeyP)
+	assert.True(t, g.Debug.Shows(client.DebugColliders), "p does not hide the overlay")
+	g.Debug.Hide(client.DebugColliders)
+
+	typeText("on pressure")
+	assert.False(t, g.Debug.Shows(client.DebugPressure), "a line is not run until enter")
+	press(glfw.KeyEnter)
+	assert.True(t, g.Debug.Shows(client.DebugPressure))
+	assert.Equal(t, []string{"> on pressure", "showing pressure"}, g.console.Log(5))
+
+	typeText("off pressure")
+	press(glfw.KeyEnter)
+	assert.False(t, g.Debug.Shows(client.DebugPressure))
+
+	press(glfw.KeyEscape)
+	assert.False(t, g.console.Open())
+
+	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Press)
+	step()
+	step()
+	assert.Greater(t, physics.Body.LinearVelocity.Len(), float32(0), "w walks the player again")
 }
 
 func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {
@@ -146,7 +224,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 	require.Error(t, err)
 
 	engineCtx := clienttest.EngineContext()
-	v := New(engineCtx, nil, nil)
+	v := New(engineCtx, nil)
 	require.NoError(t, engineCtx.Err(), "a game is built off the game's thread, and does not end the game from there")
 
 	v.Init()
@@ -165,7 +243,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
 	for _, elapsedMs := range []int64{1, 3, 8} {
 		tileMap := clienttest.DoorMap()
-		g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
+		g := newGameplay(clienttest.EngineContext(), nil, doorLevel(tileMap))
 		g.updateSystemManager.Init()
 
 		player := g.PlayerCollection.Entities()[0]
