@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
@@ -57,6 +58,16 @@ func (s *roomGraphRenderSystem) Process(elapsedMs int64) {
 		}
 		if firstLinkOf(portals, i, portal.B) {
 			drawRoomNode(s.SpriteBatch, link.B, color)
+		}
+	}
+
+	// A vent is a link between two rooms that no door makes, from one end to the other
+	for _, vent := range s.Vents() {
+		from, to := maps.TileCenter(vent.Ends[0].Row, vent.Ends[0].Col), maps.TileCenter(vent.Ends[1].Row, vent.Ends[1].Col)
+		if view.Intersects(math.BoundsOf(from, to)) {
+			s.SpriteBatch.DrawLine(from, to, roomLinkThickness, ventLinkColor())
+			drawRoomNode(s.SpriteBatch, from, ventLinkColor())
+			drawRoomNode(s.SpriteBatch, to, ventLinkColor())
 		}
 	}
 

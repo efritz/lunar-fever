@@ -27,7 +27,7 @@ const (
 	toolbarX       = float32(8)
 	toolbarY       = float32(8)
 	toolbarPadding = float32(4)
-	buttonSize     = float32(40)
+	buttonSize     = float32(36)
 	buttonGap      = float32(4)
 	iconInset      = float32(8)
 	toolbarWidth   = buttonSize + 2*toolbarPadding

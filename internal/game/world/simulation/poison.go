@@ -32,6 +32,49 @@ type InfectionRecord struct {
 	TimeMs int64
 }
 
+// VentArrival says that poison was in the room at the second end of a vent of the scenario at
+// the end of an update, the first that it was. Poison that infects a body in the update that it
+// arrives is used up, and is not seen. Vent is its place among the vents the world made.
+type VentArrival struct {
+	Vent   int
+	TimeMs int64
+}
+
+// ventWatch finds when poison first reaches the room at the second end of each vent.
+type ventWatch struct {
+	ctx     *world.World
+	arrived []bool
+}
+
+func newVentWatch(ctx *world.World) *ventWatch {
+	return &ventWatch{ctx: ctx, arrived: make([]bool, len(ctx.Vents()))}
+}
+
+// watch adds an arrival for each vent that poison has reached since it was last asked. The
+// room is asked of the partition each time, so a breach that changes the rooms is followed.
+func (v *ventWatch) watch(arrivals []VentArrival, timeMs int64) []VentArrival {
+	if v.ctx.Motes.Count(motes.Poison) == 0 {
+		return arrivals
+	}
+
+	for i, vent := range v.ctx.Vents() {
+		if v.arrived[i] {
+			continue
+		}
+
+		room := v.ctx.Rooms.At(vent.Ends[1].Row, vent.Ends[1].Col)
+		for _, mote := range v.ctx.Motes.All() {
+			if mote.Kind == motes.Poison && v.ctx.Rooms.AtPoint(mote.Pos) == room {
+				v.arrived[i] = true
+				arrivals = append(arrivals, VentArrival{Vent: i, TimeMs: timeMs})
+				break
+			}
+		}
+	}
+
+	return arrivals
+}
+
 // Poisoned returns true if a release of the run made any poison. The lines that say what the
 // poison did are printed only for such a run, so that a run without one prints what it always
 // has.
@@ -113,6 +156,19 @@ func PoisonScenarios() []Scenario {
 			},
 			Releases: []Release{puff(0, 3, 3, 80)},
 			Breaches: []Breach{hullA},
+		},
+
+		// A puff in room A, and a vent from room A to room B whose door is shut: some of the
+		// poison goes through the vent and turns up in room B, and the run prints when. The
+		// scientist in room B is a few tiles from the grate and may or may not be reached
+		{
+			Name: "poison-vent", Start: maps.TileCenter(3, 3), DurationMs: 30000, Seed: 1,
+			Others: []Actor{
+				npc("far", 5, 1),
+				npc("neighbor", 3, 8),
+			},
+			Vents:    [][2]maps.Tile{{{Row: 2, Col: 4}, {Row: 2, Col: 7}}},
+			Releases: []Release{puff(500, 2, 3, 80)},
 		},
 
 		// A scientist who walks through a puff that hangs in the middle of the room

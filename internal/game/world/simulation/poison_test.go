@@ -136,3 +136,20 @@ func TestSummaryCountsReleasesAndTheInfected(t *testing.T) {
 	assert.Equal(t, 1, summary.Releases, "a release that made nothing is not counted")
 	assert.GreaterOrEqual(t, summary.Infected, 2)
 }
+
+func TestPoisonGoesThroughAVentToTheRoomAtItsOtherEnd(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(poisonScenario(t, "poison-vent"))
+
+	require.True(t, result.Poisoned())
+	assert.Empty(t, result.VentProblems)
+	require.Len(t, result.VentArrivals, 1, "poison turns up in the other room")
+	assert.Greater(t, result.VentArrivals[0].TimeMs, result.Releases[0].TimeMs)
+
+	names := infectedNames(result)
+	assert.NotContains(t, names, "far", "out of reach in the room it was let go in")
+
+	// The same on every run of a seed
+	again := New(maps.NewTestMap()).Run(poisonScenario(t, "poison-vent"))
+	assert.Equal(t, result.VentArrivals, again.VentArrivals)
+	assert.Equal(t, result.Infections, again.Infections)
+}

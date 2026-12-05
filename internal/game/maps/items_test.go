@@ -270,3 +270,19 @@ func TestTrimShiftSaysHowFarATileMoved(t *testing.T) {
 	_, dRow, dCol = NewTileMap(3, 3).TrimShift()
 	assert.Equal(t, [2]int{0, 0}, [2]int{dRow, dCol}, "nothing moves on a map with nothing on it")
 }
+
+// A vent end is saved and read like the rest, and a map has as many as it has vents.
+func TestAVentEndIsSavedAndReadBack(t *testing.T) {
+	assert.Equal(t, ItemKind(5), ItemVent, "kinds are numbered in the file")
+	assert.False(t, ItemVent.Single())
+
+	m := NewTileMap(5, 5)
+	items := NewItems(Item{Kind: ItemVent, Tile: Tile{1, 1}}, Item{Kind: ItemVent, Tile: Tile{3, 3}})
+
+	var buf bytes.Buffer
+	require.NoError(t, WriteMap(m, items, &buf))
+
+	_, read, err := ReadMap(&buf)
+	require.NoError(t, err)
+	assert.Equal(t, items.All(), read.All())
+}

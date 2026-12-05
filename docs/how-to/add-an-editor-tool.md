@@ -21,7 +21,7 @@ tile. How the editor works is in [the map editor](../explanation/editor.md).
    `itemColors` in `internal/game/client/maprender/item_colors.go`.
 4. **Mind the number key.** A tool's place in the list is its place on the toolbar and its
    key, counted from one, and the tenth has `0`. A tool after the tenth has no key and is
-   selected by its button; the toolbar fits twelve.
+   selected by its button; the toolbar fits thirteen.
 5. **Test it** the way `editor_test.go` does: the editor runs without a window, from a
    temporary directory that the map is saved to.
 6. **Run `./scripts/check.sh --short`.**

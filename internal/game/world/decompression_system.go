@@ -10,7 +10,8 @@ import (
 // air back, slowly, into a room that is short of it and has no hole in its hull.
 //
 // An open door lets the air of the two rooms it joins even out, with a burst through it
-// while they differ. A shut door holds air.
+// while they differ. A shut door holds air. A vent lets the air of its two rooms even out,
+// slower, and with no burst.
 //
 // objectBurstShare is how much of the force of a burst an object feels. An object has
 // about a seventh of the mass of a scientist, so at this share it is pushed nearly twice
@@ -43,6 +44,9 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 
 	// The doors were opened and shut by the system before this one.
 	s.Air.Equalize(s.Rooms, s.TileMap, s.doorOpen, elapsedMs)
+
+	// A vent passes air between rooms whatever the doors are doing.
+	s.Air.Ventilate(s.Rooms, s.TileMap, elapsedMs)
 
 	if len(s.Bursts) == 0 {
 		return

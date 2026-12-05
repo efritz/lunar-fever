@@ -3,6 +3,7 @@ package debug
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
@@ -36,6 +37,13 @@ const (
 // portals, and the paths of the npcs all stand out against it.
 func roomGraphColor() rendering.Color {
 	return rendering.Color{R: 0.78, G: 0.74, B: 0.45, A: 0.6}
+}
+
+// ventLinkColor returns the color of a vent in the graph over the rooms, the grey of its
+// grate in the editor, so that it is told from the doors' links, which are dull yellow.
+func ventLinkColor() rendering.Color {
+	grate := maprender.ItemColor(maps.ItemVent)
+	return rendering.Color{R: grate.R, G: grate.G, B: grate.B, A: 0.8}
 }
 
 // roomRouteColor returns the color of the rooms an npc is going through, and of the marks

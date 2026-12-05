@@ -19,6 +19,9 @@ type Air struct {
 
 	// roomStates holds what is recorded of each room, at the index that is its id.
 	roomStates []RoomState
+
+	// ducts are the vents, which join two rooms that no door or hole does.
+	ducts []Duct
 }
 
 // New returns the air of a sealed base: every room full, and nothing moving.
@@ -280,19 +283,30 @@ func (a *Air) Equalize(partition *rooms.Partition, tileMap *maps.TileMap, open f
 
 // share moves air through an open door from the room with more of it, for an update.
 func (a *Air) share(partition *rooms.Partition, tileMap *maps.TileMap, portal rooms.Portal, elapsedMs int64) {
-	from, into := a.roomState(portal.A), a.roomState(portal.B)
-	roomFrom, _ := partition.Room(portal.A)
-	roomInto, _ := partition.Room(portal.B)
+	difference, ok := a.mix(partition, portal.A, portal.B, doorMsPerTile, elapsedMs)
+	if ok {
+		a.pushThrough(partition, tileMap, portal, difference)
+	}
+}
+
+// mix moves air between two rooms from the one with more of it, for an update: the difference
+// falls to about a third in msPerTile for each tile of their reduced size. It returns the
+// difference that is left, from the first room to the second, and false if a room has no
+// tiles.
+func (a *Air) mix(partition *rooms.Partition, first, second rooms.ID, msPerTile float32, elapsedMs int64) (float32, bool) {
+	from, into := a.roomState(first), a.roomState(second)
+	roomFrom, _ := partition.Room(first)
+	roomInto, _ := partition.Room(second)
 	sizeFrom, sizeInto := float32(roomFrom.Tiles), float32(roomInto.Tiles)
 	if sizeFrom == 0 || sizeInto == 0 {
-		return
+		return 0, false
 	}
 
 	// The air moved is the difference that is to go, and it leaves the two at that much
 	// less apart: it is weighted by sizes so that a small room takes up a large one's air
 	// quickly, and a large one barely feels it.
 	both := sizeFrom * sizeInto / (sizeFrom + sizeInto)
-	fall := 1 - float32(stdmath.Exp(-float64(elapsedMs)/float64(doorMsPerTile*both)))
+	fall := 1 - float32(stdmath.Exp(-float64(elapsedMs)/float64(msPerTile*both)))
 	moved := (from.Pressure - into.Pressure) * fall * both
 	from.Pressure -= moved / sizeFrom
 	into.Pressure += moved / sizeInto
@@ -302,7 +316,7 @@ func (a *Air) share(partition *rooms.Partition, tileMap *maps.TileMap, portal ro
 		from.Pressure, into.Pressure = shared, shared
 	}
 
-	a.pushThrough(partition, tileMap, portal, from.Pressure-into.Pressure)
+	return from.Pressure - into.Pressure, true
 }
 
 // pushThrough sets the strength of the burst through an open door to the difference in

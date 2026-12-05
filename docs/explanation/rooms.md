@@ -26,8 +26,8 @@ of this does anything.
 - A room keeps its id for as long as it has a tile. `Partition.Update` finds the rooms again
   after the map has changed: rooms that have become one have the lowest of their ids, an id
   is never used again, and the `rooms.Merge`s it returns say which rooms went into which.
-- A `rooms.Portal` is a door between two floor tiles, and the only way from one room to
-  another. A `rooms.Opening` is a side of a floor tile that faces the outside with no wall:
+- A `rooms.Portal` is a door between two floor tiles, and the only way for a body to go from one
+  room to another (a [vent](#vents) joins rooms for air and motes only). A `rooms.Opening` is a side of a floor tile that faces the outside with no wall:
   a hole in the hull.
 - `Partition.Route` is the graph over the rooms: the rooms to go through from one point to
   another, measured from door to door in straight lines, through only the rooms that a
@@ -293,6 +293,7 @@ of the bursts to the bodies of the world.
   can be walked to the door, and not those of the room it fills, or of another that the
   flow would otherwise reach through a second door. A breach or a seal ends them all, and
   the next update starts them again on the rooms as they are.
+- **A vent lets two rooms trade air whatever stands between them** ([below](#vents)).
 - A room with a hole in its hull that an open door gives air to loses it out of the hole
   (`Air.VentOpenings` is run after any exchange), so a sealed room beside a room open to the
   outside empties through the door. It also means a scientist standing in a door of a room
@@ -300,6 +301,30 @@ of the bursts to the bodies of the world.
 - A scientist who ends up outside, or in a room whose air is too thin, loses health until
   they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
   a body there.
+
+## Vents
+
+`internal/game/world/vent.go` and `internal/game/world/air/duct.go`. A vent is two floor tiles, its
+ends, that join their rooms with no door or hole between. It is a second graph over the rooms
+that bodies do not use: `Partition.Route` and the navigation mesh know nothing of it, and no
+npc plans through one.
+
+- **It is placed as a pair of items** (`maps.ItemVent`, [world.md](./world.md#items-on-a-map)),
+  joined in the order placed, and `World.AddVent(first, second)` makes it. It is a problem
+  (`VentProblem`) where an end is not floor or the ends are one tile. Both ends in one room is no
+  problem: the vent does nothing until a wall comes between them.
+- **The air knows it as a `air.Duct` of two tiles, not of two room ids.** The rooms of the
+  ends are asked of the partition on every update (`Air.Ventilate`), so a breach that merges
+  the rooms makes it a vent inside one room, and a seal that splits them makes it join two
+  again, and nothing has to be kept up to date.
+- **Air goes through a vent as through an open door, four times slower and with no burst**
+  (`ductMsPerTile`, 240 ms for each tile of the pair's reduced size, `Air.mix`): conserved,
+  weighted by sizes, and given the one pressure once within `doorEven`. It moves no body. The
+  decompression system runs it after the doors, whether or not any is open. A room with a hole
+  in its hull that a vent gives air to loses it out of the hole (`Air.VentOpenings`), so a sealed
+  room that a vent leads to a room open to the outside empties through it.
+- **Motes go through it too** ([world.md](./world.md#motes)): the ends are points of the world
+  (`World.ventPoints`), and the motes system carries the motes near one to the other.
 
 ## What carries a mote
 
@@ -333,7 +358,8 @@ With the debug overlay on (`p` in gameplay):
   a cyan square on the tile it was placed on,
 - the graph over the rooms is drawn in khaki, from each room to its doors, and the rooms
   that each npc with a target would go through as a violet line, with a cross on the rooms
-  it may not enter,
+  it may not enter, and each vent a grey line from one end to the other with a square on each end
+  (the grates themselves are drawn on the floor with or without the overlay, `render.NewVentRenderSystem`),
 - while a burst is under way, each tile it empties has an arrow the way the air goes, each
   body it pushes a line for the force on it, and its hole an amber bar with the strength
   that is left.
@@ -379,3 +405,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **A burst pushes with a force and does not set a velocity**, so that mass and whatever
   else acts on the body still count: the rover barely moves, and a scientist can walk
   against it. The cost is the rule above for whatever stops a body dead.
+- **A vent carries air and motes and not bodies.** Chosen over a way for a scientist to crawl
+  through, which nothing wanted and which would put vents into `Partition.Route` and the
+  navigation mesh. So the vents are a graph of their own that only the air and the motes read.
+- **A vent is two tiles to the air, and the rooms are asked of the partition on every update.**
+  Chosen over a list of room ids kept up to date by `MergeRooms` and `SplitRoom`, which a split
+  cannot do: the air does not know which tiles went to the new room. The cost is two lookups of
+  a tile for each vent on every update.
+- **A vent passes motes with no difference in pressure, slowly, and faster with one.** Chosen over
+  passing them only with a difference, which would leave poison where it was in a base at one
+  pressure, and that is the usual one.

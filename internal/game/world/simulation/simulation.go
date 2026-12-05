@@ -162,7 +162,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	// mesh. Poison is left in the air, and infects whoever is in it later. None of that can
 	// be put back, so the scenario gets a world of its own, built from a copy of the map as
 	// it was, and this one is never breached or poisoned.
-	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Releases) > 0 {
+	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Vents) > 0 || len(scenario.Releases) > 0 {
 		options := slices.Clone(s.options)
 		if scenario.Seed != 0 {
 			options = append(options, world.WithSeed(scenario.Seed))
@@ -203,6 +203,13 @@ func (s *Simulation) run(scenario Scenario) Result {
 		}
 	}
 
+	for _, ends := range scenario.Vents {
+		if err := s.ctx.AddVent(ends[0], ends[1]); err != nil {
+			result.VentProblems = append(result.VentProblems, err)
+		}
+	}
+	arrivals := newVentWatch(s.ctx)
+
 	for _, actor := range actors {
 		actor.reset()
 		result.Tracks = append(result.Tracks, Track{Actor: actor.spec})
@@ -236,6 +243,8 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		s.systems.Process(constants.StepMs)
 		result.Infections = append(result.Infections, s.infections(actors, timeMs+constants.StepMs)...)
+
+		result.VentArrivals = arrivals.watch(result.VentArrivals, timeMs+constants.StepMs)
 
 		if scenario.Each != nil {
 			scenario.Each(s.ctx, timeMs+constants.StepMs)

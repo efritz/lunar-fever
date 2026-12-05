@@ -1,6 +1,8 @@
 package level
 
 import (
+	"fmt"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -20,6 +22,12 @@ type Level struct {
 	// with two doorways is not one, and Populate says so.
 	AirLocks []maps.Tile
 
+	// Vents are the vents that were placed: the ends of the items in the order they were
+	// placed, the first with the second, the third with the fourth. LooseVent is the end
+	// of an odd number of them that is left without another, and Populate says so.
+	Vents     [][2]maps.Tile
+	LooseVent *maps.Tile
+
 	// NoRover is true for a level with no rover on it, and Rover then says nothing.
 	NoRover bool
 }
@@ -32,12 +40,14 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rover, the
-// npcs, the charges, and the air locks. Nobody is on such a map who was not placed on it, so one without
+// npcs, the charges, the air locks, and the vents. Nobody is on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
 // so on a map without one the player starts where they do on the default map, wherever
 // that turns out to be on the map that was drawn.
 func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn, NoRover: true}
+
+	var ends []maps.Tile
 
 	for _, item := range items.On(tileMap) {
 		position := maps.TileCenter(item.Tile.Row, item.Tile.Col)
@@ -55,7 +65,16 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
 		case maps.ItemAirLock:
 			level.AirLocks = append(level.AirLocks, item.Tile)
+		case maps.ItemVent:
+			ends = append(ends, item.Tile)
 		}
+	}
+
+	for i := 0; i+1 < len(ends); i += 2 {
+		level.Vents = append(level.Vents, [2]maps.Tile{ends[i], ends[i+1]})
+	}
+	if len(ends)%2 == 1 {
+		level.LooseVent = &ends[len(ends)-1]
 	}
 
 	return level
@@ -67,7 +86,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 // level with more or fewer of them gives everything else the ids it had.
 //
 // It returns what is wrong with the level that does not stop it being played: an air lock
-// that is not between two doorways is not made one. Nobody is told by the world, which has
+// that is not between two doorways is not made one, and a vent that is not between two floor
+// tiles, or has one end only, is not made. Nobody is told by the world, which has
 // no one to tell, so the caller says.
 func Populate(w *world.World, level Level) []error {
 	// The player is patient zero: infected from the start, so that the body they leave when
@@ -90,6 +110,15 @@ func Populate(w *world.World, level Level) []error {
 		if err := w.AddAirLock(tile); err != nil {
 			problems = append(problems, err)
 		}
+	}
+
+	for _, ends := range level.Vents {
+		if err := w.AddVent(ends[0], ends[1]); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	if level.LooseVent != nil {
+		problems = append(problems, fmt.Errorf("the vent end at row %d and column %d has no other end to lead to", level.LooseVent.Row, level.LooseVent.Col))
 	}
 
 	return problems

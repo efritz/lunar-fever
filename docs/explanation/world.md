@@ -320,6 +320,14 @@ The things, what makes each, and the components each carries are a table in
   nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
   with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
   poison at the mouse ([controls](../reference/controls.md)).
+- **A vent carries motes** ([rooms.md](./rooms.md#vents)). `Motes.Carry` runs before the step: each
+  mote within `motes.VentReach` (24 units, under half a tile, so in the tile of the end) of a vent
+  end has a chance of 1.2 a second, plus 8 times the difference in pressure that the room of the
+  end has over the other, of being taken out at the other end. It comes out as far from the middle
+  as it went in, going outward at the speed it had, or 50 units a second if that is less. Dust and
+  poison both go, a mote is not drawn from a room with no air, and none crosses a wall, since it
+  is taken from one tile and put in another. A vent between rooms at one pressure passes motes
+  slowly, and one between rooms at different pressures passes them faster from the room with more.
 - **A body that moves stirs the motes round it.** Every body that is not static and is going
   faster than 20 units a second drags the motes near it along and pushes them out of its
   way, the more the nearer they are, as far from it as its own size and 34 units more: they
@@ -358,7 +366,7 @@ an infected npc beside the player (a patient), and
 the rover parked in the hangar: the base has no way out, and the player has to walk to the
 rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
-([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, and the air locks. **Nobody is on
+([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, the air locks, and the vents. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
 and one without an npc has an objective that is complete from the start. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
@@ -439,7 +447,9 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)).
+  ([rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`). `level.Edited` joins the
+  vent ends in the order they were placed, the first with the second and the third with the
+  fourth, and `Populate` tells of an odd one left over.
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player and one rover
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
