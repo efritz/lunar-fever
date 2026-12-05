@@ -1,6 +1,7 @@
 package level
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -110,6 +111,37 @@ func TestDefaultLevelStartsEveryoneOnTheMesh(t *testing.T) {
 			assert.Greater(t, spawn.Position.Sub(other.Position).Len(), 2*constants.AgentRadius, "object %d is not under npc %d", i, j)
 		}
 	}
+}
+
+// The furniture of the default map leaves a way from the player to everyone and everything:
+// each room can still be crossed, and each doorway got to.
+func TestDefaultLevelCanBeWalkedAcrossWithItsFurniture(t *testing.T) {
+	level := Default()
+	mesh := navmesh.NewMesh(navmesh.Construct(level.TileMap))
+
+	fixtures := 0
+	for row := 0; row < level.TileMap.Height(); row++ {
+		for col := 0; col < level.TileMap.Width(); col++ {
+			if _, ok := level.TileMap.GetFixture(row, col); ok {
+				fixtures++
+			}
+		}
+	}
+	require.Greater(t, fixtures, 0, "the default map has furniture")
+
+	reaches := func(name string, to math.Vector) {
+		length, ok := mesh.Walk(level.Player, to, nil)
+		assert.True(t, ok, "%s can be walked to from the player", name)
+		assert.Greater(t, length, float32(0), name)
+	}
+
+	for i, spawn := range level.Npcs {
+		reaches(fmt.Sprintf("npc %d", i), spawn.Position)
+	}
+	for i, spawn := range level.Objects {
+		reaches(fmt.Sprintf("object %d", i), spawn.Position)
+	}
+	reaches("the rover", level.Rover)
 }
 
 // A map with nothing placed on it has the player, where they start on the default map, and

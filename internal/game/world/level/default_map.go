@@ -98,7 +98,58 @@ func NewDefaultTileMap() *maps.TileMap {
 		m.SetEdge(row, 28, maps.EastEdge, maps.EdgeWall)
 	}
 
+	furnish(m)
+
 	return m
+}
+
+// furnish puts the fixtures in the rooms of the default map. Each room has some, against its
+// walls and clear of what has to be reached: the doors and the openings into the passages, the
+// places where the npcs, the charges, and the beacon start, and where the player and the rover
+// start, so that no one is born inside one and every room can still be crossed.
+func furnish(m *maps.TileMap) {
+	place := func(kind maps.FixtureBit, row, col int) {
+		m.PlaceFixture(row, col, maps.Fixtures[kind])
+	}
+
+	// The hub: a table with a chair at it, and a bench by the passage to the lab
+	place(maps.FixtureTable, 6, 11)
+	place(maps.FixtureChair, 6, 10)
+	place(maps.FixtureBench, 8, 17)
+
+	// The lab: consoles along its north wall, on either side of the door from the gallery,
+	// and lockers along the west wall below the passage from the hub
+	place(maps.FixtureConsole, 4, 21)
+	place(maps.FixtureConsole, 4, 22)
+	place(maps.FixtureConsole, 4, 26)
+	place(maps.FixtureConsole, 4, 27)
+	place(maps.FixtureLocker, 8, 21)
+	place(maps.FixtureLocker, 9, 21)
+
+	// The gallery: a console at each end of its north wall
+	place(maps.FixtureConsole, 1, 15)
+	place(maps.FixtureConsole, 1, 21)
+
+	// The store: crates in the north west corner and along the south wall, and lockers down
+	// the west wall
+	place(maps.FixtureCrate, 14, 8)
+	place(maps.FixtureCrate, 14, 9)
+	place(maps.FixtureCrate, 15, 8)
+	place(maps.FixtureCrate, 20, 13)
+	place(maps.FixtureCrate, 20, 14)
+	place(maps.FixtureLocker, 17, 8)
+	place(maps.FixtureLocker, 18, 8)
+	place(maps.FixtureLocker, 19, 8)
+
+	// The hangar: crates along its south wall, away from the rover, and lockers beside the
+	// corridors from the store
+	place(maps.FixtureCrate, 20, 22)
+	place(maps.FixtureCrate, 20, 23)
+	place(maps.FixtureCrate, 20, 26)
+	place(maps.FixtureCrate, 14, 30)
+	place(maps.FixtureCrate, 15, 30)
+	place(maps.FixtureLocker, 17, 21)
+	place(maps.FixtureLocker, 18, 21)
 }
 
 // DefaultNpcSpawns returns the npcs that populate the default map. Most of them step around
