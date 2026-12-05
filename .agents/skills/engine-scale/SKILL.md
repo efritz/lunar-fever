@@ -12,7 +12,7 @@ runs `cmd/scale` over bases of 4 to 1,024 rooms and crowds of 10 to 3,072 and re
 cost of an update at each, so the trend is read and not guessed. The report is the product,
 as in `profile-game`: never paste raw tables or `pprof -top` at the user.
 
-The reference for the tool, its flags, and the last measurement is `docs/profiling.md`
+The reference for the tool, its flags, and the last measurement is `docs/explanation/profiling.md`
 ("Scale"). This is the procedure.
 
 ## What it runs
@@ -71,7 +71,7 @@ Each ladder prints three things. Read them in this order.
 
 Then say, in terms of the 8 ms of a 120 Hz frame (`profile-game`'s yardstick), at what size an
 update would no longer fit: name the size where it passes a quarter of it. The game has no
-step (`docs/engine.md`, "The loop"): it runs one update in each frame and tells it the time
+step (`docs/explanation/engine.md`, "The loop"): it runs one update in each frame and tells it the time
 since the last, usually a millisecond or a few, where this runs `constants.StepMs`, 8 ms. So a
 step here is about what a frame pays for its update. The work done on every update (planning,
 avoidance) is the same, and what follows the time told (how far a body moves) is a little more
@@ -111,7 +111,7 @@ comes from the length of a route is a result of any large one. Say which.
 
 ## 5. Record it
 
-- Put the new numbers in the "Scale" section of `docs/profiling.md` with the date and the
+- Put the new numbers in the "Scale" section of `docs/explanation/profiling.md` with the date and the
   load, in place of the old ones, as "What is expensive today" is kept. What was found and
   fixed before is in the history of the file.
 - A finding that is worth doing goes to `docs/plans/debt.md` through the `set-goals` skill.

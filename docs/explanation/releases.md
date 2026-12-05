@@ -1,5 +1,7 @@
 # Releases, updates, feedback, and the release server
 
+**Kind:** explanation
+
 How a build reaches a player, and how what a player has to say reaches us: the release
 workflow, the server it uploads to, the check the game makes for a newer binary, and the
 feedback the game sends back. Read this before changing `scripts/release.sh` and the

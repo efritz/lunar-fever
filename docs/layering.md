@@ -90,7 +90,7 @@ an `assets.Source` to load them from; the engine does not import this package.
 
 ### updates
 
-What the program says to the release server ([releases.md](./releases.md)): the check for
+What the program says to the release server ([releases.md](./explanation/releases.md)): the check for
 a newer release, the exchange of the running binary for it, and the feedback a player
 sends. It knows the release server and the names of its files, and nothing of the game,
 the engine, or a window: it imports nothing of this module. The menus (`client/menu`)
@@ -166,7 +166,7 @@ A concern that needs nothing of the `World` is a package beneath it that does no
 A concern goes there only when its logic can be written against the tile map, the rooms,
 or a body. Health, doors, interaction, and the making of entities are functions of the
 whole `World` and systems that embed it, and stay in `world`
-([world.md](./world.md#decisions)).
+([world.md](./explanation/world.md#decisions)).
 
 The rest imports `world` and is not imported by it:
 

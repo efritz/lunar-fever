@@ -31,7 +31,7 @@ type control struct {
 }
 
 // controls returns the lines of the legend, from the top. They are the keys a player plays
-// with (docs/client.md): the keys of the debug overlay are not among them. A key that is
+// with (docs/explanation/client.md): the keys of the debug overlay are not among them. A key that is
 // added to the game, or changed, is added or changed here.
 func controls() []control {
 	return []control{

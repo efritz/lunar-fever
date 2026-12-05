@@ -10,7 +10,7 @@ import (
 )
 
 // manifestVersion is the version of the manifest format that this reads: the one that
-// dev/atlaspack writes, and docs/engine.md describes.
+// dev/atlaspack writes, and docs/explanation/engine.md describes.
 const manifestVersion = 1
 
 // Atlas is the sprites of a game, which dev/atlaspack packed into a few images. A sprite is a

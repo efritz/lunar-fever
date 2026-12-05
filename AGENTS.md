@@ -10,10 +10,9 @@ Every session loads this file, so it holds what every task needs and is capped a
 - **`./scripts/check.sh` is what a change has to pass**, and what CI runs. `--short` skips the fixed simulator scenarios. `--staged` checks the index, without another session's uncommitted work.
 - **Exit 0 is the only pass.** The scripts exit 1 for findings and 2 when they could not run. A 2, or a failed command, says nothing about the tree: report it, do not read it as clean.
 - **Generated files are not committed** (`assets/sounds`): `./scripts/generate.sh` makes them; the scripts and CI run it. Run it before a bare `go build` or `go test`.
-- **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always. Without it the link fails with Objective-C relocation errors.
+- **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always.
 - **In the Claude sandbox the Go build cache cannot be written.** The scripts move it; before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl`, a window that is shown, and a git checkout or rebase over `.agents/skills` need the sandbox off.
 - **Quick checks:** `go build ./internal/...` compiles every package, no linking. `go test ./internal/game/world/simulation` runs the fixed simulator scenarios. Lint with `./scripts/lint.sh`, not bare `go vet`, which reports the unkeyed struct literals the lint config turns off.
-- `map.dat`, the editor's map, is gitignored. Without it, or with `LUNAR_FEVER_MAP=default`, the default map is used.
 
 ## Invariants
 
@@ -41,19 +40,20 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 ## Read before you change
 
-`docs/README.md` lists every document. A new one needs a row there, not a line here.
+`docs/README.md` indexes every document by kind. A new one needs a row there, not a line here. New? `docs/tutorials/first-change.md`.
 
+- Tasks → `docs/how-to`; scripts, flags, env vars, keys, topics → `docs/reference`
 - Packages and imports → `docs/layering.md`
-- The loop, ECS, physics, views, drawing → `docs/engine.md`
-- Entities, the update order, levels, doors → `docs/world.md`
-- Pathfinding, steering, avoidance, lanes, the mesh → `docs/navigation.md`
-- Rooms, breaches, pressure, decompression → `docs/rooms.md`
-- Things to work at, the radial menu → `docs/interaction.md`
-- Controls, render systems, the camera, menus, client tests → `docs/client.md`
-- Editor tools and map edits → `docs/editor.md`
-- Telemetry, profiling, the simulator's flags → `docs/profiling.md`
-- Releases, the update check, the release server → `docs/releases.md`
-- Comment, naming, error, and test style → `docs/conventions.md`
+- The loop, ECS, physics, views, drawing → `docs/explanation/engine.md`
+- Entities, the update order, levels, doors → `docs/explanation/world.md`
+- Pathfinding, steering, avoidance, lanes, the mesh → `docs/explanation/navigation.md`
+- Rooms, breaches, pressure, decompression → `docs/explanation/rooms.md`
+- Things to work at, the radial menu → `docs/explanation/interaction.md`
+- Controls, render systems, the camera, menus, client tests → `docs/explanation/client.md`
+- Editor tools and map edits → `docs/explanation/editor.md`
+- Telemetry, profiling → `docs/explanation/profiling.md`
+- Releases, the update check, the release server → `docs/explanation/releases.md`
+- Comment, naming, error, and test style → `docs/reference/conventions.md`
 - Planned, in-flight, and finished work → `docs/plans/README.md`
 
 ## Skills
@@ -69,7 +69,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 ## Leave it better
 
 - **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when.
-- **Changed how something works?** Update the document that describes it in the same commit. Comments say why the code is the way it is, not how it got there.
+- **Changed how something works?** Update the document that describes it in the same commit.
 - **Working from a plan?** Record progress and decisions in it, in the commit that does the work.
 
 ## Commits

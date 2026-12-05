@@ -1,5 +1,7 @@
 # Interactions and the radial menu
 
+**Kind:** explanation
+
 What the player can work at, and the menu they choose what to do from. Read this before
 adding something to work at or an action, or changing how the menu is opened, drawn, or
 slows the game.

@@ -14,7 +14,7 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Releases and updates
 
-All from the "Not done" list of [../releases.md](../releases.md), unless marked.
+All from the "Not done" list of [../releases.md](../explanation/releases.md), unless marked.
 
 - Nothing is signed or notarized, on either platform. A browser saves the macOS binary
   quarantined.
@@ -22,7 +22,7 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 - There is no build for Intel Macs or for Linux.
 - Nothing limits how often one sender writes feedback. One sender can fill the 1000
   entries the server keeps, and feedback is then refused until some are cleared.
-  [../releases.md](../releases.md#feedback).
+  [../releases.md](../explanation/releases.md#feedback).
 
 ## Rooms and the mesh
 
@@ -30,8 +30,8 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
   edges of the default map, whose mesh is four rooms with one most of the base, and
   1.5 MB of garbage. Less than a room cannot be built as the mesh is made, since the
   triangles of a room are cut from its whole outline. The graph and the lanes are made
-  whole each time as well. [../rooms.md](../rooms.md#breaching-a-wall), and
-  [../profiling.md](../profiling.md#what-is-expensive-today), row 3.
+  whole each time as well. [../rooms.md](../explanation/rooms.md#breaching-a-wall), and
+  [../profiling.md](../explanation/profiling.md#what-is-expensive-today), row 3.
 
 ## The map and the editor
 
@@ -53,7 +53,7 @@ All from the "Not done" list of [../releases.md](../releases.md), unless marked.
 
 ## Performance
 
-Each is a row of a table in [../profiling.md](../profiling.md#what-is-expensive-today),
+Each is a row of a table in [../profiling.md](../explanation/profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
 felt on the default map with ten npcs, where an update is 0.007 ms. They are what a larger
 base or crowd pays. The breach is under its own heading above.
@@ -66,15 +66,15 @@ base or crowd pays. The breach is under its own heading above.
   update, and works out the points through them. Small when measured. Row 2.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
-  [../profiling.md](../profiling.md#drawing)
+  [../profiling.md](../explanation/profiling.md#drawing)
 - Left out of the atlas work on the owner's word, each a row of the drawing table:
   every moving body is measured against every mote of dust with a square root for each pair;
   every mote asks the world for the air at its point on every frame; the composite is a full
   pass of a target when nothing moves the picture; and the flow field is worked out and sent
-  whole on every frame of a burst. [../profiling.md](../profiling.md#drawing)
+  whole on every frame of a burst. [../profiling.md](../explanation/profiling.md#drawing)
 - Every time in the profiling document was taken on a machine other sessions kept busy.
   They want a run on a quiet machine.
-  [../profiling.md](../profiling.md#what-is-expensive-today)
+  [../profiling.md](../explanation/profiling.md#what-is-expensive-today)
 
 ## Physics
 
@@ -87,7 +87,7 @@ owner's to say.
 ## Effects
 
 From [completed/the-air-is-seen-moving.md](./completed/the-air-is-seen-moving.md); the topic
-document is [../client.md](../client.md#effects).
+document is [../client.md](../explanation/client.md#effects).
 
 - The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) and
   of the dust (the `dust` constants of `effects/dust.go` and `effects/dust_system.go`) were
@@ -142,10 +142,10 @@ document is [../client.md](../client.md#effects).
   `internal/updates/update.go`
 - Collisions push bodies apart by a share of their overlap that depends on the time that
   passed and not on the number of updates. The study and its numbers are in
-  [../engine.md](../engine.md), under physics.
+  [../engine.md](../explanation/engine.md), under physics.
 - `iterations` of the collision system is `impulsePasses`, named for what it counts.
 - What a scientist carried when they died is taken by looting them from the radial menu,
-  where it could not be got at. [../world.md](../world.md#objects)
+  where it could not be got at. [../world.md](../explanation/world.md#objects)
 - A search for a way keeps its state in slices on the mesh and its open nodes in a heap,
   where it allocated for each node and scanned every open node for the cheapest.
 - `Mesh.PlanWhere`, `Mesh.ClosestPoint`, and `Mesh.Within` find the triangles near a point
@@ -163,31 +163,31 @@ document is [../client.md](../client.md#effects).
   nodes has its waypoints written over the ones it had: 43 allocations to 3 on a long
   route of the default map.
 - A fixture is not placed across a wall or a door, and no wall is put between two tiles
-  that one fixture covers. [../editor.md](../editor.md)
+  that one fixture covers. [../editor.md](../explanation/editor.md)
 - The objects of a map from the editor are the items placed on it there, in the middle of
   their tiles, and are saved as an optional section of the map.
-  [../world.md](../world.md#items-on-a-map)
+  [../world.md](../explanation/world.md#items-on-a-map)
 - A breach and a seal build again only the rooms of the mesh beside the edge, every wall
   near a polygon is taken out of it at once, and the lanes are found through the grid of
   the mesh: a breach between the two largest rooms of the default map went from 6.7 ms
   and 5.19 MB to 2.7 ms and 1.57 MB, and the mesh is what it was.
 - The player, the rover, and the npcs of a map from the editor are placed there, each with
-  a tool of its own, and saved with the map. [../editor.md](../editor.md)
+  a tool of its own, and saved with the map. [../editor.md](../explanation/editor.md)
 - The floor tool takes no floor from under a fixture or from under anything placed on a
-  tile, and no bench is put over what is placed. [../editor.md](../editor.md)
+  tile, and no bench is put over what is placed. [../editor.md](../explanation/editor.md)
 - A collection is handed out without a copy, a component is read from a slice by entity
   id, the door opener reads the scientists once an update, and an npc weighs only the
   neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
   0.043 ms and 2.1 KB, and the simulator prints what it printed.
 - An update removes the binary it replaced once the new one is in place, and on Windows,
   where a running binary cannot be removed, the game it restarts into does.
-  [../releases.md](../releases.md#the-update-check)
+  [../releases.md](../explanation/releases.md#the-update-check)
 - An upload to the release server removes the releases the manifest no longer lists that
-  were uploaded more than seven days ago. [../releases.md](../releases.md#the-server)
+  were uploaded more than seven days ago. [../releases.md](../explanation/releases.md#the-server)
 - The movement system announces a body only on a step that moved or turned it, and clears
-  its forces before it does. [../engine.md](../engine.md), under physics.
+  its forces before it does. [../engine.md](../explanation/engine.md), under physics.
 - A fixture knows the body it is part of, so its place in the world and a contact between
-  two are asked of the fixtures alone. [../engine.md](../engine.md), under physics.
+  two are asked of the fixtures alone. [../engine.md](../explanation/engine.md), under physics.
 - The simulator asks the body index for the bodies whose bounds overlap an actor's, where
   it asked for a contact with every other actor and held the bounds of every obstacle
   against it, and asks the mesh how far a point is from it (`Mesh.Distance`), where it
@@ -204,9 +204,9 @@ document is [../client.md](../client.md#effects).
   crowd is in reach of each npc: it is a crowd spread over a larger base that is spared.
 - A force can be applied to a body at a point (`Body.ApplyForceAt`), which turns it as
   well as moving it, and a static body keeps no force it is given. `SetOrient` and
-  `ApplyTorque` are both used. [../engine.md](../engine.md), under physics.
+  `ApplyTorque` are both used. [../engine.md](../explanation/engine.md), under physics.
 - The lanes, the steering, and the npcs asking others to move allocate nothing on an
   update, and neither do the contacts of the collision system, which are values with
   room for their two points. The systems allocated 2.1 KB an update with forty npcs on the
   default map and allocate 0.1 KB, and the simulator prints what it printed.
-  [../profiling.md](../profiling.md#what-is-expensive-today)
+  [../profiling.md](../explanation/profiling.md#what-is-expensive-today)

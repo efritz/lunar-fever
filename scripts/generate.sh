@@ -9,7 +9,7 @@
 # and TestEveryCueHasAFileThatCanBePlayed fails.
 #
 # The `# generates:` lines above name what is made, each a path in the repository. They are
-# what harness-lint reads to hold that none of it is committed (docs/conventions.md, under
+# what harness-lint reads to hold that none of it is committed (docs/reference/conventions.md, under
 # Generated files). A generator is deterministic, so running this again changes nothing.
 #
 # assets/sounds is written by dev/soundgen, which uses only the standard library.

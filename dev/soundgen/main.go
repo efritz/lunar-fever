@@ -5,7 +5,7 @@
 // recordings and are meant to be replaced one by one: the game asks for a sound by name.
 //
 // The files are not committed. scripts/generate.sh runs this, as do check.sh and CI, and
-// docs/conventions.md says why. By hand, from the root of the repository:
+// docs/reference/conventions.md says why. By hand, from the root of the repository:
 //
 //	go -C dev/soundgen run . ../../assets/sounds
 package main

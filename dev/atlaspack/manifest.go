@@ -7,7 +7,7 @@ const manifestVersion = 1
 
 // Manifest says where everything the packs hold is in the images that were made. It is the
 // whole of what the game reads besides the images, and the schema of it is in
-// docs/engine.md, under drawing.
+// docs/explanation/engine.md, under drawing.
 type Manifest struct {
 	Version int `json:"version"`
 

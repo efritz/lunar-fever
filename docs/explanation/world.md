@@ -1,5 +1,7 @@
 # The world
 
+**Kind:** explanation
+
 What the `World` holds, what is in it, and the order it is updated in. Read this before
 adding a kind of entity, a component, or an update system, before changing how a level is
 placed, how a tile map is stored, or what hurts a scientist, and before changing doors.
@@ -17,7 +19,7 @@ collections the systems walk, the index of bodies, and the topics things are ann
 `ChargeFuseTicked`, `ChargeDetonated`).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
-  the simulator, and the tests run the same world ([layering.md](./layering.md)).
+  the simulator, and the tests run the same world ([layering.md](../layering.md)).
 - `world.New` takes a tile map and the `navmesh.Base` its caller built from it
   (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, and the index of bodies.
   It makes no entities.
@@ -31,7 +33,7 @@ collections the systems walk, the index of bodies, and the topics things are ann
   ([engine.md](./engine.md)), so a subscriber runs inside whatever made the announcement:
   the decompression system starts a burst inside `world.Breach`, in the middle of the
   controller that called it. The sounds of the game are the subscribers of most of them
-  (`client/sound`, [audio.md](./audio.md)); nothing subscribes to `EntityMoved` yet.
+  (`client/sound`, [audio.md](../audio.md)); nothing subscribes to `EntityMoved` yet.
 - The game's `GameContext` embeds the `World` ([client.md](./client.md)). Code under
   `internal/game/world` takes the `World` and never a `GameContext`.
 - **A concern whose logic needs nothing of the `World` is a package beneath it that does
@@ -150,7 +152,7 @@ constants in `internal/constants`.
   out of the fuse, however long the updates are; an update that spans several gives one.
   `ChargeDetonated` comes before the wall it breaches is taken away, so that the bang is
   heard before the hole. Neither says anything of sound: the cue system of the client
-  hears them ([audio.md](./audio.md)).
+  hears them ([audio.md](../audio.md)).
 - **An explosion hurts nobody and throws nothing.** What moves and hurts bodies is the
   air that leaves by the hole.
 - Charges whose fuses run out in the same update go off in the order they were made, each
@@ -294,7 +296,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   a map that could not be read back.
 - **Tiles are named by row and then column**, and a point by x and then y, so the tile at
   `(row, col)` has its top left corner at `(col, row)` times the size of a tile. Going
-  between the two is `maps/tile.go` ([layering.md](./layering.md)).
+  between the two is `maps/tile.go` ([layering.md](../layering.md)).
 - **A wall or door between two tiles is recorded on both**: a bit for the side on one, and
   the bit for the facing side on the other. `TileSides` (`maps/edits.go`) is the one
   description of which bits those are, and edits go through it to keep the two in step. A
@@ -410,7 +412,7 @@ update to what the player did.
 ## Decisions
 
 Choices that were made between alternatives, with what each was chosen over and what it
-costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
 - **The game and the simulator list the world's systems in one place** (`systems.Add`),
   with a gap for controllers. Chosen over each building its own loop, so that a system

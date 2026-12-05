@@ -17,7 +17,7 @@ world and hear nothing, and a test can say which sounds the world asked for.
 
 No audio code or dependency exists, and there is no document. `assets/sounds` holds seven
 placeholder sounds made by `dev/soundgen` (see the decisions). What the sounds are about already happens as events on the
-`World` ([engine.md](../../engine.md#events)): `WallBreached`, `EntityDamaged`, `EntityDied`,
+`World` ([engine.md](../../explanation/engine.md#events)): `WallBreached`, `EntityDamaged`, `EntityDied`,
 and `EntitiesCollided`, whose `ClosingSpeed` tells a blow from a touch. A charge going off
 breaches a wall, so it is heard as one.
 
@@ -120,7 +120,7 @@ device or a window, against a `Recorder`.
   `scripts/generate.sh` makes `assets/sounds`, `check.sh` (so CI), `run.sh`, and
   `release-build.sh` run it, `.gitignore` ignores the directory, and `harness-lint --check
   generated` holds all three. The general rule is in
-  [conventions.md](../../conventions.md#generated-files). The cost: a bare `go test` before
+  [conventions.md](../../reference/conventions.md#generated-files). The cost: a bare `go test` before
   generating fails `TestEveryCueHasAFileThatCanBePlayed`, which says to run the script.
   A real recording will need a committed directory beside `sounds` (audio.md).
 - 2026-12-03: **The mixer is in the engine core, not beside the device.** It needs no
