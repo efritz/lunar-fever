@@ -110,7 +110,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: Keys do not reach the game while the console is open (`KeyboardState.Capture`; the console and the test of the player are in the milestones below).
-- [ ] The console, headless.
+- [x] 2026-12-05: The console, headless (`debug.Console`, `debug/repl.go`).
 - [ ] The window.
 - [ ] The counter stays on stdout.
 - [ ] Take the rest of the terminal out.
