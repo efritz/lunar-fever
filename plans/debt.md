@@ -15,10 +15,9 @@ already known about it, and add to it when a plan finishes with something left.
 ## Releases and updates
 
 What [explanation/releases.md](../docs/explanation/releases.md) says a release does not cover,
-and a few more: the unsigned releases and update, the Windows build never run, the missing
-Intel Mac and Linux builds, feedback that one sender can fill and a server that rewrites it
-whole on every post, an upload that can leave a truncated manifest, and an update check on
-the render thread that panics. All of it is gathered in
+and a few more: the unsigned releases and update, the Windows build never run, and the
+missing Intel Mac and Linux builds. These wait on decisions of the owner, which are written
+in
 [active/release-server-and-updates-hardened.md](./active/release-server-and-updates-hardened.md).
 The terminal that a panic leaves in raw mode is in
 [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md).

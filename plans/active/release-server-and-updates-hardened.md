@@ -101,7 +101,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The updater asks off the render thread and fails into the game's own error.
 - [ ] The update is verified. Done 2026-12-05: a redirect that is not https is refused. Waits on the owner: the signature (see the questions).
 - [ ] Platforms, as the owner wants them.
-- [ ] Documentation: every page of docs that the work touches says what is now true.
+- [ ] Documentation: every page of docs that the work touches says what is now true. Read 2026-12-05 for the milestones that are done (`releases.md`, `debt.md`); the last pass waits on milestones 5 and 6.
 
 ## Decisions
 
@@ -131,6 +131,16 @@ longer does until the end. What a page says of work that is not built yet is not
   the entry to appear in a menu that is already up, for a wait that is bounded.
 
 ## Open questions for the owner
+
+- **Platforms (milestone 6).** Nothing is done, since all of it needs the owner or a machine
+  this plan does not have. (1) The Windows binary and its update need one run on Windows: the
+  update restarts by starting the new binary and exiting, and the old one is removed by the
+  game it restarts into; say if a Windows machine is at hand and what to record. (2) An Intel
+  Mac or Linux build is a `GOOS/GOARCH` line in `scripts/release-build.sh`, a row of
+  `currentDownloads` in `cmd/server/index.go`, and a runner that links GLFW with cgo for it
+  (neither cross-compiles from the Apple silicon runner as the Windows one does): is either
+  wanted, given that no player has asked? (3) Signing and notarizing the macOS binary needs an
+  Apple Developer account: is it wanted before there are players to be warned by it?
 
 - **The signature (milestone 5).** Nothing of it is built, since it changes what a release is
   and the key is the owner's. To decide: (1) where the private ed25519 key lives: a
