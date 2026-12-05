@@ -1,0 +1,91 @@
+# Scripts and commands
+
+**Kind:** reference
+
+Every script under `scripts` and every program under `cmd`, with its flags and exit codes.
+Each script's header comment is the source of truth for its own usage; this page is the
+lookup across them. The steps of `check.sh` and what each holds are in
+[conventions](./conventions.md#what-is-checked).
+
+In the Claude sandbox the Go build cache cannot be written, and the scripts source
+`scripts/go-env.sh` to move it. Before a bare `go` command, `source scripts/go-env.sh`.
+Anything that links GLFW needs external linking (`-ldflags -linkmode=external`).
+
+## Exit codes
+
+The scripts that check something share one meaning: **0 is the only pass**, 1 means findings
+or a failed step, and 2 means the check could not run, which says nothing about the tree.
+
+## Scripts
+
+| Script                       | Does                                                                                 | Arguments                                              | Exit codes                          |
+| ---------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------- |
+| `scripts/check.sh`           | everything a change has to pass, and what CI runs                                    | `--short` skips the fixed simulator scenarios; `--staged` checks the index and not the working tree | 0 passed, 1 a step found a problem, 2 a step could not run |
+| `scripts/lint.sh`            | golangci-lint with the layer rules and the custom linters                            | packages (default `./...`); `--linters` lints `dev/linters` | 0 clean, 1 findings, 2 could not build or run the linter |
+| `scripts/harness-lint.sh`    | checks documents, lint configuration, skills, the struggle log, and the plans        | `--check name` (repeatable); `struggle-log` prints the log; `headless-packages` prints the packages that build without cgo | 0 clean, 1 findings, 2 could not run |
+| `scripts/generate.sh`        | makes the files that are generated and not committed (`assets/sounds`, `assets/atlases`) | none                                               | non-zero when a generator fails     |
+| `scripts/run.sh`             | runs the game, or another windowed command, with external linking                    | a package, default `./cmd/lunar-fever`                 | that of the program                 |
+| `scripts/screenshot.sh`      | plays the game by script and saves PNGs                                              | see [the screenshot tool](./screenshot-tool.md)        | that of `cmd/screenshot`            |
+| `scripts/go-env.sh`          | moves the Go and lint caches when the defaults cannot be written; sourced, not run   | none                                                   |                                     |
+| `scripts/release-build.sh`   | builds the macOS (Apple Silicon) and Windows binaries and their checksums            | an output directory, default the repository root; `VERSION` in the environment | non-zero when a build fails |
+| `scripts/release.sh`         | builds a release, writes `manifest.json`, uploads every file                         | none; needs `AUTH_PASSWORD`, `jq`, `curl`, mingw-w64   | non-zero when anything fails        |
+| `scripts/release-upload.sh`  | uploads one release file                                                             | the file; needs `AUTH_PASSWORD`                        | 0 uploaded, 1 refused or missing input |
+| `scripts/feedback.sh`        | reads and manages the feedback players sent                                          | `list [new\|triaged] [--json]`, `show <id>`, `consolidate <text> <id>...`, `triage <id> <note>`, `reopen <id>`, `edit <id> <text>`, `remove <id>`, `clear triaged\|new\|all` | 0 done, 1 the server refused, 2 it could not be asked |
+
+`run.sh`, `screenshot.sh`, `release-build.sh`, and `check.sh` run `generate.sh` first. The
+variables the scripts read are in [environment variables](./environment-variables.md).
+
+## Programs
+
+| Program          | Does                                                                           | Run with                                   |
+| ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
+| `cmd/lunar-fever`| the game                                                                       | `./scripts/run.sh`                         |
+| `cmd/simulate`   | scripted npc and breach scenarios against the real update systems, headless; writes PNGs and prints how each npc got on | `go run ./cmd/simulate` |
+| `cmd/scale`      | what the update costs as the base and the crowd grow, headless                 | `go run ./cmd/scale`                       |
+| `cmd/screenshot` | the real game, played by script, with the window hidden                        | `./scripts/screenshot.sh`                  |
+| `cmd/server`     | the release server behind the download page and the feedback box               | built by CI and deployed with `render.yaml` |
+
+### The flags of `cmd/simulate`
+
+| Flag                | Default                              | Does                                                                              |
+| ------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `-out`              | `lunar-fever-simulation` in the temp directory | directory the images go to                                              |
+| `-scenario`         | all                                  | runs only the scenario of this name                                               |
+| `-closeups`         | 3                                    | most contact closeups per scenario                                                |
+| `-map`              | the built-in test map                | a tile map file, or `default` for the game's default map (random scenarios only)  |
+| `-random`           | 0                                    | extra scenarios between random points of the mesh                                 |
+| `-seed`             | 1                                    | seed for the random scenarios                                                     |
+| `-crowd`            | 0                                    | extra npcs walking between random points in each random scenario                  |
+| `-mixed`            | false                                | gives the npcs of random scenarios a mix of behaviors                             |
+| `-remove-arrived`   | false                                | takes an npc off the map once it has nowhere left to go                           |
+| `-fixed`            | true                                 | runs the fixed scenarios on the built-in test map                                 |
+| `-breach`           | false                                | runs the scenarios in which a wall or door of the test map is breached; not with `-map` |
+| `-walk`             | none                                 | one walk between two world positions, `x1,y1:x2,y2`                               |
+| `-trace`            | 0                                    | prints where every body is at this many milliseconds                              |
+| `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |
+| `-telemetry`        | false                                | prints how much time each system took                                             |
+
+It exits 1 on an error and prints it with the `simulate:` prefix.
+
+### The flags of `cmd/scale`
+
+| Flag              | Default | Does                                                                                |
+| ----------------- | ------- | ----------------------------------------------------------------------------------- |
+| `-rooms`          | 16      | rooms in the base                                                                   |
+| `-npcs`           | by room | npcs on it                                                                          |
+| `-seed`           | 1       | where npcs start and are sent                                                       |
+| `-warmup`         | 500     | steps run before measuring                                                          |
+| `-steps`          | 1500    | steps measured                                                                      |
+| `-repeat`         | 3       | times each size is measured; the run with the least time for a step is reported     |
+| `-ladder`         | none    | a series of sizes instead of one                                                    |
+| `-rungs`          | 0       | only the first this many sizes of the ladder; all when zero                         |
+| `-json`           | none    | file to write the report to                                                         |
+| `-baseline`       | none    | report of an earlier run to compare with                                            |
+| `-tolerance`      | 25      | percent a time may grow over the baseline before it is reported slower              |
+| `-strict`         | false   | exits with an error if the comparison found anything slower or allocating more      |
+| `-cpuprofile`, `-memprofile` | none | files to write profiles to                                                    |
+| `-profile-phase`  | steps   | what the CPU profile covers: build, steps, or all                                   |
+| `-telemetry`      | false   | prints the time of each system of the last size measured                            |
+
+How to read what these print is in
+[how to profile a slow frame](../how-to/profile-a-slow-frame.md) and the `engine-scale` skill.

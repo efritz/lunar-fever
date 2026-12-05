@@ -1,0 +1,1 @@
+Moving documents into folders broke links in plans, skills, scripts, and Go comments by hand-written paths; nothing lists who points at a doc, so a grep for docs/<name>.md and a harness-lint run found them.

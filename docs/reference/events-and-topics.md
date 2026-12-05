@@ -1,0 +1,36 @@
+# Events and topics
+
+**Kind:** reference
+
+Every topic the engine and the world publish on, what each event carries, who publishes it,
+and who subscribes. How topics behave (order, no unsubscribing) is in
+[the engine](../explanation/engine.md#events), and to add a subscriber follow
+[how to add a system or a component](../how-to/add-a-system-or-component.md). Topics are
+`event.Topic[E]` (`internal/engine/core/event`): subscribers are called in the order they
+subscribed, before `Publish` returns.
+
+## The world's topics
+
+Fields of the `World` (`internal/game/world/world.go`). The world announces what happens and
+knows nothing of its listeners: sound, dust, and the shockwave are subscribers in the client.
+
+| Topic              | Event                                   | Carries                                                                            | Published by                                  | Subscribed by                                                                 |
+| ------------------ | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `EntityMoved`      | `physics.EntityMovedEvent`              | `Entity`: a body that a step moved or turned                                       | `internal/engine/core/physics/movement.go`    |                                                                               |
+| `EntitiesCollided` | `physics.EntitiesCollidedEvent`         | `Entity1` (the lower id), `Entity2`, `Normal`, `Velocity1`, `Velocity2`; `ClosingSpeed()` | `internal/engine/core/physics/collision.go` | `world/rover_impact_system.go`, `client/sound/cue_system.go`            |
+| `EntityDamaged`    | `world.EntityDamagedEvent`              | `Entity`                                                                           | `world.Damage` (`health_system.go`)           | `world/health_system.go`, `client/sound/cue_system.go`                        |
+| `EntityDied`       | `world.EntityDeathEvent`                | `Entity`; announced once                                                           | `world/health_system.go`                      | `client/sound/cue_system.go`                                                  |
+| `WallBreached`     | `world.WallBreachedEvent`               | the `maps.EdgeRef`, `Sides` (the rooms either side as they were), `Merges` (rooms gone) | `world/breach.go`                        | `world/decompression_system.go`, `world/simulation/simulation.go`, `client/effects/dust_system.go`, `client/effects/shockwave.go`, `client/sound/cue_system.go`, `client/debug/breach_key_system.go` |
+| `ChargeFuseTicked` | `world.ChargeFuseTickedEvent`           | `Position`                                                                         | `world/charge.go`, `world/charge_system.go`   | `client/sound/cue_system.go`                                                  |
+| `ChargeDetonated`  | `world.ChargeDetonatedEvent`            | `Position`                                                                         | `world/charge.go`                             | `client/sound/cue_system.go`                                                  |
+
+## The entity manager's topics
+
+On `EntityManager` (`internal/engine/core/ecs/entity/manager.go`), reached through the
+`World`.
+
+| Topic     | Event                 | Means                                                                 | Published by                                                                                  | Subscribed by (outside the engine) |
+| --------- | --------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `Created` | `entity.CreatedEvent` | an entity was made; nothing is attached to it yet                     | `entity.Manager`                                                                              |                                    |
+| `Changed` | `entity.ChangedEvent` | a component, group, or tag was added to an entity or taken from it    | the component, group, and tag managers                                                        |                                    |
+| `Removed` | `entity.RemovedEvent` | an entity is gone; everything keeps what it knows of it until it hears this | `entity.Manager`                                                                        | `world/rover_impact_system.go`, `client/render/scientist_render_system.go`, `client/sound/cue_system.go`; inside the engine, the collections and the component, group, and tag managers |
