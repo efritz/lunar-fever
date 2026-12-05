@@ -25,9 +25,9 @@ The terminal that a panic leaves in raw mode is in
 
 ## Rooms and the mesh
 
-- A breach beside a large room of the mesh builds all of that room again: 2.5 ms between the
-  two largest rooms of the default map, and 1.3 ms for most edges, whose mesh is four rooms
-  with one most of the base. 63% of the 1.2 MB it allocates is polygol's `Difference`, which
+- A breach beside a large room of the mesh builds all of that room again: 3.7 ms between the
+  two largest rooms of the default map, whose mesh is four rooms with one most of the base.
+  76% of the 2.1 MB it allocates is polygol's `Difference`, which
   `subtract` calls for each bound, and less than a room cannot be built as the mesh is made,
   since the triangles of a room are cut from its whole outline. The graph and the lanes are
   made whole each time as well. Replacing polygol with exact rectilinear geometry for the
@@ -37,6 +37,9 @@ The terminal that a panic leaves in raw mode is in
 
 ## Objects
 
+- The editor places the bench and no other fixture, since its ten tools use every number key:
+  the chair, giant thing, crate, locker, console, and table are in the default map and can be
+  drawn and played, but not placed. `internal/game/client/editor/tools.go`
 - A map from the editor with no player placed on it starts the player where the default
   map does, floor or not. `internal/game/world/level/level.go`
 - The rover is placed on one tile, and nothing asks that there is room around it for a
@@ -60,10 +63,10 @@ The terminal that a panic leaves in raw mode is in
 
 Each is a row of a table in [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
-felt on the default map with ten npcs, where an update is 0.005 ms. They are what a larger
+felt on the default map with ten npcs, where an update is 0.006 ms. They are what a larger
 base or crowd pays. The breach is under its own heading above.
 
-- Keeping clear of the others is over half of the update with forty npcs: an npc weighs
+- Keeping clear of the others is two fifths of the update with forty npcs: an npc weighs
   some fifty velocities against every body in reach of it, which on a base this small is
   most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
   `Mesh.Within`. Row 1.
@@ -131,6 +134,12 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- The bench and the chair are drawn, and a crate, a locker, a console, and a table are
+  added, and the default map is furnished with them: a table and a chair and a bench in the
+  hub, consoles and lockers in the lab, consoles in the gallery, crates and lockers in the
+  store and the hangar, clear of the doors, the starts, and the passages. The mesh of the
+  default map is the one that is held by new hashes, and the simulator's runs on it are not
+  the ones before. [explanation/world.md](../docs/explanation/world.md#what-is-in-it)
 - A step at 256 rooms is 3.1 ms where it was 5.0, and its p99 is 14 ms where it was 35, and a
   path planned across the default map takes 1.4 µs where it took 5.3: `crossingPoint` is
   worked out from the ends of the path and not by a ternary search, the mesh keeps the

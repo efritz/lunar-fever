@@ -64,9 +64,12 @@ The things, what makes each, and the components each carries are a table in
 - Walls, doors, and fixtures have no mass and are static. Nothing passes through anything:
   there are no collision categories ([engine.md](./engine.md)), and the only body that does
   not collide is an open door.
-- Every fixture is given a body of the bench kind, whatever fixture it is, placed for the
-  bench's one tile by two. The bench is the only fixture the editor places. Another would
-  need its own place worked out in `createFixtures`.
+- **The fixtures are the bench, chair, giant thing, crate, locker, console, and table**
+  (`maps.Fixtures`), each a sprite and a size in tiles. Every fixture is given a body named
+  for the bench (`KindBench`), whatever fixture it is, as large as the tiles it covers and with
+  its middle at the middle of them (`createFixtures`). The bench is the only fixture the editor
+  places: the others are in the rooms of the default map, which is furnished by
+  `level.furnish`, and a saved map that has one keeps it.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
   without anything failing. The rover is the one body with sizes of its own

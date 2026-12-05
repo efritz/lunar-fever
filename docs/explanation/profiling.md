@@ -36,8 +36,8 @@ Measured on 2026-12-05. **This section says what is costly now and nothing of ho
 to be.** A fix takes its row out, a new measurement replaces the numbers and the date, and
 what was found and fixed before is in the history of this file.
 
-- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.005 ms an
-  update and forty cost 0.027 ms, where a frame of the game is about a millisecond. That is
+- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.006 ms an
+  update and forty cost 0.035 ms, where a frame of the game is about a millisecond. That is
   the size of this base: what a larger one costs is in [Scale](#scale). What grows with the
   crowd is the movement of the npcs, which is four fifths of the update with forty. The one thing that takes milliseconds is a breach beside a large room.
 - **The times here are a little high, by an amount that is not known.** The machine (Apple
@@ -52,7 +52,7 @@ what was found and fixed before is in the history of this file.
 
   | Run | Command                                                                                                             | Workload                                                                  |
   | --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 20,060 updates |
+  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 22,992 updates |
   | C   | A with `CROWD=39` in the environment                                                                                | 40 npcs: 45,000 updates                                                   |
   | D   | `./scripts/go.sh test -run NONE -bench . -benchmem -count 3 ./internal/game/maps/navmesh ./internal/game/world/level` | the benchmarks of the mesh, the lanes, planning, and a breach             |
   | W   | `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh`      | the default map with its ten npcs, in a window, for 30 seconds            |
@@ -62,11 +62,11 @@ what was found and fixed before is in the history of this file.
 
   | Span                                            | A, 10 npcs | C, 40 npcs |
   | ----------------------------------------------- | ---------- | ---------- |
-  | `systems`                                       | 0.005      | 0.027      |
-  | `game/world/npc.npcMovementSystem`              | 0.003      | 0.021      |
-  | `engine/core/physics.collisionResolutionSystem` | 0.001      | 0.003      |
+  | `systems`                                       | 0.006      | 0.035      |
+  | `game/world/npc.npcMovementSystem`              | 0.004      | 0.028      |
+  | `engine/core/physics.collisionResolutionSystem` | 0.001      | 0.004      |
   | `game/world.doorOpenerSystem`                   | 0.000      | 0.001      |
-  | `engine/core/physics.movementSystem`            | 0.000      | 0.001      |
+  | `engine/core/physics.movementSystem`            | 0.000      | 0.000      |
 
 - The systems allocate 21 bytes on each update of A (0.42 MB over the run, by the
   allocation profile) and 0.1 KB on each of C (4.5 MB), most of it where an npc plans a
@@ -75,29 +75,29 @@ what was found and fixed before is in the history of this file.
   their system and allocate nothing. The `allocs/s` the simulator's report gives counts
   its own tracks and images too, and is not the game's.
 - Ranked by what a larger base or crowd will pay. "The systems" is everything under
-  `system.(*Manager).Process`: 0.58 s of the 2.43 s of CPU samples in C. The simulator's own
-  measuring of each actor (`Simulation.snapshot`) is 0.29 s of C, and is not a cost of the
+  `system.(*Manager).Process`: 0.83 s of the 3.06 s of CPU samples in C. The simulator's own
+  measuring of each actor (`Simulation.snapshot`) is 0.48 s of C, and is not a cost of the
   game.
 
   | #   | What                                                           | Where                                                                                                                                     | Measured                                                                                                                                                                                                                       | Why                                                                                                                                                                                                                                              | A fix would probably                                                                                                                                             |
   | --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | 1   | Keeping clear of the others is over half of the update         | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `navmesh.OnMesh`                                          | C: `avoidBodies` is 0.33 s of the systems' 0.58 s (57%), 0.25 s of it in `avoid` and 0.06 s in `OnMesh`                                                                                                                        | `avoid` weighs up to 51 velocities, each against every body that could be met inside the avoidance horizon. Those bodies are found through a grid of the crowd (`crowd.around`) and no longer by reading every scientist, but on a base as small as this one most of a crowd of forty is in reach of each npc, so there are as many to weigh as there were. `OnMesh` looks at every triangle that `Mesh.Within` hands it, which are the ones within 24 units: the grid of the mesh files triangles by the tile and would hand it no fewer | weigh each velocity against fewer bodies: most of those in reach are not in the direction being weighed                                                                                                                          |
-  | 2   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: `planRoute` is 0.09 s of the systems' 0.58 s (16%)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
-  | 3   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the two largest rooms, 2.5 ms, 1.20 MB, 21,301 allocations. Over the 179 walls and doors of the default map (measured on 2026-12-01), 0.15 to 2.5 ms and 1.1 ms in the mean                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is four rooms of the mesh with one most of the base ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll`, which is polygol's `Difference`, is 63% of the bytes and `tryMergeBounds` 13% | find what is left of a room with exact rectilinear geometry in place of polygol, which is a rewrite of `subtract`. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
+  | 1   | Keeping clear of the others is two fifths of the update         | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `navmesh.OnMesh`                                          | C: `avoidBodies` is 0.35 s of the systems' 0.83 s (42%), 0.21 s of it in `avoid`                                                                                                                        | `avoid` weighs up to 51 velocities, each against every body that could be met inside the avoidance horizon. Those bodies are found through a grid of the crowd (`crowd.around`) and no longer by reading every scientist, but on a base as small as this one most of a crowd of forty is in reach of each npc, so there are as many to weigh as there were. `OnMesh` looks at every triangle that `Mesh.Within` hands it, which are the ones within 24 units: the grid of the mesh files triangles by the tile and would hand it no fewer | weigh each velocity against fewer bodies: most of those in reach are not in the direction being weighed                                                                                                                          |
+  | 2   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: `planRoute` is 0.17 s of the systems' 0.83 s (20%)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
+  | 3   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the two largest rooms, 3.7 ms, 2.08 MB, 40,694 allocations                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is four rooms of the mesh with one most of the base ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll`, which is polygol's `Difference`, is 76% of the bytes | find what is left of a room with exact rectilinear geometry in place of polygol, which is a rewrite of `subtract`. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
 
 - The benchmarks of D, as the least of three. The allocations are the same on every run.
 
   | Benchmark                                  | Time an op | Allocated an op         |
   | ------------------------------------------ | ---------- | ----------------------- |
-  | `BenchmarkBreachDefaultMap`                | 2.50 ms    | 1.20 MB, 21,301 allocs  |
-  | `BenchmarkConstructDefaultMap`             | 1.69 ms    | 1.18 MB, 22,899 allocs  |
-  | `BenchmarkNewWorldWithMapBodiesDefaultMap` | 0.31 ms    | 252 KB, 2,983 allocs    |
-  | `BenchmarkNewLaneMapDefaultMap`            | 0.11 ms    | 0.7 KB, 4 allocs        |
-  | `BenchmarkVentHullOfDefaultMap`            | 162 µs     | 23.9 KB, 17 allocs      |
+  | `BenchmarkBreachDefaultMap`                | 3.66 ms    | 2.08 MB, 40,694 allocs  |
+  | `BenchmarkConstructDefaultMap`             | 3.20 ms    | 2.26 MB, 47,593 allocs  |
+  | `BenchmarkNewWorldWithMapBodiesDefaultMap` | 0.42 ms    | 288 KB, 3,331 allocs    |
+  | `BenchmarkNewLaneMapDefaultMap`            | 0.19 ms    | 1.3 KB, 9 allocs        |
+  | `BenchmarkVentHullOfDefaultMap`            | 130 µs     | 23.9 KB, 17 allocs      |
   | `BenchmarkBuildRoomsDefaultMap`            | 30 µs      | 21 KB, 21 allocs        |
-  | `BenchmarkNewMeshDefaultMap`               | 14 µs      | 38 KB, 811 allocs       |
-  | `BenchmarkPlanDefaultMapLongRoute`         | 1.4 µs     | 417 B, 3 allocs         |
-  | `BenchmarkPlanDefaultMapShortRoute`        | 0.47 µs    | 56 B, 2 allocs          |
+  | `BenchmarkNewMeshDefaultMap`               | 17 µs      | 49 KB, 912 allocs       |
+  | `BenchmarkPlanDefaultMapLongRoute`         | 2.5 µs     | 581 B, 3 allocs         |
+  | `BenchmarkPlanDefaultMapShortRoute`        | 0.50 µs    | 73 B, 2 allocs          |
   | `BenchmarkConstructTestMap`                | 0.61 ms    | 653 KB, 15,170 allocs   |
   | `BenchmarkNewLaneMapTestMap`               | 82 µs      | 0.5 KB, 3 allocs        |
   | `BenchmarkNewMeshTestMap`                  | 5.8 µs     | 18 KB, 314 allocs       |
@@ -111,11 +111,11 @@ what was found and fixed before is in the history of this file.
 ### Drawing
 
 Run W, measured on 2026-12-05. **Nothing drawn is near a frame of the display**: a frame of
-the game is 1.03 ms in the mean (948 frames a second), of which 0.32 ms is the swap, 0.76 ms
-the wait for a whole millisecond (taken in the frames that waited), 0.023 ms the render
-systems of the view (the scene is 0.020 ms of it), and 0.011 ms the update. `effects.Dust`,
-the costliest of the render systems, is 0.006 ms, and `baseRenderSystem` 0.004 ms. The game
-allocates 0.96 MB a second, with 6 collections in the run. The swap is the time the window
+the game is 1.04 ms in the mean (944 frames a second), of which 0.32 ms is the swap, 0.76 ms
+the wait for a whole millisecond (taken in the frames that waited), 0.022 ms the scene, and
+0.012 ms the update. `effects.Dust`, the costliest of the render systems, is 0.007 ms, and
+`baseRenderSystem` 0.005 ms. The game
+allocates 1.04 MB a second, with 6 collections in the run. The swap is the time the window
 system takes and varies with what else is on the display.
 
 **What drawing costs.** These are the measurements on the default map at about 930 frames a
@@ -148,7 +148,7 @@ out no text that does not change.
 
 What is left comes from reading `internal/game/client/effects`, `internal/game/client/maprender`,
 and the render systems. None has a number behind it but the dust step (`BenchmarkDustStep`,
-10.4 µs for 1,281 motes, no allocations, on 2026-12-05) and the comparison of the tiles.
+10.5 µs for 1,306 motes, no allocations, on 2026-12-05) and the comparison of the tiles.
 
 | What                                                            | Where                                                                                           | Why it looks costly                                                                                                                                                                                                                                                              | A fix would probably                                                                                              |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
