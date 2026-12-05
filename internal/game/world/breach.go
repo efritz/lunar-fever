@@ -56,6 +56,7 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 
 	merges := ctx.Rooms.Update(ctx.TileMap)
 	ctx.Air.MergeRooms(before, merges)
+	ctx.refreshAirLocks()
 
 	ctx.rebuildNavigation(key)
 	ctx.breaches = append(ctx.breaches, BreachedEdge{EdgeRef: key, Stood: stood})

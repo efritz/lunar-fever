@@ -79,6 +79,25 @@ only such rule is one npc's own, on its pathfinding component.
 - The player locks and unlocks doors from the interaction menu
   ([interaction.md](./interaction.md)).
 
+## Air locks
+
+`internal/game/world/air_lock.go`. An air lock is a room with exactly two doorways, the
+chamber, that the world keeps. A doorway is one door or doors side by side, which are one
+way through.
+
+- **It is placed as an item** (`maps.ItemAirLock`, [world.md](./world.md#items-on-a-map)) on a
+  floor tile of the chamber, and `World.AddAirLock(tile)` makes the room of the tile an
+  air lock. It is a problem (`AirLockProblem`), and the room is no air lock, where the tile is not
+  floor, the room is one already, or it does not have two doorways. A door that leads from a room
+  into itself is not a way out of it. The bodies of the doors are made first, which is how
+  doors side by side are told from two doorways.
+- **The world keeps an air lock by its room**: `World.AirLocks`, and `World.AirLockOf(edge)`
+  for the air lock a door is a door of and which of its two doorways (0 or 1) it is in.
+- **A breach that changes the chamber tells the air locks** (`refreshAirLocks`, after the rooms are
+  updated): one whose tile is in another room, or whose room has not two doorways now, is no
+  air lock. A chamber that has taken in a closet with no door of its own is the same room with
+  the same doors, and is still one.
+
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or
@@ -92,7 +111,8 @@ breach:
 2. opens the edge on the tile map,
 3. removes the bodies of the wall or door, which `createWalls` listed by edge
    (`World.edgeBodies`),
-4. updates the rooms and merges the states of rooms that became one,
+4. updates the rooms, merges the states of rooms that became one, and drops the air locks
+   that are no longer one,
 5. builds the navigation mesh again beside the edge (`navmesh.Base.Rebuild`), and from it
    the lane map, `nodeRooms`, and the locked doorways, and counts the build
    (`World.navigation`),

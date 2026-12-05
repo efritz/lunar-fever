@@ -16,6 +16,10 @@ type Level struct {
 	Npcs    []npc.Spawn
 	Objects []ObjectSpawn
 
+	// AirLocks are the tiles that air locks were placed on. A tile whose room is not a place
+	// with two doorways is not one, and Populate says so.
+	AirLocks []maps.Tile
+
 	// NoRover is true for a level with no rover on it, and Rover then says nothing.
 	NoRover bool
 }
@@ -28,7 +32,7 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rover, the
-// npcs, and the charges. Nobody is on such a map who was not placed on it, so one without
+// npcs, the charges, and the air locks. Nobody is on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
 // so on a map without one the player starts where they do on the default map, wherever
 // that turns out to be on the map that was drawn.
@@ -47,6 +51,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position})
 		case maps.ItemCharge:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
+		case maps.ItemAirLock:
+			level.AirLocks = append(level.AirLocks, item.Tile)
 		}
 	}
 
@@ -57,7 +63,11 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 // npcs, the rover if it has one, the bodies of the map itself, and the objects. They are created in that
 // order, so that entities get the same ids on every run. The objects are last, so that a
 // level with more or fewer of them gives everything else the ids it had.
-func Populate(w *world.World, level Level) {
+//
+// It returns what is wrong with the level that does not stop it being played: an air lock
+// that is not between two doorways is not made one. Nobody is told by the world, which has
+// no one to tell, so the caller says.
+func Populate(w *world.World, level Level) []error {
 	world.CreatePlayer(w, level.Player)
 	for _, spawn := range level.Npcs {
 		npc.Create(w, spawn)
@@ -69,4 +79,14 @@ func Populate(w *world.World, level Level) {
 	for _, spawn := range level.Objects {
 		world.CreateObject(w, spawn.Kind, spawn.Position)
 	}
+
+	// An air lock is found from the bodies of the doors, which are made above.
+	var problems []error
+	for _, tile := range level.AirLocks {
+		if err := w.AddAirLock(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	return problems
 }

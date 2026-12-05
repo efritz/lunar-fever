@@ -102,7 +102,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: One table of item colors.
 - [x] 2026-12-05: An air lock item.
-- [ ] The lock in the world.
+- [x] 2026-12-05: The lock in the world.
 - [ ] The rule, in one place.
 - [ ] The pressure rule, if it is wanted.
 - [ ] Door events.
@@ -111,6 +111,14 @@ longer does until the end. What a page says of work that is not built yet is not
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-05: An air lock is a room with exactly two *doorways*, not two portals: doors side by
+  side are a portal each in the partition and one doorway everywhere else, so a chamber with a
+  two-wide door is one. The world keeps the air lock while its room has two doorways, and not
+  while it has the two doors it began with, so a chamber that takes in a closet is still one.
+- 2026-12-05: A level that has an air lock which is not one is played, and says so on stderr
+  (`level.Populate` returns the problems). The editor's other items off the floor are dropped
+  without a word, but an air lock that does nothing is worth a line.
 
 - 2026-12-05: The editor had ten tools, one per number key, and this plan and the poison plan each add one. A tool after the tenth has no key and is selected by its button (`keyedTools`); the toolbar fits twelve in the 576-unit window, and a test says so.
 - 2026-12-05: The air lock's floor marker is drawn in the editor and in the debug overlay (milestone Seen), not in the plain game: a marker the player sees would say what the door does, and the doors say it.
