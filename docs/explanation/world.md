@@ -320,6 +320,12 @@ The things, what makes each, and the components each carries are a table in
   nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
   with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
   poison at the mouse ([controls](../reference/controls.md)).
+- **A spore is not a mote** but a speck in flight kept beside them (`Motes.Spores`, `Motes.Launch`):
+  it begins `motes.SporeReach` (28 units) ahead of the point it is launched from, if no wall is in the
+  way of that, going 480 units a second the way it was sent, loses speed at a drag of 0.8 a second,
+  and is carried by no air and infects nobody. It ends where it meets a wall or after 1.2 seconds,
+  which is some six tiles, and becomes a puff of `motes.SporePuffCount` (30) motes of poison made by
+  `Emit` at the last point it was. A world with no spore does no work of them.
 - **A vent carries motes** ([rooms.md](./rooms.md#vents)). `Motes.Carry` runs before the step: each
   mote within `motes.VentReach` (24 units, under half a tile, so in the tile of the end) of a vent
   end has a chance of 1.2 a second, plus 8 times the difference in pressure that the room of the

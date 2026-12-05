@@ -63,8 +63,8 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] A spore kind in the model.
-- [ ] The puff.
+- [x] 2026-12-05: A spore kind in the model.
+- [x] 2026-12-05: The puff.
 - [ ] `world.Launch`.
 - [ ] The key.
 - [ ] The picture.
@@ -77,6 +77,12 @@ longer does until the end. What a page says of work that is not built yet is not
   Chosen over one that infects what it touches, which makes it a projectile, and the goal
   says it acts like an infecting mote.
 - 2026-12-05: A cooldown and no count. The owner said one launch and one spore is the MVP.
+
+- 2026-12-05: A spore is a `motes.Spore` in a list of its own beside the motes, not a third
+  `Kind` in the list of them. The motes' counting, caps, grid, wind, wake, and vents all
+  assume dust or poison, and a spore uses none of them; a separate list leaves them as they
+  are and makes "a world with no spore does no work" true by construction. The plan's first
+  two milestones were one change, since the puff is how a flight ends.
 
 ## Discoveries
 

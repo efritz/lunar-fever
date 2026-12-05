@@ -147,6 +147,10 @@ type Motes struct {
 
 	list []Mote
 
+	// spores are the spores in flight, which are not motes: they are kept apart so that a
+	// world with none does no work of them.
+	spores []Spore
+
 	// dust and poison count the motes of each kind, to hold them to their caps.
 	dust, poison int
 
@@ -214,6 +218,7 @@ func (m *Motes) Step(dtSec float32) {
 
 	m.spawn(dtSec)
 	m.move(dtSec)
+	m.flySpores(dtSec)
 }
 
 // Emit makes motes of a kind at a point, each with a small random velocity (EmitSpeed) that
