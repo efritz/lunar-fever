@@ -600,6 +600,21 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The cooldown of a launch is one for the world.** Chosen over one for each scientist, since there is
   one player and a switch of bodies would otherwise give a second launch at once. It costs that an npc
   that launched (nothing makes one) would hold the player's launch up.
+- **The game is lost when no living scientist is infected, and not when the player's body
+  falls.** Chosen over losing with the controlled body, since a player who has died can
+  move into another infected body (`Possess` allows a fallen `from`), and the game is
+  the fever and not one scientist. It costs that poison and spores still in the air when the
+  last infected body falls are not counted, since nothing can be switched to them.
+- **Every living scientist is a viable host.** Chosen over working out which can be reached,
+  since "viable" has no rule yet. It costs that a scientist sealed away, or in the rover,
+  counts against a win.
+- **The outcome is counted from the scientists when asked, and announced once by a system
+  that latches.** Chosen over keeping it and updating it on each infection and death, which
+  every way of being infected or hurt would have to remember to do, and over announcing every
+  update it holds, which the client would have to ignore. It costs one pass over the
+  scientists on each update, and that a world that goes on after its end says nothing more.
+- **The count is of scientists and not of the npc group.** The npc group is the
+  scientists who are not the player, so the count shifted by one with each switch of bodies.
 - **The game and the simulator list the world's systems in one place** (`systems.Add`),
   with a gap for controllers. Chosen over each building its own loop, so that a system
   added for one runs in the other, in the same order, and the simulator measures the game

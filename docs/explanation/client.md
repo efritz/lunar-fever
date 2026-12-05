@@ -420,6 +420,11 @@ belongs here.
   The console reads the keys the game reads, runs on the game's thread, and is drawn by the
   sprite batch, so it is the same on every platform. The cost is that the console covers the
   top of the window while it is open, and that a command cannot be piped in.
+- **The end of a game is a panel that takes the focus, and not a state the world stops in.**
+  Chosen over a flag the update systems check, or a pause of the world, since a view that is
+  not an overlay already leaves the world not updated, as the pause menu does, and adds
+  nothing to the update. It costs that the last frame before the panel is not played out, and
+  that the panel fades in over a world that is standing still.
 - **The frame rate is written to stdout and not drawn.** Chosen over a counter in the window,
   which adds a draw to the frame it measures. The cost is that the rate is read from the
   terminal the game was started in, and is not seen at all from a launcher that has none.

@@ -52,8 +52,16 @@ in
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
-  leaves is an npc with the behavior `BehaviorReroute` whatever it was, and the objective
-  counts it as one, so a switch moves the count by one until the objective is replaced.
+  leaves is an npc with the behavior `BehaviorReroute` whatever it was.
+- The panel of the end of a game is text over the picture of the pause menu, in no art style
+  of its own ([explanation/client.md](../docs/explanation/client.md#menus-and-screens)). The game
+  ends the moment the outcome is decided, so the player does not see the last infection or death
+  play out, and a map from the editor with no npc is won in its first update.
+- Every living scientist is a viable host, so one sealed behind a locked door or in the rover
+  still counts against a win, and poison or spores in the air when the last infected body dies
+  are not counted for a game that is not yet lost
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
+  or too lenient is for play to say.
 - Nothing keeps the air in when someone comes in to an air lock from a room with none: the
   chamber is open to that room and its vacuum is let into the room with air when the inner
   door opens (the pressure of room A falls to 0.84 in the "air-lock-both-ways" run with room B

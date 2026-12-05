@@ -16,8 +16,8 @@ strike it. The `set-goals` skill is how a line gets here.
 
 A top-down game about a base on the moon. This is what can be done in it today:
 
-- The player is a scientist who walks the base, and gets in and out of the rover in the
-  hangar to drive it ([explanation/world.md](../docs/explanation/world.md#the-rover)).
+- The player is the fever: an infected scientist, patient zero, who walks the base, and gets in
+  and out of the rover in the hangar to drive it ([explanation/world.md](../docs/explanation/world.md#the-rover)).
 - The other scientists are sent to a point with a click and find their own way there,
   around each other and through doors ([explanation/navigation.md](../docs/explanation/navigation.md)).
 - A door can be locked and unlocked from a radial menu, and a locked door is planned around
@@ -37,9 +37,23 @@ A top-down game about a base on the moon. This is what can be done in it today:
   ([explanation/world.md](../docs/explanation/world.md#charges)).
 - An open door lets the air of its two rooms even out, so a room beside one that has lost its
   air loses its own through the door ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)).
+- The player infects a scientist by standing near them for three seconds, launches a spore
+  with `f` that puffs into poison, and takes control of an infected scientist in reach from the
+  radial menu, the body they leave standing as an npc. Poison is a mote that the air carries
+  through the base, through vents, and out of a hole in the hull
+  ([explanation/world.md](../docs/explanation/world.md#infection-by-being-near),
+  [motes](../docs/explanation/world.md#motes),
+  [the controlled body](../docs/explanation/world.md#the-controlled-body),
+  [explanation/rooms.md](../docs/explanation/rooms.md#vents)). An air lock never has both of its
+  doors open ([explanation/rooms.md](../docs/explanation/rooms.md#air-locks)).
 - The objective is to infect every scientist. How many are infected, uninfected, and dead
   is in the corner of the window, and on the panel that tab holds up
-  ([explanation/world.md](../docs/explanation/world.md#the-objective)). Nothing happens when it is done.
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)). The game is won when no
+  living scientist is uninfected and the player controls an infected body that is up, and lost
+  when no living scientist is infected, and a panel says which and leads to a new game or the
+  main menu ([explanation/client.md](../docs/explanation/client.md#menus-and-screens)).
+- A backtick opens a console in the window for debug commands
+  ([explanation/client.md](../docs/explanation/client.md#the-debug-overlay)).
 - A breach, a charge, a blow, and a death are heard, louder and panned by where they
   happened, and a beacon in the gallery hums louder and higher as the view comes up to it
   ([explanation/audio.md](../docs/explanation/audio.md)).
@@ -63,7 +77,10 @@ single-player ("human players" is the owner's word, 2026-12-05).
 
 **How it is won and lost.** *Stated* by the owner on 2026-12-05. The player plays while
 they still have a viable host, and wins when no viable host is left uninfected and they
-control at least one. It is built last of the features below, since it counts what they make.
+control at least one. It is built: the world counts the hosts and announces the end
+([explanation/world.md](../docs/explanation/world.md#the-objective)). "Viable" is every living
+scientist, and a scientist sealed away from the fever is not yet left out of it
+([debt.md](./debt.md#mechanics)).
 
 ## Features wanted
 
@@ -76,12 +93,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
-- **The game is won and lost.** The objective counts infected, uninfected, and dead hosts
-  where it counts the dead only
-  ([explanation/world.md](../docs/explanation/world.md#the-objective)), and the game ends as
-  is said under what it is to become. MVP: the counts, a win, and a loss, each shown.
-  Plan: [active/win-and-loss.md](./active/win-and-loss.md).
-
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
@@ -148,9 +159,12 @@ one.
   nearest it, and does nothing else
   ([explanation/world.md](../docs/explanation/world.md#charges)).
 
-- **The game has an objective, and shows it.** The owner, 2026-12-01: to kill every npc,
-  with a count of how many are alive of how many there are. It took no plan:
-  [explanation/world.md](../docs/explanation/world.md#the-objective) describes it.
+- **The game is won and lost.** The owner, 2026-12-05: the objective counts infected,
+  uninfected, and dead hosts, the game is won when no living host is uninfected and the player
+  controls an infected body that is up, and lost when no living host is infected. Each ends the
+  game on a panel, and the simulator says how a run ended
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)). It replaced the first
+  objective, which was to kill every npc and which the owner asked for on 2026-12-01.
 
 - **A player can send feedback, and it can be read and managed.** The owner, 2026-11-30:
   an entry in the terminal that posts text to the server, admin routes to read and manage
