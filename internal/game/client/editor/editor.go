@@ -45,6 +45,10 @@ type Editor struct {
 	isRemoveAction      bool
 	overUI              bool
 
+	// saveErr is why the last save failed, and nil if it did not. The status bar says it, so
+	// that a save from the key, which has no menu to say it in, is not silent.
+	saveErr error
+
 	offsetRow int
 	offsetCol int
 
@@ -69,6 +73,11 @@ func (e *Editor) HasUnsavedChanges() bool {
 // Save writes the map over the one saved before. An editor whose map could not be read has
 // none to write, and leaves the file as it is.
 func (e *Editor) Save() error {
+	e.saveErr = e.save()
+	return e.saveErr
+}
+
+func (e *Editor) save() error {
 	if e.tileMap == nil {
 		return errNoMap
 	}
@@ -290,9 +299,8 @@ func (e *Editor) undoOrRedo() {
 // saveOnRequest writes the map on command-S.
 func (e *Editor) saveOnRequest() {
 	if e.Keyboard.IsKeyDown(glfw.KeyLeftSuper) && e.Keyboard.IsKeyNewlyDown(glfw.KeyS) {
-		if err := e.Save(); err != nil {
-			panic(err.Error())
-		}
+		// A failure is shown in the status bar, and the map stays as it was, unsaved.
+		_ = e.Save()
 	}
 }
 

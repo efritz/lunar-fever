@@ -120,9 +120,41 @@ func (e *Editor) renderUI() {
 	if e.dirty {
 		status, statusColor = "Unsaved changes", iconDoorColor
 	}
-	keys := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu"
+	keys, keysColor := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu", dimTextColor
+	if message := e.saveFailure(); message != "" {
+		keys, keysColor = message, iconDoorColor
+	}
 	statusX := constants.DisplayWidth - 10 - e.Font.Width(status, statusTextScale)
 	e.SpriteBatch.DrawText(e.Font, statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
-	e.SpriteBatch.DrawText(e.Font, statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(dimTextColor), rendering.WithTextScale(statusTextScale))
+	keys = fitText(e.Font, keys, statusTextScale, statusX-16-10)
+	e.SpriteBatch.DrawText(e.Font, statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(keysColor), rendering.WithTextScale(statusTextScale))
 	e.SpriteBatch.End()
+}
+
+// saveFailure says why the last save failed, for the status bar, and is empty when it did
+// not.
+func (e *Editor) saveFailure() string {
+	if e.saveErr == nil {
+		return ""
+	}
+
+	return "Save failed: " + e.saveErr.Error()
+}
+
+// fitText cuts text from the front, and puts an ellipsis there, until it is no wider than
+// the given width: the end of an error is what says what went wrong.
+func fitText(font *rendering.Font, text string, scale, width float32) string {
+	if font.Width(text, scale) <= width {
+		return text
+	}
+
+	runes := []rune(text)
+	for len(runes) > 1 {
+		runes = runes[1:]
+		if candidate := "..." + string(runes); font.Width(candidate, scale) <= width {
+			return candidate
+		}
+	}
+
+	return ""
 }

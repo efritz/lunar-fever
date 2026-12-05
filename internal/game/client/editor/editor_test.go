@@ -636,3 +636,29 @@ func TestEditorWithoutFocusIgnoresInput(t *testing.T) {
 	assert.Same(t, tools[floorTool], e.selected)
 	assert.Zero(t, e.ViewManager.NumViews())
 }
+
+func TestEditorShowsAFailedSaveFromTheKeyAndKeepsGoing(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	pointAt(e, 3, 3)
+	click(e)
+	require.True(t, e.HasUnsavedChanges())
+
+	// A directory where the save writes its temporary file makes the save fail.
+	require.NoError(t, os.Mkdir("map.dat.tmp", 0o755))
+
+	require.NotPanics(t, func() { command(e, glfw.KeyS) })
+	assert.True(t, e.HasUnsavedChanges(), "a failed save leaves the map unsaved")
+	assert.Contains(t, e.saveFailure(), "Save failed: ")
+
+	// The editor is still there to be used, and a save that works clears the message.
+	pointAt(e, 3, 5)
+	click(e)
+	assert.True(t, hasFloor(e, 3, 5))
+
+	require.NoError(t, os.Remove("map.dat.tmp"))
+	command(e, glfw.KeyS)
+	assert.False(t, e.HasUnsavedChanges())
+	assert.Empty(t, e.saveFailure())
+}

@@ -393,7 +393,7 @@ directory to write to:
 
 - `internal/engine/window/input`: a key or button is newly down when it is down in this
   update and was not in the last. The loop advances the states once per update, before the
-  views. A key pressed and released between two updates is never seen.
+  views. A key pressed and released between two updates is never seen, but a mouse button that was is down for the one update that follows, so a click is never lost.
 - A key that the system repeats while it is held is down once. `IsKeyStruck` is the
   exception, for a key that edits text: it answers for the press and for each repeat.
 - **Text is read as characters and not as keys.** `Keyboard.Typed` is what was typed

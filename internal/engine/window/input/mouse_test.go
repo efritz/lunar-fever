@@ -98,9 +98,14 @@ func TestMouseStateButtons(t *testing.T) {
 			want:   []expectation{{}},
 		},
 		{
-			name:   "press and release within one frame is missed",
-			frames: [][]event{{{glfw.MouseButtonLeft, glfw.Press}, {glfw.MouseButtonLeft, glfw.Release}}},
-			want:   []expectation{{}},
+			name:   "press and release within one frame is down for that frame",
+			frames: [][]event{{{glfw.MouseButtonLeft, glfw.Press}, {glfw.MouseButtonLeft, glfw.Release}}, nil},
+			want:   []expectation{{left: true, leftNewly: true}, {}},
+		},
+		{
+			name:   "a right click within one frame",
+			frames: [][]event{{{glfw.MouseButtonRight, glfw.Press}, {glfw.MouseButtonRight, glfw.Release}}, nil},
+			want:   []expectation{{right: true, rightNewly: true}, {}},
 		},
 		{
 			name: "repress after release",

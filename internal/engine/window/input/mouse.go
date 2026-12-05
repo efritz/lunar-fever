@@ -9,6 +9,12 @@ type MouseState struct {
 	curr FrozenMouseState
 	prev FrozenMouseState
 	next FrozenMouseState
+
+	// pressedLeft and pressedRight are set by a press of the button and cleared by the
+	// update that takes it, so that a press and release between two updates still counts as
+	// down for the one update that follows.
+	pressedLeft  bool
+	pressedRight bool
 }
 
 type FrozenMouseState struct {
@@ -36,14 +42,23 @@ func (s *MouseState) OnButtonChange(button glfw.MouseButton, action glfw.Action)
 	switch button {
 	case glfw.MouseButtonLeft:
 		s.next.LeftButton = action == glfw.Press
+		s.pressedLeft = s.pressedLeft || action == glfw.Press
 
 	case glfw.MouseButtonRight:
 		s.next.RightButton = action == glfw.Press
+		s.pressedRight = s.pressedRight || action == glfw.Press
 	}
 }
 
+// Update takes what arrived since the last one. A button that was pressed in that time is
+// down for this update even if it was let go before it, so that a quick click is never lost
+// to a frame that was long enough to hold all of it.
 func (s *MouseState) Update() {
 	s.curr, s.prev = s.next, s.curr
+
+	s.curr.LeftButton = s.curr.LeftButton || s.pressedLeft
+	s.curr.RightButton = s.curr.RightButton || s.pressedRight
+	s.pressedLeft, s.pressedRight = false, false
 }
 
 // Position returns where the mouse is in the window.
