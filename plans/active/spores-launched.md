@@ -68,7 +68,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: `world.Launch`.
 - [x] 2026-12-05: The key.
 - [x] 2026-12-05: The picture.
-- [ ] The simulator.
+- [x] 2026-12-05: The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions

@@ -258,7 +258,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		// A run with a breach or a release still to come, air still on the move, or poison
 		// still in it, is not over
-		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && len(s.ctx.Motes.Spores()) == 0
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.

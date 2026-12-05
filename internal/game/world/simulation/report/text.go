@@ -72,7 +72,9 @@ func Air(r simulation.Result) string {
 func Poison(r simulation.Result) string {
 	var released []string
 	for _, record := range r.Releases {
-		if record.Made > 0 {
+		if record.Spore() {
+			released = append(released, fmt.Sprintf("a spore at %dms", record.TimeMs))
+		} else if record.Made > 0 {
 			released = append(released, fmt.Sprintf("%d at %dms", record.Made, record.TimeMs))
 		}
 	}
