@@ -1,0 +1,1 @@
+A worktree agent's Bash refuses heredocs and chained commands as too complex to verify inside the worktree; edits had to go through Write and small scripts under /tmp.
