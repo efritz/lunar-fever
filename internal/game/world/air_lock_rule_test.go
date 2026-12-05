@@ -170,3 +170,33 @@ func TestARuleThatAllowsComesBeforeTheOthers(t *testing.T) {
 	s.update()
 	assert.False(t, s.ctx.doorOpen(doorIn))
 }
+
+// A door that opens or shuts is announced once, and not once for each of its bodies, with who
+// it opened for. A door that is refused says nothing.
+func TestDoorsAnnounceOpeningAndShutting(t *testing.T) {
+	s := newAirLockScene(t)
+
+	var opened []DoorOpenedEvent
+	var shut []DoorShutEvent
+	s.ctx.DoorOpened.Subscribe(func(e DoorOpenedEvent) { opened = append(opened, e) })
+	s.ctx.DoorShut.Subscribe(func(e DoorShutEvent) { shut = append(shut, e) })
+
+	require.Len(t, s.ctx.edgeBodies[doorIn], 2, "a door between two floor tiles is a body on each")
+
+	inside := s.addScientist(atIn)
+	s.addScientist(atOut)
+
+	s.update()
+	assert.Equal(t, []DoorOpenedEvent{{EdgeRef: doorIn, By: inside}}, opened)
+	assert.Empty(t, shut)
+
+	// Nothing is announced while it stays open, or while the other door is refused
+	for range 3 {
+		s.update()
+	}
+	assert.Len(t, opened, 1)
+
+	s.move(inside, away)
+	s.update()
+	assert.Equal(t, []DoorShutEvent{{EdgeRef: doorIn}}, shut)
+}

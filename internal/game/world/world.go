@@ -91,6 +91,8 @@ type World struct {
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
+	DoorOpened       event.Topic[DoorOpenedEvent]
+	DoorShut         event.Topic[DoorShutEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 

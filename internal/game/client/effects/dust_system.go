@@ -26,6 +26,11 @@ const (
 	// the speed it is going it is: the distance it goes in that time.
 	dustStreakSpeed = float32(35)
 	dustStreakSec   = float32(0.035)
+
+	// dustPuffReach and dustPuffSpeed are how far from a door that opens or shuts the dust is
+	// stirred, and how fast at the door: a puff, and not a breach.
+	dustPuffReach = float32(constants.TileSize * 1.5)
+	dustPuffSpeed = float32(160)
 )
 
 // dustColor is the color of a mote, which is a darker speck than the floor it hangs over.
@@ -81,6 +86,15 @@ func NewDust(ctx *client.GameContext) system.System {
 
 func (s *Dust) Init() {
 	s.WallBreached.Subscribe(s.onWallBreached)
+	s.DoorOpened.Subscribe(func(e world.DoorOpenedEvent) { s.puff(e.EdgeRef) })
+	s.DoorShut.Subscribe(func(e world.DoorShutEvent) { s.puff(e.EdgeRef) })
+}
+
+// puff stirs the dust at a door that has opened or shut, as the leaf moving through the air
+// does.
+func (s *Dust) puff(edge maps.EdgeRef) {
+	from, to := edge.Ends()
+	s.model.blast(from.Add(to).Divs(2), dustPuffReach, dustPuffSpeed)
 }
 
 // onWallBreached throws the dust round the wall outward, which the ring that goes through the

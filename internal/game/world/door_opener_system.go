@@ -107,9 +107,32 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 			open = s.mayOpen(door)
 		}
 
-		door.component.CollisionsDisabled = open
+		if open != door.component.CollisionsDisabled {
+			door.component.CollisionsDisabled = open
+			s.announce(door, open)
+		}
+
 		door.held = false
 		door.heldBy = entity.Entity{}
+	}
+}
+
+// announce says that a door has opened or shut, once for the door and not for each of its
+// bodies: the first of them speaks for it.
+func (s *doorOpenerSystem) announce(door *openableDoor, open bool) {
+	doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity)
+	if !ok {
+		return
+	}
+
+	if bodies := s.edgeBodies[doorComponent.Edge]; len(bodies) > 0 && bodies[0] != door.entity {
+		return
+	}
+
+	if open {
+		s.DoorOpened.Publish(DoorOpenedEvent{EdgeRef: doorComponent.Edge, By: door.heldBy})
+	} else {
+		s.DoorShut.Publish(DoorShutEvent{EdgeRef: doorComponent.Edge})
 	}
 }
 

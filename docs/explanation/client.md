@@ -135,7 +135,9 @@ world, after it is drawn.
   from it as its own size and 34 units more (`disturb`): dust is seen to part for whoever walks
   through it and to trail behind. A breach throws the dust within four tiles of the wall
   outward, once, at up to 900 units a second at the wall and less the further (`blast`), which
-  is the dust's part of the ring that goes through the picture. No speed is more than 320.
+  is the dust's part of the ring that goes through the picture. A door that opens or shuts
+  (`DoorOpened`, `DoorShut`) puffs the dust within a tile and a half of it at up to 160 units
+  a second (`puff`). No speed is more than 320.
 - **The cost is small**: an update of the dust of a map as large as the default one with all
   of it in view (about 1,300 motes, a wind, and a body moving among them) takes about 12
   microseconds and allocates nothing (`BenchmarkDustStep`).

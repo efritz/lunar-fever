@@ -105,12 +105,17 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The lock in the world.
 - [x] 2026-12-05: The rule, in one place.
 - [ ] The pressure rule, if it is wanted.
-- [ ] Door events.
+- [x] 2026-12-05: Door events.
 - [ ] Npcs.
 - [ ] Seen.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-05: The client hears the door events for a puff of the dust at the door only. The
+  marker of a refused door is not an event: the door opener keeps whether a door is refused as
+  state (milestone Seen), since a refusal is announced by no event and lasts as long as the
+  scientist waits.
 
 - 2026-12-05: An air lock is a room with exactly two *doorways*, not two portals: doors side by
   side are a portal each in the partition and one doorway everywhere else, so a chamber with a
