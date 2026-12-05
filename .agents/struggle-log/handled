@@ -16,3 +16,5 @@
 1796061180 simulation_determinism reads the deterministic packages from docs/layering.md when it runs, so marking a package no longer changes the linter or the stamp of custom-gcl; lint.sh keys the golangci-lint cache by those lines
 1796074264 scripts/go.sh runs go with the cache moved and external linking as one command, with no source and no &&; AGENTS.md and docs/how-to/check-a-change.md name it
 1796437262 scripts/go-env.sh, which every script sources, prints a note when a worktree is behind main and says to git merge --ff-only main
+1796430130 harness-lint doc-paths reads the paths in code blocks, Go and shell comments, and workflows as well as inline code, and doc-links the links, so a moved document is reported wherever it is named
+1796430000 .golangci.yml sets uniq-by-line to false and harness-lint linters (findings-deduplicated) fails when it is not, and simulation_determinism reports a finding on every package when it cannot read the layering document

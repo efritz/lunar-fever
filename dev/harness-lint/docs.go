@@ -273,6 +273,74 @@ func runDocPaths(repo *Repo) []Finding {
 		}
 	}
 
+	return append(findings, runCodePaths(repo, top, generated)...)
+}
+
+var (
+	// pathToken is a word that reads as a path to a file of the repository: a slash and an
+	// extension of a kind of file the repository has, with no placeholder or wildcard.
+	pathToken = regexp.MustCompile(`[A-Za-z0-9_.][A-Za-z0-9_./-]*/[A-Za-z0-9_.-]+\.(?:md|go|sh|yml|yaml|json|glsl|pgo)\b`)
+
+	// commentLine is a line that is a comment of Go, a shell script, or a workflow, from its
+	// marker on. A trailing comment is not read.
+	commentLine = regexp.MustCompile(`^\s*(?://|#)(.*)$`)
+)
+
+// runCodePaths reads the paths that code names in its comments and the paths in the code
+// blocks of Markdown, which the inline spans of runDocPaths do not reach: moving a document
+// leaves a comment that names it by its old path, and nothing compiles a comment.
+func runCodePaths(repo *Repo, top, generated []string) []Finding {
+	var findings []Finding
+
+	check := func(file, text, code string) {
+		var seen []string
+		for _, token := range pathToken.FindAllString(text, -1) {
+			target := strings.TrimPrefix(token, "./")
+			first, _, _ := strings.Cut(target, "/")
+			if !slices.Contains(top, first) || strings.Contains(target, "...") {
+				continue
+			}
+			if _, allowed := docPathAllowlist[target]; allowed || existsFrom(repo, path.Dir(file), target) || slices.Contains(seen, target) || underGenerated(generated, target) {
+				continue
+			}
+
+			seen = append(seen, target)
+			findings = append(findings, Finding{
+				Check:   "doc-paths",
+				Code:    code,
+				Path:    file,
+				Problem: fmt.Sprintf("%s names a file that is not in the repository", target),
+				Fix:     "correct the path, or if it names something that is deliberately not checked in, add it to docPathAllowlist in dev/harness-lint/docs.go",
+			})
+		}
+	}
+
+	for _, file := range repo.Files("", "") {
+		if strings.Contains(file, "/testdata/") || strings.HasPrefix(file, struggleLogDir+"/") {
+			continue
+		}
+
+		switch {
+		case strings.HasSuffix(file, ".md"):
+			var blocks strings.Builder
+			for _, block := range codeFence.FindAllString(repo.Read(file), -1) {
+				blocks.WriteString(block)
+				blocks.WriteString("\n")
+			}
+			check(file, blocks.String(), "code-block-path-does-not-exist")
+
+		case strings.HasSuffix(file, ".go"), strings.HasSuffix(file, ".sh"), strings.HasSuffix(file, ".yml"), strings.HasSuffix(file, ".yaml"):
+			var comments strings.Builder
+			for _, line := range strings.Split(repo.Read(file), "\n") {
+				if match := commentLine.FindStringSubmatch(line); match != nil {
+					comments.WriteString(match[1])
+					comments.WriteString("\n")
+				}
+			}
+			check(file, comments.String(), "comment-path-does-not-exist")
+		}
+	}
+
 	return findings
 }
 

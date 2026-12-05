@@ -333,7 +333,7 @@ a generator in the sense of [conventions.md](../reference/conventions.md#generat
 is not committed. Run by hand, from the root of the repository, with the source tree and the
 directory to write to:
 
-    go -C dev/atlaspack run . ../../assets/source ../../assets/atlases
+    ./scripts/go.sh -C dev/atlaspack run . ../../assets/source ../../assets/atlases
 
 - **A pack is a directory of the source tree with a `pack.json` in it**, and each pack is
   one atlas (or more than one, `<pack>-2`, if it does not fit in `maxSize`, 2048 by
@@ -367,7 +367,7 @@ directory to write to:
   A sprite's rectangle is in pixels of its atlas and does not include the margin. The
   version changes when the format does.
   `dev/atlaspack/testdata/manifest.golden.json` is a manifest as it is written, and a test
-  holds the packer to it (`go -C dev/atlaspack test . -update` writes it again), and the
+  holds the packer to it (`./scripts/go.sh -C dev/atlaspack test . -update` writes it again), and the
   engine's tests read the same file.
 - **The engine reads it once, at game init** (`rendering.InitContext`, `LoadAtlas`): the
   images of `assets/atlases` go to the graphics card, and `Context.Atlas` has `Sprite(name)`

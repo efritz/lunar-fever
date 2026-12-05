@@ -53,6 +53,7 @@ var checks = []check{
 	{"generated", "what scripts/generate.sh makes is not committed, and check.sh makes it", runGenerated},
 	{"docs-index", "docs/README.md lists every document under docs", runDocsIndex},
 	{"plans", "a plan in plans/active has the template's sections, and no plan is kept once it is finished", runPlans},
+	{"references", "the reference pages list every script, step of check.sh, flag, and variable, and no document runs go bare", func(repo *Repo) []Finding { return append(runReferences(repo), runBareGo(repo)...) }},
 	{"doc-paths", "repository paths quoted in Markdown exist", runDocPaths},
 	{"doc-links", "links between Markdown files lead to a file, and to a heading it has", runDocLinks},
 }

@@ -517,15 +517,22 @@ func TestDocPaths(t *testing.T) {
 			"What is generated and not committed: `internal/made` and `internal/made/a.wav`.\n\n" +
 			"Not paths from the root: `world/world.go`, `go build ./internal/...`, `a/b`, `internal/*/x.go`,\n" +
 			"`**/internal/world/*.go`, `internal/<layer>/x.go`, `cmd/lunar-fever/default.pgo`.\n\n" +
-			"```\ninternal/gone/in/a/fence.go and `internal/gone/too.go`\n```\n",
-		"docs/bad.md": "Gone: `internal/world/gone.go` and `scripts/gone.sh`, and again `scripts/gone.sh`.\n",
+			"```\n./scripts/check.sh internal/world/world.go ../../assets/source and/or\n```\n",
+		"docs/bad.md":    "Gone: `internal/world/gone.go` and `scripts/gone.sh`, and again `scripts/gone.sh`.\n",
+		"docs/fenced.md": "```\ngo run internal/gone/in/a/fence.go\n```\n",
+		"internal/world/note.go": "package world\n\n// See docs/gone.md, and scripts/check.sh, which is there.\nvar notAComment = \"docs/gone-in-code.md\"\n" +
+			"var trailing = 1 // docs/gone-trailing.md is not read\n",
+		"internal/world/testdata/a.go": "// docs/gone-in-testdata.md\n",
+		"scripts/note.sh":              "#!/bin/bash\n# runs internal/gone/script.sh\n",
 	})
 
 	findings := runDocPaths(repo)
 	sortFindings(findings)
-	assertCodes(t, findings, "path-does-not-exist", "path-does-not-exist", "path-does-not-exist")
+	assertCodes(t, findings,
+		"path-does-not-exist", "path-does-not-exist", "path-does-not-exist",
+		"code-block-path-does-not-exist", "comment-path-does-not-exist", "comment-path-does-not-exist")
 
-	for i, path := range []string{".agents/skills/profile/references/a.md", "docs/bad.md", "docs/bad.md"} {
+	for i, path := range []string{".agents/skills/profile/references/a.md", "docs/bad.md", "docs/bad.md", "docs/fenced.md", "internal/world/note.go", "scripts/note.sh"} {
 		if findings[i].Path != path {
 			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
 		}
@@ -575,8 +582,21 @@ const planTemplate = "# The name of the plan\n\nFor: what it serves.\n\n" +
 	"## Progress\n\nOne line per milestone.\n\n- [ ] The first milestone.\n\n" +
 	"## Where it went in docs\n\nOne line per page.\n\n- [ ] explanation/x.md: what it established.\n"
 
-// plan returns a plan with the given lines of progress and of where it went in docs.
+// plan returns a plan with the given lines of progress and of where it went in docs, and the
+// box for reading the documents again after them, which is checked when the rest are.
 func plan(progress, docs string) string {
+	return planWithoutDocumentationBox(progress+documentationBox(progress), docs)
+}
+
+func documentationBox(progress string) string {
+	if strings.Contains(progress, "- [ ]") {
+		return "- [ ] Documentation: every page the work touches says what is true.\n"
+	}
+
+	return "- [x] 2026-11-30: Documentation: every page the work touches says what is true.\n"
+}
+
+func planWithoutDocumentationBox(progress, docs string) string {
 	return "# Doors hold air\n\nFor: a feature.\n\n" +
 		"## Goal\n\nA door holds air.\n\n" +
 		"## Plan of work\n\n1. **Doors.** They hold air.\n\n" +
@@ -656,7 +676,7 @@ func TestPlans(t *testing.T) {
 		{
 			name: "a section is out of order",
 			changes: map[string]string{
-				"plans/active/doors-hold-air.md": "# Rooms\n\n## Where it went in docs\n\n" + docsOpen + "\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done,
+				"plans/active/doors-hold-air.md": "# Rooms\n\n## Where it went in docs\n\n" + docsOpen + "\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done + documentationBox(done+open),
 			},
 			codes:   []string{"section-missing"},
 			problem: "line 3 has `## Where it went in docs` out of order; the template has it after `## Progress`",
@@ -672,7 +692,7 @@ func TestPlans(t *testing.T) {
 			name:    "an active plan that is finished",
 			changes: map[string]string{"plans/active/doors-hold-air.md": plan(done, docsDone)},
 			codes:   []string{"active-plan-finished"},
-			problem: "every box of the progress (line 13) and of where it went in docs (line 17) is checked, so the work is finished, and the plan is still in active/",
+			problem: "every box of the progress (line 13) and of where it went in docs (line 18) is checked, so the work is finished, and the plan is still in active/",
 		},
 		{
 			name:    "work is done and the docs are not",
@@ -732,6 +752,15 @@ func TestPlans(t *testing.T) {
 			problem: "line 15 checks a box off without the date it was finished",
 		},
 		{
+			name:    "a plan with no box for the documents",
+			changes: map[string]string{"plans/active/doors-hold-air.md": planWithoutDocumentationBox(done+open, docsOpen)},
+			codes:   []string{"documentation-step-missing"},
+		},
+		{
+			name:    "a box for the documents that is not first or is dated is still one",
+			changes: map[string]string{"plans/active/doors-hold-air.md": planWithoutDocumentationBox("- [x] 2026-11-30: Documentation: read.\n"+open, docsOpen)},
+		},
+		{
 			name:    "a template with no progress",
 			changes: map[string]string{"plans/template.md": strings.Replace(planTemplate, "## Progress", "## Log", 1)},
 			codes:   []string{"template-unreadable"},
@@ -783,6 +812,44 @@ func TestGenerated(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assertCodes(t, runGenerated(repoWith(t, tt.files)), tt.codes...)
+		})
+	}
+}
+
+var goodReferences = map[string]string{
+	"scripts/run.sh":           "#!/bin/bash\n",
+	scriptsReference:           "| `scripts/run.sh` | runs |\n| `scripts/check.sh` | checks |\n\n### The flags of `cmd/simulate`\n\n| Flag | Default |\n| --- | --- |\n| `-out` | tmp |\n| `-cpuprofile`, `-memprofile` | none |\n\n### The flags of `cmd/scale`\n\n| `-rooms` | 16 |\n",
+	checkScript:                "step build go build ./...\nstep test go test ./...\n",
+	conventionsPage:            "## What is checked\n\n| Step | Holds |\n| --- | --- |\n| `build` | compiles |\n| `test` | tests |\n\n## Generated files\n\n| `other` | not a step |\n",
+	"cmd/simulate/main.go":     "flags.String(\"out\", \"\", \"\")\nflags.String(\"cpuprofile\", \"\", \"\")\nflags.String(\"memprofile\", \"\", \"\")\n",
+	"cmd/scale/main.go":        "flags.Int(\"rooms\", 16, \"\")\n",
+	"internal/x/x.go":          "package x\n\nconst VolumeEnvVar = \"LUNAR_FEVER_VOLUME\"\n\nvar _ = os.Getenv(\"LUNAR_FEVER_START\")\n",
+	environmentPage:            "| `LUNAR_FEVER_VOLUME` | volume |\n| `LUNAR_FEVER_START` | start |\n",
+	"docs/how-to/something.md": "Run `./scripts/go.sh test ./...` and a bare `go build` is prose.\n\n```\n./scripts/go.sh run ./cmd/simulate\n```\n",
+}
+
+func TestReferences(t *testing.T) {
+	tests := []struct {
+		name    string
+		changes map[string]string
+		codes   []string
+	}{
+		{"agrees", nil, nil},
+		{"a script with no row", map[string]string{"scripts/new.sh": "#!/bin/bash\n"}, []string{"script-not-in-reference"}},
+		{"a step with no row", map[string]string{checkScript: goodReferences[checkScript] + "step atlaspack go test ./...\n"}, []string{"step-not-in-conventions"}},
+		{"a step in another table is not a row", map[string]string{checkScript: goodReferences[checkScript] + "step other go test ./...\n"}, []string{"step-not-in-conventions"}},
+		{"a flag with no row", map[string]string{"cmd/simulate/main.go": goodReferences["cmd/simulate/main.go"] + "flags.Bool(\"trace\", false, \"\")\n"}, []string{"flag-not-in-reference"}},
+		{"a row with no flag", map[string]string{"cmd/scale/main.go": "flags.Int(\"npcs\", 1, \"\")\n"}, []string{"flag-not-in-reference", "flag-not-in-code"}},
+		{"a variable with no row", map[string]string{"internal/x/y.go": "package x\n\nvar _ = os.LookupEnv(\"LUNAR_FEVER_NEW\")\n"}, []string{"variable-not-in-reference"}},
+		{"a bare go command in a block", map[string]string{"docs/how-to/bare.md": "```\ngo test ./...\n```\n"}, []string{"bare-go-command"}},
+		{"a bare go command inline", map[string]string{"docs/how-to/bare.md": "Run `go run ./cmd/simulate -random 2`.\n"}, []string{"bare-go-command"}},
+		{"a bare go command in AGENTS.md is the rule", map[string]string{agentsFile: "Run `go build -ldflags -linkmode=external ./cmd/lunar-fever`.\n"}, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := repoWith(t, with(goodReferences, tt.changes))
+			assertCodes(t, append(runReferences(repo), runBareGo(repo)...), tt.codes...)
 		})
 	}
 }

@@ -33,6 +33,10 @@ const (
 
 	// The section of goals.md and of debt.md that lists what is finished.
 	plansDone = "Done"
+
+	// A plan has a box of progress that starts with this, for the milestone that reads the
+	// documents again, so that docs describes the code as it is when the work is done.
+	planDocumentation = "Documentation"
 )
 
 // plansRootFiles are the Markdown files at the root of the directory, which are not plans.
@@ -171,6 +175,15 @@ func runPlans(repo *Repo) []Finding {
 			continue
 		}
 
+		if !slices.ContainsFunc(progress.body, func(l planLine) bool {
+			match := planBox.FindStringSubmatch(l.text)
+			return match != nil && isDocumentationBox(match[2])
+		}) {
+			add("documentation-step-missing", file,
+				"the progress has no box that starts with `"+planDocumentation+"`, so nothing says that the documents are read again before the work is finished, and `docs` is left describing what the code was",
+				"add a milestone that reads every page of docs the work touched, and a box `- [ ] "+planDocumentation+": every page of docs that the work touches says what is now true.` ("+plansTemplate+")")
+		}
+
 		boxes, unchecked := 0, 0
 		for _, section := range []planSection{progress, docs} {
 			for _, line := range section.body {
@@ -302,4 +315,15 @@ func planLinks(repo *Repo) []planLink {
 	}
 
 	return links
+}
+
+// isDocumentationBox reports whether the text of a box of progress is the one for reading
+// the documents again: it starts with the word, after the date a checked box starts with.
+func isDocumentationBox(text string) bool {
+	text = strings.TrimSpace(text)
+	if loc := planBoxDate.FindStringIndex(text); loc != nil {
+		text = strings.TrimSpace(strings.TrimLeft(text[loc[1]:], ": "))
+	}
+
+	return strings.HasPrefix(text, planDocumentation)
 }
