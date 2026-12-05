@@ -66,7 +66,9 @@ needs a name that does not begin with the platform's prefix. A new platform is a
 imports nothing from `internal`.
 
 - `POST /upload` writes the uploaded file into the upload directory under the name it came
-  with. Any user name is accepted and the password alone guards it. **The server does
+  with, to a temporary file beside it that is renamed into place (`saveUpload` in
+  `cmd/server/main.go`), so an upload that fails halfway, on a full disk or a lost
+  connection, leaves the file that was there and not a truncated manifest. Any user name is accepted and the password alone guards it. **The server does
   not start without a password**: with `AUTH_PASSWORD` unset or empty it says so and exits
   1, where it would otherwise take an upload that gives an empty password. `render.yaml`
   asks for the value when the service is made, and a deploy whose value is missing fails
@@ -87,7 +89,9 @@ imports nothing from `internal`.
   `render.yaml` deploys only when what the server is built from changes.
 - `lunarfever.com` redirects to `www.lunarfever.com`. The upload script and the game name
   the `www` host, because the upload does not follow a redirect.
-- **An upload removes the releases that are past keeping** (`pruneReleases` in
+- **An upload removes the releases that are past keeping**, before it writes, so that a full
+  disk is made room in, and after it, so that a manifest that replaces the previous release
+  frees it (`pruneReleases` in
   `cmd/server/prune.go`): a file whose name begins with `lunar-fever-`, that the manifest
   does not list, and that was uploaded more than seven days ago. The disk is 1 GB and a
   release is about 35 MB. The files the manifest lists are the current release and are

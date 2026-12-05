@@ -94,31 +94,65 @@ func upload(dir string) echo.HandlerFunc {
 		}
 		defer src.Close()
 
-		if err := os.MkdirAll(dir, os.ModePerm); err != nil {
+		if err := saveUpload(dir, header.Filename, src, time.Now()); err != nil {
 			return err
-		}
-
-		dst, err := os.Create(filepath.Join(dir, header.Filename))
-		if err != nil {
-			return err
-		}
-		defer dst.Close()
-
-		if _, err := io.Copy(dst, src); err != nil {
-			return err
-		}
-
-		// Each upload is a chance to drop the releases that are past keeping: the disk is
-		// small beside a release. The file is saved either way, so a prune that fails is
-		// logged and does not fail the upload.
-		removed, err := pruneReleases(dir, time.Now())
-		if err != nil {
-			slog.Warn("pruning old releases", "error", err)
-		}
-		if len(removed) > 0 {
-			slog.Info("pruned old releases", "files", removed)
 		}
 
 		return c.String(http.StatusOK, "File uploaded successfully")
+	}
+}
+
+// saveUpload keeps what src holds as the file name in dir. Releases past keeping are removed
+// first, since a disk that is full of them takes nothing else, and again after, since the
+// upload may be the manifest that makes the previous release past keeping. A prune that
+// fails is logged and does not fail the upload.
+//
+// The file is written beside its name and renamed into place, so an upload that fails
+// halfway, on a full disk or a lost connection, leaves the file that was there and not a
+// truncated one: a half manifest would break the front page and every game's update check.
+func saveUpload(dir, name string, src io.Reader, now time.Time) error {
+	if err := os.MkdirAll(dir, os.ModePerm); err != nil {
+		return err
+	}
+
+	prune(dir, now)
+
+	temp, err := os.CreateTemp(dir, ".upload-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+
+	if _, err := io.Copy(temp, src); err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if err := temp.Sync(); err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(temp.Name(), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(temp.Name(), filepath.Join(dir, name)); err != nil {
+		return err
+	}
+
+	prune(dir, now)
+
+	return nil
+}
+
+// prune removes the releases that are past keeping, and logs what it did.
+func prune(dir string, now time.Time) {
+	removed, err := pruneReleases(dir, now)
+	if err != nil {
+		slog.Warn("pruning old releases", "error", err)
+	}
+	if len(removed) > 0 {
+		slog.Info("pruned old releases", "files", removed)
 	}
 }

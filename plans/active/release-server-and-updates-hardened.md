@@ -95,7 +95,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] An upload cannot leave a broken file.
+- [x] 2026-12-05: An upload cannot leave a broken file.
 - [ ] Feedback is kept in memory and written when it changes.
 - [ ] One sender cannot fill the box.
 - [ ] The updater asks off the render thread and fails into the game's own error.
@@ -112,6 +112,10 @@ longer does until the end. What a page says of work that is not built yet is not
   notarization is wanted at all before there are players to be warned by it.
 
 ## Discoveries
+
+- 2026-12-05: Pruning only before the write would break the rule that the manifest upload
+  prunes by the new manifest (`TestUploadPrunesReleasesPastKeeping`), so `saveUpload` prunes
+  before the write, to make room, and after it.
 
 ## Where it went in docs
 
