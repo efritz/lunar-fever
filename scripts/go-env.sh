@@ -13,3 +13,15 @@ if command -v go >/dev/null; then
     fi
     unset cache
 fi
+
+# A worktree is cut from wherever its creator was, which can be older than main: the task then
+# names files that are not there. Say so, once, when main has commits this checkout lacks.
+git_dir="$(git rev-parse --git-dir 2>/dev/null)"
+common_dir="$(git rev-parse --git-common-dir 2>/dev/null)"
+if [ -n "${git_dir}" ] && [ "${git_dir}" != "${common_dir}" ] \
+    && git rev-parse --verify -q main >/dev/null \
+    && ! git merge-base --is-ancestor main HEAD 2>/dev/null; then
+    echo "note: this worktree is behind main ($(git rev-list --count HEAD..main) commits); \
+git merge --ff-only main brings it up to date" >&2
+fi
+unset git_dir common_dir
