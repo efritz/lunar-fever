@@ -66,7 +66,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: A spore kind in the model.
 - [x] 2026-12-05: The puff.
 - [x] 2026-12-05: `world.Launch`.
-- [ ] The key.
+- [x] 2026-12-05: The key.
 - [ ] The picture.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -88,6 +88,9 @@ longer does until the end. What a page says of work that is not built yet is not
   `World` counted down by the motes system: there is one player, and a switch of bodies
   should not give a second launch. `Launch` also needs the scientist to be infected, since
   the spore is the infection's.
+
+- 2026-12-05: The key is `f`, the one letter beside the others that nothing read, and the
+  control hint reads "Launch a spore".
 
 ## Discoveries
 

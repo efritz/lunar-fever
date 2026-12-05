@@ -40,6 +40,7 @@ func controls() []control {
 		{"Mouse", "Face that way"},
 		{"Hold E", "Choose what to do"},
 		{"Q", "Drop the last item"},
+		{"F", "Launch a spore"},
 		{"Click", "Send the scientists"},
 		{"Space", "Camera to the player"},
 		{"Arrows", "Move the camera"},

@@ -14,7 +14,7 @@ func TestLaunchSendsASporeTheWayTheScientistFaces(t *testing.T) {
 	require.True(t, Infect(ctx, player))
 
 	physicsComponent, _ := ctx.PhysicsComponentManager.GetComponent(player)
-	physicsComponent.Body.SetOrient(float32(stdmath.Pi/2)) // a body faces up at no rotation, so this is east
+	physicsComponent.Body.SetOrient(float32(stdmath.Pi / 2)) // a body faces up at no rotation, so this is east
 
 	require.True(t, CanLaunch(ctx, player))
 	require.True(t, Launch(ctx, player))

@@ -150,7 +150,7 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (`camera.Controller`,
 [engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
-into), interaction, the drop key, the damage key (which exists to try out
+into), interaction, the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which exists to try out
 a wound without finding a hazard), the poison key (which releases poison at the mouse), and
 the npc command. The key each reads is listed in
 [controls](../reference/controls.md).
