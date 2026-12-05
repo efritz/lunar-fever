@@ -32,7 +32,16 @@ what they record in [telemetry and profiling](../explanation/profiling.md).
 | `LUNAR_FEVER_CPUPROFILE`       | a file                                         | on exit, writes a CPU profile there, without recording telemetry                      |
 | `LUNAR_FEVER_MEMPROFILE`       | a file                                         | on exit, writes an allocation profile there, without recording telemetry              |
 | `LUNAR_FEVER_PROFILE_SECONDS`  | a number of seconds, not negative              | the session ends on its own once it has run this long; any other value is an error    |
-| `LUNAR_FEVER_TELEMETRY`        | anything not empty                             | records telemetry without the others, and prints it on exit                           |
+| `LUNAR_FEVER_TELEMETRY`        | anything not empty                             | records telemetry without the others, and prints it to stderr on exit                 |
+
+`LUNAR_FEVER_PROFILE_DIR` and `LUNAR_FEVER_PPROF` record telemetry as well, so their CPU
+profiles include the cost of measuring; `LUNAR_FEVER_CPUPROFILE` alone does not, and is the
+one for a profile that is to be treated as the truth about the code or fed to PGO. Control-C
+ends a session as `LUNAR_FEVER_PROFILE_SECONDS` does, and writes the files. `LUNAR_FEVER_PPROF`
+listens on loopback by default, and should not be exposed. Allocation sampling is raised to
+one sample per 4 KB whenever profiles are written or served, because the runtime default of
+512 KB leaves a small game's allocation profile nearly empty. A real-game run that nobody
+clicks in measures the render path and an idle update, since the npcs move only when sent.
 
 ## Tests, scripts, and the release server
 

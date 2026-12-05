@@ -140,8 +140,7 @@ an orientation, and velocities. There are no circles: round things are octagons
   that lasts is applied on every update, and one applied after the movement system has
   run is felt on the next update. A static body takes none. Nothing in the game applies
   a force at a point.
-- An orientation is in radians. With y pointing down, a positive angle turns clockwise on
-  screen ([units and coordinates](../reference/units-and-coordinates.md)).
+- An orientation is in radians ([units and coordinates](../reference/units-and-coordinates.md)).
 - The movement system publishes `EntityMovedEvent` for each body that a step moved or
   turned, and not for one it left as it was. A body that the collision system pushes is
   not announced. Nothing subscribes to the topic today.
@@ -207,7 +206,7 @@ an orientation, and velocities. There are no circles: round things are octagons
 
 `internal/engine/window/rendering`. One shader, one `SpriteBatch`, no framebuffers.
 
-- **The origin is the top left and y points down**, in window space and in the world.
+- Window space and the world share their axes ([units and coordinates](../reference/units-and-coordinates.md)).
 - A sprite is placed by its top left corner and rotated about `Origin`, which is relative
   to that corner.
 - Drawing is `Begin`, then draws, then `End`. A draw outside of those panics.

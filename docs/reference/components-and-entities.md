@@ -26,7 +26,8 @@ returns, and a typed manager that is a field of the `World` (`XComponentManager`
 
 ## Entities
 
-From the table of [the world](../explanation/world.md#what-is-in-it), checked against
+What each is, how it is built, and what it behaves like is in
+[the world](../explanation/world.md#what-is-in-it). Checked against
 `internal/game/world/entities.go` and `internal/game/world/npc/create.go`.
 
 | Thing      | Made by                 | Tag or groups     | Components                                    |

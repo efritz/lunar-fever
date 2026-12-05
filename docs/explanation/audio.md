@@ -39,10 +39,8 @@ beacon on the floor ─▶ client/sound ──▶ the same, and a Voice that is 
   The only error is a volume that is not understood.
 - **`audio.NewContext(player)`** is a context over any player and opens no device. The tests
   of the game use it through `clienttest.RecordAudio`.
-- **`LUNAR_FEVER_VOLUME`** is the volume of the device, from 0 to 1, and half by default.
-  Zero opens no device at all, which is what a profiling run wants
-  ([profiling.md](./profiling.md)). A value that is not a number from 0 to 1 stops the game
-  from starting, as the profiling variables do.
+- **The volume is `LUNAR_FEVER_VOLUME`** ([environment variables](../reference/environment-variables.md#the-game)).
+  Zero opens no device at all, which is what a profiling run wants.
 
 ## The mixer
 

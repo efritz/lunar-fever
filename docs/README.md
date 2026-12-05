@@ -73,15 +73,9 @@ and does not repeat it.
 | [explanation/profiling.md](./explanation/profiling.md)         | measuring anything, or adding a telemetry span                                                                    |
 | [explanation/releases.md](./explanation/releases.md)           | changing the release scripts or workflow, the release server, the update check, or how feedback is sent and read  |
 
-## The tools that check the code and these documents
+## Scripts and tools
 
-| Tool                      | What it is                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| `scripts/check.sh`        | Everything a change has to pass.                                                              |
-| `scripts/lint.sh`         | golangci-lint with the layer rules and the custom linters (`dev/linters/README.md`).          |
-| `scripts/screenshot.sh`   | Plays the real game by script and saves screenshots, for something other than a person ([the tool](./reference/screenshot-tool.md)). |
-| `scripts/harness-lint.sh` | Checks that the documents, the lint rules, and the tree agree (`dev/harness-lint/README.md`). |
-| `.agents/struggle-log`    | Where friction gets written down (`.agents/struggle-log/README.md`).                          |
-
-Every script and program is in [scripts and commands](./reference/scripts-and-commands.md).
-Where a fact goes, and how to write a page, is [how to write a document](./how-to/write-a-document.md).
+Every script and program, with its flags and exit codes, is in
+[scripts and commands](./reference/scripts-and-commands.md). Where friction with them goes
+is `.agents/struggle-log/README.md`. Where a fact goes, and how to write a page, is
+[how to write a document](./how-to/write-a-document.md).

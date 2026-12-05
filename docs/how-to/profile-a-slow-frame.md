@@ -24,8 +24,7 @@ skill (`.agents/skills/profile-game/SKILL.md`). A frame is slow past 8 ms, which
    `go tool pprof -top "$TMPDIR/profile/cpu.pprof"`. In the real game most CPU samples are
    `runtime.cgocall` into GL, so read the cost of drawing from telemetry.
 5. **If you want a profile you will treat as the truth,** use `LUNAR_FEVER_CPUPROFILE=file`
-   alone: `LUNAR_FEVER_PROFILE_DIR` and `LUNAR_FEVER_PPROF` also record telemetry, whose cost
-   is in the profile.
+   alone: the other variables also record telemetry, whose cost is in the profile.
 6. **If the question is whether it will scale,** use the `engine-scale` skill (`cmd/scale`).
 7. **After the fix, run the same command again** and compare, then run
    `./scripts/check.sh --short`.

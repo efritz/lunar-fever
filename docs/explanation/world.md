@@ -15,8 +15,7 @@ in [engine.md](./engine.md).
 `internal/game/world/world.go`. One value holds the whole state of a game: the tile map, the
 navigation mesh and lanes, the rooms, the entity, component, tag, and group managers, the
 collections the systems walk, the index of bodies, and the topics things are announced on
-(`EntityMoved`, `EntitiesCollided`, `EntityDamaged`, `EntityDied`, `WallBreached`,
-`ChargeFuseTicked`, `ChargeDetonated`).
+([events and topics](../reference/events-and-topics.md)).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](../reference/layering.md)).
@@ -48,15 +47,8 @@ Entities are made by functions in `internal/game/world/entities.go` and
 `internal/game/world/npc/create.go`. What a thing is, is its tag or its groups, named by
 constants in `internal/constants`.
 
-| Thing        | Made by                 | Tag or groups        | Components                           |
-| ------------ | ----------------------- | -------------------- | ------------------------------------ |
-| the player   | `world.CreatePlayer`    | player, scientist    | physics, health, interaction, inventory |
-| an npc       | `npc.Create`            | scientist, npc       | physics, health, pathfinding, inventory |
-| the rover    | `world.CreateRover`     | rover                | physics, rover                       |
-| a wall       | `world.CreateMapBodies` | wall                 | physics                              |
-| a door       | `world.CreateMapBodies` | door                 | physics, door                        |
-| a fixture    | `world.CreateMapBodies` | bench                | physics                              |
-| an object    | `world.CreateObject`    | object               | physics, object                      |
+The things, what makes each, and the components each carries are a table in
+[components and entities](../reference/components-and-entities.md#entities).
 
 - A scientist is the player or an npc. What is true of both, such as health and doors
   opening, is written against the scientist group.

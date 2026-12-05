@@ -2,28 +2,11 @@
 
 ## Environment variables (the game)
 
-Nothing is recorded, served, or written unless one of these is set. They are read in
-`window.Run` through `profiling.OptionsFromEnv` (`internal/engine/core/profiling`).
-
-| Variable                      | Effect                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `LUNAR_FEVER_PPROF=<addr>`    | Serve pprof and telemetry over http while the game runs. `1` means `localhost:6060`. Loopback by default; do not expose it. |
-| `LUNAR_FEVER_PROFILE_DIR=dir` | On exit write `cpu.pprof`, `heap.pprof`, `allocs.pprof`, `telemetry.txt`, `telemetry.json` to `dir`. CPU profiling runs from startup to exit. |
-| `LUNAR_FEVER_PROFILE_SECONDS=n` | Exit by itself after `n` seconds so an unattended run ends and writes its files. Control-C does the same.         |
-| `LUNAR_FEVER_CPUPROFILE=file` | On exit write a CPU profile to `file` and **do not record telemetry**. A pure profile, for PGO or for reading. |
-| `LUNAR_FEVER_MEMPROFILE=file` | On exit write an allocation profile to `file`, also without telemetry.                                             |
-| `LUNAR_FEVER_TELEMETRY=1`     | Record telemetry and print it to stderr on exit, with no profiles.                                                 |
-| `LUNAR_FEVER_START=gameplay`  | Skip the main menu and start in gameplay. Without it an unattended run sits in the menu.                           |
-| `LUNAR_FEVER_MAP=default`     | Use the default map (ten npcs) even when `map.dat` exists, so runs are comparable between machines.                |
-
-`LUNAR_FEVER_PROFILE_DIR` and `LUNAR_FEVER_PPROF` record telemetry as well, so their CPU profiles include the cost of
-measuring (small, but it is there). For a profile you will treat as the truth about the code, use `LUNAR_FEVER_CPUPROFILE`.
-
-Allocation sampling is raised to one sample per 4 KB whenever profiles are written or served, because the
-runtime default of 512 KB leaves a small game's allocation profile nearly empty.
-
-An unattended real-game run opens a window and the npcs stand still (they only move when clicked), so it
-measures the render path and an idle update path. Use the simulator for a busy update path.
+Nothing is recorded, served, or written unless one of the profiling variables is set. They
+are in `docs/reference/environment-variables.md`, with what each records. An unattended run
+also wants `LUNAR_FEVER_START=gameplay`, or it sits in the menu, and `LUNAR_FEVER_MAP=default`,
+so that runs are comparable between machines. Use the simulator for a busy update path: the
+npcs of an unattended real-game run stand still.
 
 ## HTTP endpoints (`LUNAR_FEVER_PPROF`)
 
