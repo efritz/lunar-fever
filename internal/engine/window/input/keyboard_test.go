@@ -174,6 +174,11 @@ func TestKeyboardCapture(t *testing.T) {
 	assert.True(t, k.Captured().IsKeyDown(glfw.KeyW))
 	assert.Equal(t, []rune{'a'}, k.Captured().Typed())
 
+	// A key held on is newly down once, as on the keyboard itself
+	k.Update()
+	assert.True(t, k.Captured().IsKeyDown(glfw.KeyA))
+	assert.False(t, k.Captured().IsKeyNewlyDown(glfw.KeyA))
+
 	// Released, it stays silent for the rest of the update, and then what is still held is
 	// down again.
 	k.Release()

@@ -107,10 +107,16 @@ func (s *KeyboardState) Captured() *KeyboardState {
 // take moves what the keyboard reports to the captured keyboard, and leaves this one
 // reporting nothing.
 func (s *KeyboardState) take() {
+	// What the captured keyboard last had is what it had before, so that a key held across
+	// updates is newly down in the first and not in the rest. This keyboard's own previous
+	// state is empty, as it reported nothing.
 	t := s.taken
-	t.curr, s.curr = s.curr, t.curr
-	t.prev, s.prev = s.prev, t.prev
-	t.struck, s.struck = s.struck, t.struck
+	t.curr, t.prev = t.prev, t.curr
+	clear(t.curr)
+	maps.Copy(t.curr, s.curr)
+	clear(t.struck)
+	maps.Copy(t.struck, s.struck)
+
 	clear(s.curr)
 	clear(s.prev)
 	clear(s.struck)

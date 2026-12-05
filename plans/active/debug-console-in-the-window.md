@@ -111,7 +111,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: Keys do not reach the game while the console is open (`KeyboardState.Capture`; the console and the test of the player are in the milestones below).
 - [x] 2026-12-05: The console, headless (`debug.Console`, `debug/repl.go`).
-- [ ] The window.
+- [x] 2026-12-05: The window (`replSystem`, `replRenderSystem`, seen with the screenshot tool; the tool's keys gain `backtick`).
 - [ ] The counter stays on stdout.
 - [ ] Take the rest of the terminal out.
 - [ ] Commands that do more than a display. Not yet: left for later.
@@ -134,6 +134,11 @@ longer does until the end. What a page says of work that is not built yet is not
   that update so that escape does not also open the pause menu.
 
 ## Discoveries
+
+- 2026-12-05: A key held on is newly down on every update of a captured keyboard if the
+  previous state is taken from the muted keyboard, which is empty. The captured keyboard keeps
+  its own previous state (`take`). A test that holds the backtick for several updates shows it,
+  and so did a script of the screenshot tool, where `key` holds a key for 80 ms.
 
 ## Where it went in docs
 

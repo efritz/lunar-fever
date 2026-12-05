@@ -16,6 +16,8 @@ var keyNames = func() map[string]glfw.Key {
 		"enter":     glfw.KeyEnter,
 		"return":    glfw.KeyEnter,
 		"tab":       glfw.KeyTab,
+		"backtick":  glfw.KeyGraveAccent,
+		"grave":     glfw.KeyGraveAccent,
 		"space":     glfw.KeySpace,
 		"backspace": glfw.KeyBackspace,
 		"up":        glfw.KeyUp,

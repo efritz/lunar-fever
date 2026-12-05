@@ -28,6 +28,10 @@ type Gameplay struct {
 	screens             *menu.Screens
 	updateSystemManager *system.Manager
 
+	// console is the REPL that opens on the backtick. The systems that run and draw it hold
+	// it too, and the tests read from the game whether it is open.
+	console *debug.Console
+
 	// sceneSystemManager draws the world, from the ground up, into the scene target, and
 	// distortionSystemManager the effects that move it into the distortion buffer. The
 	// composite draws the first over the window moved by the second. overlaySystemManager
@@ -104,17 +108,19 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 	base := navmesh.Construct(played.TileMap)
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
 	shockwaves := effects.NewShockwaves(gameCtx)
+	console := debug.NewConsole()
 
 	g := &Gameplay{
 		GameContext:             gameCtx,
 		screens:                 screens,
-		updateSystemManager:     newUpdateSystems(gameCtx, terminal),
+		updateSystemManager:     newUpdateSystems(gameCtx, terminal, console),
 		sceneSystemManager:      newSceneSystems(gameCtx),
 		distortionSystemManager: newDistortionSystems(gameCtx, shockwaves),
 		overlaySystemManager:    newOverlaySystems(gameCtx),
-		interfaceSystemManager:  newInterfaceSystems(gameCtx),
+		interfaceSystemManager:  newInterfaceSystems(gameCtx, console),
 		composite:               effects.NewComposite(gameCtx),
 		shockwaves:              shockwaves,
+		console:                 console,
 	}
 
 	level.Populate(gameCtx.World, played)
@@ -124,7 +130,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
 // leaves for them, then the camera, and then the sounds.
-func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *system.Manager {
+func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal, console *debug.Console) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
 		manager,
@@ -137,6 +143,7 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 		controls.NewDamageKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
 		debug.NewConsoleSystem(gameCtx, terminal),
+		debug.NewReplSystem(gameCtx, console),
 		debug.NewBreachKeySystem(gameCtx),
 		debug.NewBreachFeedbackSystem(gameCtx),
 	)
@@ -203,12 +210,13 @@ func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
 
 // newInterfaceSystems returns what draws the interface of a frame over the world. These
 // are drawn in the space of the window, after everything that is drawn through the camera.
-func newInterfaceSystems(gameCtx *client.GameContext) *system.Manager {
+func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *system.Manager {
 	manager := system.NewManager()
 	manager.Add(render.NewHealthHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewControlsHudRenderSystem(gameCtx), 0)
+	manager.Add(debug.NewReplRenderSystem(gameCtx, console), 1)
 
 	return manager
 }

@@ -286,6 +286,21 @@ A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, 
 `routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
 and the air means.
 
+**The backtick opens a console in the window**, a REPL over the top of it: the lines typed and
+what each answered, and under them the line being typed. It takes the lines that are listed
+below, and is the only place an answer is printed. The backtick or escape closes it.
+
+- **It holds the keyboard while it is open** (`input.KeyboardState.Capture`,
+  [engine.md](./engine.md#input-and-the-camera)): no other system sees a key or a character,
+  so `w` does not walk, `p` does not hide the overlay, and escape does not open the pause
+  menu. Closing it keeps the keyboard silent for the rest of that update. The world goes on
+  running, since what the overlays show is the world moving.
+- `Console` (`debug/repl.go`) is the state, with no window and no keys: the line and the
+  cursor, the history that up and down go through (a hundred lines), and the log that page
+  up and page down scroll (five hundred lines). `replSystem` reads the keys among the
+  controllers and `replRenderSystem` draws it, the last of the interface. The line is cut
+  to the printable characters of ASCII, which the font holds.
+
 **The terminal the game was started in controls it**, as a panel (`debug/panel.go`): a
 list of every display and set with what is shown marked, drawn in place and kept up to
 date with the game, `p` included.
