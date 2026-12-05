@@ -476,3 +476,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The engine is handed what it needs of the game** (`window.Config`: the title and size
   of the window, the font, the art) and imports nothing of it. The one place it
   knows the game's name is the `LUNAR_FEVER_` variables that `core/profiling` reads.
+- **A reader of text takes the keyboard, and the game is not asked to look away.** While
+  the debug console is open, `KeyboardState.Capture` has the keyboard report nothing, so a
+  control that is added later is kept from the typing without a line of its own. Chosen over
+  a flag on the game's context that every control checks, which is missed by the one that
+  forgets, and over handing the game another keyboard, since the camera controller keeps
+  the one it was made with. The cost is a second keyboard to read from for whatever took
+  the first, and that a key held when the capture ends is newly down again for the game.

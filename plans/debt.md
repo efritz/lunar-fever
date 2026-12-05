@@ -20,8 +20,6 @@ Intel Mac and Linux builds, feedback that one sender can fill and a server that 
 whole on every post, an upload that can leave a truncated manifest, and an update check on
 the render thread that panics. All of it is gathered in
 [active/release-server-and-updates-hardened.md](./active/release-server-and-updates-hardened.md).
-The terminal that a panic leaves in raw mode is in
-[active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md).
 
 ## Rooms and the mesh
 
@@ -120,20 +118,17 @@ What the effects of the air leave open. The topic document is
 
 ## The debug console
 
-- The debug overlay is controlled from a panel in the terminal that the game was started in,
-  which needs raw mode and is not there on Windows. The owner, 2026-12-05: a REPL that opens
-  in the window on the backtick should take its place, and stdout stays for output that
-  must not affect drawing, such as the frame rate counter.
-  [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
-
-## CI and the harness
-
-- `docs/reference/controls.md` and `README.md` call the panel of the debug overlay a thing of
-  the terminal, which [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
-  replaces and will correct.
+- The debug console runs lines that turn displays on and off, and nothing else. Commands that
+  do more are wanted, each a case in `execute` (`internal/game/client/debug/commands.go`)
+  and a line of `help`: those that change the running game or ask it something. The owner
+  asked on 2026-12-05 for them to be sent through the console later.
 
 ## Done
 
+- The debug overlay is controlled from a console that opens in the window on the backtick,
+  and stdout is output only: the frame rate, written over itself once a second, and the
+  terminal is never put in raw mode, so a panic does not leave it so, and the Windows build
+  has the console too. [explanation/client.md](../docs/explanation/client.md#the-debug-overlay)
 - The bench and the chair are drawn, and a crate, a locker, a console, and a table are
   added, and the default map is furnished with them: a table and a chair and a bench in the
   hub, consoles and lockers in the lab, consoles in the gallery, crates and lockers in the

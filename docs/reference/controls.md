@@ -22,7 +22,7 @@ the lines the debug console takes are under
 | left click               | sends the npcs to that point                                                           | `controls/npc_command_system.go`                         |
 | `x`                      | breaches the wall or door under the mouse, while the `breach` display is up            | `internal/game/client/debug/breach_key_system.go`        |
 | `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |
-| backtick                 | opens the debug console, and closes it; escape closes it too                           | `internal/game/client/debug/repl_system.go`              |
+| backtick                 | opens the debug console, and closes it; escape closes it too                           | `internal/game/client/debug/console_system.go`              |
 | tab                      | held, shows the objective                                                              | `gameplay/gameplay.go`, `menu/menu_objectives.go`        |
 | escape                   | opens the pause menu                                                                   | `gameplay/gameplay.go`                                   |
 
@@ -32,7 +32,7 @@ Open with the backtick. It holds every key of the game while it is open.
 
 | Input                         | Does                                                      | Read in                                             |
 | ----------------------------- | --------------------------------------------------------- | --------------------------------------------------- |
-| typing, backspace, delete     | write, delete before the cursor, delete after it          | `internal/game/client/debug/repl_system.go`         |
+| typing, backspace, delete     | write, delete before the cursor, delete after it          | `internal/game/client/debug/console_system.go`         |
 | left, right, home, end        | move the cursor                                           | the same                                            |
 | up, down                      | an older line, a newer line                               | the same                                            |
 | page up, page down            | scroll the log                                            | the same                                            |

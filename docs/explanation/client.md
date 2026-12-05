@@ -389,3 +389,19 @@ is the same point of the world for as long as the test leaves the camera where i
   because a system's constructor loads nothing.
 - What a control does is asserted on the world (where the body went, whether the door is
   locked), and not on what would be drawn.
+
+## Decisions
+
+Choices that were made between alternatives, with what each was chosen over and what it
+costs. [How to write a document](../how-to/write-a-document.md#where-a-fact-goes) says what
+belongs here.
+
+- **The debug commands are typed in the window and not in the terminal.** Chosen over a
+  panel in the terminal the game was started in, which needed raw mode (left on after a
+  panic, and not there on Windows), a goroutine for its reads, and ANSI drawing of its own.
+  The console reads the keys the game reads, runs on the game's thread, and is drawn by the
+  sprite batch, so it is the same on every platform. The cost is that the console covers the
+  top of the window while it is open, and that a command cannot be piped in.
+- **The frame rate is written to stdout and not drawn.** Chosen over a counter in the window,
+  which adds a draw to the frame it measures. The cost is that the rate is read from the
+  terminal the game was started in, and is not seen at all from a launcher that has none.
