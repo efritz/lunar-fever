@@ -8,7 +8,7 @@ description: Read the feedback players sent to the Lunar Fever release server fr
 A player writes feedback in a box on the pause menu, and it is kept on the
 release server until someone reads it (`docs/explanation/releases.md`, under Feedback). Harvesting is
 reading all of it, making one entry of those that say the same thing, and writing on each
-what became of it. What is worth acting on then becomes a line in `docs/plans` by the
+what became of it. What is worth acting on then becomes a line in `plans` by the
 `set-goals` skill. Nothing here changes the game.
 
 ## 0. What the feedback is
@@ -40,7 +40,7 @@ An exit of 2 means the server could not be asked, and says nothing of whether th
 feedback. Report it, and do not read it as none.
 
 Read every new entry before changing any. Note the version each came from: something said
-of an old release may already be fixed, which `git log` and `docs/plans/goals.md`, under
+of an old release may already be fixed, which `git log` and `plans/goals.md`, under
 Done, will show.
 
 ## 2. Consolidate what says the same thing
@@ -65,7 +65,7 @@ words they use. Make one entry of them, with a line of your own that says it pla
 | It is                                             | It goes to                                              |
 | ------------------------------------------------- | ------------------------------------------------------- |
 | something the game does not do, that is wanted    | `set-goals`, as a *reported* feature                    |
-| something built that is wrong or unfinished       | `set-goals`, as a line of `docs/plans/debt.md`          |
+| something built that is wrong or unfinished       | `set-goals`, as a line of `plans/debt.md`               |
 | already wanted, known, or done                    | nowhere new: the note names the line that has it        |
 | friction with the harness, from someone working here | the struggle log (`.agents/struggle-log/README.md`)  |
 | praise, a question, noise, or not about the game  | nowhere                                                 |
@@ -74,7 +74,7 @@ Before calling something broken, look for it: read the topic document, and where
 report is about how bodies move, run the simulator. A report that cannot be reproduced is
 still recorded, as one that was not.
 
-**The owner decides what the game is to become** (`docs/plans/goals.md`). What you bring
+**The owner decides what the game is to become** (`plans/goals.md`). What you bring
 them is a short list: each thing reported, how many reported it, what it would be, and
 whether you would keep it. Ask before anything is added to the goals as wanted.
 
@@ -103,7 +103,7 @@ An entry marked for a line that was never written is feedback lost.
 - **Clearing cannot be undone, so ask the owner first**, and say how many entries it will
   drop. The server keeps at most 1000 and refuses feedback past that, so triaged entries
   are cleared once what they led to is committed, and not kept as a record: the record is
-  the line in `docs/plans` and its commit.
+  the line in `plans` and its commit.
 - Never `clear new` or `clear all` to make room. Those drop what nobody has read. They are
   for the owner to ask for by name.
 

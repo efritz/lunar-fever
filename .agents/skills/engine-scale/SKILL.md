@@ -114,7 +114,7 @@ comes from the length of a route is a result of any large one. Say which.
 - Put the new numbers in the "Scale" section of `docs/explanation/profiling.md` with the date and the
   load, in place of the old ones, as "What is expensive today" is kept. What was found and
   fixed before is in the history of the file.
-- A finding that is worth doing goes to `docs/plans/debt.md` through the `set-goals` skill.
+- A finding that is worth doing goes to `plans/debt.md` through the `set-goals` skill.
 - A change to the workload itself (the room size in `scale/layout.go`, the behaviors, the
   walk) makes every earlier number meaningless. Say so in the commit, and take a new
   baseline.

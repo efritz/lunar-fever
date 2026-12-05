@@ -10,7 +10,7 @@ what it relies on is not plain from the call. Telemetry and profiling are in
 skill.
 
 The engine knows nothing of the game. `core` needs no window and is what the headless world
-is built on; `window` opens one ([layering.md](../layering.md)).
+is built on; `window` opens one ([layering.md](../reference/layering.md)).
 
 ## The loop
 
@@ -139,7 +139,7 @@ an orientation, and velocities. There are no circles: round things are octagons
   the next step of the movement system turns into velocity and then clears, so a push
   that lasts is applied on every update, and one applied after the movement system has
   run is felt on the next update. A static body takes none. Nothing in the game applies
-  a force at a point yet.
+  a force at a point.
 - An orientation is in radians. With y pointing down, a positive angle turns clockwise on
   screen ([units and coordinates](../reference/units-and-coordinates.md)).
 - The movement system publishes `EntityMovedEvent` for each body that a step moved or
@@ -164,23 +164,16 @@ an orientation, and velocities. There are no circles: round things are octagons
   (`penetrationCorrectionRate`): four fifths in 8 ms, exactly, which is what the simulator
   and the tests step by. It never passes the whole overlap, so a long update pushes bodies
   to where they touch and no further, and an update of no time moves nothing. An overlap
-  of less than 0.01 (`penetrationAllowance`) is left alone. It used to be four fifths on
-  every update whatever the time. Two boxes at rest, half a unit into one another, were
-  then left this deep:
-
-  | Updates of | after 8 ms, before | after 16 ms, before | after 8 ms, now | after 16 ms, now |
-  | ---------- | ------------------ | ------------------- | --------------- | ---------------- |
-  | 1 ms       | 0.004              | 0.004               | 0.100           | 0.020            |
-  | 2 ms       | 0.004              | 0.004               | 0.100           | 0.020            |
-  | 4 ms       | 0.020              | 0.004               | 0.100           | 0.020            |
-  | 8 ms       | 0.100              | 0.020               | 0.100           | 0.020            |
-  | 16 ms      | not yet updated    | 0.100               | not yet updated | 0.020            |
-
-  A box pushed into a wall by a force that would walk it (0.0007 units per millisecond
-  squared) rested 0.010, 0.008, 0.003, 0.011, 0.045, and 0.179 deep after each update of
-  1, 2, 4, 8, 16, and 32 ms. It now rests 0.010, 0.010, 0.009, 0.011, 0.008, and 0.001
-  deep. How deep it is before the correction still grows with the update (0.011 at 1 ms,
-  0.056 at 8 ms, 0.19 at 16 ms), since that is how far the force moves it in one.
+  of less than 0.01 (`penetrationAllowance`) is left alone. A share that did not depend on
+  the time would leave resting bodies deeper the longer the updates were, so this one is
+  held by tests that step by 1 to 32 ms:
+  - Two boxes at rest, half a unit into one another, are left 0.100 deep after an 8 ms
+    update and 0.020 after a 16 ms one, whatever updates of 1, 2, 4, or 8 ms came before.
+  - A box pushed into a wall by a force that would walk it (0.0007 units per millisecond
+    squared) rests 0.010, 0.010, 0.009, 0.011, 0.008, and 0.001 deep after each update of
+    1, 2, 4, 8, 16, and 32 ms. How deep it is before the correction grows with the update
+    (0.011 at 1 ms, 0.056 at 8 ms, 0.19 at 16 ms), since that is how far the force moves
+    it in one.
 - The bounce of a contact is fixed before the passes begin. Deriving it from the velocity
   during them would scale it down with every pass.
 - **The `BodyIndex` knows where a body was at the last step.** A body moved by anything
@@ -431,13 +424,13 @@ directory to write to:
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
-- **The game updates as fast as it can, and vsync is off.** The loop used to wait out a
-  step of 8 ms between updates, a number nothing had chosen for a reason. Now nothing
-  paces it: the less time between updates, the sooner a key is acted on and the smaller
-  the move each update makes. Left to the display, the swap of buffers would wait for it
-  and hold the loop to the display's rate. Measured on the default map, the game went from
-  120 updates a second to about 830, each of 0.03 ms with a render of 0.6 ms. The cost is
-  a core that is never left idle for longer than the wait for a whole millisecond, which
+- **The game updates as fast as it can, and vsync is off.** Chosen over waiting out a step
+  of 8 ms between updates, a number nothing had chosen for a reason, which holds the game to
+  120 updates a second. Nothing paces it: the less time between updates, the sooner a key is
+  acted on and the smaller the move each update makes. Left to the display, the swap of
+  buffers would wait for it and hold the loop to the display's rate. On the default map the
+  game runs at about 830 updates a second, each of 0.03 ms with a render of 0.6 ms. The cost
+  is a core that is never left idle for longer than the wait for a whole millisecond, which
   was 43% of that run and falls to nothing as a frame comes to take a millisecond: the
   game uses as much of one core as it can get, and a laptop on its battery pays for it.
   The other cost is that the rate differs from machine to machine, so anything that

@@ -7,7 +7,7 @@ fails. The procedure, with the judgment about when not to, is the `add-a-linter`
 (`.agents/skills/add-a-linter/SKILL.md`).
 
 - **If the rule is about which package may import which,** add a depguard rule in
-  `.golangci.yml` and the layer in [layering](../layering.md), not a linter.
+  `.golangci.yml` and the layer in [layering](../reference/layering.md), not a linter.
   `./scripts/harness-lint.sh --check layering` then holds that the two agree.
 - **If the rule is about documents, configuration, or files existing,** add a check to
   `dev/harness-lint` ([how it works](../../dev/harness-lint/README.md)).

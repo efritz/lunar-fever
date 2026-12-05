@@ -28,11 +28,18 @@ Ask what the reader is doing, and what they need from the page.
   does not repeat it.
 - **A new page needs a row in [the index](../README.md)**, and no line in `AGENTS.md`, which
   has no room for one per document.
-- **Three paths are fixed and stay where they are:** `docs/layering.md` (a reference to the
-  layers, read by `harness-lint` and by a linter), `docs/audio.md` (an explanation of sound that
-  also holds its how-to), and `docs/plans` (the plans, a record of work and not documentation
-  of the game: [how they are kept](../plans/README.md)). The index lists the first two under
-  the kind they mostly are.
+- **Every page is in a folder of its kind**, and `docs` holds nothing else: no page is
+  directly under it but the index, and none is for a plan. The pages that tools read have
+  paths of their own, such as [layering](../reference/layering.md), which `harness-lint` and a
+  linter read; a tool that reads a page names its path in a constant, and the move of a
+  page changes it there.
+- **`docs` describes the repository as it is now.** It never holds a plan, progress,
+  history, or an intention: not "planned", "not done yet", "was changed from", "used to",
+  or a milestone. A limit of what exists is a present fact and is written as one ("an npc
+  cannot work at anything"). Work that is wanted, or in flight, is in [plans](../../plans/README.md),
+  outside of `docs`, where it is expected to go stale. When work finishes, what it
+  established moves into the page that describes that part, as a statement of how things
+  are, and the plan is deleted.
 
 ## Where a fact goes
 
@@ -48,7 +55,9 @@ everything else points there.
 | a unit, an axis, or what a number is counted in                          | [units and coordinates](../reference/units-and-coordinates.md)           |
 | how code or a test is usually written                                    | [conventions.md](../reference/conventions.md)                                 |
 | why these lines of code are as they are                                  | a comment on them                                                  |
-| something the code does not do yet, or does against its own rule         | the document of that part, said plainly, where the rule is stated  |
+| something the code does not do, or does against its own rule             | the document of that part, said plainly as a present fact, where the rule is stated |
+| something that is wanted, a known flaw to fix, or work in flight         | [plans](../../plans/README.md): a line in `goals.md` or `debt.md`, or a plan in `active/`, and not `docs` |
+| what a finished piece of work taught                                     | the page of `docs` for that part, in the commit that finishes the work, and not left in its plan |
 
 - **A decision is written with its reason, or not at all.** An entry under `Decisions` says
   what was chosen, what it was chosen over, why, and what it costs. A choice whose reason

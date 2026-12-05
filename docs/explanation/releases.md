@@ -180,12 +180,11 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   when it could not be asked. `clear` is always told what to clear. A test in `cmd/server`
   runs the script against a server, which is all that holds the two together.
 
-## Not done
+## What a release does not cover
 
-- Nothing limits how often one sender writes feedback, so one sender can fill the 1000
-  entries and feedback is then refused until some are cleared.
-
-- Nothing is signed or notarized, on either platform.
-- The Windows binary and its update have been built and never run on Windows.
-- There is no build for Intel Macs or for Linux. A game on a platform with no release finds
-  no entry for itself and offers nothing.
+- **A build is not signed or notarized, on either platform.** A browser saves the macOS
+  binary quarantined.
+- **The Windows binary and its update are built by the workflow and have not been run on
+  Windows.**
+- **There is a build for Apple silicon and for Windows, and none for Intel Macs or Linux.**
+  A game on a platform with no release finds no entry for itself and offers nothing.

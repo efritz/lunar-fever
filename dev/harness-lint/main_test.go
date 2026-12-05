@@ -418,13 +418,10 @@ func TestDocsIndex(t *testing.T) {
 		docsIndex: "| Document | Read it before |\n| --- | --- |\n" +
 			"| [explanation/world.md](./explanation/world.md) | changing the world |\n" +
 			"| [how-to/fix.md](./how-to/fix.md) | fixing |\n" +
-			"| [layering.md](./layering.md) | adding a package |\n" +
-			"| [plans/README.md](./plans/README.md) | planning |\n",
-		"docs/explanation/world.md": "# World\n\n**Kind:** explanation\n\nText.\n",
-		"docs/how-to/fix.md":        "# How to fix\n\n**Kind:** how-to guide\n",
-		"docs/layering.md":          "# Layering\n",
-		"docs/plans/README.md":      "# Plans\n",
-		"docs/plans/goal.md":        "# Not a document of the index\n",
+			"| [reference/layering.md](./reference/layering.md) | adding a package |\n",
+		"docs/explanation/world.md":  "# World\n\n**Kind:** explanation\n\nText.\n",
+		"docs/how-to/fix.md":         "# How to fix\n\n**Kind:** how-to guide\n",
+		"docs/reference/layering.md": "# Layering\n\n**Kind:** reference\n",
 	}
 	assertCodes(t, runDocsIndex(repoWith(t, files)))
 
@@ -440,6 +437,11 @@ func TestDocsIndex(t *testing.T) {
 		"docs/stray.md":          "# Stray\n",
 		"docs/notes/whatever.md": "# Notes\n\n**Kind:** reference\n",
 	}))), "document-not-indexed", "document-has-no-kind-folder", "document-has-no-kind-folder")
+
+	// docs describes the repository as it is, so plans are not kept in it.
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{
+		"docs/plans/goals.md": "# Goals\n",
+	}))), "document-not-indexed", "document-has-no-kind-folder")
 }
 
 func TestBudget(t *testing.T) {
@@ -503,7 +505,6 @@ func TestDocPaths(t *testing.T) {
 		".agents/skills/profile/scripts/run.sh":  "",
 		".agents/skills/profile/references/a.md": "Run `scripts/run.sh`, which is beside this skill, and `scripts/gone.sh`, which is not.\n",
 		".agents/struggle-log/1780000001":        "`internal/gone` is not checked in an entry\n",
-		"docs/plans/completed/a-record.md":       "`internal/gone` is not checked in a completed plan\n",
 		"docs/good.md": "Paths that exist: `internal/world/world.go`, `internal/world`, `./scripts/check.sh`,\n" +
 			"`internal/world/...`, `internal/world/world.go:12`, `internal/world/`.\n\n" +
 			"What is generated and not committed: `internal/made` and `internal/made/a.wav`.\n\n" +
@@ -529,22 +530,21 @@ func TestDocLinks(t *testing.T) {
 		"README.md": "[the documents](./docs/README.md) and [the world](docs/world.md#the-world-1)\n",
 		"docs/README.md": "# Documents\n\n## Where a fact goes\n\n" +
 			"[here](#where-a-fact-goes), [the world](./world.md), [its update](world.md#the-update-in-order),\n" +
-			"[the `World`](./world.md#the-world), [a plan](./plans/completed/a-record.md#outcome),\n" +
-			"[a directory](./plans), [the site](https://example.com/gone.md#gone), [mail](mailto:someone@example.com).\n\n" +
+			"[the `World`](./world.md#the-world), [a plan](../plans/goals.md#features-wanted),\n" +
+			"[a directory](../plans), [the site](https://example.com/gone.md#gone), [mail](mailto:someone@example.com).\n\n" +
 			"Not links: `[gone](./gone.md)`, and\n\n```\n[gone](./gone.md#gone)\n```\n",
 		"docs/world.md": "# The world\n\n## The `World`\n\n## The update, in order\n\n## The world\n\n" +
 			"```\n## Not a heading\n```\n",
-		"docs/plans/goals.md":              "# Goals\n",
-		"docs/plans/template.md":           "For: a feature in [goals.md](../goals.md), written from where a plan is.\n",
-		"docs/plans/completed/a-record.md": "# A record\n\n## Outcome\n\n[gone](../world.md) is not checked in a completed plan\n",
-		".agents/struggle-log/1780000001":  "[gone](./gone.md) is not checked in an entry\n",
+		"plans/goals.md":                  "# Goals\n\n## Features wanted\n",
+		"plans/template.md":               "For: a feature in [goals.md](../goals.md), written from where a plan is.\n",
+		".agents/struggle-log/1780000001": "[gone](./gone.md) is not checked in an entry\n",
 	}
 	assertCodes(t, runDocLinks(repoWith(t, files)))
 
 	bad := repoWith(t, with(files, map[string]string{
 		"docs/bad.md": "[gone](./gone.md), [gone again](./gone.md), [from the root](docs/world.md),\n" +
 			"[no heading](./world.md#not-a-heading), [here](#nowhere), [a fourth world](world.md#the-world-3).\n",
-		"docs/plans/template.md": "For: a feature in [goals.md](./goals.md), written from where the template is.\n",
+		"plans/template.md": "For: a feature in [goals.md](./goals.md), written from where the template is.\n",
 	}))
 
 	findings := runDocLinks(bad)
@@ -554,7 +554,7 @@ func TestDocLinks(t *testing.T) {
 		"link-target-missing", "link-target-missing", "link-target-missing",
 	)
 
-	for i, path := range []string{"docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/plans/template.md"} {
+	for i, path := range []string{"docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "docs/bad.md", "plans/template.md"} {
 		if findings[i].Path != path {
 			t.Errorf("finding %d is in %s, want %s", i, findings[i].Path, path)
 		}
@@ -566,52 +566,47 @@ const planTemplate = "# The name of the plan\n\nFor: what it serves.\n\n" +
 	"## Plan of work\n\n1. **The first milestone.** ...\n\n" +
 	"```\n## Not a heading\n```\n\n" +
 	"## Progress\n\nOne line per milestone.\n\n- [ ] The first milestone.\n\n" +
-	"## Outcome\n\nWritten when the plan is finished: what was built,\nand what was left out.\n"
+	"## Where it went in docs\n\nOne line per page.\n\n- [ ] explanation/x.md: what it established.\n"
 
-// plan returns a plan with the given lines of progress and the given outcome.
-func plan(progress, outcome string) string {
+// plan returns a plan with the given lines of progress and of where it went in docs.
+func plan(progress, docs string) string {
 	return "# Doors hold air\n\nFor: a feature.\n\n" +
 		"## Goal\n\nA door holds air.\n\n" +
 		"## Plan of work\n\n1. **Doors.** They hold air.\n\n" +
 		"## Progress\n\n" + progress + "\n" +
-		"## Outcome\n\n" + outcome
+		"## Where it went in docs\n\n" + docs
 }
 
 func TestPlans(t *testing.T) {
 	const (
-		done        = "- [x] 2026-11-30: Doors.\n"
-		open        = "- [ ] Doors.\n"
-		written     = "Doors hold air.\n"
-		placeholder = "Written when the plan is finished: what was built, and what\nwas left out.\n"
+		done = "- [x] 2026-11-30: Doors.\n"
+		open = "- [ ] Doors.\n"
+
+		docsDone = "- [x] explanation/rooms.md: doors hold air.\n"
+		docsOpen = "- [ ] explanation/rooms.md: doors hold air.\n"
 	)
 
 	good := map[string]string{
-		"docs/plans/README.md":   "# Plans\n\n- [ ] not a plan, so not read\n",
-		"docs/plans/template.md": planTemplate,
-		"docs/plans/goals.md": "# Goals\n\n## Features wanted\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n" +
-			"- **Air.** [what air is](../rooms.md) and [elsewhere](https://example.com/active/air.md)\n\n" +
-			"## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
-		"docs/plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
-			"## Done\n\n- Windows were given up. [completed/given-up.md](./completed/given-up.md)\n",
-		"docs/plans/diagram.png": "not Markdown, so not a plan",
-		// In flight: a box is open, or every box is checked and the outcome is not written.
-		"docs/plans/active/doors-hold-air.md": plan(done+"  Stopped with the test half-written.\n"+open, ""),
-		"docs/plans/active/walls-hold-air.md": plan(done, placeholder),
-		// Finished, with a section of its own, a dropped milestone, and a box in the outcome.
-		"docs/plans/completed/rooms.md": strings.Replace(
-			plan(done+"- [X] 2026-12-01: Dropped: windows.\n", written+"\n- [ ] not a box of the progress\n"),
-			"## Progress", "## Risks\n\nNone.\n\n## Progress", 1),
-		// Given up before any milestone was written.
-		"docs/plans/completed/given-up.md": plan("", "Given up: the owner chose otherwise.\n"),
+		"plans/README.md":   "# Plans\n\n- [ ] not a plan, so not read\n",
+		"plans/template.md": planTemplate,
+		"plans/goals.md": "# Goals\n\n## Features wanted\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n" +
+			"- **Air.** [what air is](../docs/explanation/rooms.md) and [elsewhere](https://example.com/active/air.md)\n\n" +
+			"## Done\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md#doors)\n",
+		"plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
+			"## Done\n\n- Windows were given up. [rooms](../docs/explanation/rooms.md)\n",
+		"plans/diagram.png": "not Markdown, so not a plan",
+		// In flight: a box is open, or the work is done and the docs are not.
+		"plans/active/doors-hold-air.md": plan(done+"  Stopped with the test half-written.\n"+open, docsOpen),
+		"plans/active/walls-hold-air.md": plan(done, docsOpen),
 	}
 	assertCodes(t, runPlans(repoWith(t, good)))
 
 	// Nothing is in flight, so there is no active directory.
 	assertCodes(t, runPlans(repoWith(t, with(good, map[string]string{
-		"docs/plans/active/doors-hold-air.md": "",
-		"docs/plans/active/walls-hold-air.md": "",
-		"docs/plans/goals.md":                 "# Goals\n\n## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
-		"docs/plans/debt.md":                  "# Debt\n\n## Done\n\n- Given up. [completed/given-up.md](./completed/given-up.md)\n",
+		"plans/active/doors-hold-air.md": "",
+		"plans/active/walls-hold-air.md": "",
+		"plans/goals.md":                 "# Goals\n\n## Done\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md)\n",
+		"plans/debt.md":                  "# Debt\n",
 	}))))
 
 	// No plans at all, and no directory.
@@ -625,23 +620,28 @@ func TestPlans(t *testing.T) {
 	}{
 		{
 			name:    "a plan at the root",
-			changes: map[string]string{"docs/plans/doors.md": plan(open, "")},
+			changes: map[string]string{"plans/doors.md": plan(open, docsOpen)},
 			codes:   []string{"plan-outside-state"},
 		},
 		{
 			name:    "a plan in a directory that is not a state",
-			changes: map[string]string{"docs/plans/proposed/doors.md": plan(open, "")},
+			changes: map[string]string{"plans/proposed/doors.md": plan(open, docsOpen)},
 			codes:   []string{"plan-outside-state"},
 		},
 		{
 			name:    "a plan nested in a state",
-			changes: map[string]string{"docs/plans/active/doors/part-one.md": plan(open, "")},
+			changes: map[string]string{"plans/active/doors/part-one.md": plan(open, docsOpen)},
 			codes:   []string{"plan-outside-state"},
+		},
+		{
+			name:    "a finished plan that is kept",
+			changes: map[string]string{"plans/completed/rooms.md": plan(done, docsDone)},
+			codes:   []string{"plan-completed-kept"},
 		},
 		{
 			name: "a section is missing",
 			changes: map[string]string{
-				"docs/plans/completed/rooms.md": strings.Replace(plan(done, written), "## Plan of work", "## Steps", 1),
+				"plans/active/doors-hold-air.md": strings.Replace(plan(done, docsOpen), "## Plan of work", "## Steps", 1),
 			},
 			codes:   []string{"section-missing"},
 			problem: "the plan has no `## Plan of work` section, which the template has after `## Goal`",
@@ -649,89 +649,89 @@ func TestPlans(t *testing.T) {
 		{
 			name: "a section is out of order",
 			changes: map[string]string{
-				"docs/plans/completed/rooms.md": "# Rooms\n\n## Outcome\n\nBuilt.\n\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done,
+				"plans/active/doors-hold-air.md": "# Rooms\n\n## Where it went in docs\n\n" + docsOpen + "\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done,
 			},
 			codes:   []string{"section-missing"},
-			problem: "line 3 has `## Outcome` out of order; the template has it after `## Progress`",
+			problem: "line 3 has `## Where it went in docs` out of order; the template has it after `## Progress`",
 		},
 		{
-			name: "the progress is missing, so the state is not read",
+			name: "the docs section is missing, so the state is not read",
 			changes: map[string]string{
-				"docs/plans/completed/rooms.md": "# Rooms\n\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Outcome\n\n",
+				"plans/active/doors-hold-air.md": "# Rooms\n\n## Goal\n\nRooms.\n\n## Plan of work\n\nOne.\n\n## Progress\n\n" + done,
 			},
 			codes: []string{"section-missing"},
 		},
 		{
 			name:    "an active plan that is finished",
-			changes: map[string]string{"docs/plans/active/doors-hold-air.md": plan(done, written)},
+			changes: map[string]string{"plans/active/doors-hold-air.md": plan(done, docsDone)},
 			codes:   []string{"active-plan-finished"},
-			problem: "every box of the progress is checked and the outcome (line 17) is written, so the plan is finished, and it is still in active/",
+			problem: "every box of the progress (line 13) and of where it went in docs (line 17) is checked, so the work is finished, and the plan is still in active/",
 		},
 		{
-			name:    "a completed plan with an open box",
-			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done+open, written)},
-			codes:   []string{"completed-plan-unfinished"},
-			problem: "line 16 is an unchecked box of the progress, and the plan is in completed/",
+			name:    "work is done and the docs are not",
+			changes: map[string]string{"plans/active/doors-hold-air.md": plan(done, docsOpen)},
 		},
 		{
-			name:    "a completed plan with no outcome",
-			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done, "\n")},
-			codes:   []string{"completed-plan-unfinished"},
-		},
-		{
-			name:    "a completed plan with the outcome of the template",
-			changes: map[string]string{"docs/plans/completed/rooms.md": plan(done, placeholder)},
-			codes:   []string{"completed-plan-unfinished"},
-			problem: "the outcome (line 17) is empty or is still the text of the template, and the plan is in completed/",
+			name:    "a plan with no boxes in the docs section is not finished",
+			changes: map[string]string{"plans/active/doors-hold-air.md": plan(done, "Nothing yet.\n")},
 		},
 		{
 			name: "an active plan that nothing links",
 			changes: map[string]string{
-				"docs/plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n\n## Done\n\n- [completed/rooms.md](./completed/rooms.md)\n",
+				"plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n\n## Done\n\n- [rooms](../docs/explanation/rooms.md)\n",
 			},
 			codes: []string{"plan-not-linked"},
 		},
 		{
-			name: "a plan that was moved to completed without its line",
+			name: "a plan that was deleted without its line",
 			changes: map[string]string{
-				"docs/plans/active/doors-hold-air.md":    "",
-				"docs/plans/completed/doors-hold-air.md": plan(done, written),
+				"plans/active/doors-hold-air.md": "",
 			},
-			codes:   []string{"completed-plan-not-listed", "plan-link-dead"},
-			problem: "no line under `## Done` of goals.md or debt.md links the plan, so what it built still reads as wanted or in flight, or is not on either page",
+			codes:   []string{"plan-link-dead"},
+			problem: "line 5 links plans/active/doors-hold-air.md, and no plan is there",
 		},
 		{
 			name: "a link to a plan that is not there, with no plan left at all",
 			changes: map[string]string{
-				"docs/plans/active/doors-hold-air.md": "",
-				"docs/plans/active/walls-hold-air.md": "",
-				"docs/plans/completed/rooms.md":       "",
-				"docs/plans/completed/given-up.md":    "",
-				"docs/plans/goals.md":                 "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md)\n",
-				"docs/plans/debt.md":                  "# Debt\n",
+				"plans/active/doors-hold-air.md": "",
+				"plans/active/walls-hold-air.md": "",
+				"plans/goals.md":                 "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md)\n",
+				"plans/debt.md":                  "# Debt\n",
 			},
 			codes:   []string{"plan-link-dead"},
-			problem: "line 3 links docs/plans/active/doors-hold-air.md, and no plan is there",
+			problem: "line 3 links plans/active/doors-hold-air.md, and no plan is there",
 		},
 		{
-			name: "a completed plan linked from a line that is not in a done list",
+			name: "a done list that links a plan",
 			changes: map[string]string{
-				"docs/plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n" +
-					"- Windows. [completed/given-up.md](./completed/given-up.md)\n",
+				"plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
+					"## Done\n\n- Windows. [active/walls-hold-air.md](./active/walls-hold-air.md)\n",
 			},
-			codes: []string{"completed-plan-not-listed"},
+			codes: []string{"done-links-plan"},
+		},
+		{
+			name: "a done list that links a plan that is gone",
+			changes: map[string]string{
+				"plans/goals.md": "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md)\n\n## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
+			},
+			codes: []string{"done-links-plan"},
 		},
 		{
 			name: "boxes checked with no date, a date that does not exist, and a date that is not first",
 			changes: map[string]string{
-				"docs/plans/active/doors-hold-air.md": plan("- [x] Doors.\n- [x] 2026-13-45: Walls.\n- [x] Windows, 2026-11-30.\n"+open, ""),
+				"plans/active/doors-hold-air.md": plan("- [x] Doors.\n- [x] 2026-13-45: Walls.\n- [x] Windows, 2026-11-30.\n"+open, docsOpen),
 			},
 			codes:   []string{"progress-undated", "progress-undated", "progress-undated"},
 			problem: "line 15 checks a box off without the date it was finished",
 		},
 		{
 			name:    "a template with no progress",
-			changes: map[string]string{"docs/plans/template.md": strings.Replace(planTemplate, "## Progress", "## Log", 1)},
+			changes: map[string]string{"plans/template.md": strings.Replace(planTemplate, "## Progress", "## Log", 1)},
+			codes:   []string{"template-unreadable"},
+		},
+		{
+			name:    "a template with no docs section",
+			changes: map[string]string{"plans/template.md": strings.Replace(planTemplate, "## Where it went in docs", "## Outcome", 1)},
 			codes:   []string{"template-unreadable"},
 		},
 	}

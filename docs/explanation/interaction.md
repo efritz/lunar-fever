@@ -27,7 +27,7 @@ everything that does not need a window, so it is tested without one:
 - **A scientist who is driving the rover has the rover in reach and nothing else**
   (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
 - Only an entity with an `InteractionComponent` can interact, and only the player is given
-  one. An npc cannot work at anything yet.
+  one. An npc cannot work at anything.
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
   scientist can do it as things stand. **What a thing offers does not change with its state**: a door always
   offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is

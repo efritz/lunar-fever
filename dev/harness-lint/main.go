@@ -44,7 +44,7 @@ type check struct {
 // checks are listed with the ones that fail silently first: an unlisted package or an
 // unregistered linter is not enforced and nothing else says so.
 var checks = []check{
-	{"layering", "docs/layering.md, the package tree, and the depguard rules agree", runLayering},
+	{"layering", "docs/reference/layering.md, the package tree, and the depguard rules agree", runLayering},
 	{"linters", "every custom linter is enabled, configured, tested, and documented", runLinters},
 	{"skills", "every skill has a name and a description and is listed in AGENTS.md", runSkills},
 	{"budget", "AGENTS.md, which is loaded into every session, stays small", runBudget},
@@ -52,7 +52,7 @@ var checks = []check{
 	{"struggle-log", "struggle log entries are one short line in a file named for the time", runStruggleLog},
 	{"generated", "what scripts/generate.sh makes is not committed, and check.sh makes it", runGenerated},
 	{"docs-index", "docs/README.md lists every document under docs", runDocsIndex},
-	{"plans", "a plan under docs/plans has the template's sections and is in the directory of its state", runPlans},
+	{"plans", "a plan in plans/active has the template's sections, and no plan is kept once it is finished", runPlans},
 	{"doc-paths", "repository paths quoted in Markdown exist", runDocPaths},
 	{"doc-links", "links between Markdown files lead to a file, and to a heading it has", runDocLinks},
 }

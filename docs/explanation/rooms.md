@@ -54,8 +54,8 @@ only such rule is one npc's own, on its pathfinding component.
   into nodes with `World.NodeRoom`. A doorway is in no room and may always be entered. An
   npc that has been carried outside counts as standing in the room nearest it.
 - A `Mesh` knows which of its nodes have a way between them (`islands`), so a plan to
-  somewhere that cannot be reached fails at once, where the search used to look at every
-  node it could reach first.
+  somewhere that cannot be reached fails at once, without a search of every node that can be
+  reached.
 - Only the way to the goal is held to `CanEnter`. Choosing a place to stand near a target
   and stepping aside are not.
 

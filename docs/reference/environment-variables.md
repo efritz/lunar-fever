@@ -17,7 +17,7 @@ The simulator and the screenshot tool take flags, listed by `-help`.
 A volume that is not a number from 0 to 1 stops the game from starting. `cmd/screenshot`
 sets `LUNAR_FEVER_MAP=default` itself unless it is given `-map saved`. See
 [the world](../explanation/world.md#placing-a-level) for the maps and
-[audio](../audio.md) for the sound.
+[audio](../explanation/audio.md) for the sound.
 
 ## Profiling
 

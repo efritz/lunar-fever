@@ -11,7 +11,7 @@ that come first.
    entities do, it goes in `internal/game/world` (or `world/npc` for npcs). If it reads the
    keyboard or mouse, it goes in `internal/game/client/controls`. If it draws, it goes in
    `internal/game/client/render` (or `client/debug` if only the debug overlay shows it).
-   Which package may import which is in [layering](../layering.md), and lint enforces it.
+   Which package may import which is in [layering](../reference/layering.md), and lint enforces it.
 2. **If it reads input and changes the world, split it.** Put the decision in `world` as a
    function that takes plain values, and a thin system in `controls` that reads the input and
    calls it. That is what lets the simulator run everything that matters without a window.

@@ -1,8 +1,15 @@
 # Documentation
 
-`AGENTS.md` at the root holds what every task needs. These hold the rest. They follow
-[Diataxis](https://diataxis.fr/): four kinds of page, each for a different need, so find the
-section that matches what you are doing.
+`AGENTS.md` at the root holds what every task needs. These hold the rest.
+
+**`docs` describes the repository as it is now.** It holds reference, explanation, how-to
+guides, and tutorials ([Diataxis](https://diataxis.fr/)), and never a plan, progress,
+history, or an intention. What is wanted, and the work in flight, is in
+[`plans/`](../plans/README.md), outside of `docs`, where it can go stale and is short-lived.
+When work finishes, what it taught is merged into the pages below and its plan is deleted.
+
+There are four kinds of page, each for a different need, so find the section that matches
+what you are doing.
 
 | You want to...                       | Section                         | It is                                                  |
 | ------------------------------------ | ------------------------------- | ------------------------------------------------------ |
@@ -11,10 +18,7 @@ section that matches what you are doing.
 | look something up                    | [Reference](#reference)         | facts, complete and in a fixed order                   |
 | understand why it is as it is        | [Explanation](#explanation)     | how the parts fit and the reasons, to read and think over |
 
-Each page opens with its kind. `docs/plans` is not one of the four: it is the record of work
-planned, in flight, and done ([plans/README.md](./plans/README.md)). Two pages stay at the
-root of `docs` because tools read their paths: [layering.md](./layering.md) is listed under
-Reference and [audio.md](./audio.md) under Explanation.
+Each page opens with its kind. Every page is in the folder of its kind.
 
 ## Tutorials
 
@@ -43,7 +47,7 @@ and does not repeat it.
 
 | Document                                                                         | Look up                                                                          |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [layering.md](./layering.md)                                                     | the packages, the layers they are in, what each may import, and where new code goes |
+| [reference/layering.md](./reference/layering.md)                                 | the packages, the layers they are in, what each may import, and where new code goes |
 | [reference/scripts-and-commands.md](./reference/scripts-and-commands.md)         | a script or a program, its arguments, flags, and exit codes                      |
 | [reference/environment-variables.md](./reference/environment-variables.md)       | `LUNAR_FEVER_MAP`, `LUNAR_FEVER_VOLUME`, the profiling variables, and the rest   |
 | [reference/controls.md](./reference/controls.md)                                 | the keys and buttons of the game, the menus, and the editor                      |
@@ -62,18 +66,12 @@ and does not repeat it.
 | [explanation/world.md](./explanation/world.md)                 | adding a kind of entity, a component, or an update system, or changing levels, the tile map, health, or doors     |
 | [explanation/navigation.md](./explanation/navigation.md)       | changing pathfinding, steering, avoidance, lanes, or how the mesh is built                                        |
 | [explanation/rooms.md](./explanation/rooms.md)                 | changing rooms, door locks, breaches, pressure, or decompression                                                  |
-| [audio.md](./audio.md)                                         | adding a sound, changing when one is played, or touching the sound device or the mixer                            |
+| [explanation/audio.md](./explanation/audio.md)                 | adding a sound, changing when one is played, or touching the sound device or the mixer                            |
 | [explanation/interaction.md](./explanation/interaction.md)     | changing what the player can work at, or the radial menu it is chosen from                                        |
 | [explanation/client.md](./explanation/client.md)               | adding a control, a render system, a menu, or a screen, or testing one                                            |
 | [explanation/editor.md](./explanation/editor.md)               | adding an editor tool or a map edit                                                                               |
 | [explanation/profiling.md](./explanation/profiling.md)         | measuring anything, or adding a telemetry span                                                                    |
 | [explanation/releases.md](./explanation/releases.md)           | changing the release scripts or workflow, the release server, the update check, or how feedback is sent and read  |
-
-## Plans
-
-| Document                             | Read it before                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| [plans/README.md](./plans/README.md) | starting work that takes more than one session, picking up work in flight, or asking what is planned |
 
 ## The tools that check the code and these documents
 

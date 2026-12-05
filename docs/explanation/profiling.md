@@ -15,7 +15,7 @@ constant).
 - Telemetry (`internal/engine/core/telemetry`) times spans that nest. `frame` holds `sleep`, `update`, and `render`. Under `update` the window adds `input`, and under `render` it adds `clear`, `swap`, and `poll`. A system manager adds `systems` with one span for each system under it, and the view manager one for each view, named for the type (`telemetry.StartFor`). `init` is the one span outside a frame. It records only when asked to and a span costs about 2 ns when it is not. Bracket new work with `telemetry.Start(name)` and `span.End()`.
 - **Spans are started and ended on the game loop's goroutine, and end in the opposite order to the one they began in.** Taking a report (`telemetry.Take`) and starting a new window (`Reset`) are safe from any goroutine.
 - The report is a table with a row for each span, indented under the span that holds it, costliest first: calls, share of the time, share not spent in spans under it, mean, percentiles over its last 1024 calls, and the longest. Above it are the rates of updates and frames, which are zero without a window, and what the garbage collector did.
-- `internal/engine/core/profiling` reads environment variables so the game needs no flags. The variables, with what each does, are listed in [environment variables](../reference/environment-variables.md#profiling); `/debug/telemetry?format=json` is the report as JSON, and `reset=1` starts a new window after answering. `LUNAR_FEVER_START=gameplay`, which skips the menu for such a run, is read by `cmd/lunar-fever/main.go` and not here. A run nobody is listening to sets `LUNAR_FEVER_VOLUME=0`, which opens no sound device ([audio.md](../audio.md)).
+- `internal/engine/core/profiling` reads environment variables so the game needs no flags. The variables, with what each does, are listed in [environment variables](../reference/environment-variables.md#profiling); `/debug/telemetry?format=json` is the report as JSON, and `reset=1` starts a new window after answering. `LUNAR_FEVER_START=gameplay`, which skips the menu for such a run, is read by `cmd/lunar-fever/main.go` and not here. A run nobody is listening to sets `LUNAR_FEVER_VOLUME=0`, which opens no sound device ([audio.md](./audio.md)).
 - A profile asked for by itself does not turn telemetry on, so that a profile used to guide optimization does not include the cost of measuring. Anything that writes an allocation profile samples one allocation in every 4 KB, where the default of one in 512 KB leaves the profile of a game almost empty.
 - An interrupt (control-C) stops a profiled run the way closing the window does, so that the profiles are still written.
 - `cmd/simulate` takes `-cpuprofile`, `-memprofile`, and `-telemetry`, and the rest of the flags listed in [scripts and commands](../reference/scripts-and-commands.md#the-flags-of-cmdsimulate). Its workload is deterministic for a seed, so it is how a change to the update systems is measured before and after. Its output is also the check that a refactor of npc movement changed nothing: run it with `-random` and `-crowd`, each with a count, before and after and compare the text. Everything it prints but the last line, which names the directory the images went to, is the same for the same flags; `cmd/simulate/main_test.go` runs the command (`run`) to hold it to that.
@@ -34,8 +34,7 @@ constant).
 
 Measured on 2026-12-01. **This section says what is costly now and nothing of how it came
 to be.** A fix takes its row out, a new measurement replaces the numbers and the date, and
-what was found and fixed before is in the history of this file. Each row has a line in
-[plans/debt.md](../plans/debt.md).
+what was found and fixed before is in the history of this file.
 
 - **Nothing in the update is felt today.** Ten npcs on the default map cost 0.007 ms an
   update and forty cost 0.033 ms, where a frame of the game is about a millisecond. That is
@@ -115,12 +114,13 @@ millisecond, 0.16 ms the render systems, and 0.03 ms the update. `baseRenderSyst
 costliest of the render systems, is 0.038 ms. The game allocates 1.35 MB a second, nearly all
 of it the npcs, with 14 collections in the run.
 
-**What drawing was and is.** [The plan that changed it](../plans/completed/sprites-draw-from-packed-atlases.md)
-has the steps; these are the measurements, on the default map at about 930 frames a second, which
-is what the loop allows (the wait for a whole millisecond holds it under 1000, so the rate
-does not show a gain here, and the means of the spans do):
+**What drawing costs.** These are the measurements on the default map at about 930 frames a
+second, which is what the loop allows (the wait for a whole millisecond holds it under 1000,
+so the rate does not show what drawing costs, and the means of the spans do). The first
+column is a game that gives each image a texture of its own and sends the batch at every
+`End`, which the atlas and the deferred batch are chosen over ([engine.md](./engine.md#atlases)):
 
-| | Before | After |
+| | One texture per image, a send per `End` | The atlas and the deferred batch |
 | --- | --- | --- |
 | Draws of the buffer to the card, for a frame | 38 (14 `Begin`s, 645 sprites) | 3 |
 | `render`, mean | 0.487 ms | 0.422 ms |
@@ -130,16 +130,17 @@ does not show a gain here, and the means of the spans do):
 | `BaseRenderer.Render`, 32 by 18 tiles, hidden window | 131 µs | 24 µs |
 | A 20 character line of text | 302 ns | 24 ns (prepared) |
 
-Most of the 38 draws were changes of texture and not systems: the scientists were 22 of
+Most of the 38 draws are changes of texture and not systems: the scientists are 22 of
 them, a body and then a head from files of their own for each of eleven, and the rover 3.
-Now the art is one atlas and the batch holds a frame's draws until something about them
-changes ([engine.md](./engine.md#drawing)): the scene, the composite, and the interface.
-Each tile in view was looked up in a map of textures for every kind of bit and drawn through
-option functions, and is now read once and tested against the textures that exist
-(`tileLayer`). A rectangle is four vertices and six indices, with a corner of 24 bytes, so a
-sprite is 96 bytes sent where it was 216; that is no faster on this machine and is a third of
-the data. What the player could work at is looked for once an update (`client.Reach.Update`, 52
-ns, no allocations), and the interface lays out no text that does not change.
+With one atlas and a batch that holds a frame's draws until something about them changes
+([engine.md](./engine.md#drawing)), a frame is the scene, the composite, and the interface.
+Each tile in view is read once and tested against the textures that exist (`tileLayer`),
+where a lookup in a map of textures for every kind of bit, drawn through option functions,
+is the cost in the first column. A rectangle is four vertices and six indices, with a corner
+of 24 bytes, so a sprite is 96 bytes sent where 216 are with six vertices of 36; that is no
+faster on this machine and is a third of the data. What the player could work at is looked
+for once an update (`client.Reach.Update`, 52 ns, no allocations), and the interface lays
+out no text that does not change.
 
 What is left comes from reading `internal/game/client/effects`, `internal/game/client/maprender`,
 and the render systems. None has a number behind it but the dust step (`BenchmarkDustStep`,

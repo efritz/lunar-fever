@@ -3,7 +3,7 @@
 A top-down game written in Go on OpenGL/GLFW. Run it with `./scripts/run.sh`.
 
 Every session loads this file, so it holds what every task needs and is capped at 6000 bytes
-(`harness-lint --check budget`). The rest is in `docs` and in skills.
+(`harness-lint --check budget`). The rest is in `docs` (the repository as it is: no plans, no history) and in skills.
 
 ## Building and checking
 
@@ -12,11 +12,11 @@ Every session loads this file, so it holds what every task needs and is capped a
 - **Generated files are not committed** (`assets/sounds`): `./scripts/generate.sh` makes them; the scripts and CI run it. Run it before a bare `go build` or `go test`.
 - **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always.
 - **In the Claude sandbox the Go build cache cannot be written.** The scripts move it; before a bare `go` command, `source scripts/go-env.sh`. Building `./custom-gcl`, a window that is shown, and a git checkout or rebase over `.agents/skills` need the sandbox off.
-- **Quick checks:** `go build ./internal/...` compiles every package, no linking. `go test ./internal/game/world/simulation` runs the fixed simulator scenarios. Lint with `./scripts/lint.sh`, not bare `go vet`, which reports the unkeyed struct literals the lint config turns off.
+- **Quick checks:** `go build ./internal/...` compiles every package, no linking. Lint with `./scripts/lint.sh`, not bare `go vet`, which reports the unkeyed struct literals the lint config turns off.
 
 ## Invariants
 
-- **The world runs without a window.** `internal/game/world`, `internal/game/maps`, and the engine core build and test with `CGO_ENABLED=0`, and `cmd/simulate` is built from them. Which package may import which is in `docs/layering.md`, and lint enforces it. A new package goes in a layer there.
+- **The world runs without a window.** `internal/game/world`, `internal/game/maps`, and the engine core build and test with `CGO_ENABLED=0`, and `cmd/simulate` is built from them. Which package may import which is in `docs/reference/layering.md`, and lint enforces it.
 - **The world is deterministic.** No wall clock, no shared random source, no result that depends on map iteration order. The `simulation_determinism` linter reports these.
 - **State lives on the `World`, the `GameContext`, or a system**, never in a package variable (`package_state` linter).
 - **A telemetry span that is started is ended on every path** (`telemetry_span_end`), and is named by a lower_snake_case constant (`telemetry_span_name`).
@@ -40,10 +40,10 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 ## Read before you change
 
-`docs/README.md` indexes every document by kind. A new one needs a row there, not a line here. New? `docs/tutorials/first-change.md`.
+`docs/README.md` indexes every document; a new one needs a row there, not a line here. New? `docs/tutorials/first-change.md`.
 
 - Tasks → `docs/how-to`; scripts, flags, env vars, keys, topics → `docs/reference`
-- Packages and imports → `docs/layering.md`
+- Packages and imports → `docs/reference/layering.md`
 - The loop, ECS, physics, views, drawing → `docs/explanation/engine.md`
 - Entities, the update order, levels, doors → `docs/explanation/world.md`
 - Pathfinding, steering, avoidance, lanes, the mesh → `docs/explanation/navigation.md`
@@ -54,7 +54,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 - Telemetry, profiling → `docs/explanation/profiling.md`
 - Releases, the update check, the release server → `docs/explanation/releases.md`
 - Comment, naming, error, and test style → `docs/reference/conventions.md`
-- Planned, in-flight, and finished work → `docs/plans/README.md`
+- Wanted and in-flight work (outside `docs`) → `plans/README.md`
 
 ## Skills
 
@@ -70,7 +70,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 - **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when.
 - **Changed how something works?** Update the document that describes it in the same commit.
-- **Working from a plan?** Record progress and decisions in it, in the commit that does the work.
+- **Working from a plan?** Record progress in it as you go. In the commit that finishes the work, merge what it taught into `docs` and delete the plan.
 
 ## Commits
 

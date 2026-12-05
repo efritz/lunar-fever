@@ -109,15 +109,6 @@ var docKinds = map[string]string{
 	"explanation": "explanation",
 }
 
-// rootDocuments are the pages that stay directly under docs because a tool reads their
-// paths, each with the reason. A page of any other kind of document is in a folder of its
-// kind. They are not checked for a kind line: one of them is read and written by more than
-// one tool.
-var rootDocuments = map[string]string{
-	"layering.md": "read by harness-lint, depguard, and the simulation_determinism linter",
-	"audio.md":    "kept where it was when the documents were sorted into kinds",
-}
-
 var (
 	indexLink = regexp.MustCompile(`\]\(\./([^)#]+\.md)\)`)
 	kindLine  = regexp.MustCompile(`\A# [^\n]*\n\n\*\*Kind:\*\* ([^\n]*?)\.?\n`)
@@ -126,15 +117,17 @@ var (
 // runDocsIndex checks that the index of docs lists every document and nothing else, and
 // that every document is of one of the four kinds. The index is how a document is found:
 // one that is not in it is read by nobody. A new document needs a row there and no line in
-// AGENTS.md, which has no room for one per document. The plans are not documents of the
-// index: docs/plans/README.md is, and the plans are kept by the plans check.
+// AGENTS.md, which has no room for one per document. docs describes the repository as it is
+// and holds nothing else, so a page directly under docs, or in a folder that is not one of
+// the four kinds (docs/plans, say), is reported: the plans are in plans/, outside of docs,
+// and are kept by the plans check.
 func runDocsIndex(repo *Repo) []Finding {
 	var findings []Finding
 
 	linked := submatches(indexLink, repo.Read(docsIndex))
 	for _, file := range repo.Files(docsDir, ".md") {
 		name := strings.TrimPrefix(file, docsDir+"/")
-		if file == docsIndex || strings.HasPrefix(file, plansDir+"/") && file != plansReadme {
+		if file == docsIndex {
 			continue
 		}
 
@@ -148,21 +141,15 @@ func runDocsIndex(repo *Repo) []Finding {
 			})
 		}
 
-		if file == plansReadme {
-			continue
-		}
-
 		folder, _, nested := strings.Cut(name, "/")
 		if !nested {
-			if _, ok := rootDocuments[name]; !ok {
-				findings = append(findings, Finding{
-					Check:   "docs-index",
-					Code:    "document-has-no-kind-folder",
-					Path:    file,
-					Problem: "the document is directly under docs, which only the pages in rootDocuments in dev/harness-lint/docs.go are, so its kind is not known",
-					Fix:     "move it to docs/tutorials, docs/how-to, docs/reference, or docs/explanation, whichever kind of page it is (docs/how-to/write-a-document.md)",
-				})
-			}
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "document-has-no-kind-folder",
+				Path:    file,
+				Problem: "the document is directly under docs, and only the index is, so its kind is not known",
+				Fix:     "move it to docs/tutorials, docs/how-to, docs/reference, or docs/explanation, whichever kind of page it is (docs/how-to/write-a-document.md)",
+			})
 			continue
 		}
 
@@ -242,9 +229,8 @@ var docPathAllowlist = map[string]string{
 // name its own scripts. A path whose first segment is not at the root, such as
 // `maps/dimensions.go`, is not checked.
 //
-// Two kinds of file are not read, because each is a record of a moment and is not corrected
-// afterward: an entry of the struggle log, and a completed plan, which names the files as
-// they were when the work finished.
+// An entry of the struggle log is not read, because it is a record of a moment and is not
+// corrected afterward.
 func runDocPaths(repo *Repo) []Finding {
 	top := repo.TopLevel()
 	generated := generatedPaths(repo)
@@ -254,10 +240,6 @@ func runDocPaths(repo *Repo) []Finding {
 		if strings.HasPrefix(file, struggleLogDir+"/") && path.Base(file) != "README.md" {
 			continue
 		}
-		if strings.HasPrefix(file, plansCompleted+"/") {
-			continue
-		}
-
 		text := codeFence.ReplaceAllString(repo.Read(file), "")
 
 		var seen []string

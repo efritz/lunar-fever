@@ -1,9 +1,11 @@
 # Audio
 
+**Kind:** explanation
+
 How the game makes sound: what a game asks for, how it is mixed, and which events make which
 noise. Read this before adding a sound, changing when one is played, or touching the sound
-device. The packages are in [layering.md](./layering.md), and the events the sounds follow
-are announced by the world ([world.md](./explanation/world.md), [engine.md](./explanation/engine.md#events)).
+device. The packages are in [layering.md](../reference/layering.md), and the events the sounds follow
+are announced by the world ([world.md](./world.md), [engine.md](./engine.md#events)).
 
 ## How a sound gets to the speakers
 
@@ -39,7 +41,7 @@ beacon on the floor ─▶ client/sound ──▶ the same, and a Voice that is 
   of the game use it through `clienttest.RecordAudio`.
 - **`LUNAR_FEVER_VOLUME`** is the volume of the device, from 0 to 1, and half by default.
   Zero opens no device at all, which is what a profiling run wants
-  ([profiling.md](./explanation/profiling.md)). A value that is not a number from 0 to 1 stops the game
+  ([profiling.md](./profiling.md)). A value that is not a number from 0 to 1 stops the game
   from starting, as the profiling variables do.
 
 ## The mixer
@@ -108,7 +110,7 @@ It stands still beneath a menu with the rest of the game.
 ## A sound that lasts: the beacon
 
 `internal/game/client/sound/beacon_system.go`, and `world.ObjectBeacon`
-([world.md](./explanation/world.md#objects)). A beacon is an object that lies on the floor, is pushed and
+([world.md](./world.md#objects)). A beacon is an object that lies on the floor, is pushed and
 carried as a charge is, and does nothing the world can tell. It hums, which only the client
 knows.
 
@@ -129,49 +131,38 @@ knows.
 - Tested against a `Recorder` (`beacon_system_test.go`) and, for the voice, against the
   mixer (`voice_test.go`), with no device.
 
-## Adding a sound
-
-1. Put `<name>.wav` in `assets/sounds`: mono, 16-bit PCM, 44.1 kHz. A file the engine
-   cannot decode is found by `TestEveryCueHasAFileThatCanBePlayed`.
-2. Name it in `client/sound/cue_system.go` and add it to `Sounds`.
-3. Subscribe to the topic of what it is about, and place it with `playAt` or `playAtEntity`.
-   If the world announces nothing for it, add a topic to the `World` (as `ChargeDetonated`
-   is) and not a call from the world into the client: the world knows nothing of sound.
-4. Test it against a recorder (`clienttest.RecordAudio`), as `cue_system_test.go` does, and add it to the table
-   above.
-
-### The placeholder sounds
+## Where the sounds come from
 
 Every file in `assets/sounds` is made by `dev/soundgen`, from sine waves and seeded noise, so
-that none carries a license and the files are the same on every run. **They are not committed.**
-`./scripts/generate.sh` writes them, and `check.sh`, `run.sh`, `release-build.sh`, and so CI
-and a release, run that first ([conventions.md](./reference/conventions.md#generated-files)). To make
-them by hand:
-
-```sh
-./scripts/generate.sh                                # or, for the generator alone:
-go -C dev/soundgen run . ../../assets/sounds
-```
-
-A bare `go build` or `go test` with no sounds made builds a game that is silent, and
-`TestEveryCueHasAFileThatCanBePlayed` fails and says so.
+that none carries a license and the files are the same on every run. **They are not
+committed**: `./scripts/generate.sh` writes them, and `check.sh`, `run.sh`, and
+`release-build.sh`, and so CI and a release, run that first
+([conventions.md](../reference/conventions.md#generated-files)). A bare `go build` or
+`go test` with no sounds made builds a game that is silent, and
+`TestEveryCueHasAFileThatCanBePlayed` fails and says so. `dev/soundgen` is a module of its
+own with only the standard library, so that no build of the game compiles it.
 
 They are stand-ins, and the format is fixed (mono, 16-bit, 44.1 kHz). A real recording needs
 somewhere that is committed, as `assets/sounds` is ignored whole. When the first one exists,
 `assets.Source.LoadSound` looks there before `sounds`, and `soundgen` drops that name from
-its list. `dev/soundgen` is a module of its own with only the standard library, so that no
-build of the game compiles it.
+its list. How to add one is [how to add a sound](../how-to/add-a-sound.md).
 
 ## Decisions
 
-- **A sound is played because an event was announced, and for no other reason.** The world
-  announces what happened on its topics, which the game's cue system subscribes to, and the
+- **A sound is played because an event was announced, and for no other reason but a state
+  that lasts** (the beacon's hum, above). The world announces what happened on its topics, which the game's cue system subscribes to, and the
   cue system looks at no state to find something to play. The world must run without a
   device and without a clock, and a sound would be neither. When something should be heard
   and nothing is announced, the world gains the event (`ChargeDetonated`,
   `ChargeFuseTicked`) and does not get a poll in the client: an event is also what another
   subscriber (a particle, a screen shake) would want. What the cue system does decide is
   presentation: where a sound is heard from, how loud, and how often (the throttles).
+- **A test says which sounds the world asked for.** A cue is a pure function of an event and
+  the listener's position, so it is tested against a `Recorder` with no device and no
+  window, and the simulator, which builds no cue system, hears nothing.
+- **Only the rover's collisions thud.** `EntitiesCollided` is announced on every step that
+  two bodies overlap, and a scientist walking at a wall closes at its walking speed on it,
+  which would be a footstep that never stops. The rover is the one thing whose blow is news.
 - **A sound that lasts is a voice that the game updates, and looping is an option of
   `Play`.** The alternative was a method for looping sounds beside `Play`, which every
   player would have to answer twice.

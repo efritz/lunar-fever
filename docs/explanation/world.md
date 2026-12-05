@@ -19,7 +19,7 @@ collections the systems walk, the index of bodies, and the topics things are ann
 `ChargeFuseTicked`, `ChargeDetonated`).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
-  the simulator, and the tests run the same world ([layering.md](../layering.md)).
+  the simulator, and the tests run the same world ([layering.md](../reference/layering.md)).
 - `world.New` takes a tile map and the `navmesh.Base` its caller built from it
   (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, and the index of bodies.
   It makes no entities.
@@ -33,7 +33,7 @@ collections the systems walk, the index of bodies, and the topics things are ann
   ([engine.md](./engine.md)), so a subscriber runs inside whatever made the announcement:
   the decompression system starts a burst inside `world.Breach`, in the middle of the
   controller that called it. The sounds of the game are the subscribers of most of them
-  (`client/sound`, [audio.md](../audio.md)); nothing subscribes to `EntityMoved` yet.
+  (`client/sound`, [audio.md](./audio.md)); nothing subscribes to `EntityMoved`.
 - The game's `GameContext` embeds the `World` ([client.md](./client.md)). Code under
   `internal/game/world` takes the `World` and never a `GameContext`.
 - **A concern whose logic needs nothing of the `World` is a package beneath it that does
@@ -91,7 +91,7 @@ constants in `internal/constants`.
   and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. There
   are two: the explosive charge (`ObjectCharge`), which breaches a wall
   ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
-  hums louder and higher as the view nears it ([audio.md](../audio.md)). The beacon is
+  hums louder and higher as the view nears it ([audio.md](./audio.md)). The beacon is
   placed in the default map and has no editor tool.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
@@ -154,7 +154,7 @@ constants in `internal/constants`.
   out of the fuse, however long the updates are; an update that spans several gives one.
   `ChargeDetonated` comes before the wall it breaches is taken away, so that the bang is
   heard before the hole. Neither says anything of sound: the cue system of the client
-  hears them ([audio.md](../audio.md)).
+  hears them ([audio.md](./audio.md)).
 - **An explosion hurts nobody and throws nothing.** What moves and hurts bodies is the
   air that leaves by the hole.
 - Charges whose fuses run out in the same update go off in the order they were made, each
@@ -242,7 +242,7 @@ constants in `internal/constants`.
   is not counted, and neither is their death.
 - It is counted from the npcs when it is asked and kept nowhere, so nothing has to hear of
   a death. A dead npc is still an npc ([above](#health-and-death)).
-- **Nothing follows from it yet.** A game whose objective is complete goes on, and so does
+- **Nothing follows from it.** A game whose objective is complete goes on, and so does
   one whose player has died: the world says how far the objective has got, and the client
   shows it ([client.md](./client.md#drawing)).
 - What the player is shown is said here too (`ObjectiveText`, `Objective.Progress`), so
@@ -298,7 +298,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   a map that could not be read back.
 - **Tiles are named by row and then column**, and a point by x and then y, so the tile at
   `(row, col)` has its top left corner at `(col, row)` times the size of a tile. Going
-  between the two is `maps/tile.go` ([layering.md](../layering.md)).
+  between the two is `maps/tile.go` ([layering.md](../reference/layering.md)).
 - **A wall or door between two tiles is recorded on both**: a bit for the side on one, and
   the bit for the facing side on the other. `TileSides` (`maps/edits.go`) is the one
   description of which bits those are, and edits go through it to keep the two in step. A
@@ -439,3 +439,20 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   imports nothing.
 - **The size of a tile is fixed.** The mesh's inset, the bodies, and the art are built for
   one size, so a map saved with another is refused and not scaled.
+- **An object on the floor has a body that collides, and a carried object has none.** The
+  engine has no collision categories, so the other choice was a body that collides with
+  nothing, which a burst of air would carry through a wall. The cost is that a scientist who
+  walks into an object pushes it along.
+- **`Choices` is told which scientist is asking** ([interaction.md](./interaction.md)),
+  since whether `Take` can be done depends on the room in that scientist's inventory, and
+  nothing else an object offers depends on who asked.
+- **A charge is set off by arming it from the radial menu, which starts a fuse that cannot
+  be taken back.** Chosen over a key that sets off every charge the player has set down, and
+  over a charge that goes off at once with the player in reach: it is all in the world, so
+  it is tested without a window, and it needs no key.
+- **An explosion breaches the one wall or door nearest the charge and does nothing else.**
+  Chosen over one that hurts the scientists near it, and over one that throws them as well,
+  and over breaching every edge within a tile: the decompression that follows is what moves
+  and hurts bodies. A charge that is not by a wall is spent for nothing.
+- **`Detonate` sets off a charge whether or not it is armed.** The fuse is the charge
+  system's, and whatever else comes to set a charge off calls the same function.

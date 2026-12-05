@@ -5,7 +5,8 @@ serves, by name. That line links to this plan. If the work was only asked for, a
 for it there first, and say here who asked.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
-discoveries are written here in the commit they belong to.
+discoveries are written here in the commit they belong to. It is deleted in the commit that
+finishes the work, after what it established is in [docs](../../docs/README.md).
 
 ## Goal
 
@@ -56,7 +57,12 @@ What turned out to be true of the code that the plan did not expect, with what s
 
 - YYYY-MM-DD: what was found. What showed it.
 
-## Outcome
+## Where it went in docs
 
-Written when the plan is finished: what was built, set against the goal, what was left out
-and where it is now recorded, and what the next plan should do differently.
+Filled in as the work lands, and finished with it. One box for each page of `docs/` that the
+work changes, with what went into it, as a statement of how things are. A fact that is
+history (what was tried, who asked, what the code used to be) has no box: it is dropped.
+When every box here and every box of the progress is checked, delete this plan.
+
+- [ ] `docs/explanation/<page>.md`: how it works, and why it is that way.
+- [ ] `docs/reference/<page>.md`: what a reader looks up.

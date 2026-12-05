@@ -167,7 +167,7 @@ the one that shakes the camera when anything is breached.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
-the tests of the world have it too. One thing does not hold to this yet, and a change near
+the tests of the world have it too. One thing does not hold to this, and a change near
 it is the time to move the rule:
 
 - The time a scientist takes to get over an interaction is counted down in
@@ -251,8 +251,7 @@ told that debug is on.
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
-  picked up, so the last one filled holds what `q` sets down next. There is no art for an
-  object yet.
+  picked up, so the last one filled holds what `q` sets down next. An object has no art of its own.
 - **An armed charge blinks red** (`armedLit`, `render/object_render_system.go`): twice a
   second, and eight times a second in the last second of its fuse. The blink is worked
   out from the fuse that is left and not from the time as it passed, so it slows with the

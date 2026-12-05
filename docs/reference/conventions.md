@@ -24,7 +24,7 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 | `linters`      | the linters' own tests                                                                     |
 | `test`         | every test of the game; `--short` skips the scenarios that simulate several minutes        |
 
-- Layers and imports are held by depguard ([layering.md](../layering.md)).
+- Layers and imports are held by depguard ([layering.md](./layering.md)).
 - `govet`'s check of unkeyed struct literals is off on purpose: vectors, matrices, and
   colors are written by position. That is why bare `go vet` reports what lint does not.
 - A standard package imported beside one of ours with the same name is given the alias
@@ -36,7 +36,7 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 **A file that code can make is not committed.** It is built where it is needed, from the
 generator that is committed, so that a clone carries the generator and a diff carries a
 change to it, and neither carries megabytes that say nothing the generator does not. The
-sounds of the game are the first ([audio.md](../audio.md)): `dev/soundgen` writes
+sounds of the game are the first ([audio.md](../explanation/audio.md)): `dev/soundgen` writes
 `assets/sounds/*.wav`, and the files are not in git. The atlases are the second
 ([engine.md](../explanation/engine.md#atlases)): `dev/atlaspack` packs `assets/source` into
 `assets/atlases`.

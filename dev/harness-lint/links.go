@@ -22,9 +22,8 @@ var (
 // every link to it without anything failing. Links to somewhere else (https, mailto) are
 // not followed, and neither is anything inside code.
 //
-// The same two kinds of file as in runDocPaths are not read, as each is a record that is not
-// corrected afterward. A link into one of them is still checked. The template of a plan is
-// read as the plan it will be copied to, since its links are written from there.
+// An entry of the struggle log is not read, as in runDocPaths. The template of a plan is read
+// as the plan it will be copied to, since its links are written from there.
 func runDocLinks(repo *Repo) []Finding {
 	anchors := map[string][]string{}
 	anchorsOf := func(file string) []string {
@@ -38,9 +37,6 @@ func runDocLinks(repo *Repo) []Finding {
 	var findings []Finding
 	for _, file := range repo.Files("", ".md") {
 		if strings.HasPrefix(file, struggleLogDir+"/") && path.Base(file) != "README.md" {
-			continue
-		}
-		if strings.HasPrefix(file, plansCompleted+"/") {
 			continue
 		}
 
