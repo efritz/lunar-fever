@@ -112,7 +112,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: The infected state.
-- [ ] The mote model, headless.
+- [x] 2026-12-05: The mote model, headless.
 - [ ] The world owns it.
 - [ ] The client draws the world's motes.
 - [ ] The dust is tuned in motion.
@@ -128,12 +128,22 @@ longer does until the end. What a page says of work that is not built yet is not
   stays in the client over the same model, which is cheaper and which vents (plan 3) could
   not carry through the world's graph. If the cost of the first run is a plain
   problem, this is the one to look at again.
+- 2026-12-05: The package is `internal/game/world/motes`, and the `World` holds it in a named
+  field (`World.Motes`) and does not embed it, as it does `air.Air`: the type's methods (`Step`,
+  `Emit`, `Remove`, `Count`) are too general to be promoted onto the `World`. The kinds are
+  `motes.Dust` and `motes.Poison`.
 - 2026-12-05: A mote of poison is used up by the scientist it infects. Chosen over a dose that
   thins, which is more to decide for no effect in the MVP.
 - 2026-12-05: The way to get poison in this plan is a debug key. The player's own sources are
   plans 5 and 6.
 
 ## Discoveries
+
+- 2026-12-05: `dustModel` kept a view and filled tiles as the camera reached them, which a
+  model of the whole map has no use for. `motes.Motes` fills every tile on its first step
+  instead, and spawns dust at random tiles of the whole map. The tests that were of the view
+  (leaving and coming into it) have no counterpart; the rest moved with the rules, and the
+  disturbance and the fade stay in the client until milestone 4.
 
 ## Where it went in docs
 

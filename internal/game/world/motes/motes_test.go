@@ -1,0 +1,383 @@
+package motes
+
+import (
+	"math/rand"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	roomTiles = 10 // a room of 10 by 10 tiles, from the top left corner of the map
+	mapTiles  = 14
+
+	// fullRoom is how many motes of dust a room of that size has when it is full of air.
+	fullRoom = float64(roomTiles*roomTiles) * float64(DustDensity)
+
+	dt = float32(1.0 / 60)
+)
+
+// testRoom is a map of 14 by 14 tiles with a room of floor in its top left corner, in the
+// air that the test says.
+type testRoom struct {
+	pressure float32
+	force    math.Vector
+
+	// wall is a column of tiles that a mote may not cross the east side of, or -1 for none,
+	// and door is whether the crossing is a door, which the air carries a mote through.
+	wall int
+	door bool
+}
+
+func (r *testRoom) atmosphere() Atmosphere {
+	return Atmosphere{
+		Pressure: func(p math.Vector) float32 {
+			if t := maps.TileAt(p); t.Row >= 0 && t.Col >= 0 && t.Row < roomTiles && t.Col < roomTiles {
+				return r.pressure
+			}
+
+			return 0
+		},
+		Force: func(math.Vector) math.Vector { return r.force },
+		CanCross: func(tile maps.Tile, side maps.TileSide, flowing bool) bool {
+			if r.wall >= 0 && tile.Col == r.wall && side == maps.EastSide {
+				return r.door && flowing
+			}
+
+			return true
+		},
+	}
+}
+
+func newMotes(room *testRoom, seed int64) *Motes {
+	return New(room.atmosphere(), rand.New(rand.NewSource(seed)), mapTiles, mapTiles)
+}
+
+// started is a model that has had its first step, with only the motes that the test puts in.
+func started(room *testRoom, seed int64, motes ...Mote) *Motes {
+	m := newMotes(room, seed)
+	m.filled = true
+	for _, mote := range motes {
+		m.add(mote)
+	}
+
+	return m
+}
+
+func (m *Motes) inRoom() int {
+	n := 0
+	for _, mote := range m.list {
+		if t := maps.TileAt(mote.Pos); t.Row >= 0 && t.Col >= 0 && t.Row < roomTiles && t.Col < roomTiles {
+			n++
+		}
+	}
+
+	return n
+}
+
+func TestDustIsInTheRoomAtItsDensityFromTheFirstStep(t *testing.T) {
+	m := newMotes(&testRoom{pressure: 1, wall: -1}, 1)
+	require.Empty(t, m.All(), "there is none before the first step")
+
+	m.Step(dt)
+
+	// A hundred tiles of the density, to within a fifth, which the count of a hundred draws
+	// does not leave
+	assert.InDelta(t, fullRoom, len(m.list), fullRoom/5)
+	assert.Equal(t, len(m.list), m.inRoom(), "and none is where there is no floor and no air")
+	assert.Equal(t, len(m.list), m.Count(Dust))
+	assert.Zero(t, m.Count(Poison))
+}
+
+func TestDustIsFewerInThinnerAirAndNoneWhereThereIsNone(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		pressure float32
+		expected float64
+		delta    float64
+	}{
+		// Of the square of the pressure
+		{"half full", 0.5, fullRoom / 4, fullRoom / 4 / 2},
+		{"a tenth full", 0.1, fullRoom / 100, 4},
+		{"empty", 0, 0, 0},
+		{"too thin to hold any", ThinAir / 2, 0, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := newMotes(&testRoom{pressure: tc.pressure, wall: -1}, 2)
+			m.Step(dt)
+
+			assert.InDelta(t, tc.expected, len(m.list), tc.delta)
+		})
+	}
+}
+
+func TestDustHoldsItsDensityAsMotesComeAndGo(t *testing.T) {
+	m := newMotes(&testRoom{pressure: 1, wall: -1}, 3)
+
+	// Long enough for every mote there began with to have gone and been replaced
+	for range 60 * 40 {
+		m.Step(dt)
+	}
+
+	assert.InDelta(t, fullRoom, len(m.list), fullRoom/4)
+}
+
+func TestDustIsGoneFromAnEmptiedRoomAndComesBackWithTheAir(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	m := newMotes(room, 4)
+	m.Step(dt)
+	require.Greater(t, float64(len(m.list)), fullRoom/2)
+
+	room.pressure = 0
+	for range 60 * 4 {
+		m.Step(dt)
+	}
+
+	assert.Empty(t, m.list, "a room with no air has no dust, in a moment")
+	assert.Zero(t, m.Count(Dust))
+
+	room.pressure = 1
+	for range 60 * 30 {
+		m.Step(dt)
+	}
+
+	assert.InDelta(t, fullRoom, len(m.list), fullRoom/4, "and has it again when it has air again")
+}
+
+func TestMotesAreCarriedByTheAirTheWayItGoes(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1, force: math.Vector{X: 1}}
+	m := newMotes(room, 5)
+	m.Step(dt)
+
+	room.force = math.Vector{X: 1.5}
+	for range 30 {
+		m.Step(dt)
+	}
+
+	var speed float32
+	for _, mote := range m.list {
+		speed += mote.Vel.X
+	}
+	speed /= float32(len(m.list))
+
+	// It is told to go at 130 a second for each unit of force, and has had half a second to get
+	// there at a rate of 5 a second
+	assert.Greater(t, speed, float32(100))
+	assert.Less(t, speed, WindSpeed*1.5+1)
+}
+
+func TestMotesAreNeverCarriedFasterThanTheMost(t *testing.T) {
+	m := newMotes(&testRoom{pressure: 1, wall: -1, force: math.Vector{X: 100}}, 6)
+	for range 120 {
+		m.Step(dt)
+	}
+
+	for _, mote := range m.list {
+		assert.LessOrEqual(t, mote.Vel.Len(), WindMax+1)
+	}
+}
+
+func TestMotesThatAreNotCarriedWanderSlowlyAndComeToRest(t *testing.T) {
+	m := newMotes(&testRoom{pressure: 1, wall: -1}, 7)
+	m.Step(dt)
+	for i := range m.list {
+		m.list[i].Vel = math.Vector{X: 200}
+	}
+
+	for range 60 * 4 {
+		m.Step(dt)
+	}
+
+	for _, mote := range m.list {
+		assert.Less(t, mote.Vel.Len(), float32(40), "what it was given is lost, and what is left is the wander")
+	}
+}
+
+func TestMotesDoNotGoThroughAWall(t *testing.T) {
+	// The east side of the column 5 is a wall, and the air is blowing at it
+	room := &testRoom{pressure: 1, wall: 5, force: math.Vector{X: 2}}
+
+	for _, kind := range []Kind{Dust, Poison} {
+		m := started(room, 8, Mote{Kind: kind, Pos: maps.TileCenter(3, 5), LifeSec: 100, Shade: 1, Air: 1})
+
+		for range 60 * 3 {
+			m.Step(dt)
+			for _, mote := range m.list {
+				if mote.LifeSec == 100 {
+					assert.Less(t, mote.Pos.X, float32(6*constants.TileSize), "%s does not cross the edge of tile column 5", kind)
+				}
+			}
+		}
+	}
+}
+
+func TestMotesGoThroughADoorWhereTheAirGoesThroughIt(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: 5, door: true, force: math.Vector{X: 2}}
+	m := started(room, 9, Mote{Pos: maps.TileCenter(3, 5), LifeSec: 100, Shade: 1, Air: 1})
+
+	for range 60 {
+		m.Step(dt)
+	}
+
+	crossed := false
+	for _, mote := range m.list {
+		if mote.LifeSec == 100 && mote.Pos.X > 6*constants.TileSize {
+			crossed = true
+		}
+	}
+
+	assert.True(t, crossed, "the air that is going through takes it")
+
+	// A door with no air going through is a wall
+	room = &testRoom{pressure: 1, wall: 5, door: true}
+	m = started(room, 9, Mote{Pos: maps.TileCenter(3, 5).Add(math.Vector{X: 20}), Vel: math.Vector{X: 100}, LifeSec: 100, Shade: 1, Air: 1})
+	for range 60 {
+		m.Step(dt)
+		assert.Less(t, m.list[0].Pos.X, float32(6*constants.TileSize))
+	}
+}
+
+func TestMotesAreNeverMoreThanTheirCaps(t *testing.T) {
+	// A map far larger than the cap holds at the density
+	big := New(Atmosphere{
+		Pressure: func(math.Vector) float32 { return 1 },
+		Force:    func(math.Vector) math.Vector { return math.Vector{} },
+		CanCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
+	}, rand.New(rand.NewSource(1)), 200, 200)
+
+	for range 20 {
+		big.Step(dt)
+		assert.LessOrEqual(t, big.Count(Dust), DustCap)
+	}
+	assert.Greater(t, big.Count(Dust), DustCap*9/10, "and dust is held at the cap and not under it")
+
+	assert.Equal(t, 10, big.Emit(Poison, math.Vector{X: 100, Y: 100}, 10), "poison has a cap of its own")
+	assert.Equal(t, PoisonCap-10, big.Emit(Poison, math.Vector{X: 100, Y: 100}, PoisonCap), "and is made up to it")
+	assert.Zero(t, big.Emit(Poison, math.Vector{X: 100, Y: 100}, 1))
+	assert.Equal(t, PoisonCap, big.Count(Poison))
+}
+
+func TestTheSameSeedMakesTheSameMotes(t *testing.T) {
+	run := func(seed int64) []Mote {
+		m := newMotes(&testRoom{pressure: 0.8, wall: -1, force: math.Vector{X: 0.5, Y: 0.2}}, seed)
+		for range 200 {
+			m.Step(dt)
+			if len(m.list)%7 == 0 {
+				m.Emit(Poison, maps.TileCenter(4, 4), 5)
+			}
+		}
+
+		return m.list
+	}
+
+	assert.Equal(t, run(12), run(12))
+	assert.NotEqual(t, run(12), run(13))
+}
+
+func TestEmitMakesMotesOfTheKindAtThePointAtRest(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 14)
+	point := maps.TileCenter(4, 4)
+
+	assert.Equal(t, 5, m.Emit(Poison, point, 5))
+
+	require.Len(t, m.list, 5)
+	assert.Equal(t, 5, m.Count(Poison))
+	assert.Zero(t, m.Count(Dust))
+
+	for _, mote := range m.list {
+		assert.Equal(t, Poison, mote.Kind)
+		assert.Equal(t, point, mote.Pos)
+		assert.Zero(t, mote.Vel)
+		assert.Zero(t, mote.AgeSec)
+		assert.InDelta(t, PoisonLifeSec, mote.LifeSec, float64(PoisonLifeSec*LifeSpread)+0.01)
+	}
+}
+
+func TestPoisonIsGoneInAirThatIsGoneAndIsNotMadeOfTheAir(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	m := started(room, 15)
+	m.Emit(Poison, maps.TileCenter(4, 4), 20)
+
+	// Room with air makes dust, and never poison
+	for range 60 * 5 {
+		m.Step(dt)
+	}
+	assert.Equal(t, 20, m.Count(Poison))
+	assert.Greater(t, m.Count(Dust), 0)
+
+	// Pressure falls to nothing, as it does when a hole opens: it is gone in moments
+	room.pressure = 0
+	for range 60 * 4 {
+		m.Step(dt)
+	}
+	assert.Zero(t, m.Count(Poison))
+}
+
+func TestRemoveTakesAMoteAway(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 16)
+	m.Emit(Poison, maps.TileCenter(1, 1), 1)
+	m.Emit(Dust, maps.TileCenter(2, 2), 1)
+	m.Emit(Poison, maps.TileCenter(3, 3), 1)
+
+	m.Remove(0)
+
+	assert.Equal(t, 1, m.Count(Poison))
+	assert.Equal(t, 1, m.Count(Dust))
+	require.Len(t, m.list, 2)
+
+	m.Remove(0)
+	m.Remove(0)
+	assert.Zero(t, m.Count(Poison))
+	assert.Zero(t, m.Count(Dust))
+	assert.Empty(t, m.list)
+}
+
+func TestMotesFillAMapOnlyOnce(t *testing.T) {
+	m := newMotes(&testRoom{pressure: 1, wall: -1}, 17)
+	m.Step(dt)
+	first := len(m.list)
+
+	m.Step(dt)
+	assert.InDelta(t, first, len(m.list), float64(first)/20, "the second step makes only what comes")
+}
+
+// still holds motes at rest at the given points, in a room that fills the map.
+func stillMotes(points ...math.Vector) *Motes {
+	m := started(&testRoom{pressure: 1, wall: -1}, 20)
+	for _, p := range points {
+		m.add(Mote{Pos: p, LifeSec: 100, Shade: 1, Air: 1})
+	}
+
+	return m
+}
+
+func TestABlastThrowsMotesOutwardAndLessTheFurther(t *testing.T) {
+	center := math.Vector{X: 300, Y: 300}
+	m := stillMotes(
+		center.Add(math.Vector{X: 20}),  // near, to the right
+		center.Add(math.Vector{Y: -20}), // near, above
+		center.Add(math.Vector{X: 100}), // further
+		center.Add(math.Vector{X: 250}), // past the reach
+	)
+
+	m.Blast(center, 200, 400)
+
+	assert.Greater(t, m.list[0].Vel.X, float32(100), "outward")
+	assert.InDelta(t, 0, m.list[0].Vel.Y, 0.001)
+	assert.Less(t, m.list[1].Vel.Y, float32(-100), "in every direction")
+	assert.Greater(t, m.list[2].Vel.X, float32(0))
+	assert.Less(t, m.list[2].Vel.X, m.list[0].Vel.X, "less the further")
+	assert.Zero(t, m.list[3].Vel, "and none past the reach")
+}
+
+func TestABlastThatLandsOnAMoteIsNotAMoteThatIsThrownEverywhere(t *testing.T) {
+	m := stillMotes(math.Vector{X: 300, Y: 300})
+
+	m.Blast(math.Vector{X: 300, Y: 300}, 200, 400)
+
+	assert.Zero(t, m.list[0].Vel, "a mote at the very point has no way that is out, and is left")
+}
