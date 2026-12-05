@@ -36,10 +36,6 @@ The terminal that a panic leaves in raw mode is in
 
 ## The map and the editor
 
-- Saving from the editor by key panics when the save fails, where a view can now end the
-  game with an error (`Context.Fail`). Either way loses the edits, so what it should do is
-  the owner's to say. `internal/game/client/editor/editor.go`
-
 ## Objects
 
 - A map from the editor with no player placed on it starts the player where the default
@@ -117,11 +113,6 @@ owner's to say.
 - `Body.Orient` and `Body.Rotation` are exported fields where getters would keep them from
   being written around `SetOrient`, and the engine packages have no package documents.
 
-## Input
-
-- A mouse press that begins and ends between two updates is lost, where `keyboard.go`
-  latches a key between updates. `internal/engine/window/input/mouse.go`
-
 ## Effects
 
 What the effects of the air leave open. The topic document is
@@ -148,12 +139,6 @@ What the effects of the air leave open. The topic document is
 
 ## CI and the harness
 
-- CI caching never refreshes: `setup-go` in `.github/workflows/check.yml` keys on `go.sum`
-  alone. It wants `cache: false` there, one `actions/cache` step for `~/Library/Caches/go-build`
-  and `~/Library/Caches/golangci-lint` (a key ending in the SHA, a prefix in
-  `restore-keys`, saved only on pushes to main), a `restore-keys` for the `custom-gcl`
-  cache, and the same step in `release.yml`, or a requirement of the check run for the same
-  SHA in place of running it again. About 20 to 30 s of a check and 100 s of a release.
 - `harness-lint` could hold more of what an audit of the agent-facing documents on 2026-12-05
   found by reading: every script under `scripts` has a row in the scripts reference and every
   `check.sh` step a row in the conventions table; a bare `go test`, `go run`, or `go -C` in
@@ -161,20 +146,27 @@ What the effects of the air leave open. The topic document is
   flag of `cmd/simulate` and `cmd/scale` is in its table and no other is; every variable
   read with `os.Getenv` or `LookupEnv` is in the environment variables reference; and a script
   path in a skill or a reference resolves (`doc-paths` skips a path with no slash).
-- `docs/how-to/add-a-system-or-component.md` and `docs/how-to/add-a-linter.md` say that
-  `check.sh` and `lint.sh` need the sandbox off, where only the first build of `./custom-gcl`
-  does.
 - `docs/reference/controls.md` and `README.md` call the panel of the debug overlay a thing of
   the terminal, which [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
   replaces and will correct.
-- The enabled-linters check in `dev/harness-lint/linters.go` matches any list item, so it
-  can pass for a linter that is not enabled. `uniq-by-line: false` is wanted in the lint
-  config, and `doc-paths` does not read comments in code.
-- The two golden tests (`navmesh.TestRebuildIsConstruct` and the level golden test) do not
-  call `t.Parallel()`.
+- `doc-paths` does not read the comments of code, so a path in a comment can name a file
+  that is not there.
 
 ## Done
 
+- A mouse button that is pressed and let go between two updates is down for the one update
+  that follows, where the press was lost. `internal/engine/window/input/mouse.go`
+- A save from the editor's key that fails is shown in the status bar and leaves the editor
+  open, where it panicked. [explanation/editor.md](../docs/explanation/editor.md)
+- CI keeps one cache of the Go build, the modules, and golangci-lint, keyed by commit and
+  saved only on a pass of main, that the check and the release start from, where `setup-go`
+  saved its own once. `.github/workflows/check.yml`. Written without a run on GitHub: the first
+  run of each workflow says whether the keys and paths hold.
+- The enabled-linters check reads only the `enable` list of `linters` in the lint
+  configuration, and the check holds `uniq-by-line: false` there beside the caps on findings.
+  `dev/harness-lint/linters.go`
+- The golden tests of the mesh run their maps in parallel: `navmesh` 7.3 s to 5.0 s and
+  `level` 4.0 s to 3.3 s.
 - A committed tool plays the real game by script and saves screenshots of it: `cmd/screenshot`,
   run by `./scripts/screenshot.sh`, where the same throwaway program had been written four
   times. [reference/screenshot-tool.md](../docs/reference/screenshot-tool.md)
