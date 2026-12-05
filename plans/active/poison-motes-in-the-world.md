@@ -115,7 +115,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The mote model, headless.
 - [x] 2026-12-05: The world owns it.
 - [x] 2026-12-05: The client draws the world's motes.
-- [ ] The dust is tuned in motion.
+- [x] 2026-12-05: Dropped: the dust is tuned in motion. It is the owner's to do in the running game, which a session without them cannot, so it is a line of debt.md (Effects).
 - [ ] Poison is made and infects.
 - [ ] The simulator.
 - [ ] Cost.
@@ -132,6 +132,10 @@ longer does until the end. What a page says of work that is not built yet is not
   field (`World.Motes`) and does not embed it, as it does `air.Air`: the type's methods (`Step`,
   `Emit`, `Remove`, `Count`) are too general to be promoted onto the `World`. The kinds are
   `motes.Dust` and `motes.Poison`.
+- 2026-12-05: The tuning of the dust in motion is dropped from this plan and left in
+  [debt.md](../debt.md#effects), where the numbers are named. The numbers are the ones the
+  client had, so what the owner sees is what they saw. The validation line that has them watch
+  the dust is not done here.
 - 2026-12-05: A mote of poison is used up by the scientist it infects. Chosen over a dose that
   thins, which is more to decide for no effect in the MVP.
 - 2026-12-05: The way to get poison in this plan is a debug key. The player's own sources are

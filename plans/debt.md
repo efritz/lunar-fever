@@ -109,8 +109,11 @@ What the effects of the air leave open. The topic document is
 
 - The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) were
   chosen by looking at stills of a hull breach, and have not been tuned in motion or by the
-  owner. The numbers of the dust are in the plan that moves it into the world
-  ([active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md)).
+  owner. The numbers of the dust (the density, life, drift, wind, and wake in
+  `internal/game/world/motes/motes.go`, and the fade and the streak in
+  `internal/game/client/effects/dust.go`) were chosen by looking at stills of a hull breach
+  and are the ones the client had before the dust moved into the world: they have not been
+  tuned in motion or by the owner.
 - The wind through an open door has been tested in its parts (the share of the force on the
   tile across a hole, the flow field, the shader) and not watched in the running game.
   Planned: [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
