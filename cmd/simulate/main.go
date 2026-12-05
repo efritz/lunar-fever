@@ -230,6 +230,10 @@ func run(args []string, stdout io.Writer) (err error) {
 		if result.Poisoned() {
 			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "poison", report.Poison(result))
 
+			for _, arrival := range result.VentArrivals {
+				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "vent", report.VentArrival(arrival))
+			}
+
 			for _, infection := range result.Infections {
 				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "infected", report.Infection(infection))
 			}

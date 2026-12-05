@@ -80,6 +80,11 @@ func Poison(r simulation.Result) string {
 	return fmt.Sprintf("released %s | %d of %d bodies infected", strings.Join(released, ", "), len(r.Infections), len(r.Tracks))
 }
 
+// VentArrival says when poison turned up in the room at the far end of a vent.
+func VentArrival(r simulation.VentArrival) string {
+	return fmt.Sprintf("vent %d: poison in the room of its second end at %dms", r.Vent+1, r.TimeMs)
+}
+
 // Infection says which body was infected, and when.
 func Infection(r simulation.InfectionRecord) string {
 	return fmt.Sprintf("%s at %dms", r.Actor, r.TimeMs)

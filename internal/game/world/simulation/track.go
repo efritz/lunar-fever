@@ -54,6 +54,12 @@ type Result struct {
 	// update, which the rule of the air lock keeps at zero.
 	OpenTogetherMs int64
 
+	// VentProblems are the vents of the scenario that the world would not make, and
+	// VentArrivals say, for each vent of the scenario that it made, when poison first turned up
+	// in the room of its second end.
+	VentProblems []error
+	VentArrivals []VentArrival
+
 	// Releases says what became of each release of poison that came due, and Infections who
 	// was infected and when, both in the order they happened.
 	Releases   []ReleaseRecord

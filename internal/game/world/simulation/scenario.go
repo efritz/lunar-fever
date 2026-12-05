@@ -42,6 +42,10 @@ type Scenario struct {
 	// scenario with any is run on a world of its own, like one with a breach.
 	AirLocks []maps.Tile
 
+	// Vents are the pairs of floor tiles that are joined by a vent of the world before the run
+	// starts. A scenario with any is run on a world of its own, like one with a breach.
+	Vents [][2]maps.Tile
+
 	// Releases are the puffs of poison that are let go during the run. Like a breach, one
 	// puts a scenario on a map and a world of its own, whose motes draw on Seed (zero is the
 	// default seed of the world), so that the same scenario infects the same bodies.
