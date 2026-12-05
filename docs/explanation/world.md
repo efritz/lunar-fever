@@ -13,15 +13,17 @@ in [engine.md](./engine.md).
 ## The `World`
 
 `internal/game/world/world.go`. One value holds the whole state of a game: the tile map, the
-navigation mesh and lanes, the rooms, the entity, component, tag, and group managers, the
-collections the systems walk, the index of bodies, and the topics things are announced on
+navigation mesh and lanes, the rooms, the motes, the entity, component, tag, and group
+managers, the collections the systems walk, the index of bodies, and the topics things are announced on
 ([events and topics](../reference/events-and-topics.md)).
 
 - **It knows nothing of the window, the keyboard, or how any of it is drawn**, so the game,
   the simulator, and the tests run the same world ([layering.md](../reference/layering.md)).
 - `world.New` takes a tile map and the `navmesh.Base` its caller built from it
-  (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, and the index of bodies.
-  It makes no entities.
+  (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, the motes, and the index
+  of bodies. It makes no entities. It takes options: `world.WithSeed` seeds the source of
+  randomness the world owns, which only the motes draw on, and the default is
+  `world.DefaultSeed` (1). `systems.NewWorld` passes them on.
 - **The mesh and the lanes are asked of the world each time they are needed and never
   kept** (`Base`, `Mesh()`, `LaneMap()`). A breach puts new ones in their place.
   `Navigation()` counts how often, for what must notice. The rooms are one `Partition` that
@@ -243,6 +245,39 @@ The things, what makes each, and the components each carries are a table in
 - An infected scientist does what it did before: nothing in the world acts on the state yet.
   The scientist render system draws it in a green tint.
 
+## Motes
+
+`internal/game/world/motes` (the model) and `internal/game/world/motes_system.go`.
+
+- **Motes are specks that hang in the air of the whole base**: `World.Motes`, a
+  `*motes.Motes`, holds them all, as a slice of `motes.Mote` with a `Kind` (`motes.Dust`
+  or `motes.Poison`), a position, a velocity, an age and a life, and the size and shade that
+  drawing wants. Read them with `All()` and `Count(kind)`; `Emit(kind, point, count)` makes
+  some at rest, up to the cap of the kind (8192 of dust, 4096 of poison), and `Remove(i)`
+  takes the one at an index of `All()` away by moving the last into its place.
+- **They draw on the world's own source of randomness** (`World.Motes` was given a
+  `*rand.Rand` made from the seed of `world.New`), so that a world made with one seed and
+  updated the same way has the same motes. Nothing else draws on it. Whatever a mote does to
+  a body is a function of the motes alone, and motes push nothing: an update's bodies are
+  the same with and without them.
+- **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
+  each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
+  of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
+  under 0.02 ages eight times as fast and is gone in a moment, as one is that a hole in the
+  hull has taken. No room records its dust: a room that merges or splits keeps the motes in
+  it. The first update fills every tile with what it would have had, so that there is dust
+  from the first frame, in every room, whether or not anyone is looking. Poison is never
+  made of the air, and lasts about 24 seconds in it, and as dust is gone in thin air.
+- **What carries a mote is the air** ([rooms.md](./rooms.md#what-carries-a-mote)). It asks the
+  world through an `Atmosphere` of three functions: the pressure at a point, the force of the
+  bursts at a point, and whether a mote may cross a side of a tile.
+- **The motes system runs after decompression**, so that a mote is carried by the air as the
+  update left it, as a body is. It also hears `WallBreached` and throws the motes within
+  four tiles of the wall outward, once, at up to 900 units a second at the wall and less the
+  further (`Blast`).
+- The model has a step, and no clock: it moves on by the time of the update, at most 50
+  milliseconds in one go, which a step of a paused game would pass.
+
 ## The objective
 
 `internal/game/world/objective.go`.
@@ -378,8 +413,10 @@ so a system added there runs in both. In order:
 6. Doors open for the scientists beside them.
 7. Npcs plan and steer.
 8. Suffocation, once everything has said where each scientist is and who is driving.
-9. Decompression, last, so that the force on a body is worked out from where the update
+9. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
+10. The motes, last: they are carried by the air as decompression left it
+    ([above](#motes)).
 
 Controllers run after physics and before doors and npcs so that both react in the same
 update to what the player did.

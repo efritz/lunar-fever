@@ -1,0 +1,97 @@
+package systems_test
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
+	"github.com/efritz/lunar-fever/internal/game/world/systems"
+	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// motesIn counts the motes of a kind that are in a room.
+func motesIn(ctx *world.World, kind motes.Kind, row, col int) int {
+	room := ctx.Rooms.At(row, col)
+
+	n := 0
+	for _, mote := range ctx.Motes.All() {
+		if mote.Kind == kind && ctx.Rooms.AtPoint(mote.Pos) == room {
+			n++
+		}
+	}
+
+	return n
+}
+
+func TestTheWorldHasDustInItsRoomsFromTheFirstUpdate(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	require.Empty(t, ctx.Motes.All())
+
+	scene.Run(20)
+
+	assert.Greater(t, motesIn(ctx, motes.Dust, 1, 1), 20, "room A has dust")
+	assert.Greater(t, motesIn(ctx, motes.Dust, 10, 5), 20, "and so does room C, out of anyone's sight")
+	assert.Zero(t, motesIn(ctx, motes.Poison, 1, 1))
+}
+
+func TestDustGoesOutThroughAHoleWithTheAir(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	scene.Run(100)
+
+	room := ctx.Rooms.At(1, 1)
+	before := motesIn(ctx, motes.Dust, 1, 1)
+	require.Greater(t, before, 20)
+
+	require.True(t, world.Breach(ctx, 0, 1, maps.SouthEdge))
+	require.Len(t, ctx.Rooms.Openings(), 1)
+
+	scene.Run(10000)
+	assert.Zero(t, ctx.RoomState(room).Pressure)
+	assert.Zero(t, motesIn(ctx, motes.Dust, 1, 1), "the room has no air, so no dust")
+	assert.Greater(t, motesIn(ctx, motes.Dust, 10, 5), 20, "and the rest of the base still has it")
+}
+
+func TestPoisonThatIsReleasedInARoomIsCarriedOutThroughAHole(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	scene.Run(100)
+
+	// A puff beside the top row of room A, which the wall above it is about to lose
+	point := maps.TileCenter(1, 1)
+	require.Equal(t, 40, ctx.Motes.Emit(motes.Poison, point, 40))
+
+	require.True(t, world.Breach(ctx, 0, 1, maps.SouthEdge))
+
+	scene.Run(1000)
+	outside := 0
+	for _, mote := range ctx.Motes.All() {
+		if mote.Kind == motes.Poison && ctx.Rooms.AtPoint(mote.Pos) == 0 {
+			outside++
+		}
+	}
+	assert.Greater(t, outside, 5, "the air takes some of it out through the hole")
+
+	scene.Run(10000)
+	assert.Zero(t, ctx.Motes.Count(motes.Poison), "and what is left is gone with the air")
+}
+
+func TestTheSameSeedMakesTheSameMotesInTheWorld(t *testing.T) {
+	run := func(seed int64) []motes.Mote {
+		ctx, manager := systems.NewWorld(maps.NewTestMap(), world.WithSeed(seed))
+		ctx.Motes.Emit(motes.Poison, maps.TileCenter(2, 2), 10)
+
+		for range 120 {
+			manager.Process(16)
+		}
+
+		return append([]motes.Mote(nil), ctx.Motes.All()...)
+	}
+
+	assert.Equal(t, run(7), run(7))
+	assert.NotEqual(t, run(7), run(8))
+}

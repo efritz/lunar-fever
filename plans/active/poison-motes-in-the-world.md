@@ -113,7 +113,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: The infected state.
 - [x] 2026-12-05: The mote model, headless.
-- [ ] The world owns it.
+- [x] 2026-12-05: The world owns it.
 - [ ] The client draws the world's motes.
 - [ ] The dust is tuned in motion.
 - [ ] Poison is made and infects.
@@ -138,6 +138,10 @@ longer does until the end. What a page says of work that is not built yet is not
   plans 5 and 6.
 
 ## Discoveries
+
+- 2026-12-05: `world.New` has twenty callers, most of them tests, so the seed is an option
+  (`world.WithSeed`, default `world.DefaultSeed`) and not a parameter. `systems.NewWorld`,
+  which the simulator and the tests go through, passes the options on.
 
 - 2026-12-05: `dustModel` kept a view and filled tiles as the camera reached them, which a
   model of the whole map has no use for. `motes.Motes` fills every tile on its first step

@@ -43,14 +43,18 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// Last, so that the force on a body is worked out from where the update leaves it. The
 	// next update turns it into velocity before anything walks the body.
 	manager.Add(world.NewDecompressionSystem(ctx), 0)
+
+	// After decompression, so that a mote is carried by the air as that update left it, as a
+	// body is.
+	manager.Add(world.NewMotesSystem(ctx), 0)
 }
 
 // NewWorld returns a world over a tile map with the bodies of its walls, doors, and
 // fixtures, and a manager that holds every system of the world, initialized. Nobody is in
-// it. It is what the simulator and the tests that run every system stand on; the game
+// it. It takes the options of world.New. It is what the simulator and the tests that run every system stand on; the game
 // adds its controllers and places a level itself.
-func NewWorld(tileMap *maps.TileMap) (*world.World, *system.Manager) {
-	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+func NewWorld(tileMap *maps.TileMap, opts ...world.Option) (*world.World, *system.Manager) {
+	ctx := world.New(tileMap, navmesh.Construct(tileMap), opts...)
 
 	manager := system.NewManager()
 	Add(manager, ctx)

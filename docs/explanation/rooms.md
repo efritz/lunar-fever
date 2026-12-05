@@ -256,6 +256,20 @@ of the bursts to the bodies of the world.
   they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
   a body there.
 
+## What carries a mote
+
+The specks in the air of the world ([world.md](./world.md#motes)) ask the rooms three things.
+
+- **How much air is at a point**: the pressure of the room the point is in, none outside and
+  none where there is no floor. It sets how much dust a room is to have and how fast a mote
+  in thin air goes.
+- **Where the air is going**: the force of the bursts at the point (`PressureForce`), the
+  same that pushes a body. A mote in a burst is brought toward 130 units a second for each
+  unit of force, up to 320, and one in air that is going nowhere wanders and comes to rest.
+- **Where a mote may go**: a wall holds it, and so does a door unless the air is going
+  through it. An edge with nothing on it, such as a hole in the hull, lets it out, and once
+  outside it is in no air and is gone in a moment.
+
 ## Seeing it
 
 With or without the overlay, the air is seen going: a breach sends a ring through the picture

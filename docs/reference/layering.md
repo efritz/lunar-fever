@@ -173,7 +173,7 @@ A concern that needs nothing of the `World` is a package beneath it that does no
 
 - `world/motes` is the specks in the air, dust and poison: how they come, are carried by the
   air, and are held by walls. It asks the air through an `Atmosphere` of functions and holds
-  no entity.
+  no entity. The `World` holds one, in `World.Motes`, and its motes system steps it.
 
 A concern goes there only when its logic can be written against the tile map, the rooms,
 or a body. Health, doors, interaction, and the making of entities are functions of the
