@@ -91,5 +91,5 @@ are listed in [components and entities](../reference/components-and-entities.md)
   the result. No window is needed. `health_system_test.go` is the example.
 - If it moves npcs or changes what blocks them, run `cmd/simulate` with `-random 20 -crowd 6`
   before and after, and compare the output. A difference you did not intend is a bug.
-- Run `./scripts/check.sh` (sandbox off). If lint reports a layer rule, the system is in the
+- Run `./scripts/check.sh` (the first run builds `./custom-gcl`, which needs the sandbox off). If lint reports a layer rule, the system is in the
   wrong package: move it, do not suppress it.

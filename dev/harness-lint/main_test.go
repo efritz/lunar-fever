@@ -290,6 +290,11 @@ func TestGlobMatches(t *testing.T) {
 const goodLinterConfig = `issues:
   max-issues-per-linter: 0
   max-same-issues: 0
+  uniq-by-line: false
+
+formatters:
+  enable:
+    - gofmt
 
 linters:
   enable:
@@ -321,6 +326,8 @@ func TestLinters(t *testing.T) {
 	}{
 		{"agrees", nil, nil},
 		{"not enabled", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "    - span_end\n", "", 1)}, []string{"linter-not-enabled"}},
+		{"enabled only as a formatter", map[string]string{golangciFile: strings.Replace(strings.Replace(goodLinterConfig, "    - span_end\n", "", 1), "    - gofmt\n", "    - gofmt\n    - span_end\n", 1)}, []string{"linter-not-enabled"}},
+		{"deduplicated by line", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "  uniq-by-line: false\n", "", 1)}, []string{"findings-deduplicated"}},
 		{"not configured", map[string]string{golangciFile: strings.Replace(goodLinterConfig, "      span_end:\n        type: module\n", "", 1)}, []string{"linter-not-configured"}},
 		{"not tested", map[string]string{lintersTest: "var analyzerTests = []struct{}{}\n"}, []string{"linter-not-tested"}},
 		{"not documented", map[string]string{lintersReadme: "| Name | What |\n"}, []string{"linter-not-documented"}},

@@ -8,6 +8,10 @@ issues:
   max-issues-per-linter: 0
   max-same-issues: 0
 
+  # And every finding of a line, whatever linter it is from: by default a line is reported
+  # once, so a second finding on it is dropped.
+  uniq-by-line: false
+
 formatters:
   enable:
     - gofmt

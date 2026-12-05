@@ -24,12 +24,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # setup-go's own cache is keyed on go.sum alone, so it is saved once and never
+      # refreshed: the build cache in it goes stale as the code changes. The caches are
+      # kept below, by a key that ends in the commit.
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: |
-            go.sum
-            dev/linters/go.sum
+          cache: false
+
+      # The newest cache of the Go build, the modules, and golangci-lint that there is. A
+      # run starts from the last one saved on main, and a pull request does not save its own.
+      - id: go-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/Library/Caches/golangci-lint
+            ~/go/pkg/mod
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'dev/linters/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ hashFiles('go.sum', 'dev/linters/go.sum') }}-
+            go-${{ runner.os }}-
 
       # scripts/lint.sh builds ./custom-gcl, a golangci-lint holding the linters in
       # dev/linters, and rebuilds it when its stamp no longer matches. The stamp covers the
@@ -41,5 +56,19 @@ jobs:
             custom-gcl.stamp
             ~/go/bin/golangci-lint-*
           key: custom-gcl-${{ runner.os }}-${{ hashFiles('.custom-gcl.yml', 'dev/linters/**/*.go', 'dev/linters/go.mod', 'dev/linters/go.sum') }}
+          restore-keys: |
+            custom-gcl-${{ runner.os }}-
 
       - run: ./scripts/check.sh
+
+      # Only main saves, so that the caches are of code that was merged and a pull request
+      # cannot fill the quota with its own. It runs after a pass only: a failed run may have
+      # left a half-built cache.
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/Library/Caches/golangci-lint
+            ~/go/pkg/mod
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}

@@ -40,9 +40,35 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The caches that the check workflow saves on main, for a release that runs the same
+      # check. A release saves none: setup-go's own cache is off so that it cannot go stale.
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
+
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/Library/Caches/go-build
+            ~/Library/Caches/golangci-lint
+            ~/go/pkg/mod
+          key: go-${{ runner.os }}-${{ hashFiles('go.sum', 'dev/linters/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ hashFiles('go.sum', 'dev/linters/go.sum') }}-
+            go-${{ runner.os }}-
+
+      # The golangci-lint with the custom linters, which the check below builds when it is not
+      # here, as it is in the check workflow.
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            custom-gcl
+            custom-gcl.stamp
+            ~/go/bin/golangci-lint-*
+          key: custom-gcl-${{ runner.os }}-${{ hashFiles('.custom-gcl.yml', 'dev/linters/**/*.go', 'dev/linters/go.mod', 'dev/linters/go.sum') }}
+          restore-keys: |
+            custom-gcl-${{ runner.os }}-
 
       # The build takes minutes, so a missing secret is reported before it and not after.
       - name: Require the upload password
