@@ -9,7 +9,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 - **`./scripts/check.sh` is what a change has to pass**, and what CI runs. `--short` skips the fixed simulator scenarios. `--staged` checks the index, without another session's uncommitted work.
 - **Exit 0 is the only pass.** The scripts exit 1 for findings and 2 when they could not run. A 2, or a failed command, says nothing about the tree: report it, do not read it as clean.
-- **Generated files are not committed** (`assets/sounds`): `./scripts/generate.sh` makes them; the scripts and CI run it. Run it before a bare `go build` or `go test`.
+- **Generated files are not committed** (`assets/sounds`, `assets/atlases`): `./scripts/generate.sh` makes them; the scripts and CI run it. Run it before a bare `go build` or `go test`.
 - **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always.
 - **In the Claude sandbox the Go build cache cannot be written.** The scripts move it; run `./scripts/go.sh test ./...` (links externally too), not bare `go`. Building `./custom-gcl`, a window that is shown, and a git checkout or rebase over `.agents/skills` need the sandbox off.
 - **Quick checks:** `go build ./internal/...` compiles every package, no linking. Lint with `./scripts/lint.sh`, not bare `go vet`, which reports the unkeyed struct literals the lint config turns off.
@@ -31,11 +31,10 @@ Every session loads this file, so it holds what every task needs and is capped a
 
 ## Layout
 
-- `internal/game/world` is the base and everything in it. `world/npc` moves the npcs, `world/level` places everyone, and `world/systems` is the update loop of the game and the headless simulator (`world/simulation`, `cmd/simulate`).
-- `internal/game/client` is the running game: `client/gameplay` the view, `client/controls` input, `client/render` drawing, `client/debug` the overlay.
-- `internal/game/maps` is the tile map. `maps/navmesh` is the navigation mesh built from it and path planning over it.
-- `internal/common` is math and geometry that know nothing of the game.
-- `internal/engine` is the engine: `core` (`ecs`, `physics`, `telemetry`, the loop) needs no window; `window` (`rendering`, `input`, `camera`, `view`) does.
+Which package may import which is `docs/reference/layering.md`. The ones to know:
+
+- `internal/game/world` is the base, and holds everything of the game that runs without a window: `npc` moves the npcs, `level` places everyone, `systems` is the update loop of the game and of the simulator (`simulation`, `cmd/simulate`).
+- `internal/game/client` is the running game (`gameplay`, `controls`, `render`, `debug`), `internal/game/maps` the tile map and `maps/navmesh`, `internal/engine` the loop, ECS, physics, and the window.
 - `dev/linters` holds the custom linters and `dev/harness-lint` the checks over documents and configuration.
 
 ## Read before you change

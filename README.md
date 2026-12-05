@@ -35,7 +35,7 @@ Building needs Go and a C compiler, since GLFW is linked with cgo.
 - `./scripts/check.sh` is everything a change has to pass, and what CI runs: the documents
   and configuration agree, everything builds, the world builds without a window, lint, and
   tests. `--short` leaves out the slow simulator scenarios.
-- `go run ./cmd/simulate` runs the same world without a window, which is how a change to how
+- `./scripts/go.sh run ./cmd/simulate` runs the same world without a window, which is how a change to how
   the npcs move is measured and compared.
 - [AGENTS.md](./AGENTS.md) holds the rules every change follows, and [docs](./docs/README.md)
   the rest: how the code is layered, the engine, the world, navigation, rooms, the client,

@@ -8,8 +8,10 @@ lookup across them. The steps of `check.sh` and what each holds are in
 [conventions](./conventions.md#what-is-checked).
 
 In the Claude sandbox the Go build cache cannot be written, and the scripts source
-`scripts/go-env.sh` to move it. Before a bare `go` command, `source scripts/go-env.sh`.
-Anything that links GLFW needs external linking (`-ldflags -linkmode=external`).
+`scripts/go-env.sh` to move it. **Run the `go` command through `./scripts/go.sh`** (as in
+`./scripts/go.sh test ./internal/...`): it moves the cache and adds external linking, which
+anything that links GLFW needs, to `build`, `test`, and `run`, and an agent in a worktree is
+not refused it as it is `source` and commands joined with `&&`.
 
 ## Exit codes
 
@@ -26,6 +28,7 @@ or a failed step, and 2 means the check could not run, which says nothing about 
 | `scripts/generate.sh`        | makes the files that are generated and not committed (`assets/sounds`, `assets/atlases`) | none                                               | non-zero when a generator fails     |
 | `scripts/run.sh`             | runs the game, or another windowed command, with external linking                    | a package, default `./cmd/lunar-fever`                 | that of the program                 |
 | `scripts/screenshot.sh`      | plays the game by script and saves PNGs                                              | see [the screenshot tool](./screenshot-tool.md)        | that of `cmd/screenshot`            |
+| `scripts/go.sh`              | runs the go command with a writable cache and external linking, in one command that needs no `source` | the go arguments                          | what go exits with, 2 when it could not start |
 | `scripts/go-env.sh`          | moves the Go and lint caches when the defaults cannot be written; sourced, not run   | none                                                   |                                     |
 | `scripts/release-build.sh`   | builds the macOS (Apple Silicon) and Windows binaries and their checksums            | an output directory, default the repository root; `VERSION` in the environment | non-zero when a build fails |
 | `scripts/release.sh`         | builds a release, writes `manifest.json`, uploads every file                         | none; needs `AUTH_PASSWORD`, `jq`, `curl`, mingw-w64   | non-zero when anything fails        |
@@ -40,8 +43,8 @@ variables the scripts read are in [environment variables](./environment-variable
 | Program          | Does                                                                           | Run with                                   |
 | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
 | `cmd/lunar-fever`| the game                                                                       | `./scripts/run.sh`                         |
-| `cmd/simulate`   | scripted npc and breach scenarios against the real update systems, headless; writes PNGs and prints how each npc got on | `go run ./cmd/simulate` |
-| `cmd/scale`      | what the update costs as the base and the crowd grow, headless                 | `go run ./cmd/scale`                       |
+| `cmd/simulate`   | scripted npc and breach scenarios against the real update systems, headless; writes PNGs and prints how each npc got on | `./scripts/go.sh run ./cmd/simulate` |
+| `cmd/scale`      | what the update costs as the base and the crowd grow, headless                 | `./scripts/go.sh run ./cmd/scale`          |
 | `cmd/screenshot` | the real game, played by script, with the window hidden                        | `./scripts/screenshot.sh`                  |
 | `cmd/server`     | the release server behind the download page and the feedback box               | built by CI and deployed with `render.yaml` |
 
@@ -61,7 +64,7 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-fixed`            | true                                 | runs the fixed scenarios on the built-in test map                                 |
 | `-breach`           | false                                | runs the scenarios in which a wall or door of the test map is breached; not with `-map` |
 | `-walk`             | none                                 | one walk between two world positions, `x1,y1:x2,y2`                               |
-| `-trace`            | 0                                    | prints where every body is at this many milliseconds                              |
+| `-trace`            | 0                                    | prints where every body is every this many milliseconds                              |
 | `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |
 | `-telemetry`        | false                                | prints how much time each system took                                             |
 

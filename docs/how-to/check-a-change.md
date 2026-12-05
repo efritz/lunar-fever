@@ -20,6 +20,5 @@ steps of `check.sh` in [conventions](../reference/conventions.md#what-is-checked
 5. **If a build fails with Objective-C relocation errors,** pass `-ldflags -linkmode=external`.
 6. **If the Go cache cannot be written in the Claude sandbox,** run `go` through `./scripts/go.sh`, as in
    `./scripts/go.sh test ./internal/...`, which moves the cache and links externally for build, test,
-   and run; or `source scripts/go-env.sh` before a bare `go` command. A script that sources it says when
-   a worktree is behind main.
+   and run. It says when a worktree is behind main.
 7. **If a build or a test cannot find sounds,** run `./scripts/generate.sh`.

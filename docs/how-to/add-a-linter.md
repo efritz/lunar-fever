@@ -35,7 +35,7 @@ is a judgment, which the `add-a-linter` skill (`.agents/skills/add-a-linter/SKIL
    a finding when the document cannot be read: golangci-lint drops an error returned by an
    analyzer and the run reads as clean). golangci-lint caches findings by sources, so also make
    `scripts/lint.sh` cache by that document, as it does for the layering one.
-5. Run `go -C dev/linters test ./...`.
+5. Run `./scripts/go.sh -C dev/linters test ./...`.
 
 The message is the documentation most people will read. Say what is wrong, then why it
 matters, then what to write instead, and name the file to read for more.

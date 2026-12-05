@@ -13,7 +13,7 @@ skill (`.agents/skills/profile-game/SKILL.md`). A frame is slow past 8 ms, which
    move with the load.
 2. **If the slow part is in the update systems,** use the simulator, which is deterministic
    and headless:
-   `go run ./cmd/simulate -fixed=false -random 20 -crowd 6 -telemetry`. For one profile, add
+   `./scripts/go.sh run ./cmd/simulate -fixed=false -random 20 -crowd 6 -telemetry`. For one profile, add
    `-cpuprofile "$TMPDIR/cpu.pprof"` or `-memprofile "$TMPDIR/allocs.pprof"`.
 3. **If the slow part is in the real game or in drawing,** run it unattended, skipping the menu,
    without sound, for a fixed time:

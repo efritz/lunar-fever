@@ -50,7 +50,7 @@ short:
    `./scripts/harness-lint.sh --check linters` fails until all four are there, because a
    linter that registers itself and is not enabled never runs and nothing says so.
 
-Run the tests with `go -C dev/linters test ./...`. A `//nolint` is applied by golangci-lint
+Run the tests with `./scripts/go.sh -C dev/linters test ./...`. A `//nolint` is applied by golangci-lint
 and not by the analyzer, so fixtures cannot exercise one.
 
 Then run `./scripts/lint.sh` over the game. Every finding in existing code is either a bug

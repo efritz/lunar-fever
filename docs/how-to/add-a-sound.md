@@ -24,7 +24,7 @@ to its list, then run `./scripts/generate.sh`, which also writes every other gen
 To run the generator alone, from the root of the repository:
 
 ```sh
-go -C dev/soundgen run . ../../assets/sounds
+./scripts/go.sh -C dev/soundgen run . ../../assets/sounds
 ```
 
 Run `./scripts/generate.sh` before a bare `go test`, or `TestEveryCueHasAFileThatCanBePlayed`

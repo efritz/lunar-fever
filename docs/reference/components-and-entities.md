@@ -18,11 +18,11 @@ returns, and a typed manager that is a field of the `World` (`XComponentManager`
 | `PhysicsComponent`     | `internal/engine/core/physics` | the `Body`, and `CollisionsDisabled` (an open door has it on)                          | `PhysicsComponentManager`     |
 | `HealthComponent`      | `internal/game/world`         | `Health`, `MaxHealth`, and whether death has been announced                            | `HealthComponentManager`      |
 | `InteractionComponent` | `internal/game/world`         | `Interacting` and `CooldownTimer`         | `InteractionComponentManager` |
-| `DoorComponent`        | `internal/game/world`         | the `Edge` a door stands on, which its bodies share                                    | `DoorComponentManager`        |
+| `DoorComponent`        | `internal/game/world`         | the `Edge` a door stands on, which its bodies share, and whether it is `Locked`        | `DoorComponentManager`        |
 | `RoverComponent`       | `internal/game/world`         | the driver, `Throttle`, `Steer`, `Brake`, and how far the front tires are turned       | `RoverComponentManager`       |
-| `ObjectComponent`      | `internal/game/world`         | the `Kind` of an object, which a scientist can carry                                   | `ObjectComponentManager`      |
+| `ObjectComponent`      | `internal/game/world`         | the `Kind` of an object, which a scientist can carry, whether it is `Carried`, and for a charge whether it is `Armed` and the `FuseMs` left | `ObjectComponentManager`      |
 | `InventoryComponent`   | `internal/game/world`         | `Items`: the objects a scientist carries, in the order picked up                       | `InventoryComponentManager`   |
-| `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
+| `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `CanEnter`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
 
 ## Entities
 

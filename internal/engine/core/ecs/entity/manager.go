@@ -10,8 +10,8 @@ type (
 	// CreatedEvent says that an entity has been created. It has nothing attached to it yet.
 	CreatedEvent struct{ Entity Entity }
 
-	// ChangedEvent says that what is attached to an entity has changed: a component, a group,
-	// or a tag was added to it or taken from it. Whatever attaches things publishes it.
+	// ChangedEvent says that what is attached to an entity has changed: a component or a
+	// group was added to it or taken from it. Whatever attaches things publishes it.
 	ChangedEvent struct{ Entity Entity }
 
 	// RemovedEvent says that an entity is gone. Everything keeps what it knows about the

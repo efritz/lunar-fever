@@ -26,7 +26,7 @@ beat the noise is not worth a binary in the repository.
 ## Generate
 
 1. **A pure CPU profile of the update path**: `cpu.pprof` from pass 1 of
-   `scripts/collect-headless.sh`. Telemetry must be off, or `telemetry.Start` and `time.Now` end up
+   `.agents/skills/profile-game/scripts/collect-headless.sh`. Telemetry must be off, or `telemetry.Start` and `time.Now` end up
    in the profile and PGO optimizes the instrument.
 2. **A CPU profile of the render path**: an unattended game run that writes a pure profile,
    `LUNAR_FEVER_START=gameplay LUNAR_FEVER_MAP=default LUNAR_FEVER_PROFILE_SECONDS=30 LUNAR_FEVER_CPUPROFILE=<out>/game.pprof ./scripts/run.sh`.

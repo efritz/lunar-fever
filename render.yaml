@@ -1,6 +1,6 @@
 # The Render blueprint of the release server (cmd/server) behind www.lunarfever.com. It takes
 # the files that scripts/release.sh uploads and serves them under /assets, where a running
-# game looks for an update (internal/game/client/updates).
+# game looks for an update (internal/updates).
 #
 # Render applies this to the service of the same name, so the name here is the one the
 # service already has.

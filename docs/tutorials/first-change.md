@@ -27,7 +27,7 @@ The world runs without a window, and a program plays scripted scenarios of npcs 
 through it. Run one:
 
 ```
-go run ./cmd/simulate -scenario corridor
+./scripts/go.sh run ./cmd/simulate -scenario corridor
 ```
 
 You should see one line that begins `corridor  npc  arrived`, followed by how long the walk
@@ -35,20 +35,19 @@ took in milliseconds, then a summary, and last the directory that the PNG of the
 written to. The same command prints the same text every time, because the world is
 deterministic.
 
-(In the Claude sandbox, run `source scripts/go-env.sh` first, so that Go has a cache it can
-write to.)
+(`./scripts/go.sh` is the `go` command with a cache that can be written to in the Claude
+sandbox and with external linking.)
 
 ## 3. Run a test
 
 Test the part of the game that reads keys and turns them into calls on the world:
 
 ```
-go test -ldflags -linkmode=external ./internal/game/client/controls
+./scripts/go.sh test ./internal/game/client/controls
 ```
 
-You should see `ok` and the package name. The flag is there because this package links the
-window library, which needs external linking; the
-[reference](../reference/scripts-and-commands.md) says when to leave it out.
+You should see `ok` and the package name. `go.sh` adds the flag that external linking needs, because this package links the
+window library; the [reference](../reference/scripts-and-commands.md) says more.
 
 ## 4. Look at the game
 
