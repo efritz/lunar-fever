@@ -1,0 +1,1 @@
+The agent worktree was cut from an older commit than main (flat docs, no Diataxis folders), so the task named files that did not exist; I ran git merge --ff-only main first. Check git log main against HEAD before starting.
