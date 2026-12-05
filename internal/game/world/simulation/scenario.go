@@ -2,6 +2,8 @@ package simulation
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
@@ -35,6 +37,14 @@ type Scenario struct {
 	// Breaches are the walls and doors that go during the run. A scenario with any is run
 	// on a map and a world of its own, so nothing of it is left for the next scenario.
 	Breaches []Breach
+
+	// AirLocks are the tiles that are made air locks of the world before the run starts. A
+	// scenario with any is run on a world of its own, like one with a breach.
+	AirLocks []maps.Tile
+
+	// Each is called with the world after every update, for a test to measure what a run does
+	// not. It has no effect on the run, and the scenarios of the simulator have none.
+	Each func(ctx *world.World, timeMs int64)
 
 	// RemoveArrived takes an npc off the map once it has nowhere left to go: nothing collides
 	// with it or keeps clear of it from then on. Comparing a run with and without it shows

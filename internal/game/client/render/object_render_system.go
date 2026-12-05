@@ -4,6 +4,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/client/maprender"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -14,11 +16,11 @@ const objectRimWidth = float32(3)
 var objectRimColor = rendering.Color{0.12, 0.12, 0.14, 1}
 
 // objectColor returns the color that a kind of object is drawn in, on the floor and in the
-// inventory.
+// inventory. The charge has the color of the charge item of the editor.
 func objectColor(kind world.ObjectKind) rendering.Color {
 	switch kind {
 	case world.ObjectCharge:
-		return rendering.Color{0.95, 0.55, 0.1, 1}
+		return maprender.ItemColor(maps.ItemCharge)
 	case world.ObjectBeacon:
 		return rendering.Color{0.2, 0.8, 0.8, 1}
 	default:

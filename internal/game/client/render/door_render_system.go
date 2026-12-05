@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 type doorRenderSystem struct {
@@ -20,8 +21,25 @@ func NewDoorRenderSystem(ctx *client.GameContext) system.System {
 // lockedDoorColor tints the texture of a door that is locked.
 var lockedDoorColor = rendering.Color{1, 0.35, 0.3, 1}
 
+// refusedDoorColor tints the texture of a door that an air lock keeps shut for someone who is
+// at it, which is not red, as a lock is.
+var refusedDoorColor = rendering.Color{1, 0.75, 0.25, 1}
+
 func (s *doorRenderSystem) Init() {
 	s.texture = s.Sprites.Door
+}
+
+// doorColor returns the color a shut door is drawn in: its own, unless it is locked or an air
+// lock is keeping it shut. A lock comes first, since the door will not open when the rules do.
+func doorColor(doorComponent *world.DoorComponent) rendering.Color {
+	switch {
+	case doorComponent.Locked:
+		return lockedDoorColor
+	case doorComponent.Refused:
+		return refusedDoorColor
+	default:
+		return rendering.White
+	}
 }
 
 func (s *doorRenderSystem) Process(elapsedMs int64) {
@@ -45,9 +63,10 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 			options.Rotation = (90 + 180) * stdmath.Pi / 180
 		}
 
-		// A locked door is drawn in red, so that it can be told from one that will open
-		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok && doorComponent.Locked {
-			options.Color = lockedDoorColor
+		// A locked door is drawn in red, so that it can be told from one that will open, and
+		// one that an air lock refuses in amber
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
+			options.Color = doorColor(doorComponent)
 		}
 
 		s.SpriteBatch.DrawWithOptions(s.texture, bounds.Min.X, bounds.Min.Y, w, h, options)

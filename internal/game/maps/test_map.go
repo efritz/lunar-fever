@@ -46,3 +46,32 @@ func NewTestMap() *TileMap {
 
 	return m
 }
+
+// AirLockTestChamber is a tile of the chamber of the map NewAirLockTestMap makes.
+var AirLockTestChamber = Tile{Row: 2, Col: 4}
+
+// NewAirLockTestMap constructs a map for the tests of air locks, a row of three rooms:
+//
+//	Room A (rows 1-3, cols 1-3), a door at the east edge of (2, 3), the chamber (row 2,
+//	cols 4-5), a door at the east edge of (2, 5), and Room B (rows 1-3, cols 6-8).
+//
+// The rooms are closed to the outside, and the doors are the only way from one to the next.
+func NewAirLockTestMap() *TileMap {
+	m := NewTileMap(10, 5)
+
+	for row := 1; row <= 3; row++ {
+		for col := 1; col <= 3; col++ {
+			m.AddFloor(row, col)
+		}
+		for col := 6; col <= 8; col++ {
+			m.AddFloor(row, col)
+		}
+	}
+	m.AddFloor(2, 4)
+	m.AddFloor(2, 5)
+
+	m.SetEdge(2, 3, EastEdge, EdgeDoor)
+	m.SetEdge(2, 5, EastEdge, EdgeDoor)
+
+	return m
+}

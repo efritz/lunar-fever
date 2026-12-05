@@ -250,7 +250,7 @@ the npcs start, in world units. `level.Default` is the built-in base and its ten
 the rover parked in the hangar: the base has no way out, and the player has to walk to the
 rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
-([below](#items-on-a-map)): the player, the rover, the npcs, and the charges. **Nobody is on
+([below](#items-on-a-map)): the player, the rover, the npcs, the charges, and the air locks. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
 and one without an npc has an objective that is complete from the start. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
@@ -261,7 +261,10 @@ floor or not.
   every system meets first. `level.Populate` makes the player, the npcs, the rover, the
   bodies of the map, and then the objects, which are last so that a level with more or
   fewer of them gives everything else the ids it had. `world.CreateMapBodies` makes every
-  wall and door, tile by tile, and then every fixture.
+  wall and door, tile by tile, and then every fixture. The air locks come last, and make no
+  entity: `World.AddAirLock` finds the doorways of the room of each from the doors
+  ([rooms.md](./rooms.md#air-locks)). `Populate` returns what is wrong with a level that does
+  not stop it, an air lock between other than two doorways, and the game prints each.
 - The simulator does not use a `Level`. It makes the bodies of the map first and then its
   own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with
   `Populate`.
@@ -327,7 +330,9 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 - **An item is something that is on a map when a game on it starts, placed on a tile and
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
-  (`ItemNpc`). It is in the middle of its tile. `maps.Items` holds them in the order they
+  (`ItemNpc`), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
+  ([rooms.md](./rooms.md#air-locks)).
+  It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player and one rover
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
 - **An item is on floor that no fixture covers** (`TileMap.CanHoldItem`), and the editor
@@ -401,6 +406,12 @@ update to what the player did.
   door open.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
+- **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).
+  Once every scientist has been held against the doors, the opener asks `World.MayOpen` for
+  each door that is shut and would open, in the order of the doors, and a door of no air lock is
+  always allowed. A door that is already open is not asked, so no rule shuts a door. A door
+  that opens or shuts is announced once, on `DoorOpened` (with who it opened for) or
+  `DoorShut`, and not once for each of its bodies; one that is refused announces nothing, and sets `DoorComponent.Refused` for as long as it is.
 - **The opener finds the doors near each scientist in a grid of the doors**, and does not
   hold every door against every scientist. It lists the doors that have a body, with where
   each is, and makes the list and the grid again when a door or a body comes or goes. So

@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
 )
@@ -112,6 +113,7 @@ var tools = []*tool{
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
 	itemTool(maps.ItemRover, "Rover", "Click floor to park the rover there, or the rover to remove it"),
+	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 }
 
 // itemTool returns the tool that places an item of a kind in the middle of a tile and takes
@@ -126,7 +128,7 @@ func itemTool(kind maps.ItemKind, name, hint string) *tool {
 		icon: func(fill fillRect, x, y, size float32) {
 			inner := size * itemSize(kind) / tileSize
 			fill(x, y, size, size, iconFloorColor)
-			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, itemColor(kind))
+			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, maprender.ItemColor(kind))
 		},
 	}
 }
@@ -139,25 +141,10 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
+	case maps.ItemAirLock:
+		return tileSize / 2
 	default:
 		return 16
-	}
-}
-
-// itemColor returns the color an item of a kind is drawn in, on the map and on the button
-// of its tool. The charge has the color it has in the game.
-func itemColor(kind maps.ItemKind) rendering.Color {
-	switch kind {
-	case maps.ItemCharge:
-		return rendering.Color{0.95, 0.55, 0.1, 1}
-	case maps.ItemPlayer:
-		return rendering.Color{0.25, 0.8, 0.35, 1}
-	case maps.ItemNpc:
-		return rendering.Color{0.3, 0.55, 0.95, 1}
-	case maps.ItemRover:
-		return rendering.Color{0.45, 0.45, 0.5, 1}
-	default:
-		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}
 }
 

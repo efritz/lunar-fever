@@ -3,7 +3,6 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
-	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
 // decompressionSystem lets the air out of a room that a hole has opened to less pressure,
@@ -69,20 +68,4 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 
 		physicsComponent.Body.ApplyForce(force)
 	}
-}
-
-// doorOpen returns true if the door on an edge of the map is open, which is a body of it
-// with its collisions off ([doorOpenerSystem]).
-func (s *decompressionSystem) doorOpen(edge maps.EdgeRef) bool {
-	for _, entity := range s.edgeBodies[edge] {
-		if !s.DoorComponentManager.HasComponent(entity) {
-			continue
-		}
-
-		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity); ok && physicsComponent.CollisionsDisabled {
-			return true
-		}
-	}
-
-	return false
 }

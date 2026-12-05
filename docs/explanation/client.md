@@ -135,7 +135,9 @@ world, after it is drawn.
   from it as its own size and 34 units more (`disturb`): dust is seen to part for whoever walks
   through it and to trail behind. A breach throws the dust within four tiles of the wall
   outward, once, at up to 900 units a second at the wall and less the further (`blast`), which
-  is the dust's part of the ring that goes through the picture. No speed is more than 320.
+  is the dust's part of the ring that goes through the picture. A door that opens or shuts
+  (`DoorOpened`, `DoorShut`) puffs the dust within a tile and a half of it at up to 160 units
+  a second (`puff`). No speed is more than 320.
 - **The cost is small**: an update of the dust of a map as large as the default one with all
   of it in view (about 1,300 motes, a wind, and a body moving among them) takes about 12
   microseconds and allocates nothing (`BenchmarkDustStep`).
@@ -231,7 +233,8 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
-- An open door is not drawn, and a locked one is drawn in red. The npc badges are always
+- An open door is not drawn, and a locked one is drawn in red and one an air lock keeps shut for someone at it in amber
+  ([rooms.md](./rooms.md#air-locks)). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a
@@ -252,7 +255,8 @@ told that debug is on.
   what it does. The lines are the list `controls` there, which says nothing to the
   systems that read the keys, so **a key that is added or changed is added or changed in
   that list too**. The keys of the debug overlay are left out.
-- **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
+- **An object is a square of the color of its kind** (`objectColor`; the charge's is its row
+  of the table of item colors that the editor draws from, [editor.md](./editor.md)), with a dark rim on
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were

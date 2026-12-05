@@ -47,6 +47,13 @@ type Result struct {
 	Breaches []BreachRecord
 	Vented   []RoomEnd
 
+	// AirLockProblems are the air locks of the scenario that the world would not make.
+	AirLockProblems []error
+
+	// OpenTogetherMs is how long both doorways of some air lock were open at the end of an
+	// update, which the rule of the air lock keeps at zero.
+	OpenTogetherMs int64
+
 	// world is the simulation that a scenario with a breach was run on. Its map, mesh, and
 	// walls are as the run left them, which is what an image of the run is drawn over.
 	world *Simulation

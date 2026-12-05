@@ -210,7 +210,7 @@ func (e *Editor) openMenu() bool {
 
 // selectTool picks the tool whose key was pressed or whose button on the toolbar was clicked.
 func (e *Editor) selectTool() {
-	for i, t := range tools {
+	for i, t := range tools[:min(len(tools), keyedTools)] {
 		if e.Keyboard.IsKeyNewlyDown(toolKey(i)) {
 			e.selected = t
 		}
@@ -334,7 +334,7 @@ func (e *Editor) Render(elapsedMs int64) {
 	for _, item := range e.items.On(e.tileMap) {
 		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
 		size := itemSize(item.Kind)
-		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, itemColor(item.Kind))
+		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, maprender.ItemColor(item.Kind))
 	}
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)

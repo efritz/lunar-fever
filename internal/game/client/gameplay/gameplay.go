@@ -1,6 +1,7 @@
 package gameplay
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -122,7 +123,10 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 		console:                 console,
 	}
 
-	level.Populate(gameCtx.World, played)
+	for _, problem := range level.Populate(gameCtx.World, played) {
+		fmt.Fprintln(os.Stderr, "lunar-fever:", problem)
+	}
+
 	return g
 }
 

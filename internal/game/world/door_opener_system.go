@@ -43,8 +43,13 @@ type openableDoor struct {
 	bounds    math.Rect
 
 	// held is true once a scientist has been found, in the update being processed, that
-	// the door is open for.
-	held bool
+	// the door is open for, and heldBy is the first of them.
+	held   bool
+	heldBy entity.Entity
+
+	// refused is true while the rules of an air lock keep the door shut for a scientist who is
+	// at it, which is what its component says.
+	refused bool
 }
 
 // doorWalker is what a door asks of a scientist who is not in the rover: who and where they
@@ -94,12 +99,69 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		s.grid.Query(bounds.Including(position.Sub(reach)).Including(position.Add(reach)), s.visit)
 	}
 
-	// A door is opened or shut once every scientist has been held against it as it was.
+	// A door is opened or shut once every scientist has been held against it as it was. A
+	// door that is shut and would open is asked of the rules of the air locks, in the order
+	// of the doors, so that a door of an air lock that opens here is seen open by the doors
+	// after it. A door they refuse stays shut.
 	for i := range s.doors {
 		door := &s.doors[i]
-		door.component.CollisionsDisabled = door.held
+		open, refused := door.held, false
+
+		if open && !door.component.CollisionsDisabled {
+			open = s.mayOpen(door)
+			refused = !open
+		}
+
+		if refused != door.refused {
+			door.refused = refused
+			s.setRefused(door, refused)
+		}
+
+		if open != door.component.CollisionsDisabled {
+			door.component.CollisionsDisabled = open
+			s.announce(door, open)
+		}
+
 		door.held = false
+		door.heldBy = entity.Entity{}
 	}
+}
+
+// announce says that a door has opened or shut, once for the door and not for each of its
+// bodies: the first of them speaks for it.
+func (s *doorOpenerSystem) announce(door *openableDoor, open bool) {
+	doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity)
+	if !ok {
+		return
+	}
+
+	if bodies := s.edgeBodies[doorComponent.Edge]; len(bodies) > 0 && bodies[0] != door.entity {
+		return
+	}
+
+	if open {
+		s.DoorOpened.Publish(DoorOpenedEvent{EdgeRef: doorComponent.Edge, By: door.heldBy})
+	} else {
+		s.DoorShut.Publish(DoorShutEvent{EdgeRef: doorComponent.Edge})
+	}
+}
+
+// setRefused records on the component of a door whether it is kept shut by an air lock.
+func (s *doorOpenerSystem) setRefused(door *openableDoor, refused bool) {
+	if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok {
+		doorComponent.Refused = refused
+	}
+}
+
+// mayOpen returns true if the rules of the air locks let a door that is shut open for the
+// scientist who is at it. A door of no air lock is not asked.
+func (s *doorOpenerSystem) mayOpen(door *openableDoor) bool {
+	if len(s.AirLocks()) == 0 {
+		return true
+	}
+
+	doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity)
+	return !ok || s.MayOpen(doorComponent.Edge, door.heldBy)
 }
 
 // hold marks a door near the scientist being looked at as open if it is open for them.
@@ -113,7 +175,7 @@ func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
 	// since or the scientist has fallen there. One who has fallen beside a door is not on
 	// their way through it, and does not hold it open.
 	if door.component.CollisionsDisabled && door.bounds.Intersects(s.walker.bounds) {
-		door.held = true
+		door.held, door.heldBy = true, s.walker.entity
 		return true
 	}
 
@@ -129,7 +191,10 @@ func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
 		s.walker.fallen, s.walker.fallenKnown = s.Fallen(s.walker.entity), true
 	}
 
-	door.held = !s.walker.fallen
+	if !s.walker.fallen {
+		door.held, door.heldBy = true, s.walker.entity
+	}
+
 	return true
 }
 
@@ -158,11 +223,17 @@ func (s *doorOpenerSystem) listDoors() {
 		bounds := component.Body.CoverBound()
 		area = area.Including(bounds.Min).Including(bounds.Max)
 
+		refused := false
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
+			refused = doorComponent.Refused
+		}
+
 		s.doors = append(s.doors, openableDoor{
 			entity:    entity,
 			component: component,
 			position:  component.Body.Position,
 			bounds:    bounds,
+			refused:   refused,
 		})
 	}
 

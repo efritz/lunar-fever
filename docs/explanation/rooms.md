@@ -79,6 +79,50 @@ only such rule is one npc's own, on its pathfinding component.
 - The player locks and unlocks doors from the interaction menu
   ([interaction.md](./interaction.md)).
 
+## Air locks
+
+`internal/game/world/air_lock.go`. An air lock is a room with exactly two doorways, the
+chamber, that the world keeps. A doorway is one door or doors side by side, which are one
+way through.
+
+- **It is placed as an item** (`maps.ItemAirLock`, [world.md](./world.md#items-on-a-map)) on a
+  floor tile of the chamber, and `World.AddAirLock(tile)` makes the room of the tile an
+  air lock. It is a problem (`AirLockProblem`), and the room is no air lock, where the tile is not
+  floor, the room is one already, it does not have two doorways, or its doorways are no more than
+  two door-opening distances (100 units) apart: a scientist between doors that close is at both
+  and holds the first open, so the second never would. A door that leads from a room
+  into itself is not a way out of it. The bodies of the doors are made first, which is how
+  doors side by side are told from two doorways.
+- **The world keeps an air lock by its room**: `World.AirLocks`, and `World.AirLockOf(edge)`
+  for the air lock a door is a door of and which of its two doorways (0 or 1) it is in.
+- **A breach that changes the chamber tells the air locks** (`refreshAirLocks`, after the rooms are
+  updated): one whose tile is in another room, or whose room has not two doorways now, is no
+  air lock. A chamber that has taken in a closet with no door of its own is the same room with
+  the same doors, and is still one.
+
+- **When a door of an air lock may open is a list of rules in one place**
+  (`airLockRules`, `internal/game/world/air_lock_rule.go`). `World.MayOpen(edge, scientist)`
+  asks each `AirLockRule` in turn with a `DoorRequest` (the lock, the doorway, the door, and
+  the scientist at it), and the first that does not `Pass` decides by `Allow` or `Refuse`;
+  a door that every rule passes opens. The one rule, `otherDoorwayShut`, refuses a door while
+  a door of the other doorway is open, so the chamber is never open to both rooms. A rule
+  that overrides the controls, such as a keycard, goes in the list before it and Allows. The
+  doors are asked in the order the opener lists them, so where a scientist waits at each of
+  the two, the door that comes first opens and the other waits until it has shut.
+- **A door that the rules keep shut is `DoorComponent.Refused`**, set by the opener while a
+  scientist is at it and the rules say no, and clear when the door opens or nobody is there.
+  It is no lock: `Locked` is the player's and `Refused` is the rules', and neither sets or
+  clears the other. A refused door is drawn in amber and a locked one in red, the lock first.
+- **An npc at a door that will not open waits, as it does for a body in its way**, and goes
+  through when the door opens: nothing in npc movement knows of air locks. Two npcs who come
+  from both sides at once do not wait for each other for good, because the one that came second
+  waits only until the first is through and its door has shut
+  (`simulation.AirLockScenarios`, "air-lock-both-ways").
+- **Nothing keeps the air in when someone comes in from a room with none.** The outer door
+  opens and the chamber loses its air to that room, and the inner door then opens on a chamber
+  with none, which takes some of the air of the room with air. A walk out leaves the room with
+  air as it was.
+
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or
@@ -92,7 +136,8 @@ breach:
 2. opens the edge on the tile map,
 3. removes the bodies of the wall or door, which `createWalls` listed by edge
    (`World.edgeBodies`),
-4. updates the rooms and merges the states of rooms that became one,
+4. updates the rooms, merges the states of rooms that became one, and drops the air locks
+   that are no longer one,
 5. builds the navigation mesh again beside the edge (`navmesh.Base.Rebuild`), and from it
    the lane map, `nodeRooms`, and the locked doorways, and counts the build
    (`World.navigation`),
@@ -270,7 +315,8 @@ With the debug overlay on (`p` in gameplay):
 - every room is tinted by its id, darkening to blue as it loses pressure, and labeled with
   its id, its size in tiles, and its pressure,
 - portals are white bars, and the wall or door that `x` would breach is a red bar under
-  the mouse (`x` breaches it),
+  the mouse (`x` breaches it); the doors of an air lock are cyan bars, and its chamber has
+  a cyan square on the tile it was placed on,
 - the graph over the rooms is drawn in khaki, from each room to its doors, and the rooms
   that each npc with a target would go through as a violet line, with a cross on the rooms
   it may not enter,
@@ -294,6 +340,18 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   of that map and nothing has to be shown to work on a mesh that only a breach can make.
   The cost is that every number of the mesh changes, which is the rule above about
   keeping none, and that the graph and the lanes are made whole each time.
+- **An air lock is an item on a tile of its chamber, and its doors are the doorways of that
+  room.** Chosen over a bit on the door edge, which changes the format of every tile (a tile
+  word has few bits left) and needs a tool that marks two edges as one lock. The cost is that
+  the air lock is not in the tile map: it is found from the room, and a breach that changes the
+  room has to tell it (`refreshAirLocks`).
+- **When a door may open is a list of rules, and one rule is built.** Chosen over a flag on the
+  door, so that a rule that overrides the controls, such as a keycard, is a function put in the
+  list and not a branch in the opener. The cost is that the rules are asked of each shut door
+  that would open, in the order of the doors, which is also what decides between two doors that
+  would open in one update. The rule that makes the outer door wait for the pressure of the
+  chamber is not built, and nothing keeps the air in when someone comes in from a room with none
+  ([above](#air-locks)).
 - **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
   afresh each time they are found, so that what is recorded of a room, and what is drawn
   of it, stays with it through a breach. The cost is `Partition.Update` having to match the

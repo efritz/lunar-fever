@@ -223,3 +223,28 @@ func TestEditedLevelHasTheItemsOfItsMap(t *testing.T) {
 	Populate(w, level)
 	assert.Len(t, w.ObjectCollection.Entities(), 2)
 }
+
+// An air lock placed on a map is the room of its tile, when that room has two doorways, and a
+// problem that is told, and not a game that does not start, when it has not.
+func TestEditedLevelMakesTheAirLocksOfItsMap(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+	at := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: row, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(2, 4), at(2, 1), at(0, 0)))
+	assert.Equal(t, []maps.Tile{{Row: 2, Col: 4}, {Row: 2, Col: 1}}, level.AirLocks, "without the one that is not on floor")
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	problems := Populate(w, level)
+
+	require.Len(t, w.AirLocks(), 1)
+	assert.Equal(t, maps.Tile{Row: 2, Col: 4}, w.AirLocks()[0].Tile)
+	require.Len(t, problems, 1)
+	assert.ErrorContains(t, problems[0], "row 2 and column 1")
+
+	// An air lock has no body, and no entity is made for it
+	plain := world.New(maps.NewAirLockTestMap(), navmesh.Construct(tileMap))
+	Populate(plain, Edited(maps.NewAirLockTestMap(), nil))
+	assert.Len(t, w.PhysicsCollection.Entities(), len(plain.PhysicsCollection.Entities()))
+}

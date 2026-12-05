@@ -47,6 +47,12 @@ type World struct {
 	// a way through the doors to see that it may no longer be one.
 	locks int
 
+	// airLocks are the air locks of the base, in the order they were added, and airLockDoors
+	// finds the one that a door is a door of by its edge. A breach that changes the rooms
+	// takes away the air locks that are no longer one.
+	airLocks     []*AirLock
+	airLockDoors map[maps.EdgeRef]airLockDoor
+
 	// Air is how much air each room holds and the bursts under way through the holes that
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
@@ -85,6 +91,8 @@ type World struct {
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
+	DoorOpened       event.Topic[DoorOpenedEvent]
+	DoorShut         event.Topic[DoorShutEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 

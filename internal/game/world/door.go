@@ -2,6 +2,7 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
@@ -13,6 +14,25 @@ type DoorComponent struct {
 
 	// Locked is true for a door that opens for nobody.
 	Locked bool
+
+	// Refused is true while a scientist is at a door of an air lock that the rules do not let
+	// open. It is not a lock: the player's lock does not set it and their unlock does not
+	// clear it, and the door opens as soon as the rules allow it.
+	Refused bool
+}
+
+// DoorOpenedEvent says that the door on an edge of the map has opened, and for whom. It is
+// announced once for a door, and not once for each body it has, on the update that opens it.
+type DoorOpenedEvent struct {
+	maps.EdgeRef
+
+	// By is the scientist it opened for: the first of those at it.
+	By entity.Entity
+}
+
+// DoorShutEvent says that the door on an edge of the map has shut, on the update that shuts it.
+type DoorShutEvent struct {
+	maps.EdgeRef
 }
 
 type DoorComponentType struct{}
