@@ -84,14 +84,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   yet), and how it is drawn. Not yet: npcs that react to poison. Built for working first
   and not for speed: see [debt.md](./debt.md#mechanics).
   Plan: [active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md).
-- **Air locks.** A pair of doors that keeps a room's air in while a body goes through. Today
-  a door is open or locked, and an open door lets the air of two rooms even out
-  ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). *Stated* for
-  keeping, 2026-12-05 (first reported by 1 player the same day). MVP: one air lock, with the
-  one rule for when its doors open (never both at once), and a place in the code where more
-  rules are added later. Not yet: a keycard that overrides the controls, which is a hint of
-  where the place is for and is not built.
-  Plan: [active/air-locks-with-rules.md](./active/air-locks-with-rules.md).
 - **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
   room is joined to another room that is not breached to it. Air and motes go through it.
   Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
@@ -139,6 +131,11 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **Air locks.** *Stated* for keeping, 2026-12-05 (first reported by 1 player the same day). A
+  chamber between two doorways, placed in the editor as an item, never has both open at once,
+  and the rule for when a door of one opens is a list that more rules are put in
+  ([explanation/rooms.md](../docs/explanation/rooms.md#air-locks)).
 
 - **A room empties through an open door.** The owner, 2026-12-04: an experiment, kept the
   same day. An open door lets two rooms even out their air, as a gap does

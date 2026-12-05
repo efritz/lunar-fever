@@ -340,6 +340,18 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   of that map and nothing has to be shown to work on a mesh that only a breach can make.
   The cost is that every number of the mesh changes, which is the rule above about
   keeping none, and that the graph and the lanes are made whole each time.
+- **An air lock is an item on a tile of its chamber, and its doors are the doorways of that
+  room.** Chosen over a bit on the door edge, which changes the format of every tile (a tile
+  word has few bits left) and needs a tool that marks two edges as one lock. The cost is that
+  the air lock is not in the tile map: it is found from the room, and a breach that changes the
+  room has to tell it (`refreshAirLocks`).
+- **When a door may open is a list of rules, and one rule is built.** Chosen over a flag on the
+  door, so that a rule that overrides the controls, such as a keycard, is a function put in the
+  list and not a branch in the opener. The cost is that the rules are asked of each shut door
+  that would open, in the order of the doors, which is also what decides between two doors that
+  would open in one update. The rule that makes the outer door wait for the pressure of the
+  chamber is not built, and nothing keeps the air in when someone comes in from a room with none
+  ([above](#air-locks)).
 - **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
   afresh each time they are found, so that what is recorded of a room, and what is drawn
   of it, stays with it through a breach. The cost is `Partition.Update` having to match the

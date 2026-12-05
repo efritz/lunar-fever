@@ -124,7 +124,7 @@ knows.
 - **It is in the update and not in a render**, because the view is moved by an update, and
   the mixer smooths from one update to the next. Nothing follows the frame faster than that.
 - The default map has one, in the west end of the gallery. **The editor has no tool for it**:
-  its ten tools are the ten number keys, and an eleventh is a decision about the palette.
+  a tool for one is a decision about the palette.
   A hum goes on at its last volume beneath the pause menu, since no update runs there.
 - Tested against a `Recorder` (`beacon_system_test.go`) and, for the voice, against the
   mixer (`voice_test.go`), with no device.

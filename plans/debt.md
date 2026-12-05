@@ -45,13 +45,23 @@ The terminal that a panic leaves in raw mode is in
 - The rover is placed on one tile, and nothing asks that there is room around it for a
   body wider than a tile, or that an npc placed in the editor has any way of dealing with
   the bodies in its way but the first. `internal/game/client/editor/tools.go`
-- The editor draws what is placed on a tile as a square of a color of its own: a charge
-  has the color of a charge in the game only because both say so, and nobody has art. `itemColor` in
-  `internal/game/client/editor/tools.go`, `objectColor` in
-  `internal/game/client/render/object_render_system.go`. Planned:
-  [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
+- The editor draws what is placed on a tile as a square of a color of its own, and nobody has
+  art. The colors are one table of the kinds of item (`itemColors` in
+  `internal/game/client/maprender/item_colors.go`), which the charge on the floor of the game
+  reads too.
 
 ## Mechanics
+
+- Nothing keeps the air in when someone comes in to an air lock from a room with none: the
+  chamber is open to that room and its vacuum is let into the room with air when the inner
+  door opens (the pressure of room A falls to 0.84 in the "air-lock-both-ways" run with room B
+  breached). The rule to add is that the outer door waits until the chamber is at the pressure
+  of the room beyond, or that the chamber is brought to the pressure of the room it is going to
+  ([explanation/rooms.md](../docs/explanation/rooms.md#air-locks)).
+- `cmd/simulate` cannot run `simulation.AirLockScenarios`, which are of
+  `maps.NewAirLockTestMap`: the command runs every scenario on one map and reads no items from
+  a map file.
+- The default map has no air lock.
 
 - The motes, air locks, and vents of [goals.md](./goals.md) are built to work first, and
   not for speed. Measure them with `cmd/scale` and `engine-scale` once they are in, and
@@ -112,11 +122,12 @@ What the effects of the air leave open. The topic document is
   owner. The numbers of the dust are in the plan that moves it into the world
   ([active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md)).
 - The wind through an open door has been tested in its parts (the share of the force on the
-  tile across a hole, the flow field, the shader) and not watched in the running game.
-  Planned: [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
-- A door opening or shutting is not an event of the world, so nothing is drawn at one: a
-  puff of dust, or a sound. A breach is the only event the effects hear. Planned:
-  [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
+  tile across a hole, the flow field, the shader) and not watched in the running game, and
+  neither has an air lock, which was built and tested in the simulator and in tests and not
+  played.
+- A door opening or shutting is announced (`DoorOpened`, `DoorShut`) and puffs the dust, and
+  nobody plays a sound for it: the events are where one goes
+  ([explanation/audio.md](../docs/explanation/audio.md)).
 
 ## The debug console
 

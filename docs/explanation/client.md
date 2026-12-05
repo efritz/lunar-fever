@@ -255,7 +255,8 @@ told that debug is on.
   what it does. The lines are the list `controls` there, which says nothing to the
   systems that read the keys, so **a key that is added or changed is added or changed in
   that list too**. The keys of the debug overlay are left out.
-- **An object is a square of the color of its kind** (`objectColor`), with a dark rim on
+- **An object is a square of the color of its kind** (`objectColor`; the charge's is its row
+  of the table of item colors that the editor draws from, [editor.md](./editor.md)), with a dark rim on
   the floor, where it turns with its body, and with the first letter of its name in the
   inventory. The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
