@@ -32,11 +32,14 @@ func NewMixingPlayer(assets Assets) *MixingPlayer {
 }
 
 // Play mixes a sound in from the next read of the stream. A sound that cannot be loaded or
-// decoded is said on stderr once, and dropped on every request after.
-func (p *MixingPlayer) Play(sound Sound, options Options) {
+// decoded is said on stderr once, and dropped on every request after, and its voice does
+// nothing.
+func (p *MixingPlayer) Play(sound Sound, options Options) Voice {
 	if clip := p.clip(sound); clip != nil {
-		p.mixer.Play(clip, options)
+		return p.mixer.Play(clip, options)
 	}
+
+	return noVoice{}
 }
 
 // Stream is what is playing, as stereo samples of 16-bit signed integers, little-endian, at

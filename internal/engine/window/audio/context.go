@@ -71,11 +71,14 @@ func NewContext(player coreaudio.Player) Context {
 	return Context{player: player}
 }
 
-// Play plays a sound. It returns at once and never waits for the sound to end.
-func (c Context) Play(sound coreaudio.Sound, options coreaudio.Options) {
+// Play plays a sound. It returns at once and never waits for the sound to end. The voice it
+// returns changes or stops the sound, and does nothing where nothing is playing.
+func (c Context) Play(sound coreaudio.Sound, options coreaudio.Options) coreaudio.Voice {
 	if c.player != nil {
-		c.player.Play(sound, options)
+		return c.player.Play(sound, options)
 	}
+
+	return coreaudio.Discard{}.Play(sound, options)
 }
 
 // Close stops playing. A sound that is playing is cut off.
