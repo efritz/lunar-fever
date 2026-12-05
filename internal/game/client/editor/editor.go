@@ -210,7 +210,7 @@ func (e *Editor) openMenu() bool {
 
 // selectTool picks the tool whose key was pressed or whose button on the toolbar was clicked.
 func (e *Editor) selectTool() {
-	for i, t := range tools {
+	for i, t := range tools[:min(len(tools), keyedTools)] {
 		if e.Keyboard.IsKeyNewlyDown(toolKey(i)) {
 			e.selected = t
 		}

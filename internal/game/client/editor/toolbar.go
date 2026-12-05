@@ -8,8 +8,12 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// toolKey returns the key that selects the tool at an index of tools: the number drawn in
-// the corner of its button.
+// keyedTools is how many tools have a number key: the first ten, as the keyboard has ten
+// digits. A tool after them is selected by its button alone.
+const keyedTools = 10
+
+// toolKey returns the key that selects the tool at an index of tools below keyedTools: the
+// number drawn in the corner of its button.
 func toolKey(i int) glfw.Key {
 	// The tenth tool has the key after nine on the keyboard, which is zero
 	if i == 9 {
@@ -100,7 +104,7 @@ func (e *Editor) renderUI() {
 		t.icon(fill, x+iconInset, y+iconInset, buttonSize-2*iconInset)
 	}
 
-	for i := range tools {
+	for i := range min(len(tools), keyedTools) {
 		x, y := buttonPosition(i)
 		e.SpriteBatch.DrawText(e.Font, x+2, y+10, strconv.Itoa((i+1)%10), rendering.WithTextColor(rendering.White), rendering.WithTextScale(0.2))
 	}

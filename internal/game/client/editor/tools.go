@@ -113,6 +113,7 @@ var tools = []*tool{
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
 	itemTool(maps.ItemRover, "Rover", "Click floor to park the rover there, or the rover to remove it"),
+	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 }
 
 // itemTool returns the tool that places an item of a kind in the middle of a tile and takes
@@ -140,6 +141,8 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
+	case maps.ItemAirLock:
+		return tileSize / 2
 	default:
 		return 16
 	}

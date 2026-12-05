@@ -18,6 +18,10 @@ const (
 	// ItemNpc is where an npc starts.
 	ItemNpc
 
+	// ItemAirLock marks the room it is in as an air lock: a room between two doors, which the
+	// world keeps from having both open at once. It is placed on a floor tile of that room.
+	ItemAirLock
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )

@@ -8,10 +8,11 @@ import (
 // itemColors is the color of each kind of item, in the editor and in the game, so that a kind
 // has the one color wherever it is drawn. A new kind of item is one row.
 var itemColors = [maps.ItemKinds]rendering.Color{
-	maps.ItemCharge: {0.95, 0.55, 0.1, 1},
-	maps.ItemPlayer: {0.25, 0.8, 0.35, 1},
-	maps.ItemRover:  {0.45, 0.45, 0.5, 1},
-	maps.ItemNpc:    {0.3, 0.55, 0.95, 1},
+	maps.ItemCharge:  {0.95, 0.55, 0.1, 1},
+	maps.ItemPlayer:  {0.25, 0.8, 0.35, 1},
+	maps.ItemRover:   {0.45, 0.45, 0.5, 1},
+	maps.ItemNpc:     {0.3, 0.55, 0.95, 1},
+	maps.ItemAirLock: {0.2, 0.85, 0.85, 1},
 }
 
 // itemFallbackColor is the color of a kind that has no row, which is not one of the kinds.

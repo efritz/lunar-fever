@@ -101,7 +101,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: One table of item colors.
-- [ ] An air lock item.
+- [x] 2026-12-05: An air lock item.
 - [ ] The lock in the world.
 - [ ] The rule, in one place.
 - [ ] The pressure rule, if it is wanted.
@@ -111,6 +111,9 @@ longer does until the end. What a page says of work that is not built yet is not
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-05: The editor had ten tools, one per number key, and this plan and the poison plan each add one. A tool after the tenth has no key and is selected by its button (`keyedTools`); the toolbar fits twelve in the 576-unit window, and a test says so.
+- 2026-12-05: The air lock's floor marker is drawn in the editor and in the debug overlay (milestone Seen), not in the plain game: a marker the player sees would say what the door does, and the doors say it.
 
 - 2026-12-05: An air lock is an item on a tile of its chamber, and the doors are the doors of
   that room. Chosen over a bit on the door edge, which changes the format of every tile

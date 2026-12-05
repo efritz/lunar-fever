@@ -327,7 +327,8 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 - **An item is something that is on a map when a game on it starts, placed on a tile and
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
-  (`ItemNpc`). It is in the middle of its tile. `maps.Items` holds them in the order they
+  (`ItemNpc`), or the mark of an air lock (`ItemAirLock`), which stands for no body.
+  It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player and one rover
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
 - **An item is on floor that no fixture covers** (`TileMap.CanHoldItem`), and the editor

@@ -129,6 +129,26 @@ func TestMapReadWriteRoundTripWithItems(t *testing.T) {
 	assert.Equal(t, m, tiles, "the tiles are read alone, past the items")
 }
 
+// A kind added later is numbered after the kinds before it, so a file saved before it is read
+// as it was, and an air lock is saved and read like the rest, beside others on other tiles.
+func TestAnAirLockIsSavedAndReadBack(t *testing.T) {
+	assert.Equal(t, ItemKind(4), ItemAirLock, "kinds are numbered in the file")
+
+	m := NewTileMap(5, 5)
+	items := NewItems(charge(0, 0), Item{Kind: ItemAirLock, Tile: Tile{2, 1}}, Item{Kind: ItemAirLock, Tile: Tile{3, 2}})
+	assert.False(t, ItemAirLock.Single(), "a map has as many air locks as it has chambers")
+
+	var buf bytes.Buffer
+	require.NoError(t, WriteMap(m, items, &buf))
+
+	_, read, err := ReadMap(&buf)
+	require.NoError(t, err)
+	assert.Equal(t, items.All(), read.All())
+
+	var off bytes.Buffer
+	assert.ErrorIs(t, WriteMap(m, &Items{items: []Item{{Kind: ItemAirLock, Tile: Tile{5, 0}}}}, &off), ErrMapSection)
+}
+
 // The items are a section of the file that is there only when a map has some, so a map
 // with none is the file it always was, and such a file is a map with no items.
 func TestMapWithNoItemsIsWrittenAsItsTiles(t *testing.T) {
