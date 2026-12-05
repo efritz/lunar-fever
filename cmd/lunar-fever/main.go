@@ -27,10 +27,6 @@ func main() {
 		Audio: audio.Config{Assets: assets.Source{}},
 	}
 
-	// The terminal the game was started in takes the debug commands, for as long as the
-	// program runs: every game is handed the same one.
-	terminal := debug.OpenTerminal(os.Stdin, os.Stdout)
-
 	// The true rate is read from the terminal, where nothing is drawn in the window for it.
 	rates := debug.OpenRatesLine(os.Stdout)
 	config.OnRates = func(r window.Rates) {
@@ -39,7 +35,7 @@ func main() {
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
 		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
-			return gameplay.New(engineCtx, screens, terminal)
+			return gameplay.New(engineCtx, screens)
 		})
 
 		// An unattended profiling run has no one to click through the menu
@@ -56,8 +52,8 @@ func main() {
 		return screens.MainMenu()
 	})
 
-	// Before anything is printed and before any exit, so that neither meets a raw terminal.
-	terminal.Close()
+	// Before anything is printed and before any exit, so that what is printed does not
+	// land after the rate.
 	rates.Clear()
 
 	if err != nil {

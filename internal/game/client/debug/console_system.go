@@ -6,26 +6,26 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// replScrollLines is how many lines of the log page up and page down move.
-const replScrollLines = 5
+// consoleScrollLines is how many lines of the log page up and page down move.
+const consoleScrollLines = 5
 
-// replSystem opens and closes the console on the backtick and types in it. While it is open
+// consoleSystem opens and closes the console on the backtick and types in it. While it is open
 // it holds the keyboard (input.KeyboardState.Capture), so that no other system sees a key
 // that is meant for the console, and the world goes on running, since what the overlays show
 // is the world moving.
 //
 // It runs among the controllers, on the game's thread, so nothing a command changes is
 // changed under a system that is reading it.
-type replSystem struct {
+type consoleSystem struct {
 	*client.GameContext
 	console *Console
 }
 
-func NewReplSystem(ctx *client.GameContext, console *Console) system.System {
-	return &replSystem{GameContext: ctx, console: console}
+func NewConsoleSystem(ctx *client.GameContext, console *Console) system.System {
+	return &consoleSystem{GameContext: ctx, console: console}
 }
 
-func (s *replSystem) Process(elapsedMs int64) {
+func (s *consoleSystem) Process(elapsedMs int64) {
 	if !s.console.Open() {
 		if s.Keyboard.IsKeyNewlyDown(glfw.KeyGraveAccent) {
 			// The backtick is in what the keyboard captures, and typed nothing here: the
@@ -57,8 +57,8 @@ func (s *replSystem) Process(elapsedMs int64) {
 		{glfw.KeyRight, s.console.Right},
 		{glfw.KeyUp, s.console.Older},
 		{glfw.KeyDown, s.console.Newer},
-		{glfw.KeyPageUp, func() { s.console.Scroll(replScrollLines) }},
-		{glfw.KeyPageDown, func() { s.console.Scroll(-replScrollLines) }},
+		{glfw.KeyPageUp, func() { s.console.Scroll(consoleScrollLines) }},
+		{glfw.KeyPageDown, func() { s.console.Scroll(-consoleScrollLines) }},
 	} {
 		if keys.IsKeyStruck(edit.key) {
 			edit.do()
@@ -81,13 +81,13 @@ func (s *replSystem) Process(elapsedMs int64) {
 
 // close closes the console and gives the keyboard back, which is silent for the rest of the
 // update so that the key that closed it is not also pressed for the game.
-func (s *replSystem) close() {
+func (s *consoleSystem) close() {
 	s.console.SetOpen(false)
 	s.Keyboard.Release()
 }
 
 // Exit gives the keyboard back, for a game that ends with the console open.
-func (s *replSystem) Exit() {
+func (s *consoleSystem) Exit() {
 	if s.console.Open() {
 		s.close()
 	}

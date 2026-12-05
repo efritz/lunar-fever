@@ -22,6 +22,7 @@ Enjoy :woozy-face:!
 | space             | bring the camera back to the scientist                               |
 | tab, escape       | the objective while held, and the pause menu                         |
 | `p`               | the debug overlay; there, `x` breaches the wall or door at the mouse |
+| backtick          | the debug console: `on pressure`, `off pressure`, `list`, `help`     |
 | `b`               | hurt the scientist, to try out a wound without finding a hazard      |
 
 The tile editor is on the main menu. The map it saves is `map.dat` in the directory the game

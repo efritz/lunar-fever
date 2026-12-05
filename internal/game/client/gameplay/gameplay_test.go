@@ -24,7 +24,7 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 	level := level.Default()
-	g := newGameplay(engineCtx, nil, nil, level)
+	g := newGameplay(engineCtx, nil, level)
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
 	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs))
@@ -53,7 +53,7 @@ func TestGameplayUpdateWithoutFocusDoesNothing(t *testing.T) {
 // The systems of a game are wired so that the key breaches and the breach shakes.
 func TestGameplayBreachesWithTheKey(t *testing.T) {
 	tileMap := clienttest.BreachMap()
-	g := newGameplay(clienttest.EngineContext(), nil, nil, clienttest.BreachLevel(tileMap))
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(tileMap))
 	g.updateSystemManager.Init()
 
 	g.Debug.Show(client.DebugBreach)
@@ -82,7 +82,7 @@ func doorLevel(tileMap *maps.TileMap) level.Level {
 // the game losing the focus.
 func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 	tileMap := clienttest.DoorMap()
-	g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
+	g := newGameplay(clienttest.EngineContext(), nil, doorLevel(tileMap))
 	g.updateSystemManager.Init()
 
 	player := g.PlayerCollection.Entities()[0]
@@ -116,7 +116,7 @@ func TestGameplaySlowsTheWorldWhileTheInteractionMenuIsOpen(t *testing.T) {
 func TestGameplayConsoleTakesTheKeys(t *testing.T) {
 	// The game has no screens to open the pause menu from, so escape reaching the game
 	// would panic
-	g := newGameplay(clienttest.EngineContext(), nil, nil, clienttest.BreachLevel(clienttest.BreachMap()))
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(clienttest.BreachMap()))
 	g.updateSystemManager.Init()
 
 	player := g.PlayerCollection.Entities()[0]
@@ -224,7 +224,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 	require.Error(t, err)
 
 	engineCtx := clienttest.EngineContext()
-	v := New(engineCtx, nil, nil)
+	v := New(engineCtx, nil)
 	require.NoError(t, engineCtx.Err(), "a game is built off the game's thread, and does not end the game from there")
 
 	v.Init()
@@ -243,7 +243,7 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
 	for _, elapsedMs := range []int64{1, 3, 8} {
 		tileMap := clienttest.DoorMap()
-		g := newGameplay(clienttest.EngineContext(), nil, nil, doorLevel(tileMap))
+		g := newGameplay(clienttest.EngineContext(), nil, doorLevel(tileMap))
 		g.updateSystemManager.Init()
 
 		player := g.PlayerCollection.Entities()[0]

@@ -147,7 +147,7 @@ func play(screen string, script screenshot.Script, visible bool, timeout time.Du
 	result := &screenshot.Result{}
 
 	err := window.Run(config, func(ctx *window.Context) view.View {
-		inner, game, err := screenshot.NewScreen(screen, ctx, nil)
+		inner, game, err := screenshot.NewScreen(screen, ctx)
 		if err != nil {
 			// Checked before, so this is not reached
 			panic(err)

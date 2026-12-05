@@ -53,15 +53,14 @@ type Gameplay struct {
 
 // New returns a new game, which opens its menus from the given screens. It plays the
 // map saved from the editor if there is one. If that map cannot be read, it returns a view
-// that ends the game with the error. The debug commands typed in the terminal are run by
-// the game: a nil terminal is one nothing is typed in.
-func New(engineCtx *window.Context, screens *menu.Screens, terminal *debug.Terminal) view.View {
+// that ends the game with the error.
+func New(engineCtx *window.Context, screens *menu.Screens) view.View {
 	played, err := loadLevel()
 	if err != nil {
 		return &unplayable{engineCtx: engineCtx, err: err}
 	}
 
-	return newGameplay(engineCtx, screens, terminal, played)
+	return newGameplay(engineCtx, screens, played)
 }
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
@@ -104,7 +103,7 @@ func (v *unplayable) IsOverlay() bool    { return false }
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.
-func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *debug.Terminal, played level.Level) *Gameplay {
+func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.Level) *Gameplay {
 	base := navmesh.Construct(played.TileMap)
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
 	shockwaves := effects.NewShockwaves(gameCtx)
@@ -113,7 +112,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 	g := &Gameplay{
 		GameContext:             gameCtx,
 		screens:                 screens,
-		updateSystemManager:     newUpdateSystems(gameCtx, terminal, console),
+		updateSystemManager:     newUpdateSystems(gameCtx, console),
 		sceneSystemManager:      newSceneSystems(gameCtx),
 		distortionSystemManager: newDistortionSystems(gameCtx, shockwaves),
 		overlaySystemManager:    newOverlaySystems(gameCtx),
@@ -130,7 +129,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *deb
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
 // leaves for them, then the camera, and then the sounds.
-func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal, console *debug.Console) *system.Manager {
+func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
 		manager,
@@ -142,8 +141,7 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal, con
 		controls.NewDropKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
-		debug.NewConsoleSystem(gameCtx, terminal),
-		debug.NewReplSystem(gameCtx, console),
+		debug.NewConsoleSystem(gameCtx, console),
 		debug.NewBreachKeySystem(gameCtx),
 		debug.NewBreachFeedbackSystem(gameCtx),
 	)
@@ -216,7 +214,7 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewControlsHudRenderSystem(gameCtx), 0)
-	manager.Add(debug.NewReplRenderSystem(gameCtx, console), 1)
+	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 
 	return manager
 }

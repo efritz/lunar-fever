@@ -113,7 +113,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The console, headless (`debug.Console`, `debug/repl.go`).
 - [x] 2026-12-05: The window (`replSystem`, `replRenderSystem`, seen with the screenshot tool; the tool's keys gain `backtick`).
 - [x] 2026-12-05: The counter stays on stdout (`debug.RatesLine`).
-- [ ] Take the rest of the terminal out.
+- [x] 2026-12-05: Take the rest of the terminal out.
 - [ ] Commands that do more than a display. Not yet: left for later.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -124,8 +124,13 @@ longer does until the end. What a page says of work that is not built yet is not
   Chosen over drawing the counter in the window, which adds a draw to the frame it measures.
 - 2026-12-05: The lines mode goes with the panel, since the window now takes the lines, and the
   Windows build, which had no console, has one. Chosen over keeping it for scripts, if nothing
-  uses it. Check in milestone 5.
-
+  uses it. Checked in milestone 5: no script, skill, or document sends commands on stdin, and
+  the screenshot tool builds its games with no terminal, so nothing needed a replacement. The
+  tool types into the window as a player does, and gained the key names `backtick` and `grave`
+  to open the console: `key backtick`, `type on pressure`, `key enter`.
+- 2026-12-05: `main` clears the rate line after the game ends (`RatesLine.Clear`), which the
+  plan did not name: a line written over itself with no end would leave the shell's prompt
+  printed after it. It restores nothing, so a panic that skips it leaves a line and no more.
 - 2026-12-05: Keys are kept from the game by `KeyboardState.Capture` in the engine's input
   package, the second choice of milestone 1: the keyboard reports nothing and `Captured`
   reports the keys. Chosen over a flag, and over swapping `GameContext.Keyboard`, because the

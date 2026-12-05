@@ -4,7 +4,7 @@
 
 Every key and mouse button the game reads, by screen. Where each is read is the file named.
 Why controls are built the way they are is in [the client](../explanation/client.md#controls);
-the keys of the debug panel, which is in the terminal and not in the window, are under
+the lines the debug console takes are under
 [the debug overlay](../explanation/client.md#the-debug-overlay).
 
 ## Playing
