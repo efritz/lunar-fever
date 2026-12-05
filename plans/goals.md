@@ -36,8 +36,7 @@ A top-down game about a base on the moon. This is what can be done in it today:
   later it goes off and breaches the wall or door nearest it
   ([explanation/world.md](../docs/explanation/world.md#charges)).
 - An open door lets the air of its two rooms even out, so a room beside one that has lost its
-  air loses its own through the door ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). An
-  experiment (see Features wanted).
+  air loses its own through the door ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)).
 - The objective is to kill every other scientist. How many are alive of how many there
   were is in the corner of the window, and on the panel that tab holds up
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Nothing happens when it is done.
@@ -65,14 +64,11 @@ with a count of how many are alive of how many there are.
 No order is meant. A feature with a plan links to it. Each of these is *stated*, unless it
 says otherwise: the owner kept or asked for it on 2026-11-30.
 
-- **A room empties through an open door.** The owner, 2026-12-04: an experiment, where
-  on 2026-11-30 doors were to be magic. An open door lets two rooms even out their air, as a
-  gap does ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). Built the same day
-  (`Air.Equalize`), and waiting on your word. Keep it if the simulator's scenarios
-  and the feel of the game hold up, and put it back under Not wanted for now if not.
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the
   game is won, or lost when the player dies ([explanation/world.md](../docs/explanation/world.md#the-objective)).
+  The owner, 2026-12-04: gameplay waits until the mechanics are further along, and the
+  objective is to be explained together with infection.
 
 ## Not wanted for now
 
@@ -84,6 +80,10 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **A room empties through an open door.** The owner, 2026-12-04: an experiment, kept the
+  same day. An open door lets two rooms even out their air, as a gap does
+  ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)).
 
 - **The game plays sounds for what happens in the world.** The owner, 2026-12-03: a system
   for playing sounds during updates or renders. A breach, a blow, a death, and a charge

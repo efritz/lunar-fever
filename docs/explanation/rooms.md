@@ -235,8 +235,7 @@ of the bursts to the bodies of the world.
 - Whatever stops a body dead has to ask `World.Swept` first and brake it if so: an npc with
   nowhere to go, an npc that has fallen, and the dead player all do. A new controller that
   sets a velocity outright will pin its body against a burst.
-- **An open door lets the air of its two rooms even out** (`Air.Equalize`, an experiment
-  as of 2026-12-04). A shut door holds air. A door is open when a body of it has its
+- **An open door lets the air of its two rooms even out** (`Air.Equalize`). A shut door holds air. A door is open when a body of it has its
   collisions off ([world.md](./world.md#doors)), which the door opener decided earlier in
   the same update. While it is open the two rooms trade air, conserved and weighted by their
   sizes, and the difference between them falls to about a third in `doorMsPerTile` (60 ms)
