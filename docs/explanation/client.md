@@ -316,12 +316,13 @@ date with the game, `p` included.
 - The panel needs the terminal in raw mode (`golang.org/x/term`), which `main` puts back
   with `Terminal.Close` before it prints an error or exits. Raw mode takes control-C from
   the terminal's driver, so the panel sends the interrupt itself.
-- **The last line of the panel is the rate the game is going at**: updates and frames a
-  second, how long a frame took, and how many times the sprite batch drew for each, written
-  over itself once a second. It is told by the engine (`window.Config.OnRates`, which
-  `main` points at `Terminal.Rates`) and counted for every view, menus included, and
-  nothing is drawn in the window for it, so it is the true rate. Where lines are typed and
-  answered, with no panel to write it on, it is not shown.
+- **The rate the game is going at is written to the terminal it was started in**
+  (`debug/rates.go`): updates and frames a second, how long a frame took, and how many times
+  the sprite batch drew for each, on one line written over itself once a second. It is told
+  by the engine (`window.Config.OnRates`, which `main` points at `RatesLine.Report`) and
+  counted for every view, menus included, and nothing is drawn in the window for it, so it
+  is the true rate. It is written only where stdout is a terminal, since a line a second
+  would bury the rest of a pipe, and the terminal is not changed otherwise.
 - The panel changes nothing. A key becomes one of the lines below, which the console system
   runs, and the system tells the panel what is shown after every update.
 - Something else printed to the terminal while the panel is up lands in the middle of it,

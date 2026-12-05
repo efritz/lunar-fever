@@ -32,8 +32,9 @@ func main() {
 	terminal := debug.OpenTerminal(os.Stdin, os.Stdout)
 
 	// The true rate is read from the terminal, where nothing is drawn in the window for it.
-	config.OnRates = func(rates window.Rates) {
-		terminal.Rates(rates.Updates, rates.Frames, rates.DrawsPerFrame)
+	rates := debug.OpenRatesLine(os.Stdout)
+	config.OnRates = func(r window.Rates) {
+		rates.Report(r.Updates, r.Frames, r.DrawsPerFrame)
 	}
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
@@ -57,6 +58,7 @@ func main() {
 
 	// Before anything is printed and before any exit, so that neither meets a raw terminal.
 	terminal.Close()
+	rates.Clear()
 
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "lunar-fever:", err)

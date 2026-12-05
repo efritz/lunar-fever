@@ -112,7 +112,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: Keys do not reach the game while the console is open (`KeyboardState.Capture`; the console and the test of the player are in the milestones below).
 - [x] 2026-12-05: The console, headless (`debug.Console`, `debug/repl.go`).
 - [x] 2026-12-05: The window (`replSystem`, `replRenderSystem`, seen with the screenshot tool; the tool's keys gain `backtick`).
-- [ ] The counter stays on stdout.
+- [x] 2026-12-05: The counter stays on stdout (`debug.RatesLine`).
 - [ ] Take the rest of the terminal out.
 - [ ] Commands that do more than a display. Not yet: left for later.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
