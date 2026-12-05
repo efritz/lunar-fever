@@ -323,7 +323,7 @@ the npcs start, in world units. `level.Default` is the built-in base and its ten
 the rover parked in the hangar: the base has no way out, and the player has to walk to the
 rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
-([below](#items-on-a-map)): the player, the rover, the npcs, the charges, and the air locks. **Nobody is on
+([below](#items-on-a-map)): the player, the rover, the npcs, the charges, the air locks, and the vents. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
 and one without an npc has an objective that is complete from the start. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
@@ -404,7 +404,9 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)).
+  ([rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`). `level.Edited` joins the
+  vent ends in the order they were placed, the first with the second and the third with the
+  fourth, and `Populate` tells of an odd one left over.
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player and one rover
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.

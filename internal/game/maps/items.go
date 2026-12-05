@@ -22,6 +22,11 @@ const (
 	// world keeps from having both open at once. It is placed on a floor tile of that room.
 	ItemAirLock
 
+	// ItemVent is one end of a vent, a grate on the floor of a room. The ends of a map are
+	// joined in the order they were placed: the first with the second, the third with the
+	// fourth. An odd one at the end leads nowhere.
+	ItemVent
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )

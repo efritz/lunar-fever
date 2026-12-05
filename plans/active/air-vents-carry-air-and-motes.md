@@ -1,7 +1,7 @@
 # A vent joins two rooms, and air and motes pass through it
 
-For: "Air vents" in [goals.md](../goals.md). The third of seven plans, in the owner's order.
-It stands on [the motes](../../docs/explanation/world.md#motes) of the world, which plan 1 made.
+For: "Air vents" in [goals.md](../goals.md). It stands on [the motes](../../docs/explanation/world.md#motes)
+and [the items](../../docs/explanation/world.md#items-on-a-map) of the world.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -16,8 +16,7 @@ vent leads to.
 
 ## Context
 
-Written ahead, on 2026-12-05, at the owner's request. Read the code again before starting,
-and read what plan 1 and plan 2 left.
+Written ahead, on 2026-12-05, at the owner's request, and corrected against the code when the work began.
 
 - **Rooms are joined only by portals and holes** ([rooms.md](../../docs/explanation/rooms.md#rooms)).
   `Partition.Route` is a graph over the rooms that follows those. A vent is a second graph
@@ -80,7 +79,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] A vent item.
+- [x] 2026-12-05: A vent item.
 - [ ] The graph.
 - [ ] Air through a vent.
 - [ ] Motes through a vent.
@@ -94,6 +93,9 @@ longer does until the end. What a page says of work that is not built yet is not
   in the goal asks for it.
 
 ## Discoveries
+
+- 2026-12-05: `level.Edited` pairs the ends (`Level.Vents`, and `LooseVent` for an odd one),
+  and `Populate` reports the loose one as a problem as it does an air lock that is none.
 
 ## Where it went in docs
 

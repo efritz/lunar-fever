@@ -248,3 +248,27 @@ func TestEditedLevelMakesTheAirLocksOfItsMap(t *testing.T) {
 	Populate(plain, Edited(maps.NewAirLockTestMap(), nil))
 	assert.Len(t, w.PhysicsCollection.Entities(), len(plain.PhysicsCollection.Entities()))
 }
+
+// The vent ends of a map are joined in the order they were placed, and an odd one at the end
+// is a problem that is told.
+func TestEditedLevelJoinsTheVentEndsInTheOrderTheyWerePlaced(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+	at := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: row, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4), at(2, 5), at(2, 2), at(2, 3)))
+	assert.Equal(t, [][2]maps.Tile{
+		{{Row: 2, Col: 1}, {Row: 2, Col: 4}},
+		{{Row: 2, Col: 5}, {Row: 2, Col: 2}},
+	}, level.Vents)
+	require.NotNil(t, level.LooseVent)
+	assert.Equal(t, maps.Tile{Row: 2, Col: 3}, *level.LooseVent)
+
+	problems := Populate(world.New(tileMap, navmesh.Construct(tileMap)), level)
+	require.Len(t, problems, 1)
+	assert.ErrorContains(t, problems[0], "row 2 and column 3")
+
+	even := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4)))
+	assert.Nil(t, even.LooseVent)
+}
