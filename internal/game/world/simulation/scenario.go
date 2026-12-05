@@ -23,6 +23,11 @@ type Actor struct {
 	Start    math.Vector
 	Inputs   []Input
 	Scripted bool
+
+	// Carrier makes the body the infected one that the player is: the world sees it as the
+	// controlled body, and it infects the scientists that it stays near (the infection system).
+	// It is a scripted body, and a scenario has at most one.
+	Carrier bool
 	Behavior npc.Behavior // ignored by scripted bodies
 }
 
@@ -60,4 +65,16 @@ type Scenario struct {
 	// with it or keeps clear of it from then on. Comparing a run with and without it shows
 	// how much of the trouble in the run comes from npcs standing where they arrived.
 	RemoveArrived bool
+}
+
+// hasCarrier returns true if one of the bodies of the scenario is a carrier. What it infects
+// stays infected, so a scenario with one is run on a world of its own, like one with a breach.
+func (s Scenario) hasCarrier() bool {
+	for _, actor := range s.Others {
+		if actor.Carrier {
+			return true
+		}
+	}
+
+	return false
 }

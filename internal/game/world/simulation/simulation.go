@@ -100,6 +100,11 @@ func (s *Simulation) addActor(spec Actor) *actorState {
 	actor := &actorState{spec: spec, entity: entity}
 	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // npc.Create adds it on the line above
 
+	if spec.Carrier {
+		s.ctx.TagManager.SetTag(entity, constants.TagPlayer)
+		world.Infect(s.ctx, entity)
+	}
+
 	if spec.Scripted {
 		s.ctx.GroupManager.RemoveGroup(entity, constants.GroupNpc)
 		npc.NewComponents(s.ctx).RemoveComponent(entity)
@@ -159,10 +164,10 @@ func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []strin
 
 func (s *Simulation) Run(scenario Scenario) Result {
 	// A breach changes the tile map, and with it the walls, the rooms, their air, and the
-	// mesh. Poison is left in the air, and infects whoever is in it later. None of that can
+	// mesh. A carrier infects the npc of the simulation, and nothing cures it. Poison is left in the air, and infects whoever is in it later. None of that can
 	// be put back, so the scenario gets a world of its own, built from a copy of the map as
 	// it was, and this one is never breached or poisoned.
-	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Vents) > 0 || len(scenario.Releases) > 0 {
+	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Vents) > 0 || len(scenario.Releases) > 0 || scenario.hasCarrier() {
 		options := slices.Clone(s.options)
 		if scenario.Seed != 0 {
 			options = append(options, world.WithSeed(scenario.Seed))
@@ -258,7 +263,9 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		// A run with a breach or a release still to come, air still on the move, or poison
 		// still in it, is not over
-		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0
+		// An infection under way is not over either
+		_, infecting := s.ctx.Infecting()
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && !infecting
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.

@@ -72,7 +72,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: What it announces.
 - [x] 2026-12-05: The picture.
 - [x] 2026-12-05: Dead hosts and driven ones.
-- [ ] The simulator.
+- [x] 2026-12-05: The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -84,6 +84,10 @@ longer does until the end. What a page says of work that is not built yet is not
   since the client's picture reads it and a system is not reachable from the client. The
   reach and time are in `internal/game/world`, not `internal/constants`: the client reads
   neither, only the progress.
+- 2026-12-05: The simulator marks the carrier by giving a scripted actor the `player` tag
+  and infecting it (`Actor.Carrier`), so the system needs no second notion of a carrier.
+  Scenarios with a carrier get a world of their own, since the infected main npc would
+  carry into the next run. Run with `cmd/simulate -infect`.
 - 2026-12-05: Only the controlled body infects. Other infected bodies do nothing of their
   own yet.
 

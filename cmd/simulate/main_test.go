@@ -303,3 +303,13 @@ func TestRunReportsWhatItCannotDo(t *testing.T) {
 		})
 	}
 }
+
+// The scenarios with a carrier are asked for, and say who it infected.
+func TestRunInfectionScenarios(t *testing.T) {
+	text, _ := simulate(t, "-fixed=false", "-infect", "-closeups", "0")
+
+	assert.Regexp(t, `(?m)^carrier-stands `, text)
+	assert.Regexp(t, `(?m)^ +infected +npc at \d+ms$`, text)
+	assert.NotRegexp(t, `(?m)^ +infected +(behind|far) at`, text)
+	assert.NotContains(t, text, "poison ")
+}

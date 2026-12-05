@@ -185,3 +185,38 @@ func PoisonScenarios() []Scenario {
 		},
 	}
 }
+
+// InfectionScenarios returns the scenarios in which a scripted body that is infected, and
+// stands in for the player, infects the scientists near it, on the map built by
+// maps.NewTestMap. They are kept apart from the fixed scenarios for the reason the poison
+// scenarios are.
+func InfectionScenarios() []Scenario {
+	npc := func(name string, row, col int) Actor {
+		return Actor{Name: name, Start: maps.TileCenter(row, col)}
+	}
+	carrier := func(row, col int, inputs ...Input) Actor {
+		return Actor{Name: "carrier", Start: maps.TileCenter(row, col), Inputs: inputs, Scripted: true, Carrier: true}
+	}
+
+	return []Scenario{
+		// The carrier stands in room A. The main npc is beside it and is infected; one is
+		// just below it, behind a wall stub; one is at the far side of the room
+		{
+			Name: "carrier-stands", Start: maps.TileCenter(2, 3), DurationMs: 30000,
+			Others: []Actor{
+				carrier(2, 2),
+				npc("behind", 3, 2),
+				npc("far", 5, 5),
+			},
+		},
+
+		// The carrier walks down the room past the npc, which is in reach for a part of the
+		// time it takes to infect, and is not infected
+		{
+			Name: "carrier-passes", Start: maps.TileCenter(3, 3), DurationMs: 30000,
+			Others: []Actor{
+				carrier(1, 4, Input{AtMs: 0, Target: maps.TileCenter(5, 4)}),
+			},
+		},
+	}
+}
