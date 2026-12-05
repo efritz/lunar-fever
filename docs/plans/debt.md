@@ -102,7 +102,7 @@ document is [../client.md](../explanation/client.md#effects).
 
 - A committed tool plays the real game by script and saves screenshots of it: `cmd/screenshot`,
   run by `./scripts/screenshot.sh`, which the plan of the air being seen had made four times and
-  thrown away. [../client.md](../client.md#screenshots)
+  thrown away. [../reference/screenshot-tool.md](../reference/screenshot-tool.md)
 - A frame of the default map is 3 draws and not 38, the art is one atlas that the build packs
   and the game loads at init, and the render systems place sprites by name and load nothing.
   The scenes, a render system, and the text of the interface each cost less (the scene 0.074
