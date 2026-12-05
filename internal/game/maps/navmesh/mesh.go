@@ -145,7 +145,7 @@ func (m *Mesh) Follow(route []int, position, end math.Vector) []math.Vector {
 // so that a body that asks on every update allocates only when its way grows longer than
 // any it has had.
 func (m *Mesh) FollowInto(waypoints []math.Vector, route []int, position, end math.Vector) []math.Vector {
-	return m.smoother.smooth(waypoints[:0], m.graph, route, position, end)
+	return m.smoother.smooth(waypoints[:0], m.graph, m.neighbors, route, position, end)
 }
 
 // Walk returns how far it is on foot from one point to another, keeping clear of the

@@ -13,21 +13,23 @@ import (
 // point to the end point, with both.
 func smoothPath(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	var s smoother
-	return s.smooth([]math.Vector{startPoint}, navigationGraph, path, startPoint, endPoint)
+	return s.smooth([]math.Vector{startPoint}, navigationGraph, adjacency(navigationGraph), path, startPoint, endPoint)
 }
 
-func TestFindSharedEdge(t *testing.T) {
-	t1 := []math.Vector{v(0, 0), v(10, 0), v(10, 10)}
-	t2 := []math.Vector{v(0, 0), v(10, 10), v(0, 10)}
-	t3 := []math.Vector{v(50, 50), v(60, 50), v(50, 60)}
+func TestCrossingBetween(t *testing.T) {
+	neighbors := adjacency(lGraph())
 
-	from, to, ok := findSharedEdge(t1, t2)
+	crossing, ok := crossingBetween(neighbors, 2, 1)
 	require.True(t, ok)
-	assert.ElementsMatch(t, []math.Vector{v(0, 0), v(10, 10)}, []math.Vector{from, to})
+	assert.ElementsMatch(t, []math.Vector{v(0, 0), v(10, 10)}, []math.Vector{crossing.From, crossing.To})
 
-	_, _, ok = findSharedEdge(t1, t3)
-	assert.False(t, ok)
-	assert.Panics(t, func() { findSharedEdge(t1[:2], t2) })
+	// The same edge whichever way it is asked
+	crossing, ok = crossingBetween(neighbors, 1, 2)
+	require.True(t, ok)
+	assert.ElementsMatch(t, []math.Vector{v(0, 0), v(10, 10)}, []math.Vector{crossing.From, crossing.To})
+
+	_, ok = crossingBetween(neighbors, 2, 6)
+	assert.False(t, ok, "triangles that do not touch")
 }
 
 func TestOrientPortalPoints(t *testing.T) {
@@ -73,9 +75,11 @@ func TestSmoothPathTurnsCorner(t *testing.T) {
 func TestAppendPortals(t *testing.T) {
 	graph := lGraph()
 
-	assert.Nil(t, appendPortals(nil, graph, nil, v(0, 0), v(1, 1)))
+	neighbors := adjacency(graph)
 
-	portals := appendPortals(nil, graph, []int{2, 1, 4, 5, 6}, v(2, 8), v(12, 19))
+	assert.Nil(t, appendPortals(nil, graph, neighbors, nil, v(0, 0), v(1, 1)))
+
+	portals := appendPortals(nil, graph, neighbors, []int{2, 1, 4, 5, 6}, v(2, 8), v(12, 19))
 	require.Len(t, portals, 6, "start, four shared edges, end")
 	assert.Equal(t, portal{Left: v(2, 8), Right: v(2, 8)}, portals[0])
 	assert.Equal(t, portal{Left: v(12, 19), Right: v(12, 19)}, portals[len(portals)-1])

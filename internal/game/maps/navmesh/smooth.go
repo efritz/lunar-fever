@@ -17,9 +17,9 @@ type smoother struct {
 
 // smooth appends the points of the shortest path through the given nodes that come after
 // the start point to the given waypoints, down to the end point.
-func (s *smoother) smooth(waypoints []math.Vector, navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []math.Vector {
+func (s *smoother) smooth(waypoints []math.Vector, navigationGraph *NavigationGraph, neighbors [][]neighborInfo, path []int, startPoint, endPoint math.Vector) []math.Vector {
 	s.points = s.points[:0]
-	s.smoothPathsBetweenDoors(navigationGraph, path, startPoint, endPoint)
+	s.smoothPathsBetweenDoors(navigationGraph, neighbors, path, startPoint, endPoint)
 
 	// The funnel can emit the same corner more than once, and consecutive segments share
 	// the door they meet at. Collapse these so each waypoint appears once. The first of
@@ -38,7 +38,7 @@ func (s *smoother) smooth(waypoints []math.Vector, navigationGraph *NavigationGr
 // smoothPathsBetweenDoors smooths each run of triangles between doors independently. Each door
 // is crossed between two approach points, one on either side, so that the path passes straight
 // through the doorway rather than cutting across it at an angle.
-func (s *smoother) smoothPathsBetweenDoors(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) {
+func (s *smoother) smoothPathsBetweenDoors(navigationGraph *NavigationGraph, neighbors [][]neighborInfo, path []int, startPoint, endPoint math.Vector) {
 	s.points = append(s.points, startPoint)
 	segmentStart := 0
 	segmentFrom := startPoint
@@ -52,13 +52,13 @@ func (s *smoother) smoothPathsBetweenDoors(navigationGraph *NavigationGraph, pat
 		// Smooth the run of triangles leading up to the near side of the door. If the path
 		// begins inside the doorway there is nothing to approach.
 		if i > segmentStart {
-			entry := doorApproachPoint(node, navigationGraph.Nodes[path[i-1]])
-			s.smoothPathSegment(navigationGraph, path[segmentStart:i], segmentFrom, entry)
+			entry := doorApproachPoint(node, neighbors, id, path[i-1])
+			s.smoothPathSegment(navigationGraph, neighbors, path[segmentStart:i], segmentFrom, entry)
 		}
 
 		exit := node.Center
 		if i+1 < len(path) {
-			exit = doorApproachPoint(node, navigationGraph.Nodes[path[i+1]])
+			exit = doorApproachPoint(node, neighbors, id, path[i+1])
 		}
 
 		// A path that begins inside the doorway but off to one side would clip the door frame
@@ -77,7 +77,7 @@ func (s *smoother) smoothPathsBetweenDoors(navigationGraph *NavigationGraph, pat
 	}
 
 	if segmentStart < len(path) {
-		s.smoothPathSegment(navigationGraph, path[segmentStart:], segmentFrom, endPoint)
+		s.smoothPathSegment(navigationGraph, neighbors, path[segmentStart:], segmentFrom, endPoint)
 	} else {
 		s.points = append(s.points, endPoint)
 	}
@@ -88,10 +88,12 @@ func (s *smoother) smoothPathsBetweenDoors(navigationGraph *NavigationGraph, pat
 const doorAxisTolerance = float32(2)
 
 // doorApproachPoint returns the point directly in front of a doorway on the side of the given
-// neighboring node. This point lies on the boundary of the neighbor.
-func doorApproachPoint(door, neighbor *NavigationNode) math.Vector {
-	if point, ok := DoorApproachPoint(door.Bound, neighbor.Bound); ok {
-		return point
+// neighboring node. This point lies on the boundary of the neighbor, and is what the graph
+// holds as the crossing between the two: it makes an edge between a doorway and a node by the
+// same rule (DoorApproachPoint).
+func doorApproachPoint(door *NavigationNode, neighbors [][]neighborInfo, doorID, neighborID int) math.Vector {
+	if crossing, ok := crossingBetween(neighbors, doorID, neighborID); ok {
+		return crossing.From
 	}
 
 	return door.Center
@@ -99,8 +101,8 @@ func doorApproachPoint(door, neighbor *NavigationNode) math.Vector {
 
 // smoothPathSegment smooths a run of triangles within a single room, and adds its points to
 // the ones gathered, from the start point of the run to its end point.
-func (s *smoother) smoothPathSegment(navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) {
-	s.portals = appendPortals(s.portals[:0], navigationGraph, path, startPoint, endPoint)
+func (s *smoother) smoothPathSegment(navigationGraph *NavigationGraph, neighbors [][]neighborInfo, path []int, startPoint, endPoint math.Vector) {
+	s.portals = appendPortals(s.portals[:0], navigationGraph, neighbors, path, startPoint, endPoint)
 	portals := s.portals
 
 	// Initialize the funnel
@@ -169,8 +171,10 @@ func (s *smoother) smoothPathSegment(navigationGraph *NavigationGraph, path []in
 }
 
 // appendPortals appends the edges that a path through the given triangles crosses, with the
-// start point before them and the end point after, each as an edge of no length.
-func appendPortals(portals []portal, navigationGraph *NavigationGraph, path []int, startPoint, endPoint math.Vector) []portal {
+// start point before them and the end point after, each as an edge of no length. The edge two
+// triangles cross is the one the graph holds for them, which is the edge they share: the
+// graph has an edge between triangles only where they share one with no wall along it.
+func appendPortals(portals []portal, navigationGraph *NavigationGraph, neighbors [][]neighborInfo, path []int, startPoint, endPoint math.Vector) []portal {
 	if len(path) == 0 {
 		return portals
 	}
@@ -186,11 +190,12 @@ func appendPortals(portals []portal, navigationGraph *NavigationGraph, path []in
 		currentNode := navigationGraph.Nodes[path[i]]
 		nextNode := navigationGraph.Nodes[path[i+1]]
 
-		// Find the shared edge between these nodes
-		from, to, ok := findSharedEdge(currentNode.Bound.Vertices, nextNode.Bound.Vertices)
+		// The edge these nodes share
+		crossing, ok := crossingBetween(neighbors, path[i], path[i+1])
 		if !ok {
 			continue
 		}
+		from, to := crossing.From, crossing.To
 
 		// A portal that the start or end point already lies on does not constrain the path,
 		// and a funnel whose apex is collinear with its first portal is degenerate.
@@ -218,23 +223,16 @@ func appendPortals(portals []portal, navigationGraph *NavigationGraph, path []in
 	return portals
 }
 
-// findSharedEdge finds the common edge between two triangles. The flag is false if they
-// have none.
-func findSharedEdge(tri1, tri2 []math.Vector) (from, to math.Vector, _ bool) {
-	if len(tri1) != 3 || len(tri2) != 3 {
-		panic("findSharedEdge called with non-triangle")
-	}
-
-	for i := range 3 {
-		for j := range 3 {
-			if (tri1[i].Equal(tri2[j]) && tri1[(i+1)%3].Equal(tri2[(j+1)%3])) ||
-				(tri1[i].Equal(tri2[(j+1)%3]) && tri1[(i+1)%3].Equal(tri2[j])) {
-				return tri1[i], tri1[(i+1)%3], true
-			}
+// crossingBetween returns the segment along which two adjacent nodes touch, as the graph
+// holds it, and false if they are not adjacent.
+func crossingBetween(neighbors [][]neighborInfo, from, to int) (Edge, bool) {
+	for _, neighbor := range neighbors[from] {
+		if neighbor.id == to {
+			return neighbor.crossing, true
 		}
 	}
 
-	return math.Vector{}, math.Vector{}, false
+	return Edge{}, false
 }
 
 // orientPortalPoints ensures the portal points are oriented correctly relative to the path direction
