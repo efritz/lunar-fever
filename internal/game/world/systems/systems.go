@@ -35,6 +35,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// that a driver is where the rover is by the time anything asks where they are.
 	manager.Add(world.NewRoverSystem(ctx), 0)
 	manager.Add(world.NewDoorOpenerSystem(ctx), 0)
+
+	// After the controllers, which move the controlled body, and before the npcs, so that
+	// what the player did in this update is what it sees.
+	manager.Add(world.NewInfectionSystem(ctx), 0)
 	manager.Add(npc.NewMovementSystem(ctx), 0)
 
 	// After everything that says where a scientist is, and whether they are in the rover.

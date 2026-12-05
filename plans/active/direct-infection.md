@@ -68,10 +68,10 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] The system.
-- [ ] What it announces.
+- [x] 2026-12-05: The system.
+- [x] 2026-12-05: What it announces.
 - [ ] The picture.
-- [ ] Dead hosts and driven ones.
+- [x] 2026-12-05: Dead hosts and driven ones.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -80,10 +80,21 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: Infection is by being near and not by a key. The goal says "caused by being near
   the carrier". If it infects the npc the player meant to leave for later, a key is the
   second thing to try.
+- 2026-12-05: The system keeps its state on the `World` (`Infecting()`), not on the system,
+  since the client's picture reads it and a system is not reachable from the client. The
+  reach and time are in `internal/game/world`, not `internal/constants`: the client reads
+  neither, only the progress.
 - 2026-12-05: Only the controlled body infects. Other infected bodies do nothing of their
   own yet.
 
 ## Discoveries
+
+- 2026-12-05: Nothing in the code could say whether a line between two bodies is clear, so
+  the system asks the body index for the bodies in the bounds of the line and tests the
+  static ones (not scientists, not objects) with the new `math.Rect.IntersectsSegment`.
+- 2026-12-05: The simulator stops a run once every actor is idle for 300 ms, which is
+  before an infection of 3000 ms could finish, so an infection under way has to count as
+  not settled.
 
 ## Where it went in docs
 

@@ -62,3 +62,36 @@ func (r Rect) DistanceTo(point Vector) float32 {
 		Y: max(0, r.Min.Y-point.Y, point.Y-r.Max.Y),
 	}.Len()
 }
+
+// IntersectsSegment returns true if the segment from a to b touches the rectangle, which it
+// does if either end is in it or the segment crosses it.
+func (r Rect) IntersectsSegment(a, b Vector) bool {
+	tMin, tMax := float32(0), float32(1)
+
+	for _, axis := range [2]struct{ from, to, low, high float32 }{
+		{a.X, b.X, r.Min.X, r.Max.X},
+		{a.Y, b.Y, r.Min.Y, r.Max.Y},
+	} {
+		delta := axis.to - axis.from
+		if delta == 0 {
+			// Parallel to the slab: inside it all along or never
+			if axis.from < axis.low || axis.from > axis.high {
+				return false
+			}
+
+			continue
+		}
+
+		t1, t2 := (axis.low-axis.from)/delta, (axis.high-axis.from)/delta
+		if t1 > t2 {
+			t1, t2 = t2, t1
+		}
+
+		tMin, tMax = max(tMin, t1), min(tMax, t2)
+		if tMin > tMax {
+			return false
+		}
+	}
+
+	return true
+}

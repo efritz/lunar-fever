@@ -242,9 +242,34 @@ The things, what makes each, and the components each carries are a table in
   already (`world.CanInfect` asks the same without doing it). It announces `EntityInfected`
   once, before it returns ([events and topics](../reference/events-and-topics.md)).
 - Nothing cures, and a scientist that dies infected stays infected.
-- **Poison infects** ([motes](#motes)): the one thing that calls `Infect` today.
-- An infected scientist does what it did before: nothing in the world acts on the state yet.
-  The scientist render system draws it in a green tint.
+- **Poison infects** ([motes](#motes)), and so does being near the controlled body
+  ([below](#infection-by-being-near)).
+- An infected scientist does what it did before: nothing else in the world acts on the state
+  yet. The scientist render system draws it in a green tint.
+
+### Infection by being near
+
+`internal/game/world/infection_system.go`.
+
+- **The controlled body infects the scientist nearest to it**, if the controlled body is
+  infected, is up, and is not at the wheel of the rover. The scientist has to be one that
+  `CanInfect`, not in the rover, within `InfectionReach` (96 units, a tile and a half) of the
+  middle of the controlled body, with no wall, shut door, or fixture between the two middles
+  (a line through the bounds of the static bodies that the body index finds). A fallen
+  scientist and a thing that lies on the floor stop nothing. Of two as near as each other it
+  is the first in the order of the scientists.
+- **It takes `InfectionMs` (3000) of the time the updates are told**, so it takes the same at
+  any update length, and slower under the radial menu, as a charge's fuse does
+  ([charges](#charges)). `World.Infecting()` returns the infection under way: `Source`,
+  `Target`, `ElapsedMs`, and `Progress()` from zero to one. It is false when nobody is in
+  reach.
+- **A target that changes starts again**: the nearest scientist is looked for on every
+  update, and when it is not the one being infected, whether because the target went out of
+  reach, behind a wall, or fell, or because another is nearer, the time spent is lost.
+  `InfectionStarted` is announced at each start, and `InfectionCompleted` after
+  `EntityInfected` when the target is infected ([events and
+  topics](../reference/events-and-topics.md)).
+- A world with no controlled body that is infected looks at nobody, and does no work.
 
 ## The controlled body
 
@@ -484,11 +509,13 @@ so a system added there runs in both. In order:
    wall, so that the doors and npcs of the same update meet the base as it now is.
 5. The rover is driven as its driver asked, and carries them.
 6. Doors open for the scientists beside them.
-7. Npcs plan and steer.
-8. Suffocation, once everything has said where each scientist is and who is driving.
-9. Decompression, so that the force on a body is worked out from where the update
+7. The controlled body infects the scientist it has stood near long enough
+   ([above](#infection-by-being-near)).
+8. Npcs plan and steer.
+9. Suffocation, once everything has said where each scientist is and who is driving.
+10. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
-10. The motes, last: they are carried by the air as decompression left it, and the
+11. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
 
 Controllers run after physics and before doors and npcs so that both react in the same

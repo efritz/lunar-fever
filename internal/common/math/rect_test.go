@@ -76,3 +76,15 @@ func TestRectDistanceTo(t *testing.T) {
 func TestRectTranslate(t *testing.T) {
 	assert.Equal(t, Rect{Min: pt(1, -2), Max: pt(11, 8)}, Rect{Min: pt(0, 0), Max: pt(10, 10)}.Translate(pt(1, -2)))
 }
+
+func TestRectIntersectsSegment(t *testing.T) {
+	r := Rect{Min: pt(0, 0), Max: pt(10, 10)}
+
+	assert.True(t, r.IntersectsSegment(pt(-5, 5), pt(15, 5)), "straight through")
+	assert.True(t, r.IntersectsSegment(pt(5, 5), pt(20, 20)), "one end inside")
+	assert.True(t, r.IntersectsSegment(pt(-5, 5), pt(5, -5)), "across a corner")
+	assert.False(t, r.IntersectsSegment(pt(-5, 11), pt(15, 11)), "parallel, outside")
+	assert.False(t, r.IntersectsSegment(pt(-5, 8), pt(8, 21)), "passes the corner")
+	assert.False(t, r.IntersectsSegment(pt(-5, 5), pt(-1, 5)), "stops short")
+	assert.True(t, r.IntersectsSegment(pt(5, 5), pt(5, 5)), "a point inside")
+}
