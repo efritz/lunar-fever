@@ -13,7 +13,8 @@ everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
   is and what it is (`Kind`), a doorway, the rover, the hole a breach has left, an
-  object lying on the floor, or a fallen scientist who has something on them. `Same` says whether two are the same
+  object lying on the floor, a fallen scientist who has something on them, or an infected
+  scientist the player can take control of. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found.
 - `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
   of a scientist who is free to interact (`CanInteract`: alive, slower than
@@ -21,9 +22,11 @@ everything that does not need a window, so it is tested without one:
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
   edge a hole is on, and not to a middle. Of two doors as near as each other the one made
   first is taken, and of two kinds of thing it is a door, then a hole, then an object,
-  then a fallen scientist, then the rover. An object is measured to its body, and one
+  then a fallen scientist, then the rover, then an infected scientist, which is found only
+  where it is nearer than the rest. An object is measured to its body, and one
   that is carried has none. A fallen scientist is measured to the body lying down, and
-  one with nothing on them is nothing to work at.
+  one with nothing on them is nothing to work at. An infected scientist is one that is alive
+  and is not the player's own body ([world.md](./world.md#the-controlled-body)).
 - **A scientist who is driving the rover has the rover in reach and nothing else**
   (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
 - Only an entity with an `InteractionComponent` can interact, and only the player is given
@@ -41,7 +44,9 @@ everything that does not need a window, so it is tested without one:
   nothing that can be done ([world.md](./world.md#charges)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is
-  disabled for a scientist whose inventory is full.
+  disabled for a scientist whose inventory is full. An infected scientist offers
+  `Take control` alone, which moves the player into them (`world.Possess`), and is disabled
+  when the player cannot move (`world.CanPossess`: at the wheel of the rover).
 - `Interact(ctx, scientist, target, action)` has a scientist do one, and refuses one that is
   disabled.
 

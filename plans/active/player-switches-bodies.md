@@ -89,7 +89,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: An infected patient item.
 - [x] 2026-12-05: `world.Possess`.
-- [ ] The offer.
+- [x] 2026-12-05: The offer.
 - [ ] What watches the player.
 - [ ] The choice is shown.
 - [ ] The old body.
@@ -109,6 +109,10 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: One controlled body at a time. Controlling a group is not yet.
 
 ## Discoveries
+
+- 2026-12-05: `InteractableInReach` does not rank kinds: the nearest thing wins and a tie goes
+  to the earlier kind in the order it is looked for. The infected scientist is looked for
+  last, so it loses ties and is offered only where it is nearer than everything else.
 
 - 2026-12-05: `Possess` is in `world/possession.go` with `CanPossess`, `World.Controlled`, and
   the `EntityPossessed` event. The pathfinding component is in `npc`, which `world` cannot
