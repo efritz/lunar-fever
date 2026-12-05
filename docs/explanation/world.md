@@ -326,6 +326,10 @@ The things, what makes each, and the components each carries are a table in
   and is carried by no air and infects nobody. It ends where it meets a wall or after 1.2 seconds,
   which is some six tiles, and becomes a puff of `motes.SporePuffCount` (30) motes of poison made by
   `Emit` at the last point it was. A world with no spore does no work of them.
+- **`world.Launch(ctx, scientist)` launches a spore** from the middle of the body of a scientist the way
+  they face. It is refused for one who is not infected, has fallen, or is at the wheel of a rover
+  (`CanLaunch`), and while the world waits out `SporeCooldownMs` (1.5 seconds, `SporeCooldown`), which is
+  one wait for the whole world and is counted down by the motes system. Nothing is carried or used up.
 - **A vent carries motes** ([rooms.md](./rooms.md#vents)). `Motes.Carry` runs before the step: each
   mote within `motes.VentReach` (24 units, under half a tile, so in the tile of the end) of a vent
   end has a chance of 1.2 a second, plus 8 times the difference in pressure that the room of the

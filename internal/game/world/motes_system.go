@@ -95,6 +95,7 @@ func (s *motesSystem) findBodies() {
 
 func (s *motesSystem) Process(elapsedMs int64) {
 	dtSec := float32(elapsedMs) / 1000
+	s.sporeCooldownMs = max(0, s.sporeCooldownMs-elapsedMs)
 
 	s.findBodies()
 	s.Motes.Disturb(dtSec, s.bodies)
