@@ -49,7 +49,7 @@ documents and a skim.
   panel around it and the input go.
 - **Debt this removes.** `main` closes the terminal only after a normal return, so a panic
   leaves the player's shell in raw mode, and an update restarts the game without restoring it
-  ([debt.md](../debt.md#releases-and-updates)). With no raw mode there is nothing to restore.
+  (once a line of [debt.md](../debt.md), now in this plan). With no raw mode there is nothing to restore.
 
 ## Plan of work
 

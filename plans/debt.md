@@ -15,34 +15,13 @@ already known about it, and add to it when a plan finishes with something left.
 ## Releases and updates
 
 What [explanation/releases.md](../docs/explanation/releases.md) says a release does not cover,
-and one more.
-
-- Nothing is signed or notarized, on either platform. A browser saves the macOS binary
-  quarantined. The manifest and `.sum256` are not signed either (ed25519 would do), the
-  update follows redirects that are not https, and failed `/upload` logins are not rate
-  limited.
-- The Windows binary and its update have been built and never run on Windows.
-- There is no build for Intel Macs or for Linux.
-- Nothing limits how often one sender writes feedback. One sender can fill the 1000
-  entries the server keeps, and feedback is then refused until some are cleared.
-  [explanation/releases.md](../docs/explanation/releases.md#feedback).
-- Every `POST /feedback` reads, parses, and rewrites the whole of `feedback.json`, even to
-  refuse one at capacity: about 76 ms and 59 MB a request near full. The server is one
-  process, so the entries could be kept in memory, a full server could refuse without any
-  IO, and a write could be made only when an entry is accepted, by the temp file and rename
-  it already uses. `cmd/server/feedback.go`
-- A release upload truncates the final file with `os.Create`, ignores the error of `Close`,
-  and prunes only after a successful copy. A full disk blocks every upload, and a partial
-  write leaves a truncated `manifest.json`, which breaks `GET /`, the health check. Prune
-  first, write to a temp file in the same directory and rename it, and check `Close`.
-  `cmd/server/main.go`
-- `cmd/lunar-fever/main.go` closes the terminal only after a normal return, so a panic
-  leaves the player's shell in raw mode, and the update restart
-  (`internal/updates/restart_unix.go`, `syscall.Exec`) runs without restoring it. A
-  `defer`, with the explicit call kept before `os.Exit`, and a hook before the restart (or a
-  restart from `main` after `Run` returns) would do.
-- The update check runs on the render thread, and an error panics where it could go to
-  `Context.Fail`. `cmd/lunar-fever/main.go`, `internal/game/client/menu/menu_main.go`
+and a few more: the unsigned releases and update, the Windows build never run, the missing
+Intel Mac and Linux builds, feedback that one sender can fill and a server that rewrites it
+whole on every post, an upload that can leave a truncated manifest, and an update check on
+the render thread that panics. All of it is gathered in
+[active/release-server-and-updates-hardened.md](./active/release-server-and-updates-hardened.md).
+The terminal that a panic leaves in raw mode is in
+[active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md).
 
 ## Rooms and the mesh
 
@@ -116,9 +95,11 @@ base or crowd pays. The breach is under its own heading above.
   renaming).
 - The renderer in `internal/engine/window/run.go` calls `gl.LoadIdentity`, a discarded
   `glfw.GetCurrentContext()`, and a depth clear, none of which is used.
-- Every time in the profiling document was taken on a machine other sessions kept busy.
-  They want a run on a quiet machine.
-  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today)
+- The times in the profiling document were taken on 2026-12-05 at a load average of 5 to 6,
+  which is as quiet as this machine gets (its management services alone keep it there). A
+  time is an upper bound. The per-edge range of a breach and the shares of CPU samples in
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today) are
+  from 2026-12-01 and have not been taken again.
 
 ## Physics
 
@@ -173,18 +154,19 @@ What the effects of the air leave open. The topic document is
   `restore-keys`, saved only on pushes to main), a `restore-keys` for the `custom-gcl`
   cache, and the same step in `release.yml`, or a requirement of the check run for the same
   SHA in place of running it again. About 20 to 30 s of a check and 100 s of a release.
-- Documents still tell an agent to `source scripts/go-env.sh` or to run a bare `go run` or
-  `go test`, which a worktree refuses, where `./scripts/go.sh` is meant
-  (`docs/reference/scripts-and-commands.md`, `docs/how-to/check-a-change.md`,
-  `docs/tutorials/first-change.md`, `docs/how-to/profile-a-slow-frame.md`, and the
-  `profile-game` skill). `go.sh` has no row in the scripts reference, the step table of
-  `docs/reference/conventions.md` lacks the `atlaspack` step, `AGENTS.md` does not list
-  `assets/atlases` among the generated paths, and `render.yaml` names a path for the update
-  code that does not exist (it is `internal/updates`). `harness-lint` could check that every
-  `scripts/*.sh` has a row in the scripts reference and every `check.sh` step has a row in
-  the conventions table.
-- `AGENTS.md` is 5992 of its 6000 bytes, so any line added to it fails the budget. Layout
-  is what `docs/reference/layering.md` already covers, and could shrink by about 300.
+- `harness-lint` could hold more of what an audit of the agent-facing documents on 2026-12-05
+  found by reading: every script under `scripts` has a row in the scripts reference and every
+  `check.sh` step a row in the conventions table; a bare `go test`, `go run`, or `go -C` in
+  a Markdown file outside `AGENTS.md` is reported, where `./scripts/go.sh` is meant; every
+  flag of `cmd/simulate` and `cmd/scale` is in its table and no other is; every variable
+  read with `os.Getenv` or `LookupEnv` is in the environment variables reference; and a script
+  path in a skill or a reference resolves (`doc-paths` skips a path with no slash).
+- `docs/how-to/add-a-system-or-component.md` and `docs/how-to/add-a-linter.md` say that
+  `check.sh` and `lint.sh` need the sandbox off, where only the first build of `./custom-gcl`
+  does.
+- `docs/reference/controls.md` and `README.md` call the panel of the debug overlay a thing of
+  the terminal, which [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
+  replaces and will correct.
 - The enabled-linters check in `dev/harness-lint/linters.go` matches any list item, so it
   can pass for a linter that is not enabled. `uniq-by-line: false` is wanted in the lint
   config, and `doc-paths` does not read comments in code.
