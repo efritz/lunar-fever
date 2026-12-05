@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
 	"github.com/stretchr/testify/assert"
@@ -94,4 +95,30 @@ func TestTheSameSeedMakesTheSameMotesInTheWorld(t *testing.T) {
 
 	assert.Equal(t, run(7), run(7))
 	assert.NotEqual(t, run(7), run(8))
+}
+
+func TestAWalkerStirsTheMotesInItsWay(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	scene.Run(100)
+
+	// A scientist walks from the middle of room A toward its east side, past a puff
+	// of poison that was ahead of it
+	start := maps.TileCenter(3, 2)
+	actor := scene.AddNpc(start)
+	npc.SendTo(ctx, maps.TileCenter(3, 5))
+	puff := start.Add(worldtest.V(100, 8))
+	ctx.Motes.Emit(motes.Poison, puff, 10)
+
+	fastest := float32(0)
+	scene.Run(1500, func() {
+		for _, mote := range ctx.Motes.All() {
+			if mote.Kind == motes.Poison {
+				fastest = max(fastest, mote.Vel.X)
+			}
+		}
+	})
+
+	require.Greater(t, actor.Body().Position.X, start.X+50, "the walker set off")
+	assert.Greater(t, fastest, float32(30), "and dragged the poison along")
 }

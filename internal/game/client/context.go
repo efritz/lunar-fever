@@ -1,6 +1,8 @@
 package client
 
 import (
+	"math/rand"
+
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/camera"
@@ -49,7 +51,9 @@ type GameContext struct {
 
 func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
 	camera := camera.NewCamera(constants.DisplayWidth, constants.DisplayHeight)
-	w := world.New(tileMap, base)
+	// The game is not the same twice: the motes draw on a source that is seeded from the
+	// shared one, as the camera shake does.
+	w := world.New(tileMap, base, world.WithSeed(rand.Int63()))
 
 	var spriteSet *sprites.Set
 	if engineCtx.Atlas != nil {

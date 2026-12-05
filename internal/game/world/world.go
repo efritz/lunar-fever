@@ -189,10 +189,11 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 // atmosphere is the air as the motes ask of it.
 func (w *World) atmosphere() motes.Atmosphere {
 	return motes.Atmosphere{
-		// A room that the partition has no more of, and the outside, have none
-		Pressure: func(point math.Vector) float32 {
-			return w.RoomState(w.Rooms.AtPoint(point)).Pressure
-		},
+		Room: func(point math.Vector) int { return int(w.Rooms.AtPoint(point)) },
+
+		// The outside, which is room zero, has none, nor has a room that the partition has
+		// no more of
+		Pressure: func(room int) float32 { return w.RoomState(rooms.ID(room)).Pressure },
 
 		Force: w.PressureForce,
 

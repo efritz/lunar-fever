@@ -12,7 +12,7 @@ subscribed, before `Publish` returns.
 ## The world's topics
 
 Fields of the `World` (`internal/game/world/world.go`). The world announces what happens and
-knows nothing of its listeners: sound, dust, and the shockwave are subscribers in the client.
+knows nothing of its listeners: sound and the shockwave are subscribers in the client.
 
 | Topic              | Event                                   | Carries                                                                            | Published by                                  | Subscribed by                                                                 |
 | ------------------ | --------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ knows nothing of its listeners: sound, dust, and the shockwave are subscribers i
 | `EntityDamaged`    | `world.EntityDamagedEvent`              | `Entity`                                                                           | `world.Damage` (`health_system.go`)           | `world/health_system.go`, `client/sound/cue_system.go`                        |
 | `EntityDied`       | `world.EntityDeathEvent`                | `Entity`; announced once                                                           | `world/health_system.go`                      | `client/sound/cue_system.go`                                                  |
 | `EntityInfected`   | `world.EntityInfectedEvent`             | `Entity`; announced once for each scientist                                        | `world.Infect` (`infected.go`)                |                                                                               |
-| `WallBreached`     | `world.WallBreachedEvent`               | the `maps.EdgeRef`, `Sides` (the rooms either side as they were), `Merges` (rooms gone) | `world/breach.go`                        | `world/decompression_system.go`, `world/simulation/simulation.go`, `client/effects/dust_system.go`, `client/effects/shockwave.go`, `client/sound/cue_system.go`, `client/debug/breach_key_system.go` |
+| `WallBreached`     | `world.WallBreachedEvent`               | the `maps.EdgeRef`, `Sides` (the rooms either side as they were), `Merges` (rooms gone) | `world/breach.go`                        | `world/decompression_system.go`, `world/motes_system.go`, `world/simulation/simulation.go`, `client/effects/shockwave.go`, `client/sound/cue_system.go`, `client/debug/breach_key_system.go` |
 | `ChargeFuseTicked` | `world.ChargeFuseTickedEvent`           | `Position`                                                                         | `world/charge.go`, `world/charge_system.go`   | `client/sound/cue_system.go`                                                  |
 | `ChargeDetonated`  | `world.ChargeDetonatedEvent`            | `Position`                                                                         | `world/charge.go`                             | `client/sound/cue_system.go`                                                  |
 

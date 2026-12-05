@@ -31,16 +31,23 @@ type testRoom struct {
 	// and door is whether the crossing is a door, which the air carries a mote through.
 	wall int
 	door bool
+
+	// asked counts the times the air of the room was asked for.
+	asked int
 }
 
 func (r *testRoom) atmosphere() Atmosphere {
 	return Atmosphere{
-		Pressure: func(p math.Vector) float32 {
+		Room: func(p math.Vector) int {
 			if t := maps.TileAt(p); t.Row >= 0 && t.Col >= 0 && t.Row < roomTiles && t.Col < roomTiles {
-				return r.pressure
+				return 1
 			}
 
 			return 0
+		},
+		Pressure: func(room int) float32 {
+			r.asked++
+			return r.pressure
 		},
 		Force: func(math.Vector) math.Vector { return r.force },
 		CanCross: func(tile maps.Tile, side maps.TileSide, flowing bool) bool {
@@ -244,7 +251,8 @@ func TestMotesGoThroughADoorWhereTheAirGoesThroughIt(t *testing.T) {
 func TestMotesAreNeverMoreThanTheirCaps(t *testing.T) {
 	// A map far larger than the cap holds at the density
 	big := New(Atmosphere{
-		Pressure: func(math.Vector) float32 { return 1 },
+		Room:     func(math.Vector) int { return 1 },
+		Pressure: func(int) float32 { return 1 },
 		Force:    func(math.Vector) math.Vector { return math.Vector{} },
 		CanCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
 	}, rand.New(rand.NewSource(1)), 200, 200)
@@ -380,4 +388,179 @@ func TestABlastThatLandsOnAMoteIsNotAMoteThatIsThrownEverywhere(t *testing.T) {
 	m.Blast(math.Vector{X: 300, Y: 300}, 200, 400)
 
 	assert.Zero(t, m.list[0].Vel, "a mote at the very point has no way that is out, and is left")
+}
+
+func TestTheAirOfARoomIsAskedOnceInAStepAndNotForEachMote(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	m := newMotes(room, 21)
+	m.Step(dt)
+	require.Greater(t, len(m.list), 150)
+
+	room.asked = 0
+	m.Step(dt)
+	assert.Equal(t, 1, room.asked, "one room, one question, for all its motes and tiles")
+
+	room.asked = 0
+	m.Emit(Poison, maps.TileCenter(2, 2), 5)
+	m.Emit(Poison, maps.TileCenter(3, 3), 5)
+	assert.Equal(t, 2, room.asked, "and a release is a question of its own, since the air may have changed")
+}
+
+func TestARoomThatLosesItsAirBetweenStepsIsAskedAgain(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	m := newMotes(room, 22)
+	m.Step(dt)
+
+	room.pressure = 0
+	m.Step(dt)
+	for _, mote := range m.list {
+		assert.Zero(t, mote.Air)
+	}
+}
+
+func TestWithinFindsTheMotesInACircleAndNoOthers(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	m := newMotes(room, 23)
+	m.Step(dt)
+
+	for _, c := range []struct {
+		point  math.Vector
+		radius float32
+	}{
+		{math.Vector{X: 300, Y: 300}, 90},
+		{math.Vector{X: 64, Y: 64}, 200},
+		{math.Vector{X: 10, Y: 600}, 70},    // at the edge of the map
+		{math.Vector{X: -20, Y: -20}, 100},  // past it
+		{math.Vector{X: 5000, Y: 5000}, 80}, // nowhere near
+		{math.Vector{X: 300, Y: 300}, 1},
+	} {
+		var found []int
+		m.Within(c.point, c.radius, func(i int) { found = append(found, i) })
+
+		var expected []int
+		for i, mote := range m.list {
+			if mote.Pos.Sub(c.point).Len() < c.radius {
+				expected = append(expected, i)
+			}
+		}
+
+		assert.ElementsMatch(t, expected, found, "%v within %v", c.point, c.radius)
+	}
+}
+
+func TestWithinSeesTheMotesAsTheyAreAfterTheListChanges(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 24)
+	point := maps.TileCenter(4, 4)
+
+	count := func() int {
+		n := 0
+		m.Within(point, 30, func(int) { n++ })
+		return n
+	}
+
+	assert.Zero(t, count())
+
+	m.Emit(Poison, point, 3)
+	assert.Equal(t, 3, count(), "after an emit")
+
+	m.Remove(0)
+	assert.Equal(t, 2, count(), "after a removal")
+
+	// A step moves them
+	m.Step(dt)
+	n := 0
+	for _, mote := range m.list {
+		if mote.Pos.Sub(point).Len() < 30 {
+			n++
+		}
+	}
+	assert.Equal(t, n, count(), "after a step")
+}
+
+func TestABodyThatMovesDragsMotesAlongAndPushesThemAside(t *testing.T) {
+	body := Disturber{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 200}, Radius: 60}
+	m := stillMotes(
+		math.Vector{X: 320, Y: 300}, // ahead of it, and in its path
+		math.Vector{X: 300, Y: 330}, // below it
+		math.Vector{X: 300, Y: 270}, // above it
+		math.Vector{X: 300, Y: 420}, // well out of reach
+	)
+
+	for range 10 {
+		m.Disturb(dt, []Disturber{body})
+	}
+
+	ahead, below, above, far := m.list[0], m.list[1], m.list[2], m.list[3]
+	assert.Greater(t, ahead.Vel.X, float32(20), "dragged the way the body is going")
+	assert.Greater(t, below.Vel.X, float32(5), "and so are those at its side")
+	assert.Greater(t, below.Vel.Y, float32(5), "and pushed away from it: down below it")
+	assert.Less(t, above.Vel.Y, float32(-5), "and up above it")
+	assert.Zero(t, far.Vel, "and those beyond its reach are not touched")
+}
+
+func TestABodyStirsMotesMoreWhereItIsNearer(t *testing.T) {
+	body := Disturber{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 200}, Radius: 60}
+	m := stillMotes(math.Vector{X: 310, Y: 300}, math.Vector{X: 340, Y: 300}, math.Vector{X: 355, Y: 300})
+
+	m.Disturb(dt, []Disturber{body})
+
+	assert.Greater(t, m.list[0].Vel.Len(), m.list[1].Vel.Len())
+	assert.Greater(t, m.list[1].Vel.Len(), m.list[2].Vel.Len())
+}
+
+func TestABodyThatIsStandingStillOrCreepingStirsNothing(t *testing.T) {
+	m := stillMotes(math.Vector{X: 310, Y: 300})
+	m.list[0].Vel = math.Vector{X: 50}
+
+	m.Disturb(dt, []Disturber{
+		{Pos: math.Vector{X: 300, Y: 300}, Radius: 60},
+		{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: WakeSpeed / 2}, Radius: 60},
+	})
+
+	assert.Equal(t, math.Vector{X: 50}, m.list[0].Vel, "a mote that is moving is not stopped by a body that is not")
+}
+
+func TestStirredMotesAreNeverFasterThanTheMost(t *testing.T) {
+	m := stillMotes(math.Vector{X: 310, Y: 300})
+
+	for range 120 {
+		m.Disturb(dt, []Disturber{{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 5000}, Radius: 60}})
+	}
+
+	assert.LessOrEqual(t, m.list[0].Vel.Len(), WindMax+0.01)
+}
+
+func TestADisturberIsAsWideAsItsBodyAndTheReach(t *testing.T) {
+	d := DisturberOf(math.Vector{X: 1, Y: 2}, math.Vector{X: 3}, 40, 60)
+
+	assert.Equal(t, Disturber{Pos: math.Vector{X: 1, Y: 2}, Vel: math.Vector{X: 3}, Radius: 30 + WakeReach}, d)
+}
+
+// BenchmarkStep is an update of the motes of a map as large as the default one: about 1,700
+// motes, a wind blowing through them, and a body moving among them. An update has well under
+// a millisecond to spare for it.
+func BenchmarkStep(b *testing.B) {
+	const width, height = 33, 23
+
+	m := New(Atmosphere{
+		Room:     func(math.Vector) int { return 1 },
+		Pressure: func(int) float32 { return 1 },
+		Force:    func(math.Vector) math.Vector { return math.Vector{X: 0.5} },
+		CanCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
+	}, rand.New(rand.NewSource(1)), width, height)
+	body := []Disturber{{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 200}, Radius: 60}}
+
+	for range 600 {
+		m.Step(dt)
+	}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+
+	for range b.N {
+		m.Disturb(dt, body)
+		m.Step(dt)
+	}
+
+	b.ReportMetric(float64(len(m.list)), "motes")
 }

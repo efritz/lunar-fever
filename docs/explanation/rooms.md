@@ -276,7 +276,7 @@ With or without the overlay, the air is seen going: a breach sends a ring throug
 of the base, and while a burst is under way streaks of wind run along the way the air goes
 toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
 what the wind is made from, and the scenario for it is a breach in the game. Dust hangs over
-every room in view, thinner as the room's pressure falls and gone when it is empty, so a room
+every room, thinner as the room's pressure falls and gone when it is empty, so a room
 is seen to lose its air and to gain it again.
 
 With the debug overlay on (`p` in gameplay):

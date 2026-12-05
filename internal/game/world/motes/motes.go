@@ -81,6 +81,17 @@ const (
 	// Bounce is how much of its speed a mote keeps, turned round, when it meets a wall.
 	Bounce = float32(0.4)
 
+	// A body that moves drags the motes round it along and pushes them aside, as far from it
+	// as its own size and WakeReach more. WakeDrag is the share of the body's speed that the
+	// motes closest to it are brought to, WakeSpread how hard they are pushed away from it, as
+	// a share of its speed, and WakeRelax how quickly, for each second. A body slower than
+	// WakeSpeed, in units a second, stirs nothing.
+	WakeReach  = float32(34)
+	WakeDrag   = float32(0.7)
+	WakeSpread = float32(0.35)
+	WakeRelax  = float32(8)
+	WakeSpeed  = float32(20)
+
 	// MaxStepSec is the longest time that motes are moved in one go. A step that took
 	// longer, after a pause, would move motes through walls.
 	MaxStepSec = float32(0.05)
@@ -102,9 +113,14 @@ type Mote struct {
 // Atmosphere is what the motes ask of the world, as functions so that they are tested without
 // one.
 type Atmosphere struct {
-	// Pressure is how much air there is at a point, from zero to one: none in the vacuum
-	// outside, and none where there is no floor.
-	Pressure func(point math.Vector) float32
+	// Room is the room that a point is in, as a number that is the same for every point of
+	// the room and for nothing else, and zero for the outside and where there is no floor.
+	Room func(point math.Vector) int
+
+	// Pressure is how much air there is in a room, from zero to one: none in the vacuum
+	// outside, which is room zero. It is asked once for each room in a step, and not for
+	// each mote.
+	Pressure func(room int) float32
 
 	// Force is the way the air is going at a point, as the force of a burst on a body there,
 	// and zero where it is not going anywhere.
@@ -138,6 +154,20 @@ type Motes struct {
 
 	// spawnCarry is the part of a mote that has not been made yet.
 	spawnCarry float32
+
+	// pressures holds the pressure of each room as it was asked of the atmosphere, by the
+	// number of the room, and known says in which generation. A step is a new generation,
+	// so no room is asked for more than once in one.
+	pressures  []float32
+	known      []uint32
+	generation uint32
+
+	// The grid lists the motes by the tile they are in: the motes of the tile at an index
+	// are cellMotes[cellStart[index]:cellStart[index+1]]. gridValid says that it is as
+	// the motes are, which a step or a change of the list makes untrue.
+	cellStart []int32
+	cellMotes []int32
+	gridValid bool
 }
 
 // New returns the motes of a map of the given size in tiles. They draw on rng, which nothing
@@ -166,6 +196,9 @@ func (m *Motes) Count(kind Kind) int {
 func (m *Motes) Step(dtSec float32) {
 	dtSec = min(dtSec, MaxStepSec)
 
+	m.generation++
+	m.gridValid = false
+
 	if !m.filled {
 		m.filled = true
 		m.fill()
@@ -178,21 +211,47 @@ func (m *Motes) Step(dtSec float32) {
 // Emit makes motes of a kind at a point, at rest, up to the cap of the kind, and returns how
 // many it made.
 func (m *Motes) Emit(kind Kind, point math.Vector, count int) int {
+	// The air may be other than it was when the last step asked
+	m.generation++
+
 	made := 0
 	for range count {
 		if m.full(kind) {
 			break
 		}
 
-		m.add(m.newMote(kind, point, m.atmosphere.Pressure(point)))
+		m.add(m.newMote(kind, point, m.pressureAt(point)))
 		made++
 	}
 
 	return made
 }
 
+// pressureAt returns how much air there is at a point, asking the atmosphere for the room
+// that it is in only if it has not been asked in this generation.
+func (m *Motes) pressureAt(point math.Vector) float32 {
+	room := m.atmosphere.Room(point)
+	if room <= 0 {
+		return 0
+	}
+
+	for room >= len(m.pressures) {
+		m.pressures = append(m.pressures, 0)
+		m.known = append(m.known, 0)
+	}
+
+	if m.known[room] != m.generation {
+		m.pressures[room] = m.atmosphere.Pressure(room)
+		m.known[room] = m.generation
+	}
+
+	return m.pressures[room]
+}
+
 // Remove takes away the mote at an index of All, which moves the last mote into its place.
 func (m *Motes) Remove(index int) {
+	m.gridValid = false
+
 	if m.list[index].Kind == Poison {
 		m.poison--
 	} else {
@@ -213,6 +272,8 @@ func (m *Motes) full(kind Kind) bool {
 }
 
 func (m *Motes) add(mote Mote) {
+	m.gridValid = false
+
 	if mote.Kind == Poison {
 		m.poison++
 	} else {
@@ -232,7 +293,7 @@ func (m *Motes) fill() {
 }
 
 func (m *Motes) fillTile(row, col int) {
-	pressure := m.atmosphere.Pressure(maps.TileCenter(row, col))
+	pressure := m.pressureAt(maps.TileCenter(row, col))
 	if pressure <= ThinAir {
 		return
 	}
@@ -273,7 +334,7 @@ func (m *Motes) spawn(dtSec float32) {
 
 		row, col := m.rng.Intn(m.height), m.rng.Intn(m.width)
 
-		pressure := m.atmosphere.Pressure(maps.TileCenter(row, col))
+		pressure := m.pressureAt(maps.TileCenter(row, col))
 		if pressure <= ThinAir || m.rng.Float32() > pressure*pressure {
 			continue
 		}
@@ -328,7 +389,7 @@ func (m *Motes) move(dtSec float32) {
 	for i := 0; i < len(m.list); {
 		mote := &m.list[i]
 
-		mote.Air = m.atmosphere.Pressure(mote.Pos)
+		mote.Air = m.pressureAt(mote.Pos)
 		rate := float32(1)
 		if mote.Air <= ThinAir {
 			rate = GoneRate

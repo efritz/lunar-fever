@@ -114,7 +114,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The infected state.
 - [x] 2026-12-05: The mote model, headless.
 - [x] 2026-12-05: The world owns it.
-- [ ] The client draws the world's motes.
+- [x] 2026-12-05: The client draws the world's motes.
 - [ ] The dust is tuned in motion.
 - [ ] Poison is made and infects.
 - [ ] The simulator.
@@ -138,6 +138,14 @@ longer does until the end. What a page says of work that is not built yet is not
   plans 5 and 6.
 
 ## Discoveries
+
+- 2026-12-05: The air of a room is asked once for each room, which needs the model to know
+  which room a point is in, so `motes.Atmosphere` is `Room`, `Pressure(room)`, `Force`, and
+  `CanCross` and not the three functions of `dustAir`. The disturbance and the grid are in the
+  world's motes system and the `motes` package; `motes.BenchmarkStep` (a body moving among
+  1,666 motes) is 20 µs and allocates nothing, against 12 µs for the client's step.
+- 2026-12-05: The motes are stepped with the world, so the radial menu, which slows the world,
+  slows them too. The client's dust counted time in frames to go on drifting. Left as it is.
 
 - 2026-12-05: `world.New` has twenty callers, most of them tests, so the seed is an option
   (`world.WithSeed`, default `world.DefaultSeed`) and not a parameter. `systems.NewWorld`,

@@ -269,12 +269,22 @@ The things, what makes each, and the components each carries are a table in
   from the first frame, in every room, whether or not anyone is looking. Poison is never
   made of the air, and lasts about 24 seconds in it, and as dust is gone in thin air.
 - **What carries a mote is the air** ([rooms.md](./rooms.md#what-carries-a-mote)). It asks the
-  world through an `Atmosphere` of three functions: the pressure at a point, the force of the
-  bursts at a point, and whether a mote may cross a side of a tile.
+  world through an `Atmosphere` of functions: the room a point is in and the pressure of a
+  room, the force of the bursts at a point, and whether a mote may cross a side of a tile.
 - **The motes system runs after decompression**, so that a mote is carried by the air as the
   update left it, as a body is. It also hears `WallBreached` and throws the motes within
   four tiles of the wall outward, once, at up to 900 units a second at the wall and less the
   further (`Blast`).
+- **A body that moves stirs the motes round it.** Every body that is not static and is going
+  faster than 20 units a second drags the motes near it along and pushes them out of its
+  way, the more the nearer they are, as far from it as its own size and 34 units more: they
+  are seen to part for whoever walks through them and to trail behind. No speed is more than
+  320. A scientist, an object, and the rover all do it, and nothing it does reaches a body.
+- **The motes near a point are found through a grid of the motes by tile**
+  (`Motes.Within`), made again from the list once for each update that asks, and not by
+  measuring every body against every mote. **The air of a room is asked for once for each
+  room in a step**, and not for each mote, by its number, so that a mote asks only which room
+  it is in.
 - The model has a step, and no clock: it moves on by the time of the update, at most 50
   milliseconds in one go, which a step of a paused game would pass.
 

@@ -110,37 +110,23 @@ world, after it is drawn.
   along and 11 across, 9 units of movement at the most, 0.9 to 2.5 cycles a second) were
   chosen by looking at a hull breach in the game, and are the place to start when the wind
   should be softer or louder.
-- **Dust hangs in the air of every room in view** (`Dust`, a system of the scene in layer 4,
-  and `dustModel`, which holds the rules and asks the world only through three functions).
-  There are 2.2 motes over each floor tile of a room full of air, and each lasts about 14
-  seconds, fading in and out. **A room has no record of its dust.** How much it is to have is
-  worked out from its pressure when motes are made: a floor tile takes a new mote with
-  probability of the square of its pressure, so a room that is half full has a quarter of the
-  dust, and a mote in air under 0.02 ages eight times as fast and is gone in a moment, as
-  one is that the hole in the hull has taken. So a room is seen to lose its dust as it loses
-  its air and to regain it as it fills, and a room that merges with another or is split
-  keeps what is in it without being told of either.
-- Dust is kept only for the tiles in view and two tiles past them. A tile that comes into
-  that range is filled to the density it would have had, so panning shows dust that was
-  there, and a tile that leaves it loses its motes. At most 3072 are kept, which a view
-  zoomed right out would otherwise pass.
-- A mote the air is not carrying wanders (14 units a second of change, losing 1.2 of its
-  speed each second) and comes to rest. Where a burst is going it is carried the way the air
-  goes, 130 units a second for each unit of force up to 320, and drawn as a line along its
-  way once it is faster than 35. **A wall holds a mote, and so does a door unless the air is
-  going through it**: dust is turned back at an edge with a barrier on it, and an edge with
-  none, such as a hole in the hull, lets it out.
-- **Dust is disturbed.** A body that is moving faster than 20 units a second drags the motes
-  round it along with it and pushes them out of its way, the more the nearer they are, as far
-  from it as its own size and 34 units more (`disturb`): dust is seen to part for whoever walks
-  through it and to trail behind. A breach throws the dust within four tiles of the wall
-  outward, once, at up to 900 units a second at the wall and less the further (`blast`), which
-  is the dust's part of the ring that goes through the picture. No speed is more than 320.
-- **The cost is small**: an update of the dust of a map as large as the default one with all
-  of it in view (about 1,300 motes, a wind, and a body moving among them) takes about 12
-  microseconds and allocates nothing (`BenchmarkDustStep`).
-- The dust is the client's. It pushes nothing and draws on `math/rand` as the camera shake
-  does, so the world and the simulator do not see it. It counts time in the frames.
+- **The dust is a drawing of the world's motes** (`Dust`, a system of the scene in layer 4).
+  What the motes are, where they come from, how the air carries them, how a wall holds them,
+  and how a body that walks stirs them is the world's ([world.md](./world.md#motes),
+  [rooms.md](./rooms.md#what-carries-a-mote)): the client makes and moves nothing, and draws
+  those of `World.Motes` that are in view. Dust is a dark speck (`dustColor`) and poison a
+  green one (`poisonColor`), drawn at a size of 2 to 5 units. A mote that is going faster
+  than 35 units a second is drawn as a line along its way, as far as it goes in 35
+  milliseconds.
+- **What the draw adds is a fade**: a mote is faint as it begins and as it ends (1.2 and 2.5
+  seconds, `dustFadeInSec` and `dustFadeOutSec`), fainter the lighter its `Shade` is,
+  and thinner as the air it hangs in is, so a room is seen to lose its dust as it loses its
+  air. The darkest mote in full air has 0.85 of its color (`dustAlpha`). Poison is
+  drawn stronger than dust of the same shade (a shade of 0.6 to 1).
+- Motes go as the world does, so while the radial menu slows the world they are slowed with
+  it. The game gives its world a seed from the shared random source
+  (`world.WithSeed(rand.Int63())` in `NewGameContext`), as the camera shake draws on it, so
+  the motes are not the same twice.
 - The shaders are in `effects/shaders` and embedded in the package. The ring is drawn by a
   fragment shader over a square, and its parameters are the sprite's color: a color is four
   floats that reach the shader as they were given, so `r` is the radius, `g` the width, and
