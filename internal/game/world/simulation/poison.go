@@ -242,6 +242,27 @@ func InfectionScenarios() []Scenario {
 			},
 		},
 
+		// The carrier stands beside the one npc there is, which is infected, and so there is no
+		// host left that is not infected: the fever wins
+		{
+			Name: "carrier-spreads", Start: maps.TileCenter(2, 3), DurationMs: 30000,
+			Others: []Actor{carrier(2, 2)},
+		},
+
+		// The carrier is in room A when the hull above it is breached, with an npc far from it
+		// that is not infected: the air goes, and the carrier dies of it with
+		// nobody infected, which is the loss of the game
+		{
+			Name: "carrier-vented", Start: maps.TileCenter(5, 5), DurationMs: 60000,
+			Others: []Actor{carrier(1, 2)},
+			Breaches: []Breach{
+				{AtMs: 0, EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}},
+				// A run that has a breach to come is not over, and this holds it open for as
+				// long as it takes the air to be gone and the carrier to die of it
+				{AtMs: 25000, EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}},
+			},
+		},
+
 		// The carrier walks down the room past the npc, which is in reach for a part of the
 		// time it takes to infect, and is not infected
 		{

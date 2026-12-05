@@ -30,6 +30,32 @@ func TestACarrierThatStandsInfectsTheNpcBesideItAfterTheTimeAndNoOthers(t *testi
 	assert.InDelta(t, world.InfectionMs, result.Infections[0].TimeMs, 100)
 }
 
+func TestTheFeverWinsWhenTheCarrierInfectsTheLastHost(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-spreads"))
+
+	assert.True(t, result.HasPlayer)
+	assert.Equal(t, world.Won, result.Outcome)
+	assert.InDelta(t, world.InfectionMs, result.OutcomeAtMs, 100, "when the npc is infected")
+	assert.Equal(t, world.Hosts{Infected: 2}, result.Hosts)
+}
+
+func TestTheFeverIsStillBeingPlayedWithAHostLeft(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-stands"))
+
+	assert.Equal(t, world.Playing, result.Outcome)
+	assert.Equal(t, int64(-1), result.OutcomeAtMs)
+	assert.Equal(t, world.Hosts{Infected: 2, Uninfected: 2}, result.Hosts, "the far one and the one behind the stub are not infected")
+}
+
+func TestTheFeverLosesWhenTheAirGoesAndTheCarrierDies(t *testing.T) {
+	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-vented"))
+
+	assert.Equal(t, world.Lost, result.Outcome)
+	assert.Positive(t, result.OutcomeAtMs)
+	assert.Less(t, result.OutcomeAtMs, int64(25000))
+	assert.Zero(t, result.Hosts.Infected, "the carrier is dead, and nobody else was infected")
+}
+
 func TestACarrierThatWalksPastInfectsNobody(t *testing.T) {
 	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-passes"))
 

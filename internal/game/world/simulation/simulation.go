@@ -42,6 +42,9 @@ type Simulation struct {
 	// the record of after each update.
 	infected []entity.Entity
 
+	// ended is how the world last said the game ended, which a run clears when it starts.
+	ended world.Outcome
+
 	// actorAt is where each body of the scenario being run is among its actors.
 	actorAt map[entity.Entity]int
 
@@ -87,6 +90,8 @@ func New(tileMap *maps.TileMap, options ...world.Option) *Simulation {
 	}
 	s.npc = s.addActor(Actor{Name: "npc"})
 	ctx.WallBreached.Subscribe(func(e world.WallBreachedEvent) { s.breached = &e })
+	ctx.GameWon.Subscribe(func(world.GameWonEvent) { s.ended = world.Won })
+	ctx.GameLost.Subscribe(func(world.GameLostEvent) { s.ended = world.Lost })
 	ctx.EntityInfected.Subscribe(func(e world.EntityInfectedEvent) { s.infected = append(s.infected, e.Entity) })
 
 	return s
@@ -227,6 +232,8 @@ func (s *Simulation) run(scenario Scenario) Result {
 	releases := slices.Clone(scenario.Releases)
 	slices.SortStableFunc(releases, func(a, b Release) int { return cmp.Compare(a.AtMs, b.AtMs) })
 	s.infected = s.infected[:0]
+	s.ended = world.Playing
+	result.OutcomeAtMs = -1
 
 	settledMs := int64(0)
 	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += constants.StepMs {
@@ -248,6 +255,10 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		s.systems.Process(constants.StepMs)
 		result.Infections = append(result.Infections, s.infections(actors, timeMs+constants.StepMs)...)
+
+		if s.ended != world.Playing && result.OutcomeAtMs < 0 {
+			result.Outcome, result.OutcomeAtMs = s.ended, timeMs+constants.StepMs
+		}
 
 		result.VentArrivals = arrivals.watch(result.VentArrivals, timeMs+constants.StepMs)
 
@@ -305,6 +316,9 @@ func (s *Simulation) run(scenario Scenario) Result {
 	if breached {
 		result.Vented = s.vented()
 	}
+
+	result.Hosts = s.ctx.Hosts()
+	_, result.HasPlayer = s.ctx.Controlled()
 
 	return result
 }

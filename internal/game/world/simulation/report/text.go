@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 )
@@ -80,6 +81,24 @@ func Poison(r simulation.Result) string {
 	}
 
 	return fmt.Sprintf("released %s | %d of %d bodies infected", strings.Join(released, ", "), len(r.Infections), len(r.Tracks))
+}
+
+// Hosts says how many scientists a run ended with infected, uninfected, and dead.
+func Hosts(r simulation.Result) string {
+	return r.Hosts.Progress()
+}
+
+// Outcome says how the game of a run that had a player stood at the end: won or lost and
+// when, or still being played, and what the hosts were.
+func Outcome(r simulation.Result) string {
+	switch r.Outcome {
+	case world.Won:
+		return fmt.Sprintf("the fever won at %dms | %s", r.OutcomeAtMs, r.Hosts.Progress())
+	case world.Lost:
+		return fmt.Sprintf("the fever lost at %dms | %s", r.OutcomeAtMs, r.Hosts.Progress())
+	default:
+		return fmt.Sprintf("the game was still being played | %s", r.Hosts.Progress())
+	}
 }
 
 // VentArrival says when poison turned up in the room at the far end of a vent.
@@ -169,6 +188,9 @@ func Summary(s simulation.Summary) string {
 	}
 	if s.Releases > 0 {
 		fmt.Fprintf(&b, "%d releases of poison, %d bodies infected\n", s.Releases, s.Infected)
+	}
+	if s.Played > 0 {
+		fmt.Fprintf(&b, "%d games with a player: %d won, %d lost, %d still being played\n", s.Played, s.Won, s.Lost, s.Played-s.Won-s.Lost)
 	}
 
 	return b.String()

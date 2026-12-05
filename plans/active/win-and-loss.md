@@ -76,7 +76,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The outcome.
 - [x] 2026-12-05: What is announced.
 - [x] 2026-12-05: The client ends the game.
-- [ ] The simulator.
+- [x] 2026-12-05: The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -93,6 +93,9 @@ longer does until the end. What a page says of work that is not built yet is not
   system latches, so nothing is announced after it even if the world goes on.
 - 2026-12-05: The world is not updated once the panel is up, since the panel is a view that takes the
   focus, as the pause menu does: that is the cheaper of the two, with nothing added to the update.
+- 2026-12-05: The simulator says the outcome only for a run that has a carrier (a player), and the hosts
+  for a poison run that has none. The scenarios of poison and spores have no player, so they cannot be
+  won; two infection scenarios were added instead, one that is won and one that is lost.
 - 2026-12-05: Every living scientist is viable. "Viable" is the owner's word, and one who is
   sealed away is the first thing it might be made to mean.
 

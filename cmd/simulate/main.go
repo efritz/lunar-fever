@@ -245,6 +245,13 @@ func run(args []string, stdout io.Writer) (err error) {
 		for _, infection := range result.Infections {
 			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "infected", report.Infection(infection))
 		}
+
+		// A run that infected nobody and had no player has nothing to say of hosts
+		if result.HasPlayer {
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "outcome", report.Outcome(result))
+		} else if result.Poisoned() {
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "hosts", report.Hosts(result))
+		}
 	}
 
 	fmt.Fprint(stdout, report.Summary(summary))

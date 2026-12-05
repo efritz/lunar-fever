@@ -1,5 +1,7 @@
 package simulation
 
+import "github.com/efritz/lunar-fever/internal/game/world"
+
 // BlockedConfinedClearance is how close to an obstacle an npc that ended a run blocked must
 // be for there to have been no space to go around. A body in the middle of a one-tile
 // corridor or a doorway is under this far from a wall.
@@ -40,6 +42,12 @@ type Summary struct {
 	// runs that were infected.
 	Releases int
 	Infected int
+
+	// Played counts the runs that had a body the player controls, and Won and Lost those of
+	// them whose game ended that way. The rest were still being played when the run ended.
+	Played int
+	Won    int
+	Lost   int
 }
 
 // Add counts the npcs of one run.
@@ -66,6 +74,17 @@ func (s *Summary) Add(result Result) {
 		}
 	}
 	s.Infected += len(result.Infections)
+
+	if result.HasPlayer {
+		s.Played++
+
+		switch result.Outcome {
+		case world.Won:
+			s.Won++
+		case world.Lost:
+			s.Lost++
+		}
+	}
 
 	s.Scenarios++
 	if metrics := result.Tracks[0].Metrics(); metrics.ArrivedAtMs >= 0 {
