@@ -22,8 +22,10 @@ type Mesh struct {
 	triangles []Bound
 	grid      *triangleGrid
 
-	// doors are the doorways of the base in order of id, as the graph holds them.
-	doors []*NavigationNode
+	// doors are the doorways of the base in order of id, as the graph holds them, and
+	// doorRects the rectangle each lies in, which Locate and Distance ask of every door.
+	doors     []*NavigationNode
+	doorRects []math.Rect
 
 	// islands holds, for each node by id, a number that two nodes share if and only if
 	// there is a way from one to the other. A search for a way that does not exist looks
@@ -56,6 +58,7 @@ func NewMesh(base *Base) *Mesh {
 	for _, node := range base.NavigationGraph.Nodes {
 		if node.Door {
 			mesh.doors = append(mesh.doors, node)
+			mesh.doorRects = append(mesh.doorRects, math.BoundsOf(node.Bound.Vertices...))
 		}
 	}
 
@@ -108,9 +111,9 @@ func (m *Mesh) Locate(position math.Vector) (node int, _ bool) {
 
 	// While standing in a doorway the npc is between two rooms. Start from the door itself
 	// so that the path continues out the far side instead of turning back to approach it.
-	for _, door := range m.doors {
-		if math.BoundsOf(door.Bound.Vertices...).Contains(position) {
-			return door.Bound.ID, true
+	for i, rect := range m.doorRects {
+		if rect.Contains(position) {
+			return m.doors[i].Bound.ID, true
 		}
 	}
 
@@ -183,9 +186,9 @@ func (m *Mesh) Distance(point math.Vector) float32 {
 		distance = d
 	}
 
-	for _, door := range m.doors {
+	for _, rect := range m.doorRects {
 		// A doorway is a rectangle that lies along the axes.
-		if d := math.BoundsOf(door.Bound.Vertices...).DistanceTo(point); distance < 0 || d < distance {
+		if d := rect.DistanceTo(point); distance < 0 || d < distance {
 			distance = d
 		}
 	}
