@@ -160,9 +160,9 @@ What the effects of the air leave open. The topic document is
 ## The debug console
 
 - The debug overlay is controlled from a panel in the terminal that the game was started in,
-  which needs raw mode and is not there on Windows. The owner, 2026-12-05: a console that
-  opens in the window on the backtick should take its place, with a counter for the frame
-  rate kept.
+  which needs raw mode and is not there on Windows. The owner, 2026-12-05: a REPL that opens
+  in the window on the backtick should take its place, and stdout stays for output that
+  must not affect drawing, such as the frame rate counter.
   [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
 
 ## CI and the harness

@@ -3,7 +3,9 @@
 For: "The debug console" in [debt.md](../debt.md#the-debug-console), which the owner asked for
 on 2026-12-05, in these words: open a debug console when the backtick is pressed, to turn
 debugging views on and off at first, with other debugging commands sent through it later, in
-the place of the TUI there is now, keeping a frames-per-second counter.
+the place of the TUI there is now. Also the owner, the same day: stdout stays as output only,
+for what should not affect drawing, such as the frames-per-second counter, and the console is
+a REPL.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -11,11 +13,12 @@ finishes the work, after what it established is in [docs](../../docs/README.md).
 
 ## Goal
 
-Press the backtick in the game, and a line to type in opens at the top of the window. Typing
-`on pressure` shows the pressure overlay, `off pressure` hides it, and `list` says which are up,
-the same lines that the terminal takes today. The backtick closes it again. The terminal the
-game was started in is left alone: nothing is put in raw mode, and nothing is drawn in it. A
-frames-per-second counter is on the window all the time.
+Press the backtick in the game, and a REPL opens at the top of the window: a line to type in,
+and above it what was typed and what each line answered. Typing `on pressure` shows the
+pressure overlay, `off pressure` hides it, and `list` says which are up, the same lines that
+the terminal takes today. The backtick closes it again. The terminal the game was started in
+takes no input and is not put in raw mode: stdout is for output that nothing draws, which is
+the frames-per-second counter, one line written over itself once a second as it is today.
 
 ## Context
 
@@ -40,9 +43,10 @@ documents and a skim.
 - **Drawing text** is `rendering.PreparedText` and the sprite batch, as the objective HUD does
   (`internal/game/client/render/objective_hud_render_system.go`).
 - **The rate is read from the engine** (`window.Rates`: updates and frames a second, ms a
-  frame, draws a frame) and counted for every view, menus included. The panel was the place for
-  it so that nothing in the window affected the number
-  ([client.md](../../docs/explanation/client.md#the-debug-overlay)).
+  frame, draws a frame) and counted for every view, menus included. It is written to the
+  terminal and not drawn, so that nothing in the window affects the number
+  ([client.md](../../docs/explanation/client.md#the-debug-overlay)). That stays: only the
+  panel around it and the input go.
 - **Debt this removes.** `main` closes the terminal only after a normal return, so a panic
   leaves the player's shell in raw mode, and an update restarts the game without restoring it
   ([debt.md](../debt.md#releases-and-updates)). With no raw mode there is nothing to restore.
@@ -61,21 +65,24 @@ documents and a skim.
    takes `Typed()` and the keys (backspace, enter, up, down, escape) and returns a line when
    enter is pressed. It knows nothing of drawing. `execute` is run on that line, and the answer
    goes back to it. Tests of the editing and the history.
-3. **The window.** A render system draws the console over the world when it is open: a bar at
-   the top with the line and the cursor, and under it the answers, over a dark translucent
-   backing. The backtick and escape close it. It is drawn last, above the overlay it controls.
-4. **The counter.** The rates reach the render system through the `GameContext`, written by the
-   callback `main` already gives the engine, and drawn in a corner as one line of text that
-   is made again once a second. The drawing costs a draw of text, which the counter itself
-   reports, so measure the draws a frame with and without it and say in the document what it
-   adds. Whether it is up all the time or only with the console open is the owner's to say
-   (see the decisions).
-5. **Take the terminal out.** Remove `Terminal`, the panel, the raw mode, and the lines mode,
-   and the `terminal` argument that `gameplay.New`, the screenshot tool
-   (`internal/game/client/screenshot`), and `main` pass. `main` no longer closes anything.
-   Commands that a script sent in on stdin go with it: check what uses them before removing
-   (`docs/reference/controls.md`, the screenshot skill's scripted keys) and say in the
-   decisions what replaced each.
+3. **The window.** A render system draws the REPL over the world when it is open: a bar at the
+   bottom of the line with the cursor, and above it the lines typed and their answers
+   (as many as fit, the rest kept to scroll back to), over a dark translucent backing. The
+   backtick and escape close it. It is drawn last, above the overlay it controls. It is the
+   one place an answer is printed: nothing is written to stdout for a command.
+4. **The counter stays on stdout.** `Terminal.Rates` is the one thing of the terminal that is
+   kept, as a small writer that takes the callback `main` already gives the engine
+   (`window.Config.OnRates`) and writes the line over itself once a second, only where stdout
+   is a terminal (nothing is written to a pipe, where a line a second would bury the rest).
+   It reads no input, and the terminal is never put in raw mode, so there is nothing to
+   restore. Nothing is drawn in the window for it, so the rate it reports is the true one.
+5. **Take the rest of the terminal out.** Remove the panel, the raw mode, the reader of keys
+   and lines, the lines mode, and the console system's use of them, and the `terminal`
+   argument that `gameplay.New`, the screenshot tool (`internal/game/client/screenshot`), and
+   `main` pass (they are handed the rates writer, or nothing, in its place). `main` no longer
+   closes anything. Commands that a script sent in on stdin go with it: check what uses them
+   before removing (`docs/reference/controls.md`, the screenshot skill's scripted keys) and say
+   in the decisions what replaced each.
 6. **Commands that do more than a display.** Not yet. The console is the place: a command is a
    case in `execute`, and `help` lists them.
 
@@ -84,35 +91,37 @@ documents and a skim.
 - Tests: the console's editing, history, and the commands as `execute` has them; the game
   with the console open takes no key from the player; a line typed in the window turns a
   display on and another turns it off.
-- In the game: press the backtick, type `on pressure`, and see the overlay; close it and the
-  overlay stays; play with it closed and nothing in the window has changed but the counter.
-- The terminal is as it was before the game started, even when the game panics.
-- What must not change: a game that never opens the console draws what it drew, apart from the
-  counter, and the simulator.
+- In the game: press the backtick, type `on pressure`, and see the overlay and the answer
+  in the REPL; close it and the overlay stays; play with it closed and the window draws what
+  it did.
+- The counter is still written to the terminal once a second, and the terminal is as it was
+  before the game started even when the game panics, since it was never changed.
+- What must not change: what the window draws with the console closed, the rate the counter
+  reports (no draw is added), and the simulator.
 
 ## Progress
 
 - [ ] Keys do not reach the game while the console is open.
 - [ ] The console, headless.
 - [ ] The window.
-- [ ] The counter.
-- [ ] Take the terminal out.
+- [ ] The counter stays on stdout.
+- [ ] Take the rest of the terminal out.
 - [ ] Commands that do more than a display. Not yet: left for later.
 
 ## Decisions
 
-- 2026-12-05: The counter is drawn in the window and the terminal is left alone. The owner said
-  to keep a counter in the place of the TUI; the window is the only place there is. Open
-  question for the owner: up all the time, or only while the console is open? The count it
-  shows is a little less true for being drawn, which is why the panel held it.
-- 2026-12-05: The lines mode goes with the panel, as the Windows build, which had no console,
-  now has one. Chosen over keeping it for scripts, if nothing uses it. Check in milestone 5.
+- 2026-12-05: stdout is output only, and input is the window's. The owner said so: what should
+  not affect drawing, such as the counter, is written to stdout, and the console is a REPL.
+  Chosen over drawing the counter in the window, which adds a draw to the frame it measures.
+- 2026-12-05: The lines mode goes with the panel, since the window now takes the lines, and the
+  Windows build, which had no console, has one. Chosen over keeping it for scripts, if nothing
+  uses it. Check in milestone 5.
 
 ## Discoveries
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/client.md`: the debug overlay section, from the panel to the console and
-      the counter, and what keys the game ignores while it is open.
+- [ ] `docs/explanation/client.md`: the debug overlay section, from the panel to the REPL and
+      the counter on stdout, and what keys the game ignores while it is open.
 - [ ] `docs/reference/controls.md`: the backtick and the keys of the console, in place of the
       panel's.
