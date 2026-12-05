@@ -96,7 +96,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: An upload cannot leave a broken file.
-- [ ] Feedback is kept in memory and written when it changes.
+- [x] 2026-12-05: Feedback is kept in memory and written when it changes.
 - [ ] One sender cannot fill the box.
 - [ ] The updater asks off the render thread and fails into the game's own error.
 - [ ] The update is verified.
@@ -116,6 +116,10 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: Pruning only before the write would break the rule that the manifest upload
   prunes by the new manifest (`TestUploadPrunesReleasesPastKeeping`), so `saveUpload` prunes
   before the write, to make room, and after it.
+- 2026-12-05: The 76 ms and 59 MB of the debt page did not reproduce here: a refused post
+  into 1000 entries of 4000 characters took 13.5 ms and 8.6 MB before the store kept the
+  entries in memory, and 8 us and 156 KB (the copy `change` makes so that a failed write
+  leaves the entries alone) after. `BenchmarkFeedbackPostAtCapacity` holds the number.
 
 ## Where it went in docs
 

@@ -91,12 +91,18 @@ type feedbackState struct {
 	Entries []feedbackEntry `json:"entries"`
 }
 
-// feedbackStore keeps the feedback in one file. The server is one process, so a lock around
-// each read and write of the file is all that keeps two requests apart.
+// feedbackStore keeps the feedback in memory and in one file. The server is one process, so
+// the entries are read from the file once, the first time they are asked for, and from then
+// on the file is only written, when an entry is accepted or managed. A lock around each
+// request is all that keeps two apart.
 type feedbackStore struct {
 	mu   sync.Mutex
 	path string
 	now  func() time.Time
+
+	// state is what the file holds, once loaded.
+	state  feedbackState
+	loaded bool
 }
 
 func newFeedbackStore(dir string) *feedbackStore {
@@ -109,21 +115,48 @@ var (
 	errFeedbackInvalid = errors.New("the feedback is not something the server keeps")
 )
 
-// change reads what is kept, hands it to apply, and writes it back if apply returns no
-// error. The file is written beside itself and renamed into place, so that a server stopped
-// midway leaves the old file and not half of the new one.
-func (s *feedbackStore) change(apply func(state *feedbackState) error) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// load reads the file into memory if that has not been done. The lock is held.
+func (s *feedbackStore) load() error {
+	if s.loaded {
+		return nil
+	}
 
 	state, err := s.read()
 	if err != nil {
 		return err
 	}
-	if err := apply(&state); err != nil {
+
+	s.state, s.loaded = state, true
+	return nil
+}
+
+// change hands the entries to apply, and keeps what it leaves and writes it if apply returns
+// no error. Apply works on a copy, so an error of it or of the write leaves the entries as
+// they were. The file is written beside itself and renamed into place, so that a server
+// stopped midway leaves the old file and not half of the new one.
+func (s *feedbackStore) change(apply func(state *feedbackState) error) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if err := s.load(); err != nil {
 		return err
 	}
 
+	next := feedbackState{Next: s.state.Next, Entries: slices.Clone(s.state.Entries)}
+	if err := apply(&next); err != nil {
+		return err
+	}
+
+	if err := s.write(next); err != nil {
+		return err
+	}
+
+	s.state = next
+	return nil
+}
+
+// write replaces the file with state.
+func (s *feedbackStore) write(state feedbackState) error {
 	contents, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return err
@@ -140,7 +173,7 @@ func (s *feedbackStore) change(apply func(state *feedbackState) error) error {
 	return os.Rename(temp, s.path)
 }
 
-// read returns what is kept. No file is no feedback yet.
+// read returns what the file holds. No file is no feedback yet.
 func (s *feedbackStore) read() (feedbackState, error) {
 	state := feedbackState{Next: 1}
 
@@ -160,13 +193,12 @@ func (s *feedbackStore) list(status string) ([]feedbackEntry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	state, err := s.read()
-	if err != nil {
+	if err := s.load(); err != nil {
 		return nil, err
 	}
 
 	entries := []feedbackEntry{}
-	for _, entry := range state.Entries {
+	for _, entry := range s.state.Entries {
 		if status == "" || entry.Status == status {
 			entries = append(entries, entry)
 		}

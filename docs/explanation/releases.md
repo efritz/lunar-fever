@@ -164,7 +164,11 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   raw: `scripts/feedback.sh` takes the control characters out of it, and the skill says
   how an agent reads it.
 - The entries are one file, `feedback/feedback.json` on the disk, written beside itself and
-  renamed into place. An entry has an id that is never given twice, a state (`new` or
+  renamed into place, and are held in memory as well: the file is read once, by the first
+  request that needs it, and written only when an entry is accepted or managed. A post at
+  capacity is refused without any IO (`BenchmarkFeedbackPostAtCapacity`: 8 us and 156 KB
+  with 1000 entries of 4000 characters, where reading the file again each time took 13.5 ms
+  and 8.6 MB). A change that fails to be written is not kept in memory either. An entry has an id that is never given twice, a state (`new` or
   `triaged`), and a note for what became of it.
 - The routes under `/admin` ask the password of an upload:
 
