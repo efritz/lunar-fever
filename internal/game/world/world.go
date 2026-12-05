@@ -117,6 +117,11 @@ type World struct {
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 
+	// GameWon and GameLost are each announced at most once for a world, by the outcome
+	// system, on the update that the outcome stops being Playing.
+	GameWon  event.Topic[GameWonEvent]
+	GameLost event.Topic[GameLostEvent]
+
 	InfectionStarted   event.Topic[InfectionStartedEvent]
 	InfectionCompleted event.Topic[InfectionCompletedEvent]
 

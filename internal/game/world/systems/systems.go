@@ -51,6 +51,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// After decompression, so that a mote is carried by the air as that update left it, as a
 	// body is.
 	manager.Add(world.NewMotesSystem(ctx), 0)
+
+	// Last, so that the outcome is of the world as the update leaves it, and announced in the
+	// update that makes it so.
+	manager.Add(world.NewOutcomeSystem(ctx), 0)
 }
 
 // NewWorld returns a world over a tile map with the bodies of its walls, doors, and

@@ -398,6 +398,10 @@ The things, what makes each, and the components each carries are a table in
   spores that are still in the air when the last infected body falls are not counted: nothing
   can be switched to them. A world with no scientist at all has no host to infect and is won
   as soon as it is asked; a world with no player is never won, since nobody controls a body.
+- **The outcome system announces the end** (`outcome_system.go`): `GameWon` or `GameLost`,
+  on the update that `Outcome` first stops being `Playing`, and never again for that world
+  whatever happens after. It runs last of the update. It carries nothing; whoever hears it
+  asks the world for the hosts.
 - What the player is shown is said here too (`ObjectiveText`, `Hosts.Progress`), so the
   two places that show it say the same.
 
@@ -535,6 +539,8 @@ so a system added there runs in both. In order:
    leaves it. The next update turns it into velocity.
 11. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
+12. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
+    in the update the game ends in, once ([the objective](#the-objective)).
 
 Controllers run after physics and before doors and npcs so that both react in the same
 update to what the player did.
