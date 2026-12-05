@@ -34,6 +34,12 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - The player arms a charge that lies on the floor from the radial menu. Three seconds
   later it goes off and breaches the wall or door nearest it
   ([../world.md](../world.md#charges)).
+- An open door lets the air of its two rooms even out, so a room beside one that has lost its
+  air loses its own through the door ([../rooms.md](../rooms.md#decompression)). An experiment
+  (see Features wanted).
+- The game plays sounds for a breach, a blow, a death, a charge being armed and going off,
+  panned and quieter with distance ([../audio.md](../audio.md)). Not yet heard through a real
+  device (see Features wanted).
 - The objective is to kill every other scientist. How many are alive of how many there
   were is in the corner of the window, and on the panel that tab holds up
   ([../world.md](../world.md#the-objective)). Nothing happens when it is done.
@@ -60,11 +66,13 @@ says otherwise: the owner kept or asked for it on 2026-11-30.
 
 - **The game plays sounds for what happens in the world.** The owner, 2026-12-03: a system
   for playing sounds during updates or renders. A breach, a blow, a death, and a charge
-  going off are heard, louder and panned by where they happened.
+  going off are heard, louder and panned by where they happened. Built 2026-12-03; what is
+  left is to hear it through a device in the running game.
   [active/the-game-plays-sounds.md](./active/the-game-plays-sounds.md)
 - **A room empties through an open door.** The owner, 2026-12-04: an experiment, where
   on 2026-11-30 doors were to be magic. An open door lets two rooms even out their air, as a
-  gap does ([../rooms.md](../rooms.md#decompression)). Keep it if the simulator's scenarios
+  gap does ([../rooms.md](../rooms.md#decompression)). Built the same day (`Air.Equalize`),
+  and waiting on your word. Keep it if the simulator's scenarios
   and the feel of the game hold up, and put it back under Not wanted for now if not.
 - **Something follows from the objective.** *Inferred*: the world says when every npc is
   dead and the client shows it, and the game goes on as it was. Nothing decides that the

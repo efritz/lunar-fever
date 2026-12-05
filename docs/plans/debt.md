@@ -97,12 +97,12 @@ document is [../client.md](../client.md#effects).
   tile across a hole, the flow field, the shader) and not watched in the running game.
 - A door opening or shutting is not an event of the world, so nothing is drawn at one: a
   puff of dust, or a sound. A breach is the only event the effects hear.
-- There is no committed tool that takes a screenshot of a real view in the real game. The
-  plan made one four times and threw it away, and the layering check has nowhere to let one
-  live: `harness-lint` finds a package under `cmd/`, an underscore, or a dot directory.
 
 ## Done
 
+- A committed tool plays the real game by script and saves screenshots of it: `cmd/screenshot`,
+  run by `./scripts/screenshot.sh`, which the plan of the air being seen had made four times and
+  thrown away. [../client.md](../client.md#screenshots)
 - A frame of the default map is 3 draws and not 38, the art is one atlas that the build packs
   and the game loads at init, and the render systems place sprites by name and load nothing.
   The scenes, a render system, and the text of the interface each cost less (the scene 0.074
