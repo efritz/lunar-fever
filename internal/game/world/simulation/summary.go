@@ -35,6 +35,11 @@ type Summary struct {
 	// that ended off the floor of the base.
 	Breaches int
 	Outside  int
+
+	// Releases counts the puffs of poison that were let go, and Infected the bodies of those
+	// runs that were infected.
+	Releases int
+	Infected int
 }
 
 // Add counts the npcs of one run.
@@ -54,6 +59,13 @@ func (s *Summary) Add(result Result) {
 	if result.Breached() {
 		s.Outside += result.Outside()
 	}
+
+	for _, record := range result.Releases {
+		if record.Made > 0 {
+			s.Releases++
+		}
+	}
+	s.Infected += len(result.Infections)
 
 	s.Scenarios++
 	if metrics := result.Tracks[0].Metrics(); metrics.ArrivedAtMs >= 0 {

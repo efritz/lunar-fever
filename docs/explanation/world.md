@@ -254,8 +254,8 @@ The things, what makes each, and the components each carries are a table in
   `*motes.Motes`, holds them all, as a slice of `motes.Mote` with a `Kind` (`motes.Dust`
   or `motes.Poison`), a position, a velocity, an age and a life, and the size and shade that
   drawing wants. Read them with `All()` and `Count(kind)`; `Emit(kind, point, count)` makes
-  some at the point, each with a random speed of up to 70 units a second along each axis so
-  that a puff spreads some tens of units, up to the cap of the kind (8192 of dust, 4096 of
+  some at the point, each with a random speed of up to 100 units a second along each axis so
+  that a puff spreads some tens of units to a tile and a half, up to the cap of the kind (8192 of dust, 4096 of
   poison), and `Remove(i)` takes the one at an index of `All()` away by moving the last into
   its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
 - **They draw on the world's own source of randomness** (`World.Motes` was given a

@@ -36,6 +36,12 @@ type Scenario struct {
 	// on a map and a world of its own, so nothing of it is left for the next scenario.
 	Breaches []Breach
 
+	// Releases are the puffs of poison that are let go during the run. Like a breach, one
+	// puts a scenario on a map and a world of its own, whose motes draw on Seed (zero is the
+	// default seed of the world), so that the same scenario infects the same bodies.
+	Releases []Release
+	Seed     int64
+
 	// RemoveArrived takes an npc off the map once it has nowhere left to go: nothing collides
 	// with it or keeps clear of it from then on. Comparing a run with and without it shows
 	// how much of the trouble in the run comes from npcs standing where they arrived.

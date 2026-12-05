@@ -223,6 +223,57 @@ func TestRunBreachScenarios(t *testing.T) {
 	})
 }
 
+// The scenarios with poison are asked for, and say who it infected. What runs without them
+// prints nothing of poison, so its text is still what it was before there was any.
+func TestRunPoisonScenarios(t *testing.T) {
+	poison := simulation.PoisonScenarios()
+	require.NotEmpty(t, poison)
+
+	text, outDir := simulate(t, "-fixed=false", "-poison", "-closeups", "0")
+	again, _ := simulate(t, "-fixed=false", "-poison", "-closeups", "0")
+	assert.Equal(t, text, again, "the same seed infects the same bodies at the same times")
+
+	var names, expected []string
+	for _, line := range strings.Split(text, "\n") {
+		if match := npcLine.FindStringSubmatch(line); match != nil && match[1] != "" {
+			names = append(names, match[1])
+		}
+	}
+	for _, scenario := range poison {
+		expected = append(expected, scenario.Name)
+		assert.Contains(t, images(t, outDir), scenario.Name+".png")
+	}
+	assert.Equal(t, expected, names)
+
+	assert.Regexp(t, `(?m)^ +poison +released 80 at \d+ms \| \d of 5 bodies infected$`, text)
+	assert.Regexp(t, `(?m)^ +infected +npc-2 at \d+ms$`, text)
+	assert.Regexp(t, `(?m)^ +infected +npc at \d+ms$`, text)
+	assert.NotRegexp(t, `(?m)^ +infected +(far|neighbor) at`, text, "nobody out of reach is infected")
+	assert.Regexp(t, `\n\d+ update steps\n\d+ breaches, \d+ bodies ended outside\n\d+ releases of poison, \d+ bodies infected\n$`, text)
+
+	t.Run("a run with no release prints nothing of it", func(t *testing.T) {
+		text, _ := simulate(t, "-poison", "-scenario", "poison-none", "-closeups", "0")
+		assert.True(t, strings.HasPrefix(text, "poison-none "))
+		assert.NotContains(t, text, "poison ")
+		assert.NotContains(t, text, "releases of poison")
+	})
+
+	t.Run("after the fixed scenarios", func(t *testing.T) {
+		fixed := simulation.FixedScenarios()
+		only := []string{"-scenario", fixed[0].Name, "-closeups", "0"}
+
+		without, _ := simulate(t, only...)
+		with, _ := simulate(t, append([]string{"-poison"}, only...)...)
+		assert.Equal(t, without, with, "a fixed scenario runs as it does without them")
+		assert.NotContains(t, without, "poison")
+	})
+
+	t.Run("not unless asked for", func(t *testing.T) {
+		text, _ := simulate(t, "-scenario", "poison-room")
+		assert.True(t, strings.HasPrefix(text, "0 scenarios, "))
+	})
+}
+
 func TestRunReportsWhatItCannotDo(t *testing.T) {
 	garbage := filepath.Join(t.TempDir(), "map.dat")
 	require.NoError(t, os.WriteFile(garbage, []byte("not a map"), 0o644))
@@ -239,6 +290,7 @@ func TestRunReportsWhatItCannotDo(t *testing.T) {
 		{"a map that is not there", []string{"-map", filepath.Join(t.TempDir(), "missing.dat")}, "no such file"},
 		{"a map that cannot be read", []string{"-map", garbage}, garbage},
 		{"breach scenarios on another map", []string{"-map", "default", "-breach"}, "the -breach scenarios are of the built-in test map"},
+		{"poison scenarios on another map", []string{"-map", "default", "-poison"}, "the -poison scenarios are of the built-in test map"},
 		{"an argument that is not a flag", []string{"random-01"}, `unexpected argument "random-01"`},
 		{"somewhere images cannot be written", []string{"-out", filepath.Join(blocked, "images")}, "not a directory"},
 	} {

@@ -95,7 +95,7 @@ const (
 	// EmitSpeed is the most that a mote made by Emit is given of speed along each axis, in
 	// units a second, so that a puff of them spreads: with the damping, a mote goes some tens
 	// of units from where it was made.
-	EmitSpeed = float32(70)
+	EmitSpeed = float32(100)
 
 	// MaxStepSec is the longest time that motes are moved in one go. A step that took
 	// longer, after a pause, would move motes through walls.

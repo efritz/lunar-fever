@@ -117,7 +117,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The client draws the world's motes.
 - [x] 2026-12-05: Dropped: the dust is tuned in motion. It is the owner's to do in the running game, which a session without them cannot, so it is a line of debt.md (Effects).
 - [x] 2026-12-05: Poison is made and infects.
-- [ ] The simulator.
+- [x] 2026-12-05: The simulator.
 - [ ] Cost.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -143,9 +143,19 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Discoveries
 
+- 2026-12-05: The simulator's world is shared by every scenario that has no breach, so poison
+  left in it would infect the next scenario's npcs. A scenario with a release gets a world of
+  its own, as one with a breach does (`Simulation.Run`), seeded by `Scenario.Seed`. The wall stub
+  of room A of the test map holds poison as it holds dust: a puff on one side of it does not
+  reach a scientist on the other, so the scenarios put the puff in the open. With 70 units a
+  second of speed a puff did not reliably reach a scientist a tile away, so `Emit` gives 100.
+- 2026-12-05: The simulator prints the same with no poison as before the motes (the text of
+  `-random 6 -crowd 10 -mixed -map default` and of `-breach`, checked against the commit
+  before this plan), since the motes draw on a source of their own and push no body.
+
 - 2026-12-05: A mote made at rest hardly moves: its wander is a few units a second, so a puff
   left a scientist a tile away alone for its whole life. `Emit` gives each mote a random
-  velocity of up to 70 units a second along each axis, which damping turns into a spread of
+  velocity of up to 100 units a second along each axis, which damping turns into a spread of
   some tens of units. A scientist who walks through a puff is not sure to be infected either:
   the wake pushes the motes aside as it drags them, and under a burst a walker is blown ahead
   of the poison. Both are as designed here.
