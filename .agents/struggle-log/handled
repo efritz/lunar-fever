@@ -13,3 +13,4 @@
 1796089103 AGENTS.md says that a git checkout or rebase that changes .agents/skills needs the sandbox off
 1796074910 the profile-game skill says to look at the load first, to take the least of several runs, and to compare allocations and shares of samples, which the load does not move
 1796415634 cmd/screenshot, run by scripts/screenshot.sh, is the committed tool that plays the game by script, so the harness is not rebuilt in a throwaway program; docs/client.md, under Screenshots
+1796061180 simulation_determinism reads the deterministic packages from docs/layering.md when it runs, so marking a package no longer changes the linter or the stamp of custom-gcl; lint.sh keys the golangci-lint cache by those lines

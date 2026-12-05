@@ -20,40 +20,6 @@ const simulationDeterminismHelp = `
   before-and-after comparison of cmd/simulate output, and profiles that can be compared all
   depend on it (docs/layering.md, "Determinism").`
 
-// deterministicPackages are the packages the headless simulation is built from, and the
-// helpers they may import. Each is named exactly: a package beneath one of these is not
-// covered until it is listed. docs/layering.md marks the same packages on its
-// **Deterministic:** lines, and the harness-lint `determinism` check fails when the two
-// disagree.
-var deterministicPackages = []string{
-	module + "internal/common/datastructures",
-	module + "internal/common/math",
-	module + "internal/common/math/mathtest",
-	module + "internal/constants",
-	module + "internal/engine/core/ecs/component",
-	module + "internal/engine/core/ecs/entity",
-	module + "internal/engine/core/ecs/entity/group",
-	module + "internal/engine/core/ecs/entity/tag",
-	module + "internal/engine/core/ecs/system",
-	module + "internal/engine/core/event",
-	module + "internal/engine/core/physics",
-	module + "internal/game/maps",
-	module + "internal/game/maps/edits",
-	module + "internal/game/maps/navmesh",
-	module + "internal/game/maps/navmesh/navmeshtest",
-	module + "internal/game/maps/rooms",
-	module + "internal/game/world",
-	module + "internal/game/world/air",
-	module + "internal/game/world/level",
-	module + "internal/game/world/npc",
-	module + "internal/game/world/simulation",
-	module + "internal/game/world/simulation/report",
-	module + "internal/game/world/simulation/scale",
-	module + "internal/game/world/systems",
-	module + "internal/game/world/walking",
-	module + "internal/game/world/worldtest",
-}
-
 var randomConstructors = map[string]bool{
 	"New":        true,
 	"NewSource":  true,
@@ -69,14 +35,15 @@ var randomConstructors = map[string]bool{
 // A range over a map is left alone when its body cannot tell what order the entries came in
 // (see orderInsensitive). Every other one needs sorted keys, or a
 // //nolint:simulation_determinism comment saying why the order cannot reach the result.
-var simulationDeterminismLinter = newFileLinter(
+//
+// The packages are the ones docs/layering.md marks on its **Deterministic:** lines, read when
+// the linter runs (layering.go), so that listing a package there is all it takes. A package
+// beneath a listed one is not covered until it is listed.
+var simulationDeterminismLinter = newGatedFileLinter(
 	"simulation_determinism",
-	"Reports wall clock reads, the shared random source, and map iteration in the packages the headless simulation is built from.",
+	"Reports wall clock reads, the shared random source, and map iteration in the packages docs/layering.md marks deterministic.",
+	isDeterministicPackage,
 	func(pass *analysis.Pass, file *ast.File) {
-		if !isDeterministicPackage(pass) {
-			return
-		}
-
 		functionBodies(file, func(body *ast.BlockStmt) {
 			inspectShallow(body, func(n ast.Node, _ []ast.Node) {
 				switch n := n.(type) {
@@ -96,11 +63,6 @@ var simulationDeterminismLinter = newFileLinter(
 		})
 	},
 )
-
-func isDeterministicPackage(pass *analysis.Pass) bool {
-	// A test variant of a package has the path of the package it tests.
-	return slices.Contains(deterministicPackages, strings.TrimSuffix(pass.Pkg.Path(), "_test"))
-}
 
 func checkDeterministicCall(pass *analysis.Pass, call *ast.CallExpr) {
 	if name, ok := calleeIn(pass, call, "time"); ok {

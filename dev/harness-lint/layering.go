@@ -17,7 +17,8 @@ import (
 //	**Packages:** `internal/common/math`, `internal/common/datastructures`.
 //	**Rule:** `common-is-pure`
 //
-// and may carry two more, which determinism.go reads:
+// and may carry two more, which headless.go and the simulation_determinism linter read (the
+// linter reads them when it runs; see dev/linters/layering.go):
 //
 //	**Headless:** yes
 //	**Deterministic:** yes            (or the packages of the layer that are, in backticks)
@@ -28,7 +29,9 @@ import (
 // layer, and when one entry of a rule's allow or deny list is a prefix of another. The last
 // two are the ones that matter most, because lint passes either way: a package that its
 // layer's rule does not cover is not held to anything, and a list with overlapping prefixes
-// lets through imports it reads as denying (see overlappingPrefixes).
+// lets through imports it reads as denying (see overlappingPrefixes). It also fails when a
+// **Deterministic:** line names a package that is not on its layer's **Packages:** line, and
+// when no layer has one.
 const (
 	layeringDoc  = "docs/layering.md"
 	golangciFile = ".golangci.yml"
@@ -54,7 +57,7 @@ type layer struct {
 
 	// headless says that the layer builds and tests without cgo, and deterministic holds
 	// the packages of the layer that the simulation_determinism linter covers. Both come
-	// from optional lines, read by the determinism check and the headless-packages command.
+	// from optional lines.
 	headless      bool
 	deterministic []string
 }
@@ -69,6 +72,23 @@ func runLayering(repo *Repo) []Finding {
 	layers, findings := parseLayers(repo.Read(layeringDoc))
 	rules := parseDepguardRules(repo.Read(golangciFile))
 	packages := goPackages(repo)
+
+	deterministic := 0
+	for _, l := range layers {
+		for _, pkg := range l.deterministic {
+			deterministic++
+			if !slices.Contains(l.packages, pkg) {
+				findings = append(findings, layeringFinding("deterministic-package-not-in-layer", layeringDoc,
+					fmt.Sprintf("the **Deterministic:** line of layer %q names %s, which is not on its **Packages:** line, so the simulation_determinism linter would cover a package that is not there", l.name, pkg),
+					"name only packages of the layer, or write yes for all of them"))
+			}
+		}
+	}
+	if deterministic == 0 {
+		findings = append(findings, layeringFinding("no-deterministic-packages", layeringDoc,
+			"no layer has a **Deterministic:** line, so the simulation_determinism linter, which reads them, reports a finding on every package",
+			"restore the **Deterministic:** lines of the layers the simulation is built from"))
+	}
 
 	layerOf := map[string]string{}
 	for _, l := range layers {

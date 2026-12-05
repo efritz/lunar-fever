@@ -1,0 +1,1 @@
+golangci-lint drops an error an analyzer returns and keeps one issue per line, so a planted time.Now() in an unused function showed only unused, and a missing document read as 0 issues; findings are the only loud signal

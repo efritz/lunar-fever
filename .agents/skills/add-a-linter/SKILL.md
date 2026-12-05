@@ -40,7 +40,14 @@ Then pick the cheapest tool that holds it:
    rule over a whole package, `simulation_determinism.go` for one that applies only to some
    packages.
 3. Scope it with `inPackages` when the rule is about some packages. Skip test files unless
-   the rule is about tests (`newFileLinter` already does).
+   the rule is about tests (`newFileLinter` already does). Do not compile in a list that
+   changes as the game grows: any edit under `dev/linters` changes the stamp in
+   `scripts/lint.sh` and forces a rebuild that needs the network. Read it from a document
+   when the linter runs, as `simulation_determinism` reads `docs/layering.md`
+   (`layering.go`, with `newGatedFileLinter`, which reports a finding when the document
+   cannot be read: golangci-lint drops an error returned by an analyzer and the run reads
+   as clean). golangci-lint caches findings by sources, so also make `scripts/lint.sh`
+   cache by that document, as it does for the layering one.
 4. `go -C dev/linters test ./...`
 
 The message is the documentation most people will read. Say what is wrong, then why it

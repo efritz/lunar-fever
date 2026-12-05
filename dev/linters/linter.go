@@ -28,12 +28,42 @@ const (
 type passLinter struct {
 	name        string
 	description string
-	visit       func(pass *analysis.Pass)
+	visit       func(pass *analysis.Pass) error
 }
 
 // newPassLinter makes a linter that is handed each package once.
 func newPassLinter(name, description string, visit func(pass *analysis.Pass)) register.LinterPlugin {
-	return &passLinter{name: name, description: description, visit: visit}
+	return &passLinter{name: name, description: description, visit: func(pass *analysis.Pass) error {
+		visit(pass)
+		return nil
+	}}
+}
+
+// newGatedFileLinter makes a linter that is handed each file that is not a test, in the
+// packages for which gate returns true. An error from gate is reported as a finding in the
+// package: use it when the linter cannot tell whether it applies, so that it cannot be
+// mistaken for one that found nothing.
+func newGatedFileLinter(name, description string, gate func(pass *analysis.Pass) (bool, error), visit func(pass *analysis.Pass, file *ast.File)) register.LinterPlugin {
+	return &passLinter{name: name, description: description, visit: func(pass *analysis.Pass) error {
+		ok, err := gate(pass)
+		if err != nil {
+			// golangci-lint drops an error returned by an analyzer and reports a clean run, so
+			// it is a finding, on the package clause of every package it affects.
+			pass.Reportf(pass.Files[0].Package, "%v", err)
+			return nil
+		}
+		if !ok {
+			return nil
+		}
+
+		for _, file := range pass.Files {
+			if !isTestFile(pass, file) {
+				visit(pass, file)
+			}
+		}
+
+		return nil
+	}}
 }
 
 // newFileLinter makes a linter that is handed each file that is not a test.
@@ -62,8 +92,7 @@ func (l *passLinter) BuildAnalyzers() ([]*analysis.Analyzer, error) {
 		Name: l.name,
 		Doc:  l.description,
 		Run: func(pass *analysis.Pass) (any, error) {
-			l.visit(pass)
-			return nil, nil
+			return nil, l.visit(pass)
 		},
 	}}, nil
 }
