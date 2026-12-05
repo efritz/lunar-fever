@@ -106,7 +106,7 @@ func BenchmarkBreachDefaultMap(b *testing.B) {
 // part of a breach.
 func BenchmarkVentHullOfDefaultMap(b *testing.B) {
 	tileMap := NewDefaultTileMap()
-	tileMap.SetEdge(6, 9, maps.EastEdge, maps.EdgeOpen)
+	tileMap.SetEdge(5, 9, maps.EastEdge, maps.EdgeOpen)
 	partition := rooms.Build(tileMap)
 
 	b.ReportAllocs()
