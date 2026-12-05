@@ -52,23 +52,54 @@ A top-down game about a base on the moon. This is what can be done in it today:
 
 ## What it is to become
 
-**The objective is to infect every human on the lunar base.** *Stated* by the owner, in
-brief, on 2026-11-30. What infection is, how it passes from one body to another, and what
-the humans do about it are not yet said, and are the owner's to say.
-
-**Until then the objective is to kill every npc.** *Stated* by the owner on 2026-12-01,
-with a count of how many are alive of how many there are.
+**The goal is to infect (or kill) all human players.** *Stated* by the owner on
+2026-12-05, replacing every goal that was here before. The way to it is a set of mechanics,
+below, each wanted as an MVP: the smallest version that can be played and that shows
+whether the mechanic is fun, with no more of the game built around it than that takes.
+What a win or a loss is waits until these mechanics are in, as the owner said on
+2026-12-04.
 
 ## Features wanted
 
-No order is meant. A feature with a plan links to it. Each of these is *stated*, unless it
-says otherwise: the owner kept or asked for it on 2026-11-30.
+No order is meant. A feature with a plan links to it. Each of these is *stated* by the
+owner on 2026-12-05, and each is an MVP: what is listed is the outcome, and what is not
+listed is not wanted yet.
 
-- **Something follows from the objective.** *Inferred*: the world says when every npc is
-  dead and the client shows it, and the game goes on as it was. Nothing decides that the
-  game is won, or lost when the player dies ([explanation/world.md](../docs/explanation/world.md#the-objective)).
-  The owner, 2026-12-04: gameplay waits until the mechanics are further along, and the
-  objective is to be explained together with infection.
+- **The player can absorb control of an npc, and switch between bodies.** The way the
+  player gets in and out of the rover, for a scientist: the player is one body at a time,
+  and can move to another. The bodies that can be switched to are marked, so a player can
+  see which. Today the player is the one body in the world with a controller, and the
+  rover is the only thing that is entered and left
+  ([explanation/world.md](../docs/explanation/world.md#the-rover),
+  `internal/game/world/rover.go`). MVP: one controlled body, a switch to a body in reach,
+  the choice of bodies shown. Not yet: control of a group.
+- **Direct infection.** The body the player controls infects an npc that is a short
+  distance away, with a placeholder animation between the two. Nothing in the world is
+  infected today. MVP: one infected state on a body, caused by being near the carrier, and
+  seen.
+- **Airborne infection.** An infection that travels as motes in the air, through rooms and
+  through vents, and infects the bodies it reaches. Today dust is drawn by the client
+  only, and the world has no record of it
+  ([explanation/client.md](../docs/explanation/client.md#effects)). The world is
+  deterministic and runs without a window, so a mote that infects has to be in the world.
+  MVP: infected motes in the world that move with the air of a room, and infect a body in
+  them.
+- **Poison motes in the air.** The same as airborne infection, with a different result for
+  an npc: the motes kill or hurt where infection takes control. Health already decays for
+  a body outside or in a room without air
+  ([explanation/world.md](../docs/explanation/world.md#health-and-death)). MVP: a second
+  kind of mote, whose outcome on an npc is a loss of health.
+- **Air locks.** A pair of doors that keeps a room's air in while a body goes through, with
+  some control on them, such as one door that is always locked, or doors that open only
+  when the pressure is what is expected. Today a door is open or locked, and an open door
+  lets the air of two rooms even out
+  ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). Reported by 1
+  player, 2026-12-05. MVP: one air lock, with the one rule for when its doors open.
+- **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
+  room is joined to another room that is not breached to it. Air and motes go through it.
+  Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
+  ([explanation/rooms.md](../docs/explanation/rooms.md)). Reported by 1 player,
+  2026-12-05. MVP: a vent in two rooms, and what passes between them.
 
 ## Not wanted for now
 
