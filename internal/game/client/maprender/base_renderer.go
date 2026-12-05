@@ -146,7 +146,7 @@ func (r *BaseRenderer) drawFixtures(tileMap *maps.TileMap, visible maps.TileRang
 		for row := visible.StartRow; row < visible.EndRow; row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {
 				r.spriteBatch.Draw(
-					r.sprites.Fixture(fixture.AtlasRow, fixture.AtlasCol, fixture.TileWidth, fixture.TileHeight),
+					r.sprites.Fixture(fixture.Sprite),
 					float32(col)*constants.TileSize, float32(row)*constants.TileSize, float32(fixture.TileWidth)*constants.TileSize, float32(fixture.TileHeight)*constants.TileSize,
 				)
 			}
@@ -192,43 +192,43 @@ type baseTexture struct {
 	rotation float32
 }
 
-func newBaseTexture(set *sprites.Set, x, y int, rotation float32) baseTexture {
+func newBaseTexture(texture rendering.Texture, rotation float32) baseTexture {
 	return baseTexture{
-		texture:  set.Tile(x, y),
+		texture:  texture,
 		rotation: (rotation + 180) * stdmath.Pi / 180,
 	}
 }
 
 func newBaseTextureMap(set *sprites.Set, renderDoors bool) map[maps.TileBitIndex]baseTexture {
 	m := map[maps.TileBitIndex]baseTexture{
-		maps.FloorBit:                   newBaseTexture(set, 0, 1, 0),
-		maps.InteriorWallNBit:           newBaseTexture(set, 2, 1, 0),
-		maps.InteriorWallSBit:           newBaseTexture(set, 2, 1, 180),
-		maps.InteriorWallEBit:           newBaseTexture(set, 2, 1, 90),
-		maps.InteriorWallWBit:           newBaseTexture(set, 2, 1, 270),
-		maps.ExteriorWallNBit:           newBaseTexture(set, 1, 1, 0),
-		maps.ExteriorWallSBit:           newBaseTexture(set, 1, 1, 180),
-		maps.ExteriorWallEBit:           newBaseTexture(set, 1, 1, 90),
-		maps.ExteriorWallWBit:           newBaseTexture(set, 1, 1, 270),
-		maps.ExteriorCornerConvexNEBit:  newBaseTexture(set, 1, 0, 90),
-		maps.ExteriorCornerConvexNWBit:  newBaseTexture(set, 1, 0, 0),
-		maps.ExteriorCornerConvexSEBit:  newBaseTexture(set, 1, 0, 180),
-		maps.ExteriorCornerConvexSWBit:  newBaseTexture(set, 1, 0, 270),
-		maps.ExteriorCornerConcaveNEBit: newBaseTexture(set, 2, 0, 90),
-		maps.ExteriorCornerConcaveNWBit: newBaseTexture(set, 2, 0, 0),
-		maps.ExteriorCornerConcaveSEBit: newBaseTexture(set, 2, 0, 180),
-		maps.ExteriorCornerConcaveSWBit: newBaseTexture(set, 2, 0, 270),
-		maps.TerminusSWBit:              newBaseTexture(set, 0, 0, 270),
-		maps.TerminusSEBit:              newBaseTexture(set, 0, 0, 180),
-		maps.TerminusNWBit:              newBaseTexture(set, 0, 0, 0),
-		maps.TerminusNEBit:              newBaseTexture(set, 0, 0, 90),
+		maps.FloorBit:                   newBaseTexture(set.Tiles.Floor, 0),
+		maps.InteriorWallNBit:           newBaseTexture(set.Tiles.InteriorWall, 0),
+		maps.InteriorWallSBit:           newBaseTexture(set.Tiles.InteriorWall, 180),
+		maps.InteriorWallEBit:           newBaseTexture(set.Tiles.InteriorWall, 90),
+		maps.InteriorWallWBit:           newBaseTexture(set.Tiles.InteriorWall, 270),
+		maps.ExteriorWallNBit:           newBaseTexture(set.Tiles.ExteriorWall, 0),
+		maps.ExteriorWallSBit:           newBaseTexture(set.Tiles.ExteriorWall, 180),
+		maps.ExteriorWallEBit:           newBaseTexture(set.Tiles.ExteriorWall, 90),
+		maps.ExteriorWallWBit:           newBaseTexture(set.Tiles.ExteriorWall, 270),
+		maps.ExteriorCornerConvexNEBit:  newBaseTexture(set.Tiles.ExteriorCornerConvex, 90),
+		maps.ExteriorCornerConvexNWBit:  newBaseTexture(set.Tiles.ExteriorCornerConvex, 0),
+		maps.ExteriorCornerConvexSEBit:  newBaseTexture(set.Tiles.ExteriorCornerConvex, 180),
+		maps.ExteriorCornerConvexSWBit:  newBaseTexture(set.Tiles.ExteriorCornerConvex, 270),
+		maps.ExteriorCornerConcaveNEBit: newBaseTexture(set.Tiles.ExteriorCornerConcave, 90),
+		maps.ExteriorCornerConcaveNWBit: newBaseTexture(set.Tiles.ExteriorCornerConcave, 0),
+		maps.ExteriorCornerConcaveSEBit: newBaseTexture(set.Tiles.ExteriorCornerConcave, 180),
+		maps.ExteriorCornerConcaveSWBit: newBaseTexture(set.Tiles.ExteriorCornerConcave, 270),
+		maps.TerminusSWBit:              newBaseTexture(set.Tiles.Terminus, 270),
+		maps.TerminusSEBit:              newBaseTexture(set.Tiles.Terminus, 180),
+		maps.TerminusNWBit:              newBaseTexture(set.Tiles.Terminus, 0),
+		maps.TerminusNEBit:              newBaseTexture(set.Tiles.Terminus, 90),
 	}
 
 	if renderDoors {
-		m[maps.DoorNBit] = newBaseTexture(set, 3, 1, 0)
-		m[maps.DoorSBit] = newBaseTexture(set, 3, 1, 180)
-		m[maps.DoorEBit] = newBaseTexture(set, 3, 1, 90)
-		m[maps.DoorWBit] = newBaseTexture(set, 3, 1, 270)
+		m[maps.DoorNBit] = newBaseTexture(set.Tiles.Door, 0)
+		m[maps.DoorSBit] = newBaseTexture(set.Tiles.Door, 180)
+		m[maps.DoorEBit] = newBaseTexture(set.Tiles.Door, 90)
+		m[maps.DoorWBit] = newBaseTexture(set.Tiles.Door, 270)
 	}
 
 	return m

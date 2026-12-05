@@ -233,7 +233,7 @@ it:
   be read means.
 - `client/clienttest` builds a game context without a window for the tests of the others.
 - `client/sprites` is what the game draws, found once in the atlas: the one place that knows a
-  sprite's name, where a sheet is cut, and which frames make an animation.
+  sprite's name and which frames make an animation.
 - `client/maprender` draws a tile map, `client/editor` is the map editor, and `client/menu`
   the menus and the screens the game moves between. The check for a newer release that the
   main menu offers is not of the game: it is the `updates` layer.

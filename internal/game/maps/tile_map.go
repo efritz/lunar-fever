@@ -75,8 +75,9 @@ var TileBitIndexes = []TileBitIndex{
 }
 
 type Fixture struct {
-	AtlasRow   int
-	AtlasCol   int
+	// Sprite is the name of the sprite the fixture is drawn with, which the client finds in
+	// the atlas. FixtureNone has none.
+	Sprite     string
 	TileWidth  int
 	TileHeight int
 	Bit        FixtureBit
@@ -92,10 +93,10 @@ const (
 )
 
 var Fixtures = []Fixture{
-	{0, 0, 1, 1, FixtureNone},
-	{0, 0, 1, 2, FixtureBench},
-	{2, 0, 1, 1, FixtureChair},
-	{4, 0, 2, 2, FixtureGiantThing},
+	{"", 1, 1, FixtureNone},
+	{"world/fixture/bench", 1, 2, FixtureBench},
+	{"world/fixture/chair", 1, 1, FixtureChair},
+	{"world/fixture/giant_thing", 2, 2, FixtureGiantThing},
 }
 
 // TileMap is a grid of tiles, each constants.TileSize on a side.

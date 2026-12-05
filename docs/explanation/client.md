@@ -213,8 +213,8 @@ told that debug is on.
   3 draws. The npc badges, the inventory, and the radial menu draw every square and then
   every letter, so that no letter is covered by a square beside it.
 - **A system draws from `GameContext.Sprites` and loads nothing.** `client/sprites` is the one
-  place that knows what a sprite is called, where a sheet is cut (`Tile(col, row)`,
-  `Fixture(...)`), and which frames make an animation. It is found in the atlas once, when
+  place that knows what a sprite is called, which file is a tile (`Tiles`) or a
+  fixture (`Fixture(name)`), and which frames make an animation. It is found in the atlas once, when
   the game is made ([engine.md](./engine.md#atlases)), and a name that is wrong panics then
   and fails `sprites_test.go`. A system takes its handles in `Init` (which runs on the game's
   thread once there is a window, and never in its constructor), and where it needs a frame

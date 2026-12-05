@@ -1,19 +1,25 @@
 {
   "sprites": [
-    {"name": "world/fixtures", "file": "world/fixtures.png"},
-    {"name": "world/door", "file": "world/base.png", "rect": [192, 126, 64, 2]},
-    {"name": "world/regolith/small", "file": "world/regolith.png", "rect": [0, 0, 71, 71]},
-    {"name": "world/regolith/medium", "file": "world/regolith.png", "rect": [0, 71, 141, 141]},
-    {"name": "world/regolith/large", "file": "world/regolith.png", "rect": [0, 212, 373, 373]},
     {"name": "white", "file": "ui/white.png"},
-    {"name": "ui/pause", "file": "world/base.png", "rect": [192, 0, 32, 32]},
-    {"name": "ui/objectives", "file": "world/base.png", "rect": [224, 0, 32, 32]},
+    {"name": "ui/pause", "file": "ui/pause.png"},
+    {"name": "ui/objectives", "file": "ui/objectives.png"},
+    {"name": "world/door", "file": "world/door.png"},
+    {"name": "world/regolith/small", "file": "world/regolith/small.png"},
+    {"name": "world/regolith/medium", "file": "world/regolith/medium.png"},
+    {"name": "world/regolith/large", "file": "world/regolith/large.png"},
+    {"name": "world/tile/floor", "file": "world/tile/floor.png"},
+    {"name": "world/tile/interior_wall", "file": "world/tile/interior_wall.png"},
+    {"name": "world/tile/exterior_wall", "file": "world/tile/exterior_wall.png"},
+    {"name": "world/tile/exterior_corner_convex", "file": "world/tile/exterior_corner_convex.png"},
+    {"name": "world/tile/exterior_corner_concave", "file": "world/tile/exterior_corner_concave.png"},
+    {"name": "world/tile/terminus", "file": "world/tile/terminus.png"},
+    {"name": "world/tile/door", "file": "world/tile/door.png"},
+    {"name": "world/fixture/bench", "file": "world/fixture/bench.png"},
+    {"name": "world/fixture/chair", "file": "world/fixture/chair.png"},
+    {"name": "world/fixture/giant_thing", "file": "world/fixture/giant_thing.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}
-  ],
-  "grids": [
-    {"name": "world/tile/%d_%d", "file": "world/base.png", "cell": [64, 64]}
   ],
   "frames": [
     {"group": "scientist/head", "file": "scientist/head/%d.png", "count": 4},

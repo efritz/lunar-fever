@@ -1,23 +1,18 @@
 // Package sprites is what the game draws, found once in the atlas when the game starts. It is
-// the one place that knows what a sprite is called, where a sheet is cut, and which frames
-// make an animation, so that the systems that draw say where a sprite goes and which, and load
-// nothing. A name that is wrong panics when the set is made, and a test makes one from the
+// the one place that knows what a sprite is called and which frames make an animation, so that
+// the systems that draw say where a sprite goes and which, and load nothing. A name that is wrong panics when the set is made, and a test makes one from the
 // atlas that is generated.
 package sprites
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 )
 
-const (
-	// tileColumns and tileRows are the cells of the sheet of the base, each a tile across,
-	// and fixtureCell the pixels across a cell of the sheet of fixtures.
-	tileColumns = 4
-	tileRows    = 2
-	fixtureCell = 64
-)
+// fixturePrefix is what the names of the sprites of fixtures start with.
+const fixturePrefix = "world/fixture/"
 
 // Set is every sprite the game draws.
 type Set struct {
@@ -32,11 +27,11 @@ type Set struct {
 	// tiled over the ground.
 	Regolith []rendering.Texture
 
-	// tiles are the cells of the base's sheet by column and row: a floor, a wall, a corner,
-	// a door, each with its own cell. A cell with nothing in it is not in the atlas.
-	tiles    [tileColumns][tileRows]rendering.Texture
-	hasTile  [tileColumns][tileRows]bool
-	fixtures rendering.Texture
+	// Tiles are what the map's floor, walls, and doors are drawn with.
+	Tiles Tiles
+
+	// fixtures are the sprites of the fixtures that stand on the map, by name.
+	fixtures map[string]rendering.Texture
 }
 
 // Scientist is the frames of a scientist, in groups by what it is doing, in order.
@@ -48,6 +43,13 @@ type Scientist struct {
 	// over the same stride, and Interact, Idle, and Death what their names say. Death is a
 	// body wide and two long, and the others a body wide.
 	Walk, Run, Interact, Idle, Death []rendering.Texture
+}
+
+// Tiles are the pictures of a tile of the base, each a tile across. The walls, corners,
+// termini, and doors face one way and are turned to face the others.
+type Tiles struct {
+	Floor, InteriorWall, ExteriorWall                           rendering.Texture
+	ExteriorCornerConvex, ExteriorCornerConcave, Terminus, Door rendering.Texture
 }
 
 // Rover is the parts of the rover, which are each a texture of their own.
@@ -86,38 +88,34 @@ func Load(atlas *rendering.Atlas) *Set {
 			atlas.Sprite("world/regolith/medium"),
 			atlas.Sprite("world/regolith/large"),
 		},
-		fixtures: atlas.Sprite("world/fixtures"),
+		Tiles: Tiles{
+			Floor:                 atlas.Sprite("world/tile/floor"),
+			InteriorWall:          atlas.Sprite("world/tile/interior_wall"),
+			ExteriorWall:          atlas.Sprite("world/tile/exterior_wall"),
+			ExteriorCornerConvex:  atlas.Sprite("world/tile/exterior_corner_convex"),
+			ExteriorCornerConcave: atlas.Sprite("world/tile/exterior_corner_concave"),
+			Terminus:              atlas.Sprite("world/tile/terminus"),
+			Door:                  atlas.Sprite("world/tile/door"),
+		},
+		fixtures: map[string]rendering.Texture{},
 	}
 
-	for col := range tileColumns {
-		for row := range tileRows {
-			if name := fmt.Sprintf("world/tile/%d_%d", col, row); atlas.Has(name) {
-				s.tiles[col][row], s.hasTile[col][row] = atlas.Sprite(name), true
-			}
+	for _, name := range atlas.Names() {
+		if strings.HasPrefix(name, fixturePrefix) {
+			s.fixtures[name] = atlas.Sprite(name)
 		}
 	}
 
 	return s
 }
 
-// Tile returns the cell of the base's sheet at a column and row, which is how the sheet is
-// laid out: it panics on one with nothing in it.
-func (s *Set) Tile(col, row int) rendering.Texture {
-	if col < 0 || col >= tileColumns || row < 0 || row >= tileRows || !s.hasTile[col][row] {
-		panic(fmt.Sprintf("the sheet of the base has no tile at column %d, row %d", col, row))
+// Fixture returns the sprite that a fixture of the map is drawn with, by the name that the
+// fixture has (maps.Fixture.Sprite). It panics on one that is not in the atlas.
+func (s *Set) Fixture(name string) rendering.Texture {
+	texture, ok := s.fixtures[name]
+	if !ok {
+		panic(fmt.Sprintf("there is no sprite of a fixture called %q", name))
 	}
 
-	return s.tiles[col][row]
-}
-
-// Fixture returns the part of the sheet of fixtures that a fixture is drawn with: its
-// position on the sheet, which a fixture says in cells (and which of its two numbers goes
-// across is as the maps package has it), and its size in tiles.
-func (s *Set) Fixture(atlasRow, atlasCol, tileWidth, tileHeight int) rendering.Texture {
-	return s.fixtures.Region(
-		float32(atlasRow)*fixtureCell,
-		float32(atlasCol)*fixtureCell,
-		float32(tileWidth)*fixtureCell,
-		float32(tileHeight)*fixtureCell,
-	)
+	return texture
 }

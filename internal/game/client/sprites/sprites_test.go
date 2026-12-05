@@ -4,7 +4,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -71,8 +73,11 @@ func TestSpritesAreTheSizeOfTheirArt(t *testing.T) {
 		"small":     {s.Regolith[0], 71, 71},
 		"medium":    {s.Regolith[1], 141, 141},
 		"large":     {s.Regolith[2], 373, 373},
-		"tile":      {s.Tile(0, 1), 64, 64},
-		"fixture":   {s.Fixture(0, 0, 2, 1), 128, 64},
+		"tile":      {s.Tiles.Floor, 64, 64},
+		"door tile": {s.Tiles.Door, 64, 64},
+		"bench":     {s.Fixture("world/fixture/bench"), 64, 128},
+		"chair":     {s.Fixture("world/fixture/chair"), 64, 64},
+		"giant":     {s.Fixture("world/fixture/giant_thing"), 128, 128},
 	} {
 		w, h := size(test.texture)
 		assert.InDelta(t, test.w, w, 0.01, name)
@@ -81,25 +86,16 @@ func TestSpritesAreTheSizeOfTheirArt(t *testing.T) {
 	}
 }
 
-// Every cell of the base that the map draws is in the atlas, and a cell that is not is not
-// handed out as something else.
-func TestTilesAreCellsOfTheSheetOfTheBase(t *testing.T) {
+// Every fixture of the map has a sprite of the size of its tiles, and a name that is not one
+// is not handed out as something else.
+func TestEveryFixtureOfTheMapHasASprite(t *testing.T) {
 	s := loadGenerated(t)
 
-	// The cells that the map draws with (maprender): by column and row
-	for _, cell := range [][2]int{{0, 1}, {2, 1}, {1, 1}, {1, 0}, {2, 0}, {0, 0}, {3, 1}} {
-		assert.NotPanics(t, func() { s.Tile(cell[0], cell[1]) }, "%v", cell)
+	for _, fixture := range maps.Fixtures[1:] {
+		texture := s.Fixture(fixture.Sprite)
+		assert.InDelta(t, fixture.TileWidth*constants.TileSize, (texture.U2-texture.U1)*texture.Width, 0.01, fixture.Sprite)
+		assert.InDelta(t, fixture.TileHeight*constants.TileSize, (texture.V2-texture.V1)*texture.Height, 0.01, fixture.Sprite)
 	}
 
-	assert.Panics(t, func() { s.Tile(4, 0) })
-	assert.Panics(t, func() { s.Tile(0, -1) })
-}
-
-// A part of the sheet of fixtures is cut from the sheet as it was.
-func TestAFixtureIsAPartOfItsSheet(t *testing.T) {
-	s := loadGenerated(t)
-
-	one, two := s.Fixture(0, 0, 1, 1), s.Fixture(1, 0, 1, 1)
-	assert.InDelta(t, 64/one.Width, two.U1-one.U1, 1e-6, "a cell to the right is 64 pixels on")
-	assert.Equal(t, one.ID, two.ID, "the same image")
+	assert.Panics(t, func() { s.Fixture("world/fixture/none") })
 }
