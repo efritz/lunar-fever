@@ -242,6 +242,7 @@ The things, what makes each, and the components each carries are a table in
   already (`world.CanInfect` asks the same without doing it). It announces `EntityInfected`
   once, before it returns ([events and topics](../reference/events-and-topics.md)).
 - Nothing cures, and a scientist that dies infected stays infected.
+- **Poison infects** ([motes](#motes)): the one thing that calls `Infect` today.
 - An infected scientist does what it did before: nothing in the world acts on the state yet.
   The scientist render system draws it in a green tint.
 
@@ -253,8 +254,10 @@ The things, what makes each, and the components each carries are a table in
   `*motes.Motes`, holds them all, as a slice of `motes.Mote` with a `Kind` (`motes.Dust`
   or `motes.Poison`), a position, a velocity, an age and a life, and the size and shade that
   drawing wants. Read them with `All()` and `Count(kind)`; `Emit(kind, point, count)` makes
-  some at rest, up to the cap of the kind (8192 of dust, 4096 of poison), and `Remove(i)`
-  takes the one at an index of `All()` away by moving the last into its place.
+  some at the point, each with a random speed of up to 70 units a second along each axis so
+  that a puff spreads some tens of units, up to the cap of the kind (8192 of dust, 4096 of
+  poison), and `Remove(i)` takes the one at an index of `All()` away by moving the last into
+  its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
 - **They draw on the world's own source of randomness** (`World.Motes` was given a
   `*rand.Rand` made from the seed of `world.New`), so that a world made with one seed and
   updated the same way has the same motes. Nothing else draws on it. Whatever a mote does to
@@ -275,6 +278,15 @@ The things, what makes each, and the components each carries are a table in
   update left it, as a body is. It also hears `WallBreached` and throws the motes within
   four tiles of the wall outward, once, at up to 900 units a second at the wall and less the
   further (`Blast`).
+- **Poison infects.** After the motes are stepped, each scientist that is up and not infected
+  (`world.CanInfect`) and has a mote of poison within `world.PoisonReach` (24 units, the
+  apothem of the body) of the middle of their body is infected with `world.Infect`, and the
+  mote is used up. A mote infects one scientist and a scientist takes one mote: scientists
+  are taken in the order of the scientist collection, and the motes are found through the
+  grid. A scientist that is fallen or infected takes none, and the mote stays. Dust infects
+  nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
+  with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
+  poison at the mouse ([controls](../reference/controls.md)).
 - **A body that moves stirs the motes round it.** Every body that is not static and is going
   faster than 20 units a second drags the motes near it along and pushes them out of its
   way, the more the nearer they are, as far from it as its own size and 34 units more: they
@@ -425,8 +437,8 @@ so a system added there runs in both. In order:
 8. Suffocation, once everything has said where each scientist is and who is driving.
 9. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
-10. The motes, last: they are carried by the air as decompression left it
-    ([above](#motes)).
+10. The motes, last: they are carried by the air as decompression left it, and the
+    scientists that poison reached are infected ([above](#motes)).
 
 Controllers run after physics and before doors and npcs so that both react in the same
 update to what the player did.
@@ -438,7 +450,7 @@ update to what the player did.
   controller and lives in the client.
 - **The world has no notion of a player's input.** It offers what a controller calls:
   `SteerBody`, `BrakeBody`, and `Facing` of `world/walking` to move a body, `Damage`,
-  `Breach`, `Drop`, `Arm`, and the functions of [interaction.md](./interaction.md).
+  `Breach`, `Drop`, `Arm`, `Emit`, and the functions of [interaction.md](./interaction.md).
 - Steering blends a body's velocity toward `constants.WalkSpeed` along a direction, and
   physics damps it, so it settles below the speed asked for: a player walking settles at
   two thirds of `WalkSpeed`. A direction longer than one asks for a faster walk.

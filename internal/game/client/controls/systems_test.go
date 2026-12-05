@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
@@ -37,6 +38,34 @@ func TestDamageKeySystem(t *testing.T) {
 	clienttest.Press(ctx, glfw.KeyB)
 	s.Process(16)
 	assert.Equal(t, float32(70), health.Health)
+}
+
+func TestPoisonKeySystemReleasesAPuffUnderTheMouse(t *testing.T) {
+	ctx, _ := clienttest.GameContext(t)
+	s := NewPoisonKeySystem(ctx)
+
+	clienttest.Point(ctx, 120, 80)
+	s.Process(16)
+	assert.Zero(t, ctx.Motes.Count(motes.Poison), "no poison without the key")
+
+	clienttest.Press(ctx, glfw.KeyV)
+	s.Process(16)
+	require.Equal(t, poisonPuff, ctx.Motes.Count(motes.Poison))
+
+	point := ctx.Camera.Unproject(math.Vector{X: 120, Y: 80})
+	for _, mote := range ctx.Motes.All() {
+		assert.Equal(t, motes.Poison, mote.Kind)
+		assert.Equal(t, point, mote.Pos)
+	}
+
+	ctx.Keyboard.Update()
+	s.Process(16)
+	assert.Equal(t, poisonPuff, ctx.Motes.Count(motes.Poison), "holding the key does not release more")
+
+	clienttest.Release(ctx, glfw.KeyV)
+	clienttest.Press(ctx, glfw.KeyV)
+	s.Process(16)
+	assert.Equal(t, 2*poisonPuff, ctx.Motes.Count(motes.Poison))
 }
 
 // openMenu presses the interaction key and runs the system, and returns whether the menu

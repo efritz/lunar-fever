@@ -116,7 +116,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The world owns it.
 - [x] 2026-12-05: The client draws the world's motes.
 - [x] 2026-12-05: Dropped: the dust is tuned in motion. It is the owner's to do in the running game, which a session without them cannot, so it is a line of debt.md (Effects).
-- [ ] Poison is made and infects.
+- [x] 2026-12-05: Poison is made and infects.
 - [ ] The simulator.
 - [ ] Cost.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -142,6 +142,13 @@ longer does until the end. What a page says of work that is not built yet is not
   plans 5 and 6.
 
 ## Discoveries
+
+- 2026-12-05: A mote made at rest hardly moves: its wander is a few units a second, so a puff
+  left a scientist a tile away alone for its whole life. `Emit` gives each mote a random
+  velocity of up to 70 units a second along each axis, which damping turns into a spread of
+  some tens of units. A scientist who walks through a puff is not sure to be infected either:
+  the wake pushes the motes aside as it drags them, and under a burst a walker is blown ahead
+  of the poison. Both are as designed here.
 
 - 2026-12-05: The air of a room is asked once for each room, which needs the model to know
   which room a point is in, so `motes.Atmosphere` is `Room`, `Pressure(room)`, `Force`, and

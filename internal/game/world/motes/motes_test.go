@@ -286,7 +286,7 @@ func TestTheSameSeedMakesTheSameMotes(t *testing.T) {
 	assert.NotEqual(t, run(12), run(13))
 }
 
-func TestEmitMakesMotesOfTheKindAtThePointAtRest(t *testing.T) {
+func TestEmitMakesMotesOfTheKindAtThePointAndSpreadsThem(t *testing.T) {
 	m := started(&testRoom{pressure: 1, wall: -1}, 14)
 	point := maps.TileCenter(4, 4)
 
@@ -296,13 +296,29 @@ func TestEmitMakesMotesOfTheKindAtThePointAtRest(t *testing.T) {
 	assert.Equal(t, 5, m.Count(Poison))
 	assert.Zero(t, m.Count(Dust))
 
+	spread := math.Vector{}
 	for _, mote := range m.list {
+		spread = spread.Add(mote.Vel)
 		assert.Equal(t, Poison, mote.Kind)
 		assert.Equal(t, point, mote.Pos)
-		assert.Zero(t, mote.Vel)
+		assert.LessOrEqual(t, max(mote.Vel.X, -mote.Vel.X, mote.Vel.Y, -mote.Vel.Y), EmitSpeed)
 		assert.Zero(t, mote.AgeSec)
 		assert.InDelta(t, PoisonLifeSec, mote.LifeSec, float64(PoisonLifeSec*LifeSpread)+0.01)
 	}
+	assert.NotZero(t, spread, "they do not all go the one way")
+
+	// A puff is some tens of units across by the time it has come to rest
+	for range 60 * 4 {
+		m.Step(dt)
+	}
+	var farthest float32
+	for _, mote := range m.list {
+		if mote.Kind == Poison {
+			farthest = max(farthest, mote.Pos.Sub(point).Len())
+		}
+	}
+	assert.Greater(t, farthest, float32(20))
+	assert.Less(t, farthest, float32(2*constants.TileSize))
 }
 
 func TestPoisonIsGoneInAirThatIsGoneAndIsNotMadeOfTheAir(t *testing.T) {

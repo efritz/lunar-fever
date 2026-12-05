@@ -92,6 +92,11 @@ const (
 	WakeRelax  = float32(8)
 	WakeSpeed  = float32(20)
 
+	// EmitSpeed is the most that a mote made by Emit is given of speed along each axis, in
+	// units a second, so that a puff of them spreads: with the damping, a mote goes some tens
+	// of units from where it was made.
+	EmitSpeed = float32(70)
+
 	// MaxStepSec is the longest time that motes are moved in one go. A step that took
 	// longer, after a pause, would move motes through walls.
 	MaxStepSec = float32(0.05)
@@ -208,8 +213,8 @@ func (m *Motes) Step(dtSec float32) {
 	m.move(dtSec)
 }
 
-// Emit makes motes of a kind at a point, at rest, up to the cap of the kind, and returns how
-// many it made.
+// Emit makes motes of a kind at a point, each with a small random velocity (EmitSpeed) that
+// spreads them, up to the cap of the kind, and returns how many it made.
 func (m *Motes) Emit(kind Kind, point math.Vector, count int) int {
 	// The air may be other than it was when the last step asked
 	m.generation++
@@ -220,7 +225,9 @@ func (m *Motes) Emit(kind Kind, point math.Vector, count int) int {
 			break
 		}
 
-		m.add(m.newMote(kind, point, m.pressureAt(point)))
+		mote := m.newMote(kind, point, m.pressureAt(point))
+		mote.Vel = math.Vector{X: 2*m.rng.Float32() - 1, Y: 2*m.rng.Float32() - 1}.Muls(EmitSpeed)
+		m.add(mote)
 		made++
 	}
 

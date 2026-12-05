@@ -135,6 +135,7 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 		controls.NewInteractionSystem(gameCtx),
 		controls.NewDropKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
+		controls.NewPoisonKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),
 		debug.NewConsoleSystem(gameCtx, terminal),
 		debug.NewBreachKeySystem(gameCtx),

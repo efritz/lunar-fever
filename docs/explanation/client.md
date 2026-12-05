@@ -150,7 +150,8 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (`camera.Controller`,
 [engine.md](./engine.md)), interaction, the drop key, the damage key (which exists to try out
-a wound without finding a hazard), and the npc command. The key each reads is listed in
+a wound without finding a hazard), the poison key (which releases poison at the mouse), and
+the npc command. The key each reads is listed in
 [controls](../reference/controls.md).
 
 Two systems of the debug overlay run as controllers too: the `x` key that breaches, and
