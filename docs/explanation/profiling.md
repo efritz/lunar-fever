@@ -37,10 +37,12 @@ Measured on 2026-12-05. **This section says what is costly now and nothing of ho
 to be.** A fix takes its row out, a new measurement replaces the numbers and the date, and
 what was found and fixed before is in the history of this file.
 
-- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.006 ms an
-  update and forty cost 0.035 ms, where a frame of the game is about a millisecond. That is
-  the size of this base: what a larger one costs is in [Scale](#scale). What grows with the
-  crowd is the movement of the npcs, which is four fifths of the update with forty. The one thing that takes milliseconds is a breach beside a large room.
+- **Nothing in the update is felt today.** Ten npcs on the default map cost 0.018 ms an
+  update and forty cost 0.048 ms, where a frame of the game is about a millisecond. That is
+  the size of this base: what a larger one costs is in [Scale](#scale). The motes are 0.013 ms
+  of either, which makes them the costliest system of the update with ten npcs (the update was
+  0.006 ms and 0.031 ms without them). What grows with the crowd is the movement of the
+  npcs, which is three fifths of the update with forty. The one thing that takes milliseconds is a breach beside a large room.
 - **The times here are a little high, by an amount that is not known.** The machine (Apple
   M4 Pro, 14 cores, Go 1.26.11) was at a load average of 5 to 7 through every run, from the
   background services of the machine and the runs themselves, where an earlier measurement
@@ -53,7 +55,7 @@ what was found and fixed before is in the history of this file.
 
   | Run | Command                                                                                                             | Workload                                                                  |
   | --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 22,992 updates |
+  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 18,465 updates |
   | C   | A with `CROWD=39` in the environment                                                                                | 40 npcs: 45,000 updates                                                   |
   | D   | `./scripts/go.sh test -run NONE -bench . -benchmem -count 3 ./internal/game/maps/navmesh ./internal/game/world/level` | the benchmarks of the mesh, the lanes, planning, and a breach             |
   | W   | `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh`      | the default map with its ten npcs, in a window, for 30 seconds            |
@@ -63,11 +65,12 @@ what was found and fixed before is in the history of this file.
 
   | Span                                            | A, 10 npcs | C, 40 npcs |
   | ----------------------------------------------- | ---------- | ---------- |
-  | `systems`                                       | 0.006      | 0.035      |
-  | `game/world/npc.npcMovementSystem`              | 0.004      | 0.028      |
+  | `systems`                                       | 0.018      | 0.048      |
+  | `game/world.motesSystem`                        | 0.013      | 0.014      |
+  | `game/world/npc.npcMovementSystem`              | 0.004      | 0.027      |
   | `engine/core/physics.collisionResolutionSystem` | 0.001      | 0.004      |
   | `game/world.doorOpenerSystem`                   | 0.000      | 0.001      |
-  | `engine/core/physics.movementSystem`            | 0.000      | 0.000      |
+  | `engine/core/physics.movementSystem`            | 0.000      | 0.001      |
 
 - The systems allocate 21 bytes on each update of A (0.42 MB over the run, by the
   allocation profile) and 0.1 KB on each of C (4.5 MB), most of it where an npc plans a
@@ -85,6 +88,7 @@ what was found and fixed before is in the history of this file.
   | 1   | Keeping clear of the others is two fifths of the update         | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `navmesh.OnMesh`                                          | C: `avoidBodies` is 0.35 s of the systems' 0.83 s (42%), 0.21 s of it in `avoid`                                                                                                                        | `avoid` weighs up to 51 velocities, each against every body that could be met inside the avoidance horizon. Those bodies are found through a grid of the crowd (`crowd.around`) and no longer by reading every scientist, but on a base as small as this one most of a crowd of forty is in reach of each npc, so there are as many to weigh as there were. `OnMesh` looks at every triangle that `Mesh.Within` hands it, which are the ones within 24 units: the grid of the mesh files triangles by the tile and would hand it no fewer | weigh each velocity against fewer bodies: most of those in reach are not in the direction being weighed                                                                                                                          |
   | 2   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: `planRoute` is 0.17 s of the systems' 0.83 s (20%)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
   | 3   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the two largest rooms, 3.7 ms, 2.08 MB, 40,694 allocations                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is four rooms of the mesh with one most of the base ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll`, which is polygol's `Difference`, is 76% of the bytes | find what is left of a room with exact rectilinear geometry in place of polygol, which is a rewrite of `subtract`. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
+  | 4   | The motes of the whole map are stepped whether or not anyone is there | `motes.Motes.Step` and `motesSystem.Process` in `internal/game/world` | A: `motesSystem` is 0.013 ms of the update's 0.018 (30% of the wall time of the run). `cmd/scale`: 0.13 ms a step on 64 rooms (6,800 motes of dust) and 0.27 ms on 256 rooms, where the 8,192 motes of the cap are 8% of a step; they do not grow with the npcs | Dust is made and stepped over every floor tile of the map, 2.2 a tile up to the cap, each mote asking which room it is in, the force of the bursts, and whether it may cross the edge of its tile: 20 to 40 ns a mote. The world cannot know what the camera shows, and the dust that nobody sees costs as much as what they do. Past some 3,700 floor tiles the cap holds the dust to fewer motes a tile | step only the motes near a body or in a region the client says is in view, or step the rest less often and in longer steps; or draw the dust of a room in place of moving each mote |
 
 - The benchmarks of D, as the least of three. The allocations are the same on every run.
 
@@ -200,41 +204,59 @@ is the procedure; this is the reference for what exists and the last measurement
 - `.agents/skills/engine-scale/scripts/run-ladder.sh <out-dir>` runs both ladders, writes their
   reports, and profiles 256 rooms with 768 npcs. `BASELINE=<an earlier out-dir>` compares each
   with its report.
-- It does not run the player, a breach, a burst of air, the dust, or any drawing.
+- It does not run the player, a breach, a burst of air, poison, or any drawing. It does run the
+  motes of the world, which are the dust over every floor tile ([below](#what-scales-badly-today)).
 
 ### What scales badly today
 
 Measured on 2026-12-05 on an Apple M4 Pro with 14 cores and Go 1.26.11, at a load average of
-about 5 to 6 (so the times are upper bounds), as `run-ladder.sh` runs it. **This section says
+about 12 (so the times are upper bounds), with the motes in the update. **This section says
 what is costly now and nothing of how it came to be**: a fix takes its row out, and a new run
 replaces the numbers and the date.
 
 - **The cost of an npc grows with the size of the base and with the crowd.** Where it would be
-  flat, a step costs each npc more at each size, and a step at 256 rooms spikes to 14 ms at
-  p99, which is under two frames of a 120 Hz display.
+  flat, a step costs each npc more at each size, and a step at 256 rooms spikes to 15 ms at
+  p99, which is under two frames of a 120 Hz display. The step includes the motes, which
+  are not the npcs' ([below](#what-scales-badly-today)).
 
   | Size       | Rooms | Npcs | Step ms | µs/npc | Growth   | p99 ms | Allocs a step | Build ms |
   | ---------- | ----- | ---- | ------- | ------ | -------- | ------ | ------------- | -------- |
-  | rooms-0004 | 4     | 12   | 0.015   | 1.25   |          | 0.02   | 2             | 1.3      |
-  | rooms-0016 | 16    | 48   | 0.080   | 1.66   | n^1.20   | 0.13   | 7             | 7        |
-  | rooms-0064 | 64    | 192  | 0.481   | 2.50   | n^1.30   | 1.6    | 30            | 62       |
-  | rooms-0256 | 256   | 768  | 3.08    | 4.01   | n^1.34   | 14     | 128           | 711      |
-  | crowd-0010 | 64    | 10   | 0.015   | 1.51   |          | 0.05   | 1             | 60       |
-  | crowd-0040 | 64    | 40   | 0.063   | 1.58   | n^1.03   | 0.27   | 3.5           | 61       |
-  | crowd-0160 | 64    | 160  | 0.358   | 2.24   | n^1.25   | 1.2    | 26            | 61       |
-  | crowd-0640 | 64    | 640  | 3.41    | 5.33   | n^1.63   | 4.9    | 159           | 62       |
+  | rooms-0004 | 4     | 12   | 0.024   | 1.99   |          | 0.03   | 2             | 1.3      |
+  | rooms-0016 | 16    | 48   | 0.117   | 2.43   | n^1.14   | 0.17   | 7             | 7.5      |
+  | rooms-0064 | 64    | 192  | 0.708   | 3.69   | n^1.30   | 1.8    | 30            | 62       |
+  | rooms-0256 | 256   | 768  | 3.39    | 4.41   | n^1.13   | 15     | 128           | 722      |
+  | crowd-0010 | 64    | 10   | 0.148   | 14.8   |          | 0.19   | 1             | 62       |
+  | crowd-0040 | 64    | 40   | 0.201   | 5.03   | n^0.22   | 0.43   | 3.5           | 63       |
+  | crowd-0160 | 64    | 160  | 0.518   | 3.24   | n^0.68   | 1.5    | 26            | 64       |
+  | crowd-0640 | 64    | 640  | 3.78    | 5.90   | n^1.43   | 5.2    | 159           | 65       |
+
+  The same sizes without the motes, in a run of the code before they were in the world, with
+  the same digests: a step of 0.016, 0.090, 0.557, and 3.08 ms for the four room sizes, and
+  0.016, 0.067, 0.364, and 3.42 ms for the four crowd sizes. The difference is the motes.
+
+- **The motes cost the same whatever the crowd and grow with the map.** The dust is over every
+  floor tile of the map, 2.2 motes a tile, so a base of more rooms has more of it, up to the
+  8,192 of the cap. The step grew by 0.008 ms at 4 rooms, 0.027 at 16, 0.15 at 64, and 0.31 at
+  256 (the cap), the same 0.13 to 0.15 ms at 64 rooms with ten npcs as with 160. There are 440, 1,700, 6,800,
+  and 8,200 motes at those sizes, so a mote costs 20 to 40 ns. They are 37% of a step at 4 rooms with 12 npcs and 8% at 256 rooms with 768,
+  and 89% of a step of 64 rooms with ten npcs. `motes.BenchmarkStep` (1,666 motes, a body
+  moving among them) is 20 µs and allocates nothing, and the live heap grows by 0.4 MB at 256
+  rooms. In a profile of 256 rooms they are 7% of the samples of the steps: `Motes.move` 4%
+  and `Motes.Disturb` 3%, of which finding the motes of each moving body through the grid
+  (`Motes.Within`) is most. Row 4 of [the table above](#what-is-expensive-today) is the fix.
 
 - **Planning and following a route, and keeping clear of the others, are most of it at scale.**
-  The npc system is 86% to 92% of a step at every size from 16 rooms up. In a profile of 256 rooms,
-  `planRoute` is 51% of the CPU samples of the steps (`plan` 44%, of which `Mesh.PlanWhere` is
-  18%, and following the nodes with `Mesh.FollowInto` 16% and `Mesh.Locate` 11%, most of that
-  the distance to the triangles the grid hands it) and `avoidBodies` is 28%. Inside the mesh,
-  `smoother.smooth` is 16%. At four rooms the same functions are small, which is why
+  The npc system is 60% to 92% of a step at every size from 16 rooms up, the motes being most
+  of the rest at the sizes where it is less. In a profile of 256 rooms,
+  `planRoute` is 41% of the CPU samples of the steps (`Mesh.PlanWhere` is 17%, and following
+  the nodes with `Mesh.FollowInto` 12% and `Mesh.Locate` 8%, most of that
+  the distance to the triangles the grid hands it) and `avoidBodies` is 33%. Inside the mesh,
+  `smoother.smooth` is 11%. At four rooms the same functions are small, which is why
   [the table above](#what-is-expensive-today) ranks `planRoute` second.
-- **Allocations a step grow faster than the crowd**: 2 at 12 npcs, 129 at 768, and 161 at 640
+- **Allocations a step grow faster than the crowd**: 2 at 12 npcs, 128 at 768, and 159 at 640
   npcs on 64 rooms, with collections in the measured steps from 64 rooms up. Most are
   likely the path an npc plans: `alloc_objects` of `allocs.pprof` says which.
-- **Making a base grows faster than its rooms**: 1.3 ms for 4 rooms, 62 for 64, 711 for 256,
+- **Making a base grows faster than its rooms**: 1.3 ms for 4 rooms, 62 for 64, 722 for 256,
   where the rooms are 64 times as many and the time 550. It is the one cost of a large map that
   is paid on loading, and a breach beside a large room pays part of it
   ([What is expensive today](#what-is-expensive-today), row 3). `-profile-phase build`

@@ -53,11 +53,18 @@ The terminal that a panic leaves in raw mode is in
 
 ## Mechanics
 
-- The motes, air locks, and vents of [goals.md](./goals.md) are built to work first, and
-  not for speed. Measure them with `cmd/scale` and `engine-scale` once they are in, and
-  bring each cost under its row of
+- The air locks and vents of [goals.md](./goals.md) are built to work first, and not for
+  speed. Measure them with `cmd/scale` and `engine-scale` once they are in, and bring each
+  cost under its row of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today). The
   owner, 2026-12-05.
+- The motes are stepped over the whole map, seen or not: 0.013 ms of the 0.018 ms update of
+  the default map, 0.13 ms on 64 rooms, and 0.3 ms on 256 rooms, where the cap of 8,192
+  motes of dust is reached and dust is thinner a tile than in a smaller base. Row 4 of
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today).
+- A mote of poison that nobody is near is stepped as it is when it is seen, and every living
+  scientist asks the grid of the motes for poison within reach on every update that there is
+  any. Cheap while there are few, and linear in the scientists times the cells they touch.
 
 ## Performance
 

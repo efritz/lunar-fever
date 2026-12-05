@@ -118,7 +118,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: Dropped: the dust is tuned in motion. It is the owner's to do in the running game, which a session without them cannot, so it is a line of debt.md (Effects).
 - [x] 2026-12-05: Poison is made and infects.
 - [x] 2026-12-05: The simulator.
-- [ ] Cost.
+- [x] 2026-12-05: Cost.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -142,6 +142,13 @@ longer does until the end. What a page says of work that is not built yet is not
   plans 5 and 6.
 
 ## Discoveries
+
+- 2026-12-05: Cost, from `cmd/scale` ladders of this code and of the commit before the plan
+  (same digests, so the npcs do the same), at a load of about 12: the motes add 0.008 ms a
+  step at 4 rooms, 0.027 at 16, 0.15 at 64, and 0.31 at 256, where dust reaches its cap of
+  8,192 (443, 1,707, 6,779, and 8,183 motes), which is 20 to 40 ns a mote and does not depend
+  on the crowd. On the default map the update is 0.018 ms with ten npcs against 0.006 and
+  0.048 with forty against 0.031, the motes being 0.013 of it. They allocate nothing a step.
 
 - 2026-12-05: The simulator's world is shared by every scenario that has no breach, so poison
   left in it would infect the next scenario's npcs. A scenario with a release gets a world of
