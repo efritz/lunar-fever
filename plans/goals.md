@@ -80,16 +80,9 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   (first reported by 1 player the same day). MVP: a vent in two rooms, and what passes
   between them, dust and poison.
   Plan: [active/air-vents-carry-air-and-motes.md](./active/air-vents-carry-air-and-motes.md).
-- **The player can absorb control of an npc, and switch between bodies.** The way the
-  player gets in and out of the rover, for a scientist: the player is one body at a time,
-  and can move to another. The bodies that can be switched to are marked, so a player can
-  see which. Today the player is the one body in the world with a controller, and the
-  rover is the only thing that is entered and left
-  ([explanation/world.md](../docs/explanation/world.md#the-rover),
-  `internal/game/world/rover.go`). MVP: one controlled body, a switch to a body in reach,
-  the choice of bodies shown, tried with two patients zero (0a and 0b) put in the map for
-  it. Not yet: control of a group.
-  Plan: [active/player-switches-bodies.md](./active/player-switches-bodies.md).
+- **The player controls a group of bodies.** The player is one body at a time today, and
+  a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
+  choose which of them a key moves. Not specified further.
 - **Direct infection.** The body the player controls infects an npc that is a short
   distance away, with a placeholder animation between the two. MVP: the infected state of
   poison, caused by being near the carrier, and seen.
@@ -120,6 +113,13 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **The player can absorb control of an npc, and switch between bodies.** The owner,
+  2026-12-05: the player is one body at a time, and an infected scientist in reach offers
+  `Take control` on the radial menu; the body that is left stands where it is, as an npc,
+  and the bodies that can be switched to are ringed. The default map has the player and a
+  patient beside them ([explanation/world.md](../docs/explanation/world.md#the-controlled-body)).
+  Left over: control of a group, which is a line of the features wanted.
 
 - **Air locks.** *Stated* for keeping, 2026-12-05 (first reported by 1 player the same day). A
   chamber between two doorways, placed in the editor as an item, never has both open at once,

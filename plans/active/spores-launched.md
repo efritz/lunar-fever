@@ -1,8 +1,8 @@
 # The player launches a spore that becomes poison
 
 For: "Spores" in [goals.md](../goals.md). The sixth of seven plans, in the owner's order. It
-stands on [the motes](../../docs/explanation/world.md#motes) that plan 1 made and the controlled body of
-[plan 4](./player-switches-bodies.md).
+stands on [the motes](../../docs/explanation/world.md#motes) that plan 1 made and the
+[controlled body](../../docs/explanation/world.md#the-controlled-body).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

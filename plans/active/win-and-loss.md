@@ -25,8 +25,9 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
   ([world.md](../../docs/explanation/world.md#the-objective)). It is drawn by
   `internal/game/client/render/objective_hud_render_system.go`.
 - **A scientist is alive or fallen** (`World.Fallen`), and the player is among the scientists
-  but not among the npcs. After [plan 4](./player-switches-bodies.md) the player is an npc
-  that was entered, and the count has to be of scientists and not of the group.
+  but not among the npcs. Once [the player switches bodies](../../docs/explanation/world.md#the-controlled-body)
+  the body they left is an npc and the one they entered is not, and the count has to be of
+  scientists and not of the group.
 - **Death** is decided inside `Damage` and announced as `EntityDied`
   ([world.md](../../docs/explanation/world.md#health-and-death)). The client has a view for
   the dead player (`internal/game/client/gameplay`, `death_test.go`): read what it does now.

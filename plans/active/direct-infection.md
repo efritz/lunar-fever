@@ -2,7 +2,7 @@
 
 For: "Direct infection" in [goals.md](../goals.md). The fifth of seven plans, in the owner's
 order. It stands on the infected state of the world ([the infected state](../../docs/explanation/world.md#infection), which plan 1 made) and on the
-controlled body of [plan 4](./player-switches-bodies.md).
+[controlled body](../../docs/explanation/world.md#the-controlled-body).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

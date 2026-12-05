@@ -339,7 +339,9 @@ The things, what makes each, and the components each carries are a table in
 
 - **The objective is to kill every npc.** `World.Objective` says how far that has got: how
   many npcs there are and how many are alive, and it is complete when none is. The player
-  is not counted, and neither is their death.
+  is not counted, and neither is their death. The body the player is stands outside the
+  count, so a switch moves it by one ([the controlled body](#the-controlled-body)): the
+  body that was left is counted, and the one entered is not.
 - It is counted from the npcs when it is asked and kept nowhere, so nothing has to hear of
   a death. A dead npc is still an npc ([above](#health-and-death)).
 - **Nothing follows from it.** A game whose objective is complete goes on, and so does
@@ -563,6 +565,16 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **Infected is an empty component that nothing removes**, and `Infect` is the one way to
   set it, so that whatever infects (poison, and what comes after it) goes through the one
   rule about who can be and announces it once.
+- **The player is a role that moves between bodies, not a kind of entity.** Chosen over a
+  second entity for the player that takes a body over, which would leave health, inventory,
+  and position to be copied and the body that is left to be made. The cost is that the
+  player's body is also an npc body with a pathfinding component of an npc: the first body is
+  given one when it is left, by the movement system, because `world` cannot make it.
+- **Only an infected scientist can be switched to, and `Possess` does not ask how far.** A
+  switch to anyone would be a second way to infect; and reach is the offer's rule
+  (`InteractableInReach`), so that a player who has died or a spore can move the player
+  without it. A switch from the wheel of the rover is refused, so that the rover is never
+  left with an npc driving it.
 - **A dead scientist is laid down by the health system, not by what draws it**, so that
   the body is the same whether or not anything is drawing it. The simulator and the tests
   see the collider the game does.
