@@ -88,9 +88,11 @@ constants in `internal/constants`.
 `internal/game/world/object.go`.
 
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
-  and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. The one
-  kind today is the explosive charge (`ObjectCharge`), which breaches a wall
-  ([below](#charges)).
+  and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. There
+  are two: the explosive charge (`ObjectCharge`), which breaches a wall
+  ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
+  hums louder and higher as the view nears it ([audio.md](../audio.md)). The beacon is
+  placed in the default map and has no editor tool.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
