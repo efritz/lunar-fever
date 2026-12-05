@@ -11,32 +11,29 @@ import (
 const (
 	// objectiveHudWidth and objectiveHudHeight are the size of the plate, which stands
 	// healthHudMargin from the left and top of the window.
-	objectiveHudWidth  = float32(150)
+	objectiveHudWidth  = float32(250)
 	objectiveHudHeight = float32(40)
 
 	objectiveHudTextScale = float32(0.3)
 )
 
-// objectiveHudDone is the color of the progress once the objective is complete.
-var objectiveHudDone = rendering.Color{0.45, 0.85, 0.4, 1}
-
 // objectiveHudRenderSystem draws the objective in the top left corner of the window: what
-// is asked of the player, and under it how many of the npcs are still alive. It is part of
+// is asked of the player, and under it how many of the scientists are infected, uninfected, and dead. It is part of
 // the interface, so it is drawn in the space of the window.
 type objectiveHudRenderSystem struct {
 	*client.GameContext
 
 	// title is the line that says what is asked, which never changes, laid out once in Init.
-	// shown is the objective last drawn and progress its progress laid out, which is made
-	// again only when the objective is not what it was, so that a frame on which nobody has
-	// died formats and lays out nothing.
+	// shown is the count last drawn and progress its progress laid out, which is made
+	// again only when the count is not what it was, so that a frame on which nobody has
+	// been infected or died formats and lays out nothing.
 	title    *rendering.PreparedText
-	shown    world.Objective
+	shown    world.Hosts
 	progress *rendering.PreparedText
 
-	// counted is the update that the objective was last counted at. The npcs are counted from
-	// the world at most once for each update, as nothing but an update can change who is
-	// alive, and not on every frame.
+	// counted is the update that the hosts were last counted at. The scientists are counted
+	// from the world at most once for each update, as nothing but an update can change who is
+	// infected or alive, and not on every frame.
 	counted uint64
 }
 
@@ -62,19 +59,14 @@ func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
 
 	s.counted = s.Updates
 
-	if objective := s.Objective(); objective != s.shown || s.progress == nil {
-		s.shown = objective
-
-		color := rendering.White
-		if objective.Complete() {
-			color = objectiveHudDone
-		}
+	if hosts := s.Hosts(); hosts != s.shown || s.progress == nil {
+		s.shown = hosts
 
 		_, _, progress := objectiveHud()
 		s.progress = s.Font.Prepare(
-			progress.X, progress.Y, objective.Progress(),
+			progress.X, progress.Y, hosts.Progress(),
 			rendering.WithTextScale(objectiveHudTextScale),
-			rendering.WithTextColor(color),
+			rendering.WithTextColor(rendering.White),
 		)
 	}
 

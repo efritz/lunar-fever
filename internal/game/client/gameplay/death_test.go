@@ -170,8 +170,8 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	assert.Len(t, deaths, 1)
 }
 
-// The objective of a game is to kill its npcs, and a game says how far that has got.
-func TestObjectiveOfARunningGameIsToKillItsNpcs(t *testing.T) {
+// The objective of a game is to infect its scientists, and a game says how far that has got.
+func TestObjectiveOfARunningGameIsToInfectItsScientists(t *testing.T) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
@@ -180,16 +180,14 @@ func TestObjectiveOfARunningGameIsToKillItsNpcs(t *testing.T) {
 	g := newGameplay(engineCtx, nil, played)
 	g.updateSystemManager.Init()
 
-	require.Equal(t, world.Objective{Alive: 2, Total: 2}, g.Objective())
+	require.Equal(t, world.Hosts{Infected: 1, Uninfected: 2}, g.Hosts(), "the player is among the scientists, and patient zero")
 
 	npcs := g.NpcCollection.Entities()
-	world.Damage(g.World, npcs[0], 100)
+	world.Infect(g.World, npcs[0])
 	g.Update(constants.StepMs, true)
-	assert.Equal(t, world.Objective{Alive: 1, Total: 2}, g.Objective())
-	assert.False(t, g.Objective().Complete())
+	assert.Equal(t, world.Hosts{Infected: 2, Uninfected: 1}, g.Hosts())
 
 	world.Damage(g.World, npcs[1], 100)
 	g.Update(constants.StepMs, true)
-	assert.Equal(t, world.Objective{Alive: 0, Total: 2}, g.Objective())
-	assert.True(t, g.Objective().Complete())
+	assert.Equal(t, world.Hosts{Infected: 2, Dead: 1}, g.Hosts())
 }

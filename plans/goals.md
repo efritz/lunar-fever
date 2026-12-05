@@ -37,8 +37,8 @@ A top-down game about a base on the moon. This is what can be done in it today:
   ([explanation/world.md](../docs/explanation/world.md#charges)).
 - An open door lets the air of its two rooms even out, so a room beside one that has lost its
   air loses its own through the door ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)).
-- The objective is to kill every other scientist. How many are alive of how many there
-  were is in the corner of the window, and on the panel that tab holds up
+- The objective is to infect every scientist. How many are infected, uninfected, and dead
+  is in the corner of the window, and on the panel that tab holds up
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Nothing happens when it is done.
 - A breach, a charge, a blow, and a death are heard, louder and panned by where they
   happened, and a beacon in the gallery hums louder and higher as the view comes up to it

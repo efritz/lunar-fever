@@ -264,7 +264,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		g.ViewManager.Add(g.screens.PauseMenu())
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
-		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Objective))
+		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts))
 	}
 
 	// Center on player

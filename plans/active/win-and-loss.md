@@ -72,7 +72,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] Count hosts.
+- [x] 2026-12-05: Count hosts.
 - [ ] The outcome.
 - [ ] What is announced.
 - [ ] The client ends the game.

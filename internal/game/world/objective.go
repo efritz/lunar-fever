@@ -3,42 +3,47 @@ package world
 import "strconv"
 
 // ObjectiveText is what the game asks of the player, as they are shown it.
-const ObjectiveText = "Kill every scientist"
+const ObjectiveText = "Infect every scientist"
 
-// Objective is how far the player has got with what the game asks of them, which is to
-// kill every npc: how many npcs there are, and how many of them are still alive.
-type Objective struct {
-	Alive int
-	Total int
+// Hosts is how far the player has got with what the game asks of them, which is to infect
+// every scientist: how many of the scientists are infected and up, how many are up and not
+// infected, and how many have fallen. A scientist is counted once, so the three add up to
+// all of them, the body the player is among them.
+type Hosts struct {
+	Infected   int
+	Uninfected int
+	Dead       int
 }
 
-// Complete returns true once no npc is alive, which is so from the start in a world
-// without any.
-func (o Objective) Complete() bool {
-	return o.Alive == 0
+// Total returns how many scientists there are, of any of the three kinds.
+func (h Hosts) Total() int {
+	return h.Infected + h.Uninfected + h.Dead
 }
 
-// Progress returns how far the objective has got, as the player is shown it.
-func (o Objective) Progress() string {
-	if o.Complete() {
-		return "Complete"
-	}
-
-	return strconv.Itoa(o.Alive) + " of " + strconv.Itoa(o.Total) + " alive"
+// Progress returns how many of each there are, as the player is shown it.
+func (h Hosts) Progress() string {
+	return strconv.Itoa(h.Infected) + " infected, " +
+		strconv.Itoa(h.Uninfected) + " uninfected, " +
+		strconv.Itoa(h.Dead) + " dead"
 }
 
-// Objective returns how far the player has got with the objective. It is counted from the
-// npcs when it is asked and kept nowhere, so nothing has to hear of a death for it to be
-// right. An npc that has died is still an npc (Fallen).
-func (w *World) Objective() Objective {
-	objective := Objective{}
-	for _, npc := range w.NpcCollection.Entities() {
-		objective.Total++
-
-		if !w.Fallen(npc) {
-			objective.Alive++
+// Hosts returns how many scientists are infected, uninfected, and dead. It is counted from
+// the scientists when it is asked and kept nowhere, so nothing has to hear of an infection
+// or a death for it to be right. It counts the scientists and not the npcs, since the body
+// the player is is not an npc and the body they left is. A scientist that has fallen is dead
+// whether or not it was infected (Fallen).
+func (w *World) Hosts() Hosts {
+	hosts := Hosts{}
+	for _, scientist := range w.ScientistCollection.Entities() {
+		switch {
+		case w.Fallen(scientist):
+			hosts.Dead++
+		case w.Infected(scientist):
+			hosts.Infected++
+		default:
+			hosts.Uninfected++
 		}
 	}
 
-	return objective
+	return hosts
 }

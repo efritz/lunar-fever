@@ -300,8 +300,8 @@ The things, what makes each, and the components each carries are a table in
   first body was not made by `npc.Create` and has no pathfinding component until then. The
   body that is entered forgets its order. `npc.SendTo` sends whoever is an npc when it is
   called, which is never the controlled body.
-- The objective counts npcs, so it counts a left body and not an entered one; it moves by
-  one with each switch ([the objective](#the-objective)).
+- The objective counts scientists, so a switch changes none of it: the body that is left
+  and the one that is entered are both counted ([the objective](#the-objective)).
 
 ## Motes
 
@@ -380,18 +380,17 @@ The things, what makes each, and the components each carries are a table in
 
 `internal/game/world/objective.go`.
 
-- **The objective is to kill every npc.** `World.Objective` says how far that has got: how
-  many npcs there are and how many are alive, and it is complete when none is. The player
-  is not counted, and neither is their death. The body the player is stands outside the
-  count, so a switch moves it by one ([the controlled body](#the-controlled-body)): the
-  body that was left is counted, and the one entered is not.
-- It is counted from the npcs when it is asked and kept nowhere, so nothing has to hear of
-  a death. A dead npc is still an npc ([above](#health-and-death)).
-- **Nothing follows from it.** A game whose objective is complete goes on, and so does
-  one whose player has died: the world says how far the objective has got, and the client
-  shows it ([client.md](./client.md#drawing)).
-- What the player is shown is said here too (`ObjectiveText`, `Objective.Progress`), so
-  the two places that show it say the same.
+- **The objective is to infect every scientist.** `World.Hosts` says how far that has got:
+  how many scientists are infected and up (`Infected`), up and not infected (`Uninfected`),
+  and fallen (`Dead`). A scientist is in one of the three, so they add up to every scientist
+  (`Total`), the dead included. The player is a scientist and is counted, and so is the
+  body they left: it is the scientists that are counted and not the npcs, so a switch
+  ([the controlled body](#the-controlled-body)) changes no count.
+- It is counted from the scientists when it is asked and kept nowhere, so nothing has to hear
+  of an infection or a death. A scientist that dies is dead whether or not it was infected
+  ([above](#health-and-death)).
+- What the player is shown is said here too (`ObjectiveText`, `Hosts.Progress`), so the
+  two places that show it say the same.
 
 ## Placing a level
 
@@ -403,7 +402,7 @@ rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
 ([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, the air locks, and the vents. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
-and one without an npc has an objective that is complete from the start. A game needs its
+and one without an npc has no one to infect but the player. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
 floor or not.
 

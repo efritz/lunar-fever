@@ -18,29 +18,45 @@ func addTestNpc(ctx *World) entity.Entity {
 	return npc
 }
 
-func TestObjectiveCountsTheNpcsThatAreAlive(t *testing.T) {
+func TestHostsCountsTheScientistsByInfectionAndDeath(t *testing.T) {
 	ctx, player := testWorld(t)
 	newHealthSystem(ctx).Init()
 
-	assert.Equal(t, Objective{}, ctx.Objective(), "the player is not counted")
-	assert.True(t, ctx.Objective().Complete(), "nobody is left to kill where nobody was")
+	assert.Equal(t, Hosts{Uninfected: 1}, ctx.Hosts(), "the player is a scientist")
 
 	first, second := addTestNpc(ctx), addTestNpc(ctx)
-	assert.Equal(t, Objective{Alive: 2, Total: 2}, ctx.Objective())
-	assert.Equal(t, "2 of 2 alive", ctx.Objective().Progress())
+	assert.Equal(t, Hosts{Uninfected: 3}, ctx.Hosts())
+	assert.Equal(t, 3, ctx.Hosts().Total())
+	assert.Equal(t, "0 infected, 3 uninfected, 0 dead", ctx.Hosts().Progress())
 
 	Damage(ctx, first, 40)
-	assert.Equal(t, Objective{Alive: 2, Total: 2}, ctx.Objective(), "one that is hurt is alive")
+	assert.Equal(t, Hosts{Uninfected: 3}, ctx.Hosts(), "one that is hurt is up")
+
+	assert.True(t, Infect(ctx, first))
+	assert.Equal(t, Hosts{Infected: 1, Uninfected: 2}, ctx.Hosts())
 
 	Damage(ctx, first, 60)
-	assert.Equal(t, Objective{Alive: 1, Total: 2}, ctx.Objective())
-	assert.False(t, ctx.Objective().Complete())
-
-	Damage(ctx, player, 100)
-	assert.Equal(t, Objective{Alive: 1, Total: 2}, ctx.Objective(), "the death of the player is not counted")
+	assert.Equal(t, Hosts{Uninfected: 2, Dead: 1}, ctx.Hosts(), "an infected one that has died is dead, and no longer infected")
 
 	Damage(ctx, second, 100)
-	assert.Equal(t, Objective{Alive: 0, Total: 2}, ctx.Objective())
-	assert.True(t, ctx.Objective().Complete())
-	assert.Equal(t, "Complete", ctx.Objective().Progress())
+	assert.Equal(t, Hosts{Uninfected: 1, Dead: 2}, ctx.Hosts())
+	assert.Equal(t, 3, ctx.Hosts().Total(), "the dead stay in the total")
+
+	Infect(ctx, player)
+	assert.Equal(t, Hosts{Infected: 1, Dead: 2}, ctx.Hosts())
+	assert.Equal(t, "1 infected, 0 uninfected, 2 dead", ctx.Hosts().Progress())
+}
+
+// The count is of scientists, not of the npc group: a switch changes which body is an npc
+// and not how many hosts there are.
+func TestHostsAreTheSameBeforeAndAfterASwitch(t *testing.T) {
+	ctx, player := testWorld(t)
+	Infect(ctx, player)
+	other := addTestNpc(ctx)
+	Infect(ctx, other)
+
+	before := ctx.Hosts()
+	assert.True(t, Possess(ctx, player, other))
+	assert.Equal(t, before, ctx.Hosts())
+	assert.Equal(t, Hosts{Infected: 2}, ctx.Hosts())
 }

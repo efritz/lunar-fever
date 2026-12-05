@@ -248,10 +248,10 @@ told that debug is on.
   Both are green, amber under six tenths, and red under three. The fallen have no bar.
 - **Text that does not change is laid out once** (`Font.Prepare`, [engine.md](./engine.md#drawing)):
   the legend of the controls and the title of the objective in `Init`, and the health number
-  and the objective's progress again when they change, so that a frame lays out no text for
+  and the count of hosts again when it changes, so that a frame lays out no text for
   the interface.
 - **The objective is always shown** (`render/objective_hud_render_system.go`): what is
-  asked, and under it how many npcs are alive of how many there were, in the top left
+  asked, and under it how many scientists are infected, uninfected, and dead, in the top left
   corner of the window. The panel that tab holds up says the same in the middle of the
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the

@@ -15,17 +15,17 @@ type ObjectiveMenu struct {
 	transition *view.Transition
 	texture    rendering.Texture
 
-	// objective is asked on every frame for how far the objective of the game beneath the
+	// hosts is asked on every frame for how far the objective of the game beneath the
 	// panel has got, which goes on while the panel is up.
-	objective func() world.Objective
+	hosts func() world.Hosts
 }
 
 // ObjectiveMenu returns the panel shown over the game for as long as tab is held. It
 // shows what the game asks of the player and how far that has got, which it asks of
-// objective on every frame.
-func (s *Screens) ObjectiveMenu(objective func() world.Objective) view.View {
+// hosts on every frame.
+func (s *Screens) ObjectiveMenu(hosts func() world.Hosts) view.View {
 	return s.transition(func(transition *view.Transition) view.View {
-		return &ObjectiveMenu{Context: s.engineCtx, transition: transition, objective: objective}
+		return &ObjectiveMenu{Context: s.engineCtx, transition: transition, hosts: hosts}
 	})
 }
 
@@ -52,11 +52,11 @@ func (m *ObjectiveMenu) Render(elapsedMs int64) {
 		constants.DisplayHeight/2, // h
 		rendering.WithColor(rendering.Color{1, 1, 1, .75 * m.transition.Alpha()}))
 
-	objective := m.objective()
+	hosts := m.hosts()
 	color := rendering.Color{0, 0, 0, m.transition.Alpha()}
 	m.drawCentered(constants.DisplayHeight/2-20, "OBJECTIVE", 0.4, color)
 	m.drawCentered(constants.DisplayHeight/2+20, world.ObjectiveText, 0.6, color)
-	m.drawCentered(constants.DisplayHeight/2+60, objective.Progress(), 0.4, color)
+	m.drawCentered(constants.DisplayHeight/2+60, hosts.Progress(), 0.4, color)
 	m.SpriteBatch.End()
 }
 

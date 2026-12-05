@@ -198,7 +198,7 @@ func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
 	assert.True(t, w.Infected(w.PlayerCollection.Entities()[0]), "the player is patient zero")
 	assert.Len(t, w.RoverCollection.Entities(), 1)
 	assert.Len(t, w.NpcCollection.Entities(), 2)
-	assert.Equal(t, world.Objective{Alive: 2, Total: 2}, w.Objective())
+	assert.Equal(t, world.Hosts{Infected: 1, Uninfected: 2}, w.Hosts(), "patient zero, and the npcs")
 }
 
 // The objects of a map from the editor are the items placed on it, each in the middle of
