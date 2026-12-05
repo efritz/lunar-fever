@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/edits"
 )
@@ -126,7 +127,7 @@ func itemTool(kind maps.ItemKind, name, hint string) *tool {
 		icon: func(fill fillRect, x, y, size float32) {
 			inner := size * itemSize(kind) / tileSize
 			fill(x, y, size, size, iconFloorColor)
-			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, itemColor(kind))
+			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, maprender.ItemColor(kind))
 		},
 	}
 }
@@ -141,23 +142,6 @@ func itemSize(kind maps.ItemKind) float32 {
 		return tileSize - 8
 	default:
 		return 16
-	}
-}
-
-// itemColor returns the color an item of a kind is drawn in, on the map and on the button
-// of its tool. The charge has the color it has in the game.
-func itemColor(kind maps.ItemKind) rendering.Color {
-	switch kind {
-	case maps.ItemCharge:
-		return rendering.Color{0.95, 0.55, 0.1, 1}
-	case maps.ItemPlayer:
-		return rendering.Color{0.25, 0.8, 0.35, 1}
-	case maps.ItemNpc:
-		return rendering.Color{0.3, 0.55, 0.95, 1}
-	case maps.ItemRover:
-		return rendering.Color{0.45, 0.45, 0.5, 1}
-	default:
-		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}
 }
 

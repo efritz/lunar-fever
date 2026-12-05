@@ -18,8 +18,8 @@ const (
 	// ItemNpc is where an npc starts.
 	ItemNpc
 
-	// itemKinds is how many kinds of item there are.
-	itemKinds
+	// ItemKinds is how many kinds of item there are, and so one past the last of them.
+	ItemKinds
 )
 
 // Single returns true for a kind of item that a map has at most one of.

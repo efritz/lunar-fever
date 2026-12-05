@@ -100,7 +100,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] One table of item colors.
+- [x] 2026-12-05: One table of item colors.
 - [ ] An air lock item.
 - [ ] The lock in the world.
 - [ ] The rule, in one place.
@@ -119,6 +119,8 @@ longer does until the end. What a page says of work that is not built yet is not
   rule beyond the first is built.
 
 ## Discoveries
+
+- 2026-12-05: Only the charge is both an item and an object, so the "one table" is the table of items, `maprender.ItemColor` (a package both the editor and the render system import), and `objectColor` reads the charge's row from it. The beacon is an object with no item.
 
 ## Where it went in docs
 

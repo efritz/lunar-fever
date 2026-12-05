@@ -157,7 +157,7 @@ func TestMapWriteRefusesWhatCouldNotBeReadBack(t *testing.T) {
 	for name, item := range map[string]Item{
 		"off the map": charge(2, 0),
 		"above it":    charge(-1, 0),
-		"of no kind":  {Kind: itemKinds, Tile: Tile{0, 0}},
+		"of no kind":  {Kind: ItemKinds, Tile: Tile{0, 0}},
 	} {
 		var buf bytes.Buffer
 		err := WriteMap(m, &Items{items: []Item{item}}, &buf)
@@ -190,7 +190,7 @@ func TestMapReadCorruptSectionIsAnError(t *testing.T) {
 		{name: "more items than tiles", data: encode(sectionItems, 5)},
 		{name: "an item missing", data: encode(sectionItems, 2, 0, 0, 0), is: io.ErrUnexpectedEOF},
 		{name: "an item cut short", data: encode(sectionItems, 1, 0, 1), is: io.ErrUnexpectedEOF},
-		{name: "a kind there is none of", data: encode(sectionItems, 1, int64(itemKinds), 0, 0)},
+		{name: "a kind there is none of", data: encode(sectionItems, 1, int64(ItemKinds), 0, 0)},
 		{name: "a negative kind", data: encode(sectionItems, 1, -1, 0, 0)},
 		{name: "a row off the map", data: encode(sectionItems, 1, 0, 2, 0)},
 		{name: "a negative column", data: encode(sectionItems, 1, 0, 0, -1)},

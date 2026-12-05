@@ -49,7 +49,7 @@ func ReadMap(r io.Reader) (*TileMap, *Items, error) {
 
 	items := NewItems()
 	taken := map[Tile]bool{}
-	var kinds [itemKinds]int
+	var kinds [ItemKinds]int
 	for len(data) > 0 {
 		section, err := next("the number of a section")
 		if err != nil {
@@ -76,7 +76,7 @@ func ReadMap(r io.Reader) (*TileMap, *Items, error) {
 			}
 
 			kind, row, col := values[0], values[1], values[2]
-			if kind < 0 || kind >= int64(itemKinds) {
+			if kind < 0 || kind >= int64(ItemKinds) {
 				return nil, nil, fmt.Errorf("%w: item %d is of kind %d", ErrMapSection, i, kind)
 			}
 			if row < 0 || row >= int64(m.height) || col < 0 || col >= int64(m.width) {
@@ -113,15 +113,15 @@ func WriteMap(m *TileMap, items *Items, w io.Writer) error {
 		buf = binary.AppendVarint(buf, sectionItems)
 		buf = binary.AppendVarint(buf, int64(len(placed)))
 
-		var kinds [itemKinds]int
+		var kinds [ItemKinds]int
 		for i, item := range placed {
-			if item.Kind >= 0 && item.Kind < itemKinds {
+			if item.Kind >= 0 && item.Kind < ItemKinds {
 				if kinds[item.Kind]++; kinds[item.Kind] > 1 && item.Kind.Single() {
 					return fmt.Errorf("%w: item %d is the second of kind %d, which a map has one of", ErrMapSection, i, item.Kind)
 				}
 			}
 
-			if item.Kind < 0 || item.Kind >= itemKinds || !m.inBounds(item.Tile.Row, item.Tile.Col) {
+			if item.Kind < 0 || item.Kind >= ItemKinds || !m.inBounds(item.Tile.Row, item.Tile.Col) {
 				return fmt.Errorf("%w: item %d of kind %d at row %d and column %d", ErrMapSection, i, item.Kind, item.Tile.Row, item.Tile.Col)
 			}
 

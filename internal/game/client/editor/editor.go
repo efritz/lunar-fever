@@ -334,7 +334,7 @@ func (e *Editor) Render(elapsedMs int64) {
 	for _, item := range e.items.On(e.tileMap) {
 		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
 		size := itemSize(item.Kind)
-		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, itemColor(item.Kind))
+		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, maprender.ItemColor(item.Kind))
 	}
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)
