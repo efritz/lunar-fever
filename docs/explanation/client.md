@@ -32,14 +32,19 @@ manager, and a render manager, and is the only place the systems of the game are
 - **Render** is three managers and then the interface, whose layers are one list of the draw
   order, from the ground up. Systems that share a layer draw in the order they were added.
   A new render system takes the layer of what it should cover.
-  - **The scene** (layers 0 to 5) is drawn into a target of its own.
+  - **The scene** (layers 0 to 5) is drawn into a target of its own while an effect is
+    moving the picture, and over the window itself while none is.
   - **The distortion** is what `client/effects` draws into a second, smaller target: for each
     part of the picture of the world, how far to move it, in units of the world. The
     effects are in `newDistortionSystems`, each drawn through the camera like the scene.
   - **The composite** (`effects.Composite.Render`, in the `scene`, `distortion`, and
     `composite` telemetry spans) then draws the scene over the window, moved by the
     distortion. Where nothing was drawn into the distortion the picture is the scene to the
-    byte, which is every frame of a base that nothing has breached.
+    byte, so a frame in which no ring is going out (`Shockwaves.Active`) and no wind blows
+    (no burst, and a flow field that holds nothing, `FlowField.Quiet`) is the systems of the
+    scene drawn over the window and nothing else: no scene target, no distortion buffer, and
+    no pass. That is every frame of a base that nothing has breached. The frame after the
+    last burst ends is still the full pass, which writes the zeroed field.
   - **The overlay** (layers 6 to 10) is drawn through the camera onto the window over that
     picture, so nothing that moves the scene reaches the prompts, labels, bars, and the
     radial menu.

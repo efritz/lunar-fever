@@ -120,7 +120,7 @@ takes well under a millisecond.
   Those are the small part: 0.15 ms of a breach on the default map.
 - **A room of the mesh is as large as the floor a body can walk over without a door**, so
   the default map is four of them, and one is most of the base. A breach beside that one
-  builds it again: 1.3 ms for most edges of the default map and 2.4 ms for the wall
+  builds it again: 1.3 ms for most edges of the default map and 2.5 ms for the wall
   between its two largest rooms
   ([profiling.md](./profiling.md#what-is-expensive-today)). A base of many rooms behind
   doors pays for the rooms at the hole. Building less than a room is not done: the
@@ -215,7 +215,7 @@ of the bursts to the bodies of the world.
   the way from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`,
   where the tiles are the length of the way and not the number of steps, so it is stronger
   across a room on the diagonal than the steps along the sides were.
-- Working out the way costs 161 microseconds for a hole in the hull of the hub of the default
+- Working out the way costs 162 microseconds for a hole in the hull of the hub of the default
   map, from 35 for steps alone (`BenchmarkVentHullOfDefaultMap`), and a breach builds the
   mesh in a millisecond or more besides. It is done when a burst begins and when a breach or
   a seal changes the rooms, and not on the updates that an open door passes air on: the
