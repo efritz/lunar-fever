@@ -8,7 +8,7 @@ description: Add an ECS system or component to Lunar Fever in the right layer, r
 A system is anything with `Process(elapsedMs int64)` (`internal/engine/core/ecs/system`). It may
 also have `Init`, which the manager calls before the first `Process`, and `Exit`; leave out
 the ones that would be empty. Where it lives is decided by what it touches, and that
-decision is the one that is expensive to get wrong: `docs/layering.md`.
+decision is the one that is expensive to get wrong: `docs/reference/layering.md`.
 
 ## 1. Pick the package
 

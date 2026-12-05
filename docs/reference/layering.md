@@ -1,5 +1,7 @@
 # Layering
 
+**Kind:** reference
+
 Which package may import which. The directory tree is the architecture: every Go package
 under `assets`, `cmd`, and `internal` belongs to exactly one layer below, and a layer may
 import only the layers its section names.
@@ -32,7 +34,7 @@ simulator.
   cgo there, and run once, by `go test` with cgo on.
 - A `**Deterministic:**` line names the packages of a layer that the
   `simulation_determinism` linter covers (`yes` for all of them). The linter reads these
-  lines and the `**Packages:**` lines when it runs, from the nearest `docs/layering.md`
+  lines and the `**Packages:**` lines when it runs, from the nearest `docs/reference/layering.md`
   above the package it is looking at, so a package marked here is covered with no change to
   `dev/linters` and no rebuild of `./custom-gcl`. It reports a finding on every package
   it analyzes, and does not pass quietly, when it cannot find or read the document or finds
@@ -96,7 +98,7 @@ an `assets.Source` to load them from; the engine does not import this package.
 
 ### updates
 
-What the program says to the release server ([releases.md](./explanation/releases.md)): the check for
+What the program says to the release server ([releases.md](../explanation/releases.md)): the check for
 a newer release, the exchange of the running binary for it, and the feedback a player
 sends. It knows the release server and the names of its files, and nothing of the game,
 the engine, or a window: it imports nothing of this module. The menus (`client/menu`)
@@ -172,7 +174,7 @@ A concern that needs nothing of the `World` is a package beneath it that does no
 A concern goes there only when its logic can be written against the tile map, the rooms,
 or a body. Health, doors, interaction, and the making of entities are functions of the
 whole `World` and systems that embed it, and stay in `world`
-([world.md](./explanation/world.md#decisions)).
+([world.md](../explanation/world.md#decisions)).
 
 The rest imports `world` and is not imported by it:
 
@@ -223,7 +225,7 @@ it:
   world over the window moved by what the effects drew into the distortion buffer, and the
   effects, such as the wind and the ring that goes out from a breach.
 - `client/sound` is what the game sounds like: it hears what the world announces and asks
-  the player of the engine for a sound ([audio.md](./audio.md)).
+  the player of the engine for a sound ([audio.md](../explanation/audio.md)).
 - `client/gameplay` is the view of a game. It is the one place that knows every system of
   the game, and adds them to the update and render managers in the order they run.
 - `client/savedmap` reads and writes `map.dat`, the map the editor saves and the game

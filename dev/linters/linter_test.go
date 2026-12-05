@@ -63,13 +63,13 @@ func TestParseDeterministicPackages(t *testing.T) {
 func TestDeterministicPackagesFailLoudly(t *testing.T) {
 	t.Run("no document", func(t *testing.T) {
 		if _, err := loadDeterministicPackages(t.TempDir()); err == nil {
-			t.Error("expected an error when no docs/layering.md is above the package")
+			t.Error("expected an error when no docs/reference/layering.md is above the package")
 		}
 	})
 
 	t.Run("no deterministic package", func(t *testing.T) {
 		dir := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(dir, "docs", "reference"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, layeringDoc), []byte("### One\n\n**Packages:** `a`.\n"), 0o644); err != nil {

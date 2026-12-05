@@ -90,7 +90,7 @@ func (d *CameraDirector) Process(elapsedMs int64) {
 }
 
 // jitter draws from the shared random source. A camera shake is not part of the world, which
-// may not use it (docs/layering.md, "Determinism").
+// may not use it (docs/reference/layering.md, "Determinism").
 func jitter(min, max float32) float32 {
 	return min + rand.Float32()*(max-min)
 }

@@ -86,15 +86,15 @@ if [[ -z "${BIN}" ]]; then
     BIN="${PWD}/custom-gcl"
 fi
 
-# The simulation_determinism linter reads the packages it covers from docs/layering.md when it
+# The simulation_determinism linter reads the packages it covers from docs/reference/layering.md when it
 # runs, which keeps the document out of the stamp above and so out of the rebuild. But
 # golangci-lint caches findings by the sources of a package and the configuration, not by
 # files a linter reads, so a package newly marked deterministic would be served its old, empty
 # result. The cache therefore has a directory for each version of the lines the linter reads;
 # an edit to them starts a cold cache, and an edit to anything else keeps the warm one.
-[[ -f docs/layering.md ]] || incomplete "docs/layering.md is missing, and the simulation_determinism linter reads the packages it covers from it"
-LAYERING_KEY="$(grep -E '^\*\*(Packages|Deterministic):\*\*' docs/layering.md | sha256 | cut -c1-12)" ||
-    incomplete "could not hash docs/layering.md"
+[[ -f docs/reference/layering.md ]] || incomplete "docs/reference/layering.md is missing, and the simulation_determinism linter reads the packages it covers from it"
+LAYERING_KEY="$(grep -E '^\*\*(Packages|Deterministic):\*\*' docs/reference/layering.md | sha256 | cut -c1-12)" ||
+    incomplete "could not hash docs/reference/layering.md"
 CACHE_BASE="${GOLANGCI_LINT_CACHE:-$("${BIN}" cache status | sed -n 's/^Dir: //p')}"
 [[ -n "${CACHE_BASE}" ]] || incomplete "could not find the golangci-lint cache directory"
 export GOLANGCI_LINT_CACHE="${CACHE_BASE}-layering-${LAYERING_KEY}"

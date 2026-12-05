@@ -13,7 +13,7 @@
 #   generate      ./scripts/generate.sh, which makes the files that are not committed
 #   harness       ./scripts/harness-lint.sh
 #   build         go build ./internal/... ./dev/...   (compiles every package without linking)
-#   headless      the layers docs/layering.md marks headless build and vet, tests included,
+#   headless      the layers docs/reference/layering.md marks headless build and vet, tests included,
 #                 with CGO_ENABLED=0, and cmd/simulate and cmd/scale link without it
 #   programs      go build ./cmd/... with external linking (the game, the simulator, and the
 #                 release server, which is deployed from here, all link)

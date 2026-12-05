@@ -9,7 +9,7 @@ import (
 )
 
 // The layering check keeps three descriptions of the architecture in step: the layers in
-// docs/layering.md, the directories that hold Go packages, and the depguard rules in
+// docs/reference/layering.md, the directories that hold Go packages, and the depguard rules in
 // .golangci.yml that enforce what each layer may import.
 //
 // Each layer section of the document carries two machine-read lines:
@@ -33,7 +33,7 @@ import (
 // **Deterministic:** line names a package that is not on its layer's **Packages:** line, and
 // when no layer has one.
 const (
-	layeringDoc  = "docs/layering.md"
+	layeringDoc  = "docs/reference/layering.md"
 	golangciFile = ".golangci.yml"
 )
 

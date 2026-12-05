@@ -13,7 +13,7 @@ import (
 )
 
 // The simulation_determinism linter learns which packages are deterministic from
-// docs/layering.md when it runs, and not from a list compiled into the binary. Adding a
+// docs/reference/layering.md when it runs, and not from a list compiled into the binary. Adding a
 // package to a layer then changes a document and not the linter, so the stamp of
 // ./custom-gcl in scripts/lint.sh does not change and nothing needs rebuilding.
 //
@@ -29,7 +29,7 @@ import (
 // golangci-lint caches the findings for a package by its sources, not by this document, so
 // scripts/lint.sh keeps a cache for each version of the document's package lines.
 
-const layeringDoc = "docs/layering.md"
+const layeringDoc = "docs/reference/layering.md"
 
 var (
 	layerHeading      = regexp.MustCompile("(?m)^### ")
@@ -77,7 +77,7 @@ func parseDeterministicPackages(doc string) []string {
 	return found
 }
 
-// layeringDocFrom finds docs/layering.md by walking up from dir to the root of the checkout. It does not use the working
+// layeringDocFrom finds docs/reference/layering.md by walking up from dir to the root of the checkout. It does not use the working
 // directory, which golangci-lint leaves wherever it was started, and it finds the document
 // of the tree the package is in, so a worktree reads its own and a fixture under testdata
 // reads the one beside it.

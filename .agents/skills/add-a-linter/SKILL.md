@@ -23,7 +23,7 @@ Then pick the cheapest tool that holds it:
 
 | The rule is about...                          | Use                                                        |
 | --------------------------------------------- | ---------------------------------------------------------- |
-| which package may import which                | a depguard rule in `.golangci.yml` and `docs/layering.md`  |
+| which package may import which                | a depguard rule in `.golangci.yml` and `docs/reference/layering.md`  |
 | a function that must not be called somewhere  | `forbidigo` in `.golangci.yml`, if a pattern is enough     |
 | the shape of code, or anything needing types  | a custom linter in `dev/linters`                           |
 | documents, configuration, or files existing   | a check in `dev/harness-lint`                              |
@@ -43,7 +43,7 @@ Then pick the cheapest tool that holds it:
    the rule is about tests (`newFileLinter` already does). Do not compile in a list that
    changes as the game grows: any edit under `dev/linters` changes the stamp in
    `scripts/lint.sh` and forces a rebuild that needs the network. Read it from a document
-   when the linter runs, as `simulation_determinism` reads `docs/layering.md`
+   when the linter runs, as `simulation_determinism` reads `docs/reference/layering.md`
    (`layering.go`, with `newGatedFileLinter`, which reports a finding when the document
    cannot be read: golangci-lint drops an error returned by an analyzer and the run reads
    as clean). golangci-lint caches findings by sources, so also make `scripts/lint.sh`

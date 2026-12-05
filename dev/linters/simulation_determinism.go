@@ -18,7 +18,7 @@ func init() {
 const simulationDeterminismHelp = `
   The world must do the same thing on every run with the same seed: the fixed scenarios, the
   before-and-after comparison of cmd/simulate output, and profiles that can be compared all
-  depend on it (docs/layering.md, "Determinism").`
+  depend on it (docs/reference/layering.md, "Determinism").`
 
 var randomConstructors = map[string]bool{
 	"New":        true,
@@ -36,12 +36,12 @@ var randomConstructors = map[string]bool{
 // (see orderInsensitive). Every other one needs sorted keys, or a
 // //nolint:simulation_determinism comment saying why the order cannot reach the result.
 //
-// The packages are the ones docs/layering.md marks on its **Deterministic:** lines, read when
+// The packages are the ones docs/reference/layering.md marks on its **Deterministic:** lines, read when
 // the linter runs (layering.go), so that listing a package there is all it takes. A package
 // beneath a listed one is not covered until it is listed.
 var simulationDeterminismLinter = newGatedFileLinter(
 	"simulation_determinism",
-	"Reports wall clock reads, the shared random source, and map iteration in the packages docs/layering.md marks deterministic.",
+	"Reports wall clock reads, the shared random source, and map iteration in the packages docs/reference/layering.md marks deterministic.",
 	isDeterministicPackage,
 	func(pass *analysis.Pass, file *ast.File) {
 		functionBodies(file, func(body *ast.BlockStmt) {

@@ -80,7 +80,7 @@ linters:
       require-explanation: true
 
     depguard:
-      # Each rule below is one layer of docs/layering.md, which names the rule. The
+      # Each rule below is one layer of docs/reference/layering.md, which names the rule. The
       # harness-lint `layering` check fails when the two disagree.
       #
       # Every rule has the same shape: lax mode, deny the whole module and the window
@@ -104,9 +104,9 @@ linters:
             - "**/internal/constants/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: internal/constants holds values that every layer may read, so it may import nothing of the game (docs/layering.md)
+              desc: internal/constants holds values that every layer may read, so it may import nothing of the game (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: internal/constants is headless and may not link the window libraries (docs/layering.md)
+              desc: internal/constants is headless and may not link the window libraries (docs/reference/layering.md)
 
         updates-import-nothing:
           list-mode: lax
@@ -114,9 +114,9 @@ linters:
             - "**/internal/updates/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: internal/updates is the release update check, which knows the release server and nothing of the game or the engine, so it may import nothing of this module (docs/layering.md)
+              desc: internal/updates is the release update check, which knows the release server and nothing of the game or the engine, so it may import nothing of this module (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: internal/updates is headless and may not link the window libraries (docs/layering.md)
+              desc: internal/updates is headless and may not link the window libraries (docs/reference/layering.md)
 
         common-is-pure:
           list-mode: lax
@@ -126,9 +126,9 @@ linters:
             - "**/internal/common/math/mathtest/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: internal/common holds helpers that know nothing of the game and may import only itself (docs/layering.md)
+              desc: internal/common holds helpers that know nothing of the game and may import only itself (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: internal/common is headless and may not link the window libraries (docs/layering.md)
+              desc: internal/common is headless and may not link the window libraries (docs/reference/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
 
@@ -148,11 +148,11 @@ linters:
             - "**/internal/engine/core/telemetry/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/layering.md)
+              desc: the engine core may import only internal/common and the rest of the engine core; the simulator builds from it without cgo (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: the engine core is headless and may not link the window libraries (docs/layering.md)
+              desc: the engine core is headless and may not link the window libraries (docs/reference/layering.md)
             - pkg: github.com/ebitengine
-              desc: the engine core is headless and may not open a sound device; the mixer is here and the device is in internal/engine/window/audio (docs/layering.md)
+              desc: the engine core is headless and may not open a sound device; the mixer is here and the device is in internal/engine/window/audio (docs/reference/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/engine/core
@@ -169,7 +169,7 @@ linters:
             - "**/internal/engine/window/view/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the engine knows nothing of the game, its constants and art included, and may import only internal/common and itself (docs/layering.md)
+              desc: the engine knows nothing of the game, its constants and art included, and may import only internal/common and itself (docs/reference/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/engine
@@ -184,9 +184,9 @@ linters:
             - "**/internal/game/maps/rooms/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the other map packages (docs/layering.md)
+              desc: the tile map and navigation mesh may import only internal/common, internal/constants, and the other map packages (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: the map packages are headless and may not link the window libraries (docs/layering.md)
+              desc: the map packages are headless and may not link the window libraries (docs/reference/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/constants
@@ -207,9 +207,9 @@ linters:
             - "**/internal/game/world/worldtest/*.go"
           deny:
             - pkg: github.com/efritz/lunar-fever
-              desc: the world may import only internal/common, internal/constants, the engine core, and the map packages; it knows nothing of the window, the keyboard, or drawing (docs/layering.md)
+              desc: the world may import only internal/common, internal/constants, the engine core, and the map packages; it knows nothing of the window, the keyboard, or drawing (docs/reference/layering.md)
             - pkg: github.com/go-gl
-              desc: the world is headless and may not link the window libraries (docs/layering.md)
+              desc: the world is headless and may not link the window libraries (docs/reference/layering.md)
           allow:
             - github.com/efritz/lunar-fever/internal/common
             - github.com/efritz/lunar-fever/internal/constants
