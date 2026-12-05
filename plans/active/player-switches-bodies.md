@@ -90,8 +90,8 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: An infected patient item.
 - [x] 2026-12-05: `world.Possess`.
 - [x] 2026-12-05: The offer.
-- [ ] What watches the player.
-- [ ] The choice is shown.
+- [x] 2026-12-05: What watches the player.
+- [x] 2026-12-05: The choice is shown.
 - [ ] The old body.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -109,6 +109,11 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: One controlled body at a time. Controlling a group is not yet.
 
 ## Discoveries
+
+- 2026-12-05: Every client system found the player through `PlayerCollection` on each
+  update or frame, so a switch needed only two fixes: the interaction system set a cooldown
+  on the component it held, which a switch has moved to the new body, and the camera, which
+  never followed the player, now eases to the entered body (`camera_follow_system.go`).
 
 - 2026-12-05: `InteractableInReach` does not rank kinds: the nearest thing wins and a tie goes
   to the earlier kind in the order it is looked for. The infected scientist is looked for

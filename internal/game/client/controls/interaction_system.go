@@ -71,7 +71,11 @@ func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponen
 
 	if action, ok := s.InteractionMenu.Chosen(); ok && world.Interact(s.World, player, s.InteractionMenu.Target, action) {
 		interactionComponent.Interacting = true
-		interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
+
+		// A switch to another body takes the component along, with no cooldown to wait out
+		if s.InteractionComponentManager.HasComponent(player) {
+			interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
+		}
 	}
 
 	s.InteractionMenu.Close()

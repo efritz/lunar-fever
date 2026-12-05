@@ -141,6 +141,7 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console) *syst
 		controls.NewPlayerMovementSystem(gameCtx),
 		controls.NewRoverMovementSystem(gameCtx),
 		controls.NewCameraMovementSystem(gameCtx),
+		controls.NewCameraFollowSystem(gameCtx),
 		controls.NewInteractionSystem(gameCtx),
 		controls.NewDropKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
@@ -206,6 +207,7 @@ func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(debug.NewNpcMovementRenderSystem(gameCtx), 8)
 	manager.Add(debug.NewPressureForceRenderSystem(gameCtx), 8)
 	manager.Add(render.NewNpcOverlayRenderSystem(gameCtx), 9)
+	manager.Add(render.NewSwitchMarkerRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
 	return manager

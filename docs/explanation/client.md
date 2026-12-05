@@ -66,7 +66,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
   | 8     | debug: npc routes and paths, the force of air on bodies                 |
-  | 9     | the npc health bars and badges (one system, one pass over the npcs)     |
+  | 9     | the npc health bars and badges (one system, one pass over the npcs), and the ring around a body the player can switch to |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
   space goes through the sprite batch, and the interface is drawn in window space.
@@ -149,7 +149,8 @@ network turned off, and a view that puts itself above the others takes the pictu
 world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (`camera.Controller`,
-[engine.md](./engine.md)), interaction, the drop key, the damage key (which exists to try out
+[engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
+into), interaction, the drop key, the damage key (which exists to try out
 a wound without finding a hazard), the poison key (which releases poison at the mouse), and
 the npc command. The key each reads is listed in
 [controls](../reference/controls.md).
@@ -176,7 +177,9 @@ the world's ([world.md](./world.md#the-rover)).
 `internal/game/client/camera_director.go`.
 
 - **The camera does not follow the player.** It is panned by hand, and space eases it to
-  the player.
+  the player. The one thing that moves it is a switch of bodies: the camera follow system
+  (`controls/camera_follow_system.go`) hears `EntityPossessed` and eases the camera to the
+  body that was entered over 600 milliseconds.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
   Today only a breach shakes it.
@@ -221,6 +224,16 @@ told that debug is on.
 - An open door is not drawn, and a locked one is drawn in red and one an air lock keeps shut for someone at it in amber
   ([rooms.md](./rooms.md#air-locks)). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
+- **What follows the player is found through `PlayerCollection` on every update and frame**,
+  and not kept: the controls, the HUDs, the prompt, and the centering key read the body the
+  player is now. A switch of bodies ([world.md](./world.md#the-controlled-body)) therefore
+  needs nothing of them but the menu, which the interaction system closes when it does the
+  choice, and the cooldown, which it does not set on a body that has moved
+  (`controls/interaction_system.go`). A body that was left is an npc and is drawn as one,
+  with a health bar and a badge.
+- **The ring around a body the player can switch to** (`render/switch_marker_render_system.go`)
+  is a twelve-sided line in a placeholder green around each scientist that is infected and
+  alive, other than the one the player is, in the overlay.
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
