@@ -109,7 +109,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] Keys do not reach the game while the console is open.
+- [x] 2026-12-05: Keys do not reach the game while the console is open (`KeyboardState.Capture`; the console and the test of the player are in the milestones below).
 - [ ] The console, headless.
 - [ ] The window.
 - [ ] The counter stays on stdout.
@@ -125,6 +125,13 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: The lines mode goes with the panel, since the window now takes the lines, and the
   Windows build, which had no console, has one. Chosen over keeping it for scripts, if nothing
   uses it. Check in milestone 5.
+
+- 2026-12-05: Keys are kept from the game by `KeyboardState.Capture` in the engine's input
+  package, the second choice of milestone 1: the keyboard reports nothing and `Captured`
+  reports the keys. Chosen over a flag, and over swapping `GameContext.Keyboard`, because the
+  camera controller holds the keyboard it was made with, so a swapped one would be missed. A
+  console that is closed by escape releases, and the keyboard stays silent for the rest of
+  that update so that escape does not also open the pause menu.
 
 ## Discoveries
 

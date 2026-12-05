@@ -401,6 +401,12 @@ directory to write to:
 - **Text is read as characters and not as keys.** `Keyboard.Typed` is what was typed
   since the last update, as the player's layout and shift make it. Nothing but a text box
   reads it, and what is typed with none open is dropped.
+- **A keyboard can be captured.** `Capture` has the keyboard report no key and no character
+  from then on, including the rest of the update, and `Captured` is a second keyboard that
+  reports them. Keys are still followed, so what is held is down again after `Release`,
+  which keeps the keyboard silent until the next update so that the key that released it
+  reaches nothing. Whatever reads text from a game that goes on running, such as the debug
+  console, captures, and so a control added later needs no check.
 - Only the left and right mouse buttons are followed. What the wheel turns between two
   updates is added up and read as `ScrollDelta`.
 - The mouse position is in the window's coordinates, which are the world's units at a zoom

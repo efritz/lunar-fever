@@ -18,6 +18,13 @@ type KeyboardState struct {
 	nextStruck KeySet
 	typed      []rune
 	nextTyped  []rune
+
+	// capturing is true from Capture until the Update after Release, and over that time
+	// everything the keyboard has to say is said by taken instead: this keyboard reports
+	// no key down and no character typed. releasing is Release having been called.
+	capturing bool
+	releasing bool
+	taken     *KeyboardState
 }
 
 type KeySet datastructures.Set[glfw.Key]
@@ -61,6 +68,55 @@ func (s *KeyboardState) Update() {
 	s.struck, s.nextStruck = s.nextStruck, s.struck
 	clear(s.nextStruck)
 	s.typed, s.nextTyped = s.nextTyped, s.typed[:0]
+
+	if s.releasing {
+		s.capturing, s.releasing = false, false
+	}
+	if s.capturing {
+		s.take()
+	}
+}
+
+// Capture takes the keyboard for something that reads text, such as a console: from now,
+// including the rest of this update, the keyboard reports nothing, and Captured reports what
+// it would have. The keys are still followed, so that what is held when the capture ends is
+// down again.
+func (s *KeyboardState) Capture() {
+	if s.taken == nil {
+		s.taken = NewKeyboardState()
+	}
+
+	s.capturing, s.releasing = true, false
+	s.take()
+}
+
+// Release ends a capture. The keyboard says nothing until the next update, so that the key
+// that ended it is not also pressed for whatever reads the keyboard after.
+func (s *KeyboardState) Release() {
+	if s.capturing {
+		s.releasing = true
+	}
+}
+
+// Captured returns the keyboard as it would be reported without the capture. It is the
+// same keyboard each time, updated whenever this one is.
+func (s *KeyboardState) Captured() *KeyboardState {
+	return s.taken
+}
+
+// take moves what the keyboard reports to the captured keyboard, and leaves this one
+// reporting nothing.
+func (s *KeyboardState) take() {
+	t := s.taken
+	t.curr, s.curr = s.curr, t.curr
+	t.prev, s.prev = s.prev, t.prev
+	t.struck, s.struck = s.struck, t.struck
+	clear(s.curr)
+	clear(s.prev)
+	clear(s.struck)
+
+	t.typed = append(t.typed[:0], s.typed...)
+	s.typed = s.typed[:0]
 }
 
 func (s *KeyboardState) IsKeyDown(key glfw.Key) bool {

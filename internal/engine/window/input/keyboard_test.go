@@ -148,3 +148,40 @@ func TestKeyboardStateStruck(t *testing.T) {
 	assert.True(t, state.IsKeyStruck(glfw.KeyBackspace))
 	assert.False(t, state.IsKeyDown(glfw.KeyBackspace))
 }
+
+func TestKeyboardCapture(t *testing.T) {
+	k := NewKeyboardState()
+	k.OnKeyChange(glfw.KeyW, glfw.Press)
+	k.OnChar('w')
+	k.Update()
+	assert.True(t, k.IsKeyDown(glfw.KeyW))
+
+	// Taken mid-update, the keyboard is silent at once and the other has what it said.
+	k.Capture()
+	assert.False(t, k.IsKeyDown(glfw.KeyW))
+	assert.Empty(t, k.Typed())
+	assert.True(t, k.Captured().IsKeyNewlyDown(glfw.KeyW))
+	assert.Equal(t, []rune{'w'}, k.Captured().Typed())
+
+	// A key that arrives while it is taken goes to the other only.
+	k.OnKeyChange(glfw.KeyA, glfw.Press)
+	k.OnChar('a')
+	k.Update()
+	assert.False(t, k.IsKeyDown(glfw.KeyA))
+	assert.False(t, k.IsKeyStruck(glfw.KeyA))
+	assert.Empty(t, k.Typed())
+	assert.True(t, k.Captured().IsKeyNewlyDown(glfw.KeyA))
+	assert.True(t, k.Captured().IsKeyDown(glfw.KeyW))
+	assert.Equal(t, []rune{'a'}, k.Captured().Typed())
+
+	// Released, it stays silent for the rest of the update, and then what is still held is
+	// down again.
+	k.Release()
+	assert.False(t, k.IsKeyDown(glfw.KeyA))
+	k.Update()
+	assert.True(t, k.IsKeyDown(glfw.KeyA))
+	assert.True(t, k.IsKeyDown(glfw.KeyW))
+	k.OnKeyChange(glfw.KeyW, glfw.Release)
+	k.Update()
+	assert.False(t, k.IsKeyDown(glfw.KeyW))
+}
