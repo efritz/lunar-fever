@@ -76,10 +76,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
-- **Direct infection.** The body the player controls infects an npc that is a short
-  distance away, with a placeholder animation between the two. MVP: the infected state of
-  poison, caused by being near the carrier, and seen.
-  Plan: [active/direct-infection.md](./active/direct-infection.md).
 - **Spores.** The player launches a spore that acts as poison does, from the
   body they control. MVP: one launch, one spore that flies and then behaves as poison. Not
   yet: anything more than that, such as a count or a range.
@@ -106,6 +102,11 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **The body the player controls infects a scientist near it.** The owner, 2026-12-05: stand
+  within a tile and a half of a scientist for three seconds, with nothing between, and they
+  are infected, with a line and a closing ring drawn between the two
+  ([explanation/world.md](../docs/explanation/world.md#infection-by-being-near)).
 
 - **The player can absorb control of an npc, and switch between bodies.** The owner,
   2026-12-05: the player is one body at a time, and an infected scientist in reach offers

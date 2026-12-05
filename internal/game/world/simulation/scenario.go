@@ -27,7 +27,7 @@ type Actor struct {
 	// Carrier makes the body the infected one that the player is: the world sees it as the
 	// controlled body, and it infects the scientists that it stays near (the infection system).
 	// It is a scripted body, and a scenario has at most one.
-	Carrier bool
+	Carrier  bool
 	Behavior npc.Behavior // ignored by scripted bodies
 }
 

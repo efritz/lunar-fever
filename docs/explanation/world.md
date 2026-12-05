@@ -638,3 +638,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   and hurts bodies. A charge that is not by a wall is spent for nothing.
 - **`Detonate` sets off a charge whether or not it is armed.** The fuse is the charge
   system's, and whatever else comes to set a charge off calls the same function.
+- **Infection by being near is the time the updates are told, with the nearest scientist as
+  the one being infected, and no key.** Chosen over a key that infects who is in reach, which
+  is a second thing to press and not wanted yet, and over the first scientist in reach, which
+  would let two at the same distance swap places. The cost is that standing beside an npc
+  infects it, whether or not the player meant to; and a target that changes loses its time,
+  so two scientists at nearly the same distance can keep each other from being infected.
+- **What is between two bodies is the static bodies the body index finds along the line.**
+  Chosen over asking the tile map or the rooms, since a door that is shut and a fixture are
+  bodies and a tile is not: a wall, a shut door, and a fixture stop it, a scientist, a fallen
+  one, and a thing on the floor do not.
