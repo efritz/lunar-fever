@@ -406,6 +406,10 @@ update to what the player did.
   door open.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
+- **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).
+  Once every scientist has been held against the doors, the opener asks `World.MayOpen` for
+  each door that is shut and would open, in the order of the doors, and a door of no air lock is
+  always allowed. A door that is already open is not asked, so no rule shuts a door.
 - **The opener finds the doors near each scientist in a grid of the doors**, and does not
   hold every door against every scientist. It lists the doors that have a body, with where
   each is, and makes the list and the grid again when a door or a body comes or goes. So

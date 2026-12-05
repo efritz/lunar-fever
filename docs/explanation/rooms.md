@@ -98,6 +98,16 @@ way through.
   air lock. A chamber that has taken in a closet with no door of its own is the same room with
   the same doors, and is still one.
 
+- **When a door of an air lock may open is a list of rules in one place**
+  (`airLockRules`, `internal/game/world/air_lock_rule.go`). `World.MayOpen(edge, scientist)`
+  asks each `AirLockRule` in turn with a `DoorRequest` (the lock, the doorway, the door, and
+  the scientist at it), and the first that does not `Pass` decides by `Allow` or `Refuse`;
+  a door that every rule passes opens. The one rule, `otherDoorwayShut`, refuses a door while
+  a door of the other doorway is open, so the chamber is never open to both rooms. A rule
+  that overrides the controls, such as a keycard, goes in the list before it and Allows. The
+  doors are asked in the order the opener lists them, so where a scientist waits at each of
+  the two, the door that comes first opens and the other waits until it has shut.
+
 ## Breaching a wall
 
 `world.Breach(ctx, row, col, edge)` (`internal/game/world/breach.go`) takes away the wall or
