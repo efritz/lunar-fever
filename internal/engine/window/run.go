@@ -122,8 +122,7 @@ func (l *windowLoop) shouldStop() bool {
 
 func (l *windowLoop) Render(elapsedMs int64) {
 	clear := telemetry.Start("clear")
-	gl.Clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-	gl.LoadIdentity()
+	gl.Clear(gl.COLOR_BUFFER_BIT)
 	clear.End()
 
 	// The views are rendered with the batch holding what they draw, so that a system that
@@ -148,6 +147,5 @@ func (l *windowLoop) Render(elapsedMs int64) {
 
 	poll := telemetry.Start("poll")
 	glfw.PollEvents()
-	glfw.GetCurrentContext()
 	poll.End()
 }
