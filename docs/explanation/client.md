@@ -234,6 +234,11 @@ told that debug is on.
 - **The ring around a body the player can switch to** (`render/switch_marker_render_system.go`)
   is a twelve-sided line in a placeholder green around each scientist that is infected and
   alive, other than the one the player is, in the overlay.
+- **The infection under way is a line and a ring** (`render/infection_render_system.go`).
+  From the controlled body to the scientist it is infecting, in a placeholder green, the
+  line brightens and thickens as `World.Infecting().Progress()` goes from zero to one, and a
+  ring about the target closes in to the size of its body. The system keeps nothing, and
+  draws in the overlay.
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).

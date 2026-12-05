@@ -70,7 +70,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 - [x] 2026-12-05: The system.
 - [x] 2026-12-05: What it announces.
-- [ ] The picture.
+- [x] 2026-12-05: The picture.
 - [x] 2026-12-05: Dead hosts and driven ones.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
