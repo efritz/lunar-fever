@@ -36,6 +36,7 @@ var sounds = []sound{
 	{"death", "a scientist falling: a slow fall in pitch, fading out", death},
 	{"thud", "two bodies meeting: a very short low knock", thud},
 	{"hiss", "air through a hole, 1.5 seconds that join up with themselves to be looped", hiss},
+	{"hum", "a beacon: a low steady tone with a slow beat, 2 seconds that join up with themselves to be looped", hum},
 }
 
 func main() {
@@ -249,4 +250,18 @@ func writeWAV(path string, samples []float64) error {
 		pcm[i] = int16(math.Round(math.Max(-1, math.Min(1, s)) * math.MaxInt16))
 	}
 	return binary.Write(file, binary.LittleEndian, pcm)
+}
+
+// hum is a fundamental with two overtones that wavers slowly. Every frequency is a whole number
+// of cycles over the two seconds of the sound, and so is the waver (3 Hz), so the end of it runs
+// into its start without a click when it is looped.
+func hum(*noise) []float64 {
+	out := make([]float64, seconds(2))
+	for i := range out {
+		t := at(i)
+		tone := math.Sin(2*math.Pi*110*t) + 0.5*math.Sin(2*math.Pi*220*t) + 0.25*math.Sin(2*math.Pi*330*t)
+		waver := 1 + 0.25*math.Sin(2*math.Pi*3*t)
+		out[i] = tone * waver
+	}
+	return out
 }

@@ -21,10 +21,11 @@ const (
 	Hurt      audio.Sound = "hurt"
 	Death     audio.Sound = "death"
 	Thud      audio.Sound = "thud"
+	Hum       audio.Sound = "hum"
 )
 
 // Sounds are all of them, for a test that holds that each has a file.
-var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud}
+var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum}
 
 const (
 	// hearingRange is how far from the middle of the view a sound can still be heard: twenty
@@ -119,11 +120,11 @@ func (s *cueSystem) onEntityDamaged(e world.EntityDamagedEvent) {
 		return
 	}
 
-	s.playAtEntity(Hurt, e.Entity, 0.8)
+	s.playAtEntity(Hurt, e.Entity, 0.8, voicePitch(e.Entity.ID))
 }
 
 func (s *cueSystem) onEntityDied(e world.EntityDeathEvent) {
-	s.playAtEntity(Death, e.Entity, 1)
+	s.playAtEntity(Death, e.Entity, 1, voicePitch(e.Entity.ID))
 }
 
 func (s *cueSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
@@ -143,7 +144,10 @@ func (s *cueSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
 		return
 	}
 
-	s.playAtEntity(Thud, rover, 0.9*min(1, speed/thudLoudSpeed))
+	// A harder blow is louder and lower, and a glancing one lighter, so that a rover that
+	// brushes along a wall does not knock the same note each time.
+	strength := min(1, speed/thudLoudSpeed)
+	s.playAtEntity(Thud, rover, 0.9*strength, 1.2-0.4*strength)
 }
 
 func (s *cueSystem) onEntityRemoved(e entity.RemovedEvent) {
@@ -151,21 +155,37 @@ func (s *cueSystem) onEntityRemoved(e entity.RemovedEvent) {
 	s.thud.forget(e.Entity.ID)
 }
 
-// playAtEntity plays a sound where an entity is. An entity with no body is not heard.
-func (s *cueSystem) playAtEntity(sound audio.Sound, e entity.Entity, volume float32) {
+// voicePitch is the pitch of a scientist's voice, by entity id, from a little under to a little
+// over one. Each scientist has their own, which is the same every time, so that a crowd does
+// not cry out in one voice, and a test knows what to expect.
+func voicePitch(id int64) float32 {
+	return 0.9 + 0.05*float32(id%5)
+}
+
+// playAtEntity plays a sound where an entity is, at a pitch. An entity with no body is not heard.
+func (s *cueSystem) playAtEntity(sound audio.Sound, e entity.Entity, volume, pitch float32) {
 	if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e); ok {
-		s.playAt(sound, physicsComponent.Body.Position, volume)
+		s.play(sound, physicsComponent.Body.Position, volume, pitch)
 	}
 }
 
 // playAt plays a sound that happened at a position in the world, at the volume it has where it
 // happened, as heard from the middle of the view.
 func (s *cueSystem) playAt(sound audio.Sound, position math.Vector, volume float32) {
-	listener := audio.Listener{Position: s.Camera.Bounds().Center(), Range: hearingRange, PanRange: panRange}
+	s.play(sound, position, volume, 1)
+}
 
-	if options := listener.Place(position, volume); options.Volume >= inaudible {
+func (s *cueSystem) play(sound audio.Sound, position math.Vector, volume, pitch float32) {
+	if options := hearingFrom(s.GameContext, hearingRange).Place(position, volume); options.Volume >= inaudible {
+		options.Pitch = pitch
 		s.AudioContext.Play(sound, options)
 	}
+}
+
+// hearingFrom returns the listener of the game: the middle of the view, which hears as far
+// as a range.
+func hearingFrom(ctx *client.GameContext, hearing float32) audio.Listener {
+	return audio.Listener{Position: ctx.Camera.Bounds().Center(), Range: hearing, PanRange: panRange}
 }
 
 // quiet remembers when each thing last made a sound, to keep something that happens on every
