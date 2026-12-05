@@ -17,6 +17,10 @@
     {"name": "world/fixture/bench", "file": "world/fixture/bench.png"},
     {"name": "world/fixture/chair", "file": "world/fixture/chair.png"},
     {"name": "world/fixture/giant_thing", "file": "world/fixture/giant_thing.png"},
+    {"name": "world/fixture/crate", "file": "world/fixture/crate.png"},
+    {"name": "world/fixture/locker", "file": "world/fixture/locker.png"},
+    {"name": "world/fixture/console", "file": "world/fixture/console.png"},
+    {"name": "world/fixture/table", "file": "world/fixture/table.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}

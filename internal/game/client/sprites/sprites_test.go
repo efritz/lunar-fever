@@ -78,6 +78,10 @@ func TestSpritesAreTheSizeOfTheirArt(t *testing.T) {
 		"bench":     {s.Fixture("world/fixture/bench"), 64, 128},
 		"chair":     {s.Fixture("world/fixture/chair"), 64, 64},
 		"giant":     {s.Fixture("world/fixture/giant_thing"), 128, 128},
+		"crate":     {s.Fixture("world/fixture/crate"), 64, 64},
+		"locker":    {s.Fixture("world/fixture/locker"), 64, 64},
+		"console":   {s.Fixture("world/fixture/console"), 64, 64},
+		"table":     {s.Fixture("world/fixture/table"), 64, 128},
 	} {
 		w, h := size(test.texture)
 		assert.InDelta(t, test.w, w, 0.01, name)

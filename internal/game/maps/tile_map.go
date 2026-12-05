@@ -90,6 +90,10 @@ const (
 	FixtureBench
 	FixtureChair
 	FixtureGiantThing
+	FixtureCrate
+	FixtureLocker
+	FixtureConsole
+	FixtureTable
 )
 
 var Fixtures = []Fixture{
@@ -97,6 +101,10 @@ var Fixtures = []Fixture{
 	{"world/fixture/bench", 1, 2, FixtureBench},
 	{"world/fixture/chair", 1, 1, FixtureChair},
 	{"world/fixture/giant_thing", 2, 2, FixtureGiantThing},
+	{"world/fixture/crate", 1, 1, FixtureCrate},
+	{"world/fixture/locker", 1, 1, FixtureLocker},
+	{"world/fixture/console", 1, 1, FixtureConsole},
+	{"world/fixture/table", 1, 2, FixtureTable},
 }
 
 // TileMap is a grid of tiles, each constants.TileSize on a side.

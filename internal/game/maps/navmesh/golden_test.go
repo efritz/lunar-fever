@@ -453,7 +453,8 @@ func randomMap(seed int64) *maps.TileMap {
 
 	for range between(0, 2) {
 		row, col := between(1, height-2), between(1, width-2)
-		fixture := maps.Fixtures[between(1, len(maps.Fixtures)-1)]
+		// Of the first three, so that the maps are the ones the hashes were taken of
+		fixture := maps.Fixtures[between(1, int(maps.FixtureGiantThing))]
 
 		fits := true
 		for r := row; r < row+fixture.TileHeight; r++ {
