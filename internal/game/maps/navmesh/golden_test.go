@@ -346,6 +346,7 @@ func TestConstructGolden(t *testing.T) {
 func TestRebuildIsConstruct(t *testing.T) {
 	for _, goldenMap := range goldenMaps() {
 		t.Run(goldenMap.name, func(t *testing.T) {
+			t.Parallel()
 			navmeshtest.AssertRebuilds(t, goldenMap.build())
 		})
 	}
@@ -354,6 +355,7 @@ func TestRebuildIsConstruct(t *testing.T) {
 	// is most of the time this package's tests take
 	for seed := range int64(randomGoldenMaps / 3) {
 		t.Run(fmt.Sprintf("random map %d", seed), func(t *testing.T) {
+			t.Parallel()
 			navmeshtest.AssertRebuilds(t, randomMap(seed))
 		})
 	}

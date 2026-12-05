@@ -90,6 +90,8 @@ func TestConstructDefaultMapGolden(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
 			dump := navmeshtest.Dump(navmesh.Construct(testCase.build()))
 			navmeshtest.AssertGolden(t, testCase.name, dump, defaultMapGoldenHashes[testCase.name])
 		})
@@ -101,10 +103,13 @@ func TestConstructDefaultMapGolden(t *testing.T) {
 // been given, so the simulator prints what it printed when every breach built every room.
 func TestRebuildDefaultMapIsConstruct(t *testing.T) {
 	t.Run("default map", func(t *testing.T) {
+		t.Parallel()
 		navmeshtest.AssertRebuilds(t, NewDefaultTileMap())
 	})
 
 	t.Run("with benches", func(t *testing.T) {
+		t.Parallel()
+
 		m := NewDefaultTileMap()
 		m.PlaceFixture(5, 12, maps.Fixtures[maps.FixtureBench])
 		m.PlaceFixture(14, 24, maps.Fixtures[maps.FixtureBench])
