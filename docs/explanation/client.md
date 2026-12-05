@@ -367,12 +367,20 @@ breaches.
   | pause     | Resume, Main menu, Feedback, Exit. Space resumes as well; escape does not | escape in the game         |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
+  | end       | Play again, Main menu, Exit; says whether the fever spread or is gone     | the game being won or lost |
   | feedback  | none: a box to write in. Enter sends it, and escape closes it             | Feedback in the pause menu |
 - **`menu.Load` replaces every view with a new one and builds it off the game's thread**, with
   a spinner turning meanwhile. What it builds may read files and compute. Whatever touches
   the window (a texture, a draw) belongs in the `Init` of the view it returns.
 - A pause menu is over the game and takes its focus. It is an overlay only while it closes,
   so the game resumes as the menu fades.
+- **The end of a game is a panel over it** (`menu/menu_end.go`, `Screens.EndMenu`). The game
+  hears `GameWon` and `GameLost` ([world.md](./world.md#the-objective)), keeps which, and opens
+  the panel when the update that announced it is over, once: a menu is not opened in the
+  middle of an update. The panel is not an overlay, so it takes the focus and the world is
+  not updated beneath it, as beneath the pause menu. Play again loads a new game from the
+  same screens as the main menu's Play. A map from the editor with no npc on it is won in its
+  first update.
 - **The feedback box is a view over the pause menu** (`menu/menu_feedback.go`), and takes
   its focus, so a space typed in it resumes nothing. It reads the characters the keyboard
   typed and not keys ([engine.md](./engine.md#input-and-the-camera)), and takes the

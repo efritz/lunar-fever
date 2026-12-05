@@ -18,6 +18,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/client/sound"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -44,6 +45,11 @@ type Gameplay struct {
 	interfaceSystemManager  *system.Manager
 	composite               *effects.Composite
 	shockwaves              *effects.Shockwaves
+
+	// ended is how the game ended, which the world announces in the update it ends in, and
+	// is Playing until then. endShown says that the panel of the end is up.
+	ended    world.Outcome
+	endShown bool
 
 	// slowedCarryMs is the time not yet handed to the world while it runs slowly, less
 	// than a millisecond of the world's time.
@@ -122,6 +128,9 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 		shockwaves:              shockwaves,
 		console:                 console,
 	}
+
+	gameCtx.GameWon.Subscribe(func(world.GameWonEvent) { g.ended = world.Won })
+	gameCtx.GameLost.Subscribe(func(world.GameLostEvent) { g.ended = world.Lost })
 
 	for _, problem := range level.Populate(gameCtx.World, played) {
 		fmt.Fprintln(os.Stderr, "lunar-fever:", problem)
@@ -298,6 +307,16 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 
 	g.updateSystemManager.Process(elapsedMs)
 	g.Updates++
+
+	// The panel of the end takes the focus, so that the world stands still beneath it as it
+	// does beneath the pause menu. It is opened here and not by the announcement, which is
+	// made in the middle of an update.
+	if g.ended != world.Playing && !g.endShown {
+		g.endShown = true
+		if g.screens != nil {
+			g.ViewManager.Add(g.screens.EndMenu(g.ended))
+		}
+	}
 }
 
 func (g *Gameplay) Render(elapsedMs int64) {

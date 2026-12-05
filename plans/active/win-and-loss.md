@@ -75,7 +75,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: Count hosts.
 - [x] 2026-12-05: The outcome.
 - [x] 2026-12-05: What is announced.
-- [ ] The client ends the game.
+- [x] 2026-12-05: The client ends the game.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -91,6 +91,8 @@ longer does until the end. What a page says of work that is not built yet is not
   allows a fallen `from`.
 - 2026-12-05: The first outcome that is not `Playing` is the end and is announced once; the
   system latches, so nothing is announced after it even if the world goes on.
+- 2026-12-05: The world is not updated once the panel is up, since the panel is a view that takes the
+  focus, as the pause menu does: that is the cheaper of the two, with nothing added to the update.
 - 2026-12-05: Every living scientist is viable. "Viable" is the owner's word, and one who is
   sealed away is the first thing it might be made to mean.
 

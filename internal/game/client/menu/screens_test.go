@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -138,4 +139,33 @@ func TestAnOfflineGameSendsNoFeedback(t *testing.T) {
 	err := screens.sendFeedback("something that a script typed and entered")
 	assert.ErrorIs(t, err, errOffline)
 	assert.False(t, sent, "nothing reached what sends")
+}
+
+func TestEndMenuStartsANewGameOrLeadsToTheMainMenu(t *testing.T) {
+	screens, engineCtx, _, games := testScreens()
+	engineCtx.ViewManager.Add(screens.Gameplay())
+	engineCtx.ViewManager.Add(screens.EndMenu(world.Lost))
+	engineCtx.ViewManager.Update(fadeMs)
+	require.Equal(t, 1, *games)
+
+	// The first entry is to play again.
+	tapKey(engineCtx, glfw.KeyEnter)
+	awaitLoaded(t, engineCtx)
+	assert.Equal(t, 2, *games, "the game that ended is replaced by a new one")
+
+	engineCtx.ViewManager.Add(screens.EndMenu(world.Won))
+	engineCtx.ViewManager.Update(fadeMs)
+
+	// The second is the main menu, whose first entry starts a game.
+	tapKey(engineCtx, glfw.KeyDown)
+	tapKey(engineCtx, glfw.KeyEnter)
+	awaitLoaded(t, engineCtx)
+	tapKey(engineCtx, glfw.KeyEnter)
+	awaitLoaded(t, engineCtx)
+	assert.Equal(t, 3, *games)
+}
+
+func TestEndMenuSaysHowTheGameEnded(t *testing.T) {
+	assert.NotEqual(t, endTitle(world.Won), endTitle(world.Lost))
+	assert.NotEqual(t, endLine(world.Won), endLine(world.Lost))
 }
