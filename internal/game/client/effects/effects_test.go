@@ -497,3 +497,27 @@ func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2])
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2+1])
 }
+
+func TestTheFlowFieldIsQuietUntilABurstWritesToItAndOnceTheEndIsDrawn(t *testing.T) {
+	field := &FlowField{grid: newFlowGrid(3, 2)}
+	force := func(math.Vector) math.Vector { return math.Vector{X: 1} }
+	assert.True(t, field.Quiet())
+
+	field.grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}})
+	assert.False(t, field.Quiet())
+
+	// The frame after the last burst is drawn with the field it still holds, which it zeroes
+	field.grid.fill(force, nil)
+	assert.True(t, field.Quiet())
+}
+
+func TestShockwavesAreActiveWhileARingGoesOut(t *testing.T) {
+	waves := &Shockwaves{}
+	assert.False(t, waves.Active())
+
+	waves.Spawn(math.Vector{})
+	assert.True(t, waves.Active())
+
+	waves.age(shockwaveMs)
+	assert.False(t, waves.Active())
+}

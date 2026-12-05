@@ -53,11 +53,28 @@ func (c *Composite) Exit() {
 // Render draws a frame: the systems of the scene into the scene target, those of the effects
 // into the distortion buffer, and then the first over the window, moved by the second. Both
 // are drawn with the camera's matrix, and the batch is left with the matrix of the window.
-func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager) error {
+//
+// A frame in which nothing moves the picture (calm is true: no effect is writing to the
+// distortion buffer, and there is no wind) is the scene drawn over the window itself, which is
+// the picture the composite pass would copy to it unchanged, without the target, the buffer, or
+// the pass.
+func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager, calm bool) error {
 	if c.scene == nil {
 		if err := c.build(); err != nil {
 			return err
 		}
+	}
+
+	if calm && c.flow.Quiet() && len(c.Bursts) == 0 {
+		drawing := telemetry.Start("scene")
+		c.timeSec += float32(elapsedMs) / 1000
+		rendering.Clear(rendering.Black)
+		c.SpriteBatch.SetViewMatrix(c.Camera.ViewMatrix())
+		scene.Process(elapsedMs)
+		c.SpriteBatch.SetViewMatrix(math.IdentityMatrix)
+		drawing.End()
+
+		return nil
 	}
 
 	drawing := telemetry.Start("scene")

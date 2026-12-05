@@ -6,7 +6,6 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -47,8 +46,14 @@ type wave struct {
 	ageMs  float32
 }
 
-func NewShockwaves(ctx *client.GameContext) system.System {
+func NewShockwaves(ctx *client.GameContext) *Shockwaves {
 	return &Shockwaves{GameContext: ctx}
+}
+
+// Active returns true while any ring is going out, which is when the distortion buffer holds
+// something.
+func (s *Shockwaves) Active() bool {
+	return len(s.waves) > 0
 }
 
 func (s *Shockwaves) Init() {

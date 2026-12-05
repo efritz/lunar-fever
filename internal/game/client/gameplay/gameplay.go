@@ -38,6 +38,7 @@ type Gameplay struct {
 	overlaySystemManager    *system.Manager
 	interfaceSystemManager  *system.Manager
 	composite               *effects.Composite
+	shockwaves              *effects.Shockwaves
 
 	// slowedCarryMs is the time not yet handed to the world while it runs slowly, less
 	// than a millisecond of the world's time.
@@ -102,16 +103,18 @@ func (v *unplayable) IsOverlay() bool    { return false }
 func newGameplay(engineCtx *window.Context, screens *menu.Screens, terminal *debug.Terminal, played level.Level) *Gameplay {
 	base := navmesh.Construct(played.TileMap)
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
+	shockwaves := effects.NewShockwaves(gameCtx)
 
 	g := &Gameplay{
 		GameContext:             gameCtx,
 		screens:                 screens,
 		updateSystemManager:     newUpdateSystems(gameCtx, terminal),
 		sceneSystemManager:      newSceneSystems(gameCtx),
-		distortionSystemManager: newDistortionSystems(gameCtx),
+		distortionSystemManager: newDistortionSystems(gameCtx, shockwaves),
 		overlaySystemManager:    newOverlaySystems(gameCtx),
 		interfaceSystemManager:  newInterfaceSystems(gameCtx),
 		composite:               effects.NewComposite(gameCtx),
+		shockwaves:              shockwaves,
 	}
 
 	level.Populate(gameCtx.World, played)
@@ -172,9 +175,9 @@ func newSceneSystems(gameCtx *client.GameContext) *system.Manager {
 
 // newDistortionSystems returns the effects that move the picture of the world, which draw how
 // far each part of it is to move and not what it looks like.
-func newDistortionSystems(gameCtx *client.GameContext) *system.Manager {
+func newDistortionSystems(gameCtx *client.GameContext, shockwaves *effects.Shockwaves) *system.Manager {
 	manager := system.NewManager()
-	manager.Add(effects.NewShockwaves(gameCtx), 0)
+	manager.Add(shockwaves, 0)
 
 	return manager
 }
@@ -282,7 +285,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 }
 
 func (g *Gameplay) Render(elapsedMs int64) {
-	if err := g.composite.Render(elapsedMs, g.sceneSystemManager, g.distortionSystemManager); err != nil {
+	if err := g.composite.Render(elapsedMs, g.sceneSystemManager, g.distortionSystemManager, !g.shockwaves.Active()); err != nil {
 		g.Fail(err)
 		return
 	}

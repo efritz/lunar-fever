@@ -92,6 +92,12 @@ func (f *FlowField) Update(force func(math.Vector) math.Vector, bursts []*air.Bu
 	return f.texture.Update(f.grid.values)
 }
 
+// Quiet returns true if the field holds nothing but zero, so that the wind moves no part of the
+// picture.
+func (f *FlowField) Quiet() bool {
+	return !f.grid.set
+}
+
 // Texture is what the shader reads, with a vertical coordinate that grows down the map.
 func (f *FlowField) Texture() rendering.Texture {
 	return f.texture.Texture()
