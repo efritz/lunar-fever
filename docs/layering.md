@@ -31,13 +31,19 @@ simulator.
   `cmd/simulate` the same way. Vet is what reaches the tests: they are compiled without
   cgo there, and run once, by `go test` with cgo on.
 - A `**Deterministic:**` line names the packages of a layer that the
-  `simulation_determinism` linter covers (`yes` for all of them). `./scripts/harness-lint.sh
-  --check determinism` fails when the linter's list and these lines disagree.
+  `simulation_determinism` linter covers (`yes` for all of them). The linter reads these
+  lines and the `**Packages:**` lines when it runs, from the nearest `docs/layering.md`
+  above the package it is looking at, so a package marked here is covered with no change to
+  `dev/linters` and no rebuild of `./custom-gcl`. It reports a finding on every package
+  it analyzes, and does not pass quietly, when it cannot find or read the document or finds
+  no deterministic package (golangci-lint drops an error returned by an analyzer, so a
+  finding is the only way to be loud).
+  `./scripts/lint.sh` keeps a separate golangci-lint cache for each version of those lines,
+  so findings cached before an edit are not served after it.
 
 Adding a package means adding it to a `**Packages:**` line and, if the layer's rule lists
-directories, to the `files` of the rule. If its layer is deterministic, it also goes in
-`deterministicPackages` in `dev/linters/simulation_determinism.go`. The checks say which is
-missing.
+directories, to the `files` of the rule. If its layer is deterministic and does not say
+`yes`, it also goes on the `**Deterministic:**` line. The checks say which is missing.
 
 ```
 cmd ──▶ game ──▶ world ──▶ maps ──▶ common
