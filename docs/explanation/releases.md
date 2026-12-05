@@ -133,7 +133,8 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   beside the running one, renames the running one aside, renames the new one into place,
   removes the one it renamed aside, and restarts into it. The checksum comes from the same server as the binary, so it guards
   against a download that was cut short and not against a server that was taken over.
-  Fetching over https is what the game relies on for that.
+  Fetching over https is what the game relies on for that, and a request made over https is
+  not followed by a redirect to a server that is not (`refuseDowngrade`).
 - **An update that fails leaves a game to run.** If the new binary cannot be renamed into
   place, the running one is renamed back from `.<name>.old` and the error says so. If that
   fails as well, the error holds both failures and names the `.<name>.old` the previous

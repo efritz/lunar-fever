@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -245,8 +246,24 @@ const (
 	downloadTimeout = 5 * time.Minute
 )
 
+// refuseDowngrade is the redirect policy of every request the updater makes: a request made
+// over https is not followed to a server that is not, since a binary that is about to be run,
+// and the checksum it is verified by, are not fetched in the clear. A server that is reached
+// without https to begin with (a test's) may redirect as it likes.
+func refuseDowngrade(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+
+	if via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+		return fmt.Errorf("refusing to follow a redirect from %s to %s", via[0].URL.Redacted(), req.URL.Redacted())
+	}
+
+	return nil
+}
+
 func readFileFromServer(baseURL, filename string, timeout time.Duration) ([]byte, error) {
-	client := http.Client{Timeout: timeout}
+	client := http.Client{Timeout: timeout, CheckRedirect: refuseDowngrade}
 
 	resp, err := client.Get(baseURL + filename)
 	if err != nil {

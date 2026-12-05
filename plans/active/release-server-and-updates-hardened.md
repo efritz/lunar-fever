@@ -99,7 +99,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: Feedback is kept in memory and written when it changes.
 - [x] 2026-12-05: One sender cannot fill the box.
 - [x] 2026-12-05: The updater asks off the render thread and fails into the game's own error.
-- [ ] The update is verified.
+- [ ] The update is verified. Done 2026-12-05: a redirect that is not https is refused. Waits on the owner: the signature (see the questions).
 - [ ] Platforms, as the owner wants them.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -131,6 +131,19 @@ longer does until the end. What a page says of work that is not built yet is not
   the entry to appear in a menu that is already up, for a wait that is bounded.
 
 ## Open questions for the owner
+
+- **The signature (milestone 5).** Nothing of it is built, since it changes what a release is
+  and the key is the owner's. To decide: (1) where the private ed25519 key lives: a
+  repository secret beside `AUTH_PASSWORD` that `release.yml` hands to `scripts/release.sh`
+  (nearest, and anyone who can edit the workflow can sign), or a key kept offline that signs
+  by hand (stronger, and a release is no longer one push of a tag); (2) what is signed: the
+  manifest alone, if it carries the SHA-256 of each file (then the `.sum256` files are not
+  trusted at all), or the manifest and each `.sum256`; the first is smaller and does not touch
+  the names that are the contract; (3) the file name, which must not begin with a platform's
+  prefix (`manifest.json.sig`); (4) how a key is replaced once games hold the public half: a
+  second key in the binary and a release signed by the first that adds it, or never. Also
+  whether to do it before there are players to protect. The tooling is the Go standard
+  library (`crypto/ed25519`), and the signing is a small command under `dev/` or `cmd/`.
 
 - **Who is a sender behind Render?** The limit counts the last entry of `X-Forwarded-For`
   (`trustedProxyHops = 1` in `cmd/server/limit.go`). That is right if Render's proxy is the
