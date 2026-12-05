@@ -182,7 +182,11 @@ func createFixtures(ctx *World) {
 				0, 0, // friction
 			),
 		})
-		body.Position = math.Vector{float32(j*constants.TileSize) + constants.TileSize/2, float32(i*constants.TileSize) + constants.TileSize}
+		// The middle of the tiles it covers, from the one at its top left corner
+		body.Position = math.Vector{
+			X: float32(j*constants.TileSize) + constants.TileSize/2*float32(w),
+			Y: float32(i*constants.TileSize) + constants.TileSize/2*float32(h),
+		}
 		ctx.PhysicsComponentManager.AddComponent(entity, &physics.PhysicsComponent{Body: body})
 	}
 
