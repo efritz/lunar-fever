@@ -52,20 +52,50 @@ A top-down game about a base on the moon. This is what can be done in it today:
 
 ## What it is to become
 
-**The goal is to infect (or kill) all human players.** *Stated* by the owner on
-2026-12-05, replacing every goal that was here before. The way to it is a set of mechanics,
-below, each wanted as an MVP: the smallest version that can be played and that shows
-whether the mechanic is fun, with no more of the game built around it than that takes.
-The humans are the npc scientists, and the game is single-player ("human players" is the
-owner's word, 2026-12-05). What a win or a loss is waits until these mechanics are in, as
-the owner said on 2026-12-04.
+**You are the lunar fever.** *Stated* by the owner on 2026-12-05, replacing every goal that
+was here before. The fever is present in a patient zero that the player controls, and
+infection is absorbing a scientist into the hive mind. The goal is to spread until every
+possible host is infected, or the number of hosts is reduced (by the base itself, as a
+breach does). The way to it is a set of mechanics, below, each wanted as an MVP: the smallest
+version that can be played and that shows whether the mechanic is fun, with no more of the
+game built around it than that takes. The humans are the npc scientists, and the game is
+single-player ("human players" is the owner's word, 2026-12-05).
+
+**How it is won and lost.** *Stated* by the owner on 2026-12-05. The player plays while
+they still have a viable host, and wins when no viable host is left uninfected and they
+control at least one. It is built last of the features below, since it counts what they make.
 
 ## Features wanted
 
-No order is meant. A feature with a plan links to it. Each of these is *stated* by the
-owner on 2026-12-05, and each is an MVP: what is listed is the outcome, and what is not
-listed is not wanted yet.
+Each of these is *stated* by the owner on 2026-12-05, and each is an MVP: what is listed is
+the outcome, and what is not listed is not wanted yet. **They are listed in the order the
+owner wants them built**, on 2026-12-05, and a plan is written when each starts
+([README.md](./README.md)). Where a feature has something to place in a map, the editor gets
+it too, with a placeholder asset that tells it from the others, and no more art than that.
 
+- **Motes are one system of the world, and poison is a mote that infects.** Today dust is
+  drawn by the client only, and the world has no record of it
+  ([explanation/client.md](../docs/explanation/client.md#effects)). The world is
+  deterministic and runs without a window, so poison has to be in the world,
+  with a random source that is seeded by it. Refactor the motes into a system of the world
+  that the dust is drawn from. MVP: poison that moves with the air of a room and
+  infects a body it reaches. This is where the infected state is defined: what it is on a
+  body, what it does to an npc (it is a member of the hive mind, and does nothing of its own
+  yet), and how it is drawn. Not yet: npcs that react to poison. Built for working first
+  and not for speed: see [debt.md](./debt.md#mechanics).
+- **Air locks.** A pair of doors that keeps a room's air in while a body goes through. Today
+  a door is open or locked, and an open door lets the air of two rooms even out
+  ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). *Stated* for
+  keeping, 2026-12-05 (first reported by 1 player the same day). MVP: one air lock, with the
+  one rule for when its doors open (never both at once), and a place in the code where more
+  rules are added later. Not yet: a keycard that overrides the controls, which is a hint of
+  where the place is for and is not built.
+- **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
+  room is joined to another room that is not breached to it. Air and motes go through it.
+  Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
+  ([explanation/rooms.md](../docs/explanation/rooms.md)). *Stated* for keeping, 2026-12-05
+  (first reported by 1 player the same day). MVP: a vent in two rooms, and what passes
+  between them, dust and poison.
 - **The player can absorb control of an npc, and switch between bodies.** The way the
   player gets in and out of the rover, for a scientist: the player is one body at a time,
   and can move to another. The bodies that can be switched to are marked, so a player can
@@ -73,39 +103,29 @@ listed is not wanted yet.
   rover is the only thing that is entered and left
   ([explanation/world.md](../docs/explanation/world.md#the-rover),
   `internal/game/world/rover.go`). MVP: one controlled body, a switch to a body in reach,
-  the choice of bodies shown. Not yet: control of a group.
+  the choice of bodies shown, tried with two patients zero (0a and 0b) put in the map for
+  it. Not yet: control of a group.
 - **Direct infection.** The body the player controls infects an npc that is a short
-  distance away, with a placeholder animation between the two. Nothing in the world is
-  infected today. MVP: one infected state on a body, caused by being near the carrier, and
-  seen.
-- **Airborne infection.** An infection that travels as motes in the air, through rooms and
-  through vents, and infects the bodies it reaches. Today dust is drawn by the client
-  only, and the world has no record of it
-  ([explanation/client.md](../docs/explanation/client.md#effects)). The world is
-  deterministic and runs without a window, so a mote that infects has to be in the world.
-  MVP: infected motes in the world that move with the air of a room, and infect a body in
-  them.
-- **Poison motes in the air.** The same as airborne infection, with a different result for
-  an npc: the motes kill or hurt where infection takes control. Health already decays for
-  a body outside or in a room without air
-  ([explanation/world.md](../docs/explanation/world.md#health-and-death)). MVP: a second
-  kind of mote, whose outcome on an npc is a loss of health.
-- **Air locks.** A pair of doors that keeps a room's air in while a body goes through, with
-  some control on them, such as one door that is always locked, or doors that open only
-  when the pressure is what is expected. Today a door is open or locked, and an open door
-  lets the air of two rooms even out
-  ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). Reported by 1
-  player, 2026-12-05. MVP: one air lock, with the one rule for when its doors open.
-- **Air vents.** A separate graph over the rooms, where a vent is an end of an edge and a
-  room is joined to another room that is not breached to it. Air and motes go through it.
-  Today rooms are joined only by gaps, doors, and breaches, and there is no second graph
-  ([explanation/rooms.md](../docs/explanation/rooms.md)). Reported by 1 player,
-  2026-12-05. MVP: a vent in two rooms, and what passes between them.
+  distance away, with a placeholder animation between the two. MVP: the infected state of
+  poison, caused by being near the carrier, and seen.
+- **Spores.** The player launches a spore that acts as poison does, from the
+  body they control. MVP: one launch, one spore that flies and then behaves as poison. Not
+  yet: anything more than that, such as a count or a range.
+- **The game is won and lost.** The objective counts infected, uninfected, and dead hosts
+  where it counts the dead only
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)), and the game ends as
+  is said under what it is to become. MVP: the counts, a win, and a loss, each shown.
 
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
 proposed again without it.
+
+- **Npcs react to the fever.** They flee or avoid poison, use air locks to keep it out, or
+  seal a breach. The owner, 2026-12-05: not yet, and a phase of its own after the mechanics
+  above are in.
+- **A keycard that overrides an air lock.** The owner, 2026-12-05: a hint of where the air
+  lock's rules go later, and not to be built with it.
 
 ## Done
 

@@ -73,6 +73,14 @@ and one more.
   `internal/game/client/editor/tools.go`, `objectColor` in
   `internal/game/client/render/object_render_system.go`
 
+## Mechanics
+
+- The motes, air locks, and vents of [goals.md](./goals.md) are built to work first, and
+  not for speed. Measure them with `cmd/scale` and `engine-scale` once they are in, and
+  bring each cost under its row of
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today). The
+  owner, 2026-12-05.
+
 ## Performance
 
 Each is a row of a table in [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today),
