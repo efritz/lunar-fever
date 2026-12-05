@@ -117,6 +117,14 @@ type World struct {
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 
+	InfectionStarted   event.Topic[InfectionStartedEvent]
+	InfectionCompleted event.Topic[InfectionCompletedEvent]
+
+	// infecting is the infection under way, which the infection system keeps and
+	// Infecting returns; infectingNow says whether there is one.
+	infecting    Infecting
+	infectingNow bool
+
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
 	PhysicsCollection *entity.Collection

@@ -76,10 +76,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
-- **Direct infection.** The body the player controls infects an npc that is a short
-  distance away, with a placeholder animation between the two. MVP: the infected state of
-  poison, caused by being near the carrier, and seen.
-  Plan: [active/direct-infection.md](./active/direct-infection.md).
 - **The game is won and lost.** The objective counts infected, uninfected, and dead hosts
   where it counts the dead only
   ([explanation/world.md](../docs/explanation/world.md#the-objective)), and the game ends as
@@ -109,6 +105,11 @@ one.
   ([explanation/world.md](../docs/explanation/world.md#motes)). Left over: anything more than one
   launch and one spore, such as a count or a range, which is the line of this feature that was not
   asked for.
+- **The body the player controls infects a scientist near it.** The owner, 2026-12-05: stand
+  within a tile and a half of a scientist for three seconds, with nothing between, and they
+  are infected, with a line and a closing ring drawn between the two
+  ([explanation/world.md](../docs/explanation/world.md#infection-by-being-near)).
+
 - **The player can absorb control of an npc, and switch between bodies.** The owner,
   2026-12-05: the player is one body at a time, and an infected scientist in reach offers
   `Take control` on the radial menu; the body that is left stands where it is, as an npc,

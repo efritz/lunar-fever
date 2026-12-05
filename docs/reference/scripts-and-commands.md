@@ -64,6 +64,7 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-fixed`            | true                                 | runs the fixed scenarios on the built-in test map                                 |
 | `-breach`           | false                                | runs the scenarios in which a wall or door of the test map is breached; not with `-map` |
 | `-poison`           | false                                | runs the scenarios in which poison is released in the test map; not with `-map`   |
+| `-infect`           | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, infects the scientists near it, in the test map; not with `-map` |
 | `-walk`             | none                                 | one walk between two world positions, `x1,y1:x2,y2`                               |
 | `-trace`            | 0                                    | prints where every body is every this many milliseconds                              |
 | `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |

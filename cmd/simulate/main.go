@@ -42,6 +42,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	removeArrived := flags.Bool("remove-arrived", false, "take each npc of a random scenario off the map once it has nowhere left to go")
 	fixed := flags.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
 	breach := flags.Bool("breach", false, "run the scenarios in which a wall or door of the built-in test map is breached; not with -map")
+	infect := flags.Bool("infect", false, "run the scenarios in which an infected body infects the scientists near it, in the built-in test map; not with -map")
 	poison := flags.Bool("poison", false, "run the scenarios in which poison is released in the built-in test map; not with -map")
 	walk := flags.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
 	trace := flags.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
@@ -59,6 +60,9 @@ func run(args []string, stdout io.Writer) (err error) {
 		return fmt.Errorf("the -breach scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
 	}
 
+	if *infect && *mapPath != "" {
+		return fmt.Errorf("the -infect scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
+	}
 	if *poison && *mapPath != "" {
 		return fmt.Errorf("the -poison scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
 	}
@@ -104,6 +108,9 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if *poison {
 		scenarios = append(scenarios, simulation.PoisonScenarios()...)
+	}
+	if *infect {
+		scenarios = append(scenarios, simulation.InfectionScenarios()...)
 	}
 	for _, scenario := range simulation.RandomScenarios(sim, *random, *seed, *crowd, *mixed) {
 		scenario.RemoveArrived = *removeArrived
@@ -233,10 +240,10 @@ func run(args []string, stdout io.Writer) (err error) {
 			for _, arrival := range result.VentArrivals {
 				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "vent", report.VentArrival(arrival))
 			}
+		}
 
-			for _, infection := range result.Infections {
-				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "infected", report.Infection(infection))
-			}
+		for _, infection := range result.Infections {
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "infected", report.Infection(infection))
 		}
 	}
 
