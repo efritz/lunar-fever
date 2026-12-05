@@ -108,7 +108,7 @@ It stands still beneath a menu with the rest of the game.
 ## A sound that lasts: the beacon
 
 `internal/game/client/sound/beacon_system.go`, and `world.ObjectBeacon`
-([world.md](./world.md#objects)). A beacon is an object that lies on the floor, is pushed and
+([world.md](./explanation/world.md#objects)). A beacon is an object that lies on the floor, is pushed and
 carried as a charge is, and does nothing the world can tell. It hums, which only the client
 knows.
 
