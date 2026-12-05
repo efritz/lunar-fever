@@ -157,6 +157,14 @@ What the effects of the air leave open. The topic document is
   puff of dust, or a sound. A breach is the only event the effects hear. Planned:
   [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
 
+## The debug console
+
+- The debug overlay is controlled from a panel in the terminal that the game was started in,
+  which needs raw mode and is not there on Windows. The owner, 2026-12-05: a console that
+  opens in the window on the backtick should take its place, with a counter for the frame
+  rate kept.
+  [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
+
 ## CI and the harness
 
 - CI caching never refreshes: `setup-go` in `.github/workflows/check.yml` keys on `go.sum`
