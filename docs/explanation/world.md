@@ -552,6 +552,13 @@ update to what the player did.
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
+- **A spore is a speck of its own, kept beside the motes, and puffs where it ends.** Chosen
+  over a third kind of mote in their list, which the counting, the caps, the grid, the wind, the wake,
+  and the vents would each have had to leave alone, and over a spore that infects what it touches, which
+  makes it a projectile where the goal is poison. It costs a second list in the model.
+- **The cooldown of a launch is one for the world.** Chosen over one for each scientist, since there is
+  one player and a switch of bodies would otherwise give a second launch at once. It costs that an npc
+  that launched (nothing makes one) would hold the player's launch up.
 - **The game and the simulator list the world's systems in one place** (`systems.Add`),
   with a gap for controllers. Chosen over each building its own loop, so that a system
   added for one runs in the other, in the same order, and the simulator measures the game

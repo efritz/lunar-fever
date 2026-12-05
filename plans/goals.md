@@ -80,10 +80,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   distance away, with a placeholder animation between the two. MVP: the infected state of
   poison, caused by being near the carrier, and seen.
   Plan: [active/direct-infection.md](./active/direct-infection.md).
-- **Spores.** The player launches a spore that acts as poison does, from the
-  body they control. MVP: one launch, one spore that flies and then behaves as poison. Not
-  yet: anything more than that, such as a count or a range.
-  Plan: [active/spores-launched.md](./active/spores-launched.md).
 - **The game is won and lost.** The objective counts infected, uninfected, and dead hosts
   where it counts the dead only
   ([explanation/world.md](../docs/explanation/world.md#the-objective)), and the game ends as
@@ -107,6 +103,12 @@ Features that were on this page, with the page of [docs](../docs/README.md) that
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
 
+- **The player launches a spore that becomes poison.** The owner, 2026-12-05: the `f` key
+  launches a spore from the body the player controls, the way it faces, and it flies, ends at a
+  wall or after 1.2 seconds, and puffs into poison that drifts and infects
+  ([explanation/world.md](../docs/explanation/world.md#motes)). Left over: anything more than one
+  launch and one spore, such as a count or a range, which is the line of this feature that was not
+  asked for.
 - **The player can absorb control of an npc, and switch between bodies.** The owner,
   2026-12-05: the player is one body at a time, and an infected scientist in reach offers
   `Take control` on the radial menu; the body that is left stands where it is, as an npc,
