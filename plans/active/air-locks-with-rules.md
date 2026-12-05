@@ -107,7 +107,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: Dropped: the pressure rule is not built. Nothing has been played yet to show it is wanted, as the milestone says, and what it would fix is in the discoveries.
 - [x] 2026-12-05: Door events.
 - [x] 2026-12-05: Npcs.
-- [ ] Seen.
+- [x] 2026-12-05: Seen.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions

@@ -200,3 +200,34 @@ func TestDoorsAnnounceOpeningAndShutting(t *testing.T) {
 	s.update()
 	assert.Equal(t, []DoorShutEvent{{EdgeRef: doorIn}}, shut)
 }
+
+// A door that the rules keep shut for someone at it says so on its component while they are
+// there, and says so no longer once it may open. A lock is a different thing.
+func TestARefusedDoorSaysSoUntilItMayOpen(t *testing.T) {
+	s := newAirLockScene(t)
+	inside := s.addScientist(atIn)
+	s.addScientist(atOut)
+
+	refused := func(edge maps.EdgeRef) bool {
+		for _, body := range s.ctx.edgeBodies[edge] {
+			component, _ := s.ctx.DoorComponentManager.GetComponent(body)
+			if component.Refused {
+				return true
+			}
+		}
+
+		return false
+	}
+
+	s.update()
+	assert.False(t, refused(doorIn))
+	assert.True(t, refused(doorOut), "somebody is at the outer door and the inner one is open")
+	assert.False(t, s.ctx.DoorLocked(doorOut), "a refusal is no lock")
+
+	s.move(inside, away)
+	s.update()
+	s.update()
+	assert.True(t, s.ctx.doorOpen(doorOut))
+	assert.False(t, refused(doorOut), "it opened")
+	assert.False(t, refused(doorIn))
+}

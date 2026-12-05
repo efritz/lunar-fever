@@ -1,6 +1,7 @@
 package debug
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
@@ -60,6 +61,13 @@ func (s *roomTintRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.End()
 }
 
+// airLockMarkColor is the color of the doors of an air lock and of the mark of its chamber,
+// which is the color of the air lock in the editor, and airLockMarkSize is the side of that
+// mark.
+var airLockMarkColor = rendering.Color{R: 0.2, G: 0.85, B: 0.85, A: 0.95}
+
+const airLockMarkSize = float32(20)
+
 // roomLabelRenderSystem is part of the debug overlay: it marks every portal between rooms
 // and writes on each room its id, its size, and its pressure. It draws above the doors, which would
 // otherwise cover the portals they stand on.
@@ -106,7 +114,23 @@ func (s *roomLabelRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		fillBounds(s.SpriteBatch, mark, rendering.Color{R: 1, G: 1, B: 1, A: 0.9})
+		color := rendering.Color{R: 1, G: 1, B: 1, A: 0.9}
+		if _, _, ok := s.AirLockOf(portal.EdgeRef); ok {
+			color = airLockMarkColor
+		}
+
+		fillBounds(s.SpriteBatch, mark, color)
+	}
+
+	// The chamber of an air lock is marked on the tile it was placed on, beside its doors
+	for _, lock := range s.AirLocks() {
+		center := maps.TileCenter(lock.Tile.Row, lock.Tile.Col)
+		half := math.Vector{X: airLockMarkSize / 2, Y: airLockMarkSize / 2}
+		mark := math.Rect{Min: center.Sub(half), Max: center.Add(half)}
+
+		if view.Intersects(mark) {
+			fillBounds(s.SpriteBatch, mark, airLockMarkColor)
+		}
 	}
 
 	// A room is labeled when its anchor is in view. Looking for anchors among the tiles in

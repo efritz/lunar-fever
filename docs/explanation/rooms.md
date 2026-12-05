@@ -109,6 +109,10 @@ way through.
   that overrides the controls, such as a keycard, goes in the list before it and Allows. The
   doors are asked in the order the opener lists them, so where a scientist waits at each of
   the two, the door that comes first opens and the other waits until it has shut.
+- **A door that the rules keep shut is `DoorComponent.Refused`**, set by the opener while a
+  scientist is at it and the rules say no, and clear when the door opens or nobody is there.
+  It is no lock: `Locked` is the player's and `Refused` is the rules', and neither sets or
+  clears the other. A refused door is drawn in amber and a locked one in red, the lock first.
 - **An npc at a door that will not open waits, as it does for a body in its way**, and goes
   through when the door opens: nothing in npc movement knows of air locks. Two npcs who come
   from both sides at once do not wait for each other for good, because the one that came second
@@ -311,7 +315,8 @@ With the debug overlay on (`p` in gameplay):
 - every room is tinted by its id, darkening to blue as it loses pressure, and labeled with
   its id, its size in tiles, and its pressure,
 - portals are white bars, and the wall or door that `x` would breach is a red bar under
-  the mouse (`x` breaches it),
+  the mouse (`x` breaches it); the doors of an air lock are cyan bars, and its chamber has
+  a cyan square on the tile it was placed on,
 - the graph over the rooms is drawn in khaki, from each room to its doors, and the rooms
   that each npc with a target would go through as a violet line, with a cross on the rooms
   it may not enter,

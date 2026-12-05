@@ -233,7 +233,8 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
-- An open door is not drawn, and a locked one is drawn in red. The npc badges are always
+- An open door is not drawn, and a locked one is drawn in red and one an air lock keeps shut for someone at it in amber
+  ([rooms.md](./rooms.md#air-locks)). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a

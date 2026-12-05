@@ -46,6 +46,10 @@ type openableDoor struct {
 	// the door is open for, and heldBy is the first of them.
 	held   bool
 	heldBy entity.Entity
+
+	// refused is true while the rules of an air lock keep the door shut for a scientist who is
+	// at it, which is what its component says.
+	refused bool
 }
 
 // doorWalker is what a door asks of a scientist who is not in the rover: who and where they
@@ -101,10 +105,16 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 	// after it. A door they refuse stays shut.
 	for i := range s.doors {
 		door := &s.doors[i]
-		open := door.held
+		open, refused := door.held, false
 
 		if open && !door.component.CollisionsDisabled {
 			open = s.mayOpen(door)
+			refused = !open
+		}
+
+		if refused != door.refused {
+			door.refused = refused
+			s.setRefused(door, refused)
 		}
 
 		if open != door.component.CollisionsDisabled {
@@ -133,6 +143,13 @@ func (s *doorOpenerSystem) announce(door *openableDoor, open bool) {
 		s.DoorOpened.Publish(DoorOpenedEvent{EdgeRef: doorComponent.Edge, By: door.heldBy})
 	} else {
 		s.DoorShut.Publish(DoorShutEvent{EdgeRef: doorComponent.Edge})
+	}
+}
+
+// setRefused records on the component of a door whether it is kept shut by an air lock.
+func (s *doorOpenerSystem) setRefused(door *openableDoor, refused bool) {
+	if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok {
+		doorComponent.Refused = refused
 	}
 }
 
@@ -206,11 +223,17 @@ func (s *doorOpenerSystem) listDoors() {
 		bounds := component.Body.CoverBound()
 		area = area.Including(bounds.Min).Including(bounds.Max)
 
+		refused := false
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
+			refused = doorComponent.Refused
+		}
+
 		s.doors = append(s.doors, openableDoor{
 			entity:    entity,
 			component: component,
 			position:  component.Body.Position,
 			bounds:    bounds,
+			refused:   refused,
 		})
 	}
 

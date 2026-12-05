@@ -14,6 +14,11 @@ type DoorComponent struct {
 
 	// Locked is true for a door that opens for nobody.
 	Locked bool
+
+	// Refused is true while a scientist is at a door of an air lock that the rules do not let
+	// open. It is not a lock: the player's lock does not set it and their unlock does not
+	// clear it, and the door opens as soon as the rules allow it.
+	Refused bool
 }
 
 // DoorOpenedEvent says that the door on an edge of the map has opened, and for whom. It is
