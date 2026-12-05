@@ -49,6 +49,10 @@ work.
 
 ## Plan of work
 
+**The documentation is kept true as the work goes.** `docs` describes the code as it is, so the commit that finishes a
+milestone also changes every page of `docs` that the milestone makes untrue, and a page is not left to say what the code no
+longer does until the end. What a page says of work that is not built yet is nothing: it is written when the work lands.
+
 1. **An upload cannot leave a broken file.** In `upload` (`cmd/server/main.go`): prune first,
    write to a temp file in the same directory, check the error of `Close`, and rename over the
    final file, as the feedback store and `savedmap.Write` already do. A test that makes the
@@ -74,6 +78,10 @@ work.
    once, and write what happened. An Intel Mac or Linux build is a line in
    `scripts/release-build.sh` and a row of the manifest, if wanted. Signing and notarizing the
    macOS binary needs an Apple account: it is a decision, not a task here.
+7. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and search `docs`, the skills,
+   `AGENTS.md`, and the comments of the code for what this work touched (a name, a path, a command, a number), and make each say
+   what is now true and nothing of what was or will be. The checks of `./scripts/harness-lint.sh` hold paths, links, and the
+   references pages; the rest is read.
 
 ## Validation
 
@@ -93,6 +101,7 @@ work.
 - [ ] The updater asks off the render thread and fails into the game's own error.
 - [ ] The update is verified.
 - [ ] Platforms, as the owner wants them.
+- [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
 

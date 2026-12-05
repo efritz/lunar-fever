@@ -69,7 +69,7 @@ Which package may import which is `docs/reference/layering.md`. The ones to know
 
 - **Struggled?** Write one line (at most 300 characters) to `.agents/struggle-log/$(date +%s)` saying what got in the way. `.agents/struggle-log/README.md` says when.
 - **Changed how something works?** Update the document that describes it in the same commit.
-- **Working from a plan?** Record progress in it as you go. In the commit that finishes the work, merge what it taught into `docs` and delete the plan.
+- **Working from a plan?** Record progress in it as you go, and update the documents each milestone makes untrue. In the commit that finishes the work, merge what it taught into `docs` and delete the plan.
 
 ## Commits
 

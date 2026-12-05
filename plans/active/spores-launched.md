@@ -31,6 +31,10 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 
 ## Plan of work
 
+**The documentation is kept true as the work goes.** `docs` describes the code as it is, so the commit that finishes a
+milestone also changes every page of `docs` that the milestone makes untrue, and a page is not left to say what the code no
+longer does until the end. What a page says of work that is not built yet is nothing: it is written when the work lands.
+
 1. **A spore kind in the model.** A mote of kind spore, with a velocity that is held (slowed by
    a drag only), that flies for `SporeFlightMs` and ends at that or at a wall, where it
    becomes a puff. It does not infect on the way. Tests in the model's package.
@@ -45,6 +49,10 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 5. **The picture.** A spore is drawn as a bright speck with a short trail, a placeholder, and
    the puff as poison is drawn.
 6. **The simulator.** A scenario launches a spore into a room and prints how many it infected.
+7. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and search `docs`, the skills,
+   `AGENTS.md`, and the comments of the code for what this work touched (a name, a path, a command, a number), and make each say
+   what is now true and nothing of what was or will be. The checks of `./scripts/harness-lint.sh` hold paths, links, and the
+   references pages; the rest is read.
 
 ## Validation
 
@@ -61,6 +69,7 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 - [ ] The key.
 - [ ] The picture.
 - [ ] The simulator.
+- [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
 

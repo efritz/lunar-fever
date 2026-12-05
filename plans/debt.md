@@ -139,21 +139,17 @@ What the effects of the air leave open. The topic document is
 
 ## CI and the harness
 
-- `harness-lint` could hold more of what an audit of the agent-facing documents on 2026-12-05
-  found by reading: every script under `scripts` has a row in the scripts reference and every
-  `check.sh` step a row in the conventions table; a bare `go test`, `go run`, or `go -C` in
-  a Markdown file outside `AGENTS.md` is reported, where `./scripts/go.sh` is meant; every
-  flag of `cmd/simulate` and `cmd/scale` is in its table and no other is; every variable
-  read with `os.Getenv` or `LookupEnv` is in the environment variables reference; and a script
-  path in a skill or a reference resolves (`doc-paths` skips a path with no slash).
 - `docs/reference/controls.md` and `README.md` call the panel of the debug overlay a thing of
   the terminal, which [active/debug-console-in-the-window.md](./active/debug-console-in-the-window.md)
   replaces and will correct.
-- `doc-paths` does not read the comments of code, so a path in a comment can name a file
-  that is not there.
 
 ## Done
 
+- Harness-lint holds that every script, step of `check.sh`, flag of `cmd/simulate` and
+  `cmd/scale`, and variable the Go code reads is in its reference page, that no Markdown file
+  tells an agent to run `go` bare, that paths in code blocks and in comments of code exist,
+  and that every plan has a step for reading the documents again.
+  [dev/harness-lint/README.md](../dev/harness-lint/README.md)
 - A mouse button that is pressed and let go between two updates is down for the one update
   that follows, where the press was lost. `internal/engine/window/input/mouse.go`
 - A save from the editor's key that fails is shown in the status bar and leaves the editor

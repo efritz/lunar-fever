@@ -60,6 +60,11 @@ not what the last session had in mind.
 
 - **Progress is updated in the commit that does the work.** A milestone is checked off, with
   the date, by the commit that finishes it.
+- **The documents are updated in that commit too.** `docs` describes the code as it is after
+  every commit, never what is planned, so a milestone changes each page it makes untrue
+  where it lands, and the last milestone of every plan is a read of all of them
+  ([template.md](./template.md)). A plan has a box of progress that starts with
+  `Documentation`, and `harness-lint` reports one without.
 - **A session that stops partway says so before it ends**: what of the milestone is done,
   what is left, and anything half-made in the tree. This is the line the next session
   starts from.
@@ -115,6 +120,8 @@ runs it. Each finding says what to change (`dev/harness-lint/README.md`).
 - A plan whose boxes of progress and of where it went in docs are all checked is finished,
   and is reported until it is deleted.
 - A checked box of progress starts with its date: `- [x] 2026-11-30: The convention.`
+- A plan has a box of progress that starts with `Documentation`, for the milestone that reads
+  every page the work touched again.
 
 ## Where this comes from
 

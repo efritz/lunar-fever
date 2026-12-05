@@ -32,6 +32,10 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 
 ## Plan of work
 
+**The documentation is kept true as the work goes.** `docs` describes the code as it is, so the commit that finishes a
+milestone also changes every page of `docs` that the milestone makes untrue, and a page is not left to say what the code no
+longer does until the end. What a page says of work that is not built yet is nothing: it is written when the work lands.
+
 1. **The system.** An `InfectionSystem` in `internal/game/world`, after the controllers and
    before the npcs, so that what the player did this update is what it sees. Each update:
    the controlled body, if it is alive and infected, looks for the nearest living scientist
@@ -50,6 +54,10 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 5. **The simulator** has no player, so a scenario places an infected body that is marked as
    the carrier, and runs the system on it, so that the count of infected after a run is
    something a test and the simulator both see.
+6. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and search `docs`, the skills,
+   `AGENTS.md`, and the comments of the code for what this work touched (a name, a path, a command, a number), and make each say
+   what is now true and nothing of what was or will be. The checks of `./scripts/harness-lint.sh` hold paths, links, and the
+   references pages; the rest is read.
 
 ## Validation
 
@@ -65,6 +73,7 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 - [ ] The picture.
 - [ ] Dead hosts and driven ones.
 - [ ] The simulator.
+- [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
 
