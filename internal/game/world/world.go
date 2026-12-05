@@ -100,6 +100,7 @@ type World struct {
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
 	EntityInfected   event.Topic[EntityInfectedEvent]
+	EntityPossessed  event.Topic[EntityPossessedEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
 	DoorOpened       event.Topic[DoorOpenedEvent]
 	DoorShut         event.Topic[DoorShutEvent]

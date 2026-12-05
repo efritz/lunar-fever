@@ -246,6 +246,38 @@ The things, what makes each, and the components each carries are a table in
 - An infected scientist does what it did before: nothing in the world acts on the state yet.
   The scientist render system draws it in a green tint.
 
+## The controlled body
+
+`internal/game/world/possession.go`.
+
+- **The player is the one body with the player tag** (`constants.TagPlayer`), and which body
+  that is can change. `World.Controlled()` returns it, and false in a world with no player
+  (the simulator's). What makes a body the player's is three things: the tag, the
+  `InteractionComponent` (only the controlled body has one), and being outside the npc
+  group. Health, inventory, and infection belong to the body and stay with it.
+- **`world.Possess(ctx, from, to)` moves the player from the body `from` into `to`**, and
+  returns whether it did. The tag and the interaction component move (its cooldown is
+  cleared, so there is none to wait out), the body that is left joins the npc group
+  (`GroupNpc`), and the body that is entered leaves it. `EntityPossessed` is announced once,
+  after the bodies are exchanged, carrying `From` and `To`
+  ([events and topics](../reference/events-and-topics.md)).
+- **`world.CanPossess` is what it refuses**, and it asks the same without doing it: `from`
+  must be the player, `to` a scientist that is infected and has not fallen, and the player
+  must not be at the wheel of the rover (a switch from the rover is refused, so that the
+  rover is never left with a driver who is an npc). The body that is left may have fallen:
+  a player who has died can move on. **Distance is not asked**: whoever offers the switch
+  asks it (`Interactable`, [interaction.md](./interaction.md)).
+- **Only infected bodies can be entered**, so the body that is left can be returned to only
+  if it is infected: `level.Populate` infects the player, who is patient zero. `world.CreatePlayer` does not infect; a test that wants a
+  player who can be gone back to infects it.
+- **The npc movement system takes the body that was left over where it stands**, with no
+  order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): the
+  first body was not made by `npc.Create` and has no pathfinding component until then. The
+  body that is entered forgets its order. `npc.SendTo` sends whoever is an npc when it is
+  called, which is never the controlled body.
+- The objective counts npcs, so it counts a left body and not an entered one; it moves by
+  one with each switch ([the objective](#the-objective)).
+
 ## Motes
 
 `internal/game/world/motes` (the model) and `internal/game/world/motes_system.go`.

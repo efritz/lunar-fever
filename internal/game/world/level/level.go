@@ -70,7 +70,9 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 // that is not between two doorways is not made one. Nobody is told by the world, which has
 // no one to tell, so the caller says.
 func Populate(w *world.World, level Level) []error {
-	world.CreatePlayer(w, level.Player)
+	// The player is patient zero: infected from the start, so that the body they leave when
+	// they switch is one they can come back to (world.Possess).
+	world.Infect(w, world.CreatePlayer(w, level.Player))
 	for _, spawn := range level.Npcs {
 		npc.Create(w, spawn)
 	}

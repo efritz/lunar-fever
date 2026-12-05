@@ -88,7 +88,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: An infected patient item.
-- [ ] `world.Possess`.
+- [x] 2026-12-05: `world.Possess`.
 - [ ] The offer.
 - [ ] What watches the player.
 - [ ] The choice is shown.
@@ -97,11 +97,22 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Decisions
 
+- 2026-12-05: `Possess` does not ask for reach. Whoever offers the switch asks it (the offer
+  of milestone 3), so later plans (a player who died, spores) can move the player without it.
+- 2026-12-05: A switch from the wheel of the rover is refused. Leaving it first is the
+  player's own act, and a rover with an npc at the wheel has no meaning.
+- 2026-12-05: The player is infected by `level.Populate`, not by `CreatePlayer`, as patient
+  zero a: the body the player leaves has to be infected to be returned to. `CreatePlayer`
+  stays plain so that the tests of poison and infection keep an uninfected player.
 - 2026-12-05: Only infected bodies can be switched to. The hive mind is the infected ones, and
   a switch to anyone would be a second way to infect.
 - 2026-12-05: One controlled body at a time. Controlling a group is not yet.
 
 ## Discoveries
+
+- 2026-12-05: `Possess` is in `world/possession.go` with `CanPossess`, `World.Controlled`, and
+  the `EntityPossessed` event. The pathfinding component is in `npc`, which `world` cannot
+  import, so the npc movement system subscribes to the event and gives the left body one.
 
 - 2026-12-05: The patient is an `npc.Spawn` with `Infected` set, and not a body of its own: it
   is made by `npc.Create` and infected at once, so the level, the objective, and the movement

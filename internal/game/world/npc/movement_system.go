@@ -52,6 +52,26 @@ func NewMovementSystem(ctx *world.World) system.System {
 	return newMovementSystem(ctx)
 }
 
+// Init has the system take over the body that the player leaves.
+func (s *npcMovementSystem) Init() {
+	s.EntityPossessed.Subscribe(s.onPossessed)
+}
+
+// onPossessed sets the body the player left down as an npc with no order, and the body they
+// entered goes without the order it had. The player's first body was not made by Create, and
+// has no pathfinding component until now.
+func (s *npcMovementSystem) onPossessed(e world.EntityPossessedEvent) {
+	if path, ok := s.PathfindingComponentManager.GetComponent(e.To); ok {
+		path.Reset()
+	}
+
+	if path, ok := s.PathfindingComponentManager.GetComponent(e.From); ok {
+		path.Reset()
+	} else {
+		s.PathfindingComponentManager.AddComponent(e.From, newPathfindingComponent(BehaviorReroute))
+	}
+}
+
 func newMovementSystem(ctx *world.World) *npcMovementSystem {
 	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations(), crowd: newCrowd()}
 	s.unlocked = func(node int) bool { return !ctx.NodeLocked(node) }

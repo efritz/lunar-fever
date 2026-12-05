@@ -195,6 +195,7 @@ func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
 	w := world.New(tileMap, navmesh.Construct(tileMap))
 	Populate(w, level)
 	assert.Len(t, w.PlayerCollection.Entities(), 1)
+	assert.True(t, w.Infected(w.PlayerCollection.Entities()[0]), "the player is patient zero")
 	assert.Len(t, w.RoverCollection.Entities(), 1)
 	assert.Len(t, w.NpcCollection.Entities(), 2)
 	assert.Equal(t, world.Objective{Alive: 2, Total: 2}, w.Objective())
