@@ -293,6 +293,7 @@ of the bursts to the bodies of the world.
   can be walked to the door, and not those of the room it fills, or of another that the
   flow would otherwise reach through a second door. A breach or a seal ends them all, and
   the next update starts them again on the rooms as they are.
+- **A vent lets two rooms trade air whatever stands between them** ([below](#vents)).
 - A room with a hole in its hull that an open door gives air to loses it out of the hole
   (`Air.VentOpenings` is run after any exchange), so a sealed room beside a room open to the
   outside empties through the door. It also means a scientist standing in a door of a room
@@ -300,6 +301,28 @@ of the bursts to the bodies of the world.
 - A scientist who ends up outside, or in a room whose air is too thin, loses health until
   they are back in air ([world.md](./world.md#health-and-death)). Nothing else happens to
   a body there.
+
+## Vents
+
+`internal/game/world/vent.go` and `internal/game/world/air/duct.go`. A vent is two floor tiles, its
+ends, that join their rooms with no door or hole between. It is a second graph over the rooms
+that bodies do not use: `Partition.Route` and the navigation mesh know nothing of it, and no
+npc plans through one.
+
+- **It is placed as a pair of items** (`maps.ItemVent`, [world.md](./world.md#items-on-a-map)),
+  joined in the order placed, and `World.AddVent(first, second)` makes it. It is a problem
+  (`VentProblem`) where an end is not floor or the ends are one tile. Both ends in one room is no
+  problem: the vent does nothing until a wall comes between them.
+- **The air knows it as a `air.Duct` of two tiles, not of two room ids.** The rooms of the
+  ends are asked of the partition on every update (`Air.Ventilate`), so a breach that merges
+  the rooms makes it a vent inside one room, and a seal that splits them makes it join two
+  again, and nothing has to be kept up to date.
+- **Air goes through a vent as through an open door, four times slower and with no burst**
+  (`ductMsPerTile`, 240 ms for each tile of the pair's reduced size, `Air.mix`): conserved,
+  weighted by sizes, and given the one pressure once within `doorEven`. It moves no body. The
+  decompression system runs it after the doors, whether or not any is open. A room with a hole
+  in its hull that a vent gives air to loses it out of the hole (`Air.VentOpenings`), so a sealed
+  room that a vent leads to a room open to the outside empties through it.
 
 ## What carries a mote
 

@@ -84,7 +84,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 // level with more or fewer of them gives everything else the ids it had.
 //
 // It returns what is wrong with the level that does not stop it being played: an air lock
-// that is not between two doorways is not made one. Nobody is told by the world, which has
+// that is not between two doorways is not made one, and a vent that is not between two floor
+// tiles, or has one end only, is not made. Nobody is told by the world, which has
 // no one to tell, so the caller says.
 func Populate(w *world.World, level Level) []error {
 	world.CreatePlayer(w, level.Player)
@@ -107,6 +108,11 @@ func Populate(w *world.World, level Level) []error {
 		}
 	}
 
+	for _, ends := range level.Vents {
+		if err := w.AddVent(ends[0], ends[1]); err != nil {
+			problems = append(problems, err)
+		}
+	}
 	if level.LooseVent != nil {
 		problems = append(problems, fmt.Errorf("the vent end at row %d and column %d has no other end to lead to", level.LooseVent.Row, level.LooseVent.Col))
 	}

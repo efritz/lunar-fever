@@ -80,8 +80,8 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: A vent item.
-- [ ] The graph.
-- [ ] Air through a vent.
+- [x] 2026-12-05: The graph.
+- [x] 2026-12-05: Air through a vent.
 - [ ] Motes through a vent.
 - [ ] Seen.
 - [ ] The simulator.
@@ -89,6 +89,12 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Decisions
 
+- 2026-12-05: The graph keeps the two tiles of each vent end (`air.Duct`), not room ids, and
+  asks the partition which rooms they are in on every update. The plan had room ids kept up to date
+  by `MergeRooms` and `SplitRoom`, which a split cannot do (the air does not know which tiles went to
+  the new room); asking is a lookup of a tile and is right after any breach or seal. The air side
+  is named a duct, since `Vent` is the air's method for a hole in the hull.
+- 2026-12-05: The rate is 4 times the door's (`ductMsPerTile`), a narrower way.
 - 2026-12-05: A vent carries air and motes and not bodies. A scientist cannot use it. Nothing
   in the goal asks for it.
 
