@@ -255,14 +255,14 @@ The things, what makes each, and the components each carries are a table in
   or `motes.Poison`), a position, a velocity, an age and a life, and the size and shade that
   drawing wants. Read them with `All()` and `Count(kind)`; `Emit(kind, point, count)` makes
   some at the point, each with a random speed of up to 100 units a second along each axis so
-  that a puff spreads some tens of units to a tile and a half, up to the cap of the kind (8192 of dust, 4096 of
-  poison), and `Remove(i)` takes the one at an index of `All()` away by moving the last into
-  its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
-- **They draw on the world's own source of randomness** (`World.Motes` was given a
-  `*rand.Rand` made from the seed of `world.New`), so that a world made with one seed and
-  updated the same way has the same motes. Nothing else draws on it. Whatever a mote does to
-  a body is a function of the motes alone, and motes push nothing: an update's bodies are
-  the same with and without them.
+  that a puff spreads to a tile and a half at most, up to the cap of the kind (8,192 of dust,
+  4,096 of poison), and `Remove(i)` takes the one at an index of `All()` away by moving the
+  last into its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
+- **They draw on a source of randomness that the world owns**, a `*rand.Rand` made from the
+  seed of `world.New`, so that a world made with one seed and updated the same way has the
+  same motes, and so the same infections. Nothing else draws on it. Motes push no body, so the
+  bodies of an update, and what the simulator prints of them, are the same with and without
+  motes.
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
   of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
@@ -270,7 +270,7 @@ The things, what makes each, and the components each carries are a table in
   hull has taken. No room records its dust: a room that merges or splits keeps the motes in
   it. The first update fills every tile with what it would have had, so that there is dust
   from the first frame, in every room, whether or not anyone is looking. Poison is never
-  made of the air, and lasts about 24 seconds in it, and as dust is gone in thin air.
+  made of the air: it lasts about 24 seconds, and is gone in thin air as dust is.
 - **What carries a mote is the air** ([rooms.md](./rooms.md#what-carries-a-mote)). It asks the
   world through an `Atmosphere` of functions: the room a point is in and the pressure of a
   room, the force of the bursts at a point, and whether a mote may cross a side of a tile.
@@ -291,7 +291,7 @@ The things, what makes each, and the components each carries are a table in
   faster than 20 units a second drags the motes near it along and pushes them out of its
   way, the more the nearer they are, as far from it as its own size and 34 units more: they
   are seen to part for whoever walks through them and to trail behind. No speed is more than
-  320. A scientist, an object, and the rover all do it, and nothing it does reaches a body.
+  320. A scientist, an object, and the rover all do it.
 - **The motes near a point are found through a grid of the motes by tile**
   (`Motes.Within`), made again from the list once for each update that asks, and not by
   measuring every body against every mote. **The air of a room is asked for once for each
@@ -499,6 +499,25 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   three components and the doors). A package for one of them would hold a component and a
   few constants while every function stayed behind, and `world` cannot be imported from
   beneath itself. The cost is that `world` is still the largest package of the game.
+- **Dust and poison are one model, in the world, over the whole map.** Chosen over dust that
+  stays in the client over the same rules, which is cheaper (only the view is kept) and which
+  poison and a vent could not use: whether poison reaches a scientist is a fact of the world
+  that the simulator and the tests must see, and it has to be carried by the same air as the
+  bodies are, in the same update. The cost is that dust is made and stepped where nobody looks
+  (row 4 of [profiling.md](./profiling.md#what-is-expensive-today)).
+- **The motes are a field of the `World` and a package beneath it, not embedded as the air
+  is**, because what it offers (`Step`, `Emit`, `Remove`, `Count`) is too general to be
+  promoted onto the `World` and every system that embeds it.
+- **The seed is an option of `world.New`** (`world.WithSeed`, default `world.DefaultSeed`) and
+  not a parameter, so that the many callers of `New` that have no use for it are unchanged.
+  The game seeds its world from the shared random source, so that the motes differ between
+  games; the simulator seeds a world of its own for each scenario that releases poison.
+- **A mote of poison infects one scientist and is used up**, chosen over a dose that thins or
+  a mote that goes on to infect another, which is more to decide and shows nothing yet. A
+  scientist takes one mote, whatever the number in reach.
+- **Infected is an empty component that nothing removes**, and `Infect` is the one way to
+  set it, so that whatever infects (poison, and what comes after it) goes through the one
+  rule about who can be and announces it once.
 - **A dead scientist is laid down by the health system, not by what draws it**, so that
   the body is the same whether or not anything is drawing it. The simulator and the tests
   see the collider the game does.

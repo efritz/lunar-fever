@@ -73,17 +73,6 @@ owner wants them built**, on 2026-12-05, and a plan is written when each starts
 ([README.md](./README.md)). Where a feature has something to place in a map, the editor gets
 it too, with a placeholder asset that tells it from the others, and no more art than that.
 
-- **Motes are one system of the world, and poison is a mote that infects.** Today dust is
-  drawn by the client only, and the world has no record of it
-  ([explanation/client.md](../docs/explanation/client.md#effects)). The world is
-  deterministic and runs without a window, so poison has to be in the world,
-  with a random source that is seeded by it. Refactor the motes into a system of the world
-  that the dust is drawn from. MVP: poison that moves with the air of a room and
-  infects a body it reaches. This is where the infected state is defined: what it is on a
-  body, what it does to an npc (it is a member of the hive mind, and does nothing of its own
-  yet), and how it is drawn. Not yet: npcs that react to poison. Built for working first
-  and not for speed: see [debt.md](./debt.md#mechanics).
-  Plan: [active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md).
 - **Air locks.** A pair of doors that keeps a room's air in while a body goes through. Today
   a door is open or locked, and an open door lets the air of two rooms even out
   ([explanation/rooms.md](../docs/explanation/rooms.md#decompression)). *Stated* for
@@ -139,6 +128,13 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **Motes are one system of the world, and poison is a mote that infects.** The owner,
+  2026-12-05: dust and poison are specks of the world that the air carries, a scientist that
+  poison reaches is infected, and the simulator releases poison and prints who was infected
+  ([explanation/world.md](../docs/explanation/world.md#motes)). Left over: the dust has not
+  been tuned in motion ([debt.md](./debt.md#effects)), and the cost of the motes is a line of
+  [debt.md](./debt.md#mechanics).
 
 - **A room empties through an open door.** The owner, 2026-12-04: an experiment, kept the
   same day. An open door lets two rooms even out their air, as a gap does

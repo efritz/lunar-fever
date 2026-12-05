@@ -2,7 +2,7 @@
 
 For: "The player can absorb control of an npc, and switch between bodies" in
 [goals.md](../goals.md). The fourth of seven plans, in the owner's order. It uses the
-infected state that [plan 1](./poison-motes-in-the-world.md) defines.
+[the infected state](../../docs/explanation/world.md#infection) that plan 1 defined.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

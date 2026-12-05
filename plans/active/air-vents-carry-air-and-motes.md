@@ -1,7 +1,7 @@
 # A vent joins two rooms, and air and motes pass through it
 
 For: "Air vents" in [goals.md](../goals.md). The third of seven plans, in the owner's order.
-It stands on [plan 1](./poison-motes-in-the-world.md), which makes the motes.
+It stands on [the motes](../../docs/explanation/world.md#motes) of the world, which plan 1 made.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

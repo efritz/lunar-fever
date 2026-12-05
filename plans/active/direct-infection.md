@@ -1,7 +1,7 @@
 # The body the player controls infects a scientist near it
 
 For: "Direct infection" in [goals.md](../goals.md). The fifth of seven plans, in the owner's
-order. It stands on the infected state of [plan 1](./poison-motes-in-the-world.md) and on the
+order. It stands on the infected state of the world ([the infected state](../../docs/explanation/world.md#infection), which plan 1 made) and on the
 controlled body of [plan 4](./player-switches-bodies.md).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
