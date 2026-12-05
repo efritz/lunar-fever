@@ -1,0 +1,74 @@
+package simulation
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func airLockScenario(t *testing.T, name string) Scenario {
+	t.Helper()
+
+	for _, scenario := range AirLockScenarios() {
+		if scenario.Name == name {
+			return scenario
+		}
+	}
+
+	require.FailNow(t, "no air lock scenario is named "+name)
+	return Scenario{}
+}
+
+func TestAirLockScenariosHaveDistinctNames(t *testing.T) {
+	seen := map[string]struct{}{}
+	for _, scenarios := range [][]Scenario{FixedScenarios(), BreachScenarios(), AirLockScenarios()} {
+		for _, scenario := range scenarios {
+			_, dup := seen[scenario.Name]
+			assert.False(t, dup, "%s is defined twice", scenario.Name)
+			seen[scenario.Name] = struct{}{}
+		}
+	}
+}
+
+// lowestPressureOfA runs a scenario and returns the lowest pressure that the room of the air
+// lock test map that the air lock opens off had at the end of any update.
+func lowestPressureOfA(sim *Simulation, scenario Scenario) (Result, float32) {
+	lowest := float32(1)
+	scenario.Each = func(ctx *world.World, _ int64) {
+		lowest = min(lowest, ctx.RoomState(ctx.Rooms.At(2, 1)).Pressure)
+	}
+
+	return sim.Run(scenario), lowest
+}
+
+// An npc goes from a room with air to a room with none through the air lock between them, and
+// the room it left keeps its air.
+func TestAnNpcGoesThroughAnAirLockAndTheAirStays(t *testing.T) {
+	sim := New(maps.NewAirLockTestMap())
+
+	result, lowest := lowestPressureOfA(sim, airLockScenario(t, "air-lock-out"))
+	require.Empty(t, result.AirLockProblems)
+	require.True(t, result.Breached())
+
+	assert.NotEqual(t, int64(-1), result.Tracks[0].Metrics().ArrivedAtMs, "the npc arrives")
+	assert.Zero(t, result.OpenTogetherMs)
+	assert.Equal(t, float32(1), lowest, "the air of room A is where it was the whole way")
+}
+
+// Two npcs who come from both sides of an air lock at once are never let through together, and
+// both arrive: the one who comes second waits for the first to be through, and they do not wait
+// for each other for good.
+func TestNpcsFromBothSidesOfAnAirLockAreNeverInBothDoorsAtOnce(t *testing.T) {
+	sim := New(maps.NewAirLockTestMap())
+
+	result := sim.Run(airLockScenario(t, "air-lock-both-ways"))
+	require.Empty(t, result.AirLockProblems)
+	assert.Zero(t, result.OpenTogetherMs)
+
+	for _, track := range result.Tracks {
+		assert.NotEqual(t, int64(-1), track.Metrics().ArrivedAtMs, "%s arrives", track.Actor.Name)
+	}
+}

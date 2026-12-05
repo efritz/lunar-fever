@@ -115,3 +115,21 @@ func TestAChamberThatMergesWithAClosetIsStillAnAirLock(t *testing.T) {
 	assert.Equal(t, ctx.Rooms.At(2, 4), ctx.AirLocks()[0].Room)
 	assert.Equal(t, ctx.Rooms.At(3, 4), ctx.AirLocks()[0].Room)
 }
+
+// A chamber of one tile has its doors a tile apart, and a scientist in the middle of it is
+// within reach of both, so it would hold the first open for good.
+func TestAChamberWithItsDoorsTooCloseIsAProblem(t *testing.T) {
+	tileMap := maps.NewTileMap(7, 5)
+	for _, col := range []int{1, 2, 4, 5} {
+		tileMap.AddFloor(2, col)
+	}
+	tileMap.AddFloor(2, 3)
+	tileMap.SetEdge(2, 2, maps.EastEdge, maps.EdgeDoor)
+	tileMap.SetEdge(2, 3, maps.EastEdge, maps.EdgeDoor)
+	ctx := newAirLockWorld(tileMap)
+
+	err := ctx.AddAirLock(maps.Tile{Row: 2, Col: 3})
+	assert.ErrorAs(t, err, &AirLockProblem{})
+	assert.ErrorContains(t, err, "so close")
+	assert.Empty(t, ctx.AirLocks())
+}

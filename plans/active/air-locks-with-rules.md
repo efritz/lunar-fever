@@ -104,9 +104,9 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: An air lock item.
 - [x] 2026-12-05: The lock in the world.
 - [x] 2026-12-05: The rule, in one place.
-- [ ] The pressure rule, if it is wanted.
+- [x] 2026-12-05: Dropped: the pressure rule is not built. Nothing has been played yet to show it is wanted, as the milestone says, and what it would fix is in the discoveries.
 - [x] 2026-12-05: Door events.
-- [ ] Npcs.
+- [x] 2026-12-05: Npcs.
 - [ ] Seen.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -135,6 +135,17 @@ longer does until the end. What a page says of work that is not built yet is not
   rule beyond the first is built.
 
 ## Discoveries
+
+- 2026-12-05: A chamber of one tile deadlocks (`simulation.AirLockScenarios` found it as an npc
+  that never arrived): a scientist is at a door within 50 units and holds it open, so one in
+  the middle of a one-tile chamber holds the inner door open and the outer never opens.
+  `AddAirLock` refuses a chamber whose doorways are 100 units apart or less. A chamber of two
+  tiles works, and the test map's is two.
+- 2026-12-05: Without a pressure rule, an npc who comes in from a room with no air lets the
+  chamber's vacuum into the room it goes to: in "air-lock-both-ways" with room B breached, the
+  pressure of room A falls to 0.84 on the walk in. A walk out leaves room A at 1. The second rule
+  of the plan (the outer door waits until the chamber is at the pressure of the room beyond) would
+  fix it, and a rule that runs the chamber to the pressure of the room that is entered is another.
 
 - 2026-12-05: The opener decides a door once every scientist has been held against it, so the
   rule is asked in that last loop, door by door, writing each door's state before the next is

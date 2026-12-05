@@ -88,7 +88,9 @@ way through.
 - **It is placed as an item** (`maps.ItemAirLock`, [world.md](./world.md#items-on-a-map)) on a
   floor tile of the chamber, and `World.AddAirLock(tile)` makes the room of the tile an
   air lock. It is a problem (`AirLockProblem`), and the room is no air lock, where the tile is not
-  floor, the room is one already, or it does not have two doorways. A door that leads from a room
+  floor, the room is one already, it does not have two doorways, or its doorways are no more than
+  two door-opening distances (100 units) apart: a scientist between doors that close is at both
+  and holds the first open, so the second never would. A door that leads from a room
   into itself is not a way out of it. The bodies of the doors are made first, which is how
   doors side by side are told from two doorways.
 - **The world keeps an air lock by its room**: `World.AirLocks`, and `World.AirLockOf(edge)`
@@ -107,6 +109,15 @@ way through.
   that overrides the controls, such as a keycard, goes in the list before it and Allows. The
   doors are asked in the order the opener lists them, so where a scientist waits at each of
   the two, the door that comes first opens and the other waits until it has shut.
+- **An npc at a door that will not open waits, as it does for a body in its way**, and goes
+  through when the door opens: nothing in npc movement knows of air locks. Two npcs who come
+  from both sides at once do not wait for each other for good, because the one that came second
+  waits only until the first is through and its door has shut
+  (`simulation.AirLockScenarios`, "air-lock-both-ways").
+- **Nothing keeps the air in when someone comes in from a room with none.** The outer door
+  opens and the chamber loses its air to that room, and the inner door then opens on a chamber
+  with none, which takes some of the air of the room with air. A walk out leaves the room with
+  air as it was.
 
 ## Breaching a wall
 

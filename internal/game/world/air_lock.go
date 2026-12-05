@@ -65,6 +65,15 @@ func (w *World) AddAirLock(tile maps.Tile) error {
 		return AirLockProblem{Tile: tile, Reason: fmt.Sprintf("its room has %d doorways and an air lock has two", len(doorways))}
 	}
 
+	// A scientist is at a door while within doorOpeningDistance of it, and holds it open. In a
+	// chamber with its doors closer than two of those, a scientist between them is at both,
+	// holds the first open, and the second never opens.
+	first, _ := w.DoorwayCenter(doorways[0][0])
+	second, _ := w.DoorwayCenter(doorways[1][0])
+	if first.Sub(second).Len() <= 2*doorOpeningDistance {
+		return AirLockProblem{Tile: tile, Reason: "its doorways are so close that someone between them is at both, and the second would never open"}
+	}
+
 	w.airLocks = append(w.airLocks, &AirLock{Tile: tile, Room: room, Doorways: [2][]maps.EdgeRef{doorways[0], doorways[1]}})
 	w.findAirLockDoors()
 
@@ -74,6 +83,12 @@ func (w *World) AddAirLock(tile maps.Tile) error {
 // AirLocks returns the air locks, in the order they were added.
 func (w *World) AirLocks() []*AirLock {
 	return w.airLocks
+}
+
+// DoorwayOpen returns true if a door of one of the two doorways of an air lock (0 or 1) is
+// open.
+func (w *World) DoorwayOpen(lock *AirLock, doorway int) bool {
+	return slices.ContainsFunc(lock.Doorways[doorway], w.doorOpen)
 }
 
 // AirLockOf returns the air lock that the door on an edge of the map is a door of, and
