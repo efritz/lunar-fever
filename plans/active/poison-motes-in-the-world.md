@@ -111,7 +111,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] The infected state.
+- [x] 2026-12-05: The infected state.
 - [ ] The mote model, headless.
 - [ ] The world owns it.
 - [ ] The client draws the world's motes.

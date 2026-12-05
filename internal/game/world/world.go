@@ -71,6 +71,7 @@ type World struct {
 	RoverComponentManager       *component.TypedManager[*RoverComponent, RoverComponentType]
 	ObjectComponentManager      *component.TypedManager[*ObjectComponent, ObjectComponentType]
 	InventoryComponentManager   *component.TypedManager[*InventoryComponent, InventoryComponentType]
+	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -84,6 +85,7 @@ type World struct {
 	EntitiesCollided event.Topic[physics.EntitiesCollidedEvent]
 	EntityDamaged    event.Topic[EntityDamagedEvent]
 	EntityDied       event.Topic[EntityDeathEvent]
+	EntityInfected   event.Topic[EntityInfectedEvent]
 	WallBreached     event.Topic[WallBreachedEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
@@ -140,6 +142,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base) *World {
 		RoverComponentManager:       component.NewTypedManager[*RoverComponent](componentManager),
 		ObjectComponentManager:      component.NewTypedManager[*ObjectComponent](componentManager),
 		InventoryComponentManager:   component.NewTypedManager[*InventoryComponent](componentManager),
+		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),

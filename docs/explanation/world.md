@@ -228,6 +228,21 @@ The things, what makes each, and the components each carries are a table in
   exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
   entity exists. A door does not open for a fallen scientist beside it (Doors, below).
 
+## Infection
+
+`internal/game/world/infected.go`.
+
+- **Infected is a state of a scientist**: a member of the hive mind. A scientist, the player
+  or an npc, is infected if it has an `InfectedComponent`, which holds nothing. Ask
+  `World.Infected(entity)`.
+- **`world.Infect(ctx, entity)` is the one way to infect**, and returns whether it did. It
+  refuses what is not a scientist, a scientist that has fallen, and one that is infected
+  already (`world.CanInfect` asks the same without doing it). It announces `EntityInfected`
+  once, before it returns ([events and topics](../reference/events-and-topics.md)).
+- Nothing cures, and a scientist that dies infected stays infected.
+- An infected scientist does what it did before: nothing in the world acts on the state yet.
+  The scientist render system draws it in a green tint.
+
 ## The objective
 
 `internal/game/world/objective.go`.
