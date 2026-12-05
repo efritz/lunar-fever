@@ -11,7 +11,8 @@ discoveries are written here in the commit they belong to.
 A player hears a charge go off, a wall give way, a scientist get hurt or die, and a rover
 hit something, louder and panned toward the side of the window it happened on, and quieter
 the further from the player it was. The headless simulator and the tests run the same
-world and hear nothing, and a test can say which sounds the world asked for.
+world and hear nothing, and a test can say which sounds the world asked for. A beacon that
+lies in the base hums, louder and higher as the player comes up to it.
 
 ## Context
 
@@ -32,12 +33,13 @@ middle of an update, so the decision to play is made in an update. A render syst
 wrong place: renders are not repeatable, and one that played a sound would play it again
 for every frame of an update. The device mixes on its own thread, so neither blocks on it.
 What may follow the frame is the mix of a sound that is still playing (its volume and pan
-as the listener moves). That is left out of the first cut, see the decisions.
+as the listener moves). That is left out of the first cut and added in milestone 5.
 
 The shape, from the bottom ([audio.md](../../audio.md) describes what was built):
 
 1. **`engine/core/audio`** (core, headless): the vocabulary and no device. `Sound` is a name,
-   `Player` is an interface (`Play(Sound, Options)`), `Options` is volume and pan, `Recorder`
+   `Player` is an interface (`Play(Sound, Options)`, which returns a `Voice` to update or
+   stop), `Options` is volume, pan, pitch, and whether to loop, `Recorder`
    is a `Player` that remembers what it was asked for, and `Discard` drops everything. The
    `MixingPlayer` (loads, caches, and mixes) and the decoding of a WAV file are here too, as is `Listener`, which places a
    sound between the speakers by where it happened. None of it needs a device, so all of it
@@ -66,8 +68,9 @@ device or a window, against a `Recorder`.
    the window. `LUNAR_FEVER_VOLUME` sets the volume and zero opens no device.
 4. **The sounds.** The seven files of `dev/soundgen` in `assets/sounds`, and
    [audio.md](../../audio.md) for how one is added.
-5. **A mix that follows the frame.** Only if a sound that lasts (the hiss of air through a
-   breach, `hiss.wav`, which is made and not yet played) is wanted. Decide it then.
+5. **A mix that follows the frame.** A sound that lasts: `Play` returns a `Voice`, and a
+   looping voice has its volume, pan, and pitch updated as the listener moves. The first user
+   is a beacon, which hums. `Options` gains `Pitch` with it.
 
 ## Validation
 
@@ -84,15 +87,19 @@ device or a window, against a `Recorder`.
 
 - [x] 2026-12-03: The vocabulary: `engine/core/audio`.
 - [x] 2026-12-03: The cues: `client/sound`, against a `Recorder`.
-- [ ] The device: `engine/window/audio`. It is written and its loading is tested. What is
-  left is to hear it in the game: nothing has yet been heard through it, and the one run
-  that played through oto was a scratch program.
+- [x] 2026-12-04: The device: `engine/window/audio`. The owner confirmed that sound works in
+  the real game.
 - [x] 2026-12-03: The first sounds, and the document.
-- [ ] A mix that follows the frame, if it is wanted.
+- [x] 2026-12-04: A mix that follows the frame: `Voice`, looping, and `Pitch` in the mixer,
+  tested against the mixer and the `Recorder`; a beacon object with a `beaconSystem` in
+  `client/sound`; pitch used for the thud (by blow), the cries (by scientist), and the hum
+  (by distance).
+- [x] 2026-12-04: The plan is closed, with `audio.md` describing what was built.
 
 ## Decisions
 
-- 2026-12-03: **Proposed, not yet the owner's: oto v3 under a mixer of our own.** It needs
+- 2026-12-04: **The owner's: oto v3 under a mixer of our own.** (Proposed on 2026-12-03,
+  accepted once sound was confirmed working in the real game.) It needs
   no cgo, adds three small dependencies, and was shown above to open a device, link with
   GLFW, and mix cheaply. malgo is the fallback if oto fails on a player's machine, and the
   `Player` interface is why swapping is cheap. beep adds decoding and effects the game
@@ -115,6 +122,27 @@ device or a window, against a `Recorder`.
   render system plays none. See the context.
 - 2026-12-03: The first cut plays a sound once, with a volume and pan fixed when it
   starts. A sound that follows its source is milestone 5.
+- 2026-12-04: **`Play` returns a `Voice`, and looping is an option of `Play`.** A voice has
+  `Update(Options)` and `Stop()`; the one-shot sounds ignore it, so no caller changed. The
+  alternative was a second method for looping sounds, which would have made every
+  `Player` and `Recorder` answer two questions. A voice whose sound ended, or that was never
+  played (a missing file, a full mixer, no device), ignores both calls, so a game holds on to
+  one without asking if it is there. `Update` moves the gains in a ramp across the next read,
+  not a step, because a volume that follows a moving thing crackles otherwise.
+- 2026-12-04: **The hum is decided in an update, by a poll of the beacons, and that is the one
+  exception to "a sound is played because an event was sent".** A hum is not what an event
+  announces: it is a state (the beacon lies there, the listener is this near) that lasts, and
+  its volume has to follow a view that moves on every update. The `beaconSystem` looks at the
+  objects each update and starts, updates, or stops a voice for each beacon. The world still
+  announces nothing and knows nothing of sound. It is in an update and not a render
+  because the view is moved by an update, and the mixer smooths between two.
+- 2026-12-04: **The beacon is an object kind (`ObjectBeacon`), placed in the default map and
+  not in the editor.** An object already lies, is pushed, can be carried (silent in a pocket,
+  heard again when set down), and is created last so that no other entity changes its id; the
+  simulator's output is the same with it on the map. It has no editor tool: the palette
+  already has ten tools and a tool is selected by a number key (`TestEveryToolIsComplete`),
+  so an eleventh wants a decision about the palette, which is the owner's. The default map
+  has one, in the west end of the gallery above the hub.
 - 2026-12-03: **The sounds are generated in CI and not committed.** The owner,
   2026-12-03: a file that code makes is built where it is needed and not stored in git.
   `scripts/generate.sh` makes `assets/sounds`, `check.sh` (so CI), `run.sh`, and
@@ -130,9 +158,15 @@ device or a window, against a `Recorder`.
   window's `Context` is made like the rendering and input ones, is a `Player`, and is
   silent in its zero value, which removed a nil check from the cue system. Loading and
   mixing moved into the core's `MixingPlayer`, leaving oto alone in `output.go`.
-- 2026-12-03: **No pitch.** The plan began with a pitch in `Options`. A sound with another
-  pitch is resampled, which the first cut does not need. Add it if the same sound heard
-  often is tiring.
+- 2026-12-03: **No pitch, at first.** The plan began with a pitch in `Options`. A sound with
+  another pitch is resampled, which the first cut did not need. Add it if the same sound
+  heard often is tiring.
+- 2026-12-04: **Pitch is in, as a multiple of how a sound was recorded** (zero is one, held
+  between a quarter and four), resampled by the mixer with a line between the two samples
+  either side. Where it is used: the thud is lower the harder the blow; a scientist's cries
+  are in a pitch of their own by entity id, a little under to a little over one; a hum rises
+  from 0.85 at the edge of its range to 1.2 at the middle of the view. None uses a random
+  source, so a test knows what to expect.
 - 2026-12-03: **The listener is the middle of the camera**, not the player. What is on
   screen is heard from where it is seen, including when the player is in the rover or the
   camera is moved away with the arrow keys.
@@ -174,4 +208,14 @@ device or a window, against a `Recorder`.
 
 ## Outcome
 
-Written when the plan is finished.
+Built as planned, on `main`, with the sound confirmed by the owner in the real game on
+2026-12-04. The six cues, the device, and `hum` for a beacon that lies in the gallery of the
+default map. A sound has a `Voice` to update or stop, the mixer loops and resamples, and the
+pitch is used for the thud, the cries, and the hum.
+
+Not done: the hiss of air through a breach (`hiss.wav` is made, no cue plays it); a beacon
+tool in the editor (the palette is full, see the decisions); a hum that stops under the pause
+menu (the update does not run beneath a menu, so a hum goes on at the volume it had). Nothing
+here was heard by the agent that wrote the last part, only tested against a recorder and the
+mixer; how the hum sounds, and how the pitch of the thud and the cries sounds, is the
+owner's to say.

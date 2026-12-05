@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -112,6 +113,23 @@ func TestAScientistThatIsHurtCriesOutOnceAWhile(t *testing.T) {
 	assert.Equal(t, []audio.Sound{Hurt, Hurt}, recorder.Sounds())
 }
 
+func TestScientistsCryOutInVoicesOfTheirOwn(t *testing.T) {
+	ctx, _, recorder := listening(t)
+	first := playerAt(t, ctx, at(1000, 1000))
+	second := npc.Create(ctx.World, npc.Spawn{Position: at(1000, 1000)})
+
+	world.Damage(ctx.World, first, 1)
+	world.Damage(ctx.World, second, 1)
+	world.Damage(ctx.World, second, 1)
+	require.Len(t, recorder.Played, 2, "the second of a scientist's cries is held back")
+
+	assert.NotEqual(t, recorder.Played[0].Pitch, recorder.Played[1].Pitch)
+	for _, played := range recorder.Played {
+		assert.InDelta(t, 1, played.Pitch, 0.11)
+	}
+	assert.Equal(t, voicePitch(first.ID), recorder.Played[0].Pitch, "which is the same every time")
+}
+
 func TestABlowThatKillsIsHeardAsADeathAndNotAsAHurt(t *testing.T) {
 	ctx, _, recorder := listening(t)
 	scientist := playerAt(t, ctx, at(1000, 1000))
@@ -157,6 +175,9 @@ func TestTheRoverIsHeardHittingSomethingHard(t *testing.T) {
 	collide(0.175)
 	require.Len(t, recorder.Played, 2)
 	assert.InDelta(t, 0.45, recorder.Played[1].Volume, 1e-4, "a softer blow is quieter")
+
+	assert.InDelta(t, 0.8, recorder.Played[0].Pitch, 1e-4, "and a hard one is lower")
+	assert.InDelta(t, 1.0, recorder.Played[1].Pitch, 1e-4, "than a soft one")
 }
 
 func TestTheRoverIsHeardWhicheverBodyHasTheLowerId(t *testing.T) {

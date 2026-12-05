@@ -19,6 +19,8 @@ func objectColor(kind world.ObjectKind) rendering.Color {
 	switch kind {
 	case world.ObjectCharge:
 		return rendering.Color{0.95, 0.55, 0.1, 1}
+	case world.ObjectBeacon:
+		return rendering.Color{0.2, 0.8, 0.8, 1}
 	default:
 		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}

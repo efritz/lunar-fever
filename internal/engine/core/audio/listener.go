@@ -24,10 +24,15 @@ type Listener struct {
 // at first and then lingers, as sound does, and it reaches silence at the range and not
 // beyond it.
 func (l Listener) Place(source math.Vector, volume float32) Options {
-	offset := source.Sub(l.Position)
-
-	remaining := max(0, 1-offset.Len()/l.Range)
-	pan := max(-1, min(1, offset.X/l.PanRange))
+	remaining := l.Closeness(source)
+	pan := max(-1, min(1, source.Sub(l.Position).X/l.PanRange))
 
 	return Options{Volume: volume * remaining * remaining, Pan: pan}
+}
+
+// Closeness returns how much of the range is left between the listener and a source: one for
+// a sound at the listener's feet, and zero at the range and beyond it. It is what a sound that
+// changes by more than its volume as it nears, such as its pitch, is worked out from.
+func (l Listener) Closeness(source math.Vector) float32 {
+	return max(0, 1-source.Sub(l.Position).Len()/l.Range)
 }

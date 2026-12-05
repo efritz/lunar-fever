@@ -122,12 +122,15 @@ func DefaultNpcSpawns() []npc.Spawn {
 
 // defaultObjectSpawns returns the objects that the default level starts with: a charge
 // across the room from the player, and one in a corner of the room above, of the room
-// below, and of the hangar. Each lies clear of the doors and of where the npcs start.
+// below, and of the hangar, and a beacon in the west end of the gallery, which hums where
+// the player can hear it from the hub. Each lies clear of the doors and of where the npcs
+// start.
 func defaultObjectSpawns() []ObjectSpawn {
 	return []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 1568, Y: 96}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 544, Y: 1312}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 1952, Y: 1312}},
+		{Kind: world.ObjectBeacon, Position: maps.TileCenter(2, 12)},
 	}
 }

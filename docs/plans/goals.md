@@ -37,12 +37,12 @@ A top-down game about a base on the moon. This is what can be done in it today:
 - An open door lets the air of its two rooms even out, so a room beside one that has lost its
   air loses its own through the door ([../rooms.md](../explanation/rooms.md#decompression)). An
   experiment (see Features wanted).
-- The game plays sounds for a breach, a blow, a death, a charge being armed and going off,
-  panned and quieter with distance ([../audio.md](../audio.md)). Not yet heard through a real
-  device (see Features wanted).
 - The objective is to kill every other scientist. How many are alive of how many there
   were is in the corner of the window, and on the panel that tab holds up
   ([../world.md](../explanation/world.md#the-objective)). Nothing happens when it is done.
+- A breach, a charge, a blow, and a death are heard, louder and panned by where they
+  happened, and a beacon in the gallery hums louder and higher as the view comes up to it
+  ([../audio.md](../audio.md)).
 - The base is drawn in a tile editor and saved to a file, with the player, the npcs, the
   rover, and the charges that are placed on it there ([../editor.md](../explanation/editor.md)).
 - A release is built for macOS and Windows and offered to running games as an update
@@ -64,11 +64,6 @@ with a count of how many are alive of how many there are.
 No order is meant. A feature with a plan links to it. Each of these is *stated*, unless it
 says otherwise: the owner kept or asked for it on 2026-11-30.
 
-- **The game plays sounds for what happens in the world.** The owner, 2026-12-03: a system
-  for playing sounds during updates or renders. A breach, a blow, a death, and a charge
-  going off are heard, louder and panned by where they happened. Built 2026-12-03; what is
-  left is to hear it through a device in the running game.
-  [active/the-game-plays-sounds.md](./active/the-game-plays-sounds.md)
 - **A room empties through an open door.** The owner, 2026-12-04: an experiment, where
   on 2026-11-30 doors were to be magic. An open door lets two rooms even out their air, as a
   gap does ([../rooms.md](../explanation/rooms.md#decompression)). Built the same day
@@ -86,6 +81,12 @@ proposed again without it.
 ## Done
 
 Features that were on this page, with the plan that built them.
+
+- **The game plays sounds for what happens in the world.** The owner, 2026-12-03: a system
+  for playing sounds during updates or renders. A breach, a blow, a death, and a charge
+  going off are heard, louder and panned by where they happened, and a beacon hums louder as
+  the player comes up to it ([../audio.md](../audio.md)).
+  [completed/the-game-plays-sounds.md](./completed/the-game-plays-sounds.md)
 
 - **The air is seen moving.** The owner, 2026-12-04: wind rushing between rooms, drawn as a
   ripple in the picture along the way the air goes, which wanted the engine to draw a frame

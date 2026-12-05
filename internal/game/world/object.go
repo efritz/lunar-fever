@@ -18,6 +18,10 @@ const (
 	// ObjectCharge is an explosive charge, which breaches the wall it lies by when it is
 	// armed and its fuse has run out (Arm).
 	ObjectCharge ObjectKind = iota
+
+	// ObjectBeacon is a small emitter that does nothing the world can tell. It hums, which
+	// is for the game's client to decide: the world only has it lie there and be carried.
+	ObjectBeacon
 )
 
 // Name returns the word for a kind of object that a player is shown.
@@ -25,6 +29,8 @@ func (k ObjectKind) Name() string {
 	switch k {
 	case ObjectCharge:
 		return "Charge"
+	case ObjectBeacon:
+		return "Beacon"
 	default:
 		return ""
 	}

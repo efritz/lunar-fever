@@ -11,12 +11,15 @@ are announced by the world ([world.md](./explanation/world.md), [engine.md](./ex
 world event ──▶ client/sound ──▶ window.Context.Play ──▶ MixingPlayer ──▶ oto ──▶ device
                 (cue, placed)     (audio.Context)         (core: loads,    (window/audio,
                                                            mixes)           output.go)
+beacon on the floor ─▶ client/sound ──▶ the same, and a Voice that is updated every update
 ```
 
 - **`engine/core/audio` is everything but the device.** `Sound` is a name, `Player` is the
-  interface a game asks (`Play(sound, Options)`), and `Options` are a volume from 0 to 1 and a
-  pan from -1 to 1. `Discard` plays nothing and `Recorder` remembers what it was asked, which
-  is what a test looks at. `Listener.Place` turns where a sound happened into those options.
+  interface a game asks (`Play(sound, Options) Voice`), and `Options` are a volume from 0 to 1, a
+  pan from -1 to 1, a pitch, and whether to loop. `Voice` is what `Play` returns, to change
+  (`Update`) or end (`Stop`) a sound that is still playing; a game that does not need it
+  ignores it. `Discard` plays nothing and `Recorder` remembers what it was asked, which
+  is what a test looks at (with the updates and the stop of each voice). `Listener.Place` turns where a sound happened into those options.
   `MixingPlayer` is the player that does the work: it loads a sound from the game's `Assets`
   the first time it is asked for it (`DecodeWAV`), keeps it, and mixes what is playing in a
   `Mixer` into one stream. A sound that cannot be loaded is said on stderr once and dropped
@@ -54,6 +57,17 @@ long as an append or a read takes.
   explosions at once are loud and not a buzz.
 - **At most 32 sounds play at once.** The ones asked for after that are dropped.
 - **A read allocates nothing** once its buffer has grown to the size the device asks for.
+- **A pitch resamples.** `Options.Pitch` is a multiple of how the sound was recorded: two is
+  an octave up and half as long. Zero means one, and it is held between 0.25 and 4. A voice
+  steps through its clip by that much a sample and takes the line between the two samples
+  either side.
+- **A voice that loops starts its clip again when it ends**, until it is stopped, at any pitch.
+  A loop has to join up with itself, which the file's end and start are made to do (`hiss`,
+  `hum`). It is read when the sound is played, and an `Update` does not change it.
+- **`Voice.Update` is a ramp and not a step.** The gains a read starts with are those the last
+  one ended with, and they move in a straight line to the new ones across the read, so a
+  volume that follows a moving thing is smooth. `Update` and `Stop` on a voice whose sound
+  ended, or that was never played (a missing sound, a full mixer, no device), do nothing.
 - Every sound is mono, 16-bit, at 44.1 kHz. A file of another rate or with two channels is
   refused, rather than resampled or folded, so that a recording is fixed before it is added.
 
@@ -72,6 +86,7 @@ It stands still beneath a menu with the rest of the game.
 | a scientist hurt                    | `EntityDamaged`, if they are still alive, at most every 400 ms   | `hurt`      |
 | a scientist dying                   | `EntityDied`                                                     | `death`     |
 | the rover hitting something         | `EntitiesCollided` with the rover, closing at 0.1 or faster      | `thud`      |
+| a beacon on the floor, in earshot   | not an event: the beacons, each update (below)                   | `hum`       |
 
 - **A sound is placed by where it happened, as heard from the middle of the camera**
   (`Listener`): twenty tiles away it is gone, it is quieter by the square of how much of
@@ -84,8 +99,35 @@ It stands still beneath a menu with the rest of the game.
 - **A blow that kills is a death and not a hurt.** The health system announces a death from
   inside the damage that caused it, so the cue system asks whether the scientist has any
   health left and does not depend on which of the two heard it first.
-- A sound that follows its source (the hiss through a breach, which is in `assets/sounds` and
-  not yet played) is not made: each sound is asked for once, with its volume and pan fixed.
+- **The same sound is not the same each time.** The thud is lower the harder the blow (a
+  pitch of 1.2 down to 0.8), and a scientist cries out in a pitch of their own, by entity id,
+  from 0.9 to 1.1: the same every run, so a test knows it, and no random source.
+- A sound that follows its source on a breach (the `hiss`, which is in `assets/sounds` and
+  not played) is not made.
+
+## A sound that lasts: the beacon
+
+`internal/game/client/sound/beacon_system.go`, and `world.ObjectBeacon`
+([world.md](./world.md#objects)). A beacon is an object that lies on the floor, is pushed and
+carried as a charge is, and does nothing the world can tell. It hums, which only the client
+knows.
+
+- **This is the one sound that is not played because of an event.** A hum is a state that
+  lasts, and its volume follows a view that moves on every update. The `beaconSystem` is in
+  the update manager after the cue system, and each update walks the objects: a beacon on
+  the floor within eight tiles of the middle of the view gets a looping `Play` of `hum` the
+  first time and an `Update` after, and one that is carried, gone, or out of range has its
+  voice stopped. A beacon that is carried is silent, and heard again where it is set down.
+- **It is louder and higher the nearer the view is**: the volume falls with the square of
+  what is left of the eight tiles (`Listener.Place`), and the pitch goes from 0.85 at the edge
+  to 1.2 at the middle (`Listener.Closeness`). It is panned by where it lies.
+- **It is in the update and not in a render**, because the view is moved by an update, and
+  the mixer smooths from one update to the next. Nothing follows the frame faster than that.
+- The default map has one, in the west end of the gallery. **The editor has no tool for it**:
+  its ten tools are the ten number keys, and an eleventh is a decision about the palette.
+  A hum goes on at its last volume beneath the pause menu, since no update runs there.
+- Tested against a `Recorder` (`beacon_system_test.go`) and, for the voice, against the
+  mixer (`voice_test.go`), with no device.
 
 ## Adding a sound
 
@@ -130,6 +172,9 @@ build of the game compiles it.
   `ChargeFuseTicked`) and does not get a poll in the client: an event is also what another
   subscriber (a particle, a screen shake) would want. What the cue system does decide is
   presentation: where a sound is heard from, how loud, and how often (the throttles).
+- **A sound that lasts is a voice that the game updates, and looping is an option of
+  `Play`.** The alternative was a method for looping sounds beside `Play`, which every
+  player would have to answer twice.
 - **A sound is decided in an update and mixed on the device's thread.** Events are
   announced in the middle of an update, so that is where a sound is asked for. A render
   system plays none: renders are not repeatable, and a sound asked for in one would be asked

@@ -142,6 +142,7 @@ func newUpdateSystems(gameCtx *client.GameContext, terminal *debug.Terminal) *sy
 	// Last, to hear everything that the update did. The world announces what is heard, and
 	// the simulator, which has no one to hear it, does not build this.
 	manager.Add(sound.NewCueSystem(gameCtx), 0)
+	manager.Add(sound.NewBeaconSystem(gameCtx), 0)
 
 	return manager
 }
