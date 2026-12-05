@@ -6,27 +6,28 @@ import "github.com/efritz/lunar-fever/internal/common/math"
 // or other bounds in the same set. This is necessary to ensure that after we triangulate
 // the bounds that all adjacent edges are equivalent (and not just partially overlapping).
 func splitBoundsAtIntersections(bounds []Bound, doors []Edge) []Bound {
+	// The edges of the doors are the same for every bound, and are the start of each queue
+	var doorEdges []Edge
+	for _, door := range doors {
+		vx := expandDoorEdge(door)
+		for i, v := range vx.Vertices {
+			doorEdges = append(doorEdges, newEdge(v, vx.Vertices[nextVertexIndex(i, len(vx.Vertices))]))
+		}
+	}
+
 	for i := range bounds {
-		bounds[i] = splitBoundAtIntersections(bounds, i, doors)
+		bounds[i] = splitBoundAtIntersections(bounds, i, doorEdges)
 	}
 
 	return bounds
 }
 
 // splitBoundAtIntersections returns the bound at the given index with a vertex added
-// wherever a door or one of the other bounds meets it.
-func splitBoundAtIntersections(bounds []Bound, index int, doors []Edge) Bound {
+// wherever one of the edges of the doors, or one of the other bounds, meets it.
+func splitBoundAtIntersections(bounds []Bound, index int, doorEdges []Edge) Bound {
 	bound := bounds[index]
 
-	var queue []Edge
-
-	// queue = append(queue, doors...)
-	for _, door := range doors {
-		vx := expandDoorEdge(door)
-		for i, v := range vx.Vertices {
-			queue = append(queue, newEdge(v, vx.Vertices[nextVertexIndex(i, len(vx.Vertices))]))
-		}
-	}
+	queue := append([]Edge(nil), doorEdges...)
 
 	for i, other := range bounds {
 		if i != index {

@@ -62,7 +62,8 @@ func tryMergeBounds(b1, b2 Bound, obstacles []Edge) (Bound, bool) {
 		return Bound{}, false
 	}
 
-	var combinedVertices []math.Vector
+	// The two bounds without the edges they share have fewer vertices than the two together
+	combinedVertices := make([]math.Vector, 0, n+m)
 	for i := 0; i < n; i++ {
 		// This is the start of the shared edge sequence
 		if i != b1Start {
@@ -102,8 +103,9 @@ func sharedEdgeVertexIndexes(b1, b2 Bound, obstacles []Edge) (b1Start, b1End, b2
 	n := len(b1.Vertices)
 	m := len(b2.Vertices)
 
-	var b1Indexes []int
-	var b2Indexes []int
+	// Two bounds share a few vertices at most, and these stay off the heap unless they do not
+	var b1Buffer, b2Buffer [8]int
+	b1Indexes, b2Indexes := b1Buffer[:0], b2Buffer[:0]
 
 	for i, v1 := range b1.Vertices {
 		for j, v2 := range b2.Vertices {
