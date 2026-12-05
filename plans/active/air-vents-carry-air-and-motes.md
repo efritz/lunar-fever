@@ -36,7 +36,8 @@ and read what plan 1 and plan 2 left.
 
 ## Plan of work
 
-1. **A vent item.** A new `ItemKind` after the others, not `Single`, with a placeholder color
+1. **A vent item.** A new `ItemKind` after the others, not `Single`, with a placeholder color (a row of the
+   table of item colors that plan 2 makes)
    and an editor tool. The ends are joined in the order they were placed: the first with the
    second, the third with the fourth. An odd one at the end is a vent that leads nowhere and
    the level says so. (If that is awkward to place by hand, pairing by the tool is the next

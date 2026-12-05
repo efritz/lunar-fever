@@ -44,7 +44,7 @@ Written ahead, on 2026-12-05, at the owner's request. Read the code again before
 ## Plan of work
 
 1. **An infected patient item.** A new `ItemKind`, not `Single`, which is an npc that starts
-   infected: the editor tool (a placeholder color), the level's placement
+   infected: the editor tool (a placeholder color, a row of the table of item colors that plan 2 makes), the level's placement
    (`level.Edited`, [world.md](../../docs/explanation/world.md#placing-a-level)), and the
    default level, which gets one beside the player so that the game can be tried.
 2. **`world.Possess(ctx, from, to)`.** It moves what makes a body the player's from one to
