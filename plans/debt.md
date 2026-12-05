@@ -18,12 +18,31 @@ What [explanation/releases.md](../docs/explanation/releases.md) says a release d
 and one more.
 
 - Nothing is signed or notarized, on either platform. A browser saves the macOS binary
-  quarantined.
+  quarantined. The manifest and `.sum256` are not signed either (ed25519 would do), the
+  update follows redirects that are not https, and failed `/upload` logins are not rate
+  limited.
 - The Windows binary and its update have been built and never run on Windows.
 - There is no build for Intel Macs or for Linux.
 - Nothing limits how often one sender writes feedback. One sender can fill the 1000
   entries the server keeps, and feedback is then refused until some are cleared.
   [explanation/releases.md](../docs/explanation/releases.md#feedback).
+- Every `POST /feedback` reads, parses, and rewrites the whole of `feedback.json`, even to
+  refuse one at capacity: about 76 ms and 59 MB a request near full. The server is one
+  process, so the entries could be kept in memory, a full server could refuse without any
+  IO, and a write could be made only when an entry is accepted, by the temp file and rename
+  it already uses. `cmd/server/feedback.go`
+- A release upload truncates the final file with `os.Create`, ignores the error of `Close`,
+  and prunes only after a successful copy. A full disk blocks every upload, and a partial
+  write leaves a truncated `manifest.json`, which breaks `GET /`, the health check. Prune
+  first, write to a temp file in the same directory and rename it, and check `Close`.
+  `cmd/server/main.go`
+- `cmd/lunar-fever/main.go` closes the terminal only after a normal return, so a panic
+  leaves the player's shell in raw mode, and the update restart
+  (`internal/updates/restart_unix.go`, `syscall.Exec`) runs without restoring it. A
+  `defer`, with the explicit call kept before `os.Exit`, and a hook before the restart (or a
+  restart from `main` after `Run` returns) would do.
+- The update check runs on the render thread, and an error panics where it could go to
+  `Context.Fail`. `cmd/lunar-fever/main.go`, `internal/game/client/menu/menu_main.go`
 
 ## Rooms and the mesh
 
@@ -33,6 +52,8 @@ and one more.
   triangles of a room are cut from its whole outline. The graph and the lanes are made
   whole each time as well. [explanation/rooms.md](../docs/explanation/rooms.md#breaching-a-wall), and
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), row 3.
+- Building the base computes the door edges again in `split.go` and `subtract.go` of
+  `internal/game/maps/navmesh`, and `combinedVertices` is not sized beforehand.
 
 ## The map and the editor
 
@@ -73,6 +94,21 @@ base or crowd pays. The breach is under its own heading above.
   every mote asks the world for the air at its point on every frame; the composite is a full
   pass of a target when nothing moves the picture; and the flow field is worked out and sent
   whole on every frame of a burst. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
+- At `cmd/scale -rooms 256` a step is 5.1 ms (p99 35 ms), and about 37% of it is three
+  things, from an audit at `1142078eca97`. `crossingPoint` in
+  `internal/game/maps/navmesh/search.go` runs a 24-step ternary search (19.8% of step CPU),
+  where the exact formula is a reflection of `to` across the edge when both are on one side,
+  and the intersection of its line with the segment, clamped to [0, 1]. `Mesh.Locate` and
+  `Mesh.Distance` in `mesh.go` take `math.BoundsOf` of every door on every call (about 8%),
+  where `NewMesh` could keep `doorRects`. The smoother in `smooth.go` finds portals the
+  graph already stores (`appendPortals`, `findSharedEdge`: 7.7%, and `doorApproachPoint`:
+  2.3%), where it could look each crossing up in the mesh's `neighbors` as `LaneMap` does
+  (`lanes.go`). A fix is a step of about 3.2 ms and a p99 of about 15 ms, changes the
+  `engine-scale` digest so its baseline is recorded again, and means correcting the
+  profiling document, which names the wrong `crossingPoint` (there are two, and one wants
+  renaming).
+- The renderer in `internal/engine/window/run.go` calls `gl.LoadIdentity`, a discarded
+  `glfw.GetCurrentContext()`, and a depth clear, none of which is used.
 - Every time in the profiling document was taken on a machine other sessions kept busy.
   They want a run on a quiet machine.
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today)
@@ -90,6 +126,14 @@ owner's to say.
 - The bias in `greaterThan`, which picks the reference face of a contact, has no
   explanation. `internal/engine/core/physics/contact.go`
 
+- `Body.Orient` and `Body.Rotation` are exported fields where getters would keep them from
+  being written around `SetOrient`, and the engine packages have no package documents.
+
+## Input
+
+- A mouse press that begins and ends between two updates is lost, where `keyboard.go`
+  latches a key between updates. `internal/engine/window/input/mouse.go`
+
 ## Effects
 
 What the effects of the air leave open. The topic document is
@@ -103,6 +147,32 @@ What the effects of the air leave open. The topic document is
   tile across a hole, the flow field, the shader) and not watched in the running game.
 - A door opening or shutting is not an event of the world, so nothing is drawn at one: a
   puff of dust, or a sound. A breach is the only event the effects hear.
+
+## CI and the harness
+
+- CI caching never refreshes: `setup-go` in `.github/workflows/check.yml` keys on `go.sum`
+  alone. It wants `cache: false` there, one `actions/cache` step for `~/Library/Caches/go-build`
+  and `~/Library/Caches/golangci-lint` (a key ending in the SHA, a prefix in
+  `restore-keys`, saved only on pushes to main), a `restore-keys` for the `custom-gcl`
+  cache, and the same step in `release.yml`, or a requirement of the check run for the same
+  SHA in place of running it again. About 20 to 30 s of a check and 100 s of a release.
+- Documents still tell an agent to `source scripts/go-env.sh` or to run a bare `go run` or
+  `go test`, which a worktree refuses, where `./scripts/go.sh` is meant
+  (`docs/reference/scripts-and-commands.md`, `docs/how-to/check-a-change.md`,
+  `docs/tutorials/first-change.md`, `docs/how-to/profile-a-slow-frame.md`, and the
+  `profile-game` skill). `go.sh` has no row in the scripts reference, the step table of
+  `docs/reference/conventions.md` lacks the `atlaspack` step, `AGENTS.md` does not list
+  `assets/atlases` among the generated paths, and `render.yaml` names a path for the update
+  code that does not exist (it is `internal/updates`). `harness-lint` could check that every
+  `scripts/*.sh` has a row in the scripts reference and every `check.sh` step has a row in
+  the conventions table.
+- `AGENTS.md` is 5992 of its 6000 bytes, so any line added to it fails the budget. Layout
+  is what `docs/reference/layering.md` already covers, and could shrink by about 300.
+- The enabled-linters check in `dev/harness-lint/linters.go` matches any list item, so it
+  can pass for a linter that is not enabled. `uniq-by-line: false` is wanted in the lint
+  config, and `doc-paths` does not read comments in code.
+- The two golden tests (`navmesh.TestRebuildIsConstruct` and the level golden test) do not
+  call `t.Parallel()`.
 
 ## Done
 

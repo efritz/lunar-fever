@@ -56,8 +56,9 @@ A top-down game about a base on the moon. This is what can be done in it today:
 2026-12-05, replacing every goal that was here before. The way to it is a set of mechanics,
 below, each wanted as an MVP: the smallest version that can be played and that shows
 whether the mechanic is fun, with no more of the game built around it than that takes.
-What a win or a loss is waits until these mechanics are in, as the owner said on
-2026-12-04.
+The humans are the npc scientists, and the game is single-player ("human players" is the
+owner's word, 2026-12-05). What a win or a loss is waits until these mechanics are in, as
+the owner said on 2026-12-04.
 
 ## Features wanted
 
