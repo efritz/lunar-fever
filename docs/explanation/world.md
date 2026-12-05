@@ -389,6 +389,15 @@ The things, what makes each, and the components each carries are a table in
 - It is counted from the scientists when it is asked and kept nowhere, so nothing has to hear
   of an infection or a death. A scientist that dies is dead whether or not it was infected
   ([above](#health-and-death)).
+- **`World.Outcome` says how the game stands**: `Playing`, `Won`, or `Lost`, worked out from the
+  hosts when it is asked and kept nowhere. It is **won** when no living scientist is
+  uninfected and the player controls a body that is infected and up. It is **lost** when no
+  scientist that is up is infected: the player can only move into an infected body, so
+  they have none. A game is **playing** otherwise, which includes one whose player has
+  fallen while another infected scientist is up, since they can move into it. Poison and
+  spores that are still in the air when the last infected body falls are not counted: nothing
+  can be switched to them. A world with no scientist at all has no host to infect and is won
+  as soon as it is asked; a world with no player is never won, since nobody controls a body.
 - What the player is shown is said here too (`ObjectiveText`, `Hosts.Progress`), so the
   two places that show it say the same.
 

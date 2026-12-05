@@ -73,7 +73,7 @@ longer does until the end. What a page says of work that is not built yet is not
 ## Progress
 
 - [x] 2026-12-05: Count hosts.
-- [ ] The outcome.
+- [x] 2026-12-05: The outcome.
 - [ ] What is announced.
 - [ ] The client ends the game.
 - [ ] The simulator.
@@ -85,10 +85,18 @@ longer does until the end. What a page says of work that is not built yet is not
   while you still have a viable host". Poison or spores already in the air when the last
   infected body dies are not counted: the player cannot control them, and nothing can be
   switched to. If that proves too harsh in play, it is a rule here to change.
+- 2026-12-05: A world with no scientists is won (nothing to infect), checked before the loss. A
+  world with scientists and no living infected one is lost, and a world with no player is never won.
+  A player who has fallen with another infected scientist up is still playing, since `Possess`
+  allows a fallen `from`.
 - 2026-12-05: Every living scientist is viable. "Viable" is the owner's word, and one who is
   sealed away is the first thing it might be made to mean.
 
 ## Discoveries
+
+- 2026-12-05: Populate infects the player, so the default map starts with two infected scientists
+  (the player and the patient) among its twelve. A test world made with `CreatePlayer` has an
+  uninfected player, which is `Lost` until something is infected.
 
 ## Where it went in docs
 
