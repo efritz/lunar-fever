@@ -22,6 +22,10 @@ const (
 	// world keeps from having both open at once. It is placed on a floor tile of that room.
 	ItemAirLock
 
+	// ItemPatient is where an infected npc starts: a scientist of the hive mind that the player
+	// can take control of.
+	ItemPatient
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )

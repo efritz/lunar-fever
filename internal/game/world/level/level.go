@@ -49,6 +49,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Rover, level.NoRover = position, false
 		case maps.ItemNpc:
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position})
+		case maps.ItemPatient:
+			level.Npcs = append(level.Npcs, npc.Spawn{Position: position, Infected: true})
 		case maps.ItemCharge:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
 		case maps.ItemAirLock:

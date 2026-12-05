@@ -1,8 +1,8 @@
 # The player is one body at a time, and can switch to another infected one
 
 For: "The player can absorb control of an npc, and switch between bodies" in
-[goals.md](../goals.md). The fourth of seven plans, in the owner's order. It uses the
-[the infected state](../../docs/explanation/world.md#infection) that plan 1 defined.
+[goals.md](../goals.md). The fourth of seven plans, in the owner's order. It uses
+[the infected state](../../docs/explanation/world.md#infection) that the motes plan defined.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -87,7 +87,7 @@ longer does until the end. What a page says of work that is not built yet is not
 
 ## Progress
 
-- [ ] An infected patient item.
+- [x] 2026-12-05: An infected patient item.
 - [ ] `world.Possess`.
 - [ ] The offer.
 - [ ] What watches the player.
@@ -102,6 +102,11 @@ longer does until the end. What a page says of work that is not built yet is not
 - 2026-12-05: One controlled body at a time. Controlling a group is not yet.
 
 ## Discoveries
+
+- 2026-12-05: The patient is an `npc.Spawn` with `Infected` set, and not a body of its own: it
+  is made by `npc.Create` and infected at once, so the level, the objective, and the movement
+  system treat it as any npc. The default map's patient is appended to the default level and
+  not to `DefaultNpcSpawns`, which other callers take as the ten npcs.
 
 ## Where it went in docs
 

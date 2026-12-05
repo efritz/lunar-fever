@@ -13,6 +13,10 @@ import (
 var (
 	defaultPlayerSpawn = math.Vector{X: 824, Y: 400}
 	defaultRoverSpawn  = math.Vector{X: 1738, Y: 1028}
+
+	// defaultPatientSpawn is where the infected npc stands, on the floor of the hub a few
+	// steps from the player, so that the switch can be tried at once.
+	defaultPatientSpawn = maps.TileCenter(7, 13)
 )
 
 // Default returns the level played when no map has been saved from the editor: the
@@ -22,7 +26,7 @@ func Default() Level {
 		TileMap: NewDefaultTileMap(),
 		Player:  defaultPlayerSpawn,
 		Rover:   defaultRoverSpawn,
-		Npcs:    DefaultNpcSpawns(),
+		Npcs:    append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
 		Objects: defaultObjectSpawns(),
 	}
 }

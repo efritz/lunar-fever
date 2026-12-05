@@ -113,6 +113,7 @@ var tools = []*tool{
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
 	itemTool(maps.ItemRover, "Rover", "Click floor to park the rover there, or the rover to remove it"),
+	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 }
 
@@ -137,7 +138,7 @@ func itemTool(kind maps.ItemKind, name, hint string) *tool {
 // that of its body in the game, and no more than a tile.
 func itemSize(kind maps.ItemKind) float32 {
 	switch kind {
-	case maps.ItemPlayer, maps.ItemNpc:
+	case maps.ItemPlayer, maps.ItemNpc, maps.ItemPatient:
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8

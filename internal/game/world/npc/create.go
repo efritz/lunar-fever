@@ -19,6 +19,9 @@ type Spawn struct {
 	// world.InventoryCapacity of them. An npc picks nothing up and sets nothing down, so
 	// they are on it until it dies and is looted.
 	Carries []world.ObjectKind
+
+	// Infected is true for an npc that starts infected (world.Infect): a patient.
+	Infected bool
 }
 
 // Components is how the pathfinding component of an npc is found.
@@ -45,6 +48,10 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 
 	for _, kind := range spawn.Carries {
 		world.CreateCarriedObject(ctx, kind, npc)
+	}
+
+	if spawn.Infected {
+		world.Infect(ctx, npc)
 	}
 
 	return npc

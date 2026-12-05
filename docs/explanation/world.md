@@ -320,10 +320,11 @@ The things, what makes each, and the components each carries are a table in
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and
 the npcs start, in world units. `level.Default` is the built-in base and its ten npcs, with
+an infected npc beside the player (a patient), and
 the rover parked in the hangar: the base has no way out, and the player has to walk to the
 rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
-([below](#items-on-a-map)): the player, the rover, the npcs, the charges, and the air locks. **Nobody is on
+([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, and the air locks. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
 and one without an npc has an objective that is complete from the start. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
@@ -403,7 +404,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 - **An item is something that is on a map when a game on it starts, placed on a tile and
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
-  (`ItemNpc`), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
+  (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
   ([rooms.md](./rooms.md#air-locks)).
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player and one rover
