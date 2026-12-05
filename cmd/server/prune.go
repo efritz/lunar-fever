@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	// manifestFile lists the files of the current release (docs/releases.md).
+	// manifestFile lists the files of the current release (docs/explanation/releases.md).
 	manifestFile = "manifest.json"
 
 	// releasePrefix begins the name of every file of a release, and of nothing else the

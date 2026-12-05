@@ -3,7 +3,7 @@
 How the game makes sound: what a game asks for, how it is mixed, and which events make which
 noise. Read this before adding a sound, changing when one is played, or touching the sound
 device. The packages are in [layering.md](./layering.md), and the events the sounds follow
-are announced by the world ([world.md](./world.md), [engine.md](./engine.md#events)).
+are announced by the world ([world.md](./explanation/world.md), [engine.md](./explanation/engine.md#events)).
 
 ## How a sound gets to the speakers
 
@@ -36,7 +36,7 @@ world event ──▶ client/sound ──▶ window.Context.Play ──▶ Mixin
   of the game use it through `clienttest.RecordAudio`.
 - **`LUNAR_FEVER_VOLUME`** is the volume of the device, from 0 to 1, and half by default.
   Zero opens no device at all, which is what a profiling run wants
-  ([profiling.md](./profiling.md)). A value that is not a number from 0 to 1 stops the game
+  ([profiling.md](./explanation/profiling.md)). A value that is not a number from 0 to 1 stops the game
   from starting, as the profiling variables do.
 
 ## The mixer
@@ -103,7 +103,7 @@ It stands still beneath a menu with the rest of the game.
 Every file in `assets/sounds` is made by `dev/soundgen`, from sine waves and seeded noise, so
 that none carries a license and the files are the same on every run. **They are not committed.**
 `./scripts/generate.sh` writes them, and `check.sh`, `run.sh`, `release-build.sh`, and so CI
-and a release, run that first ([conventions.md](./conventions.md#generated-files)). To make
+and a release, run that first ([conventions.md](./reference/conventions.md#generated-files)). To make
 them by hand:
 
 ```sh

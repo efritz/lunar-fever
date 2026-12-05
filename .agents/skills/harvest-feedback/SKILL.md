@@ -6,7 +6,7 @@ description: Read the feedback players sent to the Lunar Fever release server fr
 # Skill: harvest the feedback
 
 A player writes feedback in a box on the pause menu, and it is kept on the
-release server until someone reads it (`docs/releases.md`, under Feedback). Harvesting is
+release server until someone reads it (`docs/explanation/releases.md`, under Feedback). Harvesting is
 reading all of it, making one entry of those that say the same thing, and writing on each
 what became of it. What is worth acting on then becomes a line in `docs/plans` by the
 `set-goals` skill. Nothing here changes the game.

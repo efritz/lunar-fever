@@ -1,0 +1,45 @@
+# Environment variables
+
+**Kind:** reference
+
+Every environment variable the repository reads. The game takes no flags: a setting from
+outside is a `LUNAR_FEVER_...` variable, read in one place ([conventions](./conventions.md)).
+The simulator and the screenshot tool take flags, listed by `-help`.
+
+## The game
+
+| Variable                      | Values                                                     | Default                          | Read in                                         |
+| ----------------------------- | ---------------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| `LUNAR_FEVER_MAP`             | `default` plays the built-in level even when `map.dat` exists | the map saved from the editor (`map.dat` in the directory the game runs from), else the built-in one | `internal/game/client/gameplay/gameplay.go`     |
+| `LUNAR_FEVER_START`           | `gameplay` starts in the game and skips the menu and the update check | the main menu                    | `cmd/lunar-fever/main.go`                       |
+| `LUNAR_FEVER_VOLUME`          | a number from 0 to 1; 0 opens no sound device               | 0.5                              | `internal/engine/window/audio/context.go`       |
+
+A volume that is not a number from 0 to 1 stops the game from starting. `cmd/screenshot`
+sets `LUNAR_FEVER_MAP=default` itself unless it is given `-map saved`. See
+[the world](../explanation/world.md#placing-a-level) for the maps and
+[audio](../audio.md) for the sound.
+
+## Profiling
+
+All are read once, by `profiling.OptionsFromEnv` in `internal/engine/core/profiling/profiling.go`.
+How to use them is in [how to profile a slow frame](../how-to/profile-a-slow-frame.md), and
+what they record in [telemetry and profiling](../explanation/profiling.md).
+
+| Variable                       | Values                                         | Effect                                                                                |
+| ------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `LUNAR_FEVER_PPROF`            | `1` or `true`, or an address                   | serves pprof and telemetry over http while the game runs; `1` and `true` mean `localhost:6060` |
+| `LUNAR_FEVER_PROFILE_DIR`      | a directory                                    | on exit, writes `cpu.pprof`, `heap.pprof`, `allocs.pprof`, `telemetry.txt`, and `telemetry.json` there   |
+| `LUNAR_FEVER_CPUPROFILE`       | a file                                         | on exit, writes a CPU profile there, without recording telemetry                      |
+| `LUNAR_FEVER_MEMPROFILE`       | a file                                         | on exit, writes an allocation profile there, without recording telemetry              |
+| `LUNAR_FEVER_PROFILE_SECONDS`  | a number of seconds, not negative              | the session ends on its own once it has run this long; any other value is an error    |
+| `LUNAR_FEVER_TELEMETRY`        | anything not empty                             | records telemetry without the others, and prints it on exit                           |
+
+## Tests, scripts, and the release server
+
+| Variable             | Used by                                                             | Effect                                                                                     |
+| -------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `NAVMESH_GOLDEN_DIR` | the golden tests of the mesh (`internal/game/maps/navmesh/navmeshtest`) | writes the text behind each hash into this directory, so that a moved hash can be diffed |
+| `AUTH_PASSWORD`      | `cmd/server`, `scripts/release.sh`, `scripts/release-upload.sh`, `scripts/feedback.sh`, the release workflow | the release server's password. The server refuses to start without one; the scripts exit when it is not set |
+| `FEEDBACK_URL`       | `scripts/feedback.sh`                                               | another server to read feedback from, such as one run from a checkout                      |
+| `VERSION`            | `scripts/release-build.sh`                                          | the name of the release linked into the binaries; `scripts/release.sh` sets it to `git describe --tags --always --dirty` |
+| `GOCACHE`, `GOLANGCI_LINT_CACHE` | `scripts/go-env.sh`                                      | set by the script to a directory under `TMPDIR` when the default cache cannot be written   |

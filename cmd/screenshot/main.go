@@ -1,6 +1,6 @@
 // Command screenshot plays the real game by script and saves what it draws as PNGs, so that
 // something other than a person can see the game. The window is not shown, and the game has no
-// sound and no network. See docs/client.md.
+// sound and no network. See docs/explanation/client.md.
 package main
 
 import (

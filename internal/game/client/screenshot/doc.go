@@ -4,5 +4,5 @@
 // debug overlay, and take a screenshot.
 //
 // The game is the real one, in a window that is not shown, with no sound and no network. The
-// program that runs it is cmd/screenshot, and docs/client.md says how it is used.
+// program that runs it is cmd/screenshot, and docs/explanation/client.md says how it is used.
 package screenshot

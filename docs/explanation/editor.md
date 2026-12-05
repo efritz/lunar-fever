@@ -1,9 +1,11 @@
 # The map editor
 
+**Kind:** explanation
+
 How the editor is put together and what adding to it involves. The editor itself
 (`internal/game/client/editor`) is part of the windowed game. Its commands
 (`internal/game/maps/edits`) and the edits they apply (`internal/game/maps`)
-are headless ([layering.md](./layering.md)).
+are headless ([layering.md](../layering.md)).
 
 - The keys: a number selects a tool, the left button uses it, the arrows and the wheel move the camera, and escape opens the editor's menu (Save, Cancel, Main menu). With the left command key held, `z` undoes, `y` redoes, and `s` saves.
 - Every tool is one entry of the `tools` list in `internal/game/client/editor/tools.go`: its name and hint, the pair of `edits.Edit`s it makes on a map with the editor's items (an `edits.Toggle`: one to add and one to take it back), the tile edge it acts on if it is a wall or door tool, and how its button is drawn. Adding a tool is adding an entry there and nothing else. Its place in the list is its place on the toolbar and the number key that selects it, and the tenth has `0`, so an eleventh would have no key. `toolbar.go` draws the toolbar and the status bar from the list.

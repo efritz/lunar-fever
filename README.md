@@ -46,4 +46,4 @@ Building needs Go and a C compiler, since GLFW is linked with cgo.
 
 Pushing a tag that begins with `v` builds the game for macOS (Apple Silicon) and Windows and
 publishes it to lunarfever.com, where the download page links it and running games offer it
-as an update. [docs/releases.md](./docs/releases.md) has the details.
+as an update. [docs/explanation/releases.md](./docs/explanation/releases.md) has the details.

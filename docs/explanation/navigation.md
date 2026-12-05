@@ -1,5 +1,7 @@
 # Navigation and npc movement
 
+**Kind:** explanation
+
 How npcs find their way and get past each other. Read this before changing anything under
 `internal/game/world` that plans a path, steers an npc, or decides who gives way, and
 before changing how `internal/game/maps/navmesh` builds the mesh or answers questions
@@ -8,7 +10,7 @@ about it.
 A change here is checked with the simulator: run `cmd/simulate` with `-random` and `-crowd`,
 each with a count (`-random 20 -crowd 12`), before and after and compare the text
 ([profiling.md](./profiling.md)). The packages named
-here are held to determinism ([layering.md](./layering.md#determinism)).
+here are held to determinism ([layering.md](../layering.md#determinism)).
 
 - `internal/game/maps/navmesh` is the navigation mesh and knows nothing of entities. `navmesh.Construct` (`base.go`) builds it from the tile map and is the one place that numbers its triangles. The stages are in `partition.go`, each in a file of its name: flood fill the floor into the places a body can walk between (`traverse.go`), leave out the tiles under fixtures, make a polygon of each tile, merge them where no wall or door is between (`merge.go`), drop the points along straight sides (`simplify.go`), subtract the walls and doors, each inflated by the inset (`subtract.go`; walls are joined into straight runs first, and all that are near a polygon are taken from it at once, or one at a time where that would divide it or leave a hole), split polygons where they meet partway along a side (`split.go`), and triangulate (`triangulate.go`). `navigation_graph.go` connects the triangles and adds one node per doorway. Doors side by side are one doorway and one node, crossed through its middle. `Base.Rebuild` is `Construct` for a map that differs from the one the base was built from by what stands on one edge: it gives the same base, and triangulates only the rooms with one of the six tiles that touch the edge, which are all that a wall or door on it can reach ([rooms.md](./rooms.md#breaching-a-wall)). A map with no wall or door left on it is built whole.
 - `navmesh/search.go` runs A* over that graph, with a `searcher` that the mesh keeps between searches so that one allocates only the path it returns, and `navmesh/smooth.go` straightens the result with a funnel. `navmesh.Mesh` (`mesh.go`) wraps it with the other questions asked of the mesh (closest point, distance on foot, triangles near a point) and needs only a `navmesh.Base`. It finds the triangles near a point through a grid (`triangle_grid.go`) that answers as a scan of every triangle in order would, and because the grid and the searcher keep what they write down, a mesh is asked by one goroutine at a time. `PlanWhere` keeps a path to the nodes a function lets it enter, which is how an npc is kept out of a room. A `Mesh` knows which nodes have a way between them, so a plan to somewhere that cannot be reached fails without a search. The `World` builds one `Mesh` and one `LaneMap` when it is made, and makes them again, from a base built again beside the edge, when a wall is breached or a breach is sealed ([rooms.md](./rooms.md)): nothing may keep a triangle, node, or lane by its number across an update without comparing `World.Navigation()` with the count it saw last.
@@ -43,7 +45,7 @@ here are held to determinism ([layering.md](./layering.md#determinism)).
 ## Decisions
 
 Choices that were made between alternatives, with what each was chosen over and what it
-costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
 - **An npc searches for its way about twice a second, and follows the nodes it found in
   between.** `npcUpdate.plan` (`npc_update.go`) holds the last way it searched for

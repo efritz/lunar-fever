@@ -99,28 +99,104 @@ const (
 	docsIndex = "docs/README.md"
 )
 
-var indexLink = regexp.MustCompile(`\]\(\./([^)#]+\.md)\)`)
+// docKinds are the folders of docs that hold the four kinds of Diataxis, and the kind that a
+// page in each says it is. A page opens with its kind, so that a reader and a writer both
+// know what the page is for and what does not belong in it.
+var docKinds = map[string]string{
+	"tutorials":   "tutorial",
+	"how-to":      "how-to guide",
+	"reference":   "reference",
+	"explanation": "explanation",
+}
 
-// runDocsIndex checks that the index of docs lists every document and nothing else. The
-// index is how a document is found: one that is not in it is read by nobody. A new document
-// needs a row there and no line in AGENTS.md, which has no room for one per document.
+// rootDocuments are the pages that stay directly under docs because a tool reads their
+// paths, each with the reason. A page of any other kind of document is in a folder of its
+// kind. They are not checked for a kind line: one of them is read and written by more than
+// one tool.
+var rootDocuments = map[string]string{
+	"layering.md": "read by harness-lint, depguard, and the simulation_determinism linter",
+	"audio.md":    "kept where it was when the documents were sorted into kinds",
+}
+
+var (
+	indexLink = regexp.MustCompile(`\]\(\./([^)#]+\.md)\)`)
+	kindLine  = regexp.MustCompile(`\A# [^\n]*\n\n\*\*Kind:\*\* ([^\n]*?)\.?\n`)
+)
+
+// runDocsIndex checks that the index of docs lists every document and nothing else, and
+// that every document is of one of the four kinds. The index is how a document is found:
+// one that is not in it is read by nobody. A new document needs a row there and no line in
+// AGENTS.md, which has no room for one per document. The plans are not documents of the
+// index: docs/plans/README.md is, and the plans are kept by the plans check.
 func runDocsIndex(repo *Repo) []Finding {
 	var findings []Finding
 
 	linked := submatches(indexLink, repo.Read(docsIndex))
 	for _, file := range repo.Files(docsDir, ".md") {
 		name := strings.TrimPrefix(file, docsDir+"/")
-		if file == docsIndex || strings.Contains(name, "/") || slices.Contains(linked, name) {
+		if file == docsIndex || strings.HasPrefix(file, plansDir+"/") && file != plansReadme {
 			continue
 		}
 
-		findings = append(findings, Finding{
-			Check:   "docs-index",
-			Code:    "document-not-indexed",
-			Path:    file,
-			Problem: "the document is not in the table of " + docsIndex + ", so nothing leads a reader to it",
-			Fix:     fmt.Sprintf("add a row `| [%s](./%s) | <when to read it> |` to %s", name, name, docsIndex),
-		})
+		if !slices.Contains(linked, name) {
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "document-not-indexed",
+				Path:    file,
+				Problem: "the document is not in a table of " + docsIndex + ", so nothing leads a reader to it",
+				Fix:     fmt.Sprintf("add a row `| [%s](./%s) | <when to read it> |` to the section of %s for its kind", name, name, docsIndex),
+			})
+		}
+
+		if file == plansReadme {
+			continue
+		}
+
+		folder, _, nested := strings.Cut(name, "/")
+		if !nested {
+			if _, ok := rootDocuments[name]; !ok {
+				findings = append(findings, Finding{
+					Check:   "docs-index",
+					Code:    "document-has-no-kind-folder",
+					Path:    file,
+					Problem: "the document is directly under docs, which only the pages in rootDocuments in dev/harness-lint/docs.go are, so its kind is not known",
+					Fix:     "move it to docs/tutorials, docs/how-to, docs/reference, or docs/explanation, whichever kind of page it is (docs/how-to/write-a-document.md)",
+				})
+			}
+			continue
+		}
+
+		want, ok := docKinds[folder]
+		if !ok {
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "document-has-no-kind-folder",
+				Path:    file,
+				Problem: "the document is in docs/" + folder + ", which is not one of tutorials, how-to, reference, or explanation",
+				Fix:     "move it to the folder of its kind (docs/how-to/write-a-document.md)",
+			})
+			continue
+		}
+
+		match := kindLine.FindStringSubmatch(repo.Read(file))
+		switch {
+		case match == nil:
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "kind-missing",
+				Path:    file,
+				Problem: "the page does not state its kind on the line after its title",
+				Fix:     "write a blank line and `**Kind:** " + want + "` after the title",
+			})
+		case match[1] != want:
+			findings = append(findings, Finding{
+				Check:   "docs-index",
+				Code:    "kind-differs-from-folder",
+				Path:    file,
+				Problem: fmt.Sprintf("the page says it is a %q, and it is in docs/%s, which holds pages that are a %q", match[1], folder, want),
+				Fix:     "move the page to the folder of its kind, or correct the line",
+			})
+		}
 	}
 
 	for _, name := range linked {

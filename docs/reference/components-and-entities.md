@@ -1,0 +1,46 @@
+# Components and entities
+
+**Kind:** reference
+
+The component types, the entity kinds that carry them, and the collections and groups they
+are found by. How entities, components, and systems fit together is in
+[the engine](../explanation/engine.md#entities-components-and-systems), and how a thing of
+the world behaves in [the world](../explanation/world.md). To add a component follow
+[how to add a system or a component](../how-to/add-a-system-or-component.md).
+
+## Components
+
+Each is a struct `XComponent`, an empty `XComponentType` that its `ComponentType` method
+returns, and a typed manager that is a field of the `World` (`XComponentManager`).
+
+| Component              | Package                       | Holds                                                                                  | Manager of the `World`        |
+| ---------------------- | ----------------------------- | -------------------------------------------------------------------------------------- | ----------------------------- |
+| `PhysicsComponent`     | `internal/engine/core/physics` | the `Body`, and `CollisionsDisabled` (an open door has it on)                          | `PhysicsComponentManager`     |
+| `HealthComponent`      | `internal/game/world`         | `Health`, `MaxHealth`, and whether death has been announced                            | `HealthComponentManager`      |
+| `InteractionComponent` | `internal/game/world`         | `Interacting` and `CooldownTimer`         | `InteractionComponentManager` |
+| `DoorComponent`        | `internal/game/world`         | the `Edge` a door stands on, which its bodies share                                    | `DoorComponentManager`        |
+| `RoverComponent`       | `internal/game/world`         | the driver, `Throttle`, `Steer`, `Brake`, and how far the front tires are turned       | `RoverComponentManager`       |
+| `ObjectComponent`      | `internal/game/world`         | the `Kind` of an object, which a scientist can carry                                   | `ObjectComponentManager`      |
+| `InventoryComponent`   | `internal/game/world`         | `Items`: the objects a scientist carries, in the order picked up                       | `InventoryComponentManager`   |
+| `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
+
+## Entities
+
+From the table of [the world](../explanation/world.md#what-is-in-it), checked against
+`internal/game/world/entities.go` and `internal/game/world/npc/create.go`.
+
+| Thing      | Made by                 | Tag or groups     | Components                                    |
+| ---------- | ----------------------- | ----------------- | --------------------------------------------- |
+| the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory       |
+| an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory       |
+| the rover  | `world.CreateRover`     | rover             | physics, rover                                |
+| a wall     | `world.CreateMapBodies` | wall              | physics                                       |
+| a door     | `world.CreateMapBodies` | door              | physics, door                                 |
+| a fixture  | `world.CreateMapBodies` | bench             | physics                                       |
+| an object  | `world.CreateObject`    | object            | physics, object                               |
+
+## Collections of the `World`
+
+`PlayerCollection`, `ScientistCollection`, `NpcCollection`, `RoverCollection`,
+`DoorCollection`, `ObjectCollection`, and `PhysicsCollection` (every entity with a physics
+component). They are fields of `internal/game/world/world.go`.

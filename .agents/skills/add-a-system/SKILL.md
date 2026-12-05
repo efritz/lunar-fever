@@ -56,7 +56,7 @@ are created, so create them in a fixed order.
 
 Do not add a telemetry span for the system. The system manager already times every system
 under its type name. Add spans inside a system only to split up one that is expensive
-(`docs/profiling.md`).
+(`docs/explanation/profiling.md`).
 
 ## 3. Register it
 

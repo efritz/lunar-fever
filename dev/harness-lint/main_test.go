@@ -426,14 +426,31 @@ func TestScripts(t *testing.T) {
 
 func TestDocsIndex(t *testing.T) {
 	files := map[string]string{
-		docsIndex:            "| Document | Read it before |\n| --- | --- |\n| [world.md](./world.md) | changing the world |\n",
-		"docs/world.md":      "# World\n",
-		"docs/plans/goal.md": "# Not a document of the index\n",
+		docsIndex: "| Document | Read it before |\n| --- | --- |\n" +
+			"| [explanation/world.md](./explanation/world.md) | changing the world |\n" +
+			"| [how-to/fix.md](./how-to/fix.md) | fixing |\n" +
+			"| [layering.md](./layering.md) | adding a package |\n" +
+			"| [plans/README.md](./plans/README.md) | planning |\n",
+		"docs/explanation/world.md": "# World\n\n**Kind:** explanation\n\nText.\n",
+		"docs/how-to/fix.md":        "# How to fix\n\n**Kind:** how-to guide\n",
+		"docs/layering.md":          "# Layering\n",
+		"docs/plans/README.md":      "# Plans\n",
+		"docs/plans/goal.md":        "# Not a document of the index\n",
 	}
 	assertCodes(t, runDocsIndex(repoWith(t, files)))
 
-	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/rooms.md": "# Rooms\n"}))), "document-not-indexed")
-	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/world.md": ""}))), "indexed-document-missing")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/explanation/rooms.md": "# Rooms\n\n**Kind:** explanation\n"}))), "document-not-indexed")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/explanation/world.md": "# World\n"}))), "kind-missing")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/how-to/fix.md": "# How to fix\n\n**Kind:** reference\n"}))), "kind-differs-from-folder")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{"docs/how-to/fix.md": "# How to fix\n\n**Kind:** how-to guide.\n"}))))
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{
+		docsIndex: files[docsIndex] + "| [world.md](./world.md) | gone |\n",
+	}))), "indexed-document-missing")
+	assertCodes(t, runDocsIndex(repoWith(t, with(files, map[string]string{
+		docsIndex:                files[docsIndex] + "| [stray.md](./stray.md) | at the root |\n",
+		"docs/stray.md":          "# Stray\n",
+		"docs/notes/whatever.md": "# Notes\n\n**Kind:** reference\n",
+	}))), "document-not-indexed", "document-has-no-kind-folder", "document-has-no-kind-folder")
 }
 
 func TestBudget(t *testing.T) {

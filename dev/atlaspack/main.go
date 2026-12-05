@@ -5,7 +5,7 @@
 // The art is committed as one file for each sprite or sheet, in a directory for each pack
 // (assets/source/<pack>), with a pack.json that says what is in it and what each part is
 // called. The atlases are not committed: scripts/generate.sh runs this, as do check.sh and
-// CI, and docs/conventions.md says why. By hand, from the root of the repository:
+// CI, and docs/reference/conventions.md says why. By hand, from the root of the repository:
 //
 //	go -C dev/atlaspack run . ../../assets/source ../../assets/atlases
 //

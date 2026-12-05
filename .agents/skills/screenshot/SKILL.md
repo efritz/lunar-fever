@@ -8,7 +8,7 @@ description: See Lunar Fever as a player does, by playing the real game by scrip
 A change to what the game draws is not shown to work by a test that passes. Look at it. This plays
 the real game by script and saves PNGs, which the file reader shows you as images.
 
-`docs/client.md`, in its Screenshots section, is the reference. `./scripts/screenshot.sh -help` lists the verbs, the
+`docs/reference/screenshot-tool.md` is the reference, and `docs/how-to/take-a-screenshot.md` the short guide. `./scripts/screenshot.sh -help` lists the verbs, the
 screens, the keys, and the debug displays.
 
 ## The shortest use

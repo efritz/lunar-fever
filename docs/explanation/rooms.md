@@ -1,5 +1,7 @@
 # Rooms, breaches, and decompression
 
+**Kind:** explanation
+
 How the base is divided into rooms, what happens when a wall goes, and how the air that
 leaves a room moves what is in it. Read this before changing `internal/game/maps/rooms`,
 `world.Breach`, the decompression system, or anything that remembers a part of the
@@ -285,7 +287,7 @@ how many ended outside.
 ## Decisions
 
 Choices that were made between alternatives, with what each was chosen over and what it
-costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
 - **A breach builds the mesh again where it happens, and numbers all of it again.** The
   rooms of the mesh beside the edge are built and the rest are kept, but the base that

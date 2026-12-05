@@ -1,5 +1,7 @@
 # The engine
 
+**Kind:** explanation
+
 What `internal/engine` gives the game: the loop, entities and their components, physics,
 views, drawing, and input. Read this before changing anything under `internal/engine`, and
 before writing game code that keeps an entity, steps a body, stacks a view, or draws, if
@@ -8,7 +10,7 @@ what it relies on is not plain from the call. Telemetry and profiling are in
 skill.
 
 The engine knows nothing of the game. `core` needs no window and is what the headless world
-is built on; `window` opens one ([layering.md](./layering.md)).
+is built on; `window` opens one ([layering.md](../layering.md)).
 
 ## The loop
 
@@ -139,7 +141,7 @@ an orientation, and velocities. There are no circles: round things are octagons
   run is felt on the next update. A static body takes none. Nothing in the game applies
   a force at a point yet.
 - An orientation is in radians. With y pointing down, a positive angle turns clockwise on
-  screen ([conventions.md](./conventions.md#units-and-coordinates)).
+  screen ([units and coordinates](../reference/units-and-coordinates.md)).
 - The movement system publishes `EntityMovedEvent` for each body that a step moved or
   turned, and not for one it left as it was. A body that the collision system pushes is
   not announced. Nothing subscribes to the topic today.
@@ -335,7 +337,7 @@ an orientation, and velocities. There are no circles: round things are octagons
 `dev/atlaspack` packs the art into a few large images and a manifest that says where each
 sprite is, so that a frame can draw from one image and not change texture between sprites. It
 is a module of its own that uses only the standard library, as `dev/soundgen` does, and it is
-a generator in the sense of [conventions.md](./conventions.md#generated-files): what it writes
+a generator in the sense of [conventions.md](../reference/conventions.md#generated-files): what it writes
 is not committed. Run by hand, from the root of the repository, with the source tree and the
 directory to write to:
 
@@ -427,7 +429,7 @@ directory to write to:
 ## Decisions
 
 Choices that were made between alternatives, with what each was chosen over and what it
-costs. [README.md](./README.md#where-a-fact-goes) says what belongs here.
+costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
 
 - **The game updates as fast as it can, and vsync is off.** The loop used to wait out a
   step of 8 ms between updates, a number nothing had chosen for a reason. Now nothing

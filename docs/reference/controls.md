@@ -1,0 +1,47 @@
+# Controls
+
+**Kind:** reference
+
+Every key and mouse button the game reads, by screen. Where each is read is the file named.
+Why controls are built the way they are is in [the client](../explanation/client.md#controls);
+the keys of the debug panel, which is in the terminal and not in the window, are under
+[the debug overlay](../explanation/client.md#the-debug-overlay).
+
+## Playing
+
+| Input                    | Does                                                                                   | Read in                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `w` `a` `s` `d`          | walk; the player faces the mouse                                                       | `internal/game/client/controls/player_movement_system.go` |
+| left shift               | held, walks half again as fast (the direction is scaled by 1.5)                        | the same                                                 |
+| `w` `s`, `a` `d`         | in the rover: throttle, and steering of the tires                                      | `controls/rover_movement_system.go`                      |
+| arrow keys, mouse wheel  | pan the camera; zoom                                                                   | `internal/engine/window/camera/controller.go`            |
+| space                    | ease the camera to the player                                                          | `internal/game/client/gameplay/gameplay.go`              |
+| `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
+| `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
+| `b`                      | takes 15 health from the player                                                        | `controls/damage_key_system.go`                          |
+| left click               | sends the npcs to that point                                                           | `controls/npc_command_system.go`                         |
+| `x`                      | breaches the wall or door under the mouse, while the `breach` display is up            | `internal/game/client/debug/breach_key_system.go`        |
+| `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |
+| tab                      | held, shows the objective                                                              | `gameplay/gameplay.go`, `menu/menu_objectives.go`        |
+| escape                   | opens the pause menu                                                                   | `gameplay/gameplay.go`                                   |
+
+## Menus
+
+| Input                | Does                                     | Read in                                                |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------ |
+| up, down, enter      | move through the entries, choose one     | `internal/game/client/menu/menu.go`                    |
+| space                | in the pause menu, closes it             | `menu/menu_pause.go`                                   |
+| typing, backspace, enter, escape | in the feedback box: write, delete, send, leave | `menu/menu_feedback.go`                         |
+
+## The editor
+
+| Input                          | Does                                                      | Read in                                             |
+| ------------------------------ | --------------------------------------------------------- | --------------------------------------------------- |
+| `1` to `9`, `0`                | select the tool at that place of the toolbar              | `internal/game/client/editor/toolbar.go`            |
+| left button                    | use the selected tool                                     | `editor/editor.go`                                  |
+| arrow keys, mouse wheel        | pan, zoom                                                 | `internal/engine/window/camera/controller.go`       |
+| left command + `z`, `y`, `s`   | undo, redo, save                                          | `editor/editor.go`                                  |
+| escape                         | opens the editor's menu (Save, Cancel, Main menu)         | `editor/editor.go`, `menu/menu_editor.go`           |
+
+The mouse position is in window coordinates, 1024 by 576. The engine follows the left and
+right buttons and the turn of the wheel ([the engine](../explanation/engine.md#input-and-the-camera)).
