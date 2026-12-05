@@ -1,6 +1,7 @@
 package navmesh
 
 import (
+	"math/rand/v2"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -189,4 +190,58 @@ func TestSearchBreaksTiesByID(t *testing.T) {
 	for range 100 {
 		require.Equal(t, []int{1, 2, 4}, new(searcher).find(adjacency(graph), 1, 4, v(0, 0), v(20, 0), nil, nil))
 	}
+}
+
+// crossingPointSearch is what crossingPoint was: a ternary search of the segment for the
+// point that makes the path shortest, which the exact point is held to.
+func crossingPointSearch(from, to math.Vector, crossing Edge) math.Vector {
+	span := crossing.To.Sub(crossing.From)
+	length := func(t float32) float32 {
+		point := crossing.From.Add(span.Muls(t))
+		return point.Sub(from).Len() + to.Sub(point).Len()
+	}
+
+	lo, hi := float32(0), float32(1)
+	for range 60 {
+		t1 := lo + (hi-lo)/3
+		t2 := hi - (hi-lo)/3
+
+		if length(t1) < length(t2) {
+			hi = t2
+		} else {
+			lo = t1
+		}
+	}
+
+	return crossing.From.Add(span.Muls((lo + hi) / 2))
+}
+
+func TestCrossingPointIsTheShortestPath(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2))
+	point := func() math.Vector { return v(float32(rng.IntN(400)-200), float32(rng.IntN(400)-200)) }
+
+	for range 5000 {
+		crossing := Edge{From: point(), To: point()}
+		from, to := point(), point()
+		if crossing.From.Equal(crossing.To) {
+			continue
+		}
+
+		length := func(p math.Vector) float32 { return p.Sub(from).Len() + to.Sub(p).Len() }
+
+		got, want := crossingPoint(from, to, crossing), crossingPointSearch(from, to, crossing)
+		assert.LessOrEqual(t, length(got), length(want)+0.01, "from %v to %v across %v", from, to, crossing)
+
+		// And it is on the segment
+		span := crossing.To.Sub(crossing.From)
+		along := got.Sub(crossing.From).Dot(span) / span.Dot(span)
+		assert.InDelta(t, 0.5, along, 0.5+1e-4)
+	}
+
+	// Both ends on the line of the crossing: the path is straight whichever point it takes
+	crossing := Edge{From: v(0, 0), To: v(10, 0)}
+	got := crossingPoint(v(-5, 0), v(3, 0), crossing)
+	assert.InDelta(t, 0, got.Y, 1e-6)
+	assert.GreaterOrEqual(t, got.X, float32(0))
+	assert.LessOrEqual(t, got.X, float32(10))
 }

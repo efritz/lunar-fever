@@ -273,29 +273,30 @@ const clearCrossingSamples = 8
 
 // crossingPoint returns the point on the given segment that a path from one point to another
 // would pass through if it were as short as possible.
+//
+// The length of the path through a point of the segment's line is least where the path is
+// straight, and a path that has to bend (both ends on one side of the line) is straight when
+// one end is reflected across the line. Either way the point divides the segment in the ratio
+// of the two ends' distances from the line, the far end's distance weighing the near end's
+// place along it. The line's point is then held to the segment, since the length is convex
+// along it and so least at the nearest end when the best point is past one.
 func crossingPoint(from, to math.Vector, crossing Edge) math.Vector {
 	if crossing.From.Equal(crossing.To) {
 		return crossing.From
 	}
 
 	span := crossing.To.Sub(crossing.From)
-	length := func(t float32) float32 {
-		point := crossing.From.Add(span.Muls(t))
-		return point.Sub(from).Len() + to.Sub(point).Len()
+	lengthSquared := span.Dot(span)
+
+	a, b := from.Sub(crossing.From), to.Sub(crossing.From)
+	along := [2]float32{a.Dot(span) / lengthSquared, b.Dot(span) / lengthSquared}
+	away := [2]float32{math.Abs32(a.Cross(span)), math.Abs32(b.Cross(span))}
+
+	// Both ends on the line: any point between them is as short, so take the middle.
+	t := (along[0] + along[1]) / 2
+	if total := away[0] + away[1]; total > 0 {
+		t = (along[0]*away[1] + along[1]*away[0]) / total
 	}
 
-	// The length of the path is convex in the position along the segment
-	lo, hi := float32(0), float32(1)
-	for range 24 {
-		t1 := lo + (hi-lo)/3
-		t2 := hi - (hi-lo)/3
-
-		if length(t1) < length(t2) {
-			hi = t2
-		} else {
-			lo = t1
-		}
-	}
-
-	return crossing.From.Add(span.Muls((lo + hi) / 2))
+	return crossing.From.Add(span.Muls(min(max(t, 0), 1)))
 }
