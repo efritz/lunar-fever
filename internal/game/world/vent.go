@@ -3,9 +3,11 @@ package world
 import (
 	"fmt"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world/air"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 )
 
 // Vent is two grates on the floor, the ends, that air passes between whatever stands between
@@ -40,6 +42,9 @@ func (w *World) AddVent(first, second maps.Tile) error {
 	}
 
 	w.vents = append(w.vents, Vent{Ends: ends})
+	w.ventPoints = append(w.ventPoints, motes.Vent{Ends: [2]math.Vector{
+		maps.TileCenter(first.Row, first.Col), maps.TileCenter(second.Row, second.Col),
+	}})
 	w.Air.AddDuct(air.Duct{Ends: ends})
 
 	return nil

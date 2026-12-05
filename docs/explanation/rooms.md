@@ -323,6 +323,8 @@ npc plans through one.
   decompression system runs it after the doors, whether or not any is open. A room with a hole
   in its hull that a vent gives air to loses it out of the hole (`Air.VentOpenings`), so a sealed
   room that a vent leads to a room open to the outside empties through it.
+- **Motes go through it too** ([world.md](./world.md#motes)): the ends are points of the world
+  (`World.ventPoints`), and the motes system carries the motes near one to the other.
 
 ## What carries a mote
 

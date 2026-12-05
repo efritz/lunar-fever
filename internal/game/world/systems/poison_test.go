@@ -137,3 +137,31 @@ func TestEmitMakesPoisonAtThePointUpToTheCap(t *testing.T) {
 	assert.Equal(t, 5, ctx.Motes.Count(motes.Poison))
 	assert.Equal(t, motes.PoisonCap-5, world.Emit(ctx, motes.Poison, maps.TileCenter(2, 2), motes.PoisonCap))
 }
+
+// Poison released in one room turns up in another that only a vent joins, and a shut door and
+// a wall between are not passed on the way.
+func TestPoisonGoesThroughAVentToTheRoomAtItsOtherEnd(t *testing.T) {
+	scene := newPoisonScene()
+	ctx := scene.World
+	require.NoError(t, ctx.AddVent(maps.Tile{Row: 2, Col: 4}, maps.Tile{Row: 2, Col: 7}))
+
+	roomB := ctx.Rooms.At(2, 7)
+	require.NotEqual(t, ctx.Rooms.At(2, 4), roomB)
+
+	inB := func() int {
+		n := 0
+		for _, mote := range ctx.Motes.All() {
+			if mote.Kind == motes.Poison && ctx.Rooms.AtPoint(mote.Pos) == roomB {
+				n++
+			}
+		}
+
+		return n
+	}
+
+	world.Emit(ctx, motes.Poison, maps.TileCenter(2, 4), 40)
+	require.Zero(t, inB())
+
+	scene.Run(6000)
+	assert.Positive(t, inB(), "poison is in room B, with the door between the rooms shut")
+}

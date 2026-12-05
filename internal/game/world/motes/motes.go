@@ -150,6 +150,9 @@ type Motes struct {
 	// dust and poison count the motes of each kind, to hold them to their caps.
 	dust, poison int
 
+	// carrying is what Carry keeps its list of motes to move in, to not make one each time.
+	carrying []carry
+
 	// width and height are the size of the map in tiles.
 	width, height int
 

@@ -82,7 +82,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: A vent item.
 - [x] 2026-12-05: The graph.
 - [x] 2026-12-05: Air through a vent.
-- [ ] Motes through a vent.
+- [x] 2026-12-05: Motes through a vent.
 - [ ] Seen.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -95,6 +95,10 @@ longer does until the end. What a page says of work that is not built yet is not
   the new room); asking is a lookup of a tile and is right after any breach or seal. The air side
   is named a duct, since `Vent` is the air's method for a hole in the hull.
 - 2026-12-05: The rate is 4 times the door's (`ductMsPerTile`), a narrower way.
+- 2026-12-05: A mote passes a vent with no difference in air too, slowly (1.2 a second within
+  reach of an end), and faster from the room with more air. A mote only with a difference would
+  make poison in a sealed base at one pressure stay where it was, which is not the goal. The
+  taking is by chance from the motes' own source of randomness, so a run of a seed is the same.
 - 2026-12-05: A vent carries air and motes and not bodies. A scientist cannot use it. Nothing
   in the goal asks for it.
 

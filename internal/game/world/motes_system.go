@@ -33,7 +33,8 @@ func Emit(ctx *World, kind motes.Kind, point math.Vector, count int) int {
 	return ctx.Motes.Emit(kind, point, count)
 }
 
-// motesSystem steps the motes of the world, stirs them round the bodies that move, throws
+// motesSystem steps the motes of the world, stirs them round the bodies that move, takes some
+// through the vents, throws
 // them out through a wall that is breached, and infects the scientists that poison reaches.
 // It runs after the decompression system, so that the force on a mote is that of the same
 // update as the force on a body.
@@ -97,6 +98,7 @@ func (s *motesSystem) Process(elapsedMs int64) {
 
 	s.findBodies()
 	s.Motes.Disturb(dtSec, s.bodies)
+	s.Motes.Carry(s.ventPoints, dtSec)
 	s.Motes.Step(dtSec)
 	s.infect()
 }

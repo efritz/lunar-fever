@@ -59,6 +59,9 @@ type World struct {
 	// vents are the vents of the base, in the order they were added.
 	vents []Vent
 
+	// ventPoints are the ends of each vent as points, for the motes.
+	ventPoints []motes.Vent
+
 	// Air is how much air each room holds and the bursts under way through the holes that
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
