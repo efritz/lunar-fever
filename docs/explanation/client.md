@@ -59,7 +59,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | ----- | ----------------------------------------------------------------------- |
   | 0     | the regolith                                                            |
   | 1     | the base, and with debug on the navigation mesh and graph               |
-  | 2     | debug: the tint of each room, the flow of air                           |
+  | 2     | the grates of the vents, then debug: the tint of each room, the flow of air |
   | 3     | the objects on the floor, the scientists, the rover                     |
   | 4     | the dust, then debug: colliders                                         |
   | 5     | the doors                                                               |

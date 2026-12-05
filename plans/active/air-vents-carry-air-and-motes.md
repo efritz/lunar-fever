@@ -83,7 +83,7 @@ longer does until the end. What a page says of work that is not built yet is not
 - [x] 2026-12-05: The graph.
 - [x] 2026-12-05: Air through a vent.
 - [x] 2026-12-05: Motes through a vent.
-- [ ] Seen.
+- [x] 2026-12-05: Seen.
 - [ ] The simulator.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 

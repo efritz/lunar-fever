@@ -358,7 +358,8 @@ With the debug overlay on (`p` in gameplay):
   a cyan square on the tile it was placed on,
 - the graph over the rooms is drawn in khaki, from each room to its doors, and the rooms
   that each npc with a target would go through as a violet line, with a cross on the rooms
-  it may not enter,
+  it may not enter, and each vent a grey line from one end to the other with a square on each end
+  (the grates themselves are drawn on the floor with or without the overlay, `render.NewVentRenderSystem`),
 - while a burst is under way, each tile it empties has an arrow the way the air goes, each
   body it pushes a line for the force on it, and its hole an amber bar with the strength
   that is left.
