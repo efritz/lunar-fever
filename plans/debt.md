@@ -71,7 +71,8 @@ and one more.
 - The editor draws what is placed on a tile as a square of a color of its own: a charge
   has the color of a charge in the game only because both say so, and nobody has art. `itemColor` in
   `internal/game/client/editor/tools.go`, `objectColor` in
-  `internal/game/client/render/object_render_system.go`
+  `internal/game/client/render/object_render_system.go`. Planned:
+  [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
 
 ## Mechanics
 
@@ -97,11 +98,9 @@ base or crowd pays. The breach is under its own heading above.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold. Read and not measured.
   [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
-- Left out of the atlas work on the owner's word, each a row of the drawing table:
-  every moving body is measured against every mote of dust with a square root for each pair;
-  every mote asks the world for the air at its point on every frame; the composite is a full
-  pass of a target when nothing moves the picture; and the flow field is worked out and sent
-  whole on every frame of a burst. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
+- Left out of the atlas work on the owner's word, each a row of the drawing table: the
+  composite is a full pass of a target when nothing moves the picture, and the flow field is
+  worked out and sent whole on every frame of a burst. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
 - At `cmd/scale -rooms 256` a step is 5.1 ms (p99 35 ms), and about 37% of it is three
   things, from an audit at `1142078eca97`. `crossingPoint` in
   `internal/game/maps/navmesh/search.go` runs a 24-step ternary search (19.8% of step CPU),
@@ -147,14 +146,16 @@ owner's to say.
 What the effects of the air leave open. The topic document is
 [explanation/client.md](../docs/explanation/client.md#effects).
 
-- The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) and
-  of the dust (the `dust` constants of `effects/dust.go` and `effects/dust_system.go`) were
+- The numbers of the wind (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`) were
   chosen by looking at stills of a hull breach, and have not been tuned in motion or by the
-  owner.
+  owner. The numbers of the dust are in the plan that moves it into the world
+  ([active/poison-motes-in-the-world.md](./active/poison-motes-in-the-world.md)).
 - The wind through an open door has been tested in its parts (the share of the force on the
   tile across a hole, the flow field, the shader) and not watched in the running game.
+  Planned: [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
 - A door opening or shutting is not an event of the world, so nothing is drawn at one: a
-  puff of dust, or a sound. A breach is the only event the effects hear.
+  puff of dust, or a sound. A breach is the only event the effects hear. Planned:
+  [active/air-locks-with-rules.md](./active/air-locks-with-rules.md)
 
 ## CI and the harness
 

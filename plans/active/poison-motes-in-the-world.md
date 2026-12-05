@@ -67,16 +67,23 @@ below are from the docs and a skim, not from a build.
    what the world holds, dust as before and poison in a color of its own. What the client
    adds that the world does not need (the fade of the draw, the lines for fast motes) stays.
    The disturbance of moving bodies moves to the model with its tests, since it changes where a
-   mote is. The `dust` constants of `effects` move with it.
-5. **Poison is made and infects.** `world.Emit(ctx, kind, point, count)` makes motes, and a
+   mote is. It finds the motes near a body through a grid of the motes and not by measuring
+   every body against every mote with a square root for each pair, as the client does today,
+   and the model reads the air of a room once for each room and not for each mote on each
+   frame. The `dust` constants of `effects` move with it.
+5. **The dust is tuned in motion.** The numbers of the dust were chosen by looking at stills of
+   a hull breach and have never been tuned in motion or by the owner. With the model in the
+   world, run the game and the owner changes the constants of density, life, drift, wind, and
+   the wake until the dust looks right, and the numbers are written into the document.
+6. **Poison is made and infects.** `world.Emit(ctx, kind, point, count)` makes motes, and a
    debug key (beside `x` and `b`, [client.md](../../docs/explanation/client.md)) releases a
    puff of poison at the mouse. A system finds, with a grid of the motes, each living
    uninfected scientist within reach of a poison mote, infects them, and uses the mote up.
    Nothing is placed in a map, so the editor is not touched by this plan.
-6. **The simulator.** A scenario releases poison in one room of the default map, with a
+7. **The simulator.** A scenario releases poison in one room of the default map, with a
    breach in some runs, and prints how many were infected and when. `-random` and `-crowd`
    runs with no poison release none and must print what they printed.
-7. **Cost.** Run `cmd/scale` and the `engine-scale` skill with and without the motes, record
+8. **Cost.** Run `cmd/scale` and the `engine-scale` skill with and without the motes, record
    the numbers in [profiling.md](../../docs/explanation/profiling.md), and put what is too
    slow in [debt.md](../debt.md#mechanics) as a line each.
 
@@ -88,6 +95,7 @@ below are from the docs and a skim, not from a build.
 - `./scripts/check.sh`, including the `simulation_determinism` and `package_state` linters.
 - The simulator's poison scenario infects the scientists of the room it is released in and no
   others, and one with a breach carries it out through the hole.
+- In the game, the owner watches the dust and says the numbers are right.
 - In the game: release poison with the key in a room and watch it drift and infect the npcs
   near it, then breach the room and watch it go out with the air.
 - What must not change: the simulator's output with no poison, the mesh hashes, and an update
@@ -99,6 +107,7 @@ below are from the docs and a skim, not from a build.
 - [ ] The mote model, headless.
 - [ ] The world owns it.
 - [ ] The client draws the world's motes.
+- [ ] The dust is tuned in motion.
 - [ ] Poison is made and infects.
 - [ ] The simulator.
 - [ ] Cost.
