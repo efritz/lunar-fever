@@ -49,6 +49,11 @@ clicks in measures the render path and an idle update, since the npcs move only 
 | -------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `NAVMESH_GOLDEN_DIR` | the golden tests of the mesh (`internal/game/maps/navmesh/navmeshtest`) | writes the text behind each hash into this directory, so that a moved hash can be diffed |
 | `AUTH_PASSWORD`      | `cmd/server`, `scripts/release.sh`, `scripts/release-upload.sh`, `scripts/feedback.sh`, the release workflow | the release server's password. The server refuses to start without one; the scripts exit when it is not set |
+| `RELEASE_SIGNING_KEY` | `scripts/release.sh`, `cmd/relsign`, the release workflow (a secret)   | the base64 private key that signs `manifest.json`; the release is refused without it |
+| `RELEASE_PUBLIC_KEYS` | `scripts/release-build.sh`, `scripts/release.sh`, `cmd/relsign`, the release workflow (a variable) | the comma separated base64 public keys that the binaries trust, linked into them; a release build is refused without one |
+| `FEEDBACK_LIMIT`, `FEEDBACK_WINDOW` | `cmd/server`                                      | posts of feedback one sender may make (default `5`) in a window (default `1h`)             |
+| `LOGIN_FAILURE_LIMIT`, `LOGIN_FAILURE_WINDOW` | `cmd/server`                            | failed logins one sender may make (default `10`) in a window (default `15m`) before it is refused |
+| `TRUSTED_PROXY_HOPS` | `cmd/server`                                                   | how many proxies in front of the server append to `X-Forwarded-For` (default `1`, `0` for none) |
 | `FEEDBACK_URL`       | `scripts/feedback.sh`                                               | another server to read feedback from, such as one run from a checkout                      |
 | `VERSION`            | `scripts/release-build.sh`                                          | the name of the release linked into the binaries; `scripts/release.sh` sets it to `git describe --tags --always --dirty` |
 | `GOCACHE`, `GOLANGCI_LINT_CACHE` | `scripts/go-env.sh`                                      | set by the script to a directory under `TMPDIR` when the default cache cannot be written   |

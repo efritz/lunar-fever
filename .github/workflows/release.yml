@@ -11,8 +11,11 @@
 # with cgo, which is not cross-compiled to macOS. The Windows binary is cross-compiled there
 # with mingw-w64.
 #
-# Needs the repository secret AUTH_PASSWORD, the password the server (cmd/server) asks of an
-# upload.
+# Needs three things of the repository (Settings, Secrets and variables, Actions): the secret
+# AUTH_PASSWORD, the password the server (cmd/server) asks of an upload; the secret
+# RELEASE_SIGNING_KEY, the private key that signs the manifest; and the variable
+# RELEASE_PUBLIC_KEYS, the public keys the binaries trust (`go run ./cmd/relsign generate`
+# makes the pair).
 name: release
 
 on:
@@ -71,14 +74,18 @@ jobs:
             custom-gcl-${{ runner.os }}-
 
       # The build takes minutes, so a missing secret is reported before it and not after.
-      - name: Require the upload password
+      - name: Require the secrets and variables of a release
         env:
           AUTH_PASSWORD: ${{ secrets.AUTH_PASSWORD }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          RELEASE_PUBLIC_KEYS: ${{ vars.RELEASE_PUBLIC_KEYS }}
         run: |
-          if [ -z "$AUTH_PASSWORD" ]; then
-            echo "::error::The repository secret AUTH_PASSWORD is not set."
-            exit 1
-          fi
+          for name in AUTH_PASSWORD RELEASE_SIGNING_KEY RELEASE_PUBLIC_KEYS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set in the repository (docs/explanation/releases.md#the-signature)."
+              exit 1
+            fi
+          done
 
       # What is released has passed what a change has to pass.
       - run: ./scripts/check.sh --short
@@ -92,4 +99,6 @@ jobs:
       - name: Build and upload the release
         env:
           AUTH_PASSWORD: ${{ secrets.AUTH_PASSWORD }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+          RELEASE_PUBLIC_KEYS: ${{ vars.RELEASE_PUBLIC_KEYS }}
         run: ./scripts/release.sh

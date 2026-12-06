@@ -15,16 +15,19 @@ A release is two files for each platform, and a manifest that lists them all:
 
 - `lunar-fever-<os>-<arch>_<timestamp>`, with `.exe` on Windows: the binary.
 - The same name with `.sum256`: the hex SHA-256 of the binary.
-- `manifest.json`: `{"version": "...", "files": [...]}`, the name of the release and every
-  file of it by name.
+- `manifest.json`: `{"version": "...", "files": [...], "sums": {...}}`, the name of the release,
+  every file of it by name, and the hex SHA-256 of each binary by its name.
+- `manifest.json.sig`: the signature of the manifest ([the signature](#the-signature)).
+  It is not in `files` and does not begin with a platform's prefix.
 
 Three places depend on those names, and none is checked against the others:
 
 - `scripts/release-build.sh` writes them, and `scripts/release.sh` lists them in the manifest.
 - The game (`internal/updates`) takes the manifest entries that begin with
   `lunar-fever-<its os>-<its arch>`, expects exactly two, and takes the one that sorts first
-  as the binary and the other as its checksum. That is why the checksum's name is the
-  binary's with a suffix. Anything but two matches is read as no release for the platform.
+  as the binary and the other as its checksum file. That is why the checksum's name is the
+  binary's with a suffix. The checksum it compares is the one of `sums`, which the signature
+  covers, and not the file's. Anything but two matches is read as no release for the platform.
 - The front page of the server (`cmd/server/index.go`) links the entry of each platform that
   does not end in `.sum256`.
 
@@ -39,8 +42,8 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   `release` workflow by hand.** It is not published on a push to `main`: every release is
   an update offered to everyone playing, and `main` takes many small commits.
 - The workflow runs `./scripts/check.sh --short` and then `./scripts/release.sh`, which
-  builds into a scratch directory, writes the manifest, and uploads each file with
-  `scripts/release-upload.sh`. The manifest is uploaded last because of its name, so a
+  builds into a scratch directory, writes the manifest, signs it, and uploads each file with
+  `scripts/release-upload.sh`. The manifest is uploaded last, and its signature just before it, so a
   release that stops midway leaves the old manifest in place and not one that names files
   that are not there. Releases do not run at the same time for the same reason.
 - The runner is macOS: the macOS binary links GLFW with cgo and is not cross-compiled. The
@@ -49,7 +52,9 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   The Windows binary is cross-compiled there with mingw-w64, with `-H=windowsgui` so that
   no console window opens beside the game.
 - The upload needs `AUTH_PASSWORD`: a repository secret for the workflow, and the same value
-  in the environment of the server. `scripts/release.sh` run from a checkout builds and
+  in the environment of the server. The signing needs `RELEASE_SIGNING_KEY` and
+  `RELEASE_PUBLIC_KEYS` ([the signature](#the-signature)); the workflow reports a missing
+  one before it builds. `scripts/release.sh` run from a checkout builds and
   uploads as the workflow does, without running the checks first, and needs `jq`, `curl`,
   `shasum`, and mingw-w64.
 - **The version of a release is `git describe --tags --always --dirty` where it is built**:
@@ -59,6 +64,58 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   whole history so that the tags are there to describe from.
 - The version is a label. A release is still known by its timestamp and its checksum, and
   nothing compares two versions.
+
+## The signature
+
+The updater runs what the server gives it, so the server is not trusted: a player's game
+refuses a manifest that was not signed by the owner, wherever it came from.
+
+- **`manifest.json` is signed with ed25519, and the signature is `manifest.json.sig`**: the
+  base64 of the 64 bytes, over the bytes of the manifest as served. The manifest holds the
+  SHA-256 of each binary (`sums`), so one signature covers the checksums of every platform,
+  and the `.sum256` files are not trusted by a game that holds a key.
+- **The private key signs in the release workflow only.** It is the repository secret
+  `RELEASE_SIGNING_KEY` (base64 of the 32 byte seed), handed to `scripts/release.sh`, which
+  runs `cmd/relsign sign` and then `cmd/relsign verify` against the public keys, so a key that
+  no binary trusts fails the release before anything is uploaded. It is not on the server,
+  since the server is what a signature has to hold against: a server that could sign would
+  give the key to whoever takes the server.
+- **The public keys are in the binaries.** `scripts/release-build.sh` links the variable
+  `RELEASE_PUBLIC_KEYS` (a comma separated list of base64 public keys) into
+  `updates.publicKeys`, and **refuses to build a release without it**. The updater fetches
+  `manifest.json.sig`, and a manifest whose signature is missing, malformed, of another
+  message, or by a key that is not on the list is an error (`refusing the manifest`): no
+  update is offered, and the check costs only its menu entry. A signed manifest that holds
+  no checksum for the platform's binary is refused as well, and the `.sum256` of the server
+  is not read in its place.
+- **A build that holds no key is a development build.** A bare `go build` or `./scripts/run.sh`
+  is not a release and cannot be made one: `release-build.sh` is the only thing that links
+  keys. Such a game prints `this build holds no public key: the update is not verified by a
+  signature` when it checks, and compares the `.sum256` as before. A key that cannot be read
+  is an error and not an unverified game, so a mistyped key is never read as none.
+- **Making the keys:** `./scripts/go.sh run ./cmd/relsign generate` prints a new pair, each
+  line saying where its value goes. Nothing is written to disk.
+
+  | Where           | Name                  | Kind     | Value                                          |
+  | --------------- | --------------------- | -------- | ---------------------------------------------- |
+  | GitHub, Actions | `RELEASE_SIGNING_KEY` | secret   | the private key line, base64 (44 characters)   |
+  | GitHub, Actions | `RELEASE_PUBLIC_KEYS` | variable | the public key line, base64, or a list of them |
+  | GitHub, Actions | `AUTH_PASSWORD`       | secret   | as before                                      |
+
+  Render needs no variable for the signature. Its variables are `AUTH_PASSWORD` (a secret,
+  as before) and the limits of [feedback](#feedback), which `render.yaml` declares with their
+  defaults.
+- **Replacing a key** is two releases, since a game trusts the keys it was built with. Make
+  a second pair, set the variable to `<old>,<new>` and keep signing with the old key: that
+  release, taken by every game, holds both. Then set the secret to the new private key and
+  the variable to the new key alone; games that took the first release take the second.
+  A game that never took the first holds the old key only and refuses the new signature, and
+  is reinstalled from the download page. A key that leaks is replaced the same way, with the
+  difference that the games that have not updated cannot be told apart from an attack.
+- **What it does not hold against:** a signed manifest does not expire, so a copy of an earlier
+  release put back is a valid manifest, and the game, which offers a binary that differs and not
+  one that is newer, would take it. The private key is as safe as the repository's secrets
+  and the people who can edit the workflow.
 
 ## The server
 
@@ -131,10 +188,11 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   as long as its requests wait, five seconds each.
 - `Update` (`Download` and then `Install`) fetches the binary, verifies it against the checksum it was offered, writes it
   beside the running one, renames the running one aside, renames the new one into place,
-  removes the one it renamed aside, and restarts into it. The checksum comes from the same server as the binary, so it guards
-  against a download that was cut short and not against a server that was taken over.
-  Fetching over https is what the game relies on for that, and a request made over https is
-  not followed by a redirect to a server that is not (`refuseDowngrade`).
+  removes the one it renamed aside, and restarts into it. The checksum is the one of the manifest, which a release
+  build has verified by its signature before anything is read from it ([the
+  signature](#the-signature)), so a server that was taken over cannot offer a binary of its
+  own. A request made over https is not followed by a redirect to a server that is not
+  (`refuseDowngrade`).
 - **An update that fails leaves a game to run.** If the new binary cannot be renamed into
   place, the running one is renamed back from `.<name>.old` and the error says so. If that
   fails as well, the error holds both failures and names the `.<name>.old` the previous
@@ -170,12 +228,28 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   are on.
 - **One sender may post five times an hour** (`cmd/server/limit.go`), and is answered 429
   with a `Retry-After` of the seconds to wait after that, which the game shows as not sent.
-  A sender is the address the proxy in front of the server saw: the last entry of
-  `X-Forwarded-For` (`trustedProxyHops`), and not the entries before it, which the sender
-  writes. A server with no proxy in front uses the address of the connection. The record is
+  A sender is the address the proxy in front of the server saw: the entry of
+  `X-Forwarded-For` that many proxies from the end (`TRUSTED_PROXY_HOPS`, default 1: the
+  last entry), and not the entries before it, which the sender writes. With 0 the header is
+  ignored and the sender is the address of the connection, and a header with fewer entries
+  than there are proxies was not written by them and is ignored too. `proxy_test.go` holds
+  chains of 0, 1, and 2 hops and shows a spoofed prefix changing nothing. The record is
   in memory, so it is forgotten when the server restarts. Five an hour still lets one sender
   write 120 a day: the cap on entries is what bounds the disk, and the limit what keeps the
   box from being filled by one sender in the time it takes to read it.
+- **The limits are set by the environment, and `render.yaml` declares the defaults:**
+  `FEEDBACK_LIMIT` and `FEEDBACK_WINDOW` (5 and `1h`), `LOGIN_FAILURE_LIMIT` and
+  `LOGIN_FAILURE_WINDOW` (10 and `15m`), and `TRUSTED_PROXY_HOPS` (1). A window is a Go
+  duration. A value that is not valid stops the server at start and says which, and an empty
+  one is the default.
+- **To check what Render sends**, post past the limit from one machine and see where it
+  stops: a loop of six `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type:
+  application/json' -d '{"text":"limit check"}' https://www.lunarfever.com/feedback` answers
+  201 five times and then 429. With the hops too high, an entry that the sender writes is
+  believed: a sixth post sent with `-H 'X-Forwarded-For: 1.2.3.<n>'`, a new `<n>` each time,
+  is accepted, and that is the setting to lower. With them too low, the proxy's address is
+  the sender for every player and the limit is shared by all. The posts are feedback
+  entries, to be removed with `scripts/feedback.sh`.
 - **A sender that fails to log in ten times in fifteen minutes is refused** with the same
   answer, on `/upload` and `/admin`, before its password is looked at, so that the password
   is not guessed at the speed of the network. A login that passes clears the count.
@@ -209,9 +283,33 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 
 ## What a release does not cover
 
-- **A build is not signed or notarized, on either platform.** A browser saves the macOS
-  binary quarantined.
+- **A binary is not notarized or code signed, on either platform.** The manifest is signed
+  and the binary is verified by it, but a browser still saves the macOS binary quarantined.
 - **The Windows binary and its update are built by the workflow and have not been run on
-  Windows.**
+  Windows.** What is checked is that the updater, its restart for Windows, and the server
+  compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`), and the
+  exchange of the binaries is tested on every platform.
 - **There is a build for Apple silicon and for Windows, and none for Intel Macs or Linux.**
   A game on a platform with no release finds no entry for itself and offers nothing.
+- **A signed manifest does not expire**, so an earlier release put back by whoever holds the
+  server is accepted ([the signature](#the-signature)).
+
+## Decisions
+
+- **The manifest is signed and carries the checksums, rather than each `.sum256` being
+  signed.** One signature, one extra file, and the names that are the contract do not change:
+  a game from before the signature reads `files` and the `.sum256`, and ignores `sums`.
+- **The key signs in the workflow and not on the server**, and the public keys are linked into the
+  binary and not fetched, since anything fetched from the server is what the signature is there
+  to distrust. A repository secret is the nearest place a key can be kept that a release
+  can still be one push of a tag; an offline key is stronger and was not wanted.
+- **A release build refuses to build without a public key, and a development build says
+  it does not verify**, so that verification is never skipped without a line in the output
+  and never by a released binary.
+- **The platforms are checked by compiling, not by running.** The updater, `restart_windows.go`,
+  and the server are cross-compiled by `check.sh`, and the exchange of binaries, which is the
+  part of an update that differs by operating system, is a function with a rename that tests
+  replace. No release is built for Intel Macs or Linux, and the macOS binary is not notarized,
+  until a player asks.
+- **How many proxies are believed is a setting and not a constant**, because what Render's
+  proxy appends cannot be learned without a request to the deployed server.
