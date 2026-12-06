@@ -249,11 +249,11 @@ it:
 
 The programs. `cmd/lunar-fever` is the game, `cmd/screenshot` plays it by script and saves
 screenshots, `cmd/simulate` is the headless simulator and
-`cmd/scale` measures it at scale, and both must build with `CGO_ENABLED=0`, and `cmd/server` serves release files and imports nothing
+`cmd/scale` measures it at scale, and both must build with `CGO_ENABLED=0`, and `cmd/relsign` makes the keys that sign a release and signs and verifies a manifest, and `cmd/server` serves release files and imports nothing
 from `internal`.
 
-**Packages:** `cmd/lunar-fever`, `cmd/scale`, `cmd/screenshot`, `cmd/server`, `cmd/simulate`.
-**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` and of `cmd/scale` without cgo is what holds them to the headless layers. `./scripts/check.sh` links all five; `cmd/server` is deployed.
+**Packages:** `cmd/lunar-fever`, `cmd/relsign`, `cmd/scale`, `cmd/screenshot`, `cmd/server`, `cmd/simulate`.
+**Rule:** none. Go does not let a main package be imported, and `go build` of `cmd/simulate` and of `cmd/scale` without cgo is what holds them to the headless layers. `./scripts/check.sh` links all six; `cmd/server` is deployed.
 
 ## Where new code goes
 

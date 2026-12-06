@@ -14,11 +14,11 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Releases and updates
 
-What [explanation/releases.md](../docs/explanation/releases.md) says a release does not cover,
-and a few more: the unsigned releases and update, the Windows build never run, and the
-missing Intel Mac and Linux builds. These wait on decisions of the owner, which are written
-in
-[active/release-server-and-updates-hardened.md](./active/release-server-and-updates-hardened.md).
+What [explanation/releases.md](../docs/explanation/releases.md#what-a-release-does-not-cover)
+says a release does not cover. Each waits on the owner or on a machine:
+
+- The self-update has not been run on Windows (swapping the running `.exe` and restarting).
+  Wanted: one run of an update on a Windows machine.
 
 ## Rooms and the mesh
 
@@ -159,6 +159,9 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- A game that holds keys refuses a signed manifest that is older than the release it runs,
+  by the release time in the signed manifest, so an earlier release put back by whoever
+  holds the server is not offered. [explanation/releases.md](../docs/explanation/releases.md#the-signature)
 - The debug overlay is controlled from a console that opens in the window on the backtick,
   and stdout is output only: the frame rate, written over itself once a second, and the
   terminal is never put in raw mode, so a panic does not leave it so, and the Windows build
@@ -279,6 +282,11 @@ What the effects of the air leave open. The topic document is
   id, the door opener reads the scientists once an update, and an npc weighs only the
   neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
   0.043 ms and 2.1 KB, and the simulator prints what it printed.
+- The release server and the update fail safe: an upload writes beside the file and renames
+  it, feedback is held in memory, one sender is limited in posts and failed logins (set by
+  the environment), the update runs off the render thread and reports into the menu, a
+  redirect to http is refused, and the manifest is signed with ed25519 and refused by a
+  game when it does not verify. [explanation/releases.md](../docs/explanation/releases.md)
 - An update removes the binary it replaced once the new one is in place, and on Windows,
   where a running binary cannot be removed, the game it restarts into does.
   [explanation/releases.md](../docs/explanation/releases.md#the-update-check)

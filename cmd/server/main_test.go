@@ -218,7 +218,7 @@ func TestServerDoesNotStartWithoutAPassword(t *testing.T) {
 	assert.Nil(t, server)
 	assert.Contains(t, err.Error(), passwordEnvVar)
 
-	assert.ErrorIs(t, run(""), errNoPassword)
+	assert.ErrorIs(t, run("", os.Getenv), errNoPassword)
 }
 
 // The program itself, run without the variable and with it empty, says why and exits 1.

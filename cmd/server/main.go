@@ -28,15 +28,20 @@ const (
 const passwordEnvVar = "AUTH_PASSWORD"
 
 func main() {
-	if err := run(os.Getenv(passwordEnvVar)); err != nil {
+	if err := run(os.Getenv(passwordEnvVar), os.Getenv); err != nil {
 		slog.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
 }
 
 // run serves until the server stops, which is always an error.
-func run(authPassword string) error {
-	server, err := newServer(uploadDir, authPassword)
+func run(authPassword string, getenv func(string) string) error {
+	limits, err := limitsFromEnv(getenv)
+	if err != nil {
+		return err
+	}
+
+	server, err := newServerWith(uploadDir, authPassword, time.Now, limits)
 	if err != nil {
 		return err
 	}
@@ -56,6 +61,11 @@ func newServer(dir, authPassword string) (*echo.Echo, error) {
 
 // newServerAt is newServer with the clock that the limits of a sender are counted by.
 func newServerAt(dir, authPassword string, now func() time.Time) (*echo.Echo, error) {
+	return newServerWith(dir, authPassword, now, defaultLimits)
+}
+
+// newServerWith is newServerAt with the limits a sender is held to.
+func newServerWith(dir, authPassword string, now func() time.Time, lim limits) (*echo.Echo, error) {
 	if authPassword == "" {
 		return nil, errNoPassword
 	}
@@ -66,7 +76,7 @@ func newServerAt(dir, authPassword string, now func() time.Time) (*echo.Echo, er
 	})
 
 	// A sender that fails to log in too often is refused before its password is looked at.
-	logins := limitFailedLogins(newRateLimiter(loginFailuresPerWindow, loginWindow, now))
+	logins := limitFailedLogins(newRateLimiter(lim.loginFailuresPerWindow, lim.loginWindow, now), lim.trustedProxyHops)
 
 	e := echo.New()
 	e.Use(middleware.RequestLogger(), middleware.Recover())
@@ -78,7 +88,7 @@ func newServerAt(dir, authPassword string, now func() time.Time) (*echo.Echo, er
 	// Anyone may send feedback, and only someone with the password may read it or change it.
 	feedback := newFeedbackStore(dir)
 	// One sender may not fill the box that everyone shares.
-	feedbackLimit := limitSenders(newRateLimiter(feedbackPerWindow, feedbackWindow, now))
+	feedbackLimit := limitSenders(newRateLimiter(lim.feedbackPerWindow, lim.feedbackWindow, now), lim.trustedProxyHops)
 	e.POST("/feedback", sendFeedback(feedback), feedbackLimit, middleware.BodyLimit(maxFeedbackBody))
 
 	admin := e.Group("/admin", logins, auth)
