@@ -17,11 +17,8 @@ already known about it, and add to it when a plan finishes with something left.
 What [explanation/releases.md](../docs/explanation/releases.md#what-a-release-does-not-cover)
 says a release does not cover. Each waits on the owner or on a machine:
 
-- The macOS binary is not code signed or notarized (needs an Apple Developer account), so a
-  browser saves it quarantined. Wanted before there are players to be warned by it? Unanswered.
-- A signed manifest does not expire, so an earlier release put back by whoever holds the
-  server is accepted. A version or a time in the signed manifest that a game compares would
-  close it.
+- The self-update has not been run on Windows (swapping the running `.exe` and restarting).
+  Wanted: one run of an update on a Windows machine.
 
 ## Rooms and the mesh
 
@@ -163,6 +160,9 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- A game that holds keys refuses a signed manifest that is older than the release it runs,
+  by the release time in the signed manifest, so an earlier release put back by whoever
+  holds the server is not offered. [explanation/releases.md](../docs/explanation/releases.md#the-signature)
 - The debug overlay is controlled from a console that opens in the window on the backtick,
   and stdout is output only: the frame rate, written over itself once a second, and the
   terminal is never put in raw mode, so a panic does not leave it so, and the Windows build

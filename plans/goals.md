@@ -104,6 +104,10 @@ proposed again without it.
 - **A keycard that overrides an air lock.** The owner, 2026-12-05: a hint of where the air
   lock's rules go later, and not to be built with it.
 
+- **Code signing and notarizing the macOS binary.** The owner, 2026-12-05: not wanted. It
+  costs an Apple Developer account, $99 a year, and matters only for the first download
+  from a browser, since the game's own updates are not quarantined.
+
 ## Done
 
 Features that were on this page, with the page of [docs](../docs/README.md) that now

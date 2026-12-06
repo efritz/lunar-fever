@@ -20,7 +20,9 @@ an update offered to every installed game, so it is cut on purpose and never on 
    ([the signature](../explanation/releases.md#the-signature) says how to make them).
 4. **If you must release from your machine,** run `AUTH_PASSWORD=... RELEASE_SIGNING_KEY=...
    RELEASE_PUBLIC_KEYS=... ./scripts/release.sh`. It needs `jq`, `curl`, `shasum`, and
-   mingw-w64, builds as the workflow does, and does not run the checks first.
+   mingw-w64, builds as the workflow does, and does not run the checks first. Games refuse
+   a release cut at an earlier time than the one they run, so do not release from a machine
+   whose clock is behind.
 5. **If you add a platform or a kind of file,** read [the names are the contract](../explanation/releases.md#the-names-are-the-contract)
    first: a third file that begins with a platform's prefix hides that platform's update
    from every installed game.

@@ -15,8 +15,9 @@ A release is two files for each platform, and a manifest that lists them all:
 
 - `lunar-fever-<os>-<arch>_<timestamp>`, with `.exe` on Windows: the binary.
 - The same name with `.sum256`: the hex SHA-256 of the binary.
-- `manifest.json`: `{"version": "...", "files": [...], "sums": {...}}`, the name of the release,
-  every file of it by name, and the hex SHA-256 of each binary by its name.
+- `manifest.json`: `{"version": "...", "released": 1700000000, "files": [...], "sums": {...}}`,
+  the name of the release, when it was cut (seconds since the epoch), every file of it by
+  name, and the hex SHA-256 of each binary by its name.
 - `manifest.json.sig`: the signature of the manifest ([the signature](#the-signature)).
   It is not in `files` and does not begin with a platform's prefix.
 
@@ -62,8 +63,11 @@ needs a name that does not begin with the platform's prefix. A new platform is a
   hash (`v0.1.1-3-gabc1234`) for one run by hand. `scripts/release.sh` links it into the
   binaries (`updates.version`) and writes it in the manifest. The workflow checks out the
   whole history so that the tags are there to describe from.
-- The version is a label. A release is still known by its timestamp and its checksum, and
-  nothing compares two versions.
+- The version is a label and does not sort. What orders two releases is the release time
+  (`RELEASE_TIME`, seconds since the epoch), which `scripts/release.sh` takes once and hands
+  to `scripts/release-build.sh`, which links it into the binaries (`updates.releaseTime`),
+  and writes in the manifest as `released`. A release made on a machine whose clock is behind
+  the last release is refused by the games that have taken that one.
 
 ## The signature
 
@@ -112,10 +116,20 @@ refuses a manifest that was not signed by the owner, wherever it came from.
   A game that never took the first holds the old key only and refuses the new signature, and
   is reinstalled from the download page. A key that leaks is replaced the same way, with the
   difference that the games that have not updated cannot be told apart from an attack.
-- **What it does not hold against:** a signed manifest does not expire, so a copy of an earlier
-  release put back is a valid manifest, and the game, which offers a binary that differs and not
-  one that is newer, would take it. The private key is as safe as the repository's secrets
-  and the people who can edit the workflow.
+- **A game refuses a release older than the one it runs.** The release time is in the
+  manifest, so the signature covers it, and a game that holds keys compares it with its own
+  (`updates.releaseTime`): older is an error (`refusing the manifest: ... older than the one
+  this game is running`) and no update is offered, equal is the release it is, so there is
+  nothing to offer, and newer is offered if the binary differs. A put back copy of an earlier
+  release is therefore refused by every game that has taken a later one. A signed manifest
+  with no `released`, which every release from before this was, is refused as well: it cannot
+  be told from an old one, and a game that holds keys requires a signature anyway. A game
+  without keys compares no time. A build that holds keys and no release time reports it and
+  checks nothing, and `release-build.sh` always links both.
+- **What it does not hold against:** a game that has taken no release newer than the copy
+  put back, since it has nothing to compare to but itself; and a game reinstalled from the
+  download page, which is the release then served. The private key is as safe as the
+  repository's secrets and the people who can edit the workflow.
 
 ## The server
 
@@ -164,9 +178,11 @@ imports nothing from `internal`.
 (`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network. A game
 started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 
-- **An update is a binary that differs, not one that is newer.** The game compares the
-  SHA-256 of the file it is running with the published checksum. A build that was not
-  released, such as one made by `./scripts/run.sh`, is always offered the release.
+- **An update is a binary that differs from the one running, in a release that is not
+  older.** The game compares the SHA-256 of the file it is running with the published
+  checksum, and a game that holds keys first compares release times ([the
+  signature](#the-signature)). A build that was not released, such as one made by
+  `./scripts/run.sh`, holds no keys, compares no time, and is always offered the release.
 - **The menu entry names both versions when it knows them**: `Download update (v0.1.1 ->
   v0.1.2)`, from the version linked into the running binary and the one in the manifest. A
   build that was not released is `dev (<commit>)`, with `-dirty` after the commit when the
@@ -283,14 +299,15 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 
 ## What a release does not cover
 
-- **A binary is not notarized or code signed, on either platform.** The manifest is signed
-  and the binary is verified by it, but a browser still saves the macOS binary quarantined.
-- **The Windows binary and its update are built by the workflow and have not been run on
-  Windows.** What is checked is that the updater, its restart for Windows, and the server
-  compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`), and the
-  exchange of the binaries is tested on every platform.
-- **A signed manifest does not expire**, so an earlier release put back by whoever holds the
-  server is accepted ([the signature](#the-signature)).
+- **A binary is not notarized or code signed, on either platform**, by a decision (below).
+  The manifest is signed and the binary is verified by it, but a browser saves the macOS
+  binary quarantined.
+- **The self-update has not been verified on Windows.** The Windows binary is built by the
+  workflow, a Windows player has sent feedback, and a friend of the owner confirmed that it
+  boots. What has not been run there is the update itself: swapping the running `.exe` and
+  restarting into the new one. What is checked is that the updater, its restart for Windows,
+  and the server compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`),
+  and the exchange of the binaries is tested on every platform.
 
 ## Decisions
 
@@ -307,6 +324,17 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **The platforms are checked by compiling, not by running.** The updater, `restart_windows.go`,
   and the server are cross-compiled by `check.sh`, and the exchange of binaries, which is the
   part of an update that differs by operating system, is a function with a rename that tests
-  replace. The macOS binary is not notarized, until a player asks.
+  replace.
+- **The macOS binary is not notarized or code signed.** It takes an Apple Developer account,
+  $99 a year, and it matters only for the first download from a browser, which quarantines
+  the file; the game's own updates are fetched by the game and not quarantined. The download
+  page says how to start the binary. The owner decided against it; the reason is the cost for
+  what it buys, and it is in the goals as not wanted for now.
+- **A release carries a release time, and a game compares it, rather than the manifest
+  expiring.** An expiry would stop updates for every installed game whenever releases pause
+  for longer than it, and a pause is the normal state. A time that only ever has to be at
+  least the running game's costs nothing while releases pause, and refuses exactly the
+  earlier releases. The existing timestamp in the names of the files was not used, since the
+  binary does not know it and it is not in the signed bytes.
 - **How many proxies are believed is a setting and not a constant**, because what Render's
   proxy appends cannot be learned without a request to the deployed server.
