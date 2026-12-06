@@ -249,7 +249,7 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   with a `Retry-After` of the seconds to wait after that, which the game shows as not sent.
   A sender is the address the proxy in front of the server saw: the entry of
   `X-Forwarded-For` that many proxies from the end (`TRUSTED_PROXY_HOPS`, default 1: the
-  last entry), and not the entries before it, which the sender writes. With 0 the header is
+  last entry; 2 on Render, see below), and not the entries before it, which the sender writes. With 0 the header is
   ignored and the sender is the address of the connection, and a header with fewer entries
   than there are proxies was not written by them and is ignored too. `proxy_test.go` holds
   chains of 0, 1, and 2 hops and shows a spoofed prefix changing nothing. The record is
@@ -258,10 +258,15 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   box from being filled by one sender in the time it takes to read it.
 - **The limits are set by the environment, and `render.yaml` declares the defaults:**
   `FEEDBACK_LIMIT` and `FEEDBACK_WINDOW` (5 and `1h`), `LOGIN_FAILURE_LIMIT` and
-  `LOGIN_FAILURE_WINDOW` (10 and `15m`), and `TRUSTED_PROXY_HOPS` (1). A window is a Go
+  `LOGIN_FAILURE_WINDOW` (10 and `15m`), and `TRUSTED_PROXY_HOPS` (2, since Cloudflare is in front of Render). A window is a Go
   duration. A value that is not valid stops the server at start and says which, and an empty
   one is the default.
-- **To check what Render sends**, post past the limit from one machine and see where it
+- **Render is behind Cloudflare, so two proxies append and `TRUSTED_PROXY_HOPS` is 2.** The
+  last entry is the address of a Cloudflare edge, which changes from one request to the next, so
+  with 1 every post was a new sender and nothing was limited (six posts, six 201). With 2 the
+  sender is the address Cloudflare saw connect, five posts answer 201 and the sixth 429, and a
+  made-up `X-Forwarded-For` changes nothing. Checked on the deployed server on 2026-12-05.
+- **To check what the proxies send**, post past the limit from one machine and see where it
   stops: a loop of six `curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type:
   application/json' -d '{"text":"limit check"}' https://www.lunarfever.com/feedback` answers
   201 five times and then 429. With the hops too high, an entry that the sender writes is
@@ -339,5 +344,6 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   least the running game's costs nothing while releases pause, and refuses exactly the
   earlier releases. The existing timestamp in the names of the files was not used, since the
   binary does not know it and it is not in the signed bytes.
-- **How many proxies are believed is a setting and not a constant**, because what Render's
-  proxy appends cannot be learned without a request to the deployed server.
+- **How many proxies are believed is a setting and not a constant**, because the chain in
+  front of the server (Cloudflare, then Render) is the host's and can change; the setting was
+  found by posting past the limit to the deployed server, which a unit test cannot do.

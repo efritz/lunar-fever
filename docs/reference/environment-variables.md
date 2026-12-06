@@ -53,7 +53,7 @@ clicks in measures the render path and an idle update, since the npcs move only 
 | `RELEASE_PUBLIC_KEYS` | `scripts/release-build.sh`, `scripts/release.sh`, `cmd/relsign`, the release workflow (a variable) | the comma separated base64 public keys that the binaries trust, linked into them; a release build is refused without one |
 | `FEEDBACK_LIMIT`, `FEEDBACK_WINDOW` | `cmd/server`                                      | posts of feedback one sender may make (default `5`) in a window (default `1h`)             |
 | `LOGIN_FAILURE_LIMIT`, `LOGIN_FAILURE_WINDOW` | `cmd/server`                            | failed logins one sender may make (default `10`) in a window (default `15m`) before it is refused |
-| `TRUSTED_PROXY_HOPS` | `cmd/server`                                                   | how many proxies in front of the server append to `X-Forwarded-For` (default `1`, `0` for none) |
+| `TRUSTED_PROXY_HOPS` | `cmd/server`                                                   | how many proxies in front of the server append to `X-Forwarded-For` (default `1`, `0` for none; `render.yaml` sets `2`, Cloudflare and Render) |
 | `FEEDBACK_URL`       | `scripts/feedback.sh`                                               | another server to read feedback from, such as one run from a checkout                      |
 | `VERSION`            | `scripts/release-build.sh`                                          | the name of the release linked into the binaries; `scripts/release.sh` sets it to `git describe --tags --always --dirty` |
 | `GOCACHE`, `GOLANGCI_LINT_CACHE` | `scripts/go-env.sh`                                      | set by the script to a directory under `TMPDIR` when the default cache cannot be written   |
