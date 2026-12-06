@@ -484,9 +484,9 @@ func (b builder) furnishSouth() {
 }
 
 // DefaultNpcSpawns returns the npcs that populate the default map. Most of them step around
-// other bodies, and of those most find another way when one blocks them. Each room has at
-// least one that does not step around anything. Some of them have a charge on them, which
-// is had by looting them once they are dead.
+// other bodies, and of those most find another way when one blocks them. The operations sector,
+// the habitat, and the concourse with the rooms south of it each have npcs of all four
+// behaviors. Some of them have a charge on them, which is had by looting them once they are dead.
 func DefaultNpcSpawns() []npc.Spawn {
 	charge := []world.ObjectKind{world.ObjectCharge}
 

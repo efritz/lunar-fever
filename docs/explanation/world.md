@@ -480,10 +480,12 @@ surface in front of them, with every fixture in its rooms. Its rooms of air are 
   hangar with the concourse ([rooms.md](./rooms.md#vents)).
 - **The player starts in the hub with a patient beside them.** There are thirty-three npcs, and
   with the player and the patient thirty-five scientists, two of them infected, so the game is
-  neither won nor lost at the start. Each room has at least one npc that stands still, and six
-  carry a charge. Nobody, and nothing on the floor, starts inside a fixture, and every npc, charge,
-  and rover can be walked to from the player
-  (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`).
+  neither won nor lost at the start. The operations sector, the habitat, and the concourse with
+  the rooms south of it each have npcs of all four behaviors, and six carry a charge. Nobody, and
+  nothing on the floor, starts inside a fixture, and every npc, charge, and rover can be walked
+  to from the player (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`); a scientist sent from
+  the workshop to the surface goes out through the air lock and arrives there out of air
+  (`TestAScientistWalksOutThroughAnAirLockOntoTheSurface`).
 
 ## The tile map
 

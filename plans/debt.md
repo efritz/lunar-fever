@@ -43,6 +43,11 @@ says a release does not cover. Each waits on the owner or on a machine:
 - The rover is placed on one tile, and nothing asks that there is room around it for a
   body wider than a tile, or that an npc placed in the editor has any way of dealing with
   the bodies in its way but the first. `internal/game/client/editor/tools.go`
+- A map from the editor cannot have a surface: a room of it with a hole in its hull starts
+  full and empties through the hole, where the default level's surface starts with no air
+  (`Level.Outdoors`, which `level.Edited` never sets). The surface is drawn as the floor of the
+  base, and the giant thing, which the default map uses for machinery, has a placeholder sprite
+  of a black square with its name. [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)
 - The editor draws what is placed on a tile as a square of a color of its own, and nobody has
   art. The colors are one table of the kinds of item (`itemColors` in
   `internal/game/client/maprender/item_colors.go`), which the charge on the floor of the game

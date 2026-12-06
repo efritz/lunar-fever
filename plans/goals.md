@@ -94,10 +94,6 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
-- **A bigger default base.** *Stated* by the owner on 2026-12-05: many more rooms and sectors,
-  every fixture in them, vents between sectors, air locks to the outdoors, and several rovers
-  parked outside. In flight: [active/default-base-of-many-sectors-with-rovers-outdoors.md](./active/default-base-of-many-sectors-with-rovers-outdoors.md).
-
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
@@ -118,6 +114,14 @@ proposed again without it.
 Features that were on this page, with the page of [docs](../docs/README.md) that now
 describes what was built. A plan is deleted when its work is finished, so nothing here links
 one.
+
+- **A bigger default base.** The owner, 2026-12-05: twenty-eight rooms in five sectors with every
+  fixture in them, six vents between sectors, four air locks that lead out onto an airless
+  surface, and four rovers parked there
+  ([explanation/world.md](../docs/explanation/world.md#the-default-level),
+  [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)). A level parks any number of
+  rovers. Left over: the editor cannot make a surface or park rovers on one that starts with no
+  air ([debt.md](./debt.md#objects)).
 
 - **The player launches a spore that becomes poison.** The owner, 2026-12-05: the `f` key
   launches a spore from the body the player controls, the way it faces, and it flies, ends at a
