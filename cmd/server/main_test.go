@@ -248,3 +248,15 @@ func TestMainExitsWithoutAPassword(t *testing.T) {
 		})
 	}
 }
+
+// The server says which commit it is running, from what the host built.
+func TestVersionSaysTheCommitThatIsRunning(t *testing.T) {
+	t.Setenv(commitEnvVar, "9568f18108bb")
+
+	server, err := newServer(t.TempDir(), testPassword)
+	require.NoError(t, err)
+
+	status, body := get(t, server, "/version")
+	assert.Equal(t, http.StatusOK, status)
+	assert.JSONEq(t, `{"commit":"9568f18108bb"}`, body)
+}

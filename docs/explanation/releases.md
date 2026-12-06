@@ -144,6 +144,9 @@ imports nothing from `internal`.
   1, where it would otherwise take an upload that gives an empty password. `render.yaml`
   asks for the value when the service is made, and a deploy whose value is missing fails
   with that message in its log.
+- `GET /version` answers `{"commit": "<sha>"}`, the commit the running server was built from
+  (`RENDER_GIT_COMMIT`, which Render sets, or else the revision the Go toolchain stamped in),
+  so that what is deployed can be told from what was pushed. It holds nothing secret.
 - `GET /assets/<name>` serves a file from that directory. This is where the game looks.
   **Everything in the directory is served but the `feedback` directory**, which holds what
   players wrote (`publicFS` in `cmd/server/feedback.go`). Anything else the server comes to

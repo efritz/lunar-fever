@@ -82,6 +82,7 @@ func newServerWith(dir, authPassword string, now func() time.Time, lim limits) (
 	e.Use(middleware.RequestLogger(), middleware.Recover())
 
 	e.GET("/", index(dir))
+	e.GET("/version", version())
 	e.POST("/upload", upload(dir), logins, auth)
 	e.StaticFS("/assets", publicFS{os.DirFS(dir)})
 
