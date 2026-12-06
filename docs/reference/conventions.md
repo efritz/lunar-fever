@@ -18,7 +18,8 @@ that can be checked belongs in a linter (`add-a-linter` skill) and not here.
 | `harness`      | documents, lint configuration, skills, and the struggle log (`dev/harness-lint/README.md`) |
 | `build`        | every package under `internal` and `dev` compiles                                           |
 | `headless`     | the headless layers vet, tests included, and the simulator and scale commands build, without cgo            |
-| `programs`     | the game, the simulator, and the server link                                               |
+| `programs`     | the game, the simulator, the server, and `cmd/relsign` link                                |
+| `cross`        | the updater, the server, and `cmd/relsign` vet, tests included, for windows, linux, and darwin on amd64 without cgo |
 | `lint`         | golangci-lint with the custom linters (`dev/linters/README.md`), on the game               |
 | `lint-linters` | the same configuration, on the linters themselves                                          |
 | `linters`      | the linters' own tests                                                                     |

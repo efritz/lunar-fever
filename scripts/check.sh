@@ -17,13 +17,16 @@
 #                 with CGO_ENABLED=0, and cmd/simulate and cmd/scale link without it
 #   programs      go build ./cmd/... with external linking (the game, the simulator, and the
 #                 release server, which is deployed from here, all link)
+#   cross         vet of the updater, the release server, and cmd/relsign for windows, linux, and
+#                 darwin on amd64 without cgo, so that what only runs on a platform nobody tests
+#                 on (internal/updates/restart_windows.go) still compiles
 #   lint          ./scripts/lint.sh, over the game
 #   lint-linters  ./scripts/lint.sh --linters, over dev/linters
 #   linters       go test in dev/linters
 #   atlaspack     go test in dev/atlaspack, the packer that makes the atlases
 #   test          go test ./... with external linking
 #
-# When build fails, the steps that compile the same packages (headless, programs, lint, and
+# When build fails, the steps that compile the same packages (headless, programs, cross, lint, and
 # test) are skipped: each would report the same error again, and lint would report what
 # follows from it as findings of its own.
 #
@@ -145,6 +148,17 @@ headless() {
     CGO_ENABLED=0 go build -o /dev/null ./cmd/simulate ./cmd/scale
 }
 
+# The release path has code for platforms that this machine is not: the update restarts
+# differently on Windows, and the server runs on Linux. They are checked by compiling, tests
+# included, since nothing runs them there. None of these packages needs cgo.
+cross() {
+    local goos
+    for goos in windows linux darwin; do
+        echo "GOOS=${goos}"
+        GOOS="${goos}" GOARCH=amd64 CGO_ENABLED=0 go vet -composites=false ./internal/updates ./cmd/server ./cmd/relsign || return 1
+    done
+}
+
 # The sounds are not committed, and the build, the tests, and the harness read them.
 step generate ./scripts/generate.sh
 
@@ -156,10 +170,12 @@ step build go build ./internal/... ./dev/... || built=0
 if [[ ${built} -eq 1 ]]; then
     step headless headless
     step programs go build -ldflags -linkmode=external ./cmd/...
+    step cross cross
     step lint ./scripts/lint.sh
 else
     skip headless
     skip programs
+    skip cross
     skip lint
 fi
 
