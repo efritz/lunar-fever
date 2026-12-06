@@ -19,7 +19,7 @@
 #                 release server, which is deployed from here, all link)
 #   cross         vet of the updater, the release server, and cmd/relsign for windows, linux, and
 #                 darwin on amd64 without cgo, so that what only runs on a platform nobody tests
-#                 on (internal/updates/restart_windows.go) still compiles
+#                 on (the Windows removal of the binary an update leaves) still compiles
 #   lint          ./scripts/lint.sh, over the game
 #   lint-linters  ./scripts/lint.sh --linters, over dev/linters
 #   linters       go test in dev/linters
@@ -148,8 +148,8 @@ headless() {
     CGO_ENABLED=0 go build -o /dev/null ./cmd/simulate ./cmd/scale
 }
 
-# The release path has code for platforms that this machine is not: the update restarts
-# differently on Windows, and the server runs on Linux. They are checked by compiling, tests
+# The release path has code for platforms that this machine is not: the update removes its
+# leftover differently on Windows, and the server runs on Linux. They are checked by compiling, tests
 # included, since nothing runs them there. None of these packages needs cgo.
 cross() {
     local goos

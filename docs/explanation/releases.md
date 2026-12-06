@@ -221,9 +221,9 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   `.<name>.old` until the game the update restarts into asks for an update
   (`NewUpdater`), which removes it when the check is over. A game started with
   `LUNAR_FEVER_START=gameplay` does not ask, and leaves it for the next start that does.
-- Restarting is the only part that differs by platform (`restart_unix.go`,
-  `restart_windows.go`): Windows cannot replace a running process, so the new game is
-  started and this one exits. The running binary is found with `os.Executable`, not
+- Restarting is the same on every platform (`restart.go`): the new game is started as a
+  process of its own and this one exits. It is not `exec`, which Windows has no equivalent of,
+  and which hangs a macOS process that has a window (a beach ball, and no window). The running binary is found with `os.Executable`, not
   `os.Args[0]`, which is what was typed.
 - The tests serve a manifest from a local server (`newUpdater` takes the address). No test
   reaches the real one. The exchange of the binaries (`replaceBinary`) is tested in a
@@ -313,8 +313,7 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **The self-update has not been verified on Windows.** The Windows binary is built by the
   workflow, a Windows player has sent feedback, and a friend of the owner confirmed that it
   boots. What has not been run there is the update itself: swapping the running `.exe` and
-  restarting into the new one. What is checked is that the updater, its restart for Windows,
-  and the server compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`),
+  restarting into the new one. What is checked is that the updater and the server compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`),
   and the exchange of the binaries is tested on every platform.
 
 ## Decisions
@@ -329,7 +328,7 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **A release build refuses to build without a public key, and a development build says
   it does not verify**, so that verification is never skipped without a line in the output
   and never by a released binary.
-- **The platforms are checked by compiling, not by running.** The updater, `restart_windows.go`,
+- **The platforms are checked by compiling, not by running.** The updater
   and the server are cross-compiled by `check.sh`, and the exchange of binaries, which is the
   part of an update that differs by operating system, is a function with a rename that tests
   replace.
@@ -344,6 +343,10 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   least the running game's costs nothing while releases pause, and refuses exactly the
   earlier releases. The existing timestamp in the names of the files was not used, since the
   binary does not know it and it is not in the signed bytes.
+- **The update restarts by starting the new binary and exiting, and not by `exec`.** `exec`
+  was used on macOS and Linux until a game that updated itself hung with a beach ball and no
+  window: AppKit gives the process to the window server, and the process the new binary becomes
+  never gets its own window. One way on every platform is also one less to test.
 - **How many proxies are believed is a setting and not a constant**, because the chain in
   front of the server (Cloudflare, then Render) is the host's and can change; the setting was
   found by posting past the limit to the deployed server, which a unit test cannot do.
