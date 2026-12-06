@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"net/http"
 	"strconv"
@@ -235,14 +234,7 @@ func tooManyRequests(c *echo.Context, wait time.Duration) error {
 func limitSenders(limiter *rateLimiter, hops int) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
-			sender := senderOf(c.Request(), hops)
-
-			// A diagnostic to find what the proxy in front of the server sends, so that
-			// trustedProxyHops can be set to match. Revert this commit once it is known.
-			log.Printf("sender-diagnostic: sender=%q hops=%d forwarded=%q remote=%q",
-				sender, hops, c.Request().Header.Get("X-Forwarded-For"), c.Request().RemoteAddr)
-
-			if wait := limiter.take(sender); wait > 0 {
+			if wait := limiter.take(senderOf(c.Request(), hops)); wait > 0 {
 				return tooManyRequests(c, wait)
 			}
 
