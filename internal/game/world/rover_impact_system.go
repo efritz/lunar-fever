@@ -64,9 +64,9 @@ func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) 
 	// The rover's own speed toward what it met is its velocity along the normal, which
 	// points from the first body toward the second.
 	switch {
-	case s.TagManager.HasTag(e.Entity1, constants.TagRover):
+	case s.GroupManager.HasGroup(e.Entity1, constants.GroupRover):
 		s.touch(e.Entity2, min(e.ClosingSpeed(), e.Velocity1.Dot(e.Normal)))
-	case s.TagManager.HasTag(e.Entity2, constants.TagRover):
+	case s.GroupManager.HasGroup(e.Entity2, constants.GroupRover):
 		s.touch(e.Entity1, min(e.ClosingSpeed(), -e.Velocity2.Dot(e.Normal)))
 	}
 }

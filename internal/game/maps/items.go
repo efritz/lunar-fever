@@ -12,7 +12,7 @@ const (
 	// ItemPlayer is where the player starts. A map has at most one.
 	ItemPlayer
 
-	// ItemRover is where the rover is parked. A map has at most one.
+	// ItemRover is where a rover is parked. A map has as many as it has places to park them.
 	ItemRover
 
 	// ItemNpc is where an npc starts.
@@ -37,7 +37,7 @@ const (
 
 // Single returns true for a kind of item that a map has at most one of.
 func (k ItemKind) Single() bool {
-	return k == ItemPlayer || k == ItemRover
+	return k == ItemPlayer
 }
 
 // Item is something that is on a tile of a map when a game on it starts, in the middle of

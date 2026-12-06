@@ -206,7 +206,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
 		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
-		RoverCollection:     entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagRover), entityManager),
+		RoverCollection:     entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupRover), entityManager),
 		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
 		ObjectCollection:    entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
 		PhysicsCollection:   physicsCollection,

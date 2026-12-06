@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/client"
@@ -75,7 +76,7 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 // at the corner of the map, against the player, and is the nearest thing to work at for as
 // long as the two take to be pushed apart.
 func doorLevel(tileMap *maps.TileMap) level.Level {
-	return level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rover: maps.TileCenter(15, 15)}
+	return level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rovers: []math.Vector{maps.TileCenter(15, 15)}}
 }
 
 // The world runs slowly while the interaction menu is open, and the menu does not outlast

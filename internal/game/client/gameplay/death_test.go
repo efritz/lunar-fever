@@ -35,7 +35,7 @@ func openRoomLevel() level.Level {
 	return level.Level{
 		TileMap: tileMap,
 		Player:  math.Vector{X: 400, Y: 250},
-		Rover:   math.Vector{X: 700, Y: 1500},
+		Rovers:  []math.Vector{{X: 700, Y: 1500}},
 		Npcs:    []npc.Spawn{{Position: math.Vector{X: 150, Y: 250}}},
 	}
 }

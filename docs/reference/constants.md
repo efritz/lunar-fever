@@ -28,12 +28,12 @@ constants in `internal/constants/constants.go` are the authority for what each m
 | Constant               | Value            | Is                                                                      |
 | ---------------------- | ---------------- | ----------------------------------------------------------------------- |
 | `TagPlayer`            | `"player"`       | the tag of the player                                                   |
-| `TagRover`             | `"rover"`        | the tag of the rover                                                    |
 | `KindScientist`        | `"scientist"`    | a kind: the group of its entities and the name of their bodies          |
 | `KindWall`             | `"wall"`         | likewise                                                                |
 | `KindDoor`             | `"door"`         | likewise                                                                |
 | `KindBench`            | `"bench"`        | likewise                                                                |
 | `KindObject`           | `"object"`       | likewise                                                                |
 | `GroupNpc`             | `"npc"`          | the scientists that walk by themselves                                  |
+| `GroupRover`           | `"rover"`        | the rovers                                                              |
 | `BodyFallenScientist`  | `"scientist-dead"` | the name of the body of a scientist that has fallen, which has no group |
-| `BodyRover`            | `"rover"`        | the name of the rover's body, which has no group                        |
+| `BodyRover`            | `"rover"`        | the name of the body of a rover, which is in a group of its own name   |

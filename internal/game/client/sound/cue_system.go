@@ -130,8 +130,8 @@ func (s *cueSystem) onEntityDied(e world.EntityDeathEvent) {
 func (s *cueSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
 	rover, other := e.Entity1, e.Entity2
 	switch {
-	case s.TagManager.HasTag(e.Entity1, constants.TagRover):
-	case s.TagManager.HasTag(e.Entity2, constants.TagRover):
+	case s.GroupManager.HasGroup(e.Entity1, constants.GroupRover):
+	case s.GroupManager.HasGroup(e.Entity2, constants.GroupRover):
 		rover, other = e.Entity2, e.Entity1
 	default:
 		return

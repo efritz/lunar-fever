@@ -39,15 +39,19 @@ func TestItemsAreOneToATileInTheOrderTheyWerePlaced(t *testing.T) {
 	assert.Equal(t, []Item{charge(3, 0)}, items.All())
 }
 
-func TestAMapHasOnePlayerAndOneRover(t *testing.T) {
+func TestAMapHasOnePlayer(t *testing.T) {
 	at := func(kind ItemKind, row, col int) Item { return Item{Kind: kind, Tile: Tile{row, col}} }
 
 	items := NewItems(at(ItemPlayer, 1, 1), at(ItemNpc, 1, 2), at(ItemNpc, 1, 3), at(ItemRover, 2, 1), at(ItemCharge, 2, 2), at(ItemCharge, 2, 3))
 	assert.Len(t, items.All(), 6)
 
 	assert.False(t, items.Place(at(ItemPlayer, 3, 3)), "a second player")
-	assert.False(t, items.Place(at(ItemRover, 3, 3)), "a second rover")
 	assert.Len(t, items.All(), 6)
+
+	assert.True(t, items.Place(at(ItemRover, 3, 3)), "a map has as many rovers as it has places to park them")
+	assert.Len(t, items.All(), 7)
+	_, removed := items.Remove(3, 3)
+	assert.True(t, removed)
 
 	player, ok := items.Of(ItemPlayer)
 	assert.True(t, ok)
@@ -64,7 +68,6 @@ func TestAMapHasOnePlayerAndOneRover(t *testing.T) {
 
 	for name, twice := range map[string][]Item{
 		"two players": {at(ItemPlayer, 1, 1), at(ItemPlayer, 2, 2)},
-		"two rovers":  {at(ItemRover, 1, 1), at(ItemRover, 2, 2)},
 	} {
 		var buf bytes.Buffer
 		assert.ErrorIs(t, WriteMap(m, &Items{items: twice}, &buf), ErrMapSection, name)

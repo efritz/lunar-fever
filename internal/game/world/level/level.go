@@ -14,7 +14,7 @@ import (
 type Level struct {
 	TileMap *maps.TileMap
 	Player  math.Vector
-	Rover   math.Vector
+	Rovers  []math.Vector
 	Npcs    []npc.Spawn
 	Objects []ObjectSpawn
 
@@ -27,9 +27,6 @@ type Level struct {
 	// of an odd number of them that is left without another, and Populate says so.
 	Vents     [][2]maps.Tile
 	LooseVent *maps.Tile
-
-	// NoRover is true for a level with no rover on it, and Rover then says nothing.
-	NoRover bool
 }
 
 // ObjectSpawn is an object that a level starts with, and where it lies.
@@ -39,13 +36,13 @@ type ObjectSpawn struct {
 }
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
-// there in the middle of its tile, in the order it was placed: the player, the rover, the
+// there in the middle of its tile, in the order it was placed: the player, the rovers, the
 // npcs, the charges, the air locks, and the vents. Nobody is on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
 // so on a map without one the player starts where they do on the default map, wherever
 // that turns out to be on the map that was drawn.
 func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
-	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn, NoRover: true}
+	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn}
 
 	var ends []maps.Tile
 
@@ -56,7 +53,7 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 		case maps.ItemPlayer:
 			level.Player = position
 		case maps.ItemRover:
-			level.Rover, level.NoRover = position, false
+			level.Rovers = append(level.Rovers, position)
 		case maps.ItemNpc:
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position})
 		case maps.ItemPatient:
@@ -81,7 +78,7 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 }
 
 // Populate creates everything a level places in the world made over its map: the player, the
-// npcs, the rover if it has one, the bodies of the map itself, and the objects. They are created in that
+// npcs, the rovers, the bodies of the map itself, and the objects. They are created in that
 // order, so that entities get the same ids on every run. The objects are last, so that a
 // level with more or fewer of them gives everything else the ids it had.
 //
@@ -96,8 +93,8 @@ func Populate(w *world.World, level Level) []error {
 	for _, spawn := range level.Npcs {
 		npc.Create(w, spawn)
 	}
-	if !level.NoRover {
-		world.CreateRover(w, level.Rover)
+	for _, position := range level.Rovers {
+		world.CreateRover(w, position)
 	}
 	world.CreateMapBodies(w)
 	for _, spawn := range level.Objects {

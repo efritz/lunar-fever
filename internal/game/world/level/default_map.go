@@ -25,7 +25,7 @@ func Default() Level {
 	return Level{
 		TileMap: NewDefaultTileMap(),
 		Player:  defaultPlayerSpawn,
-		Rover:   defaultRoverSpawn,
+		Rovers:  []math.Vector{defaultRoverSpawn},
 		Npcs:    append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
 		Objects: defaultObjectSpawns(),
 	}

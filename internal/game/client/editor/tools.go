@@ -112,7 +112,7 @@ var tools = []*tool{
 	itemTool(maps.ItemCharge, "Charge", "Click floor to place a charge in the middle of the tile, or a charge to remove it"),
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
-	itemTool(maps.ItemRover, "Rover", "Click floor to park the rover there, or the rover to remove it"),
+	itemTool(maps.ItemRover, "Rover", "Click floor to park a rover there, or a rover to remove it"),
 	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent: the ends are joined in pairs, in the order placed. Click an end to remove it"),

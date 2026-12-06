@@ -58,10 +58,10 @@ func newFallenScientistBody(standing *physics.Body) *physics.Body {
 	return body
 }
 
-// CreateRover creates the rover, facing up the screen, with nobody at its wheel.
+// CreateRover creates a rover, facing up the screen, with nobody at its wheel.
 func CreateRover(ctx *World, position math.Vector) entity.Entity {
 	rover := ctx.EntityManager.Create()
-	ctx.TagManager.SetTag(rover, constants.TagRover)
+	ctx.GroupManager.AddGroup(rover, constants.GroupRover)
 
 	body := newRoverBody()
 	body.Position = position

@@ -67,7 +67,6 @@ const WalkableTolerance = float32(0.5)
 // that whoever holds a body and whoever holds an entity ask the same question.
 const (
 	TagPlayer = "player"
-	TagRover  = "rover"
 
 	KindScientist = "scientist"
 	KindWall      = "wall"
@@ -78,8 +77,11 @@ const (
 	// GroupNpc holds the scientists that walk by themselves.
 	GroupNpc = "npc"
 
-	// These bodies are of no group: a scientist that has fallen is still a scientist, and
-	// the one rover is found by its tag.
+	// GroupRover holds the rovers, of which a level has as many as it parks.
+	GroupRover = "rover"
+
+	// A fallen scientist's body is named for no group, as it is still a scientist, and a rover's
+	// is named for the group of the rovers.
 	BodyFallenScientist = "scientist-dead"
-	BodyRover           = "rover"
+	BodyRover           = GroupRover
 )

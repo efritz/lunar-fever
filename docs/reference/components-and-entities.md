@@ -36,7 +36,7 @@ What each is, how it is built, and what it behaves like is in
 | the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory, and infected once infected |
 | an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, and infected once infected |
 
-| the rover  | `world.CreateRover`     | rover             | physics, rover                                |
+| a rover    | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
 | a door     | `world.CreateMapBodies` | door              | physics, door                                 |
 | a fixture  | `world.CreateMapBodies` | bench             | physics                                       |

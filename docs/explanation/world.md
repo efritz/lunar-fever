@@ -56,9 +56,8 @@ The things, what makes each, and the components each carries are a table in
   opening, is written against the scientist group.
 - **A kind is both the group its entities are in and the name of their bodies**
   (`constants.KindScientist`, `KindWall`, `KindDoor`, `KindBench`), so that whoever holds a
-  body and whoever holds an entity ask the same question. Two bodies have a name and no
-  group: the rover, which is found by its tag, and a fallen scientist, which is still in
-  the scientist group.
+  body and whoever holds an entity ask the same question. One body has a name and no
+  group: a fallen scientist, which is still in the scientist group.
 - Walls and doors are bodies filed under the edge of the tile they stand on, which is how a
   breach finds the ones to remove. A seal makes the bodies of one edge again
   (`createEdgeBodies`), so those are newer than everything else on the map. A wall's body sits `WallInset` inside the tile that owns
@@ -414,7 +413,7 @@ the rover parked in the hangar: the base has no way out, and the player has to w
 rover to get in it.
 `level.Edited` is a map from the editor with what was placed on it there
 ([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, the air locks, and the vents. **Nobody is on
-such a map who was not placed on it**, so one without a rover has none (`Level.NoRover`),
+such a map who was not placed on it**, so one without a rover has none (`Level.Rovers` is empty, and a level has as many as it parks),
 and one without an npc has no one to infect but the player. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
 floor or not.
@@ -498,7 +497,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   vent ends in the order they were placed, the first with the second and the third with the
   fourth, and `Populate` tells of an odd one left over.
   It is in the middle of its tile. `maps.Items` holds them in the order they
-  were placed, at most one to a tile, and at most one player and one rover
+  were placed, at most one to a tile, and at most one player
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
 - **An item is on floor that no fixture covers** (`TileMap.CanHoldItem`), and the editor
   keeps it so: it places none anywhere else, takes no floor from under one, and puts no
@@ -513,7 +512,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 - `maps.ReadMap` reads the tiles and the items, and is what the game and the editor read
   `map.dat` with (`savedmap`). Anything after the tiles that is not a section it knows is
   an error (`maps.ErrMapSection`), as are an item of no kind, one off the map, two on a
-  tile, and a second player or rover: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
+  tile, and a second player: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
   tiles alone and nothing after them, which is all the simulator asks of a map.
 
 ## The update

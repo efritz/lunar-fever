@@ -66,7 +66,7 @@ func DoorGameContext(t *testing.T) (*client.GameContext, entity.Entity) {
 
 	tileMap := DoorMap()
 	ctx := client.NewGameContext(EngineContext(), tileMap, navmesh.Construct(tileMap))
-	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rover: math.Vector{X: 1000, Y: 1000}})
+	level.Populate(ctx.World, level.Level{TileMap: tileMap, Player: maps.TileCenter(1, 1), Rovers: []math.Vector{{X: 1000, Y: 1000}}})
 
 	return ctx, ctx.PlayerCollection.Entities()[0]
 }

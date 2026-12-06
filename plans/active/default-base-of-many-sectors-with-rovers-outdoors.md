@@ -62,7 +62,7 @@ rover can be reached through an air lock, and the game is neither won nor lost a
 
 ## Progress
 
-- [ ] Many rovers in a level.
+- [x] 2026-12-05: Many rovers in a level.
 - [ ] A room that starts with no air.
 - [ ] The base: rooms, sectors, air locks, vents, furniture, rovers, npcs.
 - [ ] The cost is measured and written down.
@@ -86,6 +86,10 @@ rover can be reached through an air lock, and the game is neither won nor lost a
   second kind of item, since a rover is one thing.
 
 ## Discoveries
+
+- 2026-12-05: more than one rover also needed the rover to be a group and not a tag:
+  `tag.Manager.SetTag` panics when a second entity takes a tag (`CreateRover` did, in
+  `TestEditedLevelHasWhoWasPlacedOnItsMap`). `constants.GroupRover` replaces `TagRover`.
 
 ## Where it went in docs
 

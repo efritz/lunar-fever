@@ -97,7 +97,7 @@ func TestDefaultLevelParksTheRoverClearOfEverything(t *testing.T) {
 	for elapsed := int64(0); elapsed < 2000; elapsed += constants.StepMs {
 		manager.Process(constants.StepMs)
 	}
-	assert.Equal(t, defaultLevel.Rover, roverPhysics.Body.Position, "nothing pushed it from where it was parked")
+	assert.Equal(t, defaultLevel.Rovers[0], roverPhysics.Body.Position, "nothing pushed it from where it was parked")
 
 	// The player can walk up to it: it stands in a room of the base, and the same one at
 	// both ends
