@@ -93,6 +93,10 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
+- **A bigger default base.** *Stated* by the owner on 2026-12-05: many more rooms and sectors,
+  every fixture in them, vents between sectors, air locks to the outdoors, and several rovers
+  parked outside. In flight: [active/default-base-of-many-sectors-with-rovers-outdoors.md](./active/default-base-of-many-sectors-with-rovers-outdoors.md).
+
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
