@@ -1,0 +1,1 @@
+navmeshtest.AssertRebuilds builds the whole mesh per wall, so a 1,000 wall default map ran for minutes before I saw it; nothing in AGENTS.md or the test said its cost grows with the map. Added AssertRebuildsEvery.

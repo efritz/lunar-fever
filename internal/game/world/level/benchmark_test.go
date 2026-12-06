@@ -103,9 +103,11 @@ func BenchmarkBreachDefaultMap(b *testing.B) {
 // is a hole in the hull that empties the whole room: the burst, and the way to the hole worked
 // out from every tile of it. The breach above has none of this, as no air is under way until
 // the decompression system hears of it, so this runs the air directly. The mesh is the larger
-// part of a breach.
+// part of a breach. The hull of the surface is walled up, so that its room, which a world made
+// by Populate starts with no air, does not add a burst over its five hundred tiles to this one.
 func BenchmarkVentHullOfDefaultMap(b *testing.B) {
 	tileMap := NewDefaultTileMap()
+	tileMap.SetEdge(43, 5, maps.EastEdge, maps.EdgeWall)
 	tileMap.SetEdge(5, 9, maps.EastEdge, maps.EdgeOpen)
 	partition := rooms.Build(tileMap)
 

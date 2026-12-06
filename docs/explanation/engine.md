@@ -436,9 +436,9 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   120 updates a second. Nothing paces it: the less time between updates, the sooner a key is
   acted on and the smaller the move each update makes. Left to the display, the swap of
   buffers would wait for it and hold the loop to the display's rate. On the default map the
-  game runs at about 830 updates a second, each of 0.03 ms with a render of 0.6 ms. The cost
+  game runs at about 940 updates a second, each of 0.09 ms with a render of 0.39 ms. The cost
   is a core that is never left idle for longer than the wait for a whole millisecond, which
-  was 43% of that run and falls to nothing as a frame comes to take a millisecond: the
+  was 54% of that run and falls to nothing as a frame comes to take a millisecond: the
   game uses as much of one core as it can get, and a laptop on its battery pays for it.
   The other cost is that the rate differs from machine to machine, so anything that
   counts updates instead of time shows it.
@@ -450,7 +450,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   open. The cost is the ceiling of a thousand updates a second that whole milliseconds
   bring, and a sleep that may wake late.
 - **Bodies that may collide are found through an index, not by testing every pair.** Most
-  bodies are walls that never move: on the default map 200 of 212, which made finding
+  bodies are walls that never move: on the default map 1,111 of 1,160, which made finding
   pairs most of a step. Each body that can be pushed asks the index what its bounds touch,
   so two walls are never a pair. The pairs are then put in the order of their ids, the
   order that testing every pair met them in, so a step comes out the same. The cost is

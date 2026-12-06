@@ -162,6 +162,10 @@ The things, what makes each, and the components each carries are a table in
 
 `internal/game/world/rover.go`, `rover_component.go`, and `rover_system.go`.
 
+A level has as many rovers as it parks, each its own entity in the group `constants.GroupRover`
+(`World.RoverCollection`), with its own driver and its own state. The default level parks four
+on the surface ([the default level](#the-default-level)).
+
 - **A scientist drives the rover from inside it.** `EnterRover` makes them its driver
   (`RoverComponent.Driver`, `world.Driving`): their body collides with nothing and is put
   where the rover is on every update, at rest. `ExitRover` stands them beside it, on the
@@ -527,7 +531,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 
 - **An item is something that is on a map when a game on it starts, placed on a tile and
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
-  player starts (`ItemPlayer`), where the rover is parked (`ItemRover`), or an npc
+  player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
   ([rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`). `level.Edited` joins the
   vent ends in the order they were placed, the first with the second and the third with the
@@ -669,7 +673,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   poison and a vent could not use: whether poison reaches a scientist is a fact of the world
   that the simulator and the tests must see, and it has to be carried by the same air as the
   bodies are, in the same update. The cost is that dust is made and stepped where nobody looks
-  (row 4 of [profiling.md](./profiling.md#what-is-expensive-today)).
+  (row 1 of [profiling.md](./profiling.md#what-is-expensive-today)).
 - **The motes are a field of the `World` and a package beneath it, not embedded as the air
   is**, because what it offers (`Step`, `Emit`, `Remove`, `Count`) is too general to be
   promoted onto the `World` and every system that embeds it.

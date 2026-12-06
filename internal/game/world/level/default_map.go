@@ -1,6 +1,8 @@
 package level
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -50,20 +52,16 @@ var defaultOutdoors = maps.Tile{Row: 43, Col: 30}
 // Default returns the level played when no map has been saved from the editor: the
 // default map and everyone on it.
 func Default() Level {
-	level := Level{
+	return Level{
 		TileMap:  NewDefaultTileMap(),
 		Player:   defaultPlayerSpawn,
-		Rovers:   defaultRoverSpawns,
+		Rovers:   slices.Clone(defaultRoverSpawns),
 		Npcs:     append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
 		Objects:  defaultObjectSpawns(),
-		AirLocks: defaultAirLocks,
+		AirLocks: slices.Clone(defaultAirLocks),
+		Vents:    slices.Clone(defaultVents),
 		Outdoors: []maps.Tile{defaultOutdoors},
 	}
-	for _, ends := range defaultVents {
-		level.Vents = append(level.Vents, ends)
-	}
-
-	return level
 }
 
 // builder draws the default map. A room is floor, and floor that touches floor is open to it
@@ -347,7 +345,7 @@ func (b builder) furnishHabitat() {
 	b.place(maps.FixtureCrate, 9, 43)
 
 	// The wardroom: a table with chairs, benches along the sides, consoles on the north wall,
-	// crates in the north east corner, and a giant thing in the south east
+	// crates in the north east corner, and a second table in the south east
 	b.place(maps.FixtureTable, 4, 49)
 	b.place(maps.FixtureChair, 4, 48)
 	b.place(maps.FixtureChair, 5, 48)
@@ -359,7 +357,8 @@ func (b builder) furnishHabitat() {
 	b.place(maps.FixtureConsole, 1, 48)
 	b.place(maps.FixtureCrate, 1, 53)
 	b.place(maps.FixtureCrate, 1, 54)
-	b.place(maps.FixtureGiantThing, 7, 52)
+	b.place(maps.FixtureTable, 7, 52)
+	b.place(maps.FixtureChair, 7, 51)
 
 	// The cabins: each has the same, with the door above its second column: a bench against
 	// the west wall for a bunk, lockers by the door, and a table and a chair at the east wall
@@ -440,13 +439,15 @@ func (b builder) furnishSouth() {
 	b.place(maps.FixtureLocker, 35, 28)
 
 	// The greenhouse: beds of tables on both sides of an aisle that runs from the door in
-	// column 35 to the air lock in column 36, tanks in the north corners, and consoles
+	// column 35 to the air lock in column 36, seed crates in the north corners, and consoles
 	for _, col := range []int{31, 33, 38, 40} {
 		b.place(maps.FixtureTable, 30, col)
 		b.place(maps.FixtureTable, 33, col)
 	}
-	b.place(maps.FixtureGiantThing, 28, 32)
-	b.place(maps.FixtureGiantThing, 28, 38)
+	b.place(maps.FixtureCrate, 28, 32)
+	b.place(maps.FixtureCrate, 28, 33)
+	b.place(maps.FixtureCrate, 28, 38)
+	b.place(maps.FixtureCrate, 28, 39)
 	b.place(maps.FixtureConsole, 28, 30)
 	b.place(maps.FixtureConsole, 28, 31)
 	b.place(maps.FixtureConsole, 28, 41)

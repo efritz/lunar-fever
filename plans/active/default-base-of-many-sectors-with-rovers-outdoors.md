@@ -64,9 +64,9 @@ rover can be reached through an air lock, and the game is neither won nor lost a
 
 - [x] 2026-12-05: Many rovers in a level.
 - [x] 2026-12-05: A room that starts with no air.
-- [ ] The base: rooms, sectors, air locks, vents, furniture, rovers, npcs.
-- [ ] The cost is measured and written down.
-- [ ] The map is seen in the game.
+- [x] 2026-12-05: The base: rooms, sectors, air locks, vents, furniture, rovers, npcs.
+- [x] 2026-12-05: The cost is measured and written down.
+- [x] 2026-12-05: The map is seen in the game.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -90,6 +90,17 @@ rover can be reached through an air lock, and the game is neither won nor lost a
 - 2026-12-05: more than one rover also needed the rover to be a group and not a tag:
   `tag.Manager.SetTag` panics when a second entity takes a tag (`CreateRover` did, in
   `TestEditedLevelHasWhoWasPlacedOnItsMap`). `constants.GroupRover` replaces `TagRover`.
+
+- 2026-12-05: `navmeshtest.AssertRebuilds` costs a build of the whole mesh for each of the
+  thousand walls of the new map (minutes). The operations sector is held to every wall and
+  door, and the whole map to every 23rd (`AssertRebuildsEvery`).
+- 2026-12-05: the update of the default map is 0.074 ms with ten walking npcs where it was
+  0.018, nearly all of it the motes, which are stepped over every floor tile. A breach of the
+  wall between the gallery and the hub is 13 ms where it was 3.7. `BenchmarkVentHullOfDefaultMap`
+  walls up the hull of the surface, since the room of it would otherwise add a burst over five
+  hundred tiles to the one it times.
+- 2026-12-05: the giant thing has a placeholder sprite (a black square with its name), so it is
+  used where machinery is: the reactor, the battery bay, and the workshop.
 
 ## Where it went in docs
 

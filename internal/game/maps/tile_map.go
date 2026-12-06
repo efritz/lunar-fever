@@ -120,7 +120,7 @@ type TileMap struct {
 var ErrTileSize = errors.New("the map was saved with a tile size this game does not use")
 
 // MaxTileMapSide is the most tiles a map that is read or written has along a side. The
-// default map is 33 by 23 and the editor starts at fifty a side, so this is far past any map
+// default map is 62 by 50 and the editor starts at fifty a side, so this is far past any map
 // that was drawn: 1024 tiles are 64 windows across. It is here so that a file that is not a
 // map cannot ask for more memory than the largest map takes, which is 8 MB.
 const MaxTileMapSide = 1024

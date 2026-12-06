@@ -11,8 +11,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 )
 
-// npcsPerRoom is how many npcs a base has for each room when nobody says: about as many as
-// the default map has for each of its rooms.
+// npcsPerRoom is how many npcs a base has for each room when nobody says: a crowd denser than
+// the default map's, which has a little more than one for each of its rooms.
 const npcsPerRoom = 3
 
 // size is a base and a crowd to measure.

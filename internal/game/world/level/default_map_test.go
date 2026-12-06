@@ -51,7 +51,7 @@ func TestDefaultMapIsABigFurnishedBase(t *testing.T) {
 		assert.NotZero(t, kinds[kind], "fixture %d is in the default map", kind)
 	}
 
-	var hosts world.Hosts = ctx.Hosts()
+	hosts := ctx.Hosts()
 	assert.Equal(t, len(level.Npcs)+1, hosts.Total(), "everyone is a scientist, the player too")
 	assert.Equal(t, 2, hosts.Infected, "the player and the patient")
 }

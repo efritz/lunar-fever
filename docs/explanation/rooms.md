@@ -118,6 +118,9 @@ way through.
   from both sides at once do not wait for each other for good, because the one that came second
   waits only until the first is through and its door has shut
   (`simulation.AirLockScenarios`, "air-lock-both-ways").
+- **The default map has four**, each a chamber of three tiles between a room of the base and the
+  surface ([world.md](./world.md#the-default-level)): the doorways are 192 units apart, where two
+  tiles would be 128 and the least is 100.
 - **Nothing keeps the air in when someone comes in from a room with none.** The outer door
   opens and the chamber loses its air to that room, and the inner door then opens on a chamber
   with none, which takes some of the air of the room with air. A walk out leaves the room with
@@ -157,15 +160,17 @@ takes well under a millisecond.
   the edge, and a room of the mesh with none of the six tiles that touch the edge keeps
   the triangles it had ([navigation.md](./navigation.md)). What it returns is the base
   that `navmesh.Construct` builds from the whole map, to the last number, which
-  `navmeshtest.AssertRebuilds` holds for every wall and door of the default map and of
-  the maps of the navmesh package. So a breach leaves the mesh a new game on that map
+  `navmeshtest.AssertRebuilds` holds for every wall and door of the maps of the navmesh
+  package and of the operations sector of the default map, and `AssertRebuildsEvery` for
+  every 23rd of the whole default map, whose thousand walls cost a build of the whole mesh each. So a breach leaves the mesh a new game on that map
   would have, and the simulator prints what it printed when every room was built.
 - **Every triangle is still numbered again**, as its number is its place among all of
   them, and the graph, the `Mesh`, and the lane map are made whole from the triangles.
-  Those are the small part: 0.15 ms of a breach on the default map.
+  Those are the smaller part: 1.5 ms of a breach on the default map.
 - **A room of the mesh is as large as the floor a body can walk over without a door**, so
-  the default map is four of them, and one is most of the base. A breach beside that one
-  builds it again: 3.7 ms for the wall between the two largest rooms of the default map
+  the default map is twenty-eight of them, and the largest is the hub, the lab, and the hangar,
+  which are open to each other. A breach beside that one
+  builds it again: 13 ms for the wall between the gallery and the hub of the default map
   ([profiling.md](./profiling.md#what-is-expensive-today)). A base of many rooms behind
   doors pays for the rooms at the hole. Building less than a room is not done: the
   triangles of a room are cut from the whole of its outline.
@@ -323,6 +328,8 @@ npc plans through one.
   decompression system runs it after the doors, whether or not any is open. A room with a hole
   in its hull that a vent gives air to loses it out of the hole (`Air.VentOpenings`), so a sealed
   room that a vent leads to a room open to the outside empties through it.
+- **The default map has six**, each between rooms of two sectors
+  ([world.md](./world.md#the-default-level)).
 - **Motes go through it too** ([world.md](./world.md#motes)): the ends are points of the world
   (`World.ventPoints`), and the motes system carries the motes near one to the other.
 

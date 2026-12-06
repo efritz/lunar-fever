@@ -22,15 +22,16 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Rooms and the mesh
 
-- A breach beside a large room of the mesh builds all of that room again: 3.7 ms between the
-  two largest rooms of the default map, whose mesh is four rooms with one most of the base.
-  76% of the 2.1 MB it allocates is polygol's `Difference`, which
+- A breach beside a large room of the mesh builds all of that room again: 13 ms for the wall
+  between the gallery and the hub of the default map, whose mesh is twenty-eight rooms with the
+  hub, the lab, and the hangar the largest. 53% of the 3.1 MB it allocates is polygol's
+  `Difference`, which
   `subtract` calls for each bound, and less than a room cannot be built as the mesh is made,
   since the triangles of a room are cut from its whole outline. The graph and the lanes are
   made whole each time as well. Replacing polygol with exact rectilinear geometry for the
   bounds is a rewrite of `subtract`, held to what it was by the golden hashes of the mesh.
   [explanation/rooms.md](../docs/explanation/rooms.md#breaching-a-wall), and
-  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), row 3.
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), row 4.
 
 ## Objects
 
@@ -79,9 +80,9 @@ says a release does not cover. Each waits on the owner or on a machine:
   bring each cost under its row of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today). The
   owner, 2026-12-05.
-- The motes are stepped over the whole map, seen or not: 0.013 ms of the 0.018 ms update of
+- The motes are stepped over the whole map, seen or not: 0.063 ms of the 0.074 ms update of
   the default map, 0.13 ms on 64 rooms, and 0.3 ms on 256 rooms, where the cap of 8,192
-  motes of dust is reached and dust is thinner a tile than in a smaller base. Row 4 of
+  motes of dust is reached and dust is thinner a tile than in a smaller base. Row 1 of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today).
 - A mote of poison that nobody is near is stepped as it is when it is seen, and every living
   scientist asks the grid of the motes for poison within reach on every update that there is
@@ -91,15 +92,15 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 Each is a row of a table in [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
-felt on the default map with ten npcs, where an update is 0.006 ms. They are what a larger
+felt on the default map with ten npcs, where an update is 0.074 ms. They are what a larger
 base or crowd pays. The breach is under its own heading above.
 
-- Keeping clear of the others is two fifths of the update with forty npcs: an npc weighs
+- Keeping clear of the others is a tenth of the update with forty npcs: an npc weighs
   some fifty velocities against every body in reach of it, which on a base this small is
   most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
-  `Mesh.Within`. Row 1.
+  `Mesh.Within`. Row 2.
 - An npc that is following the nodes it holds still finds the node it stands in on every
-  update, and works out the points through them. Small when measured. Row 2.
+  update, and works out the points through them. Small when measured. Row 3.
 - The base renderer compares every tile of the map on every frame to learn whether the
   bits it keeps for drawing still hold: 0.17 µs for the default map, 0.28 ms for a map of
   1024 by 1024 tiles (`BenchmarkDecoratedTileMap`). A count of the changes of a tile map
