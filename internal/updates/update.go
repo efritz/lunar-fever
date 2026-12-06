@@ -64,6 +64,11 @@ func removeOldBinary() {
 		return
 	}
 
+	removeOldBinaryOf(targetPath)
+}
+
+// removeOldBinaryOf removes the binary an update left beside targetPath, if there is one.
+func removeOldBinaryOf(targetPath string) {
 	_ = os.Remove(oldBinaryPath(targetPath))
 }
 
