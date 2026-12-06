@@ -22,6 +22,10 @@ type Level struct {
 	// with two doorways is not one, and Populate says so.
 	AirLocks []maps.Tile
 
+	// Outdoors are tiles of the surface: the rooms of them start with no air. A level from the
+	// editor has none, and a room of it with a hole in its hull starts full and empties.
+	Outdoors []maps.Tile
+
 	// Vents are the vents that were placed: the ends of the items in the order they were
 	// placed, the first with the second, the third with the fourth. LooseVent is the end
 	// of an odd number of them that is left without another, and Populate says so.
@@ -83,7 +87,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 // level with more or fewer of them gives everything else the ids it had.
 //
 // It returns what is wrong with the level that does not stop it being played: an air lock
-// that is not between two doorways is not made one, and a vent that is not between two floor
+// that is not between two doorways is not made one, a tile that is not outdoors is not
+// emptied, and a vent that is not between two floor
 // tiles, or has one end only, is not made. Nobody is told by the world, which has
 // no one to tell, so the caller says.
 func Populate(w *world.World, level Level) []error {
@@ -105,6 +110,12 @@ func Populate(w *world.World, level Level) []error {
 	var problems []error
 	for _, tile := range level.AirLocks {
 		if err := w.AddAirLock(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	for _, tile := range level.Outdoors {
+		if err := w.Evacuate(tile); err != nil {
 			problems = append(problems, err)
 		}
 	}

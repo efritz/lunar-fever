@@ -63,7 +63,7 @@ rover can be reached through an air lock, and the game is neither won nor lost a
 ## Progress
 
 - [x] 2026-12-05: Many rovers in a level.
-- [ ] A room that starts with no air.
+- [x] 2026-12-05: A room that starts with no air.
 - [ ] The base: rooms, sectors, air locks, vents, furniture, rovers, npcs.
 - [ ] The cost is measured and written down.
 - [ ] The map is seen in the game.

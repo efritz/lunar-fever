@@ -20,6 +20,20 @@ func newRoomStates(partition *rooms.Partition) []RoomState {
 	return states
 }
 
+// Empty takes all the air from the room of a tile, before anything has been let out of it, and
+// returns false for a tile that is not floor. A room with a hole in its hull that is not
+// emptied this way starts full and empties through the hole, which for a large room takes
+// minutes and pushes what stands in it the whole time.
+func (a *Air) Empty(partition *rooms.Partition, row, col int) bool {
+	id := partition.At(row, col)
+	if id <= rooms.Outside {
+		return false
+	}
+
+	a.roomState(id).Pressure = 0
+	return true
+}
+
 // RoomState returns what is recorded of a room. The outside has no air.
 func (a *Air) RoomState(id rooms.ID) RoomState {
 	if id <= rooms.Outside {

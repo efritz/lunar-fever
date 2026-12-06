@@ -340,6 +340,24 @@ The specks in the air of the world ([world.md](./world.md#motes)) ask the rooms 
   through it. An edge with nothing on it, such as a hole in the hull, lets it out, and once
   outside it is in no air and is gone in a moment.
 
+## The surface
+
+`internal/game/world/outdoors.go`. Outside the hull, to the world, is `rooms.Outside`: a tile
+that is not floor, which has no air and which the navigation mesh does not cover, so nothing
+can be parked or planned there. The surface is the outdoors that a body can stand on: **floor
+with a hole in its hull**, which is a room that cannot hold air (a room with a hole in its hull
+is never filled again, [above](#decompression)).
+
+- `World.Evacuate(tile)` starts the room of the tile with no air. A room with a hole that is not
+  evacuated starts full and empties through the hole, as a breach makes it, and for a room of
+  hundreds of tiles that takes minutes and pushes whatever stands in it, the rovers too, the
+  whole time. Evacuating is for a world that has not been updated, and it is an
+  `OutdoorsProblem`, with nothing changed, for a tile that is not floor or whose room has no hole.
+- `Level.Outdoors` lists the tiles that `level.Populate` evacuates. A level from the editor has
+  none.
+- Everyone on the surface is out of air: a scientist loses health there
+  ([world.md](./world.md#health-and-death)) and the driver of a rover breathes the rover's.
+
 ## Seeing it
 
 With or without the overlay, the air is seen going: a breach sends a ring through the picture
