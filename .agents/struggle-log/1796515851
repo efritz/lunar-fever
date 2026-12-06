@@ -1,0 +1,1 @@
+Gave a worktree agent commands that the sandbox refused as too complex (python heredocs mixed with other commands): each had to be split into plain separate calls, and BSD sed has no .

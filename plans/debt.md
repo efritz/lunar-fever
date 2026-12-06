@@ -14,11 +14,19 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Releases and updates
 
-What [explanation/releases.md](../docs/explanation/releases.md) says a release does not cover,
-and a few more: the unsigned releases and update, the Windows build never run, and the
-missing Intel Mac and Linux builds. These wait on decisions of the owner, which are written
-in
-[active/release-server-and-updates-hardened.md](./active/release-server-and-updates-hardened.md).
+What [explanation/releases.md](../docs/explanation/releases.md#what-a-release-does-not-cover)
+says a release does not cover. Each waits on the owner or on a machine:
+
+- The macOS binary is not code signed or notarized (needs an Apple Developer account), so a
+  browser saves it quarantined. Wanted before there are players to be warned by it? Unanswered.
+- The Windows binary and its update have been compiled and tested in what is portable of
+  them, and never run on Windows. The owner wants no manual run.
+- There is no release for Intel Macs or Linux: a `GOOS/GOARCH` line in
+  `scripts/release-build.sh`, a row of `currentDownloads` in `cmd/server/index.go`, and a
+  runner that links GLFW with cgo for it. Unanswered whether either is wanted.
+- A signed manifest does not expire, so an earlier release put back by whoever holds the
+  server is accepted. A version or a time in the signed manifest that a game compares would
+  close it.
 
 ## Rooms and the mesh
 
@@ -280,6 +288,11 @@ What the effects of the air leave open. The topic document is
   id, the door opener reads the scientists once an update, and an npc weighs only the
   neighbors it could meet: an update with forty npcs went from 0.091 ms and 8.9 KB to
   0.043 ms and 2.1 KB, and the simulator prints what it printed.
+- The release server and the update fail safe: an upload writes beside the file and renames
+  it, feedback is held in memory, one sender is limited in posts and failed logins (set by
+  the environment), the update runs off the render thread and reports into the menu, a
+  redirect to http is refused, and the manifest is signed with ed25519 and refused by a
+  game when it does not verify. [explanation/releases.md](../docs/explanation/releases.md)
 - An update removes the binary it replaced once the new one is in place, and on Windows,
   where a running binary cannot be removed, the game it restarts into does.
   [explanation/releases.md](../docs/explanation/releases.md#the-update-check)
