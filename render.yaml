@@ -35,6 +35,20 @@ services:
       - key: AUTH_PASSWORD
         sync: false
 
+      # What one sender is allowed (limits in cmd/server/limit.go), and how many proxies in
+      # front of the server append to X-Forwarded-For. These are the defaults, written here so
+      # that they can be seen and changed in the dashboard, and none is a secret.
+      - key: FEEDBACK_LIMIT
+        value: "5"
+      - key: FEEDBACK_WINDOW
+        value: 1h
+      - key: LOGIN_FAILURE_LIMIT
+        value: "10"
+      - key: LOGIN_FAILURE_WINDOW
+        value: 15m
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+
     # Where uploads are written (uploadDir in cmd/server). Without a disk there the server
     # cannot make the directory and every upload fails, and without a persistent one a release
     # would be gone after the next deploy.

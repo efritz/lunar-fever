@@ -14,26 +14,99 @@ import (
 )
 
 const (
-	// feedbackPerWindow is how many posts of feedback one sender may make in feedbackWindow.
-	// A player has little to say in an hour, and a sender that says more is filling the box
-	// that everyone shares.
-	feedbackPerWindow = 5
-	feedbackWindow    = time.Hour
-
-	// loginFailuresPerWindow is how many failed logins one sender may make in loginWindow
-	// before it is refused, whatever password it tries next.
-	loginFailuresPerWindow = 10
-	loginWindow            = 15 * time.Minute
-
-	// trustedProxyHops is how many proxies in front of the server add to X-Forwarded-For.
-	// The sender is the address the last of them saw, which is that many entries from the
-	// end: the entries before it are written by the sender, who may make up any.
-	trustedProxyHops = 1
-
 	// maxSenders is how many senders a limiter keeps a record of before it forgets those
 	// whose window is over, so that a limiter cannot be made to fill the memory.
 	maxSenders = 10000
 )
+
+// limits is what one sender is allowed, and which entries of X-Forwarded-For are believed.
+type limits struct {
+	// feedbackPerWindow is how many posts of feedback one sender may make in feedbackWindow.
+	// A player has little to say in an hour, and a sender that says more is filling the box
+	// that everyone shares.
+	feedbackPerWindow int
+	feedbackWindow    time.Duration
+
+	// loginFailuresPerWindow is how many failed logins one sender may make in loginWindow
+	// before it is refused, whatever password it tries next.
+	loginFailuresPerWindow int
+	loginWindow            time.Duration
+
+	// trustedProxyHops is how many proxies in front of the server add to X-Forwarded-For.
+	// The sender is the address the last of them saw, which is that many entries from the
+	// end: the entries before it are written by the sender, who may make up any. Zero is a
+	// server that nothing is in front of, and whose senders are the connections.
+	trustedProxyHops int
+}
+
+// defaultLimits are the limits of a server whose environment sets none.
+var defaultLimits = limits{
+	feedbackPerWindow:      5,
+	feedbackWindow:         time.Hour,
+	loginFailuresPerWindow: 10,
+	loginWindow:            15 * time.Minute,
+	trustedProxyHops:       1,
+}
+
+// The environment variables that set a limit. A window is a Go duration, such as 90m.
+const (
+	feedbackLimitEnvVar  = "FEEDBACK_LIMIT"
+	feedbackWindowEnvVar = "FEEDBACK_WINDOW"
+	loginLimitEnvVar     = "LOGIN_FAILURE_LIMIT"
+	loginWindowEnvVar    = "LOGIN_FAILURE_WINDOW"
+	proxyHopsEnvVar      = "TRUSTED_PROXY_HOPS"
+)
+
+// limitsFromEnv reads the limits from getenv, which is os.Getenv. A variable that is unset
+// or empty leaves the default, and one that is not a valid value is an error: a limit that
+// is silently the default is a limit nobody knows the value of.
+func limitsFromEnv(getenv func(string) string) (limits, error) {
+	l := defaultLimits
+
+	counts := []struct {
+		name string
+		into *int
+		min  int
+	}{
+		{feedbackLimitEnvVar, &l.feedbackPerWindow, 1},
+		{loginLimitEnvVar, &l.loginFailuresPerWindow, 1},
+		{proxyHopsEnvVar, &l.trustedProxyHops, 0},
+	}
+	for _, c := range counts {
+		value := getenv(c.name)
+		if value == "" {
+			continue
+		}
+
+		n, err := strconv.Atoi(value)
+		if err != nil || n < c.min {
+			return limits{}, fmt.Errorf("%s=%q: want a whole number of at least %d", c.name, value, c.min)
+		}
+		*c.into = n
+	}
+
+	windows := []struct {
+		name string
+		into *time.Duration
+	}{
+		{feedbackWindowEnvVar, &l.feedbackWindow},
+		{loginWindowEnvVar, &l.loginWindow},
+	}
+	for _, w := range windows {
+		value := getenv(w.name)
+		if value == "" {
+			continue
+		}
+
+		d, err := time.ParseDuration(value)
+		if err != nil || d <= 0 {
+			return limits{}, fmt.Errorf("%s=%q: want a positive duration such as 90m", w.name, value)
+		}
+		*w.into = d
+	}
+
+	return l, nil
+}
 
 // rateLimiter allows each sender a number of events in a window of time.
 type rateLimiter struct {
@@ -127,9 +200,10 @@ func (l *rateLimiter) forget(sender string) {
 }
 
 // senderOf returns who a request is from: the address the proxy in front of the server saw
-// connect to it, or the address of the connection when there is no proxy.
-func senderOf(r *http.Request) string {
-	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" {
+// connect to it, or the address of the connection when there is no proxy. A header with
+// fewer entries than there are proxies was not written by them, and is not believed.
+func senderOf(r *http.Request, trustedProxyHops int) string {
+	if forwarded := r.Header.Get("X-Forwarded-For"); forwarded != "" && trustedProxyHops > 0 {
 		addresses := strings.Split(forwarded, ",")
 		if len(addresses) >= trustedProxyHops {
 			return strings.TrimSpace(addresses[len(addresses)-trustedProxyHops])
@@ -157,10 +231,10 @@ func tooManyRequests(c *echo.Context, wait time.Duration) error {
 }
 
 // limitSenders refuses a sender that has made too many requests to a route, counting each.
-func limitSenders(limiter *rateLimiter) echo.MiddlewareFunc {
+func limitSenders(limiter *rateLimiter, hops int) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
-			if wait := limiter.take(senderOf(c.Request())); wait > 0 {
+			if wait := limiter.take(senderOf(c.Request(), hops)); wait > 0 {
 				return tooManyRequests(c, wait)
 			}
 
@@ -172,10 +246,10 @@ func limitSenders(limiter *rateLimiter) echo.MiddlewareFunc {
 // limitFailedLogins refuses a sender that has failed to log in too often, before its
 // password is looked at, and counts each request that the password does not pass. A login
 // that passes clears the count. It goes in front of the middleware that asks the password.
-func limitFailedLogins(limiter *rateLimiter) echo.MiddlewareFunc {
+func limitFailedLogins(limiter *rateLimiter, hops int) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
-			sender := senderOf(c.Request())
+			sender := senderOf(c.Request(), hops)
 			if wait := limiter.wait(sender); wait > 0 {
 				return tooManyRequests(c, wait)
 			}

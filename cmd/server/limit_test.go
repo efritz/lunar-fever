@@ -53,8 +53,8 @@ func TestOneSenderCannotFillTheFeedbackBox(t *testing.T) {
 			accepted++
 		}
 	}
-	assert.Equal(t, feedbackPerWindow, accepted)
-	assert.Len(t, listed(t, server, "").Entries, feedbackPerWindow)
+	assert.Equal(t, defaultLimits.feedbackPerWindow, accepted)
+	assert.Len(t, listed(t, server, "").Entries, defaultLimits.feedbackPerWindow)
 
 	status, _ := sendFrom(t, server, "203.0.113.8", `{"text": "a real wish"}`)
 	assert.Equal(t, http.StatusCreated, status, "another sender is not affected")
@@ -65,7 +65,7 @@ func TestRefusedSenderIsToldHowLongToWait(t *testing.T) {
 	clock := &fakeClock{at: time.Unix(1_000_000, 0)}
 	server := limitedServer(t, clock)
 
-	for range feedbackPerWindow {
+	for range defaultLimits.feedbackPerWindow {
 		status, _ := sendFrom(t, server, "203.0.113.7", `{"text": "one"}`)
 		require.Equal(t, http.StatusCreated, status)
 		clock.advance(time.Minute)
@@ -77,7 +77,7 @@ func TestRefusedSenderIsToldHowLongToWait(t *testing.T) {
 
 	wait, err := strconv.Atoi(header.Get("Retry-After"))
 	require.NoError(t, err)
-	assert.Equal(t, int((feedbackWindow-5*time.Minute)/time.Second), wait)
+	assert.Equal(t, int((defaultLimits.feedbackWindow-5*time.Minute)/time.Second), wait)
 
 	clock.advance(time.Duration(wait) * time.Second)
 	status, _ = sendFrom(t, server, "203.0.113.7", `{"text": "one more"}`)
@@ -98,7 +98,7 @@ func TestSenderCannotMakeUpItsAddress(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, feedbackPerWindow, accepted)
+	assert.Equal(t, defaultLimits.feedbackPerWindow, accepted)
 }
 
 // A sender that fails to log in too often is refused, even with the right password, until
@@ -118,7 +118,7 @@ func TestFailedLoginsAreLimited(t *testing.T) {
 		return recorder.Code
 	}
 
-	for range loginFailuresPerWindow {
+	for range defaultLimits.loginFailuresPerWindow {
 		require.Equal(t, http.StatusUnauthorized, login("203.0.113.7", "wrong", "/admin/feedback"))
 	}
 
@@ -126,7 +126,7 @@ func TestFailedLoginsAreLimited(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, login("203.0.113.7", testPassword, "/admin/feedback"))
 	assert.Equal(t, http.StatusOK, login("203.0.113.8", testPassword, "/admin/feedback"), "another sender is not affected")
 
-	clock.advance(loginWindow)
+	clock.advance(defaultLimits.loginWindow)
 	assert.Equal(t, http.StatusOK, login("203.0.113.7", testPassword, "/admin/feedback"))
 }
 
