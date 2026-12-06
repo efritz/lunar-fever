@@ -19,11 +19,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 - The macOS binary is not code signed or notarized (needs an Apple Developer account), so a
   browser saves it quarantined. Wanted before there are players to be warned by it? Unanswered.
-- The Windows binary and its update have been compiled and tested in what is portable of
-  them, and never run on Windows. The owner wants no manual run.
-- There is no release for Intel Macs or Linux: a `GOOS/GOARCH` line in
-  `scripts/release-build.sh`, a row of `currentDownloads` in `cmd/server/index.go`, and a
-  runner that links GLFW with cgo for it. Unanswered whether either is wanted.
 - A signed manifest does not expire, so an earlier release put back by whoever holds the
   server is accepted. A version or a time in the signed manifest that a game compares would
   close it.

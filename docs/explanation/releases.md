@@ -289,8 +289,6 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   Windows.** What is checked is that the updater, its restart for Windows, and the server
   compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`), and the
   exchange of the binaries is tested on every platform.
-- **There is a build for Apple silicon and for Windows, and none for Intel Macs or Linux.**
-  A game on a platform with no release finds no entry for itself and offers nothing.
 - **A signed manifest does not expire**, so an earlier release put back by whoever holds the
   server is accepted ([the signature](#the-signature)).
 
@@ -309,7 +307,6 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **The platforms are checked by compiling, not by running.** The updater, `restart_windows.go`,
   and the server are cross-compiled by `check.sh`, and the exchange of binaries, which is the
   part of an update that differs by operating system, is a function with a rename that tests
-  replace. No release is built for Intel Macs or Linux, and the macOS binary is not notarized,
-  until a player asks.
+  replace. The macOS binary is not notarized, until a player asks.
 - **How many proxies are believed is a setting and not a constant**, because what Render's
   proxy appends cannot be learned without a request to the deployed server.
