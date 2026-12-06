@@ -94,6 +94,12 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
+- **The doors of an air lock are operated by hand.** *Stated* by the owner on 2026-12-06,
+  under the air lock above. A door of an air lock does not open when the player comes near it:
+  the player chooses `Open` or `Close` from its radial menu, so getting through a chamber is
+  a sequence the player does. Other doors are as they are. Plan:
+  [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md).
+
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
