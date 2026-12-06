@@ -29,7 +29,7 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
 	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs))
-	assert.Len(t, g.RoverCollection.Entities(), 1)
+	assert.Len(t, g.RoverCollection.Entities(), len(level.Rovers))
 	assert.Same(t, level.TileMap, g.TileMap)
 
 	player, ok := g.PhysicsComponentManager.GetComponent(g.PlayerCollection.Entities()[0])

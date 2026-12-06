@@ -17,7 +17,8 @@ strike it. The `set-goals` skill is how a line gets here.
 A top-down game about a base on the moon. This is what can be done in it today:
 
 - The player is the fever: an infected scientist, patient zero, who walks the base, and gets in
-  and out of the rover in the hangar to drive it ([explanation/world.md](../docs/explanation/world.md#the-rover)).
+  and out of one of the rovers parked on the surface, which an air lock leads out to, to drive it
+  ([explanation/world.md](../docs/explanation/world.md#the-rover)).
 - The other scientists are sent to a point with a click and find their own way there,
   around each other and through doors ([explanation/navigation.md](../docs/explanation/navigation.md)).
 - A door can be locked and unlocked from a radial menu, and a locked door is planned around
@@ -194,4 +195,4 @@ one.
   vent is two floor tiles, placed in the editor as a pair of items, that join their rooms for
   air and motes, dust and poison, with no door or hole between them
   ([explanation/rooms.md](../docs/explanation/rooms.md#vents)). Left over: a vent is no way for a
-  body, and the default map has none ([debt.md](./debt.md#mechanics)).
+  body.

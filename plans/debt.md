@@ -71,7 +71,6 @@ in
 - `cmd/simulate` cannot run `simulation.AirLockScenarios`, which are of
   `maps.NewAirLockTestMap`: the command runs every scenario on one map and reads no items from
   a map file.
-- The default map has no air lock and no vent.
 - `cmd/simulate` runs the vent scenario of `-poison` on the test map only, and no vent is placed in
   a map file it reads. The cost of `Motes.Carry` is not measured with `cmd/scale`.
 

@@ -70,7 +70,8 @@ The things, what makes each, and the components each carries are a table in
   for the bench (`KindBench`), whatever fixture it is, as large as the tiles it covers and with
   its middle at the middle of them (`createFixtures`). The bench is the only fixture the editor
   places: the others are in the rooms of the default map, which is furnished by
-  `level.furnish`, and a saved map that has one keeps it.
+  `level.builder.furnishOperations` and the three that follow it, and a saved map that has one
+  keeps it.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
   without anything failing. The rover is the one body with sizes of its own
@@ -104,7 +105,7 @@ The things, what makes each, and the components each carries are a table in
   up to four (`InventoryCapacity`), in the order they were picked up. Every scientist
   has an `InventoryComponent`. Only the player picks things up and sets them down: an npc
   has what its `npc.Spawn` says it carries (`Carries`, `world.CreateCarriedObject`), and
-  three npcs of the default level have a charge on them.
+  six npcs of the default level have a charge on them.
 - **A carried object has no body.** `world.PickUp` takes its physics component away, so it
   is nowhere in the world, collides with nothing, and is not found by anything that walks
   the bodies. Its `ObjectComponent` says that it is carried and by whom. It is still in
@@ -407,10 +408,8 @@ The things, what makes each, and the components each carries are a table in
 ## Placing a level
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and
-the npcs start, in world units. `level.Default` is the built-in base and its ten npcs, with
-an infected npc beside the player (a patient), and
-the rover parked in the hangar: the base has no way out, and the player has to walk to the
-rover to get in it.
+the npcs start, in world units. `level.Default` is the built-in base, described [below](#the-default-level), with its
+thirty-three npcs and an infected npc beside the player (a patient).
 `level.Edited` is a map from the editor with what was placed on it there
 ([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, the air locks, and the vents. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.Rovers` is empty, and a level has as many as it parks),
@@ -444,6 +443,43 @@ floor or not.
   ([below](#the-tile-map)), or that may not be opened. Only a missing file means the
   default level, or a blank map in the editor: carrying on with another map would let the
   editor's next save replace a file that may only be damaged.
+
+## The default level
+
+`internal/game/world/level/default_map.go`. A map of 62 tiles by 50 that is five sectors and the
+surface in front of them, with every fixture in its rooms. Its rooms of air are counted by
+`TestDefaultMapIsABigFurnishedBase`, which holds there are at least twenty-five.
+
+- **Operations**, rows 1 to 20 and columns 8 to 30: the hub, where the player starts, the lab,
+  the gallery, the store, and the hangar, joined by passages of every width an npc has to deal
+  with (one tile, two, and three), with doors, and more than one way between most pairs.
+- **The habitat**, east of it: the mess hall and the wardroom side by side, a corridor below
+  them with a door into each of five cabins, a corridor from the lab and one from the gallery
+  to the mess hall, and one down the east side to the concourse.
+- **The concourse**, a hall four tiles deep along the whole of the south, which the store and
+  the hangar open on to and the habitat's east corridor ends in. The hangar opens on it through
+  three doors side by side, one doorway.
+- **The south**: the workshop, the medbay with its ward and surgery (a wall and a door divide
+  them), the greenhouse, and the power plant with its reactor and battery bay, each with a door
+  from the concourse.
+- **Four air locks** run from the workshop, the surgery, the greenhouse, and the battery bay to
+  **the surface**: each is a chamber of three tiles with a door at each end
+  ([rooms.md](./rooms.md#air-locks)). The surface is nine tiles deep and fifty-three wide, floor
+  with a hole in its hull at the west end, and it starts with no air
+  ([rooms.md](./rooms.md#the-surface)). **The four rovers are parked on it** and nowhere else:
+  a player walks out through an air lock, and a scientist who does loses health there
+  ([above](#health-and-death)). Nothing of the base can be reached from the surface but through
+  the doors of an air lock.
+- **Six vents** join rooms of different sectors, in pairs of ends listed in
+  `level.defaultVents`: the gallery with the mess hall, the store with the workshop, the wardroom
+  with the last cabin, the ward with the greenhouse, the greenhouse with the reactor, and the
+  hangar with the concourse ([rooms.md](./rooms.md#vents)).
+- **The player starts in the hub with a patient beside them.** There are thirty-three npcs, and
+  with the player and the patient thirty-five scientists, two of them infected, so the game is
+  neither won nor lost at the start. Each room has at least one npc that stands still, and six
+  carry a charge. Nobody, and nothing on the floor, starts inside a fixture, and every npc, charge,
+  and rover can be walked to from the player
+  (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`).
 
 ## The tile map
 

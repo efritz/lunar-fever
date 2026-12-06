@@ -27,7 +27,7 @@ func TestPopulate(t *testing.T) {
 		return component.Body.Position
 	}
 
-	// The player comes first, then the npcs in the order the level lists them, then the rover
+	// The player comes first, then the npcs in the order the level lists them, then the rovers
 	players := ctx.PlayerCollection.Entities()
 	require.Len(t, players, 1)
 	assert.Equal(t, ctx.PhysicsCollection.Entities()[0], players[0])
@@ -59,10 +59,12 @@ func TestPopulate(t *testing.T) {
 
 	rovers := ctx.RoverCollection.Entities()
 	require.Len(t, rovers, len(level.Rovers))
-	assert.Equal(t, level.Rovers[0], position(1+len(level.Npcs)))
+	for i, rover := range level.Rovers {
+		assert.Equal(t, rover, position(1+len(level.Npcs)+i), "rover %d", i)
+	}
 
 	// Then the bodies of the map, and last the objects
-	bodies := ctx.PhysicsCollection.Entities()[2+len(level.Npcs):]
+	bodies := ctx.PhysicsCollection.Entities()[1+len(level.Npcs)+len(level.Rovers):]
 	require.Greater(t, len(bodies), len(level.Objects))
 
 	walls := bodies[:len(bodies)-len(level.Objects)]
@@ -77,7 +79,7 @@ func TestPopulate(t *testing.T) {
 	lying := ctx.ObjectCollection.Entities()[carried:]
 	assert.Equal(t, bodies[len(walls):], lying, "the objects made last are the ones on the floor")
 	for i, spawn := range level.Objects {
-		assert.Equal(t, spawn.Position, position(2+len(level.Npcs)+len(walls)+i), "object %d", i)
+		assert.Equal(t, spawn.Position, position(1+len(level.Npcs)+len(level.Rovers)+len(walls)+i), "object %d", i)
 
 		object, ok := ctx.ObjectComponentManager.GetComponent(lying[i])
 		require.True(t, ok)

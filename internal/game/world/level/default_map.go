@@ -7,74 +7,170 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
-// Where the player and the rover start on the default map: the player in the hub, and the
-// rover in the hangar, parked in the bay between the passage from the lab and the wall stub.
-// The player has to be able to walk to the rover to get in it.
+// Where the player starts on the default map, in the hub of the old core of the base, and
+// the infected npc beside them, so that the switch can be tried at once.
 var (
-	defaultPlayerSpawn = math.Vector{X: 824, Y: 400}
-	defaultRoverSpawn  = math.Vector{X: 1738, Y: 1028}
-
-	// defaultPatientSpawn is where the infected npc stands, on the floor of the hub a few
-	// steps from the player, so that the switch can be tried at once.
+	defaultPlayerSpawn  = math.Vector{X: 824, Y: 400}
 	defaultPatientSpawn = maps.TileCenter(7, 13)
 )
+
+// defaultRoverSpawns are where the rovers are parked, in a row across the surface, each in
+// the clear between the doors of two air locks. A rover is about four tiles by four, so each
+// is placed on the middle of its tile and the surface is nine tiles deep.
+var defaultRoverSpawns = []math.Vector{
+	maps.TileCenter(43, 19),
+	maps.TileCenter(43, 31),
+	maps.TileCenter(43, 45),
+	maps.TileCenter(43, 55),
+}
+
+// defaultAirLocks are the tiles in the middle of the chambers of the four air locks that lead
+// from the south of the base onto the surface.
+var defaultAirLocks = []maps.Tile{
+	{Row: 37, Col: 13}, // workshop
+	{Row: 37, Col: 26}, // surgery
+	{Row: 37, Col: 36}, // greenhouse
+	{Row: 37, Col: 53}, // battery bay
+}
+
+// defaultVents are the ends of the vents of the default map, joined in pairs in the order they
+// are listed, each pair between two rooms of two sectors.
+var defaultVents = [][2]maps.Tile{
+	{{Row: 2, Col: 13}, {Row: 3, Col: 35}},   // gallery to mess hall
+	{{Row: 16, Col: 9}, {Row: 29, Col: 9}},   // store to workshop
+	{{Row: 6, Col: 50}, {Row: 14, Col: 52}},  // wardroom to the last cabin
+	{{Row: 33, Col: 20}, {Row: 32, Col: 32}}, // ward to greenhouse
+	{{Row: 29, Col: 40}, {Row: 32, Col: 46}}, // greenhouse to reactor
+	{{Row: 18, Col: 29}, {Row: 25, Col: 40}}, // hangar to concourse
+}
+
+// defaultOutdoors is a tile of the surface, whose room starts with no air.
+var defaultOutdoors = maps.Tile{Row: 43, Col: 30}
 
 // Default returns the level played when no map has been saved from the editor: the
 // default map and everyone on it.
 func Default() Level {
-	return Level{
-		TileMap: NewDefaultTileMap(),
-		Player:  defaultPlayerSpawn,
-		Rovers:  []math.Vector{defaultRoverSpawn},
-		Npcs:    append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
-		Objects: defaultObjectSpawns(),
+	level := Level{
+		TileMap:  NewDefaultTileMap(),
+		Player:   defaultPlayerSpawn,
+		Rovers:   defaultRoverSpawns,
+		Npcs:     append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
+		Objects:  defaultObjectSpawns(),
+		AirLocks: defaultAirLocks,
+		Outdoors: []maps.Tile{defaultOutdoors},
+	}
+	for _, ends := range defaultVents {
+		level.Vents = append(level.Vents, ends)
+	}
+
+	return level
+}
+
+// builder draws the default map. A room is floor, and floor that touches floor is open to it
+// until a wall or a door is drawn between them, so each part of the base is drawn as floor
+// first, then the walls that divide it, then the doors.
+type builder struct {
+	m *maps.TileMap
+}
+
+func (b builder) floor(row1, col1, row2, col2 int) {
+	for row := row1; row <= row2; row++ {
+		for col := col1; col <= col2; col++ {
+			b.m.AddFloor(row, col)
+		}
 	}
 }
 
-// NewDefaultTileMap constructs the base of the default level. It
-// has passages of every width an npc has to deal with, and more than one way between most
-// pairs of rooms:
-//
-//	The hub (rows 4-9, cols 10-17), where the player starts, and the lab (rows 4-9,
-//	cols 21-28) are joined by a two-tile passage. The gallery (rows 1-3, cols 12-24) runs
-//	above both, with a door into each.
-//
-//	The store (rows 14-20, cols 8-15) is reached from the hub by a one-tile corridor with a
-//	door at each end. The hangar (rows 14-20, cols 21-30) is reached from the lab by a
-//	three-tile passage. Two one-tile corridors, each with a door, join the store and the
-//	hangar.
-//
-// The rover is parked in the hangar, and the three-tile passage is wide enough to drive it
-// out into the lab.
-func NewDefaultTileMap() *maps.TileMap {
-	m := maps.NewTileMap(33, 23)
+// horizontalDoor puts a door on the bottom edge of a tile, and verticalDoor one on its right.
+func (b builder) horizontalDoor(row, col int) {
+	b.m.SetEdge(row, col, maps.SouthEdge, maps.EdgeDoor)
+}
 
-	floor := func(row1, col1, row2, col2 int) {
-		for row := row1; row <= row2; row++ {
-			for col := col1; col <= col2; col++ {
-				m.AddFloor(row, col)
-			}
+func (b builder) verticalDoor(row, col int) {
+	b.m.SetEdge(row, col, maps.EastEdge, maps.EdgeDoor)
+}
+
+// wallBelow puts a wall on the bottom edge of each tile of a row from col1 to col2 that has
+// floor below it, to divide two rooms that were drawn side by side.
+func (b builder) wallBelow(row, col1, col2 int) {
+	for col := col1; col <= col2; col++ {
+		if b.m.GetBit(row, col, maps.FloorBit) && b.m.GetBit(row+1, col, maps.FloorBit) {
+			b.m.SetEdge(row, col, maps.SouthEdge, maps.EdgeWall)
 		}
 	}
+}
 
-	// A horizontal door sits on the bottom edge of a tile, and a vertical door on its right edge
-	horizontalDoor := func(row, col int) {
-		m.SetEdge(row, col, maps.SouthEdge, maps.EdgeDoor)
+// wallRightOf is wallBelow for the right edge of each tile of a column from row1 to row2.
+func (b builder) wallRightOf(col, row1, row2 int) {
+	for row := row1; row <= row2; row++ {
+		if b.m.GetBit(row, col, maps.FloorBit) && b.m.GetBit(row, col+1, maps.FloorBit) {
+			b.m.SetEdge(row, col, maps.EastEdge, maps.EdgeWall)
+		}
 	}
-	verticalDoor := func(row, col int) {
-		m.SetEdge(row, col, maps.EastEdge, maps.EdgeDoor)
-	}
+}
 
-	floor(4, 10, 9, 17)   // hub
-	floor(4, 21, 9, 28)   // lab
-	floor(6, 18, 7, 20)   // two-tile passage from the hub to the lab
-	floor(1, 12, 3, 24)   // gallery
-	floor(14, 8, 20, 15)  // store
-	floor(10, 11, 13, 11) // one-tile corridor from the hub to the store
-	floor(14, 21, 20, 30) // hangar
-	floor(10, 24, 13, 26) // three-tile passage from the lab to the hangar
-	floor(16, 16, 16, 20) // upper one-tile corridor from the store to the hangar
-	floor(19, 16, 19, 20) // lower one-tile corridor from the store to the hangar
+func (b builder) place(kind maps.FixtureBit, row, col int) {
+	b.m.PlaceFixture(row, col, maps.Fixtures[kind])
+}
+
+// NewDefaultTileMap constructs the base of the default level: five sectors and the surface they
+// open onto, 62 tiles by 50.
+//
+// The old core is the operations sector. The hub (rows 4-9, cols 10-17) and the lab (rows 4-9,
+// cols 21-28) are joined by a two-tile passage, and the gallery (rows 1-3, cols 12-24) runs above
+// both with a door into each. The store (rows 14-20, cols 8-15) is reached from the hub by a
+// one-tile corridor with a door at each end, and the hangar (rows 14-20, cols 21-30) from the lab
+// by a three-tile passage. Two one-tile corridors, each with a door, join the store and the
+// hangar. This has passages of every width an npc has to deal with, and more than one way
+// between most pairs of rooms.
+//
+// The habitat (rows 1-16, cols 34-54) is east of it: a mess hall and a wardroom side by side,
+// and below them a corridor with a door into each of five cabins. A corridor from the lab and one
+// from the gallery lead to the mess hall, and a corridor down the east side from the crew corridor
+// to the concourse.
+//
+// The concourse (rows 24-27, cols 8-56) is a hall along the whole of the south. The store and the
+// hangar open onto it through corridors, and the habitat through the east corridor. Along its
+// south are the workshop (rows 28-35, cols 8-17), the medbay with its ward and surgery (cols
+// 19-28), the greenhouse (cols 30-41), and the power plant with its reactor and battery bay
+// (cols 43-56), each with a door from the concourse.
+//
+// An air lock below the workshop, the surgery, the greenhouse, and the battery bay is a chamber
+// of three tiles with a door at each end (rows 36-38), and leads onto the surface (rows 39-47,
+// cols 6-58): floor with the rovers on it, walled round, with a hole in the hull at its west
+// end, so that it is a room that holds no air ([rooms.md](../../../../docs/explanation/rooms.md)).
+func NewDefaultTileMap() *maps.TileMap {
+	m := maps.NewTileMap(62, 50)
+	b := builder{m}
+
+	b.operations()
+	b.habitat()
+	b.concourse()
+	b.south()
+	b.surface()
+
+	b.furnishOperations()
+	b.furnishHabitat()
+	b.furnishConcourse()
+	b.furnishSouth()
+
+	return m
+}
+
+// operations draws the old core of the base.
+func (b builder) operations() {
+	m := b.m
+
+	b.floor(4, 10, 9, 17)   // hub
+	b.floor(4, 21, 9, 28)   // lab
+	b.floor(6, 18, 7, 20)   // two-tile passage from the hub to the lab
+	b.floor(1, 12, 3, 24)   // gallery
+	b.floor(14, 8, 20, 15)  // store
+	b.floor(10, 11, 13, 11) // one-tile corridor from the hub to the store
+	b.floor(14, 21, 20, 30) // hangar
+	b.floor(10, 24, 13, 26) // three-tile passage from the lab to the hangar
+	b.floor(16, 16, 16, 20) // upper one-tile corridor from the store to the hangar
+	b.floor(19, 16, 19, 20) // lower one-tile corridor from the store to the hangar
 
 	// Split the gallery from the hub and the lab, with a door into each
 	for col := 12; col <= 17; col++ {
@@ -83,16 +179,16 @@ func NewDefaultTileMap() *maps.TileMap {
 	for col := 21; col <= 24; col++ {
 		m.SetEdge(3, col, maps.SouthEdge, maps.EdgeWall)
 	}
-	horizontalDoor(3, 14)
-	horizontalDoor(3, 23)
+	b.horizontalDoor(3, 14)
+	b.horizontalDoor(3, 23)
 
 	// Doors at each end of the corridor from the hub to the store
-	horizontalDoor(9, 11)
-	horizontalDoor(13, 11)
+	b.horizontalDoor(9, 11)
+	b.horizontalDoor(13, 11)
 
 	// One door on each of the corridors from the store to the hangar, both at the store end
-	verticalDoor(16, 15)
-	verticalDoor(19, 15)
+	b.verticalDoor(16, 15)
+	b.verticalDoor(19, 15)
 
 	// Wall stubs to walk around
 	for row := 7; row <= 9; row++ {
@@ -101,91 +197,351 @@ func NewDefaultTileMap() *maps.TileMap {
 	for row := 14; row <= 17; row++ {
 		m.SetEdge(row, 28, maps.EastEdge, maps.EdgeWall)
 	}
-
-	furnish(m)
-
-	return m
 }
 
-// furnish puts the fixtures in the rooms of the default map. Each room has some, against its
-// walls and clear of what has to be reached: the doors and the openings into the passages, the
-// places where the npcs, the charges, and the beacon start, and where the player and the rover
-// start, so that no one is born inside one and every room can still be crossed.
-func furnish(m *maps.TileMap) {
-	place := func(kind maps.FixtureBit, row, col int) {
-		m.PlaceFixture(row, col, maps.Fixtures[kind])
+// habitat draws the mess hall, the wardroom, the crew corridor, the cabins, and the corridors
+// that join them to the rest.
+func (b builder) habitat() {
+	b.floor(1, 34, 9, 43)   // mess hall
+	b.floor(1, 44, 9, 54)   // wardroom
+	b.floor(10, 34, 10, 56) // crew corridor
+	b.floor(11, 34, 16, 53) // the five cabins, 34-37, 38-41, 42-45, 46-49, 50-53
+	b.floor(11, 56, 23, 56) // east corridor, from the crew corridor to the concourse
+	b.floor(6, 29, 6, 33)   // corridor from the lab to the mess hall
+	b.floor(2, 25, 2, 33)   // corridor from the gallery to the mess hall
+
+	// The mess hall and the wardroom, and both from the crew corridor, with a door each
+	b.wallRightOf(43, 1, 9)
+	b.verticalDoor(5, 43)
+	b.wallBelow(9, 34, 54)
+	b.horizontalDoor(9, 38)
+	b.horizontalDoor(9, 49)
+
+	// Each cabin has a door from the crew corridor, and a wall between it and the next
+	b.wallBelow(10, 34, 53)
+	for _, col := range []int{35, 39, 43, 47, 51} {
+		b.horizontalDoor(10, col)
+	}
+	for _, col := range []int{37, 41, 45, 49} {
+		b.wallRightOf(col, 11, 16)
 	}
 
+	// Doors at both ends of the corridors in and out of the habitat
+	b.verticalDoor(6, 28)
+	b.verticalDoor(6, 33)
+	b.verticalDoor(2, 24)
+	b.verticalDoor(2, 33)
+	b.horizontalDoor(11, 56)
+	b.horizontalDoor(23, 56)
+}
+
+// concourse draws the hall along the south of the base, and the ways into it from the store and
+// the hangar.
+func (b builder) concourse() {
+	b.floor(24, 8, 27, 56)  // concourse
+	b.floor(21, 10, 23, 10) // one-tile corridor from the store
+	b.floor(21, 24, 23, 26) // three-tile passage from the hangar
+
+	b.horizontalDoor(20, 10)
+	b.horizontalDoor(23, 10)
+	for col := 24; col <= 26; col++ {
+		b.horizontalDoor(20, col)
+	}
+}
+
+// south draws the rooms along the south of the concourse, and the chambers of the air locks.
+func (b builder) south() {
+	b.floor(28, 8, 35, 17)  // workshop
+	b.floor(28, 19, 35, 28) // medbay: the ward, 19-23, and the surgery, 24-28
+	b.floor(28, 30, 35, 41) // greenhouse
+	b.floor(28, 43, 35, 56) // power plant: the reactor, 43-49, and the battery bay, 50-56
+
+	b.wallBelow(27, 8, 56)
+	for _, col := range []int{12, 23, 35, 49} {
+		b.horizontalDoor(27, col)
+	}
+
+	b.wallRightOf(23, 28, 35)
+	b.verticalDoor(31, 23)
+	b.wallRightOf(49, 28, 35)
+	b.verticalDoor(31, 49)
+
+	// A chamber of three tiles under each of four rooms, with a door at each end
+	for _, col := range []int{13, 26, 36, 53} {
+		b.floor(36, col, 38, col)
+		b.horizontalDoor(35, col)
+		b.horizontalDoor(38, col)
+	}
+}
+
+// surface draws the ground the rovers are parked on, with a hole in the hull at the west end.
+func (b builder) surface() {
+	b.floor(39, 6, 47, 58)
+	b.m.SetEdge(43, 5, maps.EastEdge, maps.EdgeOpen)
+}
+
+// furnishOperations puts the fixtures in the rooms of the old core. Each has some, against its
+// walls and clear of what has to be reached: the doors and the openings into the passages, the
+// places where the npcs, the charges, and the beacon start, and where the player starts, so that
+// no one is born inside one and every room can still be crossed.
+func (b builder) furnishOperations() {
 	// The hub: a table with a chair at it, and a bench by the passage to the lab
-	place(maps.FixtureTable, 6, 11)
-	place(maps.FixtureChair, 6, 10)
-	place(maps.FixtureBench, 8, 17)
+	b.place(maps.FixtureTable, 6, 11)
+	b.place(maps.FixtureChair, 6, 10)
+	b.place(maps.FixtureBench, 8, 17)
 
 	// The lab: consoles along its north wall, on either side of the door from the gallery,
 	// and lockers along the west wall below the passage from the hub
-	place(maps.FixtureConsole, 4, 21)
-	place(maps.FixtureConsole, 4, 22)
-	place(maps.FixtureConsole, 4, 26)
-	place(maps.FixtureConsole, 4, 27)
-	place(maps.FixtureLocker, 8, 21)
-	place(maps.FixtureLocker, 9, 21)
+	b.place(maps.FixtureConsole, 4, 21)
+	b.place(maps.FixtureConsole, 4, 22)
+	b.place(maps.FixtureConsole, 4, 26)
+	b.place(maps.FixtureConsole, 4, 27)
+	b.place(maps.FixtureLocker, 8, 21)
+	b.place(maps.FixtureLocker, 9, 21)
 
 	// The gallery: a console at each end of its north wall
-	place(maps.FixtureConsole, 1, 15)
-	place(maps.FixtureConsole, 1, 21)
+	b.place(maps.FixtureConsole, 1, 15)
+	b.place(maps.FixtureConsole, 1, 21)
 
 	// The store: crates in the north west corner and along the south wall, and lockers down
 	// the west wall
-	place(maps.FixtureCrate, 14, 8)
-	place(maps.FixtureCrate, 14, 9)
-	place(maps.FixtureCrate, 15, 8)
-	place(maps.FixtureCrate, 20, 13)
-	place(maps.FixtureCrate, 20, 14)
-	place(maps.FixtureLocker, 17, 8)
-	place(maps.FixtureLocker, 18, 8)
-	place(maps.FixtureLocker, 19, 8)
+	b.place(maps.FixtureCrate, 14, 8)
+	b.place(maps.FixtureCrate, 14, 9)
+	b.place(maps.FixtureCrate, 15, 8)
+	b.place(maps.FixtureCrate, 20, 13)
+	b.place(maps.FixtureCrate, 20, 14)
+	b.place(maps.FixtureLocker, 17, 8)
+	b.place(maps.FixtureLocker, 18, 8)
+	b.place(maps.FixtureLocker, 19, 8)
 
-	// The hangar: crates along its south wall, away from the rover, and lockers beside the
-	// corridors from the store
-	place(maps.FixtureCrate, 20, 22)
-	place(maps.FixtureCrate, 20, 23)
-	place(maps.FixtureCrate, 20, 26)
-	place(maps.FixtureCrate, 14, 30)
-	place(maps.FixtureCrate, 15, 30)
-	place(maps.FixtureLocker, 17, 21)
-	place(maps.FixtureLocker, 18, 21)
+	// The hangar: crates along its south wall, clear of the passage to the concourse, and
+	// lockers beside the corridors from the store
+	b.place(maps.FixtureCrate, 20, 22)
+	b.place(maps.FixtureCrate, 20, 23)
+	b.place(maps.FixtureCrate, 20, 28)
+	b.place(maps.FixtureCrate, 14, 30)
+	b.place(maps.FixtureCrate, 15, 30)
+	b.place(maps.FixtureLocker, 17, 21)
+	b.place(maps.FixtureLocker, 18, 21)
+}
+
+// furnishHabitat puts the fixtures in the mess hall, the wardroom, and the cabins.
+func (b builder) furnishHabitat() {
+	// The mess hall: two tables with chairs and benches, consoles and lockers on the north
+	// wall, and crates in the south east corner. The doors are on the west, in rows 2 and 6, on
+	// the east, in row 5, and on the south, in column 38, and are left clear.
+	b.place(maps.FixtureTable, 3, 37)
+	b.place(maps.FixtureChair, 3, 36)
+	b.place(maps.FixtureChair, 4, 36)
+	b.place(maps.FixtureTable, 3, 40)
+	b.place(maps.FixtureChair, 3, 39)
+	b.place(maps.FixtureChair, 4, 39)
+	b.place(maps.FixtureBench, 7, 36)
+	b.place(maps.FixtureBench, 7, 40)
+	b.place(maps.FixtureConsole, 1, 36)
+	b.place(maps.FixtureConsole, 1, 37)
+	b.place(maps.FixtureLocker, 1, 42)
+	b.place(maps.FixtureLocker, 1, 43)
+	b.place(maps.FixtureCrate, 8, 42)
+	b.place(maps.FixtureCrate, 8, 43)
+	b.place(maps.FixtureCrate, 9, 43)
+
+	// The wardroom: a table with chairs, benches along the sides, consoles on the north wall,
+	// crates in the north east corner, and a giant thing in the south east
+	b.place(maps.FixtureTable, 4, 49)
+	b.place(maps.FixtureChair, 4, 48)
+	b.place(maps.FixtureChair, 5, 48)
+	b.place(maps.FixtureChair, 4, 50)
+	b.place(maps.FixtureBench, 6, 45)
+	b.place(maps.FixtureBench, 5, 54)
+	b.place(maps.FixtureConsole, 1, 46)
+	b.place(maps.FixtureConsole, 1, 47)
+	b.place(maps.FixtureConsole, 1, 48)
+	b.place(maps.FixtureCrate, 1, 53)
+	b.place(maps.FixtureCrate, 1, 54)
+	b.place(maps.FixtureGiantThing, 7, 52)
+
+	// The cabins: each has the same, with the door above its second column: a bench against
+	// the west wall for a bunk, lockers by the door, and a table and a chair at the east wall
+	for _, west := range []int{34, 38, 42, 46, 50} {
+		b.place(maps.FixtureBench, 15, west)
+		b.place(maps.FixtureLocker, 11, west+3)
+		b.place(maps.FixtureLocker, 12, west+3)
+		b.place(maps.FixtureTable, 13, west+3)
+		b.place(maps.FixtureChair, 13, west+2)
+	}
+}
+
+// furnishConcourse puts the fixtures in the hall: lockers and consoles against its north wall,
+// benches along its south, and crates at the ends. The doors of the rooms below are in columns
+// 12, 23, 35, and 49, the corridor from the store is at column 10, and the passage from the
+// hangar at columns 24 to 26, and those are left clear.
+func (b builder) furnishConcourse() {
+	b.place(maps.FixtureLocker, 24, 15)
+	b.place(maps.FixtureLocker, 24, 16)
+	b.place(maps.FixtureLocker, 24, 40)
+	b.place(maps.FixtureLocker, 24, 41)
+	b.place(maps.FixtureConsole, 24, 44)
+	b.place(maps.FixtureConsole, 24, 45)
+	b.place(maps.FixtureConsole, 24, 30)
+	b.place(maps.FixtureBench, 26, 19)
+	b.place(maps.FixtureBench, 26, 30)
+	b.place(maps.FixtureBench, 26, 42)
+	b.place(maps.FixtureCrate, 27, 9)
+	b.place(maps.FixtureCrate, 27, 52)
+	b.place(maps.FixtureCrate, 27, 53)
+	b.place(maps.FixtureCrate, 26, 53)
+	b.place(maps.FixtureTable, 25, 54)
+	b.place(maps.FixtureChair, 25, 53)
+}
+
+// furnishSouth puts the fixtures in the workshop, the medbay, the greenhouse, the power plant,
+// and the surface. Each keeps clear the doors from the concourse, between the halves of a room,
+// and of the air locks, and a lane to each.
+func (b builder) furnishSouth() {
+	// The workshop: lockers along the north wall, tables to work at, a giant thing for a
+	// lathe, and crates in the south east corner. The door from the concourse is in column 12
+	// and the air lock in column 13.
+	b.place(maps.FixtureLocker, 28, 8)
+	b.place(maps.FixtureLocker, 28, 9)
+	b.place(maps.FixtureLocker, 28, 16)
+	b.place(maps.FixtureLocker, 28, 17)
+	b.place(maps.FixtureTable, 30, 9)
+	b.place(maps.FixtureChair, 30, 10)
+	b.place(maps.FixtureTable, 30, 15)
+	b.place(maps.FixtureChair, 30, 16)
+	b.place(maps.FixtureConsole, 33, 8)
+	b.place(maps.FixtureConsole, 33, 9)
+	b.place(maps.FixtureGiantThing, 32, 16)
+	b.place(maps.FixtureCrate, 34, 16)
+	b.place(maps.FixtureCrate, 34, 17)
+	b.place(maps.FixtureCrate, 35, 17)
+
+	// The ward, cols 19-23: beds along the walls with lockers at the head of them. The door from
+	// the concourse is in column 23, and the door to the surgery in row 31.
+	b.place(maps.FixtureLocker, 28, 19)
+	b.place(maps.FixtureLocker, 28, 20)
+	b.place(maps.FixtureBench, 29, 19)
+	b.place(maps.FixtureBench, 29, 21)
+	b.place(maps.FixtureBench, 33, 19)
+	b.place(maps.FixtureBench, 33, 21)
+	b.place(maps.FixtureChair, 32, 22)
+
+	// The surgery, cols 24-28: an operating table, consoles, and lockers. The air lock is in
+	// column 26.
+	b.place(maps.FixtureTable, 30, 27)
+	b.place(maps.FixtureChair, 30, 26)
+	b.place(maps.FixtureConsole, 28, 25)
+	b.place(maps.FixtureConsole, 28, 26)
+	b.place(maps.FixtureConsole, 28, 27)
+	b.place(maps.FixtureConsole, 28, 28)
+	b.place(maps.FixtureLocker, 33, 28)
+	b.place(maps.FixtureLocker, 34, 28)
+	b.place(maps.FixtureLocker, 35, 28)
+
+	// The greenhouse: beds of tables on both sides of an aisle that runs from the door in
+	// column 35 to the air lock in column 36, tanks in the north corners, and consoles
+	for _, col := range []int{31, 33, 38, 40} {
+		b.place(maps.FixtureTable, 30, col)
+		b.place(maps.FixtureTable, 33, col)
+	}
+	b.place(maps.FixtureGiantThing, 28, 32)
+	b.place(maps.FixtureGiantThing, 28, 38)
+	b.place(maps.FixtureConsole, 28, 30)
+	b.place(maps.FixtureConsole, 28, 31)
+	b.place(maps.FixtureConsole, 28, 41)
+
+	// The reactor, cols 43-49: giant things for the generators, consoles, and lockers. The door
+	// from the concourse is in column 49, and the door to the battery bay in row 31.
+	b.place(maps.FixtureGiantThing, 29, 44)
+	b.place(maps.FixtureGiantThing, 29, 47)
+	b.place(maps.FixtureGiantThing, 33, 45)
+	b.place(maps.FixtureConsole, 28, 43)
+	b.place(maps.FixtureConsole, 28, 44)
+	b.place(maps.FixtureConsole, 28, 45)
+	b.place(maps.FixtureLocker, 33, 43)
+	b.place(maps.FixtureLocker, 34, 43)
+	b.place(maps.FixtureLocker, 35, 43)
+
+	// The battery bay, cols 50-56: crates stacked in the north east, lockers on the west wall,
+	// and a giant thing. The air lock is in column 53.
+	b.place(maps.FixtureCrate, 29, 55)
+	b.place(maps.FixtureCrate, 29, 56)
+	b.place(maps.FixtureCrate, 30, 56)
+	b.place(maps.FixtureLocker, 33, 50)
+	b.place(maps.FixtureLocker, 34, 50)
+	b.place(maps.FixtureLocker, 35, 50)
+	b.place(maps.FixtureConsole, 28, 51)
+	b.place(maps.FixtureConsole, 28, 52)
+	b.place(maps.FixtureGiantThing, 32, 55)
+
+	// The surface: cargo crates beside the first and last rover
+	b.place(maps.FixtureCrate, 46, 8)
+	b.place(maps.FixtureCrate, 46, 9)
+	b.place(maps.FixtureCrate, 46, 57)
+	b.place(maps.FixtureCrate, 46, 58)
 }
 
 // DefaultNpcSpawns returns the npcs that populate the default map. Most of them step around
 // other bodies, and of those most find another way when one blocks them. Each room has at
-// least one that does not step around anything. Three of them have a charge on them, which
+// least one that does not step around anything. Some of them have a charge on them, which
 // is had by looting them once they are dead.
 func DefaultNpcSpawns() []npc.Spawn {
+	charge := []world.ObjectKind{world.ObjectCharge}
+
 	return []npc.Spawn{
-		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},                                                 // hub
-		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold, Carries: []world.ObjectKind{world.ObjectCharge}},   // hub
-		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},                                                 // lab
-		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait, Carries: []world.ObjectKind{world.ObjectCharge}},   // lab
-		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},                                                   // lab
-		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},                                                    // gallery
-		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute},                                                // store
-		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},                                                   // store
-		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute},                                                // hangar
-		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove, Carries: []world.ObjectKind{world.ObjectCharge}}, // hangar
+		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},                 // hub
+		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold, Carries: charge},   // hub
+		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},                 // lab
+		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait, Carries: charge},   // lab
+		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},                   // lab
+		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},                    // gallery
+		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute},                // store
+		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},                   // store
+		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute},                // hangar
+		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove, Carries: charge}, // hangar
+		{Position: maps.TileCenter(5, 38), Behavior: npc.BehaviorReroute},                 // mess hall
+		{Position: maps.TileCenter(8, 38), Behavior: npc.BehaviorHold},                    // mess hall
+		{Position: maps.TileCenter(2, 40), Behavior: npc.BehaviorWait, Carries: charge},   // mess hall
+		{Position: maps.TileCenter(6, 42), Behavior: npc.BehaviorShove},                   // mess hall
+		{Position: maps.TileCenter(6, 47), Behavior: npc.BehaviorReroute},                 // wardroom
+		{Position: maps.TileCenter(8, 46), Behavior: npc.BehaviorWait},                    // wardroom
+		{Position: maps.TileCenter(3, 52), Behavior: npc.BehaviorHold},                    // wardroom
+		{Position: maps.TileCenter(14, 35), Behavior: npc.BehaviorReroute},                // cabin
+		{Position: maps.TileCenter(14, 43), Behavior: npc.BehaviorWait},                   // cabin
+		{Position: maps.TileCenter(14, 51), Behavior: npc.BehaviorShove},                  // cabin
+		{Position: maps.TileCenter(25, 15), Behavior: npc.BehaviorReroute},                // concourse
+		{Position: maps.TileCenter(25, 33), Behavior: npc.BehaviorHold},                   // concourse
+		{Position: maps.TileCenter(26, 46), Behavior: npc.BehaviorShove, Carries: charge}, // concourse
+		{Position: maps.TileCenter(31, 11), Behavior: npc.BehaviorReroute},                // workshop
+		{Position: maps.TileCenter(33, 14), Behavior: npc.BehaviorWait},                   // workshop
+		{Position: maps.TileCenter(31, 21), Behavior: npc.BehaviorReroute},                // ward
+		{Position: maps.TileCenter(34, 23), Behavior: npc.BehaviorHold},                   // ward
+		{Position: maps.TileCenter(32, 25), Behavior: npc.BehaviorShove},                  // surgery
+		{Position: maps.TileCenter(32, 34), Behavior: npc.BehaviorReroute},                // greenhouse
+		{Position: maps.TileCenter(31, 37), Behavior: npc.BehaviorWait},                   // greenhouse
+		{Position: maps.TileCenter(31, 46), Behavior: npc.BehaviorReroute},                // reactor
+		{Position: maps.TileCenter(34, 48), Behavior: npc.BehaviorHold, Carries: charge},  // reactor
+		{Position: maps.TileCenter(31, 52), Behavior: npc.BehaviorShove},                  // battery bay
 	}
 }
 
 // defaultObjectSpawns returns the objects that the default level starts with: a charge
 // across the room from the player, and one in a corner of the room above, of the room
-// below, and of the hangar, and a beacon in the west end of the gallery, which hums where
-// the player can hear it from the hub. Each lies clear of the doors and of where the npcs
-// start.
+// below, and of the hangar, one in the mess hall, the workshop, the greenhouse, the reactor, and the
+// concourse, and a beacon in the west end of the gallery, which hums where the player can
+// hear it from the hub. Each lies clear of the doors and of where the npcs start.
 func defaultObjectSpawns() []ObjectSpawn {
 	return []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 1568, Y: 96}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 544, Y: 1312}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 1952, Y: 1312}},
+		{Kind: world.ObjectCharge, Position: maps.TileCenter(8, 35)},
+		{Kind: world.ObjectCharge, Position: maps.TileCenter(25, 22)},
+		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 11)},
+		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 40)},
+		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 47)},
 		{Kind: world.ObjectBeacon, Position: maps.TileCenter(2, 12)},
 	}
 }

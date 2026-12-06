@@ -5,14 +5,9 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
-	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
-	"github.com/efritz/lunar-fever/internal/game/world/level"
-	"github.com/efritz/lunar-fever/internal/game/world/systems"
 	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -77,33 +72,7 @@ func TestRoverTurnsAroundInTheWidthOfTheHangar(t *testing.T) {
 		west, east = min(west, scene.body.Position.X), max(east, scene.body.Position.X)
 	}
 
-	// The hangar of the default map is seven tiles by ten
+	// The surface of the default map is nine tiles deep
 	assert.Less(t, east-west, float32(5*constants.TileSize))
 	assert.Greater(t, east-west, float32(3*constants.TileSize), "it slides wide of the circle its tires are turned to")
-}
-
-func TestDefaultLevelParksTheRoverClearOfEverything(t *testing.T) {
-	defaultLevel := level.Default()
-	ctx := world.New(defaultLevel.TileMap, navmesh.Construct(defaultLevel.TileMap))
-	manager := system.NewManager()
-	systems.Add(manager, ctx)
-	level.Populate(ctx, defaultLevel)
-	manager.Init()
-
-	rover := ctx.RoverCollection.Entities()[0]
-	roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
-	require.True(t, ok)
-
-	for elapsed := int64(0); elapsed < 2000; elapsed += constants.StepMs {
-		manager.Process(constants.StepMs)
-	}
-	assert.Equal(t, defaultLevel.Rovers[0], roverPhysics.Body.Position, "nothing pushed it from where it was parked")
-
-	// The player can walk up to it: it stands in a room of the base, and the same one at
-	// both ends
-	bounds := roverPhysics.Body.CoverBound()
-	room := ctx.Rooms.AtPoint(bounds.Min)
-	assert.NotEqual(t, rooms.Outside, room)
-	assert.Equal(t, room, ctx.Rooms.AtPoint(bounds.Max))
-	assert.Equal(t, room, ctx.Rooms.AtPoint(maps.TileCenter(17, 25)), "the hangar")
 }

@@ -92,16 +92,30 @@ func WriteGolden(t *testing.T, name, dump string) {
 func AssertRebuilds(t *testing.T, tileMap *maps.TileMap) {
 	t.Helper()
 
+	AssertRebuildsEvery(t, tileMap, 1)
+}
+
+// AssertRebuildsEvery is AssertRebuilds for every nth wall or door of the map, in the order
+// that AssertRebuilds goes through them, with the first of them always one. A map of a
+// thousand walls costs a build of the whole map for each, so a large map is held to a part of
+// them that does not move when the map does not.
+func AssertRebuildsEvery(t *testing.T, tileMap *maps.TileMap, n int) {
+	t.Helper()
+
 	type barrier struct {
 		edge  maps.EdgeRef
 		stood maps.EdgeKind
 	}
 
 	var barriers []barrier
+	seen := 0
 	for row := -1; row <= tileMap.Height(); row++ {
 		for col := -1; col <= tileMap.Width(); col++ {
 			for _, edge := range []maps.TileEdge{maps.SouthEdge, maps.EastEdge} {
 				if !tileMap.HasBarrier(row, col, edge.Side()) {
+					continue
+				}
+				if seen++; (seen-1)%n != 0 {
 					continue
 				}
 
