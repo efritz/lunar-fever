@@ -89,6 +89,10 @@ func WriteGolden(t *testing.T, name, dump string) {
 // is the base built from the whole map as it then is, for every edge of the map with a wall
 // or a door on it: with the edge opened, with what stood on it put back, and with the edge
 // opened after another already has been. It is run over a copy of the map.
+//
+// It builds the whole map once for each wall or door, so its cost grows with the square of
+// the map: seconds for a few dozen walls, minutes for a thousand. For a large map use
+// AssertRebuildsEvery.
 func AssertRebuilds(t *testing.T, tileMap *maps.TileMap) {
 	t.Helper()
 

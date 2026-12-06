@@ -18,3 +18,8 @@
 1796437262 scripts/go-env.sh, which every script sources, prints a note when a worktree is behind main and says to git merge --ff-only main
 1796430130 harness-lint doc-paths reads the paths in code blocks, Go and shell comments, and workflows as well as inline code, and doc-links the links, so a moved document is reported wherever it is named
 1796430000 .golangci.yml sets uniq-by-line to false and harness-lint linters (findings-deduplicated) fails when it is not, and simulation_determinism reports a finding on every package when it cannot read the layering document
+1796517429 the doc comment of navmeshtest.AssertRebuilds says its cost grows with the square of the map and points to AssertRebuildsEvery
+1796515851 docs/how-to/work-in-a-worktree.md, which AGENTS.md points to, says one plain command per call, the Edit tool for files, and the BSD sed -i suffix
+1796511077 docs/how-to/work-in-a-worktree.md, which AGENTS.md points to, says a worktree sandbox refuses heredocs and chained commands, so one plain command per call
+1796511000 docs/how-to/work-in-a-worktree.md, which AGENTS.md points to, says to split git, python, and pipes into separate calls and to use the Edit tool
+1796510057 docs/how-to/work-in-a-worktree.md, which AGENTS.md points to, says to write scripts under a mktemp -d directory so that shared /tmp names do not collide, and the BSD sed -i suffix

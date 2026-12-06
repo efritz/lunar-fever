@@ -31,6 +31,7 @@ Each page opens with its kind. Every page is in the folder of its kind.
 | Document                                                                   | Read it before                                                                |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | [how-to/check-a-change.md](./how-to/check-a-change.md)                     | committing: run what a change has to pass and read its answer                 |
+| [how-to/work-in-a-worktree.md](./how-to/work-in-a-worktree.md)             | starting in a worktree beside other agents, or giving one work |
 | [how-to/add-a-system-or-component.md](./how-to/add-a-system-or-component.md) | adding something that runs every update, or new data on an entity          |
 | [how-to/add-a-linter.md](./how-to/add-a-linter.md)                         | making a convention that keeps being broken fail, or changing a linter        |
 | [how-to/add-an-editor-tool.md](./how-to/add-an-editor-tool.md)             | adding a tool, or a thing to place, to the map editor                         |

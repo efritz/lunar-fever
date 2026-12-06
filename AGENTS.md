@@ -12,6 +12,7 @@ Every session loads this file, so it holds what every task needs and is capped a
 - **Generated files are not committed** (`assets/sounds`, `assets/atlases`): `./scripts/generate.sh` makes them; the scripts and CI run it. Run it before a bare `go build` or `go test`.
 - **Anything that links GLFW needs external linking**: `go build -ldflags -linkmode=external ./cmd/lunar-fever`, and the same flag for `go test` and `go run`. It is harmless for headless packages, so pass it always.
 - **In the Claude sandbox the Go build cache cannot be written.** The scripts move it; run `./scripts/go.sh test ./...` (links externally too), not bare `go`. Building `./custom-gcl`, a window that is shown, and a git checkout or rebase over `.agents/skills` need the sandbox off.
+- **In a worktree, one plain command per call** (no heredocs or `&&`) after `git merge --ff-only main`: `docs/how-to/work-in-a-worktree.md`.
 - **Quick checks:** `go build ./internal/...` compiles every package, no linking. Lint with `./scripts/lint.sh`, not bare `go vet`, which reports the unkeyed struct literals the lint config turns off.
 
 ## Invariants
