@@ -72,7 +72,7 @@ func TestNewUpdater(t *testing.T) {
 		binary + ".sum256": helloChecksum + "\n",
 	})
 
-	updater, err := newUpdater(baseURL, nil)
+	updater, err := newUpdater(baseURL, nil, 0)
 	require.NoError(t, err)
 	assert.Equal(t, binary, updater.binaryBasename)
 	assert.Equal(t, helloChecksum, updater.updateChecksum)
@@ -96,7 +96,7 @@ func TestNewUpdaterWithoutReleaseForPlatform(t *testing.T) {
 		"manifest.json": `{"files": ["lunar-fever-other-os_1", "lunar-fever-other-os_1.sum256"]}`,
 	})
 
-	updater, err := newUpdater(baseURL, nil)
+	updater, err := newUpdater(baseURL, nil, 0)
 	require.NoError(t, err)
 
 	hasUpdate, err := updater.HasUpdate()
@@ -106,7 +106,7 @@ func TestNewUpdaterWithoutReleaseForPlatform(t *testing.T) {
 
 func TestNewUpdaterServerError(t *testing.T) {
 	// A server that answers with an error page has no manifest to read.
-	_, err := newUpdater(releaseServer(t, nil), nil)
+	_, err := newUpdater(releaseServer(t, nil), nil, 0)
 	assert.ErrorContains(t, err, "503")
 }
 

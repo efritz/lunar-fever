@@ -21,8 +21,10 @@ trap 'rm -rf "$SCRATCH_DIR"' EXIT
 
 # The binaries and the manifest name the release the same, so it is decided once, here.
 VERSION="$(git describe --tags --always --dirty)"
-export VERSION
-echo "Releasing $VERSION"
+# The time is what a game compares, and must be the same in the binaries and the manifest.
+RELEASE_TIME="$(date +%s)"
+export VERSION RELEASE_TIME
+echo "Releasing $VERSION ($RELEASE_TIME)"
 
 echo "Running build script..."
 ./release-build.sh "$SCRATCH_DIR"
@@ -34,7 +36,7 @@ SUMS="$(for sum in "$SCRATCH_DIR"/*.sum256; do
     jq -n --arg name "$(basename "$sum" .sum256)" --arg sum "$(tr -d '[:space:]' < "$sum")" '{($name): $sum}'
 done | jq -s 'add')"
 TEMP_MANIFEST=$(mktemp)
-ls -1 "$SCRATCH_DIR" | jq -R -s --arg version "$VERSION" --argjson sums "$SUMS" 'split("\n") | map(select(length > 0)) | {version: $version, files: ., sums: $sums}' > "$TEMP_MANIFEST"
+ls -1 "$SCRATCH_DIR" | jq -R -s --arg version "$VERSION" --argjson released "$RELEASE_TIME" --argjson sums "$SUMS" 'split("\n") | map(select(length > 0)) | {version: $version, released: $released, files: ., sums: $sums}' > "$TEMP_MANIFEST"
 mv "$TEMP_MANIFEST" "$SCRATCH_DIR/manifest.json"
 
 echo "Signing manifest.json..."

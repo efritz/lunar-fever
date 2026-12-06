@@ -4,6 +4,8 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"runtime"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -90,12 +92,23 @@ func TestABuildWithAMistypedKeyDoesNotVerifyNothing(t *testing.T) {
 func signedRelease(t *testing.T, private, binaryContent string) (baseURL, binary string, manifest []byte) {
 	t.Helper()
 
+	return signedReleaseAt(t, private, binaryContent, runningRelease+100)
+}
+
+// runningRelease is the release time of the game in these tests.
+const runningRelease = 1_700_000_000
+
+// signedReleaseAt is signedRelease for a release cut at released.
+func signedReleaseAt(t *testing.T, private, binaryContent string, released int64) (baseURL, binary string, manifest []byte) {
+	t.Helper()
+
 	binary = "lunar-fever-" + runtime.GOOS + "-" + runtime.GOARCH + "_20260101_000000"
 
 	manifest, err := json.Marshal(map[string]any{
-		"version": "v0.1.2",
-		"files":   []string{binary, binary + ".sum256"},
-		"sums":    map[string]string{binary: helloChecksum, binary + ".sum256": "unused"},
+		"version":  "v0.1.2",
+		"released": released,
+		"files":    []string{binary, binary + ".sum256"},
+		"sums":     map[string]string{binary: helloChecksum, binary + ".sum256": "unused"},
 	})
 	require.NoError(t, err)
 
@@ -115,7 +128,7 @@ func TestNewUpdaterTakesASignedManifest(t *testing.T) {
 	private, public, _ := keyPair(t)
 	baseURL, binary, _ := signedRelease(t, private, "hello world")
 
-	updater, err := newUpdater(baseURL, []ed25519.PublicKey{public})
+	updater, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
 	require.NoError(t, err)
 	assert.Equal(t, binary, updater.binaryBasename)
 	assert.Equal(t, helloChecksum, updater.updateChecksum, "the checksum is the signed one: no .sum256 is fetched")
@@ -131,7 +144,7 @@ func TestNewUpdaterRefusesABadSignature(t *testing.T) {
 	otherPrivate, _, _ := keyPair(t)
 
 	binary := "lunar-fever-" + runtime.GOOS + "-" + runtime.GOARCH + "_20260101_000000"
-	manifest := `{"version": "v9", "files": ["` + binary + `", "` + binary + `.sum256"], "sums": {"` + binary + `": "` + helloChecksum + `"}}`
+	manifest := `{"version": "v9", "released": 1700000100, "files": ["` + binary + `", "` + binary + `.sum256"], "sums": {"` + binary + `": "` + helloChecksum + `"}}`
 
 	signedByAnother, err := Sign(otherPrivate, []byte(manifest))
 	require.NoError(t, err)
@@ -151,7 +164,7 @@ func TestNewUpdaterRefusesABadSignature(t *testing.T) {
 				binary:        "hello world",
 			})
 
-			updater, err := newUpdater(baseURL, []ed25519.PublicKey{public})
+			updater, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
 			assert.Nil(t, updater)
 			assert.ErrorContains(t, err, "refusing the manifest")
 		})
@@ -173,7 +186,7 @@ func TestNewUpdaterRefusesATamperedManifest(t *testing.T) {
 		binary:        "malware",
 	})
 
-	_, err = newUpdater(baseURL, []ed25519.PublicKey{public})
+	_, err = newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
 	assert.ErrorContains(t, err, "refusing the manifest")
 }
 
@@ -182,7 +195,7 @@ func TestNewUpdaterRefusesAManifestWithNoSignature(t *testing.T) {
 
 	baseURL := releaseServer(t, map[string]string{ManifestName: `{"files": []}`})
 
-	_, err := newUpdater(baseURL, []ed25519.PublicKey{public})
+	_, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
 	assert.ErrorContains(t, err, "not signed")
 }
 
@@ -192,7 +205,7 @@ func TestNewUpdaterRefusesASignedManifestWithoutChecksums(t *testing.T) {
 	private, public, _ := keyPair(t)
 
 	binary := "lunar-fever-" + runtime.GOOS + "-" + runtime.GOARCH + "_1"
-	manifest := `{"files": ["` + binary + `", "` + binary + `.sum256"]}`
+	manifest := `{"released": 1700000100, "files": ["` + binary + `", "` + binary + `.sum256"]}`
 	signature, err := Sign(private, []byte(manifest))
 	require.NoError(t, err)
 
@@ -202,6 +215,92 @@ func TestNewUpdaterRefusesASignedManifestWithoutChecksums(t *testing.T) {
 		binary + ".sum256": helloChecksum,
 	})
 
-	_, err = newUpdater(baseURL, []ed25519.PublicKey{public})
+	_, err = newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
 	assert.ErrorContains(t, err, "no checksum")
+}
+
+// A signed release older than the one the game runs is an earlier release put back, and is
+// refused where its signature is good.
+func TestNewUpdaterRefusesAnOlderSignedManifest(t *testing.T) {
+	private, public, _ := keyPair(t)
+	baseURL, _, _ := signedReleaseAt(t, private, "hello world", runningRelease-1)
+
+	updater, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
+	assert.Nil(t, updater)
+	assert.ErrorContains(t, err, "refusing the manifest")
+	assert.ErrorContains(t, err, "older")
+}
+
+func TestNewUpdaterTakesANewerSignedManifest(t *testing.T) {
+	private, public, _ := keyPair(t)
+	baseURL, binary, _ := signedReleaseAt(t, private, "hello world", runningRelease+1)
+
+	updater, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
+	require.NoError(t, err)
+	assert.Equal(t, binary, updater.binaryBasename)
+	assert.Equal(t, helloChecksum, updater.updateChecksum)
+}
+
+// The release the game runs is up to date, whatever the checksum says.
+func TestNewUpdaterOffersNothingForTheRunningRelease(t *testing.T) {
+	private, public, _ := keyPair(t)
+	baseURL, _, _ := signedReleaseAt(t, private, "hello world", runningRelease)
+
+	updater, err := newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
+	require.NoError(t, err)
+
+	hasUpdate, err := updater.HasUpdate()
+	require.NoError(t, err)
+	assert.False(t, hasUpdate)
+}
+
+// The release time is covered by the signature: changing it to look newer fails the check.
+func TestNewUpdaterRefusesATamperedReleaseTime(t *testing.T) {
+	private, public, _ := keyPair(t)
+	_, binary, manifest := signedReleaseAt(t, private, "hello world", runningRelease-1000)
+
+	signature, err := Sign(private, manifest)
+	require.NoError(t, err)
+
+	tampered := strings.Replace(string(manifest), strconv.Itoa(runningRelease-1000), strconv.Itoa(runningRelease+1000), 1)
+	require.NotEqual(t, string(manifest), tampered)
+
+	baseURL := releaseServer(t, map[string]string{
+		ManifestName:  tampered,
+		SignatureName: signature,
+		binary:        "hello world",
+	})
+
+	_, err = newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
+	assert.ErrorContains(t, err, "refusing the manifest")
+}
+
+// A signed manifest from before releases were dated is refused by a game that holds keys.
+func TestNewUpdaterRefusesASignedManifestWithoutAReleaseTime(t *testing.T) {
+	private, public, _ := keyPair(t)
+
+	binary := "lunar-fever-" + runtime.GOOS + "-" + runtime.GOARCH + "_1"
+	manifest := `{"version": "v0.1.1", "files": ["` + binary + `", "` + binary + `.sum256"], "sums": {"` + binary + `": "` + helloChecksum + `"}}`
+	signature, err := Sign(private, []byte(manifest))
+	require.NoError(t, err)
+
+	baseURL := releaseServer(t, map[string]string{ManifestName: manifest, SignatureName: signature})
+
+	_, err = newUpdater(baseURL, []ed25519.PublicKey{public}, runningRelease)
+	assert.ErrorContains(t, err, "no release time")
+}
+
+func TestParseReleaseTime(t *testing.T) {
+	seconds, err := parseReleaseTime("")
+	require.NoError(t, err)
+	assert.Zero(t, seconds)
+
+	seconds, err = parseReleaseTime(" 1700000000\n")
+	require.NoError(t, err)
+	assert.EqualValues(t, 1700000000, seconds)
+
+	for _, bad := range []string{"soon", "-5", "0", "1.5"} {
+		_, err = parseReleaseTime(bad)
+		assert.Error(t, err, bad)
+	}
 }

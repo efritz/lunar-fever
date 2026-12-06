@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -24,6 +25,13 @@ import (
 // v0.1.2, by the release build (scripts/release-build.sh), and "dev (<commit>)" by
 // scripts/run.sh. A build by a bare go command is told nothing and keeps this.
 var version = "dev"
+
+// releaseTime is when the release this binary is of was cut, in seconds since the Unix epoch
+// as decimal text, and is set at link time by scripts/release-build.sh from the same value
+// the manifest of the release holds as "released". It is what makes a release newer or older
+// than another: a version is a label and does not sort. A build that was not released holds
+// none.
+var releaseTime = ""
 
 type Updater struct {
 	baseURL        string
@@ -51,7 +59,30 @@ func NewUpdater() (*Updater, error) {
 		fmt.Println("this build holds no public key: the update is not verified by a signature")
 	}
 
-	return newUpdater(releaseURL, keys)
+	current, err := parseReleaseTime(releaseTime)
+	if err != nil {
+		return nil, fmt.Errorf("this build's release time: %w", err)
+	}
+	if len(keys) > 0 && current == 0 {
+		return nil, errors.New("this build holds public keys but no release time, so it cannot tell an old release from a new one")
+	}
+
+	return newUpdater(releaseURL, keys, current)
+}
+
+// parseReleaseTime reads a release time, and returns 0 for none.
+func parseReleaseTime(text string) (int64, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return 0, nil
+	}
+
+	seconds, err := strconv.ParseInt(text, 10, 64)
+	if err != nil || seconds <= 0 {
+		return 0, fmt.Errorf("%q is not a positive number of seconds", text)
+	}
+
+	return seconds, nil
 }
 
 // removeOldBinary removes the binary that an update left beside the running one. Only
@@ -83,7 +114,13 @@ func oldBinaryPath(targetPath string) string {
 // holds: the .sum256 file comes from the same server as the binary, so it guards against a
 // download cut short and no more. Without keys, which only a build that was not released
 // has, nothing is verified and the .sum256 file is what is compared.
-func newUpdater(baseURL string, keys []ed25519.PublicKey) (*Updater, error) {
+//
+// current is the release time of the running binary. With keys the signed manifest must
+// hold a release time ("released") as well, and one older than current is refused: a
+// signature does not expire, so an earlier release put back by whoever holds the server is
+// otherwise a valid manifest. One equal to current is the release the game is running, and
+// offers nothing. Without keys the times are not compared.
+func newUpdater(baseURL string, keys []ed25519.PublicKey, current int64) (*Updater, error) {
 	content, err := readFileFromServer(baseURL, ManifestName, checkTimeout)
 	if err != nil {
 		return nil, err
@@ -101,12 +138,30 @@ func newUpdater(baseURL string, keys []ed25519.PublicKey) (*Updater, error) {
 	}
 
 	manifest := struct {
-		Files   []string
-		Version string
-		Sums    map[string]string
+		Files    []string
+		Version  string
+		Released int64
+		Sums     map[string]string
 	}{}
 	if err := json.Unmarshal(content, &manifest); err != nil {
 		return nil, fmt.Errorf("malformed manifest: %w", err)
+	}
+
+	if len(keys) > 0 {
+		if manifest.Released <= 0 {
+			return nil, errors.New("refusing the manifest: it holds no release time, so it is from before releases were dated and cannot be told from an old one")
+		}
+		if manifest.Released < current {
+			return nil, fmt.Errorf(
+				"refusing the manifest: it is of a release from %s, older than the one this game is running (%s)",
+				time.Unix(manifest.Released, 0).UTC().Format(time.RFC3339),
+				time.Unix(current, 0).UTC().Format(time.RFC3339),
+			)
+		}
+		if manifest.Released == current {
+			// The release this game is, and nothing newer.
+			return &Updater{baseURL: baseURL, currentVersion: version}, nil
+		}
 	}
 
 	expectedPrefix := fmt.Sprintf("lunar-fever-%s-%s", runtime.GOOS, runtime.GOARCH)

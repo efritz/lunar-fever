@@ -2,6 +2,9 @@
 # purpose: Build the release binaries (macOS on Apple Silicon, and Windows) and their checksums.
 # usage:   ./scripts/release-build.sh [output-dir]     # default: the repository root
 # env:     VERSION names the release in the binaries; default: git describe
+#          RELEASE_TIME is the time of the release in seconds since the epoch, linked into the
+#          binaries and written in the manifest, which a game compares to refuse an older
+#          release; default: now. scripts/release.sh decides it once for both.
 #          RELEASE_PUBLIC_KEYS (required) is the comma separated list of base64 public keys that
 #          the binaries trust to sign a release (cmd/relsign generate makes one). A release
 #          build without one is refused: such a binary would not verify its updates.
@@ -26,7 +29,8 @@ fi
 
 # The game shows this beside the version of the update it is offered (internal/updates).
 VERSION="${VERSION:-$(git describe --tags --always --dirty)}"
-VERSION_FLAG="-X github.com/efritz/lunar-fever/internal/updates.version=$VERSION -X github.com/efritz/lunar-fever/internal/updates.publicKeys=$RELEASE_PUBLIC_KEYS"
+RELEASE_TIME="${RELEASE_TIME:-$(date +%s)}"
+VERSION_FLAG="-X github.com/efritz/lunar-fever/internal/updates.version=$VERSION -X github.com/efritz/lunar-fever/internal/updates.releaseTime=$RELEASE_TIME -X github.com/efritz/lunar-fever/internal/updates.publicKeys=$RELEASE_PUBLIC_KEYS"
 
 # Add timestamp to filenames
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
