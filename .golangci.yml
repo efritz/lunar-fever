@@ -208,6 +208,7 @@ linters:
             - "**/internal/game/world/simulation/report/*.go"
             - "**/internal/game/world/simulation/scale/*.go"
             - "**/internal/game/world/systems/*.go"
+            - "**/internal/game/world/tuning/*.go"
             - "**/internal/game/world/walking/*.go"
             - "**/internal/game/world/worldtest/*.go"
           deny:
