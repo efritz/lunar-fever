@@ -162,7 +162,7 @@ func TestAStaticBodyIsNotPushed(t *testing.T) {
 
 // openWorld returns a world over a map that is all floor, to its edges, with every system
 // running.
-func openWorld(size int) *worldtest.Scene {
+func openWorld(size int, opts ...world.Option) *worldtest.Scene {
 	tileMap := maps.NewTileMap(size, size)
 	for row := 0; row < size; row++ {
 		for col := 0; col < size; col++ {
@@ -170,7 +170,7 @@ func openWorld(size int) *worldtest.Scene {
 		}
 	}
 
-	return worldtest.NewScene(tileMap)
+	return worldtest.NewScene(tileMap, opts...)
 }
 
 func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
@@ -184,7 +184,11 @@ func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
 		"east":  {1, 2, maps.EastEdge},
 	} {
 		t.Run(name, func(t *testing.T) {
-			scene := openWorld(3)
+			// The boundary stands well out, so the air has the room to carry the body past the
+			// edge of the map that the hole is in
+			tuning := world.DefaultTuning()
+			tuning.Boundary.MarginUnits = 4 * 64
+			scene := openWorld(3, world.WithTuning(tuning))
 			body := scene.AddNpc(maps.TileCenter(1, 1)).Body()
 
 			require.True(t, world.Breach(scene.World, hole.row, hole.col, hole.edge))

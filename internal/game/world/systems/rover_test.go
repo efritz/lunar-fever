@@ -26,8 +26,8 @@ func newRoverScene(t *testing.T) *roverScene {
 	t.Helper()
 
 	scene := worldtest.NewScene(maps.NewTileMap(40, 40))
-	player := world.CreatePlayer(scene.World, worldtest.V(1000, 1300))
-	rover := world.CreateRover(scene.World, worldtest.V(1280, 1280))
+	player := world.CreatePlayer(scene.World, worldtest.V(1000, 2400))
+	rover := world.CreateRover(scene.World, worldtest.V(1280, 2400))
 	require.True(t, world.EnterRover(scene.World, player, rover))
 
 	roverComponent, ok := scene.World.RoverComponentManager.GetComponent(rover)
@@ -50,7 +50,7 @@ func TestRoverIsFasterThanWalkingAndRollsToAStop(t *testing.T) {
 	speed := scene.body.LinearVelocity.Len()
 	assert.InDelta(t, scene.World.Tuning.Rover.Speed/3, speed, 0.01)
 	assert.Greater(t, speed, 1.3*constants.WalkSpeed*2/3, "a walking scientist settles at two thirds of the walking speed")
-	assert.Less(t, scene.body.Position.Y, float32(1280-1000), "it went up the screen")
+	assert.Less(t, scene.body.Position.Y, float32(2400-1000), "it went up the screen")
 	assert.InDelta(t, 1280, scene.body.Position.X, 1e-2)
 	assert.Equal(t, scene.body.Position, scene.driver.Body.Position, "and took its driver")
 

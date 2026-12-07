@@ -74,6 +74,9 @@ const (
 	KindBench     = "bench"
 	KindObject    = "object"
 
+	// KindBoundary is the four bodies round the edge of the map that nothing goes through.
+	KindBoundary = "boundary"
+
 	// GroupNpc holds the scientists that walk by themselves.
 	GroupNpc = "npc"
 

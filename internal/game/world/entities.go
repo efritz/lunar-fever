@@ -12,6 +12,7 @@ import (
 func CreateMapBodies(ctx *World) {
 	createWalls(ctx)
 	createFixtures(ctx)
+	createBoundary(ctx)
 }
 
 // CreatePlayer creates the scientist that the player controls.

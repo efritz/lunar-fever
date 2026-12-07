@@ -36,7 +36,7 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 100, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, and of the rover door")
+	assert.Len(t, lines, 101, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, and of the boundary")
 	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[27])
@@ -46,8 +46,9 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "air.cycle_ms = 4000", lines[49])
 	assert.Equal(t, "fixtures.locker_capacity = 8", lines[50])
 	assert.Equal(t, "steering.desired_speed = 0.15", lines[51])
-	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-3])
-	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-1])
+	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-4])
+	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-2])
+	assert.Equal(t, "boundary.margin_units = 0", lines[len(lines)-1])
 }
 
 func TestTuningCommandsReadAndChangeTheNumbersOfNpcMovement(t *testing.T) {

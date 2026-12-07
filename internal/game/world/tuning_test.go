@@ -110,6 +110,14 @@ func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	assert.True(t, ctx.InventoryFull(inventory), "a change is seen at once")
 }
 
+func TestTheMarginOfTheBoundaryIsTuned(t *testing.T) {
+	assert.Equal(t, BoundaryTuning{MarginUnits: 0}, DefaultTuning().Boundary)
+
+	parsed, err := ParseTuning([]byte(`{"boundary": {"margin_units": 128}}`))
+	require.NoError(t, err)
+	assert.Equal(t, BoundaryTuning{MarginUnits: 128}, parsed.Boundary)
+}
+
 func TestTheTimesOfARoverDoorAreTuned(t *testing.T) {
 	assert.Equal(t, RoverDoorTuning{OpeningMs: 1000, ClosingMs: 1000}, DefaultTuning().RoverDoor)
 
