@@ -62,7 +62,7 @@ everything that does not need a window, so it is tested without one:
   and it is disabled while a body is in the hole
   ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take` then `Arm`. `Take` is disabled for a
   scientist whose inventory is full and for a charge that is armed, and `Arm` for a charge
-  that is armed already, so an armed charge is still something to work at and offers
+  that is armed already and for any object that is no charge (a case, a badge, a keycard), so an armed charge is still something to work at and offers
   nothing that can be done ([world.md](./world.md#charges)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is

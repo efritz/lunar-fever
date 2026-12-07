@@ -68,10 +68,11 @@ The things, what makes each, and the components each carries are a table in
 - **The fixtures are the bench, chair, giant thing, crate, locker, console, and table**
   (`maps.Fixtures`), each a sprite and a size in tiles. Every fixture is given a body named
   for the bench (`KindBench`), whatever fixture it is, as large as the tiles it covers and with
-  its middle at the middle of them (`createFixtures`). The bench is the only fixture the editor
-  places: the others are in the rooms of the default map, which is furnished by
-  `level.builder.furnishOperations` and the three that follow it, and a saved map that has one
-  keeps it.
+  its middle at the middle of them (`createFixtures`). The editor has a tool for each fixture
+  ([editor.md](./editor.md)), and the default map is furnished by
+  `level.builder.furnishOperations` and the three that follow it. These are furniture, solid and
+  with no state: the locker and the terminal that are worked at are items of their own
+  ([below](#items-on-a-map)), and are not the locker and console of the tile map.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
   without anything failing. The rover is the one body with sizes of its own
