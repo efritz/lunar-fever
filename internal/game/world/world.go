@@ -134,6 +134,7 @@ type World struct {
 	WallBreached     event.Topic[WallBreachedEvent]
 	DoorOpened       event.Topic[DoorOpenedEvent]
 	DoorShut         event.Topic[DoorShutEvent]
+	DoorRefused      event.Topic[DoorRefusedEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 

@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -22,10 +23,14 @@ const (
 	Death     audio.Sound = "death"
 	Thud      audio.Sound = "thud"
 	Hum       audio.Sound = "hum"
+
+	DoorOpen    audio.Sound = "door_open"
+	DoorShut    audio.Sound = "door_shut"
+	DoorRefused audio.Sound = "door_refused"
 )
 
 // Sounds are all of them, for a test that holds that each has a file.
-var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum}
+var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum, DoorOpen, DoorShut, DoorRefused}
 
 const (
 	// hearingRange is how far from the middle of the view a sound can still be heard: twenty
@@ -56,6 +61,10 @@ const (
 	// that settles against a wall, or a scientist that walks into it, is below the first.
 	thudMinSpeed  = float32(0.1)
 	thudLoudSpeed = float32(0.35)
+
+	// refusedGapMs is how long a door stays quiet for after it refused. An npc waiting at a door
+	// asks it again on every update.
+	refusedGapMs = int64(600)
 )
 
 // cueSystem plays the sound that goes with what the world announces. It acts when it is told
@@ -73,6 +82,9 @@ type cueSystem struct {
 	// sounded, by entity id.
 	hurt quiet
 	thud quiet
+
+	// refused is when each door last refused, by doorKey.
+	refused quiet
 }
 
 func NewCueSystem(ctx *client.GameContext) system.System {
@@ -84,6 +96,7 @@ func newCueSystem(ctx *client.GameContext) *cueSystem {
 		GameContext: ctx,
 		hurt:        quiet{gapMs: hurtGapMs, lastMs: map[int64]int64{}},
 		thud:        quiet{gapMs: thudGapMs, lastMs: map[int64]int64{}},
+		refused:     quiet{gapMs: refusedGapMs, lastMs: map[int64]int64{}},
 	}
 }
 
@@ -95,6 +108,9 @@ func (s *cueSystem) Init() {
 	s.EntityDied.Subscribe(s.onEntityDied)
 	s.EntitiesCollided.Subscribe(s.onEntitiesCollided)
 	s.EntityManager.Removed.Subscribe(s.onEntityRemoved)
+	s.DoorOpened.Subscribe(s.onDoorOpened)
+	s.DoorShut.Subscribe(s.onDoorShut)
+	s.DoorRefused.Subscribe(s.onDoorRefused)
 }
 
 func (s *cueSystem) Process(elapsedMs int64) {
@@ -148,6 +164,33 @@ func (s *cueSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
 	// brushes along a wall does not knock the same note each time.
 	strength := min(1, speed/thudLoudSpeed)
 	s.playAtEntity(Thud, rover, 0.9*strength, 1.2-0.4*strength)
+}
+
+func (s *cueSystem) onDoorOpened(e world.DoorOpenedEvent) {
+	s.playAt(DoorOpen, edgeMiddle(e.EdgeRef), 0.5)
+}
+
+func (s *cueSystem) onDoorShut(e world.DoorShutEvent) {
+	s.playAt(DoorShut, edgeMiddle(e.EdgeRef), 0.5)
+}
+
+func (s *cueSystem) onDoorRefused(e world.DoorRefusedEvent) {
+	if !s.refused.allow(doorKey(e.EdgeRef), s.nowMs) {
+		return
+	}
+
+	s.playAt(DoorRefused, edgeMiddle(e.EdgeRef), 0.7)
+}
+
+// edgeMiddle is the middle of an edge of the map, where a door on it is heard from.
+func edgeMiddle(edge maps.EdgeRef) math.Vector {
+	from, to := edge.Ends()
+	return from.Add(to).Divs(2)
+}
+
+// doorKey numbers an edge of the map for the throttle, which is kept by an id.
+func doorKey(edge maps.EdgeRef) int64 {
+	return (int64(edge.Row)*1_000_000+int64(edge.Col))*4 + int64(edge.Edge)
 }
 
 func (s *cueSystem) onEntityRemoved(e entity.RemovedEvent) {

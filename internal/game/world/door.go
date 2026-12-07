@@ -49,6 +49,17 @@ type DoorShutEvent struct {
 	maps.EdgeRef
 }
 
+// DoorRefusedEvent says that a scientist asked a door of an air lock for what it refuses: to
+// open while the rules keep it shut, or to shut while someone is in its doorway. It is announced
+// each time they ask, which an npc waiting at a door does on every update, so a subscriber that
+// makes a noise of it keeps it from being one on every update.
+type DoorRefusedEvent struct {
+	maps.EdgeRef
+
+	// By is the scientist who asked.
+	By entity.Entity
+}
+
 type DoorComponentType struct{}
 
 var doorComponentType = DoorComponentType{}

@@ -86,6 +86,9 @@ It stands still beneath a menu with the rest of the game.
 | a scientist hurt                    | `EntityDamaged`, if they are still alive, at most every 400 ms   | `hurt`      |
 | a scientist dying                   | `EntityDied`                                                     | `death`     |
 | the rover hitting something         | `EntitiesCollided` with the rover, closing at 0.1 or faster      | `thud`      |
+| a door opening                      | `DoorOpened`, at the middle of the door's edge                   | `door_open` |
+| a door shutting                     | `DoorShut`, at the middle of the door's edge                     | `door_shut` |
+| a door of an air lock refusing      | `DoorRefused`, at most every 600 ms for a door                   | `door_refused` |
 | a beacon on the floor, in earshot   | not an event: the beacons, each update (below)                   | `hum`       |
 
 - **A sound is placed by where it happened, as heard from the middle of the camera**
@@ -96,6 +99,10 @@ It stands still beneath a menu with the rest of the game.
   health on every update, so a scientist cries out at most once in 400 ms; the rover pressed
   against a wall meets it on every step, so a body it hit is quiet for 250 ms. The thud is as
   loud as the blow is fast, and a speed under 0.1 is not a blow.
+- **A refusal is heard when it is asked for, not when it is shown.** The world announces
+  `DoorRefused` when anyone asks an air lock door for what it refuses (the player's letting go on a
+  grey choice reaches the world for this), and an npc waiting at a door asks on every update, so
+  a door is quiet for 600 ms after it refused.
 - **A blow that kills is a death and not a hurt.** The health system announces a death from
   inside the damage that caused it, so the cue system asks whether the scientist has any
   health left and does not depend on which of the two heard it first.

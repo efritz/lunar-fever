@@ -241,3 +241,47 @@ func TestAChargeThatGoesOffIsAnExplosionAndABreach(t *testing.T) {
 
 	assert.Equal(t, []audio.Sound{Explosion, Breach}, recorder.Sounds(), "the bang comes before the hole")
 }
+
+func TestADoorOpeningAndShuttingIsHeardAtTheDoor(t *testing.T) {
+	ctx, _, recorder := listening(t)
+
+	// The east edge of the tile that ends at x of 1024, close to the middle of the view
+	door := maps.EdgeRef{Row: 15, Col: 15, Edge: maps.EastEdge}
+	ctx.DoorOpened.Publish(world.DoorOpenedEvent{EdgeRef: door})
+	ctx.DoorShut.Publish(world.DoorShutEvent{EdgeRef: door})
+
+	require.Len(t, recorder.Played, 2)
+	assert.Equal(t, DoorOpen, recorder.Played[0].Sound)
+	assert.Equal(t, DoorShut, recorder.Played[1].Sound)
+	assert.Greater(t, recorder.Played[0].Pan, float32(0), "a little to the right")
+}
+
+func TestADoorOutOfHearingIsNotAskedFor(t *testing.T) {
+	ctx, _, recorder := listening(t)
+
+	ctx.DoorOpened.Publish(world.DoorOpenedEvent{EdgeRef: maps.EdgeRef{Row: 0, Col: 0, Edge: maps.EastEdge}})
+
+	assert.Empty(t, recorder.Played)
+}
+
+func TestARefusedDoorIsHeardOnceInAWhile(t *testing.T) {
+	ctx, s, recorder := listening(t)
+	door := maps.EdgeRef{Row: 15, Col: 15, Edge: maps.EastEdge}
+
+	// An npc waiting at the door asks again on every update
+	for i := 0; i < 10; i++ {
+		ctx.DoorRefused.Publish(world.DoorRefusedEvent{EdgeRef: door})
+		s.Process(16)
+	}
+
+	require.Len(t, recorder.Played, 1)
+	assert.Equal(t, DoorRefused, recorder.Played[0].Sound)
+
+	// Another door is its own
+	ctx.DoorRefused.Publish(world.DoorRefusedEvent{EdgeRef: maps.EdgeRef{Row: 15, Col: 14, Edge: maps.EastEdge}})
+	assert.Len(t, recorder.Played, 2)
+
+	s.Process(refusedGapMs)
+	ctx.DoorRefused.Publish(world.DoorRefusedEvent{EdgeRef: door})
+	assert.Len(t, recorder.Played, 3)
+}

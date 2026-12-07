@@ -37,6 +37,9 @@ var sounds = []sound{
 	{"thud", "two bodies meeting: a very short low knock", thud},
 	{"hiss", "air through a hole, 1.5 seconds that join up with themselves to be looped", hiss},
 	{"hum", "a beacon: a low steady tone with a slow beat, 2 seconds that join up with themselves to be looped", hum},
+	{"door_open", "a door sliding open: a short rising whoosh of noise under a low motor note", doorOpen},
+	{"door_shut", "a door shutting: a short falling whoosh ending in a low clunk", doorShut},
+	{"door_refused", "a door that will not open: two short flat buzzes", doorRefused},
 }
 
 func main() {
@@ -129,6 +132,47 @@ func thud(n *noise) []float64 {
 		out[i] = 0.9*knock[i]*decay(t, 35) + 0.4*scuff[i]*decay(t, 60)
 	}
 	return out
+}
+
+func doorOpen(n *noise) []float64 {
+	out := make([]float64, seconds(0.4))
+	motor := sweep(out, 90, 150, 0)
+	air := n.lowpass(n.white(len(out)), 2500)
+	for i := range out {
+		t := at(i)
+		out[i] = 0.5*motor[i]*swell(t, 0.08, 0.4) + 0.5*air[i]*swell(t, 0.1, 0.4)
+	}
+	return out
+}
+
+func doorShut(n *noise) []float64 {
+	out := make([]float64, seconds(0.4))
+	motor := sweep(out, 150, 90, 0)
+	air := n.lowpass(n.white(len(out)), 2500)
+	clunk := sweep(out, 110, 55, 0)
+	for i := range out {
+		t := at(i)
+		out[i] = 0.4*motor[i]*swell(t, 0.02, 0.25) + 0.4*air[i]*swell(t, 0.03, 0.25) + 0.9*clunk[i]*decay(math.Max(0, t-0.24), 30)*step(t, 0.24)
+	}
+	return out
+}
+
+func doorRefused(*noise) []float64 {
+	out := make([]float64, seconds(0.32))
+	for i := range out {
+		t := at(i)
+		buzz := math.Sin(2*math.Pi*140*t) + 0.5*math.Sin(2*math.Pi*280*t)
+		out[i] = buzz * (decay(math.Mod(t, 0.16), 14) * 0.9)
+	}
+	return out
+}
+
+// step is 1 from a time on, and 0 before it.
+func step(t, from float64) float64 {
+	if t < from {
+		return 0
+	}
+	return 1
 }
 
 // hiss is noise whose end is cross-faded into its start, so that playing it again from the
