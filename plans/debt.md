@@ -34,11 +34,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Objects
 
-- The editor places the bench and no other fixture: the chair, giant thing, crate, locker,
-  console, and table are in the default map and can be drawn and played, but not placed.
-  `internal/game/client/editor/tools.go`,
-  [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md),
-  milestone 2.
 - A map from the editor with no player placed on it starts the player where the default
   map does, floor or not. `internal/game/world/level/level.go`
 - The rover is placed on one tile, and nothing asks that there is room around it for a
@@ -47,13 +42,9 @@ says a release does not cover. Each waits on the owner or on a machine:
   milestone 5.
 - Nothing asks that an npc placed in the editor has any way of dealing with the bodies in its
   way but the first. `internal/game/client/editor/tools.go`
-- A map from the editor cannot have a surface: a room of it with a hole in its hull starts
-  full and empties through the hole, where the default level's surface starts with no air
-  (`Level.Outdoors`, which `level.Edited` never sets). The surface is drawn as the floor of the
-  base, and the giant thing, which the default map uses for machinery, has a placeholder sprite
-  of a black square with its name. [explanation/rooms.md](../docs/explanation/rooms.md#the-surface),
-  [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md),
-  milestone 2.
+- The surface is drawn as the floor of the base, and the giant thing, which the default map
+  uses for machinery, has a placeholder sprite of a black square with its name.
+  [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)
 - The editor draws what is placed on a tile as a square of a color of its own, and nobody has
   art. The colors are one table of the kinds of item (`itemColors` in
   `internal/game/client/maprender/item_colors.go`), which the charge on the floor of the game

@@ -21,7 +21,7 @@ import (
 const (
 	floorTool        = 0
 	verticalWallTool = 1
-	fixtureTool      = 5
+	benchTool        = 5
 	chargeTool       = 6
 	playerTool       = 7
 	npcTool          = 8
@@ -562,10 +562,10 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	require.Equal(t, maps.Tile{Row: 5, Col: 6}, rover.Tile, "the rover is not moved onto a tile that is taken")
 
 	// No bench goes over anybody, and no floor comes from under them
-	place(fixtureTool, 3, 4)
+	place(benchTool, 3, 4)
 	_, covered := e.tileMap.FixtureCovering(3, 4)
 	require.False(t, covered, "a bench is not put over an npc")
-	place(fixtureTool, 4, 6)
+	place(benchTool, 4, 6)
 	_, covered = e.tileMap.FixtureCovering(4, 6)
 	require.False(t, covered, "nor with its far tile over the rover")
 	place(floorTool, 3, 3)
@@ -581,6 +581,115 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	require.True(t, found)
 	assert.Equal(t, []maps.Item{at(maps.ItemNpc, 1, 2), at(maps.ItemRover, 3, 4), at(maps.ItemPlayer, 1, 1)}, items.All(),
 		"on their tiles of the map as it was trimmed, the player last as the undo put them back")
+}
+
+// selectNamed chooses the tool of a name by clicking its button, as a tool past the tenth has
+// no key, and returns it.
+func selectNamed(t *testing.T, e *Editor, name string) *tool {
+	t.Helper()
+
+	for i, candidate := range tools {
+		if candidate.name == name {
+			x, y := buttonPosition(i)
+			e.Mouse.OnPositionChange(float64(x+buttonSize/2), float64(y+buttonSize/2))
+			click(e)
+			require.Same(t, candidate, e.selected)
+
+			return candidate
+		}
+	}
+
+	require.Failf(t, "no such tool", "there is no tool named %q", name)
+
+	return nil
+}
+
+// Every fixture has a tool, each tool takes away only its own, and what is placed and the
+// surface are saved with the map and there when it is opened again.
+func TestEditorPlacesEveryFixtureAndTheSurface(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	for row := 3; row <= 7; row++ {
+		for col := 3; col <= 9; col++ {
+			pointAt(e, row, col)
+			click(e)
+		}
+	}
+
+	type placement struct {
+		tool     string
+		bit      maps.FixtureBit
+		row, col int
+	}
+	placements := []placement{
+		{"Bench", maps.FixtureBench, 3, 3},
+		{"Chair", maps.FixtureChair, 3, 4},
+		{"Crate", maps.FixtureCrate, 3, 5},
+		{"Locker", maps.FixtureLocker, 3, 6},
+		{"Console", maps.FixtureConsole, 3, 7},
+		{"Table", maps.FixtureTable, 3, 8},
+		{"Giant thing", maps.FixtureGiantThing, 5, 3},
+	}
+
+	for _, p := range placements {
+		selectNamed(t, e, p.tool)
+		pointAt(e, p.row, p.col)
+		click(e)
+
+		fixture, ok := e.tileMap.GetFixture(p.row, p.col)
+		require.True(t, ok, "the %s tool places a fixture", p.tool)
+		require.Equal(t, p.bit, fixture.Bit, "the %s tool places a %s", p.tool, p.tool)
+	}
+
+	// A tool leaves the fixtures of the others where they are
+	selectNamed(t, e, "Chair")
+	pointAt(e, 3, 3)
+	click(e)
+	fixture, ok := e.tileMap.GetFixture(3, 3)
+	require.True(t, ok)
+	require.Equal(t, maps.FixtureBench, fixture.Bit, "the chair tool does not take away a bench")
+
+	selectNamed(t, e, "Crate")
+	pointAt(e, 3, 5)
+	click(e)
+	_, ok = e.tileMap.GetFixture(3, 5)
+	require.False(t, ok, "and takes away a crate")
+	command(e, glfw.KeyZ)
+	_, ok = e.tileMap.GetFixture(3, 5)
+	require.True(t, ok, "which is put back by undo")
+
+	// The surface is placed on floor, one to a tile, and taken away by its tool
+	selectNamed(t, e, "Surface")
+	pointAt(e, 7, 9)
+	click(e)
+	pointAt(e, 6, 9)
+	click(e)
+	pointAt(e, 6, 9)
+	click(e)
+	require.Equal(t, []maps.Item{{Kind: maps.ItemSurface, Tile: maps.Tile{Row: 7, Col: 9}}}, e.items.All())
+
+	require.NoError(t, e.Save())
+	saved, items, found, err := savedmap.Read()
+	require.NoError(t, err)
+	require.True(t, found)
+
+	kinds := map[maps.FixtureBit]int{}
+	for row := 0; row < saved.Height(); row++ {
+		for col := 0; col < saved.Width(); col++ {
+			if fixture, ok := saved.GetFixture(row, col); ok {
+				kinds[fixture.Bit]++
+			}
+		}
+	}
+	assert.Equal(t, map[maps.FixtureBit]int{
+		maps.FixtureBench: 1, maps.FixtureChair: 1, maps.FixtureCrate: 1, maps.FixtureLocker: 1,
+		maps.FixtureConsole: 1, maps.FixtureTable: 1, maps.FixtureGiantThing: 1,
+	}, kinds)
+
+	require.Len(t, items.All(), 1)
+	assert.Equal(t, maps.ItemSurface, items.All()[0].Kind)
+	assert.True(t, saved.GetBit(items.All()[0].Tile.Row, items.All()[0].Tile.Col, maps.FloorBit))
 }
 
 func TestEditorSaveFailure(t *testing.T) {

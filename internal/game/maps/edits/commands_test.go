@@ -359,7 +359,7 @@ func TestAddFixture(t *testing.T) {
 
 func TestRemoveFixture(t *testing.T) {
 	bench := maps.Fixtures[maps.FixtureBench]
-	factory := RemoveFixture()
+	factory := RemoveFixture(bench)
 
 	t.Run("affected tiles", func(t *testing.T) {
 		m := floorMap(6, 6, 1, 1, 4, 4)
@@ -367,6 +367,13 @@ func TestRemoveFixture(t *testing.T) {
 
 		AddFixture(maps.Fixtures[maps.FixtureBench], nil).Command(m, 2, 2).Execute()
 		assert.ElementsMatch(t, []maps.Tile{{2, 2}, {3, 2}}, factory.Affected(m, 2, 2))
+	})
+
+	t.Run("a fixture of another kind is left", func(t *testing.T) {
+		m := floorMap(6, 6, 1, 1, 4, 4)
+		AddFixture(maps.Fixtures[maps.FixtureCrate], nil).Command(m, 2, 2).Execute()
+		assert.Nil(t, factory.Affected(m, 2, 2))
+		assert.Len(t, RemoveFixture(maps.Fixtures[maps.FixtureCrate]).Affected(m, 2, 2), 1)
 	})
 
 	t.Run("execute clears the fixture and its walls", func(t *testing.T) {
@@ -538,7 +545,7 @@ func TestNothingIsTakenFromUnderOrPutOverWhatIsOnTheFloor(t *testing.T) {
 		assert.Nil(t, RemoveFloor(nil).Affected(m, 3, 2), "under the bottom of the bench")
 		assert.Len(t, RemoveFloor(nil).Affected(m, 2, 3), 1, "beside the bench")
 
-		RemoveFixture().Command(m, 2, 2).Execute()
+		RemoveFixture(bench).Command(m, 2, 2).Execute()
 		assert.Len(t, RemoveFloor(nil).Affected(m, 2, 2), 1, "once the bench is gone")
 	})
 

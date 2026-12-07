@@ -29,6 +29,7 @@
     {"name": "world/item/vent", "file": "world/item/vent.png"},
     {"name": "world/item/patient", "file": "world/item/patient.png"},
     {"name": "world/item/switch", "file": "world/item/switch.png"},
+    {"name": "world/item/surface", "file": "world/item/surface.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}

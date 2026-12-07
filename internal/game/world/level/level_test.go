@@ -280,6 +280,34 @@ func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
 	assert.Len(t, w.Switches(), 2)
 }
 
+// A surface item makes its room start with no air, where the same room without one starts full
+// and empties through its hole, and one in a room with no hole is a problem that is told.
+func TestEditedLevelStartsTheRoomOfASurfaceWithNoAir(t *testing.T) {
+	holed := maps.NewTestMap()
+	holed.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
+	surface := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemSurface, Tile: maps.Tile{Row: row, Col: col}}
+	}
+	pressure := func(w *world.World) float64 { return float64(w.RoomState(w.Rooms.At(1, 1)).Pressure) }
+
+	without := Edited(holed, maps.NewItems())
+	assert.Empty(t, without.Outdoors)
+	w := world.New(holed, navmesh.Construct(holed))
+	assert.Empty(t, PlaceBase(w, without))
+	assert.InDelta(t, 1, pressure(w), 0.001, "a room with a hole starts full without the item")
+
+	with := Edited(holed, maps.NewItems(surface(1, 1), surface(0, 0)))
+	assert.Equal(t, []maps.Tile{{Row: 1, Col: 1}}, with.Outdoors, "without the one that is not on floor")
+	w = world.New(holed, navmesh.Construct(holed))
+	assert.Empty(t, PlaceBase(w, with))
+	assert.Zero(t, pressure(w))
+
+	sealed := maps.NewTestMap()
+	problems := PlaceBase(world.New(sealed, navmesh.Construct(sealed)), Edited(sealed, maps.NewItems(surface(1, 1))))
+	require.Len(t, problems, 1)
+	assert.ErrorAs(t, problems[0], &world.OutdoorsProblem{})
+}
+
 // The vent ends of a map are joined by the links they hold, and one with none is a problem that
 // is told.
 func TestEditedLevelJoinsTheVentEndsByTheirLinks(t *testing.T) {
