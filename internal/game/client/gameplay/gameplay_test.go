@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
+	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -266,10 +267,9 @@ func TestLoadLevelPlaysTheSavedMap(t *testing.T) {
 	assert.Equal(t, level.Default().TileMap, played.TileMap, "the default map is played when asked for")
 }
 
-// A saved map that cannot be read is not replaced by the default level: the view that New
-// returns ends the game with an error that names the file, once it is initialized on the
-// game's thread.
-func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
+// A saved map that cannot be read is not replaced by the default level: New returns the main
+// menu, which says in its notices what could not be read, and the game goes on.
+func TestNewShowsTheMainMenuOnASavedMapItCannotRead(t *testing.T) {
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.WriteFile(savedmap.Path, []byte{0x04}, 0o644))
 
@@ -277,12 +277,15 @@ func TestNewFailsOnASavedMapItCannotRead(t *testing.T) {
 	require.Error(t, err)
 
 	engineCtx := clienttest.EngineContext()
-	v := New(engineCtx, nil)
-	require.NoError(t, engineCtx.Err(), "a game is built off the game's thread, and does not end the game from there")
+	screens := menu.NewScreens(engineCtx, nil)
+	v := New(engineCtx, screens)
+	assert.NotNil(t, v)
+	assert.NoError(t, engineCtx.Err(), "the game is not ended by a map it cannot read")
 
-	v.Init()
-	require.Error(t, engineCtx.Err())
-	assert.Contains(t, engineCtx.Err().Error(), savedmap.Path)
+	notices := screens.Notices()
+	require.Len(t, notices, 1)
+	assert.True(t, notices[0].Error)
+	assert.Contains(t, notices[0].Text, savedmap.Path)
 
 	// The default map is still playable beside a file that cannot be read.
 	t.Setenv(defaultMapEnvVar, "default")

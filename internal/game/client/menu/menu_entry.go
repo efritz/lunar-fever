@@ -15,6 +15,11 @@ type MenuEntry struct {
 	// label is the text as it is drawn, in capitals, which is made once and not on every
 	// frame the menu is up.
 	label string
+
+	// shownMs is how long the entry has been in a menu that is up, and fades it in while it
+	// is under entryFadeMs: an entry added to a menu that is up (the update, once the check
+	// finds one) appears and does not jump in.
+	shownMs int64
 }
 
 // NewMenuEntry returns an entry with the given label that calls onSelect when it is chosen.
@@ -36,24 +41,61 @@ func (e *MenuEntry) Init() {
 
 func (e *MenuEntry) Exit() {}
 
-func (e *MenuEntry) Update(elapsedMs int64, selected bool) {}
+func (e *MenuEntry) Update(elapsedMs int64, selected bool) {
+	if e.shownMs < entryFadeMs {
+		e.shownMs += elapsedMs
+	}
+}
 
-// Render draws the entry on the line of the given index, dimmed unless it is selected, at
-// the given alpha of the menu it belongs to.
-func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha float32) {
-	a := alpha
-	if !selected {
-		a *= 0.5
+// rowTop is the top of the row of the entry at the index, which is where the mouse chooses
+// it and the highlight is drawn.
+func rowTop(index int) float32 {
+	return float32(entriesTop+entryStep*index) - entryAbove
+}
+
+// rowAt returns the index of the row the point is in, or -1 when it is in none.
+func rowAt(x, y float32, count int) int {
+	if x < menuLeft-16 || x >= menuLeft-16+entryWidth {
+		return -1
 	}
 
+	for i := 0; i < count; i++ {
+		if top := rowTop(i); y >= top && y < top+entryHeight {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// Render draws the entry in the row of the given index at the given alpha of the menu it
+// belongs to. The selected entry is in the color of the fever, with a bar and a highlight
+// beside and behind it, and the others are dimmed.
+func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha float32) {
+	if e.shownMs < entryFadeMs {
+		alpha *= float32(e.shownMs) / entryFadeMs
+	}
+
+	top := rowTop(index)
+	color := dimTextColor(alpha)
+	x := float32(menuLeft)
+
 	e.SpriteBatch.Begin()
+	if selected {
+		color = feverColor(alpha)
+		x += 12
+
+		e.SpriteBatch.FillRect(menuLeft-16, top, entryWidth, entryHeight, highlightColor(alpha))
+		e.SpriteBatch.FillRect(menuLeft-16, top, 4, entryHeight, feverColor(alpha))
+	}
+
 	e.SpriteBatch.DrawText(
 		e.Font,
-		float32(128),
-		float32(128+32*index),
+		x,
+		float32(entriesTop+entryStep*index),
 		e.label,
-		rendering.WithTextScale(0.4),
-		rendering.WithTextColor(rendering.Color{1, 1, 1, a}),
+		rendering.WithTextScale(entryScale),
+		rendering.WithTextColor(color),
 	)
 	e.SpriteBatch.End()
 }

@@ -94,8 +94,8 @@ refuses a manifest that was not signed by the owner, wherever it came from.
   is not read in its place.
 - **A build that holds no key is a development build.** A bare `go build` or `./scripts/run.sh`
   is not a release and cannot be made one: `release-build.sh` is the only thing that links
-  keys. Such a game prints `this build holds no public key: the update is not verified by a
-  signature` when it checks, and compares the `.sum256` as before. A key that cannot be read
+  keys. Such a game says `this build holds no public key: the update is not verified by a
+  signature` when it checks (`updates.NoKeyNotice`, in the notices of the main menu), and compares the `.sum256` as before. A key that cannot be read
   is an error and not an unverified game, so a mistyped key is never read as none.
 - **Making the keys:** `./scripts/go.sh run ./cmd/relsign generate` prints a new pair, each
   line saying where its value goes. Nothing is written to disk.
@@ -177,9 +177,10 @@ imports nothing from `internal`.
 
 ## The update check
 
-`internal/updates`, asked once where the program starts
-(`cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network. A game
-started with `LUNAR_FEVER_START=gameplay` does not ask at all.
+`internal/updates`, started once where the program starts (`Screens.StartUpdateCheck`, called
+from `cmd/lunar-fever/main.go`) and never when a menu is made: it waits on the network, so it runs on a
+goroutine, and the main menu is up and usable from the first frame ([the
+client](./client.md#menus-and-screens)). A game started with `LUNAR_FEVER_START=gameplay` does not ask at all.
 
 - **An update is a binary that differs from the one running, in a release that is not
   older.** The game compares the SHA-256 of the file it is running with the published
@@ -192,8 +193,11 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   tree had changes: `scripts/run.sh` links that in, and a bare `go build` leaves `dev`. A
   manifest without a version, from a release before there was one, leaves the entry as
   `Download update`.
-- **A check that fails costs only the menu entry.** The game prints the error and shows the
-  main menu without "Download update". A response that is not a 200 is an error, so that an
+- **The entry is added when the check has finished, at the bottom of the menu** under Exit,
+  and only if there is an update: until then the menu has Play, Tile editor, and Exit. A game
+  that is quit while the check waits does not wait for it.
+- **A check that fails costs only the menu entry.** The main menu says the error in red at the
+  bottom left (`update check: ...`) and has no "Download update". A response that is not a 200 is an error, so that an
   error page is never read as a manifest or a checksum. Each request of the check gives up
   after five seconds, and the download of the binary after five minutes.
 - **Choosing "Download update" does not stop the game.** The binary is fetched on a goroutine
@@ -202,9 +206,10 @@ started with `LUNAR_FEVER_START=gameplay` does not ask at all.
   cannot be fetched, verified, or put in place is said under the entries as `Update failed:
   <error>`, and the game is left to play. Choosing the entry again while a download is under
   way does nothing.
-- The check itself (`NewUpdater`, `HasUpdate`) runs in the function that makes the first
-  view, before the first frame, so a server that does not answer holds the window back for
-  as long as its requests wait, five seconds each.
+- The check itself (`NewUpdater`, `HasUpdate`) runs off the game's thread. `NewUpdater` is
+  given a function for what a build says of its check (`NoKeyNotice`) and prints nothing,
+  since the game is drawing; a server that does not answer is waited for by that goroutine
+  alone, five seconds for each request.
 - `Update` (`Download` and then `Install`) fetches the binary, verifies it against the checksum it was offered, writes it
   beside the running one, renames the running one aside, renames the new one into place,
   removes the one it renamed aside, and restarts into it. The checksum is the one of the manifest, which a release

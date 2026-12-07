@@ -1,7 +1,6 @@
 package menu
 
 import (
-	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
@@ -22,6 +21,7 @@ func (s *Screens) EditorMenu(editor *editor.Editor) view.View {
 		delegate := &EditorMenu{Context: s.engineCtx, editor: editor, transition: transition}
 
 		menu := NewMenu(s.engineCtx, transition, delegate)
+		menu.SetTitle("TILE EDITOR", "")
 		menu.AddEntry("Save", func() { delegate.saveErr = editor.Save() })
 		menu.AddEntry("Cancel", transition.Close)
 		menu.AddEntry("Main menu", s.load(s.MainMenu))
@@ -41,26 +41,25 @@ func (m *EditorMenu) Update(elapsedMs int64, hasFocus bool) {
 	}
 }
 
+// Render says under the title whether what is edited is saved.
 func (m *EditorMenu) Render(elapsedMs int64) {
 	alpha := m.transition.Alpha()
 
-	m.SpriteBatch.Begin()
-	m.SpriteBatch.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, rendering.Color{0, 0, 0, 0.75 * alpha})
-
-	status := "All changes saved"
+	status, color := "All changes saved", dimTextColor(alpha)
 	if m.saveErr != nil {
-		status = "Save failed: " + m.saveErr.Error()
+		status, color = "Save failed: "+m.saveErr.Error(), errorColor(alpha)
 	} else if m.editor.HasUnsavedChanges() {
-		status = "Unsaved changes"
+		status, color = "Unsaved changes", noteColor(alpha)
 	}
 
+	m.SpriteBatch.Begin()
 	m.SpriteBatch.DrawText(
 		m.Font,
-		float32(128),
-		float32(96),
-		status,
-		rendering.WithTextScale(0.25),
-		rendering.WithTextColor(rendering.Color{1, 1, 1, 0.5 * alpha}),
+		menuLeft,
+		subtitleBaseline,
+		fit(m.Font, status, subtitleScale, 800),
+		rendering.WithTextScale(subtitleScale),
+		rendering.WithTextColor(color),
 	)
 	m.SpriteBatch.End()
 }

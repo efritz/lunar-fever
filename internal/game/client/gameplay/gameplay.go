@@ -59,12 +59,13 @@ type Gameplay struct {
 // setTransitionOnTime(250);
 
 // New returns a new game, which opens its menus from the given screens. It plays the
-// map saved from the editor if there is one. If that map cannot be read, it returns a view
-// that ends the game with the error.
+// map saved from the editor if there is one. If that map cannot be read, it returns the main
+// menu, which says why in its notices.
 func New(engineCtx *window.Context, screens *menu.Screens) view.View {
 	played, err := loadLevel()
 	if err != nil {
-		return &unplayable{engineCtx: engineCtx, err: err}
+		screens.Report(err)
+		return screens.MainMenu()
 	}
 
 	return newGameplay(engineCtx, screens, played)
@@ -97,21 +98,6 @@ func loadLevel() (level.Level, error) {
 
 	return level.Edited(tileMap, items), nil
 }
-
-// unplayable is the view of a game whose level could not be loaded. A game is built off
-// the game's thread while a spinner turns (menu.Load), where it can neither return an
-// error nor end the game, so the failure waits here for Init, which runs on the game's
-// thread and ends the game with it. Nothing is updated or drawn after that.
-type unplayable struct {
-	engineCtx *window.Context
-	err       error
-}
-
-func (v *unplayable) Init()              { v.engineCtx.Fail(v.err) }
-func (v *unplayable) Exit()              {}
-func (v *unplayable) Update(int64, bool) {}
-func (v *unplayable) Render(int64)       {}
-func (v *unplayable) IsOverlay() bool    { return false }
 
 // newGameplay returns a game over a level: its world, the systems that update and draw it,
 // and everything the level places in it.

@@ -9,25 +9,68 @@ import (
 	"github.com/efritz/lunar-fever/internal/updates"
 )
 
-// CheckForUpdate asks the release server whether there is a binary newer than the one
-// running, and has the main menu offer it when there is. It is asked once, where the program
-// starts, and not each time the main menu is made: it waits on the network.
-func (s *Screens) CheckForUpdate() error {
-	updater, err := updates.NewUpdater()
+// checkResult is what the check for an update answered: the offer, which is nil when there is
+// no update, or why there is none.
+type checkResult struct {
+	offer updateOffer
+	err   error
+}
+
+// StartUpdateCheck asks the release server, off the game's thread, whether there is a binary
+// newer than the one running, and returns at once. The main menu offers the update at the
+// bottom of its entries when the answer comes and there is one, and says in its notices why
+// there is none when the check failed. It is started once, where the program starts, and not
+// each time the main menu is made: it waits on the network. It is called from the game's
+// thread, and a check that never returns holds nothing: the game does not wait for it, not
+// even to quit.
+func (s *Screens) StartUpdateCheck() {
+	if s.checked != nil {
+		return
+	}
+
+	// The channel holds the answer until an update takes it, so the goroutine never waits
+	// for a menu.
+	checked := make(chan checkResult, 1)
+	s.checked = checked
+
+	check := s.check
+	go func() {
+		offer, err := check(s.Note)
+		checked <- checkResult{offer, err}
+	}()
+}
+
+// takeCheck takes the answer of the check if it has come, and does nothing while it has not.
+// It is called on the game's thread.
+func (s *Screens) takeCheck() {
+	select {
+	case result := <-s.checked:
+		s.checked = nil
+
+		if result.err != nil {
+			s.Report(fmt.Errorf("update check: %w", result.err))
+		} else if result.offer != nil {
+			s.update = result.offer
+		}
+
+	default:
+	}
+}
+
+// checkRelease asks the release server for an update, and returns it only if the binary that
+// is published differs from the one running. notify is told what a build says of its check.
+func checkRelease(notify func(string)) (updateOffer, error) {
+	updater, err := updates.NewUpdater(notify)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	hasUpdate, err := updater.HasUpdate()
-	if err != nil {
-		return err
+	if err != nil || !hasUpdate {
+		return nil, err
 	}
 
-	if hasUpdate {
-		s.update = updater
-	}
-
-	return nil
+	return updater, nil
 }
 
 // updateLabel returns the text of the entry that offers an update from the current version
@@ -62,22 +105,59 @@ func (s *Screens) MainMenu() view.View {
 }
 
 func (s *Screens) mainMenu(transition *view.Transition) *Menu {
-	var delegate MenuDelegate
-	var install *updateInstall
-	if s.update != nil {
-		install = &updateInstall{Context: s.engineCtx, offer: s.update}
-		delegate = install
-	}
+	main := &mainDelegate{screens: s}
 
-	menu := NewMenu(s.engineCtx, transition, delegate)
-	if install != nil {
-		menu.AddEntry(updateLabel(s.update.Versions()), install.start)
-	}
+	menu := NewMenu(s.engineCtx, transition, main)
+	menu.SetTitle("LUNAR FEVER", "Infect every scientist before the base is lost.")
+	menu.SetNotices(s.Notices)
 	menu.AddEntry("Play", s.load(s.Gameplay))
 	menu.AddEntry("Tile editor", s.load(s.Editor))
 	menu.AddEntry("Exit", s.engineCtx.Quit)
 
+	main.menu = menu
+	main.offerUpdate()
+
 	return menu
+}
+
+// mainDelegate is what is particular to the main menu: the update. The menu is up before
+// the check for one has answered, and the entry that offers it is added at the bottom, under
+// Exit, when it has and there is one.
+type mainDelegate struct {
+	screens *Screens
+	menu    *Menu
+
+	// install is the update the menu offers, and nil until it does.
+	install *updateInstall
+}
+
+// offerUpdate adds the entry of the update if there is one and it is not there yet.
+func (d *mainDelegate) offerUpdate() {
+	if d.install != nil || d.screens.update == nil {
+		return
+	}
+
+	d.install = &updateInstall{Context: d.screens.engineCtx, offer: d.screens.update}
+	d.menu.AddEntry(updateLabel(d.screens.update.Versions()), d.install.start)
+}
+
+func (d *mainDelegate) Init() {}
+
+func (d *mainDelegate) Exit() {}
+
+func (d *mainDelegate) Update(elapsedMs int64, hasFocus bool) {
+	d.screens.takeCheck()
+	d.offerUpdate()
+
+	if d.install != nil {
+		d.install.Update(elapsedMs, hasFocus)
+	}
+}
+
+func (d *mainDelegate) Render(elapsedMs int64) {
+	if d.install != nil {
+		d.install.Render(elapsedMs)
+	}
 }
 
 // updateInstall takes the update that the main menu offers, and says in the menu how that is
@@ -149,8 +229,8 @@ func (u *updateInstall) Render(elapsedMs int64) {
 
 	u.SpriteBatch.Begin()
 	u.SpriteBatch.DrawText(
-		u.Font, 128, 128+32*5, u.status,
-		rendering.WithTextScale(0.25), rendering.WithTextColor(rendering.Color{1, 1, 1, 0.5}),
+		u.Font, menuLeft, entriesTop+entryStep*4, fit(u.Font, u.status, 0.3, 800),
+		rendering.WithTextScale(0.3), rendering.WithTextColor(noteColor(1)),
 	)
 	u.SpriteBatch.End()
 }

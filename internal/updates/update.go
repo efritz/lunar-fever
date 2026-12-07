@@ -44,9 +44,15 @@ type Updater struct {
 	updateVersion  string
 }
 
+// NoKeyNotice is what a build that holds no public key says of its check: nothing it finds on
+// the server is verified by a signature.
+const NoKeyNotice = "this build holds no public key: the update is not verified by a signature"
+
 // NewUpdater asks the release server which binary is current for this platform. An updater
-// that found none reports no update.
-func NewUpdater() (*Updater, error) {
+// that found none reports no update. A build with no public key says so to notify, once for
+// each check, before the request is made: the game is drawing meanwhile, so the message is
+// handed to the caller and not printed.
+func NewUpdater(notify func(string)) (*Updater, error) {
 	// The check below waits on the network, which gives a game that an update on Windows
 	// started the time it takes the game that started it to exit and let go of its binary.
 	defer removeOldBinary()
@@ -56,7 +62,7 @@ func NewUpdater() (*Updater, error) {
 		return nil, err
 	}
 	if len(keys) == 0 {
-		fmt.Println("this build holds no public key: the update is not verified by a signature")
+		notify(NoKeyNotice)
 	}
 
 	current, err := parseReleaseTime(releaseTime)

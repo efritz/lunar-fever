@@ -71,8 +71,9 @@ says a release does not cover. Each waits on the owner or on a machine:
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
   leaves is an npc with the behavior `BehaviorReroute` whatever it was.
-- The panel of the end of a game is text over the picture of the pause menu, in no art style
-  of its own ([explanation/client.md](../docs/explanation/client.md#menus-and-screens)). The game
+- The menus that list entries are one placeholder style of rectangles and the font, with no art
+  ([explanation/client.md](../docs/explanation/client.md#menus-and-screens)); the feedback box and
+  the objective panel are not in it, and the pause sprite `Icons.Pause` is drawn by nothing. The game
   ends the moment the outcome is decided, so the player does not see the last infection or death
   play out, and a map from the editor with no npc is won in its first update.
 - Every living scientist is a viable host, so one sealed behind a locked door or in the rover

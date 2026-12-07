@@ -33,15 +33,17 @@ func (o *fakeOffer) Install(contents []byte) error {
 	return o.installErr
 }
 
-// mainMenuWith returns a main menu offering the update, and the context it is in.
+// mainMenuWith returns a main menu offering the update, with the entry of the update (the
+// last) selected, and the context it is in.
 func mainMenuWith(offer *fakeOffer) (*Menu, *updateInstall, *window.Context) {
 	engineCtx := &window.Context{
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 
 	menu := (&Screens{engineCtx: engineCtx, update: offer}).mainMenu(nil)
+	tap(menu, engineCtx, glfw.KeyUp)
 
-	return menu, menu.delegate.(*updateInstall), engineCtx
+	return menu, menu.delegate.(*mainDelegate).install, engineCtx
 }
 
 // awaitUpdateStatus updates the menu until the update says something other than from.

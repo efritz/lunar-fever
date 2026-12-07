@@ -410,12 +410,30 @@ breaches.
   (`cmd/lunar-fever/main.go`) and handed to both. That is what keeps the packages from
   importing each other.
 - A menu is a list of entries and what each does, inside a transition, so it fades
-  ([engine.md](./engine.md)). Up and down move through the entries and wrap, and enter
-  chooses.
+  ([engine.md](./engine.md)). It is one type, `Menu` (`menu/menu.go`), which the main,
+  pause, end, and editor menus all are, with a delegate for what is particular to each, so
+  how an entry is chosen is read in one place:
+  - Up and down move through the entries and wrap, and enter chooses.
+  - **The mouse chooses too.** A mouse that moves onto an entry selects it (the highlight
+    follows it), and a click on an entry chooses it. A mouse at rest does not take the
+    selection back from the keys, and a click is not read while the menu is fading in, so
+    the click that opened it does not choose what is under it. The row of an entry is
+    `entryWidth` by `entryHeight` at its place in the column (`rowAt`, `menu_entry.go`).
+  - **One style draws them** (`menu/style.go`): a dark backdrop with scanlines and a glow of
+    the fever's green rising from the bottom, a column at the left holding the title with its
+    rule and a line under it (`SetTitle`), the entries, and the notices at the bottom. The
+    selected entry is green on a highlight with a bar, the others are dimmed, and an entry
+    added to a menu that is up fades in over `entryFadeMs`. A menu draws no art: a new menu
+    is a `Menu` and gets the look, and a color or a size is changed in `style.go` only.
+  - **Notices** are the lines a screen has at its bottom left for what went wrong or what to
+    know (`Screens.Report` for an error, red; `Screens.Note` for a line to know, amber; both
+    from any thread, each said once). The main menu shows them, so that a failed check for an
+    update or a map that cannot be read is seen in the window and not written to a terminal
+    that the rate line overwrites.
 
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
-  | main      | Download update (when there is one), Play, Tile editor, Exit              | starting the game          |
+  | main      | Play, Tile editor, Exit, and Download update under them when there is one | starting the game          |
   | pause     | Resume, Main menu, Feedback, Exit. Space resumes as well; escape does not | escape in the game         |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
@@ -433,6 +451,13 @@ breaches.
   not updated beneath it, as beneath the pause menu. Play again loads a new game from the
   same screens as the main menu's Play. A map from the editor with no npc on it is won in its
   first update.
+- **The main menu is up before the check for an update has answered**
+  (`Screens.StartUpdateCheck`, `menu/menu_main.go`, [releases.md](./releases.md#the-update-check)).
+  The check runs on a goroutine that leaves its answer in a channel of one, which the menu
+  takes on an update of the game's thread: an update becomes the last entry, an error a
+  notice, and a check that never answers costs nothing, since nothing waits for it, quitting
+  included. A map saved from the editor that cannot be read is an error that way as well:
+  `gameplay.New` reports it and returns the main menu.
 - **The feedback box is a view over the pause menu** (`menu/menu_feedback.go`), and takes
   its focus, so a space typed in it resumes nothing. It reads the characters the keyboard
   typed and not keys ([engine.md](./engine.md#input-and-the-camera)), and takes the

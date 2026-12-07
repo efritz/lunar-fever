@@ -43,11 +43,10 @@ func main() {
 			return screens.Gameplay()
 		}
 
-		// The game is playable without the release server, so a check that fails only costs
-		// the menu its update entry.
-		if err := screens.CheckForUpdate(); err != nil {
-			fmt.Fprintln(os.Stderr, "update check:", err)
-		}
+		// The game is playable without the release server, so the menu is up at once and the
+		// check runs beside it: a check that fails is said in the menu, and one that finds an
+		// update gives the menu an entry.
+		screens.StartUpdateCheck()
 
 		return screens.MainMenu()
 	})

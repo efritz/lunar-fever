@@ -20,6 +20,15 @@ type Screens struct {
 	// was looked for.
 	update updateOffer
 
+	// check is how the release server is asked whether there is an update, and checked is
+	// where the check that is under way leaves its answer, nil when none is. They are read
+	// and written on the game's thread only: the goroutine of a check touches the channel.
+	check   func(notify func(string)) (updateOffer, error)
+	checked chan checkResult
+
+	// notices is what the menus say of what went wrong, from any thread.
+	notices notices
+
 	// sendFeedback sends the release server what a player wrote in the feedback box. It
 	// waits on the network.
 	sendFeedback func(text string) error
@@ -31,14 +40,31 @@ func NewScreens(engineCtx *window.Context, newGameplay func(engineCtx *window.Co
 		engineCtx:    engineCtx,
 		newGameplay:  newGameplay,
 		sendFeedback: updates.SendFeedback,
+		check:        checkRelease,
 	}
 }
 
+// Report puts an error in the notices of the menus, from any thread.
+func (s *Screens) Report(err error) {
+	s.notices.add(Notice{Text: err.Error(), Error: true})
+}
+
+// Note puts a line the player should know in the notices of the menus, from any thread.
+func (s *Screens) Note(text string) {
+	s.notices.add(Notice{Text: text})
+}
+
+// Notices returns what the menus have said so far, oldest first.
+func (s *Screens) Notices() []Notice {
+	return s.notices.all()
+}
+
 // Offline makes the screens send nothing to the network: feedback that is written in the box is
-// not sent, and the box says so. It is for a program that plays the game by script, which must
-// not post to the release server whatever keys it presses.
+// not sent, and the box says so, and no update is looked for. It is for a program that plays
+// the game by script, which must not post to the release server whatever keys it presses.
 func (s *Screens) Offline() *Screens {
 	s.sendFeedback = func(string) error { return errOffline }
+	s.check = func(func(string)) (updateOffer, error) { return nil, errOffline }
 	return s
 }
 

@@ -46,6 +46,8 @@ Open with the backtick. It holds every key of the game while it is open.
 | Input                | Does                                     | Read in                                                |
 | -------------------- | ---------------------------------------- | ------------------------------------------------------ |
 | up, down, enter      | move through the entries, choose one     | `internal/game/client/menu/menu.go`                    |
+| mouse                | over an entry, selects it                | the same                                               |
+| left click           | on an entry, chooses it                  | the same                                               |
 | space                | in the pause menu, closes it             | `menu/menu_pause.go`                                   |
 | typing, backspace, enter, escape | in the feedback box: write, delete, send, leave | `menu/menu_feedback.go`                         |
 

@@ -110,8 +110,9 @@ sounds of the game are the first ([audio.md](../explanation/audio.md)): `dev/sou
 - Options that are functions (`WithRotation`, `WithColor`) are for draws alone, where most
   calls give none. Whatever is set up once takes a struct (`window.Config`,
   `profiling.Options`).
-- The game has no logger. What goes wrong and does not stop the game is printed to stderr
-  with what it was about (`update check: ...`). The release server, which runs unattended,
+- The game has no logger. What goes wrong and does not stop the game is, where a menu is up,
+  a notice of it (`Screens.Report`, with what it was about: `update check: ...`), and
+  otherwise printed to stderr. The release server, which runs unattended,
   logs with `log/slog`.
 - **A setting from outside is an environment variable named `LUNAR_FEVER_...`**, so that
   the game takes no flags. Each is read in one place, where the program starts or where the
