@@ -62,7 +62,10 @@ func (s *npcMovementSystem) door(npc entity.Entity, path *PathfindingComponent) 
 		return
 	}
 
-	s.askDoorway(npc, ahead, world.ActionOpenDoor, &path.door, true)
+	// Where the air of the chamber is not that of its side, the first choice is to bring it to
+	// it, and the npc asks for the door again once that is done, and while it is grey.
+	action := s.AirLockFirstAction(ahead)
+	s.askDoorway(npc, ahead, action, &path.door, action == world.ActionOpenDoor)
 }
 
 // doorwayHalfWidthMargin is how much farther than its reach from the middle of a doorway an
@@ -123,6 +126,15 @@ func (s *npcMovementSystem) doorwayAhead(npc entity.Entity, path *PathfindingCom
 	}
 
 	nodes := s.Base.NavigationGraph.Nodes
+
+	// An npc that has come up to a doorway that is shut stands in its node, and waits there for
+	// the air to be right, so the doorway is the one ahead of it still
+	if at < len(planned.route) && planned.route[at] < len(nodes) && nodes[planned.route[at]].Door {
+		if edge, ok := s.AirLockDoorwayAt(planned.route[at]); ok && !s.DoorHeld(edge) {
+			return edge, true
+		}
+	}
+
 	for _, next := range planned.route[at+1:] {
 		if next < len(nodes) && nodes[next].Door {
 			return s.AirLockDoorwayAt(next)

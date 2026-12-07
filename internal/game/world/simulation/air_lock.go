@@ -36,5 +36,14 @@ func AirLockScenarios() []Scenario {
 			Others: []Actor{npc("npc-2", 2, 8, click(2, 2))},
 			Base:   base,
 		},
+
+		// The same with room B breached, which the one who comes from room B has no air in. The
+		// chamber is brought to the air of each side before its door opens, and room A keeps its
+		// air, which fell to 0.84 when an npc came in with the door of the vacuum open
+		{
+			Name: "air-lock-both-ways-breached", Start: maps.TileCenter(2, 2), Inputs: []Input{click(2, 8)}, DurationMs: 60000,
+			Others: []Actor{npc("npc-2", 2, 8, click(2, 2))},
+			Base:   base, Breaches: []Breach{hullB},
+		},
 	}
 }

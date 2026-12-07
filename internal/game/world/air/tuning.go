@@ -35,6 +35,20 @@ type Tuning struct {
 
 	// MinBurstStrength is the difference in pressure below which a burst is over.
 	MinBurstStrength float32
+
+	// MatchMargin is how far apart the pressures of an air lock's chamber and of the room on
+	// one side of it can be for the two to count as the same, which lets the door on that side
+	// open.
+	MatchMargin float32
+
+	// SteadyPerSecond is the change in a room's pressure, for each second, under which the
+	// pressure counts as steady and so as one that can be read. A room that is emptying,
+	// filling, or evening out with another by more than this is not.
+	SteadyPerSecond float32
+
+	// CycleMs is how long it takes to bring a chamber from no air to full pressure or back, in
+	// milliseconds. A chamber that has less to go takes less.
+	CycleMs float32
 }
 
 // DefaultTuning returns the numbers that the air was tuned to by hand.
@@ -47,5 +61,8 @@ func DefaultTuning() Tuning {
 		BurstForce:        2.0,
 		BurstFalloffTiles: 4,
 		MinBurstStrength:  0.02,
+		MatchMargin:       0.05,
+		SteadyPerSecond:   0.005,
+		CycleMs:           4000,
 	}
 }

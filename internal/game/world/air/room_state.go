@@ -9,12 +9,24 @@ type RoomState struct {
 	// Pressure is how much air the room holds for its size: one in a sealed base, and
 	// zero in the vacuum outside.
 	Pressure float32
+
+	// Drift is how much the pressure changed each second over the last update, which says
+	// whether it is steady (Steady). It is worked out by Track.
+	Drift float32
+
+	// Held is true while the room is being brought to Target, and after, until Release: Refill
+	// leaves it alone. It is a chamber of an air lock that has been pressurized or depressurized.
+	Held   bool
+	Target float32
+
+	// last is the pressure at the end of the update before.
+	last float32
 }
 
 func newRoomStates(partition *rooms.Partition) []RoomState {
 	states := []RoomState{{}}
 	for range partition.Rooms() {
-		states = append(states, RoomState{Pressure: 1})
+		states = append(states, RoomState{Pressure: 1, last: 1})
 	}
 
 	return states
@@ -30,7 +42,8 @@ func (a *Air) Empty(partition *rooms.Partition, row, col int) bool {
 		return false
 	}
 
-	a.roomState(id).Pressure = 0
+	state := a.roomState(id)
+	state.Pressure, state.last = 0, 0
 	return true
 }
 
@@ -42,7 +55,9 @@ func (a *Air) SetPressure(id rooms.ID, pressure float32) bool {
 		return false
 	}
 
-	a.roomState(id).Pressure = min(1, max(0, pressure))
+	state := a.roomState(id)
+	state.Pressure = min(1, max(0, pressure))
+	state.last = state.Pressure
 	return true
 }
 
@@ -60,7 +75,7 @@ func (a *Air) RoomState(id rooms.ID) RoomState {
 // until something says otherwise.
 func (a *Air) roomState(id rooms.ID) *RoomState {
 	for int(id) >= len(a.roomStates) {
-		a.roomStates = append(a.roomStates, RoomState{Pressure: 1})
+		a.roomStates = append(a.roomStates, RoomState{Pressure: 1, last: 1})
 	}
 
 	return &a.roomStates[id]

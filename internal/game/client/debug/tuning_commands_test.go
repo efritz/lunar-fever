@@ -43,7 +43,8 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "rover.straighten_rate = 3", lines[39])
 	assert.Equal(t, "air.refill_per_second = 0.05", lines[40])
 	assert.Equal(t, "air.min_burst_strength = 0.02", lines[46])
-	assert.Equal(t, "steering.desired_speed = 0.15", lines[47])
+	assert.Equal(t, "air.cycle_ms = 4000", lines[49])
+	assert.Equal(t, "steering.desired_speed = 0.15", lines[50])
 	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-1])
 }
 

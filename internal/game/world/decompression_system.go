@@ -39,6 +39,11 @@ func (s *decompressionSystem) onWallBreached(e WallBreachedEvent) {
 }
 
 func (s *decompressionSystem) Process(elapsedMs int64) {
+	// A chamber that a door of has opened is left to the rooms it joins, and one that is being
+	// brought to a pressure is brought a step nearer.
+	s.releaseOpenChambers()
+	s.Air.Cycle(elapsedMs)
+
 	// A room that has been sealed fills again, whether or not air is leaving another.
 	s.Air.Refill(s.Rooms, elapsedMs)
 
@@ -47,6 +52,8 @@ func (s *decompressionSystem) Process(elapsedMs int64) {
 
 	// A vent passes air between rooms whatever the doors are doing.
 	s.Air.Ventilate(s.Rooms, s.TileMap, elapsedMs)
+
+	defer s.Air.Track(elapsedMs)
 
 	if len(s.Bursts) == 0 {
 		return

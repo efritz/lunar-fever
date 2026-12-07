@@ -73,6 +73,21 @@ func TestNpcsFromBothSidesOfAnAirLockAreNeverInBothDoorsAtOnce(t *testing.T) {
 	}
 }
 
+// With room B breached the air of room A is where it was whichever way the npcs come, since the
+// chamber is brought to the air of each side before its door opens.
+func TestNpcsFromBothSidesOfABreachedAirLockLeaveRoomAItsAir(t *testing.T) {
+	sim := OnMap(maps.NewAirLockTestMap())
+
+	result, lowest := lowestPressureOfA(sim, airLockScenario(t, "air-lock-both-ways-breached"))
+	require.Empty(t, result.Problems)
+	assert.Zero(t, result.OpenTogetherMs)
+	assert.Equal(t, float32(1), lowest, "the air of room A is where it was the whole way")
+
+	for _, track := range result.Tracks {
+		assert.NotEqual(t, int64(-1), track.Metrics().ArrivedAtMs, "%s arrives", track.Actor.Name)
+	}
+}
+
 // Each npc shuts the doorway it opened behind it, so that no doorway is left held, which
 // would keep the other of the chamber shut for good.
 func TestNpcsLeaveNoDoorwayOfAnAirLockHeld(t *testing.T) {

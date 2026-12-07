@@ -43,6 +43,20 @@ type AirLockRule func(w *World, request DoorRequest) Verdict
 // and one that only adds a reason to wait goes after them and Refuses.
 var airLockRules = []AirLockRule{
 	otherDoorwayShut,
+	chamberMatchesSide,
+}
+
+// chamberMatchesSide is the rule that keeps the air of a room with air in: a door of an air lock
+// opens only while the air of the chamber is the same as that of the room on its side, within a
+// margin, and both can be read. It refuses a door whose first place is Pressurize or
+// Depressurize, and one whose room is emptying, filling, or evening out, or whose chamber is
+// being brought to a pressure ([doorAir]).
+func chamberMatchesSide(w *World, request DoorRequest) Verdict {
+	if air := w.airOfDoorway(request.Lock, request.Doorway); air.action != ActionOpenDoor || !air.steady {
+		return Refuse
+	}
+
+	return Pass
 }
 
 // otherDoorwayShut is the rule that keeps the air in: a door of an air lock does not open

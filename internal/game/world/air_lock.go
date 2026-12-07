@@ -190,12 +190,10 @@ func (w *World) refreshAirLocks() {
 
 	kept := w.airLocks[:0]
 	for _, lock := range w.airLocks {
-		if w.Rooms.At(lock.Tile.Row, lock.Tile.Col) != lock.Room {
-			continue
-		}
-
 		doorways := w.doorwaysOf(lock.Room)
-		if len(doorways) != 2 {
+		if w.Rooms.At(lock.Tile.Row, lock.Tile.Col) != lock.Room || len(doorways) != 2 {
+			// A room that is no chamber any more is not held at a pressure
+			w.Air.Release(lock.Room)
 			continue
 		}
 

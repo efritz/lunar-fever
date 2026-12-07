@@ -60,6 +60,8 @@ const (
 	ActionTakeControl
 	ActionOpenDoor
 	ActionCloseDoor
+	ActionPressurizeDoor
+	ActionDepressurizeDoor
 )
 
 // Label returns the word for an action that a player is shown.
@@ -87,6 +89,10 @@ func (a Action) Label() string {
 		return "Open"
 	case ActionCloseDoor:
 		return "Close"
+	case ActionPressurizeDoor:
+		return "Pressurize"
+	case ActionDepressurizeDoor:
+		return "Depressurize"
 	default:
 		return ""
 	}
@@ -420,13 +426,26 @@ func doorwayChoices(choices []Choice, ctx *World, _ entity.Entity, target Intera
 	locked := ctx.DoorLocked(target.Edge)
 
 	// Open and Close are the choices of a door of an air lock. A door of none keeps the places,
-	// and has them grey, since a ring keeps its length.
+	// and has them grey, since a ring keeps its length. The third place of a door of an air lock
+	// is the one whose action follows the air: Open, or Pressurize or Depressurize.
 	_, _, airLock := ctx.AirLockOf(target.Edge)
+
+	first := Choice{Action: ActionOpenDoor}
+	if air, ok := ctx.airOfDoor(target.Edge); ok {
+		first.Action = air.action
+	}
+
+	switch first.Action {
+	case ActionOpenDoor:
+		first.Enabled = airLock && canHoldDoor(ctx, target.Edge, true)
+	default:
+		first.Enabled = ctx.canCycleChamber(target.Edge)
+	}
 
 	return append(choices,
 		Choice{Action: ActionLockDoor, Enabled: !locked},
 		Choice{Action: ActionUnlockDoor, Enabled: locked},
-		Choice{Action: ActionOpenDoor, Enabled: airLock && canHoldDoor(ctx, target.Edge, true)},
+		first,
 		Choice{Action: ActionCloseDoor, Enabled: airLock && canHoldDoor(ctx, target.Edge, false)},
 	)
 }
@@ -529,6 +548,8 @@ func actAtDoorway(ctx *World, _ entity.Entity, target Interactable, action Actio
 		return SetDoorLocked(ctx, target.Edge, false)
 	case ActionOpenDoor, ActionCloseDoor:
 		return SetDoorHeld(ctx, target.Edge, action == ActionOpenDoor)
+	case ActionPressurizeDoor, ActionDepressurizeDoor:
+		return ctx.CycleChamber(target.Edge)
 	}
 
 	return false

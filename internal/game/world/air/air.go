@@ -206,7 +206,7 @@ func (a *Air) Refill(partition *rooms.Partition, elapsedMs int64) bool {
 
 	for id := 1; id < len(a.roomStates); id++ {
 		state := &a.roomStates[id]
-		if state.Pressure >= 1 {
+		if state.Pressure >= 1 || state.Held {
 			continue
 		}
 
