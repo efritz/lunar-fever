@@ -340,6 +340,14 @@ func TestRunWithATuningFile(t *testing.T) {
 	assert.NotEqual(t, plainInfect, slow, "a number of the body is taken")
 	assert.Regexp(t, `(?m)^ +infected +npc at 6\d{3}ms$`, slow)
 
+	breach := []string{"-fixed=false", "-breach", "-closeups", "0"}
+	plainBreach, _ := simulate(t, breach...)
+	sealed, _ := simulate(t, append([]string{"-tuning", file(`{"air": {"vent_ms_per_tile": 60}}`)}, breach...)...)
+	assert.Equal(t, plainBreach, sealed, "the default number is the default")
+
+	slowVent, _ := simulate(t, append([]string{"-tuning", file(`{"air": {"vent_ms_per_tile": 600}}`)}, breach...)...)
+	assert.NotEqual(t, plainBreach, slowVent, "a number of the air is taken")
+
 	var stdout bytes.Buffer
 	err := run(append([]string{"-out", t.TempDir(), "-tuning", file(`{"motes": {"poison_lfe_sec": 1}}`)}, args...), &stdout)
 	require.Error(t, err)

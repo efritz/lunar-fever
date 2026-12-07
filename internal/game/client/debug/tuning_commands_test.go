@@ -36,10 +36,12 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 32, "every number of the motes, of the body, and of the rover")
+	assert.Len(t, lines, 39, "every number of the motes, of the body, of the rover, and of the air")
 	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
-	assert.Equal(t, "rover.straighten_rate = 3", lines[len(lines)-1])
+	assert.Equal(t, "rover.straighten_rate = 3", lines[31])
+	assert.Equal(t, "air.refill_per_second = 0.05", lines[32])
+	assert.Equal(t, "air.min_burst_strength = 0.02", lines[len(lines)-1])
 }
 
 func TestTuningCommandsReadAndChangeTheNumbersOfTheBody(t *testing.T) {
@@ -54,6 +56,17 @@ func TestTuningCommandsReadAndChangeTheNumbersOfTheBody(t *testing.T) {
 
 	reply, _ = tuningCommand(&numbers, "set body.inventory_capacity 2.5")
 	assert.Contains(t, reply, "is a whole number")
+}
+
+func TestTuningCommandsReadAndChangeTheNumbersOfTheAir(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	reply, _ := tuningCommand(&numbers, "get air.door_ms_per_tile")
+	assert.Equal(t, "air.door_ms_per_tile = 60", reply)
+
+	reply, _ = tuningCommand(&numbers, "set air.burst_force 3")
+	assert.Equal(t, "air.burst_force = 3", reply)
+	assert.Equal(t, float32(3), numbers.Air.BurstForce)
 }
 
 func TestTuningCommandsAnswerWhatIsWrong(t *testing.T) {

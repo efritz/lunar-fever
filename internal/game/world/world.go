@@ -202,7 +202,6 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		Rooms:   partition,
 
 		nodeRooms: roomsOfNodes(base, partition),
-		Air:       air.New(partition),
 
 		edgeBodies: map[maps.EdgeRef][]entity.Entity{},
 
@@ -230,6 +229,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
 
+	w.Air = air.New(partition, &w.Tuning.Air)
 	w.Motes = motes.New(w.atmosphere(), rand.New(rand.NewSource(settings.seed)), tileMap.Width(), tileMap.Height(), &w.Tuning.Motes)
 
 	return w

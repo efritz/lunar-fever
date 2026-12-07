@@ -22,13 +22,17 @@ type Air struct {
 
 	// ducts are the vents, which join two rooms that no door or hole does.
 	ducts []Duct
+
+	// tuning is the numbers the air runs on, read and never copied, so that what changes
+	// them changes the air.
+	tuning *Tuning
 }
 
-// New returns the air of a sealed base: every room full, and nothing moving.
-func New(partition *rooms.Partition) *Air {
-	return &Air{roomStates: newRoomStates(partition)}
+// New returns the air of a sealed base: every room full, and nothing moving. It runs on the
+// given tuning for as long as it lives.
+func New(partition *rooms.Partition, tuning *Tuning) *Air {
+	return &Air{roomStates: newRoomStates(partition), tuning: tuning}
 }
-
 // PressureForce returns the force on a body at a point from every burst under way.
 func (a *Air) PressureForce(point math.Vector) math.Vector {
 	var force math.Vector
@@ -78,8 +82,8 @@ func (a *Air) EdgeOpened(partition *rooms.Partition, tileMap *maps.TileMap, edge
 		side = side.Opposite()
 	}
 
-	if low.Room != rooms.Outside && high.Room != low.Room && high.Pressure-low.Pressure >= minBurstStrength {
-		burst := &Burst{Room: partition.At(tile.Row, tile.Col), Tile: tile, Side: side, Strength: high.Pressure - low.Pressure}
+	if low.Room != rooms.Outside && high.Room != low.Room && high.Pressure-low.Pressure >= a.tuning.MinBurstStrength {
+		burst := &Burst{Room: partition.At(tile.Row, tile.Col), Tile: tile, Side: side, Strength: high.Pressure - low.Pressure, tuning: a.tuning}
 		burst.flow(tileMap, nil)
 		a.Bursts = append(a.Bursts, burst)
 	}
@@ -128,13 +132,13 @@ func (a *Air) ventOpenings(partition *rooms.Partition, tileMap *maps.TileMap, re
 
 	for _, opening := range partition.Openings() {
 		state := a.roomState(opening.Room)
-		if state.Pressure < minBurstStrength {
+		if state.Pressure < a.tuning.MinBurstStrength {
 			state.Pressure = 0
 			continue
 		}
 
 		if !a.venting(opening) {
-			a.Bursts = append(a.Bursts, &Burst{Room: opening.Room, Tile: opening.Tile, Side: opening.Side, Strength: state.Pressure, outside: true})
+			a.Bursts = append(a.Bursts, &Burst{Room: opening.Room, Tile: opening.Tile, Side: opening.Side, Strength: state.Pressure, outside: true, tuning: a.tuning})
 		}
 	}
 
@@ -169,18 +173,18 @@ func (a *Air) Vent(elapsedMs int64) {
 			continue
 		}
 
-		kept := float32(stdmath.Exp(-float64(elapsedMs) / float64(ventMsPerTile*float32(burst.tiles))))
+		kept := float32(stdmath.Exp(-float64(elapsedMs) / float64(a.tuning.VentMsPerTile*float32(burst.tiles))))
 
 		if burst.outside {
 			state := a.roomState(burst.Room)
 			state.Pressure *= kept
 			burst.Strength = state.Pressure
 
-			if burst.Strength < minBurstStrength {
+			if burst.Strength < a.tuning.MinBurstStrength {
 				state.Pressure = 0
 				continue
 			}
-		} else if burst.Strength *= kept; burst.Strength < minBurstStrength {
+		} else if burst.Strength *= kept; burst.Strength < a.tuning.MinBurstStrength {
 			continue
 		}
 
@@ -193,13 +197,8 @@ func (a *Air) Vent(elapsedMs int64) {
 	a.Bursts = live
 }
 
-// refillPerSecond is how much pressure a sealed room that is short of air gains each second,
-// so one that was emptied can be breathed in ten seconds after it is sealed and is full in
-// twenty.
-const refillPerSecond = float32(0.05)
-
 // Refill puts air back into every room that is short of it and has no hole in its hull, a
-// little for each update, until the room is full. A room that is open to the outside gains
+// little for each update (Tuning.RefillPerSecond a second), until the room is full. A room that is open to the outside gains
 // nothing: what was put in would only leave again. It returns true if any room gained.
 func (a *Air) Refill(partition *rooms.Partition, elapsedMs int64) bool {
 	gained := false
@@ -216,7 +215,7 @@ func (a *Air) Refill(partition *rooms.Partition, elapsedMs int64) bool {
 			continue
 		}
 
-		state.Pressure = min(1, state.Pressure+refillPerSecond*float32(elapsedMs)/1000)
+		state.Pressure = min(1, state.Pressure+a.tuning.RefillPerSecond*float32(elapsedMs)/1000)
 		gained = true
 	}
 
@@ -234,17 +233,8 @@ func open(partition *rooms.Partition, id rooms.ID) bool {
 	return false
 }
 
-// doorMsPerTile is how long each tile of the smaller of two rooms adds to the time that the
-// difference in pressure between them takes to fall to about a third through an open door.
-// It is the same as through a hole: a door is no narrower than the hole of a charge.
-const doorMsPerTile = ventMsPerTile
-
-// doorEven is the difference in pressure under which the rooms either side of an open door
-// are taken to have shared their air, and are given the same pressure.
-const doorEven = float32(0.001)
-
 // Equalize lets the air of two rooms that an open door joins even out, a little for each
-// update, and keeps a burst through the door for as long as the difference is worth one.
+// update (Tuning.DoorMsPerTile and Tuning.DoorEven say how fast and how far), and keeps a burst through the door for as long as the difference is worth one.
 // open says whether the door on an edge of the map is open. The rooms keep their ids and
 // their sizes, and the air between them is conserved: what one loses the other gains.
 //
@@ -265,7 +255,7 @@ func (a *Air) Equalize(partition *rooms.Partition, tileMap *maps.TileMap, open f
 		// Both are asked for before either is used: asking may move the states.
 		a.roomState(max(portal.A, portal.B))
 		first, second := a.roomState(portal.A), a.roomState(portal.B)
-		if abs(first.Pressure-second.Pressure) < doorEven || !open(portal.EdgeRef) {
+		if abs(first.Pressure-second.Pressure) < a.tuning.DoorEven || !open(portal.EdgeRef) {
 			continue
 		}
 
@@ -283,7 +273,7 @@ func (a *Air) Equalize(partition *rooms.Partition, tileMap *maps.TileMap, open f
 
 // share moves air through an open door from the room with more of it, for an update.
 func (a *Air) share(partition *rooms.Partition, tileMap *maps.TileMap, portal rooms.Portal, elapsedMs int64) {
-	difference, ok := a.mix(partition, portal.A, portal.B, doorMsPerTile, elapsedMs)
+	difference, ok := a.mix(partition, portal.A, portal.B, a.tuning.DoorMsPerTile, elapsedMs)
 	if ok {
 		a.pushThrough(partition, tileMap, portal, difference)
 	}
@@ -311,7 +301,7 @@ func (a *Air) mix(partition *rooms.Partition, first, second rooms.ID, msPerTile 
 	from.Pressure -= moved / sizeFrom
 	into.Pressure += moved / sizeInto
 
-	if abs(from.Pressure-into.Pressure) < doorEven {
+	if abs(from.Pressure-into.Pressure) < a.tuning.DoorEven {
 		shared := (from.Pressure*sizeFrom + into.Pressure*sizeInto) / (sizeFrom + sizeInto)
 		from.Pressure, into.Pressure = shared, shared
 	}
@@ -343,11 +333,11 @@ func (a *Air) pushThrough(partition *rooms.Partition, tileMap *maps.TileMap, por
 		}
 	}
 
-	if difference < minBurstStrength {
+	if difference < a.tuning.MinBurstStrength {
 		return
 	}
 
-	burst := &Burst{Room: room, Tile: tile, Side: side, Strength: difference, door: true}
+	burst := &Burst{Room: room, Tile: tile, Side: side, Strength: difference, door: true, tuning: a.tuning}
 	burst.flow(tileMap, func(row, col int) bool { return partition.At(row, col) == room })
 	a.Bursts = append(a.Bursts, burst)
 }
@@ -355,7 +345,7 @@ func (a *Air) pushThrough(partition *rooms.Partition, tileMap *maps.TileMap, por
 // endDoorBursts ends the bursts through doors that nothing has kept up on this update: the
 // door has shut, or the rooms have come to the same pressure.
 func (a *Air) endDoorBursts() {
-	a.dropBursts(func(burst *Burst) bool { return burst.door && burst.Strength < minBurstStrength })
+	a.dropBursts(func(burst *Burst) bool { return burst.door && burst.Strength < a.tuning.MinBurstStrength })
 }
 
 // dropDoorBursts ends every burst through a door.

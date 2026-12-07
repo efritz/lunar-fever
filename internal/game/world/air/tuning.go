@@ -1,0 +1,51 @@
+package air
+
+// Tuning is the numbers that say how air refills, evens out through a door, and rushes
+// through a hole. The world holds one (which a file, the console, or a flag of the simulator
+// can change), and the air reads it on every update, so a change is seen in the next. Where a
+// time is in milliseconds, or a rate is for each second, the name says so.
+type Tuning struct {
+	// RefillPerSecond is how much pressure a sealed room that is short of air gains each
+	// second, so that one that was emptied can be breathed in ten seconds after it is sealed
+	// and is full in twenty.
+	RefillPerSecond float32
+
+	// DoorMsPerTile is how long each tile of the smaller of two rooms adds to the time that
+	// the difference in pressure between them takes to fall to about a third through an open
+	// door. It is the same as through a hole: a door is no narrower than the hole of a
+	// charge. A duct is four times slower.
+	DoorMsPerTile float32
+
+	// DoorEven is the difference in pressure under which the rooms either side of an open
+	// door, or of a duct, are taken to have shared their air, and are given the same
+	// pressure.
+	DoorEven float32
+
+	// VentMsPerTile is how long each tile of a room adds to the time its air takes to fall to
+	// about a third through one hole in the hull.
+	VentMsPerTile float32
+
+	// BurstForce is the force on a body standing at a hole that has the whole pressure of a
+	// sealed room behind it. It gives a scientist, braking, about its walking speed, so that
+	// one near the hole is carried to it and one across the room can walk against it.
+	BurstForce float32
+
+	// BurstFalloffTiles is how many tiles from the hole the force is down to a half.
+	BurstFalloffTiles float32
+
+	// MinBurstStrength is the difference in pressure below which a burst is over.
+	MinBurstStrength float32
+}
+
+// DefaultTuning returns the numbers that the air was tuned to by hand.
+func DefaultTuning() Tuning {
+	return Tuning{
+		RefillPerSecond:   0.05,
+		DoorMsPerTile:     60,
+		DoorEven:          0.001,
+		VentMsPerTile:     60,
+		BurstForce:        2.0,
+		BurstFalloffTiles: 4,
+		MinBurstStrength:  0.02,
+	}
+}

@@ -15,7 +15,7 @@ var ductEnds = [2]maps.Tile{{Row: 2, Col: 4}, {Row: 2, Col: 7}}
 
 func TestADuctSharesTheAirOfTwoRoomsThatNothingElseJoins(t *testing.T) {
 	tileMap, partition, a, b, _ := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 	air.AddDuct(Duct{Ends: ductEnds})
 
@@ -45,7 +45,7 @@ func TestADuctSharesTheAirOfTwoRoomsThatNothingElseJoins(t *testing.T) {
 
 func TestADuctWithBothEndsInOneRoomOrOnNoFloorDoesNothing(t *testing.T) {
 	tileMap, partition, a, b, _ := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 	air.AddDuct(Duct{Ends: [2]maps.Tile{{Row: 2, Col: 1}, {Row: 4, Col: 4}}})
 	air.AddDuct(Duct{Ends: [2]maps.Tile{{Row: 2, Col: 4}, {Row: 0, Col: 0}}})
@@ -63,7 +63,7 @@ func TestADuctGivesAnOutsideRoomsAirOnToTheOutside(t *testing.T) {
 	tileMap.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
 	partition := rooms.Build(tileMap)
 
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.AddDuct(Duct{Ends: ductEnds})
 	air.VentOpenings(partition, tileMap)
 	for range 6000 {
@@ -80,7 +80,7 @@ func TestADuctGivesAnOutsideRoomsAirOnToTheOutside(t *testing.T) {
 // two again.
 func TestADuctJoinsWhateverRoomsItsEndsAreInNow(t *testing.T) {
 	tileMap, _, _, _, _ := doorTestMap(t)
-	air := New(rooms.Build(tileMap))
+	air := New(rooms.Build(tileMap), testTuning())
 	air.AddDuct(Duct{Ends: ductEnds})
 
 	for row := 1; row <= 5; row++ {

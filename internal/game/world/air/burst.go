@@ -8,26 +8,11 @@ import (
 )
 
 const (
-	// burstForce is the force on a body standing at a hole that has the whole pressure of
-	// a sealed room behind it. It gives a scientist, braking, about its walking speed, so
-	// that one near the hole is carried to it and one across the room can walk against it.
-	burstForce = float32(2.0)
-
-	// burstFalloffTiles is how many tiles from the hole the force is down to a half.
-	burstFalloffTiles = float32(4)
-
-	// ventMsPerTile is how long each tile of a room adds to the time its air takes to fall
-	// to about a third through one hole.
-	ventMsPerTile = float32(60)
-
 	// burstClearance is how far past a hole in the hull a body is pushed: far enough to be
 	// out of the way of the next (more than AgentRadius), and no further, so that what it
 	// has of its speed when the push ends carries it on without reaching the next tile,
 	// which may be off the map.
 	burstClearance = float32(constants.TileSize / 2)
-
-	// minBurstStrength is the difference in pressure below which a burst is over.
-	minBurstStrength = float32(0.02)
 )
 
 // Burst is a rush of air through a hole, from the tiles on the side with more pressure. It
@@ -52,6 +37,9 @@ type Burst struct {
 	// the difference in pressure across the door, which Equalize sets on every update for as
 	// long as the door is open, and it empties only the tiles of its own room.
 	door bool
+
+	// tuning is the numbers of the air that the burst was started under.
+	tuning *Tuning
 
 	// steps holds, for each tile of the map, how many tiles a body walks to reach the tile at
 	// the hole, or -1 for a tile the burst does not reach. It says which tiles are reached
@@ -256,7 +244,7 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 			return math.Vector{}
 		}
 
-		return out.Muls(burstForce * b.Strength)
+		return out.Muls(b.tuning.BurstForce * b.Strength)
 	}
 
 	if tile.Row < 0 || tile.Col < 0 || tile.Col >= b.width || tile.Row*b.width+tile.Col >= len(b.steps) {
@@ -283,5 +271,5 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 	// hole, which is nothing
 	along := max(0, distance+b.wayTo[index]-constants.TileSize/2)
 
-	return direction.Muls(burstForce * b.Strength / (1 + along/(constants.TileSize*burstFalloffTiles)))
+	return direction.Muls(b.tuning.BurstForce * b.Strength / (1 + along/(constants.TileSize*b.tuning.BurstFalloffTiles)))
 }

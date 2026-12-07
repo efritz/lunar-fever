@@ -13,10 +13,9 @@ type Duct struct {
 	Ends [2]maps.Tile
 }
 
-// ductMsPerTile is how long each tile of the smaller of two rooms adds to the time that the
-// difference in pressure between them takes to fall to about a third through a duct. A duct
-// is far narrower than a door, so it is four times slower.
-const ductMsPerTile = 4 * doorMsPerTile
+// ductSlowdown is how many times slower a duct is than an open door, for the same rooms: a duct
+// is far narrower than a door.
+const ductSlowdown = 4
 
 // AddDuct joins the rooms of two tiles by a duct, after those already added.
 func (a *Air) AddDuct(duct Duct) {
@@ -41,12 +40,12 @@ func (a *Air) Ventilate(partition *rooms.Partition, tileMap *maps.TileMap, elaps
 
 		// Both are asked for before either is used: asking may move the states.
 		a.roomState(max(first, second))
-		if abs(a.roomState(first).Pressure-a.roomState(second).Pressure) < doorEven {
+		if abs(a.roomState(first).Pressure-a.roomState(second).Pressure) < a.tuning.DoorEven {
 			continue
 		}
 
 		exchanged = true
-		a.mix(partition, first, second, ductMsPerTile, elapsedMs)
+		a.mix(partition, first, second, ductSlowdown*a.tuning.DoorMsPerTile, elapsedMs)
 	}
 
 	if exchanged {

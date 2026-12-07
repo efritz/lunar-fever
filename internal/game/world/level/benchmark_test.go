@@ -115,7 +115,8 @@ func BenchmarkVentHullOfDefaultMap(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		a := air.New(partition)
+		tuning := air.DefaultTuning()
+		a := air.New(partition, &tuning)
 		a.VentOpenings(partition, tileMap)
 
 		if len(a.Bursts) == 0 {

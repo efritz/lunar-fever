@@ -45,6 +45,16 @@ func TestRoverSpeedFollowsTheTuning(t *testing.T) {
 	assert.InDelta(t, 0.5, -physicsComponent.Body.LinearVelocity.Y, 1e-3)
 }
 
+func TestParseTuningTakesTheNumbersOfTheAir(t *testing.T) {
+	parsed, err := ParseTuning([]byte(`{"air": {"refill_per_second": 0.1, "door_even": 0.01}}`))
+	require.NoError(t, err)
+
+	want := DefaultTuning().Air
+	want.RefillPerSecond, want.DoorEven = 0.1, 0.01
+	assert.Equal(t, want, parsed.Air)
+	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
+}
+
 func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx

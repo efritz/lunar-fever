@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/tuning"
 )
@@ -12,12 +13,14 @@ import (
 // the simulator's -tuning name them by, are those of package tuning over this struct.
 //
 // A number that tunes the world is a field of a group of this struct, and a feature that adds
-// one adds it here. The groups so far are the motes, which are the package motes' own, and the
-// body's, and the rover's (RoverTuning, in rover.go). The rest of the world's numbers are constants that are moved here in turn.
+// one adds it here. The groups so far are the motes, which are the package motes' own, the
+// body's, the rover's (RoverTuning, in rover.go), and the air's, which is the package air's own.
+// The rest of the world's numbers are constants that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning
 	Body  BodyTuning
 	Rover RoverTuning
+	Air   air.Tuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -50,7 +53,7 @@ func DefaultBodyTuning() BodyTuning {
 // DefaultTuning returns the numbers the game was tuned to by hand, and so what a world has
 // unless it is given others.
 func DefaultTuning() Tuning {
-	return Tuning{Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning()}
+	return Tuning{Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning()}
 }
 
 // ParseTuning returns the default tuning with the numbers that a JSON object names laid over

@@ -15,6 +15,12 @@ import (
 // tests of the decompression system in package world_test. These hold the numbers that
 // only this package knows.
 
+// testTuning returns the default numbers of the air, as a world would hold them.
+func testTuning() *Tuning {
+	numbers := DefaultTuning()
+	return &numbers
+}
+
 // holedTestMap returns the test map with a hole in the hull above the top left tile of
 // room A, the rooms of it, and the room that the hole lets out.
 func holedTestMap(t *testing.T) (*maps.TileMap, *rooms.Partition, rooms.ID) {
@@ -32,22 +38,39 @@ func holedTestMap(t *testing.T) (*maps.TileMap, *rooms.Partition, rooms.ID) {
 func TestAFullRoomPushesWithTheWholeForceAtItsHole(t *testing.T) {
 	tileMap, partition, room := holedTestMap(t)
 
-	a := New(partition)
+	a := New(partition, testTuning())
 	a.VentOpenings(partition, tileMap)
 	require.Len(t, a.Bursts, 1)
 	assert.Equal(t, room, a.Bursts[0].Room)
 
 	out := a.PressureForce(maps.TileCenter(1, 1))
 	assert.Zero(t, out.X)
-	assert.InDelta(t, -burstForce, out.Y, 0.001)
+	assert.InDelta(t, -testTuning().BurstForce, out.Y, 0.001)
 	assert.True(t, a.Swept(maps.TileCenter(1, 1)))
+}
+
+func TestAChangeToTheTuningIsSeenByTheAirAndItsBursts(t *testing.T) {
+	tileMap, partition, room := holedTestMap(t)
+	numbers := testTuning()
+
+	a := New(partition, numbers)
+	a.VentOpenings(partition, tileMap)
+	numbers.BurstForce = 4
+	assert.InDelta(t, -4, a.PressureForce(maps.TileCenter(1, 1)).Y, 0.001, "a burst under way")
+
+	sealed := rooms.Build(maps.NewTestMap())
+	b := New(sealed, numbers)
+	b.roomState(room).Pressure = 0
+	numbers.RefillPerSecond = 0.5
+	assert.True(t, b.Refill(sealed, 1000))
+	assert.InDelta(t, 0.5, b.RoomState(room).Pressure, 0.001, "a refill under way")
 }
 
 func TestAirTooThinForABurstIsGoneAtOnce(t *testing.T) {
 	tileMap, partition, room := holedTestMap(t)
 
-	a := New(partition)
-	a.roomState(room).Pressure = minBurstStrength / 2
+	a := New(partition, testTuning())
+	a.roomState(room).Pressure = testTuning().MinBurstStrength / 2
 	a.VentOpenings(partition, tileMap)
 
 	assert.Empty(t, a.Bursts)
@@ -55,7 +78,7 @@ func TestAirTooThinForABurstIsGoneAtOnce(t *testing.T) {
 }
 
 func TestRoomsThatBecomeOneShareTheirAirByTheirSizes(t *testing.T) {
-	a := New(rooms.Build(maps.NewTestMap()))
+	a := New(rooms.Build(maps.NewTestMap()), testTuning())
 	a.roomState(1).Pressure = 0
 	a.roomState(2).Pressure = 0.4
 
@@ -66,7 +89,7 @@ func TestRoomsThatBecomeOneShareTheirAirByTheirSizes(t *testing.T) {
 }
 
 func TestTheOutsideHasNoAir(t *testing.T) {
-	a := New(rooms.Build(maps.NewTestMap()))
+	a := New(rooms.Build(maps.NewTestMap()), testTuning())
 
 	assert.Zero(t, a.RoomState(rooms.Outside).Pressure)
 	assert.InDelta(t, 1, a.RoomState(1).Pressure, 0.0001)
@@ -101,7 +124,7 @@ func openDoors(edges ...maps.EdgeRef) func(maps.EdgeRef) bool {
 
 func TestAnOpenDoorSharesTheAirOfTwoRoomsByTheirSizes(t *testing.T) {
 	tileMap, partition, a, b, door := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 
 	roomA, _ := partition.Room(a)
@@ -120,7 +143,7 @@ func TestAnOpenDoorSharesTheAirOfTwoRoomsByTheirSizes(t *testing.T) {
 
 func TestAShutDoorHoldsTheAir(t *testing.T) {
 	tileMap, partition, a, b, _ := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 
 	for range 100 {
@@ -134,7 +157,7 @@ func TestAShutDoorHoldsTheAir(t *testing.T) {
 
 func TestAnOpenDoorPushesOnlyTheBodiesOfTheRoomWithMoreAir(t *testing.T) {
 	tileMap, partition, a, _, door := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 
 	air.Equalize(partition, tileMap, openDoors(door), 16)
@@ -149,7 +172,7 @@ func TestAnOpenDoorPushesOnlyTheBodiesOfTheRoomWithMoreAir(t *testing.T) {
 
 func TestABurstThroughADoorEndsWhenTheDoorShuts(t *testing.T) {
 	tileMap, partition, a, b, door := doorTestMap(t)
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.roomState(a).Pressure = 0
 
 	air.Equalize(partition, tileMap, openDoors(door), 16)
@@ -168,7 +191,7 @@ func TestAnOpenDoorGivesAnOutsideRoomsAirOnToTheOutside(t *testing.T) {
 	tileMap.SetEdge(0, 1, maps.SouthEdge, maps.EdgeOpen)
 	partition := rooms.Build(tileMap)
 
-	air := New(partition)
+	air := New(partition, testTuning())
 	air.VentOpenings(partition, tileMap)
 	for range 3000 {
 		air.Equalize(partition, tileMap, openDoors(door), 16)
@@ -200,7 +223,7 @@ func TestAirGoesStraightToAHoleThatIsInSightAndNotAtRightAnglesToIt(t *testing.T
 	tileMap.SetEdge(0, 8, maps.SouthEdge, maps.EdgeOpen)
 	partition := rooms.Build(tileMap)
 
-	a := New(partition)
+	a := New(partition, testTuning())
 	a.VentOpenings(partition, tileMap)
 	require.Len(t, a.Bursts, 1)
 
@@ -220,7 +243,7 @@ func TestAirGoesRoundACornerToTheEndOfTheWallAndThenStraightOn(t *testing.T) {
 	// stub is on the south edge of the tiles from column 1 to 3 of row 2, which ends at the
 	// corner where column 4 begins.
 	tileMap, partition, _ := holedTestMap(t)
-	a := New(partition)
+	a := New(partition, testTuning())
 	a.VentOpenings(partition, tileMap)
 
 	// Straight under it, the way is east to the end of the stub and not up through it
@@ -253,7 +276,7 @@ func TestBodiesAreNotAimedAtAWallCorner(t *testing.T) {
 	// itself, which a body with a width would catch on. The line from the tile to its point is
 	// clear of the corner by about the width of a scientist.
 	tileMap, partition, _ := holedTestMap(t)
-	a := New(partition)
+	a := New(partition, testTuning())
 	a.VentOpenings(partition, tileMap)
 
 	for _, tile := range []maps.Tile{{Row: 3, Col: 4}, {Row: 4, Col: 5}, {Row: 3, Col: 5}} {
@@ -274,7 +297,7 @@ func TestBodiesAreNotAimedAtAWallCorner(t *testing.T) {
 
 func TestALineOfSightHasRoomAtItsSides(t *testing.T) {
 	tileMap, partition, _ := holedTestMap(t)
-	a := New(partition)
+	a := New(partition, testTuning())
 	a.VentOpenings(partition, tileMap)
 
 	trace := &flowTrace{tileMap: tileMap, hole: a.Bursts[0].Tile, far: maps.Tile{Row: 0, Col: 1}}
