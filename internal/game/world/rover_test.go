@@ -92,7 +92,7 @@ func TestNobodyGetsOutOfARollingRover(t *testing.T) {
 	drive(ctx, 1000)
 	require.Greater(t, body.LinearVelocity.Len(), float32(StandingSpeed))
 	assert.False(t, ExitRover(ctx, rover))
-	assert.Equal(t, []Choice{{ActionEnterRover, false}, {ActionExitRover, false}}, Choices(ctx, entity.Entity{}, Interactable{Kind: InteractableRover, Rover: rover}))
+	assert.Equal(t, []Choice{{ActionEnterRover, false}, {ActionExitRover, false}, {ActionOpenDoor, false}, {ActionCloseDoor, false}}, Choices(ctx, entity.Entity{}, Interactable{Kind: InteractableRover, Rover: rover}))
 
 	roverComponent.Throttle, roverComponent.Brake = 0, true
 	drive(ctx, 2000)
@@ -286,11 +286,11 @@ func TestRoverIsWorkedAtFromBesideItAndFromInside(t *testing.T) {
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, Interactable{Kind: InteractableRover, Position: v(400, 400), Rover: rover}, target)
-	assert.Equal(t, []Choice{{ActionEnterRover, true}, {ActionExitRover, false}}, Choices(ctx, entity.Entity{}, target))
+	assert.Equal(t, []Choice{{ActionEnterRover, true}, {ActionExitRover, false}, {ActionOpenDoor, false}, {ActionCloseDoor, false}}, Choices(ctx, entity.Entity{}, target))
 
 	assert.False(t, Interact(ctx, player, target, ActionExitRover), "they are not in it")
 	require.True(t, Interact(ctx, player, target, ActionEnterRover))
-	assert.Equal(t, []Choice{{ActionEnterRover, false}, {ActionExitRover, true}}, Choices(ctx, entity.Entity{}, target), "the same actions in the same places")
+	assert.Equal(t, []Choice{{ActionEnterRover, false}, {ActionExitRover, true}, {ActionOpenDoor, false}, {ActionCloseDoor, false}}, Choices(ctx, entity.Entity{}, target), "the same actions in the same places")
 
 	// The rover is in the reach of its driver wherever it has been driven
 	roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)

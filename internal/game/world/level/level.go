@@ -22,6 +22,10 @@ type Level struct {
 	// with two doorways is not one, and Populate says so.
 	AirLocks []maps.Tile
 
+	// Switches are the tiles that switches were placed on, each paired with the doorway nearest
+	// to it. A tile with no doorway near it is not one, and Populate says so.
+	Switches []maps.Tile
+
 	// Outdoors are tiles of the surface: the rooms of them start with no air. A level from the
 	// editor has none, and a room of it with a hole in its hull starts full and empties.
 	Outdoors []maps.Tile
@@ -110,6 +114,12 @@ func Populate(w *world.World, level Level) []error {
 	var problems []error
 	for _, tile := range level.AirLocks {
 		if err := w.AddAirLock(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	for _, tile := range level.Switches {
+		if err := w.AddSwitch(tile); err != nil {
 			problems = append(problems, err)
 		}
 	}

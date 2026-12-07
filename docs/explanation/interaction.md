@@ -12,7 +12,7 @@ slows the game.
 everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
-  is and what it is (`Kind`), a doorway, the rover, the hole a breach has left, an
+  is and what it is (`Kind`), a doorway, the switch of an operated doorway, the rover, the hole a breach has left, an
   object lying on the floor, a fallen scientist who has something on them, or an infected
   scientist the player can take control of. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found.
@@ -35,9 +35,12 @@ everything that does not need a window, so it is tested without one:
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
   scientist can do it as things stand. **What a thing offers does not change with its state**: a door always
   offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is
-  then always in the same place on the menu. The rover offers `Enter` then `Exit`. `Exit`
+  then always in the same place on the menu. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it
-  ([world.md](./world.md#the-rover)). A hole offers `Seal` alone, so its ring is whole,
+  ([world.md](./world.md#the-rover)). `Open` and `Close` work the switch of an operated
+  doorway that is within reach of the rover, and are disabled where there is none, or the
+  doorway is open (or locked, for `Open`) or shut already. A switch is something to work at
+  on foot too, and offers the same two, with its own ring. A hole offers `Seal` alone, so its ring is whole,
   and it is disabled while a body is in the hole
   ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take` then `Arm`. `Take` is disabled for a
   scientist whose inventory is full and for a charge that is armed, and `Arm` for a charge

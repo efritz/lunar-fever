@@ -32,6 +32,9 @@ type doorOpenerSystem struct {
 	// against them. It is made once so that asking the grid allocates nothing.
 	walker doorWalker
 	visit  func(door int32, bounds math.Rect) bool
+
+	// visitRover holds a door against a rover, and is made once like visit.
+	visitRover func(door int32, bounds math.Rect) bool
 }
 
 // openableDoor is a door with what is asked of it on every update: its component, and
@@ -67,6 +70,7 @@ type doorWalker struct {
 func NewDoorOpenerSystem(ctx *World) system.System {
 	s := &doorOpenerSystem{World: ctx}
 	s.visit = s.hold
+	s.visitRover = s.holdRover
 
 	return s
 }
@@ -99,6 +103,18 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		s.grid.Query(bounds.Including(position.Sub(reach)).Including(position.Add(reach)), s.visit)
 	}
 
+	// A rover that is in a door that is open holds it open, as a scientist does, and opens
+	// nothing: its driver opens a door from its switch.
+	for _, rover := range s.RoverCollection.Entities() {
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(rover)
+		if !ok {
+			continue
+		}
+
+		s.walker = doorWalker{entity: rover, position: physicsComponent.Body.Position, bounds: physicsComponent.Body.CoverBound()}
+		s.grid.Query(s.walker.bounds, s.visitRover)
+	}
+
 	// A door is opened or shut once every scientist has been held against it as it was. A
 	// door that is shut and would open is asked of the rules of the air locks, in the order
 	// of the doors, so that a door of an air lock that opens here is seen open by the doors
@@ -106,6 +122,11 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 	for i := range s.doors {
 		door := &s.doors[i]
 		open, refused := door.held, false
+
+		// A door that is operated opens when it has been asked to, unless it is locked
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok && doorComponent.Operated && doorComponent.Held && !doorComponent.Locked {
+			open = true
+		}
 
 		if open && !door.component.CollisionsDisabled {
 			open = s.mayOpen(door)
@@ -179,11 +200,18 @@ func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
 		return true
 	}
 
+	doorComponent, hasDoor := s.DoorComponentManager.GetComponent(door.entity)
+
+	// An operated door does not open for someone who comes near it
+	if hasDoor && doorComponent.Operated {
+		return true
+	}
+
 	if door.position.Sub(s.walker.position).Len() >= doorOpeningDistance {
 		return true
 	}
 
-	if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok && doorComponent.Locked {
+	if hasDoor && doorComponent.Locked {
 		return true
 	}
 
@@ -192,6 +220,16 @@ func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
 	}
 
 	if !s.walker.fallen {
+		door.held, door.heldBy = true, s.walker.entity
+	}
+
+	return true
+}
+
+// holdRover keeps a door that is open and that the rover being looked at is in from shutting.
+func (s *doorOpenerSystem) holdRover(index int32, _ math.Rect) bool {
+	door := &s.doors[index]
+	if !door.held && door.component.CollisionsDisabled && door.bounds.Intersects(s.walker.bounds) {
 		door.held, door.heldBy = true, s.walker.entity
 	}
 

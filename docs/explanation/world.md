@@ -614,8 +614,14 @@ update to what the player did.
   it, or for a scientist who has fallen: one lying beside a door would hold it open for
   good.
 - **No door shuts on a body that is in it.** An open door stays open while a scientist's
-  bounds touch its own, standing or fallen, so a body lying across a doorway keeps that
-  door open.
+  or a rover's bounds touch its own, standing or fallen, so a body lying across a doorway
+  keeps that door open.
+- **A doorway that has a switch is operated** (`World.AddSwitch`, `DoorComponent.Operated`).
+  A switch is placed on a tile and paired with the doorway whose middle is nearest it, within
+  six tiles (`SwitchPairingDistance`), and the doors of that doorway open when it is asked to
+  (`SetDoorHeld`, `DoorComponent.Held`, for all the doors side by side) and not when someone
+  is near them. A locked doorway cannot be asked to open, and one that was locked since stays
+  shut. This is how a rover gets through a door, as its driver cannot be at one.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
 - **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).

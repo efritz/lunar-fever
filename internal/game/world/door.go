@@ -19,6 +19,14 @@ type DoorComponent struct {
 	// open. It is not a lock: the player's lock does not set it and their unlock does not
 	// clear it, and the door opens as soon as the rules allow it.
 	Refused bool
+
+	// Operated is true for a door of a doorway that has a switch. It opens when it is held
+	// (SetDoorHeld) and not when someone comes near it.
+	Operated bool
+
+	// Held is true while an operated door has been asked to be open. A held door is open
+	// whoever is near it.
+	Held bool
 }
 
 // DoorOpenedEvent says that the door on an edge of the map has opened, and for whom. It is

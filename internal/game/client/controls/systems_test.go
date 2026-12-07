@@ -232,13 +232,13 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	assert.False(t, openMenu(ctx, s), "the rover is out of reach")
 	clienttest.Release(ctx, glfw.KeyE)
 
-	// Enter is the first choice, at the top of the ring, and Exit is at the bottom
+	// Enter is the first choice, at the top of the ring, and Exit is the second, at its right
 	playerPhysics.Body.Position = math.Vector{X: 280, Y: 400}
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, rover, ctx.InteractionMenu.Target.Rover)
-	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionExitRover, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionExitRover, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}}, ctx.InteractionMenu.Choices)
 
-	choose(ctx, s, 400, 440)
+	choose(ctx, s, 440, 400)
 	_, driving := world.Driving(ctx.World, player)
 	assert.False(t, driving, "Exit does nothing for a player on foot")
 
@@ -254,12 +254,12 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	interaction.CooldownTimer = 0
 	roverPhysics.Body.LinearVelocity = math.Vector{Y: -0.3}
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, []world.Choice{{world.ActionEnterRover, false}, {world.ActionExitRover, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, false}, {world.ActionExitRover, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}}, ctx.InteractionMenu.Choices)
 
 	roverPhysics.Body.Position = math.Vector{X: 400, Y: 300}
 	roverPhysics.Body.LinearVelocity = math.Vector{}
 	rovers.Process(8)
-	clienttest.Point(ctx, 400, 340)
+	clienttest.Point(ctx, 460, 300)
 	ctx.Keyboard.Update()
 	s.Process(8)
 	require.True(t, ctx.InteractionMenu.Open())

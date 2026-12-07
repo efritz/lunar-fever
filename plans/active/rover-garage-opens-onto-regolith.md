@@ -72,6 +72,14 @@ by the commit that changes the map, and say so.
 ## Progress
 
 - [ ] A rover can go through a door.
+  - 2026-12-06, done: the world side (`internal/game/world/switch.go`). A switch is paired with
+    the nearest doorway, operated doors open from `SetDoorHeld` and not by being near, a rover
+    in a door holds it open, and the menu of the rover and of the switch offers `Open` and
+    `Close`. Tested in `switch_test.go`; the rover's ring is now four choices, `Exit` at its right.
+  - Left: `maps.ItemSwitch` with a tool in the editor, a way into a `Level` from a saved map
+    (`Level.Switches` is set by code only), a sprite for it and a change in how an operated door
+    is drawn, a test that a rover drives through a wide doorway, and the same in the simulator.
+    Nothing on the default map has a switch yet.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
 - [ ] The garage of the default map, with its bays and doors.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -95,6 +103,10 @@ by the commit that changes the map, and say so.
 
 ## Discoveries
 
+- 2026-12-06: the radial menu is generic over a ring of any number of choices, and the client
+  names no kind of interactable: a new one needs no client code, only a way to be seen. The ring
+  places choice i clockwise from the top, so the four choices of the rover put `Exit` at its right
+  where two put it at the bottom (`controls/systems_test.go`).
 - 2026-12-06: a driver does not open doors (`door_opener_system.go`), so no rover can leave a
   room by a door. Found by reading the opener while planning.
 

@@ -19,6 +19,7 @@ const (
 	InteractableObject
 	InteractableFallen
 	InteractableInfected
+	InteractableSwitch
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
@@ -47,11 +48,14 @@ type Interactable struct {
 
 	// Infected is the infected scientist.
 	Infected entity.Entity
+
+	// Switch is the switch of a doorway.
+	Switch maps.Tile
 }
 
 // Same returns true if two interactables are the same thing, wherever each was found.
 func (i Interactable) Same(other Interactable) bool {
-	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object && i.Fallen == other.Fallen && i.Infected == other.Infected
+	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object && i.Fallen == other.Fallen && i.Infected == other.Infected && i.Switch == other.Switch
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -67,6 +71,8 @@ const (
 	ActionLoot
 	ActionArm
 	ActionTakeControl
+	ActionOpenDoor
+	ActionCloseDoor
 )
 
 // Label returns the word for an action that a player is shown.
@@ -90,6 +96,10 @@ func (a Action) Label() string {
 		return "Arm"
 	case ActionTakeControl:
 		return "Take control"
+	case ActionOpenDoor:
+		return "Open"
+	case ActionCloseDoor:
+		return "Close"
 	default:
 		return ""
 	}
@@ -213,6 +223,17 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		}
 	}
 
+	// A switch is measured to the middle of its tile, and is found where it is nearer than
+	// every door
+	var nearestSwitch Switch
+	foundSwitch := false
+
+	for _, candidate := range ctx.switches {
+		if distance := candidate.Position.Sub(from).Len(); distance < nearestDistance {
+			nearestSwitch, nearestDistance, foundSwitch = candidate, distance, true
+		}
+	}
+
 	// The reach is measured to the nearest part of the hole of a breach
 	var nearestBreach BreachedEdge
 	foundBreach := false
@@ -319,6 +340,10 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 		return Interactable{Kind: InteractableBreach, Position: nearestBreach.Center(), Breach: nearestBreach.EdgeRef}, true
 	}
 
+	if foundSwitch {
+		return Interactable{Kind: InteractableSwitch, Position: nearestSwitch.Position, Door: nearestSwitch.Door, Switch: nearestSwitch.Tile}, true
+	}
+
 	if !found {
 		return Interactable{}, false
 	}
@@ -361,9 +386,22 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 		roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Rover)
 		_, canExit := exitSpot(ctx, target.Rover)
 
+		// The driver works the switch of a doorway from the seat, and what it offers does not
+		// change with whether there is one in reach
+		canOpen, canClose := roverSwitchChoices(ctx, target.Rover)
+
 		return append(choices,
 			Choice{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
 			Choice{Action: ActionExitRover, Enabled: canExit},
+			Choice{Action: ActionOpenDoor, Enabled: canOpen},
+			Choice{Action: ActionCloseDoor, Enabled: canClose},
+		)
+	}
+
+	if target.Kind == InteractableSwitch {
+		return append(choices,
+			Choice{Action: ActionOpenDoor, Enabled: canHoldDoor(ctx, target.Door, true)},
+			Choice{Action: ActionCloseDoor, Enabled: canHoldDoor(ctx, target.Door, false)},
 		)
 	}
 
@@ -392,6 +430,16 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			return SetDoorLocked(ctx, target.Door, true)
 		case ActionUnlockDoor:
 			return SetDoorLocked(ctx, target.Door, false)
+		case ActionOpenDoor, ActionCloseDoor:
+			door := target.Door
+			if target.Kind == InteractableRover {
+				found, ok := switchInReachOfRover(ctx, target.Rover)
+				if !ok {
+					return false
+				}
+				door = found.Door
+			}
+			return SetDoorHeld(ctx, door, action == ActionOpenDoor)
 		case ActionEnterRover:
 			return EnterRover(ctx, scientist, target.Rover)
 		case ActionExitRover:
@@ -413,4 +461,31 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 	}
 
 	return false
+}
+
+// canHoldDoor returns true if the doorway of a door can be asked to open (true) or to shut
+// (false) as things stand: to open if it is not open already and is not locked, and to shut
+// if it has been asked to open.
+func canHoldDoor(ctx *World, door maps.EdgeRef, open bool) bool {
+	component, ok := ctx.doorOn(door)
+	if !ok || !component.Operated {
+		return false
+	}
+
+	if open {
+		return !component.Held && !component.Locked
+	}
+
+	return component.Held
+}
+
+// roverSwitchChoices returns whether the driver of a rover can open and shut the doorway of the
+// nearest switch to it, if there is one in reach.
+func roverSwitchChoices(ctx *World, rover entity.Entity) (canOpen, canClose bool) {
+	found, ok := switchInReachOfRover(ctx, rover)
+	if !ok {
+		return false, false
+	}
+
+	return canHoldDoor(ctx, found.Door, true), canHoldDoor(ctx, found.Door, false)
 }

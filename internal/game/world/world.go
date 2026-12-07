@@ -56,6 +56,9 @@ type World struct {
 	airLocks     []*AirLock
 	airLockDoors map[maps.EdgeRef]airLockDoor
 
+	// switches are the controls of the operated doorways, in the order they were added.
+	switches []Switch
+
 	// vents are the vents of the base, in the order they were added.
 	vents []Vent
 
