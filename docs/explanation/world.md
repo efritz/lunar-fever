@@ -361,7 +361,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
   [navigation.md](./navigation.md) names the paths of. `RoverDoor` is how long a rover door
-  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)). Every number that tunes the world is
+  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)), and `Boundary` is how far past the edge of the map the
+  world ends (`MarginUnits`, 0, [what is in it](#what-is-in-it)). Every number that tunes the world is
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.
