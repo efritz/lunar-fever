@@ -330,7 +330,8 @@ on the surface ([the default level](#the-default-level)).
 - **The numbers of the motes are one struct, `motes.Tuning`, on the world** (`World.Tuning.Motes`,
   from `world.DefaultTuning()` or the `world.WithTuning` option of `world.New`, which copies it).
   The motes read it through a pointer on every step and never copy it, so a number changed
-  between updates is seen by the next. The numbers in this section are its defaults.
+  between updates is seen by the next. The numbers in this section are its defaults, those of
+  the spores and the vents among them.
   `world.Tuning` has a second group, `Body` (`world.BodyTuning`), of how far a scientist
   reaches (`InteractionReach`, 72), how long the infection of a scientist takes
   (`InfectionMs`, 3000), and how many objects one carries (`InventoryCapacity`, 4); the
@@ -367,19 +368,20 @@ on the surface ([the default level](#the-default-level)).
   poison at the mouse while the `cheats` display is up ([controls](../reference/controls.md)).
 - **A spore is not a mote** but a speck in flight kept beside them (`Motes.Spores`, `Motes.Launch`):
   it begins `motes.SporeReach` (28 units) ahead of the point it is launched from, if no wall is in the
-  way of that, going 480 units a second the way it was sent, loses speed at a drag of 0.8 a second,
-  and is carried by no air and infects nobody. It ends where it meets a wall or after 1.2 seconds,
-  which is some six tiles, and becomes a puff of `motes.SporePuffCount` (30) motes of poison made by
+  way of that, going 480 units a second (`motes.spore_speed`) the way it was sent, loses speed at a
+  drag of 0.8 a second (`motes.spore_drag`), and is carried by no air and infects nobody. It ends
+  where it meets a wall or after 1.2 seconds (`motes.spore_flight_sec`), which is some six tiles, and becomes a puff of `motes.SporePuffCount` (30) motes of poison made by
   `Emit` at the last point it was. A world with no spore does no work of them.
 - **`world.Launch(ctx, scientist)` launches a spore** from the middle of the body of a scientist the way
   they face. It is refused for one who is not infected, has fallen, or is at the wheel of a rover
   (`CanLaunch`), and while the world waits out `SporeCooldownMs` (1.5 seconds, `SporeCooldown`), which is
   one wait for the whole world and is counted down by the motes system. Nothing is carried or used up.
 - **A vent carries motes** ([rooms.md](./rooms.md#vents)). `Motes.Carry` runs before the step: each
-  mote within `motes.VentReach` (24 units, under half a tile, so in the tile of the end) of a vent
-  end has a chance of 1.2 a second, plus 8 times the difference in pressure that the room of the
-  end has over the other, of being taken out at the other end. It comes out as far from the middle
-  as it went in, going outward at the speed it had, or 50 units a second if that is less. Dust and
+  mote within `motes.vent_reach` (24 units, under half a tile, so in the tile of the end) of a vent
+  end has a chance of 1.2 a second (`vent_draw_per_sec`), plus 8 times (`vent_suction`) the
+  difference in pressure that the room of the end has over the other, of being taken out at the
+  other end. It comes out as far from the middle as it went in, going outward at the speed it had,
+  or 50 units a second (`vent_exit_speed`) if that is less. Dust and
   poison both go, a mote is not drawn from a room with no air, and none crosses a wall, since it
   is taken from one tile and put in another. A vent between rooms at one pressure passes motes
   slowly, and one between rooms at different pressures passes them faster from the room with more.

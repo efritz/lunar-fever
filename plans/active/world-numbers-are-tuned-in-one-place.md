@@ -109,7 +109,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: The air.
 - [x] 2026-12-07: The rover's handling.
 - [ ] Npc movement.
-- [ ] The spores and the vents of the motes.
+- [x] 2026-12-07: The spores and the vents of the motes.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -152,6 +152,12 @@ Read against the code on 2026-12-07.
   The group is last on `world.Tuning`, after the rover's, so that the lines of the console's `get` for the first
   groups do not move.
 
+- 2026-12-07, milestone 5: the seven numbers are fields of `motes.Tuning`, after `max_step_sec`
+  so that the console's `get` lines of the first motes do not move: `spore_speed`,
+  `spore_drag`, `spore_flight_sec`, `vent_reach`, `vent_draw_per_sec`, `vent_suction`, and
+  `vent_exit_speed`. `SporePuffCount` and `SporeReach` were not in the plan's list and stay
+  constants: the first is the size of a puff and the second the front of a body.
+
 ## Discoveries
 
 - Milestone 1: `cmd/simulate` with `-random 4 -crowd 3 -breach -infect -poison -closeups 0`
@@ -162,6 +168,10 @@ Read against the code on 2026-12-07.
   `-breach` scenarios are unchanged. The air's numbers were read only inside `air` (the
   bursts, `Refill`, `Equalize`, `mix`, and the ducts), so no other package changed but the
   world's `New` and the benchmark that makes an `air.Air`.
+- Milestone 5: the numbers were read only inside `motes` (`Launch`, `flySpores`, `Carry`) and
+  by three tests, and the motes already held the tuning by pointer, so nothing was passed
+  anywhere new. The `-poison` scenarios print what they printed, as the defaults are the old
+  constants.
 
 ## Where it went in docs
 
