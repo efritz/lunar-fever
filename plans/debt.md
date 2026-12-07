@@ -35,6 +35,13 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Objects
 
+- A kind of item is saved as its number in `ItemKind` and a fixture as its number in the top
+  bits of a tile, so a kind added anywhere but the end changes what an old map holds, and the
+  ends of a vent are paired by the order they were placed. Wanted: a stable name for each kind
+  in the saved map, and an item that can carry a link to another (a vent end, a switch and its
+  doorway, a valve and its room), which the editor draws and reports when an end is missing.
+  Each new kind of item makes this worse. `internal/game/maps/items.go`,
+  [explanation/world.md](../docs/explanation/world.md#items-on-a-map).
 - The editor places the bench and no other fixture, since its ten tools use every number key:
   the chair, giant thing, crate, locker, console, and table are in the default map and can be
   drawn and played, but not placed. `internal/game/client/editor/tools.go`
@@ -54,6 +61,23 @@ says a release does not cover. Each waits on the owner or on a machine:
   reads too.
 
 ## Mechanics
+
+- The numbers that tune the game are constants spread over `internal/game/world` (over a hundred),
+  changed by editing the code and running it again, and the documents repeat many of them.
+  Wanted, from two outside reviews the owner asked for on 2026-12-07 and filed as debt: one
+  tuning struct on the world, defaults in Go and handed in when the world is made so that it stays
+  deterministic, an override file that the windowed game reloads while it runs (development
+  only), `set` and `get` on the debug console, and a `-tuning` flag of `cmd/simulate`, so that
+  the wind and the dust, which nobody has tuned in motion
+  ([below](#effects)), can be tuned by playing.
+- The keys that hurt the scientist (`b`, `damage_key_system.go`) and release poison (`v`,
+  `poison_key_system.go`) are in every build. They are for development, and a release has them.
+- What the player's body does with the keys is done in the client, in the update of the world
+  (`internal/game/client/controls`), where the simulator cannot reach it. A group of bodies, and
+  an npc that chooses what the radial menu offers, both want the same operation asked of a
+  body by a name and not by a key, and the world to apply it. It is part of
+  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md) as far as that plan needs it,
+  and is the rest of the work of a group of bodies.
 
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
@@ -94,6 +118,12 @@ says a release does not cover. Each waits on the owner or on a machine:
   any. Cheap while there are few, and linear in the scientists times the cells they touch.
 
 ## Performance
+
+- The debug counter shows one number for each of updates and frames a second, the average time
+  of a frame, and the draws a frame (`internal/game/client/debug/rates.go`). Wanted, *stated* by
+  the owner on 2026-12-07: the spread of the time of an update and of a frame (a median and the
+  slow ones, so a hitch is seen), and how much of a frame the CPU takes and how much the GPU,
+  from timer queries that are read a frame later so that the frame does not wait for them.
 
 Each is a row of a table in [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today),
 which has the numbers, the command behind each, and what a fix would probably be. None is
