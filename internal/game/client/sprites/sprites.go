@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
 // fixturePrefix is what the names of the sprites of fixtures start with.
@@ -32,6 +33,9 @@ type Set struct {
 
 	// fixtures are the sprites of the fixtures that stand on the map, by name.
 	fixtures map[string]rendering.Texture
+
+	// items are the sprites of the kinds of item that have one.
+	items map[maps.ItemKind]rendering.Texture
 }
 
 // Scientist is the frames of a scientist, in groups by what it is doing, in order.
@@ -98,6 +102,13 @@ func Load(atlas *rendering.Atlas) *Set {
 			Door:                  atlas.Sprite("world/tile/door"),
 		},
 		fixtures: map[string]rendering.Texture{},
+		items:    map[maps.ItemKind]rendering.Texture{},
+	}
+
+	for kind := maps.ItemKind(0); kind < maps.ItemKinds; kind++ {
+		if name := itemPrefix + kind.Name(); atlas.Has(name) {
+			s.items[kind] = atlas.Sprite(name)
+		}
 	}
 
 	for _, name := range atlas.Names() {
@@ -107,6 +118,22 @@ func Load(atlas *rendering.Atlas) *Set {
 	}
 
 	return s
+}
+
+// itemPrefix is what the names of the sprites of the kinds of item start with; the rest is
+// the name the kind is saved by (maps.ItemKind.Name).
+const itemPrefix = "world/item/"
+
+// Item returns the sprite an item of a kind is drawn with, in the editor and on the floor of
+// the game, and false for a kind that has none, which is drawn as a square of its color.
+func (s *Set) Item(kind maps.ItemKind) (rendering.Texture, bool) {
+	if s == nil || kind < 0 || kind >= maps.ItemKinds {
+		return rendering.Texture{}, false
+	}
+
+	texture, ok := s.items[kind]
+
+	return texture, ok
 }
 
 // Fixture returns the sprite that a fixture of the map is drawn with, by the name that the

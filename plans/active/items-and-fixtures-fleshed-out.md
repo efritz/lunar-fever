@@ -112,7 +112,7 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 
 ## Progress
 
-- [ ] Each kind of item is drawn as itself.
+- [x] 2026-12-07: each kind of item is drawn as itself.
 - [ ] The editor places every fixture, and the surface.
 - [ ] New kinds of item.
 - [ ] New fixtures that can be worked at.
@@ -133,6 +133,14 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   ([goals.md](../goals.md#the-humans-answer)). So the badge, the keycard, and the terminal are
   this plan's, after the first pair. The keycard also overrides an air lock door, the owner's of
   the same day, which the air lock plan builds on it.
+
+- 2026-12-07, milestone 1: the sprites are 32 by 32 placeholders, one shape and the color of the
+  kind each, with a dark outline, generated once and committed under
+  `assets/source/game/world/item`. Drawn in the editor, and in the game for the charge on the
+  floor, the one item that is an object there; the player, npcs, rover, and patient are bodies
+  with art already, and the air lock, vent, and switch are drawn by their own systems, which
+  are left as they are. An armed charge's blink is a red square behind its sprite. The buttons
+  of the toolbar keep the color square, as this plan says.
 
 ## Open questions
 
@@ -155,12 +163,14 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 
 ## Discoveries
 
-None yet.
+- Milestone 1: the map editor's items are the only thing in the game that draws every kind, so
+  the sprites are read there; in the game no other kind of item is drawn from `ItemColor`
+  except the vent, whose render system still draws its grate as a square.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/editor.md`: how items are drawn, the fixtures the editor places, and the
-  surface.
+- [ ] `docs/explanation/editor.md`: how items are drawn (done, milestone 1), the fixtures the
+  editor places, and the surface.
 - [ ] `docs/explanation/rooms.md`: the surface of a map from the editor.
 - [ ] `docs/explanation/interaction.md`: the new interactable kinds and what they offer.
 - [ ] `docs/explanation/world.md`: the new kinds of item and fixture.

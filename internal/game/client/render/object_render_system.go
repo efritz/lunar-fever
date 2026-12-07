@@ -62,8 +62,9 @@ func objectFill(objectComponent *world.ObjectComponent) rendering.Color {
 	return objectColor(objectComponent.Kind)
 }
 
-// objectRenderSystem draws each object that lies on the floor, as a square of the color of
-// its kind with a dark rim, turned as its body is. An armed charge blinks. An object that
+// objectRenderSystem draws each object that lies on the floor, turned as its body is: a charge
+// as the sprite of the charge item, and any other as a square of the color of its kind with a
+// dark rim. An armed charge blinks. An object that
 // is carried has no body and is not drawn here: the inventory shows it.
 type objectRenderSystem struct {
 	*client.GameContext
@@ -91,6 +92,25 @@ func (s *objectRenderSystem) Process(elapsedMs int64) {
 		body := physicsComponent.Body
 		if !view.Intersects(body.CoverBound()) {
 			continue
+		}
+
+		if objectComponent.Kind == world.ObjectCharge {
+			if texture, ok := s.Sprites.Item(maps.ItemCharge); ok {
+				// The sprite has a rim of its own, and an armed charge shows its blink as
+				// a square of red behind it.
+				if objectFill(objectComponent) == armedColor {
+					s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize, body.Orient, armedColor)
+				}
+				s.SpriteBatch.Draw(
+					texture,
+					body.Position.X-world.ObjectHalfSize, body.Position.Y-world.ObjectHalfSize,
+					2*world.ObjectHalfSize, 2*world.ObjectHalfSize,
+					rendering.WithOrigin(world.ObjectHalfSize, world.ObjectHalfSize),
+					rendering.WithRotation(body.Orient),
+				)
+
+				continue
+			}
 		}
 
 		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize, body.Orient, objectRimColor)
