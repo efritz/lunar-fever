@@ -45,6 +45,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	breach := flags.Bool("breach", false, "run the scenarios in which a wall or door of the built-in test map is breached; not with -map")
 	infect := flags.Bool("infect", false, "run the scenarios in which an infected body infects the scientists near it, in the built-in test map; not with -map")
 	poison := flags.Bool("poison", false, "run the scenarios in which poison is released in the built-in test map; not with -map")
+	airLock := flags.Bool("air-lock", false, "run the scenarios of the built-in air lock test map, a row of two rooms with an air lock between them, instead of the scenarios of the test map; not with -map, -breach, -infect, or -poison")
 	walk := flags.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
 	trace := flags.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
@@ -67,6 +68,18 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if *poison && *mapPath != "" {
 		return fmt.Errorf("the -poison scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
+	}
+
+	if *airLock {
+		// These are of other maps, and dropping them without a word would look like a run of them
+		for _, other := range []struct {
+			name string
+			set  bool
+		}{{"-map", *mapPath != ""}, {"-breach", *breach}, {"-infect", *infect}, {"-poison", *poison}} {
+			if other.set {
+				return fmt.Errorf("the -air-lock scenarios are of the built-in air lock test map and cannot run with %s", other.name)
+			}
+		}
 	}
 
 	var worldOptions []world.Option
@@ -96,7 +109,9 @@ func run(args []string, stdout io.Writer) (err error) {
 
 	// The level is what the simulator places of it: its base, and not who is in it
 	played := level.Level{TileMap: maps.NewTestMap()}
-	if *mapPath == "default" {
+	if *airLock {
+		played = level.Level{TileMap: maps.NewAirLockTestMap()}
+	} else if *mapPath == "default" {
 		played = level.Default()
 	} else if *mapPath != "" {
 		f, err := os.Open(*mapPath)
@@ -120,8 +135,11 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 
 	scenarios := simulation.FixedScenarios()
-	if *mapPath != "" || !*fixed {
+	if *mapPath != "" || !*fixed || *airLock {
 		scenarios = nil
+	}
+	if *airLock {
+		scenarios = simulation.AirLockScenarios()
 	}
 	if *breach {
 		scenarios = append(scenarios, simulation.BreachScenarios()...)

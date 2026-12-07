@@ -181,7 +181,18 @@ func TestRunFlagsChooseWhatRuns(t *testing.T) {
 		good := save(maps.Item{Kind: maps.ItemAirLock, Tile: maps.AirLockTestChamber})
 		text, _ := simulate(t, "-map", good, "-fixed=false", "-random", "1")
 		assert.NotContains(t, text, "level:")
+		// An air lock, a switch beside its first door, and a vent between the rooms are all placed, and
+		// none is told of
+		// a switch with no doorway near it, and a vent with no other end, are told of when they are not
+		all := save(
+			maps.Item{Kind: maps.ItemAirLock, Tile: maps.AirLockTestChamber},
+			maps.Item{Kind: maps.ItemSwitch, Tile: maps.Tile{Row: 3, Col: 3}},
+			maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: 1, Col: 1}, Link: maps.Tile{Row: 1, Col: 8}, Linked: true},
+			maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: 1, Col: 8}, Link: maps.Tile{Row: 1, Col: 1}, Linked: true},
+		)
+		text, _ = simulate(t, "-map", all, "-fixed=false", "-random", "1")
 
+		assert.NotContains(t, text, "level:")
 		// Each of these is told of before the runs, which a map read for its tiles alone never was
 		bad := save(
 			maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: 1, Col: 1}},
@@ -191,6 +202,40 @@ func TestRunFlagsChooseWhatRuns(t *testing.T) {
 		assert.Regexp(t, `^level: the air lock at row 1 and column 1 is not one: `, text)
 		assert.Contains(t, text, "\nlevel: the vent end at row 2 and column 2 has no other end to lead to\n")
 	})
+}
+
+// The scenarios of the air lock test map are asked for, run on that map, and print what the
+// tests of the scenarios hold of them.
+func TestRunAirLockScenarios(t *testing.T) {
+	airLock := simulation.AirLockScenarios()
+	require.NotEmpty(t, airLock)
+
+	text, outDir := simulate(t, "-air-lock", "-closeups", "0")
+	again, _ := simulate(t, "-air-lock", "-closeups", "0")
+	assert.Equal(t, text, again)
+	assert.NotContains(t, text, "level:")
+
+	var names, expected []string
+	for _, line := range strings.Split(text, "\n") {
+		if match := npcLine.FindStringSubmatch(line); match != nil && match[1] != "" {
+			names = append(names, match[1])
+		}
+	}
+	for _, scenario := range airLock {
+		expected = append(expected, scenario.Name)
+		assert.Contains(t, images(t, outDir), scenario.Name+".png")
+	}
+	assert.Equal(t, expected, names, "the fixed scenarios of the test map do not run on it")
+
+	// Both arrive, since the air lock lets them through
+	assert.Contains(t, text, "\n"+strconv.Itoa(len(airLock))+" scenarios, "+strconv.Itoa(len(airLock))+" arrived")
+
+	for _, other := range []string{"-map=default", "-breach", "-infect", "-poison"} {
+		var stdout bytes.Buffer
+		err := run([]string{"-out", t.TempDir(), "-air-lock", other}, &stdout)
+		require.Error(t, err, other)
+		assert.Contains(t, err.Error(), "the -air-lock scenarios are of the built-in air lock test map")
+	}
 }
 
 // The scenarios with a breach are asked for, and say what the breach did. What runs without

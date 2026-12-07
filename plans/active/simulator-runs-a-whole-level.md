@@ -96,7 +96,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: What a level places, but for who is in it, is one function.
 - [x] 2026-12-07: The simulator runs on a level.
 - [x] 2026-12-07: A scenario places items as a level does.
-- [ ] The command runs the scenarios that need a map of their own.
+- [x] 2026-12-07: The command runs the scenarios that need a map of their own.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -124,6 +124,13 @@ Read against the code on 2026-12-07.
   of `Result` are one `Result.Problems`, which holds the level's problems as well as the
   scenario's. The command's output with `-poison -breach -infect -random 5 -crowd 4` is
   byte for byte what it was; the air lock scenarios are held by their tests, which pass.
+- 2026-12-07, milestone 4: the flag is `-air-lock`. It makes the simulation of a level that is
+  `maps.NewAirLockTestMap` alone and runs `simulation.AirLockScenarios` in place of the fixed
+  scenarios (random scenarios still add to them); it is an error with `-map`, `-breach`,
+  `-infect`, or `-poison`, as those are with `-map`. The vent scenario of `-poison` needed no
+  change: since milestone 3 it carries its vent in `Scenario.Base` and runs on the test map, and a
+  map file that has vents already runs with them through `-map`, which a test of the command holds
+  with an air lock, a switch, and a linked pair of vents.
 
 ## Discoveries
 
