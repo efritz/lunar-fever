@@ -48,7 +48,7 @@ func TestRoverIsFasterThanWalkingAndRollsToAStop(t *testing.T) {
 
 	// The damping of the physics system holds it to a third of what it is steered toward
 	speed := scene.body.LinearVelocity.Len()
-	assert.InDelta(t, world.RoverSpeed/3, speed, 0.01)
+	assert.InDelta(t, scene.World.Tuning.Rover.Speed/3, speed, 0.01)
 	assert.Greater(t, speed, 1.3*constants.WalkSpeed*2/3, "a walking scientist settles at two thirds of the walking speed")
 	assert.Less(t, scene.body.Position.Y, float32(1280-1000), "it went up the screen")
 	assert.InDelta(t, 1280, scene.body.Position.X, 1e-2)

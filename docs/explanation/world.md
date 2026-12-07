@@ -177,14 +177,17 @@ on the surface ([the default level](#the-default-level)).
   rover system turns them into where it goes. In the game that is the client's rover
   control. A rover that nobody drives is braked.
 - **The rover is steered like a car.** Its tires turn toward where they are steered
-  (`Steering`, at most `RoverMaxSteering`) and straighten when let go. It turns only as it
-  rolls: by the tangent of the tires' angle over the distance between its axles for every
-  unit ahead, and the other way in reverse. Its speed ahead moves toward `RoverSpeed` at
-  full throttle and toward `RoverReverseSpeed` in reverse, and a throttle against the way
-  it rolls is a brake. With no throttle it coasts, slowed only by the damping of the
-  physics system, which also holds its top speed to a third of `RoverSpeed`.
+  (`Steering`, at most `Tuning.Rover.MaxSteering`) and straighten when let go. It turns only
+  as it rolls: by the tangent of the tires' angle over the distance between its axles for
+  every unit ahead, and the other way in reverse. Its speed ahead moves toward
+  `Tuning.Rover.Speed` at full throttle and toward `Tuning.Rover.ReverseSpeed` in reverse,
+  and a throttle against the way it rolls is a brake. With no throttle it coasts, slowed only
+  by the damping of the physics system, which also holds its top speed to a third of
+  `Speed`. The handling is the `Rover` group of `world.Tuning` (`RoverTuning`: the speeds,
+  the steering and its rates, and the gains of throttle and brake), and the axles' distance
+  is a size of the rover and no tuning.
 - **It slides.** Its velocity is not turned with it. The speed across the way it faces is
-  taken away by the grip of the tires (`roverGrip`), slowly enough that a hard turn at speed
+  taken away by the grip of the tires (`Tuning.Rover.Grip`), slowly enough that a hard turn at speed
   carries it wide. More grip makes it follow its nose; less makes it drift further.
 - Everything is worked out from the time an update is told, so the rover handles the same at
   any update rate, and runs slowly with the rest of the world under the radial menu.
@@ -331,7 +334,8 @@ on the surface ([the default level](#the-default-level)).
   `world.Tuning` has a second group, `Body` (`world.BodyTuning`), of how far a scientist
   reaches (`InteractionReach`, 72), how long the infection of a scientist takes
   (`InfectionMs`, 3000), and how many objects one carries (`InventoryCapacity`, 4); the
-  world reads them through `World.Tuning` as it runs. The rest of the world's numbers are
+  world reads them through `World.Tuning` as it runs. A third, `Rover`, is how the rover
+  handles ([the rover](#the-rover)). The rest of the world's numbers are
   constants until they are moved in turn ([conventions.md](../reference/conventions.md#code)).
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square

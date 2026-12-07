@@ -39,7 +39,7 @@ func (s *roverSystem) Process(elapsedMs int64) {
 			roverComponent.Throttle, roverComponent.Steer, roverComponent.Brake = 0, 0, true
 		}
 
-		driveRover(physicsComponent.Body, roverComponent, elapsedMs)
+		driveRover(physicsComponent.Body, roverComponent, &s.Tuning.Rover, elapsedMs)
 
 		if roverComponent.Driven {
 			carry(driverPhysicsComponent.Body, physicsComponent.Body)
