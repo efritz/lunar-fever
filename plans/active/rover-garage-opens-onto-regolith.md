@@ -65,7 +65,7 @@ the default map, which changes.
 
 ## Plan of work
 
-Milestones 3 to 5 are to be written in full when they start; what is known of each is here.
+Milestone 6 is to be written in full when it starts.
 
 1. **A door can be operated from a switch that is paired with it, and a rover goes through
    an open door.** The world side and the editor are done (Progress). What is left: a sprite for
@@ -183,7 +183,31 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
     does too (`systems/map_edge_test.go`); the margin is tuned by a file and `set`
     (`tuning_test.go`). Three older tests changed with it (Decisions, Discoveries). The default map's
     digests did not change: nothing in a run of the simulator reaches an edge.
-- [ ] The garage of the default map, with its bays and doors.
+- [x] 2026-12-07: The garage of the default map, with its bays and doors.
+  - Done: the default map has four bays (`level/default_map.go`, `defaultBayCols`), each 13 tiles
+    wide and 5 deep (rows 40 to 44), divided by walls and open on the north to a walk along the foot
+    of the air locks (row 39). A rover door of five doors is in the south wall of each bay, with a
+    switch each side of it, and a rover is parked in the middle of each bay. Beyond is an apron of
+    three rows of floor whose south edge is open, and the map is 56 rows deep (was 50). The editor
+    refuses a rover where its body is not clear (`TileMap.RoverClearance`, `edits.RoverRefusal`,
+    the status bar), and `level.Problems` lists one that is in a map anyway. Both debt lines
+    (the rover placed on one tile) are deleted. Tested: `systems/garage_test.go` drives each rover out of its bay,
+    turns it round on the apron, backs it in, and shuts the doors, with the other three in place;
+    `TestAScientistWalksBackInThroughAnAirLockPastTheRovers` and the walk out; `level` tests of the
+    switches and of the portals of the garage; `maps` and `editor` tests of the clearance.
+  - Not done: the simulator's rover-door scenario. A scenario places a base and a walking npc or
+    scripted body and has no way to drive a rover, so one would be a test of `Each` writing
+    `Throttle`, the same as `garage_test.go` over the default map; `garage_test.go` stands for it.
+  - The hashes of the mesh of the default map changed in all 25 cases, and nothing else of them:
+    each is taken over the whole mesh, whose surface part is now four bays, their walls, doors, crates
+    moved into the bays, and the apron's open edge, in place of one walled room (the map's height,
+    which changed from 50 to 56 rows, is no part of the mesh). The simulator's fixed scenarios and
+    `cmd/scale` do not use the default map (the simulator's fixed scenarios have their own test map,
+    and `cmd/scale` builds its own bases), so no digest of theirs is held anywhere or changed; what
+    changes is `cmd/simulate -map default`, whose random scenarios choose their points from the
+    new mesh, so each is another run (12 scenarios of seed 1: 2 of the npcs arrived after 17,940 ms
+    on average, where 3 did before after 16,512 ms, and most never arrive in either run, which
+    this milestone did not look into).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -247,11 +271,45 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   the physics does what it does with a wall. Its margin is read when the map's bodies are made
   and not live, as the rest of `Tuning` is, because the bodies stand where they were put.
 
+- 2026-12-07: a bay is 13 tiles wide and 5 deep, with a rover door of five doors in the middle of
+  its south wall, each side of which is a wall tile of 4. The width is more than the plan's "3.4
+  tiles and a tile a side" because the rover is placed on the middle of a tile and the bays are
+  sized so that each fills the 52 tiles of the surface between the walls that were there; a bay
+  of 7 would have left 24 tiles of surface to wall off or leave open. The depth is the rover's 3.8
+  tiles and 0.6 of a tile to the wall at its tail. Chosen conservatively.
+- 2026-12-07: the bays are open on the north to a walk of one tile (row 39) that the air locks
+  come out on, and not doors of their own, so that the garage is one room with the hole in its
+  hull and walking in from an air lock needs no more doors. A rover is therefore parked in a room
+  that is open to the walk, and a bay's wall between bays runs the rows of the bay only.
+- 2026-12-07: a bay door is a doorway in the south wall of the bay, between floor and floor, so
+  the apron beyond it is floor (three rows, 45 to 47), whose south edge is open to the
+  void, where the regolith is drawn: a door has to have floor on both sides and the regolith is
+  not a tile. The apron is a room of its own, evacuated by its own tile (`defaultOutdoors`).
+- 2026-12-07: the map is 56 rows deep, six more than it was. A rover turns round on the apron
+  with its tail at most 3463 units down (a driver script in `garage_test.go` that turns it
+  with two arcs), nine tiles from the doors, and the boundary at a margin of 0 stops it at 50
+  rows, so the height is the room to turn, not a margin of the boundary: `Tuning.Boundary.MarginUnits`
+  stays 0. No row of the void is in the mesh, and the hashes are the same at 50 and 56 rows.
+- 2026-12-07: one switch each side of a bay door, as milestone 1 found: the one inside is on the
+  tile at the west end of the doors in the bay's last row, and the one outside on the apron's
+  first row, each in reach of the parked rover and of the rover once it is clear of the doors,
+  and each 13 tiles from the next bay's. The doors have no switch for npcs: they plan around a
+  shut one, and the apron is only for rovers.
+- 2026-12-07: the editor refuses a rover that does not fit by doing nothing on the click, and says
+  why in the status bar over the tile (`refusalNotice`), and the check of the map lists a rover that
+  is in a map anyway (`the rover at row .. is cramped`), in place of one or the other: the editor
+  must warn and never block saving, and a map saved before this milestone may have one. A rover
+  that overlaps another rover is refused too, which the plan did not ask.
+- 2026-12-07: the room a rover needs is `constants.RoverHalfWidth` (109.5, the tires) and
+  `RoverHalfLength` (121), defined once in `internal/constants` because the maps package, which the
+  editor and the level check ask, cannot read the world's collider; a test holds that they are its size
+  (`TestTheRoomAskedForARoverIsTheSizeOfItsBody`).
+
 ## Open questions
 
-- How wide is "wide enough, and not so wide it captures"? The rover is 3.4 tiles across its
-  tires, so four doors leave it 18 units a side and five leave 50. Proposed: five, which a
-  driver can make without the steering of a test.
+- None open. "How wide is wide enough, and not so wide it captures?" was settled by milestone 5:
+  five doors, which leaves the rover 50 units a side and which a scripted driver steers through
+  (Decisions).
 
 ## Discoveries
 
@@ -275,6 +333,15 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   the rover door made a third and put the left edge of the map under it, which fails the editor
   test of a map that grows up and left. Buttons are 32 pixels now, fifteen to a column.
 
+- 2026-12-07: a rover cannot turn round on an apron of 3 floor rows and 2 rows of regolith, the
+  five rows the plan proposed: it is 3.8 tiles long, its turning circle (about 142 units) is
+  wider than that, and after it has backed out its tail has 78 units to give before the boundary
+  of a 50-row map, which a driver's own test found by stopping against it. It turns in about nine
+  tiles, so the map has six more rows. A rover backs out of a bay and in again with its nose to
+  the doors (it is parked facing up, away from them), so a drive out is always a drive in reverse
+  and a turn on the apron is for driving away. The map being taller changes none of the hashes.
+- 2026-12-07: a rover that is not driven is braked, and `Brake` stays set when a scientist gets
+  in, so a driver written as a test has to let it go (the game's controls write it every frame).
 - 2026-12-07: what a body does past the floor's edge, found by driving a rover at each edge of
   a small map from the regolith: nothing. It drove on at its top speed (about 336 units a second)
   through the edge and beyond, 27000 units in 80 seconds, with no error and no change in the world,
@@ -293,9 +360,9 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/world.md`: the default level, and the rover.
-- [ ] `docs/explanation/rooms.md`: the surface, and the doorways of the garage.
+- [x] `docs/explanation/world.md`: the default level, and the rover. (the default level is in)
+- [x] `docs/explanation/rooms.md`: the surface, and the doorways of the garage. (the two rooms of the surface are in)
 - [x] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch. (also `rooms.md`, `world.md`)
 - [x] `docs/explanation/world.md`: doors, the rover door and its states. (a rover through a wide doorway, the two switches, and the rover door are in)
 - [x] `docs/explanation/client.md`: how a rover door and its switch are drawn. (the switch, the tint of an operated door, the rover door's tints, and `bay`)
-- [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed. (the rover door is in; where a rover can be placed is for milestone 5)
+- [x] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed. (the rover door and where a rover can be placed are in)

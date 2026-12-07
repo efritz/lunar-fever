@@ -36,10 +36,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 - A map from the editor with no player placed on it starts the player where the default
   map does, floor or not. `internal/game/world/level/level.go`
-- The rover is placed on one tile, and nothing asks that there is room around it for a
-  body wider than a tile. `internal/game/client/editor/tools.go`
-  [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
-  milestone 5.
 - Nothing asks that an npc placed in the editor has any way of dealing with the bodies in its
   way but the first. `internal/game/client/editor/tools.go`
 - The surface is drawn as the floor of the base, and the giant thing, which the default map

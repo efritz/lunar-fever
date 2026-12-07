@@ -213,7 +213,7 @@ takes well under a millisecond.
   them, and the graph, the `Mesh`, and the lane map are made whole from the triangles.
   Those are the smaller part: 1.5 ms of a breach on the default map.
 - **A room of the mesh is as large as the floor a body can walk over without a door**, so
-  the default map is twenty-eight of them, and the largest is the hub, the lab, and the hangar,
+  the default map is twenty-nine of them, and the largest is the hub, the lab, and the hangar,
   which are open to each other. A breach beside that one
   builds it again: 13 ms for the wall between the gallery and the hub of the default map
   ([profiling.md](./profiling.md#what-is-expensive-today)). A base of many rooms behind
@@ -414,6 +414,11 @@ is never filled again, [above](#decompression)).
   room with no hole in its hull is an `OutdoorsProblem`, which the game prints as it starts and the editor lists
   ([editor.md](./editor.md)).
   A room with a hole and no surface item starts full and empties through the hole.
+- **The default map has two rooms of surface**: the garage, the walk and four bays that the rovers
+  are parked in, which has a hole in its hull at the west end, and the apron in front of the rover
+  doors of the bays, whose south edge is open to the regolith. Each is evacuated by a tile of
+  `defaultOutdoors`, and a rover door between them is shut, so the garage does not empty into the
+  apron: both have no air ([world.md](./world.md#the-default-level)).
 - Everyone on the surface is out of air: a scientist loses health there
   ([world.md](./world.md#health-and-death)) and the driver of a rover breathes the rover's.
 

@@ -182,7 +182,7 @@ The things, what makes each, and the components each carries are a table in
 
 A level has as many rovers as it parks, each its own entity in the group `constants.GroupRover`
 (`World.RoverCollection`), with its own driver and its own state. The default level parks four
-on the surface ([the default level](#the-default-level)).
+in the bays of the garage ([the default level](#the-default-level)).
 
 - **A scientist drives the rover from inside it.** `EnterRover` makes them its driver
   (`RoverComponent.Driver`, `world.Driving`): their body collides with nothing and is put
@@ -500,8 +500,8 @@ floor or not.
 
 ## The default level
 
-`internal/game/world/level/default_map.go`. A map of 62 tiles by 50 that is five sectors and the
-surface in front of them, with every fixture in its rooms. Its rooms of air are counted by
+`internal/game/world/level/default_map.go`. A map of 62 tiles by 56 that is five sectors and the
+garage and apron in front of them, with every fixture in its rooms. Its rooms of air are counted by
 `TestDefaultMapIsABigFurnishedBase`, which holds there are at least twenty-five.
 
 - **Operations**, rows 1 to 20 and columns 8 to 30: the hub, where the player starts, the lab,
@@ -517,13 +517,23 @@ surface in front of them, with every fixture in its rooms. Its rooms of air are 
   them), the greenhouse, and the power plant with its reactor and battery bay, each with a door
   from the concourse.
 - **Four air locks** run from the workshop, the surgery, the greenhouse, and the battery bay to
-  **the surface**: each is a chamber of three tiles with a door at each end
-  ([rooms.md](./rooms.md#air-locks)). The surface is nine tiles deep and fifty-three wide, floor
-  with a hole in its hull at the west end, and it starts with no air
-  ([rooms.md](./rooms.md#the-surface)). **The four rovers are parked on it** and nowhere else:
-  a player walks out through an air lock, and a scientist who does loses health there
-  ([above](#health-and-death)). Nothing of the base can be reached from the surface but through
-  the doors of an air lock.
+  **the garage**: each is a chamber of three tiles with a door at each end
+  ([rooms.md](./rooms.md#air-locks)). The garage is a walk one tile deep along the foot of the
+  air locks (row 39) and four **bays** below it (rows 40 to 44), each 13 tiles wide, divided by
+  walls and open on its north to the walk. It has a hole in its hull at the west end, and starts
+  with no air ([rooms.md](./rooms.md#the-surface)). **One rover is parked in the middle of each
+  bay**, 3.4 tiles across and 3.8 long in 13 by 5, and nowhere else. The south wall of the bays has
+  **a rover door of five doors** in the middle of each (`level.defaultBayCols`), with **two
+  switches** for it, one inside on the tile at the west end of the doors and one outside, so that
+  the one in reach is the one at the end of the rover that is nearer the doors, and each pairs with
+  its own bay (`TestDefaultMapBayDoorsEachHaveTheirOwnSwitches`). Beyond the doors is **the
+  apron**, three tiles of floor (rows 45 to 47) whose south edge is open, so that a rover drives
+  off the floor onto the regolith: the map is 56 tiles deep so that there is room to turn a
+  rover round there, which takes about nine tiles from the doors
+  (`TestEachRoverDrivesOutOfItsBayAndParksAgain`). A player walks out through an air lock, and a
+  scientist who does loses health there ([above](#health-and-death)). Nothing of the base can be
+  reached from the garage but through the doors of an air lock, and the apron only through a
+  rover door, which npcs plan around while it is shut.
 - **Six vents** join rooms of different sectors, in pairs of ends listed in
   `level.defaultVents`: the gallery with the mess hall, the store with the workshop, the wardroom
   with the last cabin, the ward with the greenhouse, the greenhouse with the reactor, and the
@@ -535,7 +545,8 @@ surface in front of them, with every fixture in its rooms. Its rooms of air are 
   nothing on the floor, starts inside a fixture, and every npc, charge, and rover can be walked
   to from the player (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`); a scientist sent from
   the workshop to the surface goes out through the air lock and arrives there out of air
-  (`TestAScientistWalksOutThroughAnAirLockOntoTheSurface`).
+  (`TestAScientistWalksOutThroughAnAirLockOntoTheSurface`), and one walks back in again past the
+  rovers (`TestAScientistWalksBackInThroughAnAirLockPastTheRovers`).
 
 ## The tile map
 
