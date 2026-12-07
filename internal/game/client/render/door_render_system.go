@@ -30,6 +30,37 @@ var refusedDoorColor = rendering.Color{1, 0.75, 0.25, 1}
 // for whoever comes near.
 var operatedDoorColor = rendering.Color{0.55, 0.85, 1, 1}
 
+// The colors of a shut door of an air lock that nothing else is said of, by what its air says: the
+// chamber and the room beside it are at one pressure (green, and it will open), are not (violet),
+// the chamber is being brought to one (a lighter violet), or the pressure cannot be read yet
+// (grey).
+var (
+	matchedDoorColor  = rendering.Color{0.55, 1, 0.65, 1}
+	differsDoorColor  = rendering.Color{0.65, 0.6, 1, 1}
+	cyclingDoorColor  = rendering.Color{0.85, 0.75, 1, 1}
+	unsteadyDoorColor = rendering.Color{0.65, 0.68, 0.72, 1}
+)
+
+// airLockDoorColor returns the color of a door of an air lock that is drawn in the color of an
+// operated door, which says nothing of its air: the door in the color of its air. A color that
+// says more (a lock, a refusal) is kept.
+func airLockDoorColor(color rendering.Color, air world.DoorAir) rendering.Color {
+	if color != operatedDoorColor {
+		return color
+	}
+
+	switch air {
+	case world.DoorAirDiffers:
+		return differsDoorColor
+	case world.DoorAirCycling:
+		return cyclingDoorColor
+	case world.DoorAirUnsteady:
+		return unsteadyDoorColor
+	default:
+		return matchedDoorColor
+	}
+}
+
 func (s *doorRenderSystem) Init() {
 	s.texture = s.Sprites.Door
 }
@@ -75,6 +106,13 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 		// one that an air lock refuses in amber, and one that is operated in pale blue
 		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
 			options.Color = doorColor(doorComponent)
+
+			// A shut door of an air lock is in the color of its air
+			if doorComponent.Operated && options.Color == operatedDoorColor {
+				if air, ok := s.World.AirLockDoorAir(doorComponent.Edge); ok {
+					options.Color = airLockDoorColor(options.Color, air)
+				}
+			}
 		}
 
 		s.SpriteBatch.DrawWithOptions(s.texture, bounds.Min.X, bounds.Min.Y, w, h, options)

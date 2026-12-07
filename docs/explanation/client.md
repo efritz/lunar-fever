@@ -221,7 +221,11 @@ told that debug is on.
   rate while the radial menu is open.
 - An open door is not drawn, and a locked one is drawn in red, one an air lock keeps shut for someone at it in amber
   ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or is an air lock's)
-  in pale blue, so that it is told from a door that opens for whoever is near. The switch of a doorway
+  in pale blue, so that it is told from a door that opens for whoever is near. A shut door of an air lock
+  is in the color of its air instead (`airLockDoorColor`, from `World.AirLockDoorAir`): green where the chamber and
+  the room beside it are at one pressure, violet where they are not, light violet while the chamber is being brought
+  to one, grey while there is no pressure to read. Amber comes first: it is set while the player is at a door of an
+  air lock that the rules would not open, which is why `Open` is grey. A door held open, by hand or by a keycard, is not drawn. The switch of a doorway
   is drawn on its tile as the sprite of its item (`render/switch_render_system.go`). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
 - **What follows the player is found through `PlayerCollection` on every update and frame**,

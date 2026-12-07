@@ -215,7 +215,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: the doors of an air lock are operated, and an npc opens one on its way.
 - [x] 2026-12-07: the air of the chamber decides its doors.
 - [x] 2026-12-07: a keycard overrides a door of an air lock.
-- [ ] What the player sees and hears.
+- [x] 2026-12-07: What the player sees and hears.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -316,6 +316,22 @@ Read against the code on 2026-12-07.
   place yet, so it overrides any air lock door, as the items plan decided. No new console
   command: `give keycard` is the state, and `what` is unchanged.
 
+- 2026-12-07, milestone 6: a door held open by an override is not drawn, like any open door,
+  and no look of its own is made for it; the chamber being open to both rooms is seen in the
+  doors that are open. Chosen as the conservative reading of "drawn as one".
+- 2026-12-07, milestone 6: a shut air lock door is green (same pressure), violet (different),
+  light violet (the chamber is being brought to one), or grey (not steady), in place of the pale
+  blue of an operated door; a lock (red) and a refusal (amber) come before them. Amber is set by
+  the opener for an air lock door that is not asked for, while the *player* is within the
+  opening distance and the rules would not open it, and not for an npc beside it.
+- 2026-12-07, milestone 6: `DoorRefused` is announced by `World.Interact` for a grey `Open` (not
+  held, not locked, rules refuse) or grey `Close` (held, someone in the doorway) of an air lock
+  door; a grey choice for another reason (locked, open already) says nothing. The menu asks
+  `Interact` for whatever the mouse points at (`InteractionMenu.Pointed`), grey or not. The cue
+  system throttles a door to one refusal sound in 600 ms, since an npc asks again on every update.
+- 2026-12-07, milestone 6: `door_open`, `door_shut`, and `door_refused` are made by
+  `dev/soundgen` and appended to its list, so the seeds of the older sounds do not move.
+
 ## Open questions
 
 - **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
@@ -373,6 +389,13 @@ Read against the code on 2026-12-07.
   holes in its hull and needs no hold. "air-lock-both-ways-breached" (room B breached, both ways
   at once) ends with room A at 1.0 and both npcs through, where "air-lock-both-ways" had no
   breach to fall to 0.84 in. The debt line for that fall is gone.
+
+- 2026-12-07, milestone 6: a door that is `Refused` through a held request (a switch's, an npc's)
+  was the only way a door was amber before; a grey `Open` is no request, so the opener had to
+  learn who is near an operated door. It already skipped operated doors in `hold`, which is where
+  the player's nearness is noted now. The screenshot of the default map from the start shows
+  one air lock door in green; the other states were not walked to by script and are covered by
+  tests of `AirLockDoorAir` and of the colors only.
 
 ## Where it went in docs
 

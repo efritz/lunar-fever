@@ -161,7 +161,3 @@ What the effects of the air leave open. The topic document is
 - The wind through an open door is tested in its parts (the share of the force on the tile
   across a hole, the flow field, the shader) and not watched in the running game, and an air
   lock is tested in the simulator and in tests and not played.
-- A door opening or shutting is announced (`DoorOpened`, `DoorShut`) and puffs the dust, and
-  nobody plays a sound for it: the events are where one goes
-  ([explanation/audio.md](../docs/explanation/audio.md)).
-  [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md), milestone 6.

@@ -8,6 +8,20 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestAShutAirLockDoorIsDrawnInTheColorOfItsAir(t *testing.T) {
+	colors := map[rendering.Color]world.DoorAir{}
+	for _, air := range []world.DoorAir{world.DoorAirMatched, world.DoorAirDiffers, world.DoorAirCycling, world.DoorAirUnsteady} {
+		color := airLockDoorColor(operatedDoorColor, air)
+		assert.NotEqual(t, operatedDoorColor, color)
+		assert.NotEqual(t, refusedDoorColor, color, "amber is for a refusal alone")
+		assert.NotContains(t, colors, color, "each state has a color of its own")
+		colors[color] = air
+	}
+
+	assert.Equal(t, refusedDoorColor, airLockDoorColor(refusedDoorColor, world.DoorAirDiffers), "a refusal is kept")
+	assert.Equal(t, lockedDoorColor, airLockDoorColor(lockedDoorColor, world.DoorAirMatched), "a lock is kept")
+}
+
 func TestADoorIsDrawnInTheColorOfWhatKeepsItShut(t *testing.T) {
 	assert.Equal(t, rendering.White, doorColor(&world.DoorComponent{}))
 	assert.Equal(t, refusedDoorColor, doorColor(&world.DoorComponent{Refused: true}))
