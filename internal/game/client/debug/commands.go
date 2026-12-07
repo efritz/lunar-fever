@@ -57,6 +57,8 @@ toggle <name>...  hide them if they are all shown, and show them otherwise
 <name>...         the same as toggle
 only <name>...    show these and hide every other
 list              every display and set, and which are shown
+get [path]...     the numbers that tune the world: every one, or those
+set <path> <n>    change one, as the world runs: get lists the paths
 help              this
 A name is a display or a set of them. In the game, p hides and shows the overlay.`
 

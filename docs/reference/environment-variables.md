@@ -13,8 +13,11 @@ The simulator and the screenshot tool take flags, listed by `-help`.
 | `LUNAR_FEVER_MAP`             | `default` plays the built-in level even when `map.dat` exists | the map saved from the editor (`map.dat` in the directory the game runs from), else the built-in one | `internal/game/client/gameplay/gameplay.go`     |
 | `LUNAR_FEVER_START`           | `gameplay` starts in the game and skips the menu and the update check | the main menu                    | `cmd/lunar-fever/main.go`                       |
 | `LUNAR_FEVER_VOLUME`          | a number from 0 to 1; 0 opens no sound device               | 0.5                              | `internal/engine/window/audio/context.go`       |
+| `LUNAR_FEVER_TUNING`          | the path of a JSON file of the numbers that tune the world, such as `{"motes": {"dust_density": 3}}`; the game reads it again whenever it changes | no file is read | `internal/game/client/gameplay/gameplay.go` |
 
-A volume that is not a number from 0 to 1 stops the game from starting. `cmd/screenshot`
+A volume that is not a number from 0 to 1 stops the game from starting. A tuning file that is
+wrong does not: the game says so in the debug console and keeps the numbers it had
+([the console](../explanation/client.md#the-debug-overlay)). `cmd/screenshot`
 sets `LUNAR_FEVER_MAP=default` itself unless it is given `-map saved`. See
 [the world](../explanation/world.md#placing-a-level) for the maps and
 [audio](../explanation/audio.md) for the sound.

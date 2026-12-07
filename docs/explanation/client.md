@@ -310,10 +310,30 @@ a display or a set.
 | `<name>...`        | the same as `toggle`                                         |
 | `only <name>...`   | shows them and hides every other                             |
 | `list`             | every display and set, and which are shown                   |
+| `get [path]...`    | the numbers that tune the world: every one, or those named   |
+| `set <path> <n>`   | changes one, and answers with what it is now                 |
 | `help`             | the commands                                                 |
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
 The keys of the console are in [controls.md](../reference/controls.md#the-debug-console).
+
+**`get` and `set` read and change the numbers that tune the world** (`World.Tuning`,
+[world.md](./world.md#motes)) by their path: the snake case names of the fields from the top, joined with dots, such as
+`motes.dust_density` (`tuning.Paths` lists them, in the order of the struct). A number is changed in place, and
+the next update runs on it. A path that is none is answered with the three nearest, a value that the number
+cannot hold (not whole, not finite, out of range) with why, and the number is left as it was
+(`debug/tuning_commands.go`, run before `execute` by `consoleSystem`).
+
+**A game that is started with `LUNAR_FEVER_TUNING` set to a file reads the numbers from it**
+([environment-variables.md](../reference/environment-variables.md)). `tuningReloadSystem`
+(`debug/tuning_reload_system.go`), which runs after the systems of the world and is added
+only then, looks at the file on the first update and every second of the game after that, and when its
+time or length has changed lays it over the defaults: JSON of the shape of `world.Tuning`,
+`{"motes": {"dust_density": 3}}`, where a number it leaves out is the default, so one taken out is put
+back. A file that cannot be read or names what is no number leaves the numbers as they were and says so in the
+console, once for each change of the file; a file that goes puts the defaults back. A number set in the console
+stays until the file next changes. The simulator is given the same file by its `-tuning` flag, which
+is how what was found by playing is run again with the same result.
 
 - **It holds the keyboard while it is open** (`input.KeyboardState.Capture`,
   [engine.md](./engine.md#input-and-the-camera)): no other system sees a key or a character,
@@ -415,6 +435,12 @@ Choices that were made between alternatives, with what each was chosen over and 
 costs. [How to write a document](../how-to/write-a-document.md#where-a-fact-goes) says what
 belongs here.
 
+- **The numbers are tuned by a file that the game reloads, and by the console, and a release reads no file.**
+  The file is named by an environment variable and is read only when it is set, chosen over a file
+  that is looked for in the directory the game runs from, which a player would find and a release would
+  read. The reload looks at the file once a second of the game, chosen over a watch of the directory,
+  which is a dependency and a thread for a check that costs one `stat`. It costs a delay of up to a second, and
+  that a number set in the console is lost when the file next changes.
 - **The debug commands are typed in the window and not in the terminal.** Chosen over a
   panel in the terminal the game was started in, which needed raw mode (left on after a
   panic, and not there on Windows), a goroutine for its reads, and ANSI drawing of its own.

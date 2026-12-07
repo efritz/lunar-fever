@@ -1,0 +1,79 @@
+package debug
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTuningCommandsReadAndChangeTheNumbers(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	reply, ok := tuningCommand(&numbers, "get motes.dust_density")
+	require.True(t, ok)
+	assert.Equal(t, "motes.dust_density = 2.2", reply)
+
+	reply, ok = tuningCommand(&numbers, "set motes.wind_speed 260")
+	require.True(t, ok)
+	assert.Equal(t, "motes.wind_speed = 260", reply)
+	assert.Equal(t, float32(260), numbers.Motes.WindSpeed, "the number the world runs on is the one changed")
+
+	reply, _ = tuningCommand(&numbers, "get motes.wind_speed motes.dust_cap")
+	assert.Equal(t, "motes.wind_speed = 260\nmotes.dust_cap = 8192", reply)
+
+	reply, _ = tuningCommand(&numbers, "  SET   Motes.Dust_Cap   100 ")
+	assert.Equal(t, "motes.dust_cap = 100", reply, "case and space do not matter")
+	assert.Equal(t, 100, numbers.Motes.DustCap)
+}
+
+func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	reply, ok := tuningCommand(&numbers, "get")
+	require.True(t, ok)
+
+	lines := strings.Split(reply, "\n")
+	assert.Len(t, lines, 21, "every number of the motes")
+	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
+	assert.Equal(t, "motes.max_step_sec = 0.05", lines[len(lines)-1])
+}
+
+func TestTuningCommandsAnswerWhatIsWrong(t *testing.T) {
+	numbers := world.DefaultTuning()
+	before := numbers
+
+	for name, attempt := range map[string]struct{ line, reply string }{
+		"a path with a typo":     {"set motes.dust_densty 3", `no number is called "motes.dust_densty": nearest are motes.dust_density`},
+		"a path for get":         {"get motes.wnd_speed", `no number is called "motes.wnd_speed": nearest are motes.wind_speed`},
+		"a group, not a number":  {"get motes", `no number is called "motes"`},
+		"not a number":           {"set motes.dust_density lots", `"lots" is not a number`},
+		"no number at all":       {"set motes.dust_density", "set what? set <path> <number>: get lists the paths"},
+		"nothing":                {"set", "set what? set <path> <number>: get lists the paths"},
+		"too many":               {"set motes.dust_density 1 2", "set what? set <path> <number>: get lists the paths"},
+		"a whole number's field": {"set motes.dust_cap 1.5", `"motes.dust_cap" is a whole number, and cannot be 1.5`},
+		"not finite":             {"set motes.dust_density NaN", `"motes.dust_density" cannot be NaN`},
+		"too large":              {"set motes.dust_density 1e300", `"motes.dust_density" cannot be 1e+300: it is out of range`},
+	} {
+		reply, ok := tuningCommand(&numbers, attempt.line)
+		assert.True(t, ok, name)
+		assert.Contains(t, reply, attempt.reply, name)
+	}
+
+	assert.Equal(t, before, numbers, "nothing was changed")
+}
+
+func TestTuningCommandsLeaveOtherLinesAlone(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	for _, line := range []string{"", "   ", "on collision", "list", "help", "getter", "settle"} {
+		reply, ok := tuningCommand(&numbers, line)
+		assert.False(t, ok, line)
+		assert.Empty(t, reply, line)
+	}
+
+	assert.Contains(t, consoleHelp, "get [path]")
+	assert.Contains(t, consoleHelp, "set <path> <n>")
+}

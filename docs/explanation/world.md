@@ -766,3 +766,11 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   them is read through a table that is never edited. It costs a file a few bytes more for
   each item, a file from before names that a game of an older release cannot read once it is
   saved again, and a kind that must keep its name for good.
+- **The numbers that tune the world are one value that it is handed when it is made.**
+  Chosen over package variables that a file or the console set, which two worlds in one
+  process would share and the simulator could not make the same twice, and over constants,
+  which each change needs the code edited and the game started again for. The windowed game
+  may change the numbers of its world as it runs (it is not run twice); a run that has to be
+  the same twice is given its numbers by `world.WithTuning` and keeps them. It costs that a
+  number is read through a pointer on each use, and that a group of numbers is moved onto
+  the struct by hand: only the motes are so far, and the rest of the world's are constants.

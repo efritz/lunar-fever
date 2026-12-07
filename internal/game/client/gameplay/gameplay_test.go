@@ -2,6 +2,7 @@ package gameplay
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -264,4 +265,26 @@ func TestGameplaySlowsTheWorldAtAnyUpdateRate(t *testing.T) {
 		require.True(t, g.InteractionMenu.Open())
 		assert.Equal(t, opened-100*elapsedMs, interaction.CooldownTimer, "updates of %dms", elapsedMs)
 	}
+}
+
+// A file of tuning is read by a game that names one in the environment, and by no other: a
+// player who has not asked for it never has a file read.
+func TestGameplayReadsAFileOfTuningOnlyWhenAskedFor(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tuning.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"motes": {"dust_density": 5}}`), 0o644))
+
+	update := func() *Gameplay {
+		tileMap := clienttest.BreachMap()
+		g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(tileMap))
+		g.updateSystemManager.Init()
+		g.Update(8, true)
+
+		return g
+	}
+
+	t.Setenv(tuningEnvVar, "")
+	assert.Equal(t, world.DefaultTuning(), update().World.Tuning, "no file is named")
+
+	t.Setenv(tuningEnvVar, path)
+	assert.Equal(t, float32(5), update().World.Tuning.Motes.DustDensity, "the file that is named is read in the first update")
 }

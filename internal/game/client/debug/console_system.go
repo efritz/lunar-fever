@@ -74,9 +74,19 @@ func (s *consoleSystem) Process(elapsedMs int64) {
 
 	if keys.IsKeyNewlyDown(glfw.KeyEnter) || keys.IsKeyNewlyDown(glfw.KeyKPEnter) {
 		if line := s.console.Enter(); line != "" {
-			s.console.Answer(execute(&s.Debug, line))
+			s.console.Answer(s.run(line))
 		}
 	}
+}
+
+// run runs a line of the console: the numbers that tune the world are read and changed by the
+// lines that begin with get or set, and every other line is the displays'.
+func (s *consoleSystem) run(line string) string {
+	if reply, ok := tuningCommand(&s.World.Tuning, line); ok {
+		return reply
+	}
+
+	return execute(&s.Debug, line)
 }
 
 // close closes the console and gives the keyboard back, which is silent for the rest of the

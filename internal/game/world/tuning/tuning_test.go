@@ -162,3 +162,23 @@ func TestSnakeCase(t *testing.T) {
 		assert.Equal(t, want, snake(name), name)
 	}
 }
+
+func TestFormatIsAsManyDigitsAsTheTypeNeeds(t *testing.T) {
+	s := newSample()
+	s.WindMax = 0.1
+
+	for path, want := range map[string]string{
+		"motes.dust_density": "2.2",
+		"motes.cap":          "8192",
+		"wind_max":           "0.1",
+		"http_port":          "80",
+		"big":                "1",
+	} {
+		text, err := Format(s, path)
+		require.NoError(t, err, path)
+		assert.Equal(t, want, text, path)
+	}
+
+	_, err := Format(s, "nope")
+	assert.ErrorIs(t, err, ErrUnknownPath)
+}

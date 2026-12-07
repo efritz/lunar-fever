@@ -51,6 +51,25 @@ func Get(v any, path string) (float64, error) {
 	return float64(field.Int()), nil
 }
 
+// Format returns the number at a path of the struct that v points to as text: as many digits
+// as tell it from the numbers next to it in its own type, so that a float32 of 2.2 is "2.2" and
+// not what a float64 would need to hold it.
+func Format(v any, path string) (string, error) {
+	field, err := find(v, path)
+	if err != nil {
+		return "", err
+	}
+
+	switch {
+	case field.Kind() == reflect.Float32:
+		return strconv.FormatFloat(field.Float(), 'g', -1, 32), nil
+	case field.CanFloat():
+		return strconv.FormatFloat(field.Float(), 'g', -1, 64), nil
+	}
+
+	return strconv.FormatInt(field.Int(), 10), nil
+}
+
 // Set changes the number at a path of the struct that v points to. It is an error for a path
 // that is not one, a value that is not finite, a whole number's field given a value that is
 // not whole, and a value out of the range of the field, and the struct is as it was.

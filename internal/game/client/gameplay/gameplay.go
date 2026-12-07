@@ -73,6 +73,11 @@ func New(engineCtx *window.Context, screens *menu.Screens) view.View {
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"
 
+// tuningEnvVar names a file of numbers that tune the world, which the game lays over the
+// defaults and reads again whenever the file changes (debug.NewTuningReloadSystem). It is
+// for development: with it unset, which is how a player runs the game, no file is read.
+const tuningEnvVar = "LUNAR_FEVER_TUNING"
+
 // loadLevel returns the level over the map saved from the editor. If there is no such map,
 // or the default one is asked for, it returns the default level. A saved map that cannot be
 // read is an error and not the default level: the player asked for their map. Nothing else
@@ -119,7 +124,7 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 	g := &Gameplay{
 		GameContext:             gameCtx,
 		screens:                 screens,
-		updateSystemManager:     newUpdateSystems(gameCtx, console),
+		updateSystemManager:     newUpdateSystems(gameCtx, console, os.Getenv(tuningEnvVar)),
 		sceneSystemManager:      newSceneSystems(gameCtx),
 		distortionSystemManager: newDistortionSystems(gameCtx, shockwaves),
 		overlaySystemManager:    newOverlaySystems(gameCtx),
@@ -141,8 +146,9 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
-// leaves for them, then the camera, and then the sounds.
-func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console) *system.Manager {
+// leaves for them, then the camera, the reload of a file of tuning if one was named, and then
+// the sounds.
+func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tuningPath string) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
 		manager,
@@ -162,6 +168,10 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console) *syst
 		debug.NewBreachFeedbackSystem(gameCtx),
 	)
 	manager.Add(gameCtx.CameraDirector, 0)
+
+	if tuningPath != "" {
+		manager.Add(debug.NewTuningReloadSystem(gameCtx, console, tuningPath), 0)
+	}
 
 	// Last, to hear everything that the update did. The world announces what is heard, and
 	// the simulator, which has no one to hear it, does not build this.

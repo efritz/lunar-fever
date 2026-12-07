@@ -55,15 +55,15 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Mechanics
 
-- The numbers that tune the game are constants spread over `internal/game/world` (over a hundred),
-  changed by editing the code and running it again, and the documents repeat many of them.
-  Being done, the motes first, in [active/tuning-is-changed-by-playing.md](./active/tuning-is-changed-by-playing.md).
-  Wanted, from two outside reviews the owner asked for on 2026-12-07 and filed as debt: one
-  tuning struct on the world, defaults in Go and handed in when the world is made so that it stays
-  deterministic, an override file that the windowed game reloads while it runs (development
-  only), `set` and `get` on the debug console, and a `-tuning` flag of `cmd/simulate`, so that
-  the wind and the dust, which nobody has tuned in motion
-  ([below](#effects)), can be tuned by playing.
+- Only the numbers of the motes are in the tuning struct (`world.Tuning`). The other constants of
+  `internal/game/world` (the rover, the steering and avoidance of npcs, the bursts of air, the spores
+  and the vents of the motes, the inventory, and the rest) are still changed by editing the code and
+  running it again, and the documents repeat many of them. Each group moves onto the struct the way the
+  motes did: a struct beside its package with the numbers and their comments, a field of `world.Tuning`,
+  and the package reading it through a pointer. The numbers of what is drawn (`wind` and `streaks` in
+  `effects/shaders/composite.frag.glsl`, the fade and the streak in `effects/dust.go`) are the client's,
+  not the world's, and have no file or console yet.
+  [explanation/world.md](../docs/explanation/world.md#motes)
 - What the player's body does with the keys is done in the client, in the update of the world
   (`internal/game/client/controls`), where the simulator cannot reach it. A group of bodies, and
   an npc that chooses what the radial menu offers, both want the same operation asked of a
@@ -169,7 +169,8 @@ What the effects of the air leave open. The topic document is
   `internal/game/world/motes/motes.go`, and the fade and the streak in
   `internal/game/client/effects/dust.go`) were chosen by looking at stills of a hull breach
   and are the ones the client had before the dust moved into the world: they have not been
-  tuned in motion or by the owner.
+  tuned in motion or by the owner. The ones in `motes.Tuning` can be tuned by
+  playing now ([explanation/client.md](../docs/explanation/client.md#the-debug-overlay)).
 - The wind through an open door has been tested in its parts (the share of the force on the
   tile across a hole, the flow field, the shader) and not watched in the running game, and
   neither has an air lock, which was built and tested in the simulator and in tests and not
@@ -180,13 +181,19 @@ What the effects of the air leave open. The topic document is
 
 ## The debug console
 
-- The debug console runs lines that turn displays on and off, and nothing else. Commands that
-  do more are wanted, each a case in `execute` (`internal/game/client/debug/commands.go`)
-  and a line of `help`: those that change the running game or ask it something. The owner
-  asked on 2026-12-05 for them to be sent through the console later.
+- The debug console runs lines that turn displays on and off, and read and change the numbers
+  of the tuning (`get`, `set`), and nothing else. Commands that do more are wanted, each a case
+  in `execute` (`internal/game/client/debug/commands.go`) or a command beside it
+  (`tuning_commands.go`) and a line of `help`: those that change the running game or ask it
+  something. The owner asked on 2026-12-05 for them to be sent through the console later.
 
 ## Done
 
+- The numbers of the motes are one struct on the world (`world.Tuning`), handed in when the world
+  is made, and changed by a file that the game reloads while it runs (`LUNAR_FEVER_TUNING`), by
+  `get` and `set` in the debug console, and by the `-tuning` flag of `cmd/simulate` and
+  `cmd/scale`, so that the dust and what carries it can be tuned by playing.
+  [explanation/world.md](../docs/explanation/world.md#motes)
 - A saved map holds the kind of each item by name, and an item can be joined to another: the
   two ends of a vent are joined by what they hold and not by the order they were placed, an
   old file is read through its numbers, and the editor draws each join and says how many ends
