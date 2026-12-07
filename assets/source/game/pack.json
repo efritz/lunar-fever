@@ -35,6 +35,7 @@
     {"name": "world/item/keycard", "file": "world/item/keycard.png"},
     {"name": "world/item/receiving_locker", "file": "world/item/receiving_locker.png"},
     {"name": "world/item/terminal", "file": "world/item/terminal.png"},
+    {"name": "world/item/rover_door", "file": "world/item/rover_door.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}

@@ -283,6 +283,26 @@ func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
 	assert.Len(t, w.Switches(), 2)
 }
 
+// A rover door placed on a map makes the doorway beside its tile one, and a tile with no door on
+// its edges is a problem that is told.
+func TestEditedLevelMakesTheRoverDoorsOfItsMap(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+	at := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemRoverDoor, Tile: maps.Tile{Row: row, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(2, 3), at(1, 1)))
+	assert.Equal(t, []maps.Tile{{Row: 2, Col: 3}, {Row: 1, Col: 1}}, level.RoverDoors)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	problems := Populate(w, level)
+	require.Len(t, problems, 1, "the tile that has no door beside it")
+	assert.Contains(t, problems[0].Error(), "no door stands on an edge")
+	assert.Len(t, w.RoverDoors(), 1)
+
+	assert.Len(t, Problems(level), 1, "the editor is told the same")
+}
+
 // A case, a badge, and a keycard of a map lie on the floor of a game on it, in the order placed,
 // as objects.
 func TestEditedLevelPlacesCasesBadgesAndKeycardsAsObjects(t *testing.T) {

@@ -23,6 +23,10 @@ type Level struct {
 	// with two doorways is not one, and Populate says so.
 	AirLocks []maps.Tile
 
+	// RoverDoors are the tiles that rover doors were placed on, each beside a door whose doorway
+	// becomes one. A tile with no door on an edge is not one, and Populate says so.
+	RoverDoors []maps.Tile
+
 	// Switches are the tiles that switches were placed on, each paired with the doorway nearest
 	// to it. A tile with no doorway near it is not one, and Populate says so.
 	Switches []maps.Tile
@@ -51,7 +55,7 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rovers, the
-// npcs, the charges, the cases, the badges, the keycards, the air locks, the switches, the receiving lockers, the terminals, the surface, and the vents, each of whose ends is joined to the other by the
+// npcs, the charges, the cases, the badges, the keycards, the air locks, the rover doors, the switches, the receiving lockers, the terminals, the surface, and the vents, each of whose ends is joined to the other by the
 // link they hold, and one that is loose is left to be told of (Level.LooseVents). Nobody is
 // on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
@@ -84,6 +88,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectKeycard, Position: position})
 		case maps.ItemAirLock:
 			level.AirLocks = append(level.AirLocks, item.Tile)
+		case maps.ItemRoverDoor:
+			level.RoverDoors = append(level.RoverDoors, item.Tile)
 		case maps.ItemSwitch:
 			level.Switches = append(level.Switches, item.Tile)
 		case maps.ItemLocker:
@@ -168,6 +174,12 @@ func placeFeatures(w *world.World, level Level) []error {
 	var problems []error
 	for _, tile := range level.AirLocks {
 		if err := w.AddAirLock(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	for _, tile := range level.RoverDoors {
+		if err := w.AddRoverDoor(tile); err != nil {
 			problems = append(problems, err)
 		}
 	}

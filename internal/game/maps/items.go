@@ -62,6 +62,12 @@ const (
 	// each goes. It is placed on a free floor tile, and is not solid.
 	ItemTerminal
 
+	// ItemRoverDoor makes the doorway beside the tile it is on a rover door: a door of a bay,
+	// wide enough for a rover, with states of its own, worked from its switch. It is placed on
+	// a floor tile that has a door of the doorway on one of its edges, and covers the whole
+	// width of the doorway.
+	ItemRoverDoor
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -84,6 +90,8 @@ var kindNames = [ItemKinds]string{
 	ItemKeycard:  "keycard",
 	ItemLocker:   "receiving_locker",
 	ItemTerminal: "terminal",
+
+	ItemRoverDoor: "rover_door",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

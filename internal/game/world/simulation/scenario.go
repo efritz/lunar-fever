@@ -72,7 +72,7 @@ type Scenario struct {
 // placesBase returns true if the scenario places anything over the map.
 func (s Scenario) placesBase() bool {
 	b := s.Base
-	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
+	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.RoverDoors) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
 		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0
 }
 
@@ -84,6 +84,7 @@ func (s Scenario) laidOver(lvl level.Level, tileMap *maps.TileMap) level.Level {
 	lvl.Rovers = append(slices.Clone(lvl.Rovers), b.Rovers...)
 	lvl.Objects = append(slices.Clone(lvl.Objects), b.Objects...)
 	lvl.AirLocks = append(slices.Clone(lvl.AirLocks), b.AirLocks...)
+	lvl.RoverDoors = append(slices.Clone(lvl.RoverDoors), b.RoverDoors...)
 	lvl.Switches = append(slices.Clone(lvl.Switches), b.Switches...)
 	lvl.Outdoors = append(slices.Clone(lvl.Outdoors), b.Outdoors...)
 	lvl.Vents = append(slices.Clone(lvl.Vents), b.Vents...)

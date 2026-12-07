@@ -119,6 +119,7 @@ var tools = []*tool{
 	fixtureTool(maps.FixtureLocker, "Locker", "locker"),
 	fixtureTool(maps.FixtureConsole, "Console", "console"),
 	fixtureTool(maps.FixtureTable, "Table", "table"),
+	itemTool(maps.ItemRoverDoor, "Rover door", "Click floor beside a doorway to make the whole doorway a rover door, wide enough for a rover and worked from its switch, or its marker to remove it"),
 }
 
 // fixtureTool returns the tool that places a fixture, with its top left corner on the tile
@@ -168,7 +169,7 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
-	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemTerminal:
+	case maps.ItemAirLock, maps.ItemRoverDoor, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemTerminal:
 		return tileSize / 2
 	default:
 		return 16
