@@ -199,6 +199,7 @@ func otherScientist(ctx *World) entity.Entity {
 	ctx.PhysicsComponentManager.AddComponent(scientist, &physics.PhysicsComponent{Body: body})
 	ctx.HealthComponentManager.AddComponent(scientist, &HealthComponent{Health: 100, MaxHealth: 100})
 	ctx.InventoryComponentManager.AddComponent(scientist, &InventoryComponent{})
+	ctx.InteractionComponentManager.AddComponent(scientist, &InteractionComponent{})
 
 	return scientist
 }

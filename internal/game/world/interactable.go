@@ -506,11 +506,8 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			return false
 		}
 
-		// A switch to another body takes the component along, with no cooldown to wait out
 		interactionComponent.Interacting = true
-		if ctx.InteractionComponentManager.HasComponent(scientist) {
-			interactionComponent.CooldownTimer = ctx.Tuning.Body.InteractionCooldownMs
-		}
+		interactionComponent.CooldownTimer = ctx.Tuning.Body.InteractionCooldownMs
 
 		return true
 	}

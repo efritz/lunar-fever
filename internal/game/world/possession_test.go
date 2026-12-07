@@ -40,7 +40,9 @@ func TestPossessMovesThePlayerToAnInfectedScientist(t *testing.T) {
 	assert.Equal(t, other, controlled)
 
 	assert.Equal(t, []entity.Entity{player}, ctx.NpcCollection.Entities(), "the body that was left is an npc")
-	assert.False(t, ctx.InteractionComponentManager.HasComponent(player))
+	assert.True(t, ctx.InteractionComponentManager.HasComponent(player), "each body keeps its own")
+	left, _ := ctx.InteractionComponentManager.GetComponent(player)
+	assert.Equal(t, int64(300), left.CooldownTimer, "the left body waits out its own")
 	moved, ok := ctx.InteractionComponentManager.GetComponent(other)
 	require.True(t, ok)
 	assert.Zero(t, moved.CooldownTimer, "no cooldown to wait out")

@@ -33,9 +33,10 @@ everything that does not need a window, so it is tested without one:
   and is not the player's own body ([world.md](./world.md#the-controlled-body)).
 - **A scientist who is driving the rover has the rover in reach and nothing else**
   (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
-- Only an entity with an `InteractionComponent` can interact, and only the body the player is
-  is given one: it moves to the body the player switches into. An npc cannot work at
-  anything.
+- Only an entity with an `InteractionComponent` can interact, and every scientist has one,
+  the player's body and an npc alike (`npc.Create` gives it). It stays with its body when the
+  player switches, and the cooldown of the body entered is cleared. An npc is drawn reaching
+  only in the update after it has done something (`world.Interact`).
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
   scientist can do it as things stand. **How many a thing offers does not change with its state
   or with who asks**: a door always offers `Lock` then `Unlock`, and the one that does not apply

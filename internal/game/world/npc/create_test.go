@@ -33,3 +33,15 @@ func TestCreateJoinsTheCollectionsOfAnNpc(t *testing.T) {
 	_, ok = NewComponents(ctx).GetComponent(player)
 	assert.False(t, ok, "the player is not steered")
 }
+
+func TestCreateGivesAnNpcAnInteractionComponentThatIsNotReaching(t *testing.T) {
+	tileMap := maps.NewTileMap(4, 4)
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+
+	npc := Create(ctx, Spawn{Position: v(50, 60), Behavior: BehaviorHold})
+
+	interaction, ok := ctx.InteractionComponentManager.GetComponent(npc)
+	require.True(t, ok)
+	assert.False(t, interaction.Interacting, "it is not drawn reaching until it acts")
+	assert.Zero(t, interaction.CooldownTimer)
+}

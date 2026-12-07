@@ -43,8 +43,9 @@ func CanPossess(ctx *World, from, to entity.Entity) bool {
 }
 
 // Possess moves the player from the body from into the infected scientist to, and returns
-// true. The player is the one body with the player tag, so the tag moves, with the
-// interaction component, which is given up to the new body with no cooldown to wait out. The
+// true. The player is the one body with the player tag, so the tag moves. Every scientist has
+// its own interaction component, which stays with it; the body entered has its cooldown
+// cleared, so that there is none to wait out. The
 // body that is left joins the npcs, and the body that is entered leaves them: the movement
 // system takes the left body over where it stands. Everything else stays with the body it
 // belongs to: its health, its inventory, its infection.
@@ -55,15 +56,13 @@ func Possess(ctx *World, from, to entity.Entity) bool {
 		return false
 	}
 
-	interactionComponent, ok := ctx.InteractionComponentManager.GetComponent(from)
-	if ok {
-		ctx.InteractionComponentManager.RemoveComponent(from)
-	} else {
+	interactionComponent, ok := ctx.InteractionComponentManager.GetComponent(to)
+	if !ok {
 		interactionComponent = &InteractionComponent{}
+		ctx.InteractionComponentManager.AddComponent(to, interactionComponent)
 	}
 	interactionComponent.Interacting = false
 	interactionComponent.CooldownTimer = 0
-	ctx.InteractionComponentManager.AddComponent(to, interactionComponent)
 
 	ctx.TagManager.RemoveTag(from)
 	ctx.TagManager.SetTag(to, constants.TagPlayer)

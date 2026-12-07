@@ -45,6 +45,7 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	NewComponents(ctx).AddComponent(npc, newPathfindingComponent(spawn.Behavior))
 	ctx.HealthComponentManager.AddComponent(npc, &world.HealthComponent{Health: 100, MaxHealth: 100})
 	ctx.InventoryComponentManager.AddComponent(npc, &world.InventoryComponent{})
+	ctx.InteractionComponentManager.AddComponent(npc, &world.InteractionComponent{})
 
 	for _, kind := range spawn.Carries {
 		world.CreateCarriedObject(ctx, kind, npc)

@@ -284,12 +284,11 @@ on the surface ([the default level](#the-default-level)).
 
 - **The player is the one body with the player tag** (`constants.TagPlayer`), and which body
   that is can change. `World.Controlled()` returns it, and false in a world with no player
-  (the simulator's). What makes a body the player's is three things: the tag, the
-  `InteractionComponent` (only the controlled body has one), and being outside the npc
-  group. Health, inventory, and infection belong to the body and stay with it.
+  (the simulator's). What makes a body the player's is two things: the tag, and being
+  outside the npc group. Health, inventory, and infection belong to the body and stay with it.
 - **`world.Possess(ctx, from, to)` moves the player from the body `from` into `to`**, and
-  returns whether it did. The tag and the interaction component move (its cooldown is
-  cleared, so there is none to wait out), the body that is left joins the npc group
+  returns whether it did. The tag moves, and the cooldown of the body entered is
+  cleared, so there is none to wait out (every scientist keeps its own `InteractionComponent`). The body that is left joins the npc group
   (`GroupNpc`), and the body that is entered leaves it. `EntityPossessed` is announced once,
   after the bodies are exchanged, carrying `From` and `To`
   ([events and topics](../reference/events-and-topics.md)).

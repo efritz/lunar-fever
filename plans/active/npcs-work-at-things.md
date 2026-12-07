@@ -122,7 +122,7 @@ Read against the code on 2026-12-07.
 ## Progress
 
 - [x] 2026-12-07: The world checks an action when it applies it, and counts the cooldown.
-- [ ] Every scientist has an `InteractionComponent`.
+- [x] 2026-12-07: Every scientist has an `InteractionComponent`.
 - [ ] An npc can be told to do an action on a thing, and the first is a switch.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -167,6 +167,11 @@ Read against the code on 2026-12-07.
   system no longer counts the cooldown: they run it behind `world.InteractionCooldownSystem`
   (`newInteractionSystem`) and read the number from the tuning. The tests of the world that ask
   twice in a row clear the cooldown between (`rest`).
+
+- 2026-12-07: `Possess` leaves each body its own component and clears the cooldown and
+  `Interacting` of the body entered, and makes one for it if it has none. The body left keeps the
+  cooldown that `Interact` set when it took control, which is half a second it would wait out
+  as an npc, and the reach of that update is drawn on it and not on the body entered.
 
 ## Open questions
 
