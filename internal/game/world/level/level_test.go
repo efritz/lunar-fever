@@ -56,14 +56,17 @@ func TestPopulate(t *testing.T) {
 		// What an npc starts with is in its inventory, and nowhere in the world
 		inventory, ok := ctx.InventoryComponentManager.GetComponent(npcs[i])
 		require.True(t, ok)
-		require.Len(t, inventory.Items, len(spawn.Carries), "npc %d", i)
+		require.Len(t, inventory.Items, 1+len(spawn.Carries), "npc %d: its badge, then what it carries", i)
+		badge, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[0])
+		require.True(t, ok)
+		assert.Equal(t, &world.ObjectComponent{Kind: world.ObjectBadge, Carried: true}, badge, "npc %d", i)
 		for j, kind := range spawn.Carries {
-			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[j])
+			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[1+j])
 			require.True(t, ok)
 			assert.Equal(t, &world.ObjectComponent{Kind: kind, Carried: true}, object, "npc %d", i)
-			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items[j]))
+			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items[1+j]))
 		}
-		carried += len(spawn.Carries)
+		carried += 1 + len(spawn.Carries)
 	}
 	assert.NotZero(t, carried, "some npc of the default level has something on it")
 
@@ -278,6 +281,26 @@ func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
 	w := world.New(tileMap, navmesh.Construct(tileMap))
 	assert.Empty(t, Populate(w, level))
 	assert.Len(t, w.Switches(), 2)
+}
+
+// A case, a badge, and a keycard of a map lie on the floor of a game on it, in the order placed,
+// as objects.
+func TestEditedLevelPlacesCasesBadgesAndKeycardsAsObjects(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	at := func(kind maps.ItemKind, col int) maps.Item {
+		return maps.Item{Kind: kind, Tile: maps.Tile{Row: 1, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(maps.ItemKeycard, 1), at(maps.ItemCase, 2), at(maps.ItemBadge, 3)))
+	assert.Equal(t, []ObjectSpawn{
+		{Kind: world.ObjectKeycard, Position: maps.TileCenter(1, 1)},
+		{Kind: world.ObjectCase, Position: maps.TileCenter(1, 2)},
+		{Kind: world.ObjectBadge, Position: maps.TileCenter(1, 3)},
+	}, level.Objects)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, PlaceBase(w, level))
+	assert.Len(t, w.ObjectCollection.Entities(), 3)
 }
 
 // A surface item makes its room start with no air, where the same room without one starts full

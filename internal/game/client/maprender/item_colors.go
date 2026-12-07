@@ -17,6 +17,9 @@ var itemColors = [maps.ItemKinds]rendering.Color{
 	maps.ItemPatient: {0.6, 0.9, 0.2, 1},
 	maps.ItemSwitch:  {0.95, 0.8, 0.2, 1},
 	maps.ItemSurface: {0.55, 0.4, 0.3, 1},
+	maps.ItemCase:    {0.85, 0.85, 0.9, 1},
+	maps.ItemBadge:   {0.3, 0.4, 0.9, 1},
+	maps.ItemKeycard: {0.9, 0.2, 0.55, 1},
 }
 
 // itemFallbackColor is the color of a kind that has no row, which is not one of the kinds.

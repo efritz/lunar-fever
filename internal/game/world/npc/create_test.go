@@ -34,6 +34,27 @@ func TestCreateJoinsTheCollectionsOfAnNpc(t *testing.T) {
 	assert.False(t, ok, "the player is not steered")
 }
 
+func TestCreateGivesEveryNpcABadgeAndAKeycardToThoseThatCarryOne(t *testing.T) {
+	tileMap := maps.NewTileMap(4, 4)
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+
+	plain := Create(ctx, Spawn{Position: v(50, 60)})
+	guard := Create(ctx, Spawn{Position: v(80, 60), Carries: []world.ObjectKind{world.ObjectKeycard}})
+
+	role, ok := world.RoleOf(ctx, plain)
+	require.True(t, ok)
+	assert.Equal(t, world.RoleScientist, role)
+	assert.False(t, world.HasKeycard(ctx, plain))
+
+	_, ok = world.RoleOf(ctx, guard)
+	assert.True(t, ok, "whoever carries a keycard has a badge too")
+	assert.True(t, world.HasKeycard(ctx, guard))
+
+	inventory, ok := ctx.InventoryComponentManager.GetComponent(guard)
+	require.True(t, ok)
+	assert.Len(t, inventory.Items, 2)
+}
+
 func TestCreateGivesAnNpcAnInteractionComponentThatIsNotReaching(t *testing.T) {
 	tileMap := maps.NewTileMap(4, 4)
 	ctx := world.New(tileMap, navmesh.Construct(tileMap))

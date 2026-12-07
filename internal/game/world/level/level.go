@@ -46,7 +46,7 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rovers, the
-// npcs, the charges, the air locks, the switches, the surface, and the vents, each of whose ends is joined to the other by the
+// npcs, the charges, the cases, the badges, the keycards, the air locks, the switches, the surface, and the vents, each of whose ends is joined to the other by the
 // link they hold, and one that is loose is left to be told of (Level.LooseVents). Nobody is
 // on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
@@ -71,6 +71,12 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position, Infected: true})
 		case maps.ItemCharge:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
+		case maps.ItemCase:
+			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCase, Position: position})
+		case maps.ItemBadge:
+			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectBadge, Position: position})
+		case maps.ItemKeycard:
+			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectKeycard, Position: position})
 		case maps.ItemAirLock:
 			level.AirLocks = append(level.AirLocks, item.Tile)
 		case maps.ItemSwitch:

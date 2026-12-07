@@ -111,7 +111,7 @@ func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 		want  []string
 	}{
 		{"the player", math.Vector{X: 96, Y: 96}, []string{"scientist: the body you hold, alive, infected, carrying charge", "room 1"}},
-		{"an infected scientist", math.Vector{X: 200, Y: 40}, []string{"scientist: alive, infected, carrying beacon", "room 2"}},
+		{"an infected scientist", math.Vector{X: 200, Y: 40}, []string{"scientist: alive, infected, carrying badge, beacon", "room 2"}},
 		{"an object", math.Vector{X: 42, Y: 38}, []string{"object: beacon", "room 1: 4 tiles, pressure 1.00"}},
 		{"a door", math.Vector{X: 128, Y: 96}, []string{"door: unlocked, at row 1 column 1"}},
 		{"nothing", math.Vector{X: 10, Y: 100}, []string{"nothing near the mouse", "room 1"}},
