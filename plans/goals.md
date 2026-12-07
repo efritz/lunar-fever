@@ -78,18 +78,17 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| The player controls a group of bodies         | Nothing. A body that holds a station while it is not selected: the npc plan's milestone 1.                                                                                           | none yet                                                                            |
-| Npcs work at things                           | Nothing.                                                                                                                                                                             | [npcs-work-at-things.md](./active/npcs-work-at-things.md)                           |
-| The doors of an air lock are operated by hand | Npcs on their way: the npc plan's 3. The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
+| The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
+| The doors of an air lock are operated by hand | The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
 | A rover garage                                | Nothing.                                                                                                                                        | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
 | A fuller world of items and fixtures          | Nothing.                                                                                                                                                                             | [items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md)     |
 | Space suits                                   | A rack to keep them in: the items plan's first fixture that holds things.                                                                | none yet                                                                            |
-| Npcs have routines                            | A stop it works at: the npc plan's milestone 3 and the locker.                                                                                              | none yet                                                                            |
+| Npcs have routines                            | A stop it works at: the locker.                                                                                              | none yet                                                                            |
 | A host is read from what it carries           | The items plan's badge and terminal. A role other than the scientist: routines.                                                                                                      | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | An infected host left alone grows strange     | Routines.                                                                                                                                                                            | none yet                                                                            |
 | Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | none yet                                                                            |
-| The base answers                              | Suspicion, and the npc plan's milestone 3. An answer with an air lock: the air lock plan.                                                                                            | none yet                                                                            |
+| The base answers                              | Suspicion. An answer with an air lock: the air lock plan.                                                                                            | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | Routines, suspicion, the group of bodies, and the items plan's case and locker.                                                                                                      | none yet                                                                            |
 
@@ -105,12 +104,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
-- **Npcs work at things.** *Stated* (the owner, 2026-12-06 and 2026-12-07). An npc can choose
-  what the radial menu offers the player, an `Open` or `Close` of a door first, and the world
-  applies it by the same rules. The first door is one with a switch, whose `Open` and `Close`
-  exist. Opening a door on the way, as a step of following a path, is the air lock plan's, and
-  deciding what to choose, and when, is [The humans answer](#the-humans-answer). Plan:
-  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md).
 - **The doors of an air lock are operated by hand.** *Stated* (the owner, 2026-12-06 and
   2026-12-07). A door of an air lock does not open when the player comes near it: the player
   chooses `Open` or `Close` from its radial menu, so getting through a chamber is a sequence the
@@ -172,8 +165,8 @@ so that the player who goes unseen and the player who does not both have a game.
   bunk, a counter), works at each, and goes on to the next. MVP: one
   role with two stops on a loop, which the simulator runs and a player can watch, and a body the
   player leaves behind goes back to its routine. A stop the npc stands at for a time needs
-  nothing more; a stop it works at uses
-  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md) and the items plan's locker.
+  nothing more; a stop it works at uses `npc.Tell`
+  ([navigation.md](../docs/explanation/navigation.md)) and the items plan's locker.
 - **A host is read from what it carries.** *Stated* (the owner, 2026-12-07): what a host is
   expected to do is learned by watching the others, and from what it carries: a badge or a
   keycard says its role and where it may go, and a role can be looked up at a computer
@@ -238,12 +231,6 @@ the first pair of [items-and-fixtures-fleshed-out.md](./active/items-and-fixture
 *Inferred*, 2026-12-07, from the plans and the code: the pieces that more than one feature
 stands on, built once, by the plan named, and called by the rest.
 
-- **An action asked of a body by name, and applied by the world**: every feature where a body
-  acts without the keys (an npc working at things, a body of the group holding a station, a
-  routine's stop, every answer of the humans). `world.Interact` checks only that an action is
-  offered and enabled, and the client checks the rest for the player
-  ([debt.md](./debt.md#mechanics)). Built by the first milestone of
-  [npcs-work-at-things.md](./active/npcs-work-at-things.md).
 - **The operated door**: `DoorComponent.Operated` and `Held` (`internal/game/world/door.go`)
   and `SetDoorHeld` (`internal/game/world/switch.go`), which exist. The air lock plan
   makes the doors of a chamber operated and has an npc open one on its way; the garage plan has

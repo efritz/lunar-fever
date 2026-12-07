@@ -7,8 +7,9 @@ owner asked for it, 2026-12-06, and answered its questions on 2026-12-07.
 - milestones 1, 2, 4, and 5: nothing now, as interactables are a table of kinds
   ([interaction.md](../../docs/explanation/interaction.md)). Each changes the choices of a door,
   and the door of an air lock is the one whose first place follows its state;
-- milestone 3: milestone 3 of [npcs-work-at-things.md](./npcs-work-at-things.md), an npc that acts
-  at a thing. A run of the default map has its four air locks in it already;
+- milestone 3: nothing now. An npc is told to act at a thing by `npc.Tell`
+  ([navigation.md](../../docs/explanation/navigation.md)), and a run of the default map has its
+  four air locks in it;
 - milestone 5: the keycard of [items-and-fixtures-fleshed-out.md](./items-and-fixtures-fleshed-out.md).
 
 The margins and times of milestone 4 join the numbers of the air, `air.Tuning` on `world.Tuning`
@@ -76,7 +77,7 @@ Read against the code on 2026-12-07.
   and have no sound ([debt.md](../debt.md#effects)).
 - `internal/game/world/npc` plans around a locked doorway and knows nothing else of doors, so it
   plans through an operated doorway that is shut and waits at it
-  ([debt.md](../debt.md#mechanics)). After the npc plan, an npc can be told to act at a thing.
+  ([debt.md](../debt.md#mechanics)). An npc can be told to act at a thing (`npc.Tell`).
 - `simulation.AirLockScenarios` has npcs walking through air locks on `maps.NewAirLockTestMap`,
   and "air-lock-both-ways" holds that two of them coming from both sides do not wait for each
   other for good. The tests of `internal/game/world/simulation` run them. `cmd/simulate` builds
@@ -233,7 +234,7 @@ Read against the code on 2026-12-07.
   owner chose this. Deciding to use an air lock to keep poison out is
   [The base answers](../goals.md#the-humans-answer).
 - 2026-12-07, the owner: an npc opening an air lock door on its way is built here (milestone 3),
-  and not in the npc plan, which stops at an npc that is told to act. Chamber doors stop opening
+  and not with `npc.Tell`, which stops at an npc that is told to act. Chamber doors stop opening
   by being near for every scientist in the same commit, and no milestone keeps proximity opening
   for npcs alone.
 - 2026-12-07, the owner: `Close` on an air lock door with someone in the doorway is refused, and
