@@ -76,6 +76,17 @@ version that can be played and that shows whether the mechanic is fun, with no m
 game built around it than that takes. The humans are the npc scientists, and the game is
 single-player ("human players" is the owner's word, 2026-12-05).
 
+**The Thing, on a lunar base.** *Stated* by the owner on 2026-12-07, and the frame for every
+feature below. The goal is to infect everything that can be infected. The humans are not scenery:
+they will keep routines, notice what is out of place, grow suspicious, fight back, call in
+reinforcements, and use the base itself (its doors, its air locks, its air) against the fever and
+its hosts. A host the player takes over comes with a role, and the player can **act as that
+person would**, so that nobody looks twice. Acting out of role raises suspicion, and suspicion
+makes later infection harder. **Stealth and force are both valid ways to play**, and a feature
+is built so that neither becomes the only way that works. Of the two ways of playing, the
+routines, the suspicion, and the defense are the humans' side, wanted after the mechanics of the
+fever below ([The humans answer](#the-humans-answer)).
+
 **How it is won and lost.** *Stated* by the owner on 2026-12-05. The player plays while
 they still have a viable host, and wins when no viable host is left uninfected and they
 control at least one. It is built: the world counts the hosts and announces the end
@@ -115,16 +126,84 @@ it too, with a placeholder asset that tells it from the others, and no more art 
   fixtures to work at from the radial menu. Plan:
   [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md).
 
+### The humans answer
+
+*Stated* by the owner on 2026-12-07, as a phase after the features above, and not started until
+they are in. It was "Npcs react to the fever" under Not wanted for now. These are in the order a
+player would meet them, each an MVP of its own, and each is written as a plan when it starts.
+Each is built so that the player who goes unseen and the player who does not both have a game.
+
+- **Npcs have routines.** A scientist has a role and keeps to a schedule: it walks between the
+  places it belongs (a bench, a bunk, a counter), works at each, and goes on to the next. MVP: one
+  role with two stops on a loop, which the simulator runs and a player can watch, and a body the
+  player leaves behind goes back to its routine. It builds on
+  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md), which has an npc choose what
+  the radial menu offers.
+- **Acting naturally, and suspicion.** An npc has a suspicion of each body of the fever's that it
+  sees, raised by what is out of place for the role it can read off that body (somewhere the
+  role never goes, running, carrying a charge, a door forced, an infected body) and falling when
+  it sees nothing wrong. MVP: one npc, two signals, a number the player can see, and an npc that
+  stops and watches when it is high.
+- **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
+  suspicious npc keeps its distance, so the three seconds of standing near it do not come, and
+  a lower suspicion lets the fever near again.
+- **The base answers.** What the humans do with what they know, one response at a time, each
+  its own MVP: raise an alarm, flee poison, shut an air lock or a door against it, seal a
+  breach, call reinforcements, fight. The air lock plan's "use air locks to keep poison out"
+  and "a keycard that overrides an air lock" are here.
+
+## Ideas not yet placed
+
+Gathered 2026-12-07 from two outside reviews of the code that the owner asked for, and not
+decided: none is wanted until the owner keeps it, and none is in an order. Each becomes a feature
+above, or is struck, when the owner picks it. What the reviews agree on is a rule for all of
+them: **a thing is made for both sides**, so that the fever uses it now and the humans use it
+against the fever once they answer, and the radial menu is for what a host can change, so a
+fixture with nothing to do is drawn and offers nothing.
+
+- **Roles** for routines: shift lead, freight handler, calibration technician, surface surveyor,
+  galley steward, stores custodian, maintenance apprentice. A host is an obligation as well as a
+  way in: someone expects a freight handler at the loading window. The first scene proposed is
+  a late delivery between stores, receiving, and the rover bay, that can be met three ways.
+- **Furniture** of a barracks (bunks with curtains, lockers, a dressing bench, laundry cubbies,
+  a washstand, a boot rack, a galley booth, a hot-water station, a call booth) and of a sample
+  lab (a receiving bench, a photography stand, a glovebox, a microscope bench, a sectioning
+  saw, a flat-file archive, a reference cabinet).
+- **Set pieces with a state** that a host works from the radial menu, which is an entity and not
+  a bit of the tile map: an air handler that routes a sector's vents, an emergency valve that
+  vents a room to vacuum and fills it again, a branch damper, a spring-return control that holds
+  a passage open for as long as a host stays at it, a bulkhead panel that shuts a sector, a
+  locker or crate that holds objects, a medbay bed, a planter that puffs poison, a sample
+  hatch between two labs, a dispatch rack of job cards, a rover service bay, a pressure gauge on
+  a door, an airflow telltale at a vent.
+- **Items**: a spore vial, an O2 canister, a sealant patch, a portable airflow tracer, an
+  equipment clamp, a pager, a medkit, a crowbar, a welder.
+- **A space suit** with three states (off, on with the helmet open, sealed). One question that
+  suffocation, poison, and infection by being near all ask of a body: does it breathe room air
+  or suit air. A sealed suit lets a host work in vacuum and blocks infection by being near, both
+  ways, and the infection of the wearer stays. A rack and a charger at an air lock go with it.
+- **Mechanics**: leave a host at a post while another crosses ("Hold this station", a first
+  puzzle for the group of bodies); a host told to stay or to resume its duties; a body that
+  falls bursts into poison; the win scored by the share absorbed, so that killing is allowed and
+  costs something; upgrades every few infections; an object carried by an infected body infects
+  whoever takes it; scheduled decontamination of a sector, announced on a console; joining an
+  interaction already in progress, and an absence that has a small consequence for someone
+  (a missed delivery, a pager that goes unanswered).
+
 ## Not wanted for now
 
 Features that were considered and put aside, with the reason, so that they are not
 proposed again without it.
 
-- **Npcs react to the fever.** They flee or avoid poison, use air locks to keep it out, or
-  seal a breach. The owner, 2026-12-05: not yet, and a phase of its own after the mechanics
-  above are in.
 - **A keycard that overrides an air lock.** The owner, 2026-12-05: a hint of where the air
-  lock's rules go later, and not to be built with it.
+  lock's rules go later, and not to be built with it. It belongs to The base answers, above.
+- **A fixed timestep for the game, and vsync.** The owner, 2026-12-07, after two outside reviews
+  proposed it: not unless there is a real reason to change the loop. What would be wanted instead
+  is to see how the time of an update and of a frame is spread ([debt.md](./debt.md#performance)).
+- **A scripting language for the behavior of things (Lua, Starlark).** The owner, 2026-12-07:
+  premature while iteration in Go is this fast. The world is checked by linters and run
+  headless without cgo, which a script would escape. Revisit if someone who does not write Go
+  adds content, or the same behavior is written a third time with different numbers.
 
 - **Code signing and notarizing the macOS binary.** The owner, 2026-12-05: not wanted. It
   costs an Apple Developer account, $99 a year, and matters only for the first download

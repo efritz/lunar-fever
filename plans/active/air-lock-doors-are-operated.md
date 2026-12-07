@@ -126,7 +126,8 @@ tests of the world and the controls.
   owner chose this, and made the ability of an npc to work at things a plan of its own that
   blocks this one ([npcs-work-at-things.md](./npcs-work-at-things.md)). This is the "npcs
   use air locks" step of [goals.md](../goals.md) only as far as the npc following its path
-  through the door; deciding to use one to keep poison out stays not wanted.
+  through the door; deciding to use one to keep poison out is "The base answers" of
+  [goals.md](../goals.md#the-humans-answer).
 
 ## Open question
 

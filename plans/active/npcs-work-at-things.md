@@ -96,6 +96,14 @@ they printed before, since no npc chooses anything until the air lock plan asks 
 
 ## Open questions
 
+- (2026-12-07, from two outside reviews.) Should the operation be asked of an actor by name,
+  `Open` this door as this scientist, with reach, cooldown, and the air lock rules checked when
+  the world applies it, so that the radial menu, the npc, and the simulator all call the same
+  thing, and `Interact`'s switch on the kind of target becomes a table of what each kind offers
+  (label, whether it is offered, what it does)? A test that two actors see the same `Open`,
+  and the second gets a sensible answer when the first has already changed the door, would hold
+  it. Generalize past doors when a second kind of target shows what repeats. Wanted by
+  [the humans answer](../goals.md#the-humans-answer), which has npcs choose for themselves.
 - Does an npc need an `InteractionComponent` of its own, or can `Choices` and `Interact`
   be used for an npc without one?
 - How far does the ability go on this plan: doors only, or every thing a menu offers? The

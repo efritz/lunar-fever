@@ -75,9 +75,19 @@ mesh hashes with it.
 
 ## Open questions
 
-- Which new kinds of item, and what does each do in the world? Nothing is decided.
+- Which new kinds of item, and what does each do in the world? Nothing is decided. The
+  candidates, with the rest of the ideas, are under
+  [Ideas not yet placed](../goals.md#ideas-not-yet-placed): a spore vial, an O2 canister, a
+  sealant patch, a portable airflow tracer, a clamp.
 - Which new interactable fixtures, and what is each for? A working console, a locker that is
-  opened, and a bed are guesses, not choices.
+  opened, and a bed are guesses, not choices. The ideas split in two: **furniture** (a bit of the
+  tile, solid and drawn, with no state) and **set pieces** (a state, a link to a vent or a room,
+  placed as a map item and an entity of the world), and a set piece is made for both sides, used
+  by the fever now and against it later. A first batch the reviews agree on is one stateful set
+  piece (an air handler), a container (a locker), healing (a bed), carried poison (a vial), and
+  an item that costs something (a sealant patch).
+- Is a fixture with nothing to change drawn and left out of the radial menu (wheel stops, a
+  painted swing arc, a gauge)?
 - Who draws the sprites? There is no art today ([debt.md](../debt.md#objects)), so a sprite is
   a placeholder in a style of its own until someone does.
 - Does an npc work at the new fixtures? That waits on
