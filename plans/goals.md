@@ -165,14 +165,14 @@ Each is built so that the player who goes unseen and the player who does not bot
   npc that has seen an infected body in the act tells those near it.
 - **The base answers.** What the humans do with what they know, one response at a time, each
   its own MVP: raise an alarm, flee poison, shut an air lock or a door against it, seal a
-  breach, call reinforcements, fight.
+  breach, call reinforcements, fight. The air lock plan's "use air locks to keep poison out"
+  and "a keycard that overrides an air lock" are here.
 - **The humans can kill the player's bodies.** *Stated* by the owner on 2026-12-07: there are
   weapons, and base security, a role with access to firearms, while other roles carry what suits
   them (medical equipment has scalpels). MVP: one security role with one weapon that hurts a
   body of the fever's, which is a new way to lose a body, and with it the player's choice of when
   to run and when to fight. A game is already lost when no living infected human is left
-  ([explanation/world.md](../docs/explanation/world.md#the-objective)). The air lock plan's "use air locks to keep poison out"
-  and "a keycard that overrides an air lock" are here.
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)).
 
 ## Ideas not yet placed
 
