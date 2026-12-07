@@ -681,6 +681,11 @@ update to what the player did.
   shut. This is how a rover gets through a door, as its driver cannot be at one, and nobody
   opens a door of an air lock by coming near it. A doorway that is an air lock's is asked to open only while its rules allow it, and to shut only while
   nobody is in it ([rooms.md](./rooms.md#air-locks)).
+  A rover drives through a doorway of five doors (320 units, for its 219) once its driver has
+  opened it from the seat, and a door does not shut on it. A driver reaches a switch from 72 units of
+  the rover's body and the rover is 242 long, so one switch is out of reach once the rover is
+  clear of the doorway: put a switch on each side to shut it from the far side
+  (`systems/rover_door_test.go`).
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
 - **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).

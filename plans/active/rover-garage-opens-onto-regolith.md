@@ -1,7 +1,7 @@
 # A rover garage: bays to park a rover in, with a way out onto the regolith
 
 For: the feature "A rover garage" in [goals.md](../goals.md). The owner asked for it,
-2026-12-06, and answered what its bay doors are on 2026-12-07. Milestone 1 is under way; the
+2026-12-06, and answered what its bay doors are on 2026-12-07. Milestone 1 is done; the
 rest is a draft, to be filled in when each starts and read against the code again then.
 
 Nothing blocks it: a scenario places a switch as a level does (`Scenario.Base`), and a run of
@@ -140,7 +140,7 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
 
 ## Progress
 
-- [ ] A rover can go through a door.
+- [x] 2026-12-07: A rover can go through a door.
   - 2026-12-06, done: the world side (`internal/game/world/switch.go`). A switch is paired with
     the nearest doorway, operated doors open from `SetDoorHeld` and not by being near, a rover
     in a door holds it open, and the menu of the rover and of the switch offers `Open` and
@@ -148,9 +148,14 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   - 2026-12-07, done: `maps.ItemSwitch`, with a tool in the editor and a row of
     `maprender.ItemColor`, and `level.Edited` puts it in `Level.Switches`, so a switch is placed,
     saved, and played.
-  - Left: a sprite for the switch and a change in how an operated door is drawn, a test that a
-    rover drives through a wide doorway, and the same in the simulator. Nothing on the default
-    map has a switch yet.
+  - 2026-12-07, done: the switch is drawn on its tile in the game as the sprite of its item
+    (`render/switch_render_system.go`, layer 2), a shut operated door is drawn in pale blue
+    (`operatedDoorColor`, after a lock and a refusal), and `systems/rover_door_test.go` drives a
+    rover through a doorway of five doors on a small map: opened from the seat, through without
+    touching a jamb, and shut from the switch beyond; a shut doorway stops the rover; a `Close`
+    with the rover in the doorway shuts it once clear. No new number was needed, so none is in
+    `Tuning.Rover`. The same in the simulator waits for milestone 5, when its default map has the
+    bays: nothing on the default map has a switch yet.
 - [ ] An npc plans around a doorway with a switch that is shut.
 - [ ] A bay door is a rover door, a kind of door of its own.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
@@ -181,6 +186,14 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)). Taken as the simplest, by
   the owner's word of the same day.
 
+- 2026-12-07: a doorway a rover is to be shut behind has a switch on each side. One switch is
+  reached from 72 units of the rover's body, and the rover is 242 long, so with the rover clear
+  of the doorway the one on the near side is out of reach. Chosen conservatively, as the plan
+  allows any number of switches for a doorway; milestone 5 places one each side of a bay door.
+- 2026-12-07: an operated door is told from the others by a pale blue tint when shut, and
+  nothing else, until milestone 3 gives the rover door its own sprites for its states; the air lock
+  plan uses this tint.
+
 ## Open questions
 
 - How wide is "wide enough, and not so wide it captures"? The rover is 3.4 tiles across its
@@ -198,11 +211,15 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   (`roverHalfTrack` and `roverHalfLength` in `internal/game/world/rover.go`), which sets the
   width of a bay door.
 
+- 2026-12-07: a rover that drives into a shut doorway comes to rest against it, a little off
+  true (a unit or two of drift across five tiles), so tests of a rover through a doorway start it
+  clear of the doors and well inside a doorway of five.
+
 ## Where it went in docs
 
 - [ ] `docs/explanation/world.md`: the default level, and the rover.
 - [ ] `docs/explanation/rooms.md`: the surface, and the doorways of the garage.
 - [ ] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch.
-- [ ] `docs/explanation/world.md`: doors, the rover door and its states.
-- [ ] `docs/explanation/client.md`: how a rover door and its switch are drawn.
+- [ ] `docs/explanation/world.md`: doors, the rover door and its states. (a rover through a wide doorway and the two switches are in)
+- [ ] `docs/explanation/client.md`: how a rover door and its switch are drawn. (the switch and the tint of an operated door are in)
 - [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed.
