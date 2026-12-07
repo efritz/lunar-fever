@@ -15,7 +15,7 @@ import (
 // A number that tunes the world is a field of a group of this struct, and a feature that adds
 // one adds it here. The groups so far are the motes, which are the package motes' own, the
 // body's, the rover's (RoverTuning, in rover.go), the air's, which is the package air's own,
-// and those of how an npc moves (npc_tuning.go). The rest of the world's numbers are constants
+// the fixtures' (FixtureTuning, in locker.go), and those of how an npc moves (npc_tuning.go). The rest of the world's numbers are constants
 // that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning

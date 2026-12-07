@@ -267,6 +267,9 @@ told that debug is on.
   and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
   What a body carries is how the player reads a host: a badge is its role, a keycard where it
   may go.
+- **A receiving locker and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
+  tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
+  shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **An armed charge blinks red** (`armedLit`, `render/object_render_system.go`): twice a
   second, and eight times a second in the last second of its fuse. The blink is worked
   out from the fuse that is left and not from the time as it passed, so it slows with the
@@ -316,6 +319,7 @@ a display or a set.
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats) |
+| `stock <kind>`     | puts an object of a kind in the receiving locker at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
 | `npc [infected]`   | puts an npc, or an infected one, at the mouse (cheats)       |
 | `help`             | the commands                                                 |

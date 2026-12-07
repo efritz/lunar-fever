@@ -12,11 +12,12 @@ slows the game.
 everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
-  is and what it is (`Kind`), a doorway, the switch of an operated doorway, the rover, the hole a breach has left, an
+  is and what it is (`Kind`), a doorway, the switch of an operated doorway, a receiving locker, a terminal, the rover, the hole a breach has left, an
   object lying on the floor, a fallen scientist who has something on them, or an infected
   scientist the player can take control of. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found. It names
-  its thing by its kind and one value: an `Entity`, an `Edge`, or a `Tile` (a switch's).
+  its thing by its kind and one value: an `Entity`, an `Edge`, or a `Tile` (a switch's, a
+  locker's, or a terminal's).
 - **A kind is an entry of the table `interactableKinds`**: how one is found in reach of a point,
   what it offers, and what each action does. `InteractableInReach`, `AppendChoices`, and
   `Interact` loop over it. Its order is the order of ties.
@@ -25,7 +26,7 @@ everything that does not need a window, so it is tested without one:
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
   edge a hole is on, and not to a middle. Of two doors as near as each other the one made
-  first is taken, and of two kinds of thing it is a door, then a switch, then a hole, then an object,
+  first is taken, and of two kinds of thing it is a door, then a switch, then a receiving locker, then a terminal, then a hole, then an object,
   then a fallen scientist, then the rover, then an infected scientist, which is found only
   where it is nearer than the rest. An object is measured to its body, and one
   that is carried has none. A fallen scientist is measured to the body lying down, and
@@ -68,6 +69,21 @@ everything that does not need a window, so it is tested without one:
   disabled for a scientist whose inventory is full. An infected scientist offers
   `Take control` alone, which moves the player into them (`world.Possess`), and is disabled
   when the player cannot move (`world.CanPossess`: at the wheel of the rover).
+- **A receiving locker and a terminal are set pieces**: each is placed as an item on a tile of
+  free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`), as a
+  switch is, and measured to the middle of its tile. A locker offers `Put in` then `Take out`.
+  `Put in` takes the object the scientist picked up last (as `Drop` does) into the locker, and
+  is disabled for a scientist who carries nothing and while the locker holds
+  `Tuning.Fixtures.LockerCapacity` (8); `Take out` gives them the object put in last, and is
+  disabled while the locker is empty and for a scientist with no room. An object in a locker has
+  no body and is carried, so it is in exactly one of the floor, an inventory, and a locker
+  (`world.LockerHolds` says what is in one, and the console's `what` names it). A terminal
+  offers `Look up` alone, always possible for a scientist who is up. When the body the player
+  holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how
+  many scientists alive carry a badge that names it, and where it goes) over the window, in the
+  corner (`render/terminal_hud_render_system.go`), until the player is out of reach of it
+  (`world.TerminalReading`). An npc that looks up changes nothing the player sees. The only role
+  is the scientist's, which goes anywhere, until routines give places to others.
 - **`Interact(ctx, scientist, target, action)` has a scientist do one, and checks it first**,
   by the same rules for every caller: the scientist is alive, has an `InteractionComponent`
   and is over its cooldown, `target` is what is in its reach now (`InteractableInReachOf`,

@@ -115,7 +115,7 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 - [x] 2026-12-07: each kind of item is drawn as itself.
 - [x] 2026-12-07: the editor places every fixture, and the surface.
 - [x] 2026-12-07: new kinds of item (the sample case, the badge, the keycard).
-- [ ] New fixtures that can be worked at.
+- [x] 2026-12-07: new fixtures that can be worked at (the receiving locker and the terminal).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -170,6 +170,36 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   badge with the beacon, and are told apart by color. A sprite in the inventory is left for
   the owner's say.
 
+- 2026-12-07, milestone 4: the receiving locker and the terminal are each an item kind
+  (`ItemLocker` saved as `receiving_locker`, `ItemTerminal`), a record on the `World`
+  (`Locker`, `Terminal`), and a kind of `Interactable` with a ring (`Put in`, `Take out`; `Look
+  up`), made as the switch is. They are not entities, are not solid, and are drawn by their own
+  render system as the sprite of their item; they stand on free floor (`AddLocker` and
+  `AddTerminal` report a tile that is not, or is taken, as a `FixtureProblem`, which the editor
+  lists). They are separate from the locker, console, and table fixtures of the tile map, which
+  stay furniture: the owner may want those to be what is worked at, and the item kinds replaced.
+- 2026-12-07, milestone 4: a locker holds `Tuning.Fixtures.LockerCapacity` (8) objects, a new
+  group of the tuning. `Put in` takes the object picked up last and `Take out` gives the one put
+  in last, so that a locker is a stack like the inventory; the owner may want to choose which.
+  An object in a locker is `Carried` with no body, so it is in one of the floor, an inventory,
+  and a locker, and `what` in the console names what a locker holds, which is how someone who
+  did not hand it in says where it went. The menu names no contents. `stock <kind>` in the
+  console puts a new object in the locker at the mouse.
+- 2026-12-07, milestone 4: the terminal's `Look up` shows the player a plate in the corner of the
+  window (not the world, which has no screen) listing each role, how many living scientists
+  carry a badge that names it, and where it goes, until they walk out of its reach. The only
+  role is the scientist's and it goes "anywhere", since the keycard names no place and nothing
+  keeps a role from a place until routines give them; the line will say more then. An npc that
+  looks up changes nothing the player sees. `npc.Tell` takes `Put in`, `Take out`, and `Look
+  up`, with nothing of its own.
+- 2026-12-07, milestone 4: the default map has one receiving locker, in the concourse in front
+  of its north wall (row 25, column 41), and one terminal, in the lab in front of its consoles
+  (row 5, column 22); an item is not part of the tile map, so the mesh and its golden hashes
+  did not change, and nothing else got another entity id (neither is an entity). The case, the
+  badge, and the keycard are still not placed in the default map (an object changes the ids of
+  the entities after it), so a delivery is tried with `give case` and the locker at the
+  concourse, and it is the owner's say whether the first shift places a case.
+
 ## Open questions
 
 - Which kinds of item come after the case, the badge, and the keycard, and what does each do in
@@ -200,6 +230,11 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   except the vent, whose render system still draws its grate as a square.
 - Milestone 2: the toolbar is now 21 tools in two columns; a tool past the tenth has no key, so
   the editor tests choose one by clicking its button (`selectNamed`).
+
+- Milestone 4: the tuning has one more group, so the console's `get` lists one more number and
+  its test names the place of it, which conflicts with any plan that adds a number; the
+  `Interact` of an npc at a locker found a standoff: two npcs sent to one locker share a mesh
+  point, so the second gave up until the first was sent away (the test does that).
 
 ## Where it went in docs
 
