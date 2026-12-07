@@ -29,9 +29,9 @@ var inventoryLetterColor = rendering.Color{0.1, 0.08, 0.02, 1}
 type inventoryHudRenderSystem struct {
 	*client.GameContext
 
-	// slots is where each slot is drawn, which is the same on every frame, so it is worked
-	// out once.
-	slots [world.InventoryCapacity]math.Rect
+	// slots is where each slot is drawn, which is the same on every frame, so each is worked
+	// out once, and more are when the capacity of the inventory grows.
+	slots []math.Rect
 
 	// labels is the letter of each kind of object and how wide it is drawn, which is the same
 	// every time, so each is worked out the first time it is wanted.
@@ -56,9 +56,6 @@ type inventoryLetter struct {
 
 func NewInventoryHudRenderSystem(ctx *client.GameContext) system.System {
 	s := &inventoryHudRenderSystem{GameContext: ctx, labels: map[world.ObjectKind]inventoryLabel{}}
-	for i := range s.slots {
-		s.slots[i] = inventorySlot(i)
-	}
 
 	return s
 }
@@ -85,7 +82,12 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 		s.letters = s.letters[:0]
 		s.SpriteBatch.Begin()
 
-		for i := range world.InventoryCapacity {
+		capacity := s.Tuning.Body.InventoryCapacity
+		for len(s.slots) < capacity {
+			s.slots = append(s.slots, inventorySlot(len(s.slots)))
+		}
+
+		for i := range capacity {
 			slot := s.slots[i]
 			fillRect(s.SpriteBatch, slot, healthBarBacking)
 

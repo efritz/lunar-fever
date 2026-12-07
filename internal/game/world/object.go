@@ -89,7 +89,7 @@ func newObjectBody(position math.Vector) *physics.Body {
 // in it.
 func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (entity.Entity, bool) {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(carrier)
-	if !ok || inventoryComponent.Full() {
+	if !ok || ctx.InventoryFull(inventoryComponent) {
 		return entity.Entity{}, false
 	}
 

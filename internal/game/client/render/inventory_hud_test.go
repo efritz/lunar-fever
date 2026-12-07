@@ -11,7 +11,7 @@ import (
 func TestInventorySlotsAreARowAboveTheHealth(t *testing.T) {
 	plate, _, _ := healthHud(1)
 
-	for i := range world.InventoryCapacity {
+	for i := range world.DefaultTuning().Body.InventoryCapacity {
 		slot := inventorySlot(i)
 
 		assert.Equal(t, inventorySlotSize, slot.Width(), "slot %d", i)

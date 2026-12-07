@@ -36,9 +36,24 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 21, "every number of the motes")
+	assert.Len(t, lines, 24, "every number of the motes and of the body")
 	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
-	assert.Equal(t, "motes.max_step_sec = 0.05", lines[len(lines)-1])
+	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
+	assert.Equal(t, "body.inventory_capacity = 4", lines[len(lines)-1])
+}
+
+func TestTuningCommandsReadAndChangeTheNumbersOfTheBody(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	reply, _ := tuningCommand(&numbers, "get body.interaction_reach body.infection_ms")
+	assert.Equal(t, "body.interaction_reach = 72\nbody.infection_ms = 3000", reply)
+
+	reply, _ = tuningCommand(&numbers, "set body.infection_ms 1500")
+	assert.Equal(t, "body.infection_ms = 1500", reply)
+	assert.Equal(t, int64(1500), numbers.Body.InfectionMs)
+
+	reply, _ = tuningCommand(&numbers, "set body.inventory_capacity 2.5")
+	assert.Contains(t, reply, "is a whole number")
 }
 
 func TestTuningCommandsAnswerWhatIsWrong(t *testing.T) {

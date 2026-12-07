@@ -86,11 +86,11 @@ func (w *World) setDoorwayOperated(edge maps.EdgeRef) {
 	w.eachDoorOfDoorway(edge, func(component *DoorComponent) { component.Operated = true })
 }
 
-// SwitchInReach returns the nearest switch to a point, within InteractionReach, measured to
-// the middle of its tile. The flag is false if none is.
+// SwitchInReach returns the nearest switch to a point, within Tuning.Body.InteractionReach,
+// measured to the middle of its tile. The flag is false if none is.
 func (w *World) SwitchInReach(from math.Vector) (Switch, bool) {
 	var nearest Switch
-	nearestDistance, found := InteractionReach, false
+	nearestDistance, found := w.Tuning.Body.InteractionReach, false
 
 	for _, candidate := range w.switches {
 		if distance := candidate.Position.Sub(from).Len(); distance < nearestDistance {
@@ -109,7 +109,7 @@ func switchInReachOfRover(ctx *World, rover entity.Entity) (Switch, bool) {
 	}
 
 	var nearest Switch
-	nearestDistance, found := InteractionReach, false
+	nearestDistance, found := ctx.Tuning.Body.InteractionReach, false
 
 	bound := physicsComponent.Body.CoverBound()
 	for _, candidate := range ctx.switches {

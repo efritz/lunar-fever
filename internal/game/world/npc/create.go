@@ -16,7 +16,7 @@ type Spawn struct {
 	Behavior Behavior
 
 	// Carries is the objects the npc starts with in its inventory, at most
-	// world.InventoryCapacity of them. An npc picks nothing up and sets nothing down, so
+	// Tuning.Body.InventoryCapacity of them. An npc picks nothing up and sets nothing down, so
 	// they are on it until it dies and is looted.
 	Carries []world.ObjectKind
 

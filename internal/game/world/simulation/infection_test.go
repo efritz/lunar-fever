@@ -27,7 +27,7 @@ func TestACarrierThatStandsInfectsTheNpcBesideItAfterTheTimeAndNoOthers(t *testi
 
 	require.Len(t, result.Infections, 1)
 	assert.Equal(t, "npc", result.Infections[0].Actor)
-	assert.InDelta(t, world.InfectionMs, result.Infections[0].TimeMs, 100)
+	assert.InDelta(t, world.DefaultTuning().Body.InfectionMs, result.Infections[0].TimeMs, 100)
 }
 
 func TestTheFeverWinsWhenTheCarrierInfectsTheLastHost(t *testing.T) {
@@ -35,7 +35,7 @@ func TestTheFeverWinsWhenTheCarrierInfectsTheLastHost(t *testing.T) {
 
 	assert.True(t, result.HasPlayer)
 	assert.Equal(t, world.Won, result.Outcome)
-	assert.InDelta(t, world.InfectionMs, result.OutcomeAtMs, 100, "when the npc is infected")
+	assert.InDelta(t, world.DefaultTuning().Body.InfectionMs, result.OutcomeAtMs, 100, "when the npc is infected")
 	assert.Equal(t, world.Hosts{Infected: 2}, result.Hosts)
 }
 

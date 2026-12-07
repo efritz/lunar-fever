@@ -7,14 +7,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
-const (
-	// InventoryCapacity is how many objects a scientist can carry at once.
-	InventoryCapacity = 4
-
-	// dropGap is the room left between a scientist and the object they set down, so that
-	// setting it down does not push either of them.
-	dropGap = float32(4)
-)
+// dropGap is the room left between a scientist and the object they set down, so that
+// setting it down does not push either of them.
+const dropGap = float32(4)
 
 // InventoryComponent is the objects that a scientist is carrying, in the order they were
 // picked up.
@@ -22,9 +17,10 @@ type InventoryComponent struct {
 	Items []entity.Entity
 }
 
-// Full returns true if nothing more can be carried.
-func (c *InventoryComponent) Full() bool {
-	return len(c.Items) >= InventoryCapacity
+// InventoryFull returns true if nothing more can be carried in an inventory, which is when it
+// holds Tuning.Body.InventoryCapacity objects.
+func (w *World) InventoryFull(c *InventoryComponent) bool {
+	return len(c.Items) >= w.Tuning.Body.InventoryCapacity
 }
 
 type InventoryComponentType struct{}
@@ -41,7 +37,7 @@ func (c *InventoryComponent) ComponentType() InventoryComponentType {
 // InteractableFor.
 func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || inventoryComponent.Full() || ctx.Fallen(scientist) {
+	if !ok || ctx.InventoryFull(inventoryComponent) || ctx.Fallen(scientist) {
 		return false
 	}
 
@@ -148,7 +144,7 @@ func CanLoot(ctx *World, scientist, fallen entity.Entity) bool {
 	}
 
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || inventoryComponent.Full() {
+	if !ok || ctx.InventoryFull(inventoryComponent) {
 		return false
 	}
 
@@ -175,7 +171,7 @@ func Loot(ctx *World, scientist, fallen entity.Entity) bool {
 
 	taken := 0
 	for _, object := range carried.Items {
-		if inventoryComponent.Full() {
+		if ctx.InventoryFull(inventoryComponent) {
 			break
 		}
 
