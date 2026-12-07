@@ -6,6 +6,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
@@ -140,7 +141,32 @@ func TestNpcPutsAnNpcAtTheMouse(t *testing.T) {
 func TestEachCommandThatChangesTheGameRefusesWithoutTheCheats(t *testing.T) {
 	c := commandsOver(t, 40, 40)
 
-	for _, line := range []string{"infect", "control", "give charge", "empty", "fill", "npc"} {
+	for _, line := range []string{"infect", "control", "give charge", "stock case", "empty", "fill", "npc"} {
 		assert.Contains(t, say(t, c, line), "needs the cheats display", line)
 	}
+}
+
+func TestStockPutsAnObjectInTheLockerAtTheMouse(t *testing.T) {
+	c := cheating(t, 32, 32)
+	tile := maps.Tile{Row: 0, Col: 0}
+	require.NoError(t, c.World.AddLocker(tile))
+
+	assert.Equal(t, "stocked case", say(t, c, "stock case"))
+	assert.Len(t, c.World.LockerHolds(tile), 1)
+	assert.Contains(t, say(t, c, "what"), "receiving locker: holding case")
+
+	assert.Contains(t, say(t, c, "stock nothing"), "no kind of object is called")
+	assert.Contains(t, say(t, c, "stock"), "stock takes a kind")
+
+	c.World.Tuning.Fixtures.LockerCapacity = 1
+	assert.Equal(t, "that locker is full", say(t, c, "stock case"))
+
+	c.Mouse = math.Vector{X: 600, Y: 600}
+	assert.Contains(t, say(t, c, "stock case"), "no receiving locker near the mouse")
+}
+
+func TestWhatSaysATerminalAndAnEmptyLocker(t *testing.T) {
+	c := cheating(t, 32, 32)
+	require.NoError(t, c.World.AddTerminal(maps.Tile{Row: 0, Col: 0}))
+	assert.Contains(t, say(t, c, "what"), "terminal: lists the roles of the base")
 }

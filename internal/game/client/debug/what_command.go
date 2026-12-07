@@ -60,6 +60,14 @@ func describeNearest(w *world.World, point math.Vector) string {
 		}
 	}
 
+	for _, locker := range w.Lockers() {
+		consider(locker.Position, func() string { return describeLocker(w, locker) })
+	}
+
+	for _, terminal := range w.Terminals() {
+		consider(terminal.Position, func() string { return "terminal: lists the roles of the base and where each goes" })
+	}
+
 	if describe == nil {
 		return "nothing near the mouse"
 	}
@@ -113,6 +121,23 @@ func describeObject(object *world.ObjectComponent) string {
 	}
 
 	return line
+}
+
+// describeLocker says what a receiving locker holds, which is how someone who did not hand
+// something in finds where it went.
+func describeLocker(w *world.World, locker world.Locker) string {
+	var names []string
+	for _, item := range w.LockerHolds(locker.Tile) {
+		if object, ok := w.ObjectComponentManager.GetComponent(item); ok {
+			names = append(names, strings.ToLower(object.Kind.Name()))
+		}
+	}
+
+	if len(names) == 0 {
+		return "receiving locker: empty"
+	}
+
+	return "receiving locker: holding " + strings.Join(names, ", ")
 }
 
 func describeDoor(door *world.DoorComponent) string {

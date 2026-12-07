@@ -89,6 +89,41 @@ func objectKindNames() string {
 	return strings.Join(names, ", ")
 }
 
+// runStock puts a new object of a kind in the receiving locker nearest the mouse, within
+// pickDistance, as if it had been handed in.
+func runStock(c *commandContext, args []string) string {
+	if len(args) != 1 {
+		return "stock takes a kind: " + objectKindNames()
+	}
+
+	kind, ok := world.ObjectKindNamed(args[0])
+	if !ok {
+		return fmt.Sprintf("no kind of object is called %q: %s", args[0], objectKindNames())
+	}
+
+	var (
+		best  = pickDistance
+		found *world.Locker
+	)
+
+	lockers := c.World.Lockers()
+	for i, locker := range lockers {
+		if distance := locker.Position.Sub(c.Mouse).Len(); distance < best {
+			best, found = distance, &lockers[i]
+		}
+	}
+
+	if found == nil {
+		return "no receiving locker near the mouse"
+	}
+
+	if !c.World.Stock(found.Tile, kind) {
+		return "that locker is full"
+	}
+
+	return "stocked " + strings.ToLower(kind.Name())
+}
+
 func runEmpty(c *commandContext, _ []string) string {
 	return setPressure(c, 0, "emptied")
 }
