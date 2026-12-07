@@ -50,12 +50,24 @@ func NewTuningReloadSystem(ctx *client.GameContext, console *Console, path strin
 	return &tuningReloadSystem{GameContext: ctx, console: console, path: path}
 }
 
+// Init reads the file that is there when the game starts, before the first update, which is
+// when the motes fill the base: dust that was made at the defaults would be there for
+// seconds after a file that has none.
+func (s *tuningReloadSystem) Init() {
+	s.look()
+}
+
 func (s *tuningReloadSystem) Process(elapsedMs int64) {
 	s.sinceMs += elapsedMs
 	if s.looked && s.sinceMs < tuningReloadIntervalMs {
 		return
 	}
 
+	s.look()
+}
+
+// look reads the file if it is other than it was when it was last looked at.
+func (s *tuningReloadSystem) look() {
 	s.sinceMs, s.looked = 0, true
 
 	info, err := os.Stat(s.path)

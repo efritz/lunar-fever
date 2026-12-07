@@ -9,6 +9,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -95,4 +96,22 @@ func TestAFileThatIsNotJSONLeavesTheNumbersAsTheyWere(t *testing.T) {
 
 	assert.Equal(t, world.DefaultTuning(), ctx.World.Tuning)
 	assert.Contains(t, logged(console), "left as it was")
+}
+
+// A file that is there when the game starts is read before the first update, so that the base is
+// filled with what it names and not with what the defaults make.
+func TestTheFileThatIsThereAtStartIsReadBeforeTheFirstUpdate(t *testing.T) {
+	ctx, _ := clienttest.GameContext(t)
+	path := filepath.Join(t.TempDir(), "tuning.json")
+	write(t, path, `{"motes": {"dust_density": 0}}`, 1)
+
+	s := NewTuningReloadSystem(ctx, NewConsole(), path)
+	s.(interface{ Init() }).Init()
+	assert.Zero(t, ctx.World.Tuning.Motes.DustDensity)
+
+	ctx.Motes.Step(0.016)
+	assert.Zero(t, ctx.Motes.Count(motes.Dust), "the first step fills the base with none")
+
+	s.Process(16)
+	assert.Zero(t, ctx.World.Tuning.Motes.DustDensity, "it is not looked at again at once")
 }

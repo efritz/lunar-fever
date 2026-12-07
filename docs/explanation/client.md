@@ -327,7 +327,7 @@ cannot hold (not whole, not finite, out of range) with why, and the number is le
 **A game that is started with `LUNAR_FEVER_TUNING` set to a file reads the numbers from it**
 ([environment-variables.md](../reference/environment-variables.md)). `tuningReloadSystem`
 (`debug/tuning_reload_system.go`), which runs after the systems of the world and is added
-only then, looks at the file on the first update and every second of the game after that, and when its
+only then, reads the file when the game starts, before the motes fill the base, and looks at it every second of the game after that, and when its
 time or length has changed lays it over the defaults: JSON of the shape of `world.Tuning`,
 `{"motes": {"dust_density": 3}}`, where a number it leaves out is the default, so one taken out is put
 back. A file that cannot be read or names what is no number leaves the numbers as they were and says so in the
