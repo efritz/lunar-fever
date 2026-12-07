@@ -3,6 +3,7 @@ package editor
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,13 @@ import (
 // missing a part is a tool that half works.
 func TestEveryToolIsComplete(t *testing.T) {
 	require.NotEmpty(t, tools)
-	assert.LessOrEqual(t, float32(len(tools)), toolbarCapacity(), "the toolbar must fit above the status bar")
+	assert.Positive(t, toolsPerColumn())
+	assert.LessOrEqual(t, toolbarX+toolbarWidth(), float32(constants.DisplayWidth)/4, "the toolbar must leave the map to the mouse")
+	for i := range tools {
+		x, y := buttonPosition(i)
+		assert.LessOrEqual(t, y+buttonSize, statusBarY, "the button of tool %d must be above the status bar", i)
+		assert.LessOrEqual(t, x+buttonSize, toolbarX+toolbarWidth())
+	}
 
 	names := map[string]bool{}
 	for _, tool := range tools {
@@ -79,10 +86,4 @@ func TestToolHighlightsWhatItActsOn(t *testing.T) {
 	x, y, w, h = (&tool{edge: on(maps.SouthEdge)}).highlight(2, 3)
 	assert.Equal(t, 3*tileSize, y+h/2, "centered on the south edge")
 	assert.Equal(t, [2]float32{3 * tileSize, tileSize}, [2]float32{x, w})
-}
-
-// toolbarCapacity is how many buttons the toolbar holds between its top and the status bar.
-func toolbarCapacity() float32 {
-	room := statusBarY - toolbarY - toolbarPadding + buttonGap
-	return float32(int(room / (buttonSize + buttonGap)))
 }

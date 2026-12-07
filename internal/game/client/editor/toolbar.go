@@ -30,7 +30,6 @@ const (
 	buttonSize     = float32(36)
 	buttonGap      = float32(4)
 	iconInset      = float32(8)
-	toolbarWidth   = buttonSize + 2*toolbarPadding
 
 	statusBarHeight = float32(24)
 	statusBarY      = constants.DisplayHeight - statusBarHeight
@@ -50,12 +49,34 @@ var (
 	dimTextColor        = rendering.Color{1, 1, 1, 0.6}
 )
 
-func toolbarHeight() float32 {
-	return 2*toolbarPadding + float32(len(tools))*buttonSize + float32(len(tools)-1)*buttonGap
+// toolsPerColumn is how many buttons a column of the toolbar holds between its top and the status
+// bar. The toolbar is as many columns as its tools need, side by side.
+func toolsPerColumn() int {
+	room := statusBarY - toolbarY - toolbarPadding + buttonGap
+	return int(room / (buttonSize + buttonGap))
 }
 
+// toolbarColumns is how many columns the tools fill.
+func toolbarColumns() int {
+	return (len(tools) + toolsPerColumn() - 1) / toolsPerColumn()
+}
+
+func toolbarWidth() float32 {
+	columns := float32(toolbarColumns())
+	return 2*toolbarPadding + columns*buttonSize + (columns-1)*buttonGap
+}
+
+// toolbarHeight is that of the tallest column, the first.
+func toolbarHeight() float32 {
+	rows := float32(min(len(tools), toolsPerColumn()))
+	return 2*toolbarPadding + rows*buttonSize + (rows-1)*buttonGap
+}
+
+// buttonPosition places the buttons down a column and then in the next, so that the first
+// toolsPerColumn tools, which have the number keys, are in the first.
 func buttonPosition(i int) (x, y float32) {
-	return toolbarX + toolbarPadding, toolbarY + toolbarPadding + float32(i)*(buttonSize+buttonGap)
+	column, row := float32(i/toolsPerColumn()), float32(i%toolsPerColumn())
+	return toolbarX + toolbarPadding + column*(buttonSize+buttonGap), toolbarY + toolbarPadding + row*(buttonSize+buttonGap)
 }
 
 // isOverUI reports whether the given screen position is on the toolbar or the status bar,
@@ -65,7 +86,7 @@ func isOverUI(mx, my float32) bool {
 		return true
 	}
 
-	return mx >= toolbarX && mx < toolbarX+toolbarWidth && my >= toolbarY && my < toolbarY+toolbarHeight()
+	return mx >= toolbarX && mx < toolbarX+toolbarWidth() && my >= toolbarY && my < toolbarY+toolbarHeight()
 }
 
 // toolAt returns the index of the toolbar button at the given screen position.
@@ -87,7 +108,7 @@ func (e *Editor) renderUI() {
 	fill := func(x, y, w, h float32, color rendering.Color) { e.SpriteBatch.FillRect(x, y, w, h, color) }
 
 	e.SpriteBatch.Begin()
-	fill(toolbarX, toolbarY, toolbarWidth, toolbarHeight(), panelColor)
+	fill(toolbarX, toolbarY, toolbarWidth(), toolbarHeight(), panelColor)
 	fill(0, statusBarY, constants.DisplayWidth, statusBarHeight, panelColor)
 
 	for i, t := range tools {
