@@ -3,10 +3,10 @@
 For: the feature "A fuller world of items and fixtures" in [goals.md](../goals.md). The owner
 asked for it, 2026-12-06, and chose its first items and fixtures on 2026-12-07.
 
-**Blocked by**, before milestones 3 and 4 start: milestone 1 of
-[interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since a case that
-offers `Take` and not `Arm`, the locker, and the terminal are each a kind or choices of one.
-Milestones 1 and 2 wait for nothing ([goals.md](../goals.md#features-wanted)).
+Milestones 3 and 4 add kinds or choices: a case that offers `Take` and not `Arm`, the locker,
+and the terminal are each an entry of the table of kinds
+([interaction.md](../../docs/explanation/interaction.md)). Nothing blocks any milestone
+([goals.md](../goals.md#features-wanted)).
 
 This plan is a draft, written from one reading of the code, and is to be filled in, and read
 against the code again, when it is started.

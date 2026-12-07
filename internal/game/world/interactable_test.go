@@ -31,6 +31,73 @@ func TestInteractableInReachIsTheNearestDoorway(t *testing.T) {
 	assert.Equal(t, maps.EdgeRef{Row: 5, Col: 8, Edge: maps.SouthEdge}, target.Edge)
 }
 
+// TestAKindsRingKeepsItsLength holds, for each entry of the table of kinds, that it offers the
+// same number of choices whatever its state and whoever asks, so that a choice keeps its place
+// on the menu. It does not hold which action is in a place: that may follow the state.
+func TestAKindsRingKeepsItsLength(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, _ := carrier(t, ctx)
+	other := patient(t, ctx)
+	fallen := fallenCarrier(t, ctx, 1)
+
+	charge := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
+	rover := CreateRover(ctx, maps.TileCenter(5, 3))
+	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 4, Col: 5}))
+	breachEdge(t, ctx, wallAB)
+
+	targets := map[InteractableKind]Interactable{
+		InteractableDoorway:  {Kind: InteractableDoorway, Edge: doorAB},
+		InteractableRover:    {Kind: InteractableRover, Entity: rover},
+		InteractableBreach:   {Kind: InteractableBreach, Edge: wallAB},
+		InteractableObject:   {Kind: InteractableObject, Entity: charge},
+		InteractableFallen:   {Kind: InteractableFallen, Entity: fallen},
+		InteractableInfected: {Kind: InteractableInfected, Entity: other},
+		InteractableSwitch:   {Kind: InteractableSwitch, Tile: ctx.Switches()[0].Tile},
+	}
+
+	lengths := func() map[InteractableKind][]int {
+		all := map[InteractableKind][]int{}
+		for _, entry := range interactableKinds {
+			target, ok := targets[entry.kind]
+			require.True(t, ok, "a kind of the table with no target in this test: add one")
+
+			for _, asker := range []entity.Entity{{}, player, other, fallen} {
+				all[entry.kind] = append(all[entry.kind], len(Choices(ctx, asker, target)))
+			}
+		}
+
+		return all
+	}
+
+	before := lengths()
+	for kind, each := range before {
+		assert.NotZero(t, each[0], "kind %d offers something", kind)
+		for _, length := range each {
+			assert.Equal(t, each[0], length, "kind %d, whoever asks", kind)
+		}
+	}
+
+	// Each change of state that touches what a kind offers
+	changes := []struct {
+		name   string
+		change func()
+	}{
+		{"a charge is armed", func() { Arm(ctx, charge) }},
+		{"a doorway is locked", func() { SetDoorLocked(ctx, doorAB, true) }},
+		{"the doorway is held", func() { SetDoorHeld(ctx, ctx.Switches()[0].Door, true) }},
+		{"the player drives", func() { EnterRover(ctx, player, rover) }},
+		{"the player is down", func() { Damage(ctx, player, 1000) }},
+		{"the breach is sealed", func() { Seal(ctx, wallAB) }},
+		{"the charge is carried", func() { PickUp(ctx, other, charge) }},
+	}
+
+	for _, c := range changes {
+		c.change()
+		assert.Equal(t, before, lengths(), c.name)
+	}
+}
+
 func TestInteractableForAsksWhetherTheScientistIsFree(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
