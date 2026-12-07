@@ -72,10 +72,15 @@ only such rule is one npc's own, on its pathfinding component.
   navigation graph are locked, and the movement system keeps them out of `PlanWhere`
   alongside the rooms an npc may not enter. An npc already in the doorway can walk out of
   it, and one whose target is behind locked doors gives the target up. `World.Locks`
-  counts every lock and unlock, for whatever holds a way that was planned through the
+  counts every change of them, for whatever holds a way that was planned through the
   doors. `World.lockedNodes`
   is nil while no door is locked, so a base with none plans exactly as it did, and it is
   worked out again when a breach builds the mesh.
+- A doorway that a switch operates, and that is no air lock's, is as good as locked to an
+  npc while it is not held open (`World.shutBySwitch`): its door is worked at the switch,
+  which an npc does not walk to on its way, so it plans round, or gives its target up, and
+  never waits at the doorway. It plans through once someone has opened it (`SetDoorHeld`), and
+  round again when it is shut; each, and placing a switch, changes `World.Locks`.
 - `Partition.Route`, which the debug overlay draws, knows nothing of locks.
 - The player locks and unlocks doors from the interaction menu
   ([interaction.md](./interaction.md)).
