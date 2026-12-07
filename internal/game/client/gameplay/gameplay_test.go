@@ -175,7 +175,7 @@ func TestGameplayConsoleTakesTheKeys(t *testing.T) {
 	assert.False(t, g.Debug.Shows(client.DebugPressure), "a line is not run until enter")
 	press(glfw.KeyEnter)
 	assert.True(t, g.Debug.Shows(client.DebugPressure))
-	assert.Equal(t, []string{"> on pressure", "showing pressure"}, g.console.Log(5))
+	assert.Equal(t, []string{"> on pressure", "showing pressure"}, g.console.Log(2))
 
 	typeText("off pressure")
 	press(glfw.KeyEnter)
@@ -188,6 +188,57 @@ func TestGameplayConsoleTakesTheKeys(t *testing.T) {
 	step()
 	step()
 	assert.Greater(t, physics.Body.LinearVelocity.Len(), float32(0), "w walks the player again")
+}
+
+// Escape is the way out of the console, in every state it can be in, and the press that closes
+// it does not also open the pause menu (the game has no screens, so reaching it would panic).
+// The console says so when it is opened.
+func TestGameplayEscapeClosesTheConsole(t *testing.T) {
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(clienttest.BreachMap()))
+	g.updateSystemManager.Init()
+
+	step := func() {
+		g.Keyboard.Update()
+		g.Update(8, true)
+	}
+	press := func(key glfw.Key) {
+		g.Keyboard.OnKeyChange(key, glfw.Press)
+		step()
+		g.Keyboard.OnKeyChange(key, glfw.Release)
+		step()
+	}
+	typeLine := func(text string) {
+		for _, char := range text {
+			g.Keyboard.OnChar(char)
+		}
+		step()
+		press(glfw.KeyEnter)
+	}
+
+	press(glfw.KeyGraveAccent)
+	require.True(t, g.console.Open())
+	assert.Contains(t, g.console.Log(1)[0], "Escape", "the console says how to leave it")
+
+	// While typing
+	g.Keyboard.OnChar('o')
+	step()
+	press(glfw.KeyEscape)
+	assert.False(t, g.console.Open())
+
+	// While looking back through the history, with the log scrolled
+	press(glfw.KeyGraveAccent)
+	typeLine("list")
+	typeLine("help")
+	press(glfw.KeyUp)
+	press(glfw.KeyPageUp)
+	press(glfw.KeyEscape)
+	assert.False(t, g.console.Open())
+
+	// The backtick still opens and closes it
+	press(glfw.KeyGraveAccent)
+	require.True(t, g.console.Open())
+	press(glfw.KeyGraveAccent)
+	assert.False(t, g.console.Open())
 }
 
 func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {

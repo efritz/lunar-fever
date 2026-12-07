@@ -59,7 +59,7 @@ get [path]...     the numbers that tune the world: every one, or those
 set <path> <n>    change one, as the world runs: get lists the paths`
 
 // consoleNote ends the help.
-const consoleNote = "A name is a display or a set of them. In the game, p hides and shows the overlay."
+const consoleNote = "A name is a display or a set of them. In the game, p hides and shows the overlay. Escape or the backtick closes the console."
 
 // showing names the displays that are shown, on one line.
 func showing(overlay *client.DebugOverlay) string {

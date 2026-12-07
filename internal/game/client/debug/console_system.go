@@ -9,6 +9,9 @@ import (
 // consoleScrollLines is how many lines of the log page up and page down move.
 const consoleScrollLines = 5
 
+// consoleWelcome is the first line of the log of a console that was never used.
+const consoleWelcome = "Escape or the backtick closes the console. help lists what it takes."
+
 // consoleSystem opens and closes the console on the backtick and types in it. While it is open
 // it holds the keyboard (input.KeyboardState.Capture), so that no other system sees a key
 // that is meant for the console, and the world goes on running, since what the overlays show
@@ -32,6 +35,11 @@ func (s *consoleSystem) Process(elapsedMs int64) {
 			// console reads the keys of the updates after this one.
 			s.console.SetOpen(true)
 			s.Keyboard.Capture()
+
+			// A console opened for the first time says how to leave it and what to type
+			if len(s.console.Log(1)) == 0 {
+				s.console.Answer(consoleWelcome)
+			}
 		}
 
 		return

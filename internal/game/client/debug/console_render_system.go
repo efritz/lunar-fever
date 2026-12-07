@@ -20,6 +20,9 @@ const (
 	consoleHeight = (consoleLines+1)*consoleLineHeight + 3*consolePadding
 )
 
+// consoleHint is drawn in the bar, so that the way out is always in view.
+const consoleHint = "esc closes"
+
 var (
 	consoleBacking   = rendering.Color{0, 0, 0, 0.88}
 	consoleBar       = rendering.Color{1, 1, 1, 0.12}
@@ -71,7 +74,17 @@ func (s *consoleRenderSystem) Process(elapsedMs int64) {
 	barY := consolePadding + consoleLineHeight*consoleLines + consolePadding/2
 	s.SpriteBatch.FillRect(0, barY, constants.DisplayWidth, consoleLineHeight+consolePadding, consoleBar)
 
+	// The way out is at the right of the bar, where the line does not reach.
+	hintWidth := s.Font.Width(consoleHint, consoleTextScale)
+	s.SpriteBatch.DrawText(
+		s.Font, float32(constants.DisplayWidth)-consolePadding-hintWidth, barY+consoleLineHeight-3, consoleHint,
+		rendering.WithTextScale(consoleTextScale), rendering.WithTextColor(consoleLogColor),
+	)
+
 	// A line longer than the bar is shown from its end, so that the cursor stays in view.
+	fits = func(text string) bool {
+		return s.Font.Width(text, consoleTextScale) <= width-hintWidth-consolePadding
+	}
 	line, cursor := s.console.Line()
 	prompt := "> "
 	shown := []rune(line)
