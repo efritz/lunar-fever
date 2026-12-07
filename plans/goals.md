@@ -98,7 +98,11 @@ control at least one. It is built: the world counts the hosts and announces the 
 ([explanation/world.md](../docs/explanation/world.md#the-objective)). "Viable" is every living
 human (the npcs are scientists today, and are to be other kinds of human, security and medical
 among them), and a scientist sealed away from the fever is not yet left out of it
-([debt.md](./debt.md#mechanics)).
+([debt.md](./debt.md#mechanics)). *Stated* by the owner on 2026-12-07: the player loses when they
+have no means left to infect a human. Today that is the control of one infected human host, which
+is what the world counts, so nothing changes yet. A later way to carry the fever in something
+that is not a human (a lab rat was the owner's example) would keep the game going, and the loss
+would be asked of the means and not of the kind of body.
 
 ## Features wanted
 
@@ -156,8 +160,11 @@ Each is built so that the player who goes unseen and the player who does not bot
   spread comes after it works for one.
 - **An infected host left alone grows strange.** The longer an infected npc goes without the
   player's attention, the further its behavior drifts from its role, and the more of what it
-  does is noticed by the npcs near it. MVP: one drift, such as a host that stops following its
-  routine, which raises suspicion nearby, and which the player ends by attending to it.
+  does is noticed by the npcs near it. Attention comes in scales that put a host back toward a
+  baseline of behaving normally, each by a different amount: the host in the player's view, near
+  one of their bodies, worked at from the radial menu, and controlled. MVP: one drift, a
+  zombie-like behavior as a placeholder (what the clues are is left to find out by trying it),
+  which raises suspicion nearby, and which the player ends by attending to it.
 - **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
   suspicious npc keeps its distance, so the three seconds of standing near it do not come, and
   a lower suspicion lets the fever near again. A suspicious npc may also turn on a host that it
