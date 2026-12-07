@@ -79,6 +79,18 @@ func TestHelpListsEveryCommandOfTheTable(t *testing.T) {
 	assert.True(t, strings.HasSuffix(help, consoleNote))
 }
 
+func TestEveryCommandOfTheTableIsNamedAndSaysWhatItDoes(t *testing.T) {
+	seen := map[string]bool{}
+	for _, entry := range commandTable() {
+		assert.NotEmpty(t, entry.Name)
+		assert.NotEmpty(t, entry.Help, entry.Name)
+		assert.NotNil(t, entry.Run, entry.Name)
+		assert.True(t, strings.HasPrefix(entry.Usage, entry.Name), entry.Name)
+		assert.False(t, seen[entry.Name], "%s is in the table twice", entry.Name)
+		seen[entry.Name] = true
+	}
+}
+
 func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 	c := commandsOver(t, 0, 0)
 	ctx := c.World

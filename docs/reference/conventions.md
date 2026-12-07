@@ -81,6 +81,12 @@ sounds of the game are the first ([audio.md](../explanation/audio.md)): `dev/sou
   (`avoidanceRadius`, `destinationSpacing`), and derived from the shared sizes where it depends
   on them (`2*constants.AgentRadius + 4`). The numbers of the client, which the world does not
   run on, are such constants.
+- **A feature that adds a state adds the console command that sets it**, as one entry of
+  `commandTable` (`debug/command_table.go`) that calls a function of the world, so that a check in
+  the game starts from a line and not from a walk. A command that changes the game is marked
+  `Changes`, and works only with the `cheats` display up. A new kind of object needs no command,
+  as `give` takes every kind that has a name. A test holds that `help` lists every entry
+  ([client.md](../explanation/client.md#the-debug-overlay)).
 - **A panic is for an invariant that code broke** (a triangle that is not one, a batch drawn
   outside `Begin` and `End`) and for a failure at startup that leaves nothing to run. What
   can fail because of the world outside (a file, the network, a flag) returns an error,
