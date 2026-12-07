@@ -196,6 +196,7 @@ func newSceneSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewDoorSwitchRenderSystem(gameCtx), 2)
 	manager.Add(debug.NewRoomTintRenderSystem(gameCtx), 2)
 	manager.Add(debug.NewPressureFlowRenderSystem(gameCtx), 2)
+	manager.Add(render.NewSetPieceRenderSystem(gameCtx), 3)
 	manager.Add(render.NewObjectRenderSystem(gameCtx), 3)
 	manager.Add(render.NewScientistRenderSystem(gameCtx), 3)
 	manager.Add(render.NewRoverRenderSystem(gameCtx), 3)
@@ -244,6 +245,7 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewControlsHudRenderSystem(gameCtx), 0)
+	manager.Add(render.NewTerminalHudRenderSystem(gameCtx), 0)
 	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 
 	return manager
