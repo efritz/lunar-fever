@@ -342,8 +342,10 @@ on the surface ([the default level](#the-default-level)).
   `air.New` is given a pointer to it, and a burst keeps one. How an npc moves is six more:
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
-  [navigation.md](./navigation.md) names the paths of. The rest of the world's numbers are
-  constants until they are moved in turn ([conventions.md](../reference/conventions.md#code)).
+  [navigation.md](./navigation.md) names the paths of. Every number that tunes the world is
+  on the struct, and what is left a constant is a shape, a size, or a number of
+  `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
+  a number adds it to a group.
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
   of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
@@ -795,4 +797,6 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   may change the numbers of its world as it runs (it is not run twice); a run that has to be
   the same twice is given its numbers by `world.WithTuning` and keeps them. It costs that a
   number is read through a pointer on each use, and that a group of numbers is moved onto
-  the struct by hand: only the motes are so far, and the rest of the world's are constants.
+  the struct by hand. A group is defined beside the package that reads it, except where that
+  package imports `world` (the npcs'), which `internal/game/world/npc_tuning.go` holds, and a
+  number that is worked out of a size, or only keeps a division off zero, stays a constant.
