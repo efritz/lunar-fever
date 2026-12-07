@@ -83,7 +83,7 @@ path one group at a time, and are left in the debt.
 
 - [x] 2026-12-07: A package reads and writes the numbers of a struct by path.
 - [x] 2026-12-07: The numbers of the motes are a struct, on the world.
-- [ ] The simulator and the scale tool take `-tuning`.
+- [x] 2026-12-07: The simulator and the scale tool take `-tuning`.
 - [ ] The game reloads a file while it runs.
 - [ ] `get` and `set` in the debug console.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -107,6 +107,6 @@ path one group at a time, and are left in the debt.
 
 - [ ] `docs/explanation/world.md`: the tuning of the world, and why it is handed in.
 - [ ] `docs/explanation/client.md`: the reload system and the console commands.
-- [ ] `docs/reference/layering.md`: the `tuning` package.
+- [x] `docs/reference/layering.md`: the `tuning` package.
 - [ ] `docs/reference/environment-variables.md`: `LUNAR_FEVER_TUNING`.
-- [ ] `docs/reference/scripts-and-commands.md`: the `-tuning` flag of `cmd/simulate` and `cmd/scale`.
+- [x] `docs/reference/scripts-and-commands.md`: the `-tuning` flag of `cmd/simulate` and `cmd/scale`.

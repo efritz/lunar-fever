@@ -70,6 +70,7 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-trace`            | 0                                    | prints where every body is every this many milliseconds                              |
 | `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |
 | `-telemetry`        | false                                | prints how much time each system took                                             |
+| `-tuning`           | none                                 | a JSON file of the numbers that tune the world, by path, laid over the defaults: `{"motes": {"dust_density": 3}}` (`world.ParseTuning`). A path that is none is an error that names it |
 
 It exits 1 on an error and prints it with the `simulate:` prefix.
 
@@ -92,6 +93,7 @@ It exits 1 on an error and prints it with the `simulate:` prefix.
 | `-cpuprofile`, `-memprofile` | none | files to write profiles to                                                    |
 | `-profile-phase`  | steps   | what the CPU profile covers: build, steps, or all                                   |
 | `-telemetry`      | false   | prints the time of each system of the last size measured                            |
+| `-tuning`         | none    | a JSON file of the numbers that tune the world, laid over the defaults, as for `cmd/simulate` |
 
 How to read what these print is in
 [how to profile a slow frame](../how-to/profile-a-slow-frame.md) and the `engine-scale` skill.

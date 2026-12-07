@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/telemetry"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation/scale"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 )
@@ -26,6 +27,7 @@ type size struct {
 type settings struct {
 	seed          int64
 	warmup, steps int
+	tuning        world.Tuning
 }
 
 // measureBest measures a size several times and returns the run with the least mean time
@@ -76,7 +78,7 @@ func measure(s size, set settings, last bool, profiler *phasedProfiler) (Result,
 	result.Build.MapMs = millis(time.Since(started))
 
 	started = time.Now()
-	ctx, manager := systems.NewWorld(layout.TileMap)
+	ctx, manager := systems.NewWorld(layout.TileMap, world.WithTuning(set.tuning))
 	result.Build.WorldMs = millis(time.Since(started))
 
 	started = time.Now()

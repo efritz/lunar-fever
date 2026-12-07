@@ -313,3 +313,33 @@ func TestRunInfectionScenarios(t *testing.T) {
 	assert.NotRegexp(t, `(?m)^ +infected +(behind|far) at`, text)
 	assert.NotContains(t, text, "poison ")
 }
+
+// A file of numbers laid over the defaults changes the run, a run without one is the run it
+// was, and a file that is wrong stops the command before it runs anything.
+func TestRunWithATuningFile(t *testing.T) {
+	file := func(text string) string {
+		path := filepath.Join(t.TempDir(), "tuning.json")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
+		return path
+	}
+
+	args := []string{"-fixed=false", "-poison", "-closeups", "0"}
+	plain, _ := simulate(t, args...)
+	require.Contains(t, plain, "bodies infected")
+	assert.NotContains(t, plain, "5 releases of poison, 0 bodies infected", "poison infects someone by default")
+
+	short, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 0.001}}`)}, args...)...)
+	assert.Contains(t, short, "5 releases of poison, 0 bodies infected", "poison that is gone in a moment infects nobody")
+
+	same, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 24}}`)}, args...)...)
+	assert.Equal(t, plain, same, "the default number is the default")
+
+	var stdout bytes.Buffer
+	err := run(append([]string{"-out", t.TempDir(), "-tuning", file(`{"motes": {"poison_lfe_sec": 1}}`)}, args...), &stdout)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "motes.poison_lfe_sec")
+	assert.Empty(t, stdout.String(), "nothing is run")
+
+	err = run([]string{"-out", t.TempDir(), "-tuning", filepath.Join(t.TempDir(), "missing.json")}, &stdout)
+	assert.ErrorIs(t, err, os.ErrNotExist)
+}

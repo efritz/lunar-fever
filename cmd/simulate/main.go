@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/profiling"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation/report"
@@ -49,6 +50,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
 	memProfile := flags.String("memprofile", "", "file to write an allocation profile of the run to")
 	telemetry := flags.Bool("telemetry", false, "print how much time each system took once the run is over")
+	tuningPath := flags.String("tuning", "", "JSON file of the numbers that tune the world, by path, laid over the defaults: {\"motes\": {\"dust_density\": 3}}")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -65,6 +67,16 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if *poison && *mapPath != "" {
 		return fmt.Errorf("the -poison scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
+	}
+
+	var worldOptions []world.Option
+	if *tuningPath != "" {
+		tuning, err := readTuning(*tuningPath)
+		if err != nil {
+			return err
+		}
+
+		worldOptions = append(worldOptions, world.WithTuning(tuning))
 	}
 
 	// Profiling covers the whole run, including building the navigation mesh
@@ -97,7 +109,7 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 	}
 
-	sim := simulation.New(tileMap)
+	sim := simulation.New(tileMap, worldOptions...)
 
 	scenarios := simulation.FixedScenarios()
 	if *mapPath != "" || !*fixed {
@@ -257,4 +269,19 @@ func run(args []string, stdout io.Writer) (err error) {
 	fmt.Fprint(stdout, report.Summary(summary))
 	fmt.Fprintln(stdout, "images written to", *outDir)
 	return nil
+}
+
+// readTuning reads the file of a -tuning flag: the numbers it names are laid over the defaults.
+func readTuning(path string) (world.Tuning, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return world.Tuning{}, err
+	}
+
+	tuning, err := world.ParseTuning(data)
+	if err != nil {
+		return world.Tuning{}, fmt.Errorf("reading %s: %w", path, err)
+	}
+
+	return tuning, nil
 }

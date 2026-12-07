@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -138,4 +139,27 @@ func TestCompareHoldsAnotherMachineToAllocationsOnly(t *testing.T) {
 	assert.Contains(t, out.String(), "another kind of machine")
 
 	assert.Equal(t, 1, compare(&out, at("arm64", 1, 10), at("amd64", 1, 100), 25), "ten times the allocations is, on any")
+}
+
+// A tuning file is read and checked before anything is measured: one that names no number is the
+// defaults, and one that names a number there is not, or is not there, is an error.
+func TestRunWithATuningFile(t *testing.T) {
+	file := func(text string) string {
+		path := filepath.Join(t.TempDir(), "tuning.json")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
+		return path
+	}
+
+	plain, err := runScale(t, small...)
+	require.NoError(t, err)
+
+	same, err := runScale(t, append([]string{"-tuning", file(`{}`)}, small...)...)
+	require.NoError(t, err)
+	assert.Equal(t, workload(t, plain), workload(t, same), "no numbers named is the defaults")
+
+	_, err = runScale(t, append([]string{"-tuning", file(`{"motes": {"nope": 1}}`)}, small...)...)
+	assert.ErrorContains(t, err, "motes.nope")
+
+	_, err = runScale(t, append([]string{"-tuning", filepath.Join(t.TempDir(), "missing.json")}, small...)...)
+	assert.ErrorIs(t, err, os.ErrNotExist)
 }

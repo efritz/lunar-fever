@@ -18,6 +18,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/engine/core/profiling"
 	"github.com/efritz/lunar-fever/internal/engine/core/telemetry"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 func main() {
@@ -46,6 +47,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile to")
 	memProfile := flags.String("memprofile", "", "file to write an allocation profile to, which holds the build as well as the steps")
 	profilePhase := flags.String("profile-phase", "steps", "what the cpu profile covers: build, steps, or all")
+	tuningPath := flags.String("tuning", "", "JSON file of the numbers that tune the world, by path, laid over the defaults: {\"motes\": {\"dust_density\": 3}}")
 	showTelemetry := flags.Bool("telemetry", false, "print the time of each system of the last size measured")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -88,7 +90,16 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 	}()
 
-	settings := settings{seed: *seed, warmup: *warmup, steps: *steps}
+	settings := settings{seed: *seed, warmup: *warmup, steps: *steps, tuning: world.DefaultTuning()}
+	if *tuningPath != "" {
+		data, err := os.ReadFile(*tuningPath)
+		if err != nil {
+			return err
+		}
+		if settings.tuning, err = world.ParseTuning(data); err != nil {
+			return fmt.Errorf("reading %s: %w", *tuningPath, err)
+		}
+	}
 	report := Report{
 		GoVersion: runtime.Version(), OS: runtime.GOOS, Arch: runtime.GOARCH, Procs: runtime.GOMAXPROCS(0),
 		Ladder: *ladder, Seed: *seed, Warmup: *warmup, Steps: *steps, Repeat: *repeat,
