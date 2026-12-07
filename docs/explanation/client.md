@@ -256,12 +256,15 @@ told that debug is on.
   what it does. The lines are the list `controls` there, which says nothing to the
   systems that read the keys, so **a key that is added or changed is added or changed in
   that list too**. The keys of the debug overlay are left out.
-- **A charge on the floor is the sprite of the charge item that the editor draws**
-  (`sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
+- **A charge, case, badge, or keycard on the floor is the sprite of the item that the editor
+  draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
   is a square of that color with the first letter of its name. The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
-  picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own.
+  picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own. A case
+  and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
+  What a body carries is how the player reads a host: a badge is its role, a keycard where it
+  may go.
 - **An armed charge blinks red** (`armedLit`, `render/object_render_system.go`): twice a
   second, and eight times a second in the last second of its fuse. The blink is worked
   out from the fuse that is left and not from the time as it passed, so it slows with the

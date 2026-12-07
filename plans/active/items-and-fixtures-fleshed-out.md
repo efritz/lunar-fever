@@ -114,7 +114,7 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 
 - [x] 2026-12-07: each kind of item is drawn as itself.
 - [x] 2026-12-07: the editor places every fixture, and the surface.
-- [ ] New kinds of item.
+- [x] 2026-12-07: new kinds of item (the sample case, the badge, the keycard).
 - [ ] New fixtures that can be worked at.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -151,6 +151,24 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   returns the `OutdoorsProblem` and the game prints it as it starts, as it does for an air
   lock; the status bar is left for an owner's say.
 
+- 2026-12-07, milestone 3: the case, the badge, and the keycard are each an item kind
+  (`ItemCase`, `ItemBadge`, `ItemKeycard`) that `level.Edited` makes an object on the floor
+  (`ObjectCase`, `ObjectBadge`, `ObjectKeycard`), with a tool, a placeholder sprite, and a color
+  of its own; the console's `give` takes each by name already. Taken, carried, and set down
+  as any object is: a case offers `Take` and a disabled `Arm`, so the ring of an object stays
+  whole. A badge's `Role` is the scientist's, the only role there is; every npc carries one
+  (`npc.Create`, first in the inventory, so an npc that carries a full inventory of `Carries`
+  loses the last). The keycard's effect is `world.HasKeycard`, which the air lock plan's
+  milestone 5 reads; nothing here opens a door with it. The keycard names no place yet: "where
+  they may go" waits for roles, and for now it overrides any door of an air lock. A keycard
+  is carried by an npc whose `Spawn.Carries` has one, and the editor has no way to say that
+  (an item is one to a tile), so it places keycards on the floor only; the owner may want an
+  npc-with-keycard item.
+- 2026-12-07, milestone 3: the inventory shows a badge and a keycard as a square of their
+  color with a letter, as every object is. A case shares its letter with the charge and a
+  badge with the beacon, and are told apart by color. A sprite in the inventory is left for
+  the owner's say.
+
 ## Open questions
 
 - Which kinds of item come after the case, the badge, and the keycard, and what does each do in
@@ -171,6 +189,10 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   [npcs-work-at-things.md](./npcs-work-at-things.md), and needs nothing of this plan to.
 
 ## Discoveries
+
+- Milestone 3: a badge on every npc moves the entity ids that come after each npc, and shows
+  in what an npc is asked to carry (`what` on a scientist says "carrying badge, ..."), so the
+  tests of the default level and of the console were told of it.
 
 - Milestone 1: the map editor's items are the only thing in the game that draws every kind, so
   the sprites are read there; in the game no other kind of item is drawn from `ItemColor`
