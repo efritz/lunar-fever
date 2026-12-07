@@ -23,7 +23,7 @@ func TestLaunchSendsASporeTheWayTheScientistFaces(t *testing.T) {
 	spore := ctx.Motes.Spores()[0]
 	assert.InDelta(t, 0, spore.Vel.Y, 0.5, "it goes the way the body faces")
 	assert.Greater(t, spore.Vel.X, float32(0))
-	assert.InDelta(t, motes.SporeSpeed, spore.Vel.Len(), 0.5)
+	assert.InDelta(t, ctx.Motes.Tuning().SporeSpeed, spore.Vel.Len(), 0.5)
 	assert.InDelta(t, motes.SporeReach, spore.Pos.Sub(physicsComponent.Body.Position).Len(), 0.5, "from the front of the body")
 	assert.Equal(t, SporeCooldownMs, SporeCooldown(ctx))
 }

@@ -6,17 +6,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 )
 
+// The speed, drag, and flight of a spore, and the vents' numbers, are the motes' Tuning.
 const (
-	// SporeSpeed is how fast a spore is going as it is launched, in units a second, and
-	// SporeDrag how fast it loses it, for each second. With these it goes some six tiles in
-	// the time it flies and has slowed to a walk.
-	SporeSpeed = float32(480)
-	SporeDrag  = float32(0.8)
-
-	// SporeFlightSec is the longest a spore flies. It puffs at the end of that, or where it
-	// meets a wall.
-	SporeFlightSec = float32(1.2)
-
 	// SporePuffCount is how many motes of poison a spore becomes where it ends.
 	SporePuffCount = 30
 
@@ -38,7 +29,7 @@ type Spore struct {
 // next Step or Launch, and is not to be changed.
 func (m *Motes) Spores() []Spore { return m.spores }
 
-// Launch sends a spore from a point the way a direction points, at SporeSpeed. It begins
+// Launch sends a spore from a point the way a direction points, at the tuning's SporeSpeed. It begins
 // SporeReach ahead of the point if no wall is in the way of that, and at the point if one is.
 func (m *Motes) Launch(from, direction math.Vector) {
 	direction = direction.Normalize()
@@ -48,14 +39,14 @@ func (m *Motes) Launch(from, direction math.Vector) {
 		pos = ahead
 	}
 
-	m.spores = append(m.spores, Spore{Pos: pos, Vel: direction.Muls(SporeSpeed)})
+	m.spores = append(m.spores, Spore{Pos: pos, Vel: direction.Muls(m.tuning.SporeSpeed)})
 }
 
 // flySpores moves every spore on by a time, and makes a puff of poison of each one that has
 // flown for as long as it does or has met a wall. It is a puff made after every spore has
 // moved, as making poison draws on the source of randomness.
 func (m *Motes) flySpores(dtSec float32) {
-	drag := float32(stdmath.Exp(-float64(SporeDrag * dtSec)))
+	drag := float32(stdmath.Exp(-float64(m.tuning.SporeDrag * dtSec)))
 
 	var ended []math.Vector
 	for i := 0; i < len(m.spores); {
@@ -70,7 +61,7 @@ func (m *Motes) flySpores(dtSec float32) {
 			spore.Pos = next
 		}
 
-		if blocked || spore.AgeSec >= SporeFlightSec {
+		if blocked || spore.AgeSec >= m.tuning.SporeFlightSec {
 			ended = append(ended, spore.Pos)
 
 			last := len(m.spores) - 1

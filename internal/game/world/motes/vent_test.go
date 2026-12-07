@@ -45,7 +45,7 @@ func TestAMoteAtAVentEndComesOutOfTheOtherAndGoesOutward(t *testing.T) {
 	require.Equal(t, ventTileB, maps.TileAt(mote.Pos), "taken out at the other end")
 	assert.Equal(t, Poison, mote.Kind)
 	assert.InDelta(t, 1, mote.Pos.Sub(maps.TileCenter(ventTileB.Row, ventTileB.Col)).Normalize().Dot(mote.Vel.Normalize()), 0.001, "outward")
-	assert.GreaterOrEqual(t, mote.Vel.Len(), VentExitSpeed-0.001)
+	assert.GreaterOrEqual(t, mote.Vel.Len(), m.Tuning().VentExitSpeed-0.001)
 	assert.Equal(t, 1, m.Count(Poison))
 }
 
@@ -123,4 +123,17 @@ func TestCarryIsTheSameOnEveryRunOfASeed(t *testing.T) {
 	}
 
 	assert.Equal(t, run(), run())
+}
+
+func TestVentReachFollowsTheTuning(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+	start := maps.TileCenter(ventTileA.Row, ventTileA.Col).Add(math.Vector{X: 10, Y: -6})
+	m := started(room, 1, Mote{Kind: Poison, Pos: start, LifeSec: 100})
+	m.Tuning().VentReach = 1
+
+	for range 600 {
+		m.Carry(testVent, dt)
+	}
+
+	assert.Equal(t, ventTileA, maps.TileAt(m.list[0].Pos), "a mote out of the tuned reach is never drawn in")
 }

@@ -348,6 +348,12 @@ func TestRunWithATuningFile(t *testing.T) {
 	slowVent, _ := simulate(t, append([]string{"-tuning", file(`{"air": {"vent_ms_per_tile": 600}}`)}, breach...)...)
 	assert.NotEqual(t, plainBreach, slowVent, "a number of the air is taken")
 
+	sameSpore, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"spore_speed": 480}}`)}, args...)...)
+	assert.Equal(t, plain, sameSpore, "the default number is the default")
+
+	slowSpore, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"spore_speed": 1, "spore_flight_sec": 0.01}}`)}, args...)...)
+	assert.NotEqual(t, plain, slowSpore, "numbers of the spores are taken")
+
 	var stdout bytes.Buffer
 	err := run(append([]string{"-out", t.TempDir(), "-tuning", file(`{"motes": {"poison_lfe_sec": 1}}`)}, args...), &stdout)
 	require.Error(t, err)

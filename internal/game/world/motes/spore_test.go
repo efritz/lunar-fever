@@ -17,13 +17,13 @@ func TestSporeFliesTheWayItWasLaunchedAndSlows(t *testing.T) {
 
 	require.Len(t, m.Spores(), 1)
 	assert.Equal(t, from.X+SporeReach, m.Spores()[0].Pos.X, "it begins at the front of the body")
-	assert.Equal(t, SporeSpeed, m.Spores()[0].Vel.X)
+	assert.Equal(t, m.Tuning().SporeSpeed, m.Spores()[0].Vel.X)
 
 	m.Step(dt)
 	spore := m.Spores()[0]
 	assert.Greater(t, spore.Pos.X, from.X+SporeReach)
 	assert.Equal(t, from.Y, spore.Pos.Y)
-	assert.Less(t, spore.Vel.X, SporeSpeed, "drag slows it")
+	assert.Less(t, spore.Vel.X, m.Tuning().SporeSpeed, "drag slows it")
 	assert.Positive(t, spore.Vel.X)
 	assert.Zero(t, m.Count(Poison), "it does not infect on the way")
 }
@@ -89,7 +89,7 @@ func TestSporeFlightIsAboutTheSameForAnyStepLength(t *testing.T) {
 		m.Launch(maps.TileCenter(5, 0), math.Vector{X: 1})
 
 		var last float32
-		for elapsed := float32(0); elapsed < SporeFlightSec+0.2 && len(m.Spores()) > 0; elapsed += step {
+		for elapsed := float32(0); elapsed < m.Tuning().SporeFlightSec+0.2 && len(m.Spores()) > 0; elapsed += step {
 			last = m.Spores()[0].Pos.X
 			m.Step(step)
 		}
@@ -106,4 +106,18 @@ func TestNoSporeDoesNoWork(t *testing.T) {
 
 	assert.Empty(t, m.Spores())
 	assert.Zero(t, m.Count(Poison))
+}
+
+func TestSporeFollowsTheTuningAtOnce(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 1)
+	m.Tuning().SporeSpeed = 100
+	m.Tuning().SporeFlightSec = 0.1
+	m.Launch(maps.TileCenter(2, 1), math.Vector{X: 1})
+	assert.Equal(t, float32(100), m.Spores()[0].Vel.X)
+
+	for range 60 {
+		m.Step(dt)
+	}
+
+	assert.Empty(t, m.Spores(), "it flew for the tuned time and no longer")
 }

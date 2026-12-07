@@ -104,6 +104,32 @@ type Tuning struct {
 	// MaxStepSec is the longest time that motes are moved in one go. A step that took
 	// longer, after a pause, would move motes through walls.
 	MaxStepSec float32
+
+	// SporeSpeed is how fast a spore is going as it is launched, in units a second, and
+	// SporeDrag how fast it loses it, for each second. With the defaults it goes some six
+	// tiles in the time it flies and has slowed to a walk. SporeFlightSec is the longest a
+	// spore flies: it puffs at the end of that, or where it meets a wall.
+	SporeSpeed     float32
+	SporeDrag      float32
+	SporeFlightSec float32
+
+	// VentReach is how near the middle of a vent end a mote has to be to be drawn into it, in
+	// units. By default it is under half a tile, so a mote within it is in the tile of the
+	// end, and what is drawn in has no wall between it and the grate.
+	VentReach float32
+
+	// VentDrawPerSec is how likely, for each second, a mote within reach of a vent end is to
+	// be taken out at the other end, when the rooms at the two ends are at one pressure: the
+	// air is going nowhere then, and motes wander into a grate and out of the other. Where the
+	// room of the end has more air than the other, the chance is multiplied by one more than
+	// VentSuction for each unit of the difference, and the other end is not changed: a vent
+	// carries motes with the air, and a little against it.
+	VentDrawPerSec float32
+	VentSuction    float32
+
+	// VentExitSpeed is the least speed, in units a second, that a mote comes out of a vent
+	// end with, turned outward from the middle of the end.
+	VentExitSpeed float32
 }
 
 // DefaultTuning returns the numbers that the motes were tuned to by hand.
@@ -130,6 +156,15 @@ func DefaultTuning() Tuning {
 		WakeSpeed:     20,
 		EmitSpeed:     100,
 		MaxStepSec:    0.05,
+
+		SporeSpeed:     480,
+		SporeDrag:      0.8,
+		SporeFlightSec: 1.2,
+
+		VentReach:      24,
+		VentDrawPerSec: 1.2,
+		VentSuction:    8,
+		VentExitSpeed:  50,
 	}
 }
 

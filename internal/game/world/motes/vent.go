@@ -7,26 +7,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 )
 
-const (
-	// VentReach is how near the middle of a vent end a mote has to be to be drawn into it. It
-	// is under half a tile, so a mote within it is in the tile of the end, and what is drawn
-	// in has no wall between it and the grate.
-	VentReach = float32(24)
-
-	// VentDrawPerSec is how likely, for each second, a mote within reach of a vent end is to
-	// be taken out at the other end, when the rooms at the two ends are at one pressure: the
-	// air is going nowhere then, and motes wander into a grate and out of the other. Where the
-	// room of the end has more air than the other, the chance is multiplied by one more
-	// than VentSuction for each unit of the difference, and the other end is not changed: a
-	// vent carries motes with the air, and a little against it.
-	VentDrawPerSec = float32(1.2)
-	VentSuction    = float32(8)
-
-	// VentExitSpeed is the least speed, in units a second, that a mote comes out of a vent
-	// end with, turned outward from the middle of the end.
-	VentExitSpeed = float32(50)
-)
-
 // Vent is the two ends of a vent, as points in the world.
 type Vent struct {
 	Ends [2]math.Vector
@@ -41,7 +21,7 @@ type carry struct {
 // Carry takes some of the motes that are within reach of a vent end out at its other end, for
 // a time. A mote comes out the same distance from the middle of that end as it went in, so
 // still in the tile, and goes on outward from the middle with the speed that it had (at least
-// VentExitSpeed). It is not carried through a wall, since it is taken from one tile and put
+// the tuning's VentExitSpeed). It is not carried through a wall, since it is taken from one tile and put
 // in another and goes by no way between them. Dust and poison both go. A mote is not
 // drawn into an end whose room has no air.
 func (m *Motes) Carry(vents []Vent, dtSec float32) {
@@ -64,9 +44,9 @@ func (m *Motes) Carry(vents []Vent, dtSec float32) {
 				continue
 			}
 
-			chance := 1 - float32(stdmath.Exp(-float64(dtSec*VentDrawPerSec*(1+VentSuction*max(0, airHere-airThere)))))
+			chance := 1 - float32(stdmath.Exp(-float64(dtSec*m.tuning.VentDrawPerSec*(1+m.tuning.VentSuction*max(0, airHere-airThere)))))
 
-			m.Within(here, VentReach, func(index int) {
+			m.Within(here, m.tuning.VentReach, func(index int) {
 				if m.rng.Float32() >= chance || slices.ContainsFunc(moves, func(c carry) bool { return c.index == index }) {
 					return
 				}
@@ -93,7 +73,7 @@ func (m *Motes) Carry(vents []Vent, dtSec float32) {
 		}
 
 		mote.Pos = move.to.Add(offset)
-		mote.Vel = out.Normalize().Muls(max(mote.Vel.Len(), VentExitSpeed))
+		mote.Vel = out.Normalize().Muls(max(mote.Vel.Len(), m.tuning.VentExitSpeed))
 	}
 
 	m.gridValid = false
