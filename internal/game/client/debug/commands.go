@@ -18,8 +18,6 @@ func execute(overlay *client.DebugOverlay, line string) string {
 
 	apply, names := overlay.Flip, fields
 	switch fields[0] {
-	case "help", "?":
-		return consoleHelp
 	case "list", "ls":
 		return listDisplays(overlay)
 	case "on":
@@ -58,9 +56,10 @@ toggle <name>...  hide them if they are all shown, and show them otherwise
 only <name>...    show these and hide every other
 list              every display and set, and which are shown
 get [path]...     the numbers that tune the world: every one, or those
-set <path> <n>    change one, as the world runs: get lists the paths
-help              this
-A name is a display or a set of them. In the game, p hides and shows the overlay.`
+set <path> <n>    change one, as the world runs: get lists the paths`
+
+// consoleNote ends the help.
+const consoleNote = "A name is a display or a set of them. In the game, p hides and shows the overlay."
 
 // showing names the displays that are shown, on one line.
 func showing(overlay *client.DebugOverlay) string {

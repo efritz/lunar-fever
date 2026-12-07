@@ -1,0 +1,96 @@
+package debug
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
+)
+
+// commandContext is what a command of the table works on: the world it asks or changes, the
+// overlay, and the point of the world under the mouse, which is how a command names a thing
+// (the scientist, object, door, or room nearest it), as the overlay's breach does.
+type commandContext struct {
+	World   *world.World
+	Overlay *client.DebugOverlay
+	Mouse   math.Vector
+}
+
+// command is one entry of the table of commands. A feature that has a state to set up adds
+// the entry that sets it, and its line of help is the entry's: help lists the table.
+type command struct {
+	// Name is the first word of the line, and Usage the line as it is written, with what it
+	// takes. Help is the line help prints for it.
+	Name, Usage, Help string
+
+	// Changes is true for a command that changes the game, which needs the cheats display. A
+	// command that only asks has it false, and answers always.
+	Changes bool
+
+	// Run answers a line of the command, given the words after its name.
+	Run func(c *commandContext, args []string) string
+}
+
+// commandTable returns the commands, in the order help lists them. It is a function so that
+// help, which is one of them, can list the table it is in.
+func commandTable() []command {
+	return []command{
+		{Name: "what", Usage: "what", Help: "what is at the mouse: the scientist, object, door, or room", Run: runWhat},
+		{Name: "help", Usage: "help", Help: "this", Run: runHelp},
+	}
+}
+
+// runCommand runs a line that begins with the name of a command of the table, and returns what
+// to answer it with. The flag is false for a line that does not, which is the displays' to run.
+// A command that changes the game is refused, and says so, unless the cheats display is up.
+func runCommand(c *commandContext, line string) (string, bool) {
+	return runIn(commandTable(), c, line)
+}
+
+// runIn is runCommand over a given table.
+func runIn(table []command, c *commandContext, line string) (string, bool) {
+	fields := strings.Fields(strings.ToLower(line))
+	if len(fields) == 0 {
+		return "", false
+	}
+
+	if fields[0] == "?" {
+		fields[0] = "help"
+	}
+
+	for _, entry := range table {
+		if entry.Name != fields[0] {
+			continue
+		}
+
+		if entry.Changes && !c.Overlay.Shows(client.DebugCheats) {
+			return fmt.Sprintf("%s changes the game, which needs the cheats display: on cheats", entry.Name), true
+		}
+
+		return entry.Run(c, fields[1:]), true
+	}
+
+	return "", false
+}
+
+// runHelp answers with every line of the console: the displays, the numbers, and the table.
+func runHelp(*commandContext, []string) string {
+	return consoleHelp + "\n" + tableHelp() + "\n" + consoleNote
+}
+
+// tableHelp is the line of help of each command of the table.
+func tableHelp() string {
+	var lines []string
+	for _, entry := range commandTable() {
+		help := entry.Help
+		if entry.Changes {
+			help += " (needs cheats)"
+		}
+
+		lines = append(lines, fmt.Sprintf("%-17s %s", entry.Usage, help))
+	}
+
+	return strings.Join(lines, "\n")
+}

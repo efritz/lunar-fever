@@ -80,9 +80,15 @@ func (s *consoleSystem) Process(elapsedMs int64) {
 }
 
 // run runs a line of the console: the numbers that tune the world are read and changed by the
-// lines that begin with get or set, and every other line is the displays'.
+// lines that begin with get or set, the commands of the table by the lines that begin with
+// one, and every other line is the displays'.
 func (s *consoleSystem) run(line string) string {
 	if reply, ok := tuningCommand(&s.World.Tuning, line); ok {
+		return reply
+	}
+
+	commands := &commandContext{World: s.World, Overlay: &s.Debug, Mouse: s.Camera.Unproject(s.Mouse.Position())}
+	if reply, ok := runCommand(commands, line); ok {
 		return reply
 	}
 

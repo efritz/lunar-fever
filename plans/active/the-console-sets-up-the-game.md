@@ -96,7 +96,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] A command is an entry of one table, and changes the game only with cheats up.
+- [x] 2026-12-07: A command is an entry of one table, and changes the game only with cheats up.
 - [ ] The commands the plans' checks need now.
 - [ ] Every feature adds the commands for its states.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -109,10 +109,17 @@ Read against the code on 2026-12-07.
   do, so a release keeps them behind the console and one more step; asking needs nothing. A
   command names a thing by the mouse, as the overlay's breach does, and not by an id, which a
   player in the game cannot see.
+- 2026-12-07: the table is `commandTable()`, a function and not a variable, so that `help`, which
+  is an entry, can list the table it is in without an initialization cycle, and so that no
+  package variable holds state. A test adds an entry by `runIn` over a longer table. `help` is an
+  entry now, and prints the displays' and the numbers' lines and then the table's. `what` names the
+  scientist, object, or doorway nearest the mouse within a tile (`pickDistance`), and always
+  also answers the room under it.
 
 ## Discoveries
 
-None yet.
+- 2026-12-07: the player's body is infected when a game starts, so `what` over it says so.
+  `world.Infect` of a second scientist is the only step `infect` needs.
 
 ## Where it went in docs
 
