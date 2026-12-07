@@ -83,7 +83,12 @@ reinforcements, and use the base itself (its doors, its air locks, its air) agai
 its hosts. A host the player takes over comes with a role, and the player can **act as that
 person would**, so that nobody looks twice. Acting out of role raises suspicion, and suspicion
 makes later infection harder. **Stealth and force are both valid ways to play**, and a feature
-is built so that neither becomes the only way that works. Of the two ways of playing, the
+is built so that neither becomes the only way that works. The owner's answers of the same day: suspicion is tracked per npc and can
+spread through the groups the npcs form (coworkers, those near each other); a suspicious npc may
+turn on a host it knows is infected, whether or not the player controls it, so that the player
+has to look everywhere that they might have left a clue; and an infected host left alone grows
+stranger the longer it is, so leaving one is a choice with a cost. The humans can kill the
+player's bodies. Of the two ways of playing, the
 routines, the suspicion, and the defense are the humans' side, wanted after the mechanics of the
 fever below ([The humans answer](#the-humans-answer)).
 
@@ -91,7 +96,8 @@ fever below ([The humans answer](#the-humans-answer)).
 they still have a viable host, and wins when no viable host is left uninfected and they
 control at least one. It is built: the world counts the hosts and announces the end
 ([explanation/world.md](../docs/explanation/world.md#the-objective)). "Viable" is every living
-scientist, and a scientist sealed away from the fever is not yet left out of it
+human (the npcs are scientists today, and are to be other kinds of human, security and medical
+among them), and a scientist sealed away from the fever is not yet left out of it
 ([debt.md](./debt.md#mechanics)).
 
 ## Features wanted
@@ -133,23 +139,39 @@ they are in. It was "Npcs react to the fever" under Not wanted for now. These ar
 player would meet them, each an MVP of its own, and each is written as a plan when it starts.
 Each is built so that the player who goes unseen and the player who does not both have a game.
 
-- **Npcs have routines.** A scientist has a role and keeps to a schedule: it walks between the
-  places it belongs (a bench, a bunk, a counter), works at each, and goes on to the next. MVP: one
+- **Npcs have routines.** *Stated* roles of 2026-12-07: a human has a role, which shows as a
+  uniform and the tools and fixtures it carries and works at (the scientist is the one role
+  there is today), and keeps to a schedule: it walks between the places it belongs (a bench, a
+  bunk, a counter), works at each, and goes on to the next. MVP: one
   role with two stops on a loop, which the simulator runs and a player can watch, and a body the
   player leaves behind goes back to its routine. It builds on
   [active/npcs-work-at-things.md](./active/npcs-work-at-things.md), which has an npc choose what
   the radial menu offers.
-- **Acting naturally, and suspicion.** An npc has a suspicion of each body of the fever's that it
-  sees, raised by what is out of place for the role it can read off that body (somewhere the
-  role never goes, running, carrying a charge, a door forced, an infected body) and falling when
-  it sees nothing wrong. MVP: one npc, two signals, a number the player can see, and an npc that
-  stops and watches when it is high.
+- **Acting naturally, and suspicion.** Suspicion is a number that each npc keeps. It is raised
+  by what is out of place for the role it can read off a body (its uniform and what it carries,
+  and whether it is somewhere the role goes: running, carrying a charge, a door forced, an
+  infected body), and falls when the npc sees nothing wrong. It can spread to the npcs that
+  are close to the one who is suspicious, coworkers and those near it. MVP: one npc, two
+  signals, a number the player can see, and an npc that stops and watches when it is high; the
+  spread comes after it works for one.
+- **An infected host left alone grows strange.** The longer an infected npc goes without the
+  player's attention, the further its behavior drifts from its role, and the more of what it
+  does is noticed by the npcs near it. MVP: one drift, such as a host that stops following its
+  routine, which raises suspicion nearby, and which the player ends by attending to it.
 - **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
   suspicious npc keeps its distance, so the three seconds of standing near it do not come, and
-  a lower suspicion lets the fever near again.
+  a lower suspicion lets the fever near again. A suspicious npc may also turn on a host that it
+  knows is infected, whoever controls it, so the player has to look for clues they left. MVP: an
+  npc that has seen an infected body in the act tells those near it.
 - **The base answers.** What the humans do with what they know, one response at a time, each
   its own MVP: raise an alarm, flee poison, shut an air lock or a door against it, seal a
-  breach, call reinforcements, fight. The air lock plan's "use air locks to keep poison out"
+  breach, call reinforcements, fight.
+- **The humans can kill the player's bodies.** *Stated* by the owner on 2026-12-07: there are
+  weapons, and base security, a role with access to firearms, while other roles carry what suits
+  them (medical equipment has scalpels). MVP: one security role with one weapon that hurts a
+  body of the fever's, which is a new way to lose a body, and with it the player's choice of when
+  to run and when to fight. A game is already lost when no living infected human is left
+  ([explanation/world.md](../docs/explanation/world.md#the-objective)). The air lock plan's "use air locks to keep poison out"
   and "a keycard that overrides an air lock" are here.
 
 ## Ideas not yet placed
@@ -161,7 +183,8 @@ them: **a thing is made for both sides**, so that the fever uses it now and the 
 against the fever once they answer, and the radial menu is for what a host can change, so a
 fixture with nothing to do is drawn and offers nothing.
 
-- **Roles** for routines: shift lead, freight handler, calibration technician, surface surveyor,
+- **Roles** for routines, each a uniform and the tools it carries on the same kind of human:
+  shift lead, freight handler, calibration technician, surface surveyor,
   galley steward, stores custodian, maintenance apprentice. A host is an obligation as well as a
   way in: someone expects a freight handler at the loading window. The first scene proposed is
   a late delivery between stores, receiving, and the rover bay, that can be met three ways.
