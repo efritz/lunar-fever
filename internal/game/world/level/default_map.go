@@ -46,6 +46,16 @@ var defaultVents = [][2]maps.Tile{
 	{{Row: 18, Col: 29}, {Row: 25, Col: 40}}, // hangar to concourse
 }
 
+// defaultLockers and defaultTerminals are where the receiving locker and the terminal stand: the
+// locker on the floor of the concourse in front of its north wall, where the lockers of the
+// base are, and the terminal in the lab in front of its consoles. Each is clear of the doors
+// and of where anyone starts, and stands in the open so that the passages are as wide as they
+// were.
+var (
+	defaultLockers   = []maps.Tile{{Row: 25, Col: 41}}
+	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
+)
+
 // defaultOutdoors is a tile of the surface, whose room starts with no air.
 var defaultOutdoors = maps.Tile{Row: 43, Col: 30}
 
@@ -61,6 +71,9 @@ func Default() Level {
 		AirLocks: slices.Clone(defaultAirLocks),
 		Vents:    slices.Clone(defaultVents),
 		Outdoors: []maps.Tile{defaultOutdoors},
+
+		Lockers:   slices.Clone(defaultLockers),
+		Terminals: slices.Clone(defaultTerminals),
 	}
 }
 
