@@ -211,7 +211,7 @@ Read against the code on 2026-12-07.
 ## Progress
 
 - [x] 2026-12-07: the rules of a chamber hold for held doors, however the requests come.
-- [ ] A door of an air lock offers `Open` and `Close` on its own menu.
+- [x] 2026-12-07: a door of an air lock offers `Open` and `Close` on its own menu.
 - [ ] The doors of an air lock are operated, and an npc opens one on its way.
 - [ ] The air of the chamber decides its doors.
 - [ ] A keycard overrides a door of an air lock.
@@ -260,6 +260,13 @@ Read against the code on 2026-12-07.
   `World.mayHold`), so that a request that does not come by a menu, such as a test's or a later
   npc's, cannot take the second side either. A held door counts as open to `otherDoorwayShut`
   only while it is not locked, since a locked doorway never opens whatever it was asked.
+
+- 2026-12-07: a ring keeps its length whatever the state (`TestAKindsRingKeepsItsLength`), and
+  whether a door is an air lock's is state, so a doorway always offers four: `Lock`, `Unlock`,
+  `Open`, `Close`, in that order, with `Lock` and `Unlock` where they were. `Open` and `Close` are
+  grey for a door that is no air lock's, and not left off, so "goes back to two" is two that are
+  grey. Milestone 4's "first place of the ring" for the door's state is then the third place, or
+  the ring is reordered there.
 
 ## Open questions
 

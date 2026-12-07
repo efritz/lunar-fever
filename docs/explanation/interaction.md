@@ -39,8 +39,13 @@ everything that does not need a window, so it is tested without one:
   only in the update after it has done something (`world.Interact`).
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
   scientist can do it as things stand. **How many a thing offers does not change with its state
-  or with who asks**: a door always offers `Lock` then `Unlock`, and the one that does not apply
-  is disabled. A choice is then always in the same place on the menu. A test over the table
+  or with who asks**: a door always offers `Lock`, `Unlock`, `Open`, then `Close`, and the ones that do not apply
+  are disabled. `Open` and `Close` are a door of an air lock's ([rooms.md](./rooms.md#air-locks)):
+  they ask for the doorway to be held open or let go (`SetDoorHeld`), `Open` is disabled while the
+  rules of the chamber refuse it, and `Close` while someone is in the doorway, and both are
+  disabled for a door that is no air lock's, a door with a switch among them, which is worked
+  from its switch. A door that stops being an air lock's after a breach keeps its four places.
+  A choice is then always in the same place on the menu. A test over the table
   holds the length of each kind's ring, and not which action is in a place, which may follow the
   state. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it

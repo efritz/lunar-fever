@@ -419,9 +419,15 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 func doorwayChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
 	locked := ctx.DoorLocked(target.Edge)
 
+	// Open and Close are the choices of a door of an air lock. A door of none keeps the places,
+	// and has them grey, since a ring keeps its length.
+	_, _, airLock := ctx.AirLockOf(target.Edge)
+
 	return append(choices,
 		Choice{Action: ActionLockDoor, Enabled: !locked},
 		Choice{Action: ActionUnlockDoor, Enabled: locked},
+		Choice{Action: ActionOpenDoor, Enabled: airLock && canHoldDoor(ctx, target.Edge, true)},
+		Choice{Action: ActionCloseDoor, Enabled: airLock && canHoldDoor(ctx, target.Edge, false)},
 	)
 }
 
@@ -521,6 +527,8 @@ func actAtDoorway(ctx *World, _ entity.Entity, target Interactable, action Actio
 		return SetDoorLocked(ctx, target.Edge, true)
 	case ActionUnlockDoor:
 		return SetDoorLocked(ctx, target.Edge, false)
+	case ActionOpenDoor, ActionCloseDoor:
+		return SetDoorHeld(ctx, target.Edge, action == ActionOpenDoor)
 	}
 
 	return false
