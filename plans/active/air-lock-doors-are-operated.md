@@ -10,7 +10,7 @@ owner asked for it, 2026-12-06, and answered its questions on 2026-12-07.
 - milestone 3: nothing now. An npc is told to act at a thing by `npc.Tell`
   ([navigation.md](../../docs/explanation/navigation.md)), and a run of the default map has its
   four air locks in it;
-- milestone 5: the keycard of [items-and-fixtures-fleshed-out.md](./items-and-fixtures-fleshed-out.md).
+- milestone 5: nothing now. The keycard is a kind of item (`ItemKeycard`, `world.HasKeycard`).
 
 The margins and times of milestone 4 join the numbers of the air, `air.Tuning` on `world.Tuning`
 ([world.md](../../docs/explanation/world.md#motes)).

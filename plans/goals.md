@@ -80,18 +80,17 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| The doors of an air lock are operated by hand | The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
+| The doors of an air lock are operated by hand | Nothing.                                                                  | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
 | A rover garage                                | Nothing.                                                                                                                                        | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
-| A fuller world of items and fixtures          | Nothing.                                                                                                                                                                             | [items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md)     |
-| Space suits                                   | A rack to keep them in: the items plan's first fixture that holds things.                                                                | none yet                                                                            |
-| Npcs have routines                            | A stop it works at: the locker.                                                                                              | none yet                                                                            |
-| A host is read from what it carries           | The items plan's badge and terminal. A role other than the scientist: routines.                                                                                                      | none yet                                                                            |
+| Space suits                                   | Nothing: the receiving locker is a fixture that holds things.                                                                            | none yet                                                                            |
+| Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | none yet                                                                            |
+| A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | An infected host left alone grows strange     | Routines.                                                                                                                                                                            | none yet                                                                            |
 | Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Suspicion. An answer with an air lock: the air lock plan.                                                                                            | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
-| A first shift to play through                 | Routines, suspicion, the group of bodies, and the items plan's case and locker.                                                                                                      | none yet                                                                            |
+| A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -127,12 +126,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   tiles; it has less safety in that nothing guards its air, since a bay is always in a zone with
   no air: it opens and closes whenever it is asked, unless it has been destroyed. Plan:
   [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md).
-- **A fuller world of items and fixtures.** *Stated* (the owner, 2026-12-06 and 2026-12-07). An
-  item is drawn as itself and not as a colored square, there are more kinds of item, and there are
-  more fixtures to work at from the radial menu. The first pair is a sample case and a receiving
-  locker, for [the first shift](#a-first-shift-to-play-through),
-  and a badge, a keycard, and a terminal are wanted for [reading a host](#the-humans-answer).
-  Plan: [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md).
 
 ### Space suits
 
@@ -147,8 +140,8 @@ air, and the suit answers it:
 
 MVP: at an air lock, a host takes a suit, seals it, crosses the surface on foot, and comes back
 in and opens the helmet; the player can see whose helmet is sealed before choosing where to move
-the fever. The suit lies by the air lock as an object until the items plan has a fixture that
-holds things, which is then its rack. Tried by the same crossing with the helmet open, by
+the fever. The suit lies by the air lock as an object until a rack, a fixture of the kind of the
+receiving locker, holds it. Tried by the same crossing with the helmet open, by
 switching away from a sealed infected host and back (the suit and the infection stay with the
 wearer), and by poison in the air against both states. Whether a supply of air that runs out
 makes the crossing better is decided after it is played once, and a charger and spare canisters
@@ -167,7 +160,7 @@ so that the player who goes unseen and the player who does not both have a game.
   role with two stops on a loop, which the simulator runs and a player can watch, and a body the
   player leaves behind goes back to its routine. A stop the npc stands at for a time needs
   nothing more; a stop it works at uses `npc.Tell`
-  ([navigation.md](../docs/explanation/navigation.md)) and the items plan's locker.
+  ([navigation.md](../docs/explanation/navigation.md)) and the receiving locker.
 - **A host is read from what it carries.** *Stated* (the owner, 2026-12-07): what a host is
   expected to do is learned by watching the others, and from what it carries: a badge or a
   keycard says its role and where it may go, and a role can be looked up at a computer
@@ -225,7 +218,7 @@ The plain delivery is built first, and the witness once routines and suspicion a
 is played with the handoff missed: can the player tell who expected whom, what the witness saw,
 and what to do differently next time? The first moment the player cannot explain is the cue to
 fix before another role is added. The case that is handed over, and the locker it goes in, are
-the first pair of [items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md).
+built ([interaction.md](../docs/explanation/interaction.md)); neither is placed in the default map.
 
 ### What is shared
 
@@ -239,7 +232,7 @@ stands on, built once, by the plan named, and called by the rest.
   operated door, and makes the rover door, a door of its own kind built on the same doorway.
 - **A fixture that holds things**: the receiving locker is the first, and the rack of the suits
   is another of its kind.
-- **What a body carries**: the badge and the keycard are kinds of item, which reading a host,
+- **What a body carries**: the badge and the keycard are kinds of item, built, which reading a host,
   suspicion, and the override of an air lock door all ask of a body.
 - **What an npc sees**: infection by being near already asks whether a wall, a shut door, or a
   fixture stands between two bodies (`clearBetween` in `internal/game/world/infection_system.go`),
@@ -265,20 +258,20 @@ would go to if kept (*inferred*, 2026-12-07), so that it is weighed with that fe
 - **Furniture** of a barracks (bunks with curtains, lockers, a dressing bench, laundry cubbies,
   a washstand, a boot rack, a galley booth, a hot-water station, a call booth) and of a sample
   lab (a receiving bench, a photography stand, a glovebox, a microscope bench, a sectioning
-  saw, a flat-file archive, a reference cabinet). Would go to: the items plan, as fixtures
-  that are drawn and offer nothing, and the stops of routines.
+  saw, a flat-file archive, a reference cabinet). Would go to: more fixtures, drawn and offering
+  nothing, and the stops of routines.
 - **Set pieces with a state** that a host works from the radial menu, which is an entity and not
   a bit of the tile map: an air handler that routes a sector's vents, an emergency valve that
   vents a room to vacuum and fills it again, a branch damper, a spring-return control that holds
   a passage open for as long as a host stays at it, a bulkhead panel that shuts a sector, a
-  crate that holds objects (the receiving locker, which holds them, is wanted), a medbay bed, a planter that puffs poison, a sample
+  crate that holds objects (the receiving locker, which holds them, is built), a medbay bed, a planter that puffs poison, a sample
   hatch between two labs, a dispatch rack of job cards, a rover service bay, a pressure gauge on
-  a door, an airflow telltale at a vent. Would go to: the items plan's fixtures to work at, and
-  The base answers, which turns the same set pieces against the fever. The switch of a doorway
-  is the first thing of this kind that is built.
+  a door, an airflow telltale at a vent. Would go to: more fixtures to work at, and
+  The base answers, which turns the same set pieces against the fever. The switch of a doorway,
+  the receiving locker, and the terminal are built.
 - **Items**: a spore vial, an O2 canister, a sealant patch, a portable airflow tracer, an
-  equipment clamp, a pager, a medkit, a crowbar, a welder. Would go to: the items plan's new
-  kinds of item, and the crowbar to The humans can kill the player's bodies.
+  equipment clamp, a pager, a medkit, a crowbar, a welder. Would go to: more kinds of item
+  (the case, badge, and keycard are built), and the crowbar to The humans can kill the player's bodies.
 - **Mechanics**: leave a host at a post while another crosses ("Hold this station", a first
   puzzle for the group of bodies); a host told to stay or to resume its duties; a body that
   falls bursts into poison; the win scored by the share absorbed, so that killing is allowed and

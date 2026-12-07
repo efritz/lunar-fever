@@ -45,10 +45,24 @@ says a release does not cover. Each waits on the owner or on a machine:
 - The surface is drawn as the floor of the base, and the giant thing, which the default map
   uses for machinery, has a placeholder sprite of a black square with its name.
   [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)
-- The editor draws what is placed on a tile as a square of a color of its own, and nobody has
-  art. The colors are one table of the kinds of item (`itemColors` in
-  `internal/game/client/maprender/item_colors.go`), which the charge on the floor of the game
-  reads too.
+- The sprites of the items are placeholders of a shape and a color each, and nobody has art.
+  [explanation/editor.md](../docs/explanation/editor.md)
+- The inventory draws a square and a letter for every object, so a case shares C with the charge
+  and a badge B with the beacon, told apart by color only.
+  [explanation/client.md](../docs/explanation/client.md#drawing)
+- The vent grate is still drawn as a square and bars, and not as the sprite of its item.
+  `internal/game/client/render/vent_render_system.go`
+- A receiving locker is a stack: `Take out` gives the object put in last, and the menu names no
+  contents, so what is in one is read with `what` in the console.
+  [explanation/interaction.md](../docs/explanation/interaction.md)
+- The case, badge, and keycard are not placed in the default map, since an object shifts the ids
+  of the entities after it and the golden hashes with them; the editor places a keycard on the
+  floor only, so no npc starts with one but by `Spawn.Carries`.
+  `internal/game/world/level/default_map.go`
+- Two npcs sent to the same locker share a mesh point, so the second gives up until the first
+  is sent away. `internal/game/world/npc/work.go`
+- A keycard names no place and a role goes anywhere, until roles exist: it overrides any door of
+  an air lock. [explanation/rooms.md](../docs/explanation/rooms.md#air-locks)
 
 ## Mechanics
 
