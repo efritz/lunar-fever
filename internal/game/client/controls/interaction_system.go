@@ -11,7 +11,7 @@ import (
 // interactionSystem opens the interaction menu on what is in the player's reach while the
 // interaction key is held, highlights the choice that the mouse points at, and does it when
 // the key is let go. Letting go with the mouse on the middle of the menu, or on a choice
-// that cannot be made, does nothing.
+// that cannot be made, does nothing, but for a refusal that a door of an air lock announces.
 type interactionSystem struct {
 	*client.GameContext
 
@@ -63,7 +63,9 @@ func (s *interactionSystem) updateMenu(player entity.Entity) {
 		return
 	}
 
-	if action, ok := s.InteractionMenu.Chosen(); ok {
+	// A choice that cannot be made is asked of the world as well: Interact does nothing for it,
+	// but a door of an air lock that refuses it says so, which is heard.
+	if action, ok := s.InteractionMenu.Pointed(); ok {
 		world.Interact(s.World, player, s.InteractionMenu.Target, action)
 	}
 

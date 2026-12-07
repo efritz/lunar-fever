@@ -542,7 +542,12 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 	}
 
 	for _, choice := range entry.choices(nil, ctx, scientist, target) {
-		if choice.Action != action || !choice.Enabled {
+		if choice.Action != action {
+			continue
+		}
+
+		if !choice.Enabled {
+			refuseAtDoorway(ctx, scientist, target, action)
 			continue
 		}
 
@@ -557,6 +562,34 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 	}
 
 	return false
+}
+
+// refuseAtDoorway announces that a door of an air lock has refused a scientist, if the grey
+// choice they made at it is one it refuses: Open while the rules keep it shut, and Close while
+// someone is in the doorway. A choice that is grey for another reason (the door is open
+// already, or is locked) is not a refusal of the air lock, and says nothing.
+func refuseAtDoorway(ctx *World, scientist entity.Entity, target Interactable, action Action) {
+	if target.Kind != InteractableDoorway {
+		return
+	}
+
+	component, ok := ctx.doorOn(target.Edge)
+	if !ok || !component.Operated {
+		return
+	}
+
+	if _, _, airLock := ctx.AirLockOf(target.Edge); !airLock {
+		return
+	}
+
+	switch {
+	case action == ActionOpenDoor && !component.Held && !component.Locked && !ctx.mayHold(target.Edge, true):
+	case action == ActionCloseDoor && component.Held && !ctx.mayHold(target.Edge, false):
+	default:
+		return
+	}
+
+	ctx.DoorRefused.Publish(DoorRefusedEvent{EdgeRef: target.Edge, By: scientist})
 }
 
 func actAtDoorway(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {

@@ -697,7 +697,7 @@ update to what the player did.
   each door that is shut and would open, in the order of the doors, and a door of no air lock is
   always allowed. A door that is already open is not asked, so no rule shuts a door. A door
   that opens or shuts is announced once, on `DoorOpened` (with who it opened for) or
-  `DoorShut`, and not once for each of its bodies; one that is refused announces nothing, and sets `DoorComponent.Refused` for as long as it is.
+  `DoorShut`, and not once for each of its bodies; a door that is refused when it would open for someone sets `DoorComponent.Refused` for as long as it is, and so does an air lock door that the player is at while the rules would not open it. A scientist who asks an air lock door for what it refuses (`Open` while it is grey for the rules, `Close` with someone in the doorway, including when the player lets go on that grey choice) is announced on `DoorRefused` (`World.Interact`).
 - **The opener finds the doors near each scientist in a grid of the doors**, and does not
   hold every door against every scientist. It lists the doors that have a body, with where
   each is, and makes the list and the grid again when a door or a body comes or goes. So

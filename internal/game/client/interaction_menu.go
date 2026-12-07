@@ -82,6 +82,17 @@ func (m *InteractionMenu) Chosen() (world.Action, bool) {
 	return m.Choices[m.Highlighted].Action, true
 }
 
+// Pointed returns the action that is highlighted whether or not it can be done. The flag is
+// false only if none is highlighted. The world is asked for one that cannot be done, as a door
+// of an air lock that refuses it is heard to ([world.Interact]).
+func (m *InteractionMenu) Pointed() (world.Action, bool) {
+	if !m.open || m.Highlighted < 0 || m.Highlighted >= len(m.Choices) {
+		return 0, false
+	}
+
+	return m.Choices[m.Highlighted].Action, true
+}
+
 // WedgeAngle returns the direction, in radians, of the middle of one of the wedges that a
 // ring is cut into. The first wedge is at the top and the rest go clockwise from it.
 func WedgeAngle(wedge, wedges int) float32 {

@@ -34,6 +34,47 @@ func (w *World) airOfDoor(edge maps.EdgeRef) (doorAir, bool) {
 	return w.airOfDoorway(lock, doorway), true
 }
 
+// DoorAir is what the air says of a door of an air lock, for a door that is drawn.
+type DoorAir int
+
+const (
+	// DoorAirMatched is a door whose chamber and room are at the same pressure, within a margin:
+	// the first place of its ring is Open.
+	DoorAirMatched DoorAir = iota
+
+	// DoorAirDiffers is a door whose chamber is above or below the room: the first place is
+	// Pressurize or Depressurize.
+	DoorAirDiffers
+
+	// DoorAirCycling is a door whose chamber is being brought to a pressure.
+	DoorAirCycling
+
+	// DoorAirUnsteady is a door whose room, or chamber, is emptying, filling, or evening out, so
+	// there is no pressure to read yet.
+	DoorAirUnsteady
+)
+
+// AirLockDoorAir returns what the air says of the door on an edge of the map. The flag is false
+// for a door of no air lock.
+func (w *World) AirLockDoorAir(edge maps.EdgeRef) (DoorAir, bool) {
+	lock, doorway, ok := w.AirLockOf(edge)
+	if !ok {
+		return DoorAirMatched, false
+	}
+
+	state := w.airOfDoorway(lock, doorway)
+	switch {
+	case w.Air.Cycling(lock.Room):
+		return DoorAirCycling, true
+	case !state.steady:
+		return DoorAirUnsteady, true
+	case state.action != ActionOpenDoor:
+		return DoorAirDiffers, true
+	}
+
+	return DoorAirMatched, true
+}
+
 // AirLockFirstAction returns what the third place of the ring of the door on an edge of the map
 // does now: Open, Pressurize, or Depressurize. It is Open for a door of no air lock.
 func (w *World) AirLockFirstAction(edge maps.EdgeRef) Action {

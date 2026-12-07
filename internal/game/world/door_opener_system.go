@@ -1,6 +1,8 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/datastructures"
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -53,6 +55,11 @@ type openableDoor struct {
 	// refused is true while the rules of an air lock keep the door shut for a scientist who is
 	// at it, which is what its component says.
 	refused bool
+
+	// playerNear is true once the player has been found, in the update being processed, within
+	// reach of an operated door, and nearBy is who.
+	playerNear bool
+	nearBy     entity.Entity
 }
 
 // doorWalker is what a door asks of a scientist who is not in the rover: who and where they
@@ -132,6 +139,11 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		if open && !overridden && !door.component.CollisionsDisabled {
 			open = s.mayOpen(door)
 			refused = !open
+		} else if door.playerNear && !open && !door.component.CollisionsDisabled {
+			// A door of an air lock that nobody has asked to open, which the player is at and
+			// the rules would not open now, is amber, so that they can see why Open is grey.
+			// It is not held, and nothing is waiting for it.
+			refused = s.refusesAtRest(door)
 		}
 
 		if refused != door.refused {
@@ -146,7 +158,24 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 
 		door.held = false
 		door.heldBy = entity.Entity{}
+		door.playerNear = false
+		door.nearBy = entity.Entity{}
 	}
+}
+
+// refusesAtRest returns true if the door is one of an air lock, is operated and shut and not
+// locked, and the rules do not let it open now, for the player who is near it.
+func (s *doorOpenerSystem) refusesAtRest(door *openableDoor) bool {
+	doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity)
+	if !ok || !doorComponent.Operated || doorComponent.Locked {
+		return false
+	}
+
+	if _, _, airLock := s.AirLockOf(doorComponent.Edge); !airLock {
+		return false
+	}
+
+	return !s.MayOpen(doorComponent.Edge, door.nearBy)
 }
 
 // announce says that a door has opened or shut, once for the door and not for each of its
@@ -205,6 +234,11 @@ func (s *doorOpenerSystem) hold(index int32, _ math.Rect) bool {
 
 	// An operated door does not open for someone who comes near it
 	if hasDoor && doorComponent.Operated {
+		// The player at it is who is shown why it will not open (the refusal of the loop)
+		if !door.playerNear && door.position.Sub(s.walker.position).Len() < doorOpeningDistance && slices.Contains(s.PlayerCollection.Entities(), s.walker.entity) {
+			door.playerNear, door.nearBy = true, s.walker.entity
+		}
+
 		return true
 	}
 

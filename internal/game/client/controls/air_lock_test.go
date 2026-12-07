@@ -52,3 +52,32 @@ func TestInteractionSystemOpensAndClosesTheDoorOfAnAirLockFromTheMenu(t *testing
 	choose(ctx, s, center.X-24, center.Y+32)
 	assert.False(t, ctx.World.DoorHeld(door))
 }
+
+// Letting go on a choice that is grey is asked of the world, which announces a door of an air lock
+// refusing it, and does nothing else.
+func TestInteractionSystemAnnouncesAnAirLockDoorRefusingAGreyChoice(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+	ctx := client.NewGameContext(clienttest.EngineContext(), tileMap, navmesh.Construct(tileMap))
+	level.Populate(ctx.World, level.Level{
+		TileMap:  tileMap,
+		Player:   maps.TileCenter(2, 3),
+		AirLocks: []maps.Tile{maps.AirLockTestChamber},
+	})
+
+	var refused []world.DoorRefusedEvent
+	ctx.DoorRefused.Subscribe(func(e world.DoorRefusedEvent) { refused = append(refused, e) })
+
+	inner := maps.EdgeRef{Row: 2, Col: 3, Edge: maps.EastEdge}
+	outer := maps.EdgeRef{Row: 2, Col: 5, Edge: maps.EastEdge}
+	require.True(t, world.SetDoorHeld(ctx.World, outer, true))
+
+	s := newInteractionSystem(ctx)
+	require.True(t, openMenu(ctx, s))
+	require.False(t, ctx.InteractionMenu.Choices[2].Enabled, "Open is grey while the other doorway is asked for")
+
+	center := ctx.InteractionMenu.Target.Position
+	choose(ctx, s, center.X+24, center.Y+32)
+
+	assert.Equal(t, []world.DoorRefusedEvent{{EdgeRef: inner, By: ctx.PlayerCollection.Entities()[0]}}, refused)
+	assert.False(t, ctx.World.DoorHeld(inner))
+}
