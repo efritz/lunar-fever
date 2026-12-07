@@ -146,6 +146,9 @@ func (e *Editor) renderUI() {
 		status, statusColor = "Unsaved changes", iconDoorColor
 	}
 	keys, keysColor := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu", dimTextColor
+	if message := e.problemNotice(); message != "" {
+		keys, keysColor = message, problemColor
+	}
 	if message := looseNotice(e.items.On(e.tileMap)); message != "" {
 		keys, keysColor = message, iconDoorColor
 	}
@@ -156,6 +159,7 @@ func (e *Editor) renderUI() {
 	e.SpriteBatch.DrawText(e.Font, statusX, baseline, status, rendering.WithTextColor(statusColor), rendering.WithTextScale(statusTextScale))
 	keys = fitText(e.Font, keys, statusTextScale, statusX-16-10)
 	e.SpriteBatch.DrawText(e.Font, statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(keysColor), rendering.WithTextScale(statusTextScale))
+	e.renderProblems(fill)
 	e.SpriteBatch.End()
 }
 
