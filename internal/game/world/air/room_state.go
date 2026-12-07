@@ -34,6 +34,18 @@ func (a *Air) Empty(partition *rooms.Partition, row, col int) bool {
 	return true
 }
 
+// SetPressure sets the air a room holds, from none (0) to full (1), and returns false for the
+// outside, which holds none. A room that is not sealed goes on filling or emptying through its
+// holes from there, as it would from any pressure.
+func (a *Air) SetPressure(id rooms.ID, pressure float32) bool {
+	if id <= rooms.Outside {
+		return false
+	}
+
+	a.roomState(id).Pressure = min(1, max(0, pressure))
+	return true
+}
+
 // RoomState returns what is recorded of a room. The outside has no air.
 func (a *Air) RoomState(id rooms.ID) RoomState {
 	if id <= rooms.Outside {
