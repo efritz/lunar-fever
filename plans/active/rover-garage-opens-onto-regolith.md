@@ -139,8 +139,8 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   drives out, turns, drives back in, and closes it again, which judges the room to steer and
   whether the switch can be seen.
 - Set up with the console where it can be:
-  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
-  check, and blocks nothing. Here that is an npc put down by a bay door (`npc`).
+  [the console's commands](../../docs/explanation/client.md#the-debug-overlay) set it up. Here
+  that is an npc put down by a bay door (`npc`).
 
 ## Progress
 

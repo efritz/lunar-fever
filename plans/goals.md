@@ -73,10 +73,10 @@ A plan of debt comes before the parts of features that need it, and waits for no
 (the owner, 2026-12-07): **the simulator plan**,
 [simulator-runs-a-whole-level.md](./active/simulator-runs-a-whole-level.md), before npc work that
 is measured on a level with its items. The table names the milestone of it that a feature waits
-for. A feature that adds a number to the world adds it to `world.Tuning`
-([conventions.md](../docs/reference/conventions.md#code)). **The console plan**,
-[the-console-sets-up-the-game.md](./active/the-console-sets-up-the-game.md), blocks no
-implementation and is wanted before the checks in the game and the playtests, which it sets up.
+for. A feature that adds a number to the world adds it to `world.Tuning`, and one that adds a
+state adds the console command that sets it
+([conventions.md](../docs/reference/conventions.md#code)). The checks in the game and the
+playtests are set up with [the console](../docs/explanation/client.md#the-debug-overlay).
 
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |

@@ -115,8 +115,8 @@ Read against the code on 2026-12-07.
   do not move either.
 - In the game: the menu opens, offers, and does what it did, and a switch is worked as before.
 - Set up with the console where it can be:
-  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
-  check, and blocks nothing. Here that is an npc put down beside a switch (`npc`).
+  [the console's commands](../../docs/explanation/client.md#the-debug-overlay) set it up. Here
+  that is an npc put down beside a switch (`npc`).
 
 ## Progress
 

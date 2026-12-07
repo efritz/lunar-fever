@@ -179,10 +179,3 @@ What the effects of the air leave open. The topic document is
   nobody plays a sound for it: the events are where one goes
   ([explanation/audio.md](../docs/explanation/audio.md)).
   [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md), milestone 6.
-
-## The debug console
-
-- The debug console runs lines that turn displays on and off, and read and change the numbers
-  of the tuning (`get`, `set`), and nothing else. Commands that change the running game or ask
-  it something are wanted (the owner).
-  [active/the-console-sets-up-the-game.md](./active/the-console-sets-up-the-game.md)

@@ -204,8 +204,8 @@ Read against the code on 2026-12-07.
 - `cmd/simulate -fixed=false -random`, `-crowd`, and `-breach` print what they printed before:
   the simulator places no air lock or switch, so nothing here touches them.
 - Set up with the console where it can be:
-  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
-  check, and blocks nothing. Here that is the room on one side of a chamber emptied (`empty`), a
+  [the console's commands](../../docs/explanation/client.md#the-debug-overlay) set it up. Here
+  that is the room on one side of a chamber emptied (`empty`), a
   keycard in hand (`give keycard`), and an npc on the far side (`npc`).
 
 ## Progress

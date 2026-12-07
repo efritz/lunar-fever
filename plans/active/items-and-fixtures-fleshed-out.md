@@ -107,8 +107,8 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 - A test of the menu for each new interactable. The default map changes if the new fixtures are
   placed in it, and its mesh hashes with it.
 - Set up with the console where it can be:
-  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
-  check, and blocks nothing. Here that is a case, a badge, and a keycard in hand (`give`).
+  [the console's commands](../../docs/explanation/client.md#the-debug-overlay) set it up. Here
+  that is a case, a badge, and a keycard in hand (`give`).
 
 ## Progress
 
