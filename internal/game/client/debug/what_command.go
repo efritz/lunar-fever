@@ -1,0 +1,136 @@
+package debug
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/game/world"
+)
+
+// pickDistance is how near the mouse has to be to the middle of a scientist, object, or
+// doorway for a command to name it: a tile, which is what the body of a scientist spans.
+const pickDistance = float32(constants.TileSize)
+
+// runWhat answers what is at the mouse: the nearest thing of the world within pickDistance,
+// and the room under it.
+func runWhat(c *commandContext, _ []string) string {
+	lines := []string{describeNearest(c.World, c.Mouse)}
+	return strings.Join(append(lines, describeRoom(c.World, c.Mouse)), "\n")
+}
+
+// describeNearest describes the scientist, object, or door whose middle is nearest a point,
+// or says there is none within pickDistance.
+func describeNearest(w *world.World, point math.Vector) string {
+	var (
+		best     = pickDistance
+		describe func() string
+	)
+	consider := func(position math.Vector, what func() string) {
+		if distance := position.Sub(point).Len(); distance < best {
+			best, describe = distance, what
+		}
+	}
+
+	for _, scientist := range w.ScientistCollection.Entities() {
+		if physics, ok := w.PhysicsComponentManager.GetComponent(scientist); ok {
+			consider(physics.Body.Position, func() string { return describeScientist(w, scientist) })
+		}
+	}
+
+	for _, object := range w.ObjectCollection.Entities() {
+		objectComponent, ok := w.ObjectComponentManager.GetComponent(object)
+		if !ok || objectComponent.Carried {
+			continue
+		}
+		if physics, ok := w.PhysicsComponentManager.GetComponent(object); ok {
+			consider(physics.Body.Position, func() string { return describeObject(objectComponent) })
+		}
+	}
+
+	for _, door := range w.DoorCollection.Entities() {
+		doorComponent, ok := w.DoorComponentManager.GetComponent(door)
+		if !ok {
+			continue
+		}
+		if center, ok := w.DoorwayCenter(doorComponent.Edge); ok {
+			consider(center, func() string { return describeDoor(doorComponent) })
+		}
+	}
+
+	if describe == nil {
+		return "nothing near the mouse"
+	}
+
+	return describe()
+}
+
+// describeScientist says whether a scientist is the player, is alive, is infected, and what it
+// carries.
+func describeScientist(w *world.World, scientist entity.Entity) string {
+	var facts []string
+	if w.TagManager.HasTag(scientist, constants.TagPlayer) {
+		facts = append(facts, "the body you hold")
+	}
+
+	if w.Fallen(scientist) {
+		facts = append(facts, "fallen")
+	} else {
+		facts = append(facts, "alive")
+	}
+
+	if w.Infected(scientist) {
+		facts = append(facts, "infected")
+	}
+
+	facts = append(facts, "carrying "+carried(w, scientist))
+	return "scientist: " + strings.Join(facts, ", ")
+}
+
+// carried names what a scientist carries, or says nothing.
+func carried(w *world.World, scientist entity.Entity) string {
+	inventory, ok := w.InventoryComponentManager.GetComponent(scientist)
+	if !ok || len(inventory.Items) == 0 {
+		return "nothing"
+	}
+
+	var names []string
+	for _, item := range inventory.Items {
+		if object, ok := w.ObjectComponentManager.GetComponent(item); ok {
+			names = append(names, strings.ToLower(object.Kind.Name()))
+		}
+	}
+
+	return strings.Join(names, ", ")
+}
+
+func describeObject(object *world.ObjectComponent) string {
+	line := "object: " + strings.ToLower(object.Kind.Name())
+	if object.Armed {
+		line += fmt.Sprintf(", armed, %d ms of fuse", object.FuseMs)
+	}
+
+	return line
+}
+
+func describeDoor(door *world.DoorComponent) string {
+	state := "unlocked"
+	if door.Locked {
+		state = "locked"
+	}
+
+	return fmt.Sprintf("door: %s, at row %d column %d", state, door.Edge.Row, door.Edge.Col)
+}
+
+// describeRoom says which room a point is in and the pressure of its air, or that it is outside.
+func describeRoom(w *world.World, point math.Vector) string {
+	id := w.Rooms.AtPoint(point)
+	room, ok := w.Rooms.Room(id)
+	if !ok {
+		return "outside: no air"
+	}
+
+	return fmt.Sprintf("room %d: %d tiles, pressure %.2f", id, room.Tiles, w.RoomState(id).Pressure)
+}

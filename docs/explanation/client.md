@@ -291,7 +291,7 @@ The overlay is a set of displays, each shown and hidden on its own
 | `rooms`     | the tint, label, and portals of each room                                  |
 | `pressure`  | the flow of air and the force on bodies during a decompression             |
 | `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
-| `cheats`    | nothing drawn: `b` hurts the player and `v` releases poison while this is up |
+| `cheats`    | nothing drawn: `b` hurts the player, `v` releases poison, and the console's commands that change the game work, while this is up |
 
 A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,
 `routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
@@ -312,7 +312,16 @@ a display or a set.
 | `list`             | every display and set, and which are shown                   |
 | `get [path]...`    | the numbers that tune the world: every one, or those named   |
 | `set <path> <n>`   | changes one, and answers with what it is now                 |
+| `what`             | what is at the mouse: its kind, state, and the room's air    |
 | `help`             | the commands                                                 |
+
+**A command is an entry of one table** (`commandTable`, `debug/command_table.go`): a name, its
+usage, its line of `help`, whether it changes the game, and the function it runs. `consoleSystem.run`
+asks the table after `get` and `set` and before the displays, and `help` lists the table, so a new
+command is one entry. A command that changes the game answers that it needs the `cheats` display
+unless that is up, as `b` and `v` do; one that only asks, such as `what`, answers always. A command
+names a thing as the overlay's breach does, by the mouse: the scientist, object, or doorway whose
+middle is nearest it within a tile, and the room under it.
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
 The keys of the console are in [controls.md](../reference/controls.md#the-debug-console).

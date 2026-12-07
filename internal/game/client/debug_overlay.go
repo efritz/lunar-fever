@@ -56,7 +56,7 @@ var DebugDisplayNames = []NamedDebugDisplays{
 	{"rooms", DebugRooms, "the tint, label, and portals of each room"},
 	{"pressure", DebugPressure, "the flow of air and its force on bodies"},
 	{"breach", DebugBreach, "the wall under the mouse, which x breaches"},
-	{"cheats", DebugCheats, "the keys b, which hurts the player, and v, which releases poison"},
+	{"cheats", DebugCheats, "the keys b, which hurts the player, and v, which releases poison, and the console commands that change the game"},
 }
 
 // DebugDisplaySets names the displays that are worth having up together. A set is asked for
