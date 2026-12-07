@@ -80,11 +80,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
   milestone 2, and [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md),
   milestone 3.
-- Two requests for the two sides of an air lock in one step are both taken, and the second side
-  opens later, when the first shuts: `canHoldDoor` does not ask the rules, and `otherDoorwayShut`
-  reads only doors that are open (`internal/game/world/air_lock_rule.go`). Only a switch on an
-  air lock doorway can ask.
-  [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)
 - Nothing keeps the air in when someone comes in to an air lock from a room with none: the
   chamber is open to that room, and its vacuum is let into the room with air when the inner
   door opens (room A falls to 0.84 in "air-lock-both-ways" with room B breached).

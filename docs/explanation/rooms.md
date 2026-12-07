@@ -105,7 +105,13 @@ way through.
   asks each `AirLockRule` in turn with a `DoorRequest` (the lock, the doorway, the door, and
   the scientist at it), and the first that does not `Pass` decides by `Allow` or `Refuse`;
   a door that every rule passes opens. The one rule, `otherDoorwayShut`, refuses a door while
-  a door of the other doorway is open, so the chamber is never open to both rooms. A rule
+  a door of the other doorway is open or has been asked to open by hand (`DoorComponent.Held`,
+  not locked), so the chamber is never open to both rooms, however two requests for the two
+  sides come: `SetDoorHeld` and the `Open` of a switch ask the rules (`World.mayHold`), so the
+  second side is refused and grey, not taken and made to wait. A door of an air lock that has
+  a scientist or a rover in its doorway cannot be asked to shut, so `Close` is grey and
+  `SetDoorHeld(false)` refuses while they are there; a doorway with a switch that is no air
+  lock's opens and shuts whenever it is asked. A rule
   that overrides the controls, such as a keycard, goes in the list before it and Allows. The
   doors are asked in the order the opener lists them, so where a scientist waits at each of
   the two, the door that comes first opens and the other waits until it has shut.
