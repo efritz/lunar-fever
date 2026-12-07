@@ -107,7 +107,7 @@ Read against the code on 2026-12-07.
 
 - [x] 2026-12-07: The rule, and the numbers of interaction and infection.
 - [ ] The air.
-- [ ] The rover's handling.
+- [x] 2026-12-07: The rover's handling.
 - [ ] Npc movement.
 - [ ] The spores and the vents of the motes.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -131,6 +131,13 @@ Read against the code on 2026-12-07.
   array of the constant's size. `InfectionReach` (a tile and a half) was not in the plan's
   list and stays a constant, with the numbers of the infection that milestone 4 or a later one
   may take.
+- 2026-12-07, milestone 3: the group is `world.Tuning.Rover` (`world.RoverTuning`, defined in
+  `rover.go` beside the driving that reads it), with `speed`, `reverse_speed`, `max_steering`,
+  `throttle_gain`, `brake_gain`, `grip`, `steer_rate`, and `straighten_rate`. `roverWheelbase`
+  (the distance between the axles, which the collider's axles also fix) and `roverExitGap`
+  stay constants as shape. `driveRover` takes the group by pointer from the system, so a
+  change is seen by the next update. The rover's tests keep every assertion; only the names
+  of the three exported constants they read became the fields of the world's tuning.
 
 ## Discoveries
 
