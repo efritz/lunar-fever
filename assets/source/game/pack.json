@@ -33,6 +33,8 @@
     {"name": "world/item/case", "file": "world/item/case.png"},
     {"name": "world/item/badge", "file": "world/item/badge.png"},
     {"name": "world/item/keycard", "file": "world/item/keycard.png"},
+    {"name": "world/item/receiving_locker", "file": "world/item/receiving_locker.png"},
+    {"name": "world/item/terminal", "file": "world/item/terminal.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}

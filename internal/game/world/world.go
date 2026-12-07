@@ -66,6 +66,12 @@ type World struct {
 	// switches are the controls of the operated doorways, in the order they were added.
 	switches []Switch
 
+	// lockers and terminals are the set pieces that are worked at, in the order they were added,
+	// and reading is what a terminal is showing the player.
+	lockers   []*Locker
+	terminals []Terminal
+	reading   *terminalReading
+
 	// vents are the vents of the base, in the order they were added.
 	vents []Vent
 

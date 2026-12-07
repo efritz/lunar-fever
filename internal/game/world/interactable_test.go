@@ -46,6 +46,10 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 4, Col: 5}))
 	breachEdge(t, ctx, wallAB)
 
+	lockerTile, terminalTile := maps.Tile{Row: 4, Col: 7}, maps.Tile{Row: 4, Col: 8}
+	require.NoError(t, ctx.AddLocker(lockerTile))
+	require.NoError(t, ctx.AddTerminal(terminalTile))
+
 	targets := map[InteractableKind]Interactable{
 		InteractableDoorway:  {Kind: InteractableDoorway, Edge: doorAB},
 		InteractableRover:    {Kind: InteractableRover, Entity: rover},
@@ -54,6 +58,8 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 		InteractableFallen:   {Kind: InteractableFallen, Entity: fallen},
 		InteractableInfected: {Kind: InteractableInfected, Entity: other},
 		InteractableSwitch:   {Kind: InteractableSwitch, Tile: ctx.Switches()[0].Tile},
+		InteractableLocker:   {Kind: InteractableLocker, Tile: lockerTile},
+		InteractableTerminal: {Kind: InteractableTerminal, Tile: terminalTile},
 	}
 
 	lengths := func() map[InteractableKind][]int {
@@ -90,6 +96,12 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 		{"the player is down", func() { Damage(ctx, player, 1000) }},
 		{"the breach is sealed", func() { Seal(ctx, wallAB) }},
 		{"the charge is carried", func() { PickUp(ctx, other, charge) }},
+		{"the locker is stocked", func() { ctx.Stock(lockerTile, ObjectCase) }},
+		{"the locker is full", func() {
+			for ctx.Stock(lockerTile, ObjectCase) {
+			}
+		}},
+		{"a terminal is read", func() { LookUp(ctx, other, terminalTile) }},
 	}
 
 	for _, c := range changes {

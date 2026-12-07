@@ -17,12 +17,15 @@ const (
 	InteractableFallen
 	InteractableInfected
 	InteractableSwitch
+	InteractableLocker
+	InteractableTerminal
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
 // rover, the hole a breach has left, an object lying on the floor, a fallen scientist
 // with something on them, an infected scientist that the player could take control of, or
-// a switch. It names its thing by its kind and one value: an entity, an edge, or a tile.
+// a switch, a receiving locker, or a terminal. It names its thing by its kind and one value: an
+// entity, an edge, or a tile.
 type Interactable struct {
 	Kind InteractableKind
 
@@ -36,7 +39,7 @@ type Interactable struct {
 	// breach is on.
 	Edge maps.EdgeRef
 
-	// Tile is the tile of a switch.
+	// Tile is the tile of a switch, a locker, or a terminal.
 	Tile maps.Tile
 }
 
@@ -62,6 +65,9 @@ const (
 	ActionCloseDoor
 	ActionPressurizeDoor
 	ActionDepressurizeDoor
+	ActionStow
+	ActionRetrieve
+	ActionLookUp
 )
 
 // Label returns the word for an action that a player is shown.
@@ -93,6 +99,12 @@ func (a Action) Label() string {
 		return "Pressurize"
 	case ActionDepressurizeDoor:
 		return "Depressurize"
+	case ActionStow:
+		return "Put in"
+	case ActionRetrieve:
+		return "Take out"
+	case ActionLookUp:
+		return "Look up"
 	default:
 		return ""
 	}
@@ -189,10 +201,13 @@ type interactableEntry struct {
 // interactableKinds is the table of kinds, which is only read. Its order is the order of ties:
 // of two things as near as each other, the one of the earlier kind is found, as a later kind
 // is taken only where it is nearer than all the earlier ones. A switch is found where it is
-// nearer than every door, and an infected scientist is the last of them.
+// nearer than every door, a locker and a terminal after it, and an infected scientist is the
+// last of them.
 var interactableKinds = [...]interactableEntry{
 	{kind: InteractableDoorway, find: findDoorway, choices: doorwayChoices, act: actAtDoorway},
 	{kind: InteractableSwitch, find: findSwitch, choices: switchChoices, act: actAtSwitch},
+	{kind: InteractableLocker, find: findLocker, choices: lockerChoices, act: actAtLocker},
+	{kind: InteractableTerminal, find: findTerminal, choices: terminalChoices, act: actAtTerminal},
 	{kind: InteractableBreach, find: findBreach, choices: breachChoices, act: actAtBreach},
 	{kind: InteractableObject, find: findObject, choices: objectChoices, act: actAtObject},
 	{kind: InteractableFallen, find: findFallen, choices: fallenChoices, act: actAtFallen},

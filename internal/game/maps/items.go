@@ -54,6 +54,14 @@ const (
 	// door of an air lock.
 	ItemKeycard
 
+	// ItemLocker is a receiving locker: a scientist at it puts what they carry in and takes
+	// out what is there. It is placed on a free floor tile, and is not solid.
+	ItemLocker
+
+	// ItemTerminal is a terminal: a scientist at it looks up the roles of the base and where
+	// each goes. It is placed on a free floor tile, and is not solid.
+	ItemTerminal
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -62,18 +70,20 @@ const (
 // changed or reused for another kind: that is what keeps a saved map meaning what it did.
 // It is lower case, with underscores between words, and no longer than maxKindNameLength.
 var kindNames = [ItemKinds]string{
-	ItemCharge:  "charge",
-	ItemPlayer:  "player",
-	ItemRover:   "rover",
-	ItemNpc:     "npc",
-	ItemAirLock: "air_lock",
-	ItemVent:    "vent",
-	ItemPatient: "patient",
-	ItemSwitch:  "switch",
-	ItemSurface: "surface",
-	ItemCase:    "case",
-	ItemBadge:   "badge",
-	ItemKeycard: "keycard",
+	ItemCharge:   "charge",
+	ItemPlayer:   "player",
+	ItemRover:    "rover",
+	ItemNpc:      "npc",
+	ItemAirLock:  "air_lock",
+	ItemVent:     "vent",
+	ItemPatient:  "patient",
+	ItemSwitch:   "switch",
+	ItemSurface:  "surface",
+	ItemCase:     "case",
+	ItemBadge:    "badge",
+	ItemKeycard:  "keycard",
+	ItemLocker:   "receiving_locker",
+	ItemTerminal: "terminal",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

@@ -89,6 +89,14 @@ func TestParseTuningTakesTheNumbersOfNpcMovement(t *testing.T) {
 	assert.ErrorContains(t, err, "steering.speed")
 }
 
+func TestParseTuningTakesTheNumbersOfTheFixtures(t *testing.T) {
+	parsed, err := ParseTuning([]byte(`{"fixtures": {"locker_capacity": 2}}`))
+	require.NoError(t, err)
+
+	assert.Equal(t, FixtureTuning{LockerCapacity: 2}, parsed.Fixtures)
+	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
+}
+
 func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx

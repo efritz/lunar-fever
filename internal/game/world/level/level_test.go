@@ -358,3 +358,24 @@ func TestEditedLevelJoinsTheVentEndsByTheirLinks(t *testing.T) {
 	assert.Empty(t, apart.Vents)
 	assert.Equal(t, []maps.Tile{{Row: 2, Col: 1}, {Row: 2, Col: 4}}, apart.LooseVents, "ends that are not joined are not joined by being placed")
 }
+
+// A receiving locker and a terminal of a map are set pieces of a game on it, each on the tile it
+// was placed on, in the order placed, and neither is an object or an npc.
+func TestEditedLevelPlacesLockersAndTerminals(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	at := func(kind maps.ItemKind, col int) maps.Item {
+		return maps.Item{Kind: kind, Tile: maps.Tile{Row: 1, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(maps.ItemTerminal, 1), at(maps.ItemLocker, 2), at(maps.ItemLocker, 3)))
+	assert.Equal(t, []maps.Tile{{Row: 1, Col: 2}, {Row: 1, Col: 3}}, level.Lockers)
+	assert.Equal(t, []maps.Tile{{Row: 1, Col: 1}}, level.Terminals)
+	assert.Empty(t, level.Objects)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, Populate(w, level))
+	assert.Len(t, w.Lockers(), 2)
+	assert.Len(t, w.Terminals(), 1)
+	assert.Empty(t, w.ObjectCollection.Entities())
+	assert.Empty(t, Problems(level), "and the editor's check of the map is as clean")
+}

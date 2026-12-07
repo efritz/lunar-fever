@@ -24,4 +24,6 @@ func (s *InteractionCooldownSystem) Process(elapsedMs int64) {
 		interactionComponent.CooldownTimer -= elapsedMs
 		interactionComponent.Interacting = false
 	}
+
+	s.endReadingOutOfReach()
 }

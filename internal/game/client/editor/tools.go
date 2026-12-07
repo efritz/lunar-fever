@@ -111,6 +111,8 @@ var tools = []*tool{
 	itemTool(maps.ItemCase, "Case", "Click floor to place a sample case, or a case to remove it"),
 	itemTool(maps.ItemBadge, "Badge", "Click floor to place a badge, which names the role of whoever carries it, or a badge to remove it"),
 	itemTool(maps.ItemKeycard, "Keycard", "Click floor to place a keycard, which opens any air lock door for whoever carries it, or a keycard to remove it"),
+	itemTool(maps.ItemLocker, "Receiving locker", "Click floor to place a receiving locker, which holds what is put in it, or a receiving locker to remove it"),
+	itemTool(maps.ItemTerminal, "Terminal", "Click floor to place a terminal, which lists the roles of the base and where each goes, or a terminal to remove it"),
 	fixtureTool(maps.FixtureChair, "Chair", "chair"),
 	fixtureTool(maps.FixtureGiantThing, "Giant thing", "giant thing"),
 	fixtureTool(maps.FixtureCrate, "Crate", "crate"),
@@ -166,7 +168,7 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
-	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface:
+	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemTerminal:
 		return tileSize / 2
 	default:
 		return 16

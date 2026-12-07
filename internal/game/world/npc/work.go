@@ -38,12 +38,13 @@ type Work struct {
 }
 
 // Tell tells an npc to walk to a thing, stand still, and ask the world once to have it do an
-// action there, replacing whatever it was doing. The first things it can be told are limited
-// to Open and Close at the switch of a doorway. It returns false, and changes nothing, for
-// any other, and for an entity that is no npc. If the thing is out of reach of every place
-// the npc can walk to, the order is refused without a walk.
+// action there, replacing whatever it was doing. What it can be told is limited to Open and
+// Close at the switch of a doorway, Put in and Take out at a receiving locker, and Look up at
+// a terminal. It returns false, and changes nothing, for any other, and for an entity that is
+// no npc. If the thing is out of reach of every place the npc can walk to, the order is
+// refused without a walk.
 func Tell(ctx *world.World, npc entity.Entity, target world.Interactable, action world.Action) bool {
-	if target.Kind != world.InteractableSwitch || (action != world.ActionOpenDoor && action != world.ActionCloseDoor) {
+	if !tellable(target.Kind, action) {
 		return false
 	}
 
@@ -65,6 +66,20 @@ func Tell(ctx *world.World, npc entity.Entity, target world.Interactable, action
 	path.Target = &anchor
 
 	return true
+}
+
+// tellable returns true if an npc can be told to do an action at a kind of thing.
+func tellable(kind world.InteractableKind, action world.Action) bool {
+	switch kind {
+	case world.InteractableSwitch:
+		return action == world.ActionOpenDoor || action == world.ActionCloseDoor
+	case world.InteractableLocker:
+		return action == world.ActionStow || action == world.ActionRetrieve
+	case world.InteractableTerminal:
+		return action == world.ActionLookUp
+	default:
+		return false
+	}
 }
 
 // work carries an npc's order a step further, once the npc has moved in an update. An npc

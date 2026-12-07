@@ -119,3 +119,61 @@ func TestAnNpcSentElsewhereForgetsItsOrder(t *testing.T) {
 	assert.Equal(t, npc.WorkNone, actor.Path.Work.State)
 	assert.False(t, scene.World.DoorHeld(workDoor))
 }
+
+// An npc carries a case to a receiving locker and puts it in, and another takes it out, as the
+// player's body would be handed it: each is told what to do through the same Tell and Interact.
+func TestAnNpcPutsACaseInALockerAndAnotherTakesItOut(t *testing.T) {
+	scene := worldtest.NewScene(maps.NewAirLockTestMap())
+	lockerTile := maps.Tile{Row: 3, Col: 8}
+	require.NoError(t, scene.World.AddLocker(lockerTile))
+
+	target, ok := world.InteractableInReach(scene.World, maps.TileCenter(lockerTile.Row, lockerTile.Col))
+	require.True(t, ok)
+	require.Equal(t, world.InteractableLocker, target.Kind)
+
+	depositor := scene.AddNpc(maps.TileCenter(3, 6))
+	_, ok = world.CreateCarriedObject(scene.World, world.ObjectCase, depositor.Entity)
+	require.True(t, ok)
+
+	require.True(t, npc.Tell(scene.World, depositor.Entity, target, world.ActionStow))
+	settle(t, scene, depositor)
+	assert.Equal(t, npc.WorkDone, depositor.Path.Work.State)
+	assert.Len(t, scene.World.LockerHolds(lockerTile), 1)
+
+	// The depositor leaves the place at the locker to the one who comes for the case
+	npc.SendTo(scene.World, maps.TileCenter(3, 6))
+	scene.Run(1500)
+
+	collector := scene.AddNpc(maps.TileCenter(1, 6))
+	require.True(t, npc.Tell(scene.World, collector.Entity, target, world.ActionRetrieve))
+	settle(t, scene, collector)
+	assert.Equal(t, npc.WorkDone, collector.Path.Work.State)
+	assert.Empty(t, scene.World.LockerHolds(lockerTile))
+
+	inventory, _ := scene.World.InventoryComponentManager.GetComponent(collector.Entity)
+	require.Len(t, inventory.Items, 2, "its badge, and the case")
+	held, _ := scene.World.ObjectComponentManager.GetComponent(inventory.Items[1])
+	assert.Equal(t, world.ObjectCase, held.Kind)
+
+	// Nothing is left to take out, and the order is refused by the world
+	require.True(t, npc.Tell(scene.World, collector.Entity, target, world.ActionRetrieve))
+	settle(t, scene, collector)
+	assert.Equal(t, npc.WorkRefused, collector.Path.Work.State)
+}
+
+func TestAnNpcLooksUpATerminalAndIsToldOnlyWhatItCanDoThere(t *testing.T) {
+	scene := worldtest.NewScene(maps.NewAirLockTestMap())
+	terminalTile := maps.Tile{Row: 1, Col: 8}
+	require.NoError(t, scene.World.AddTerminal(terminalTile))
+
+	target, ok := world.InteractableInReach(scene.World, maps.TileCenter(terminalTile.Row, terminalTile.Col))
+	require.True(t, ok)
+	require.Equal(t, world.InteractableTerminal, target.Kind)
+
+	actor := scene.AddNpc(maps.TileCenter(3, 6))
+	assert.False(t, npc.Tell(scene.World, actor.Entity, target, world.ActionStow))
+
+	require.True(t, npc.Tell(scene.World, actor.Entity, target, world.ActionLookUp))
+	settle(t, scene, actor)
+	assert.Equal(t, npc.WorkDone, actor.Path.Work.State)
+}
