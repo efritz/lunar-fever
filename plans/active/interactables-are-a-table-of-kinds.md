@@ -99,7 +99,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] A kind is an entry of the table.
+- [x] 2026-12-07: A kind is an entry of the table.
 - [ ] A kind's ring keeps its length.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -117,6 +117,18 @@ Read against the code on 2026-12-07.
   the switch after a door and before a breach; its comment and
   [interaction.md](../../docs/explanation/interaction.md) give the order without the switch.
   Found by reading the function; the test of milestone 1 holds the order the code has.
+
+- 2026-12-07, milestone 1: `Interactable` is `Kind`, `Position`, and one of `Entity`, `Edge`,
+  `Tile`, all comparable, so `Same` stays four comparisons. A switch is named by its `Tile`
+  and its door is found from `ctx.switches` (`switchOn`) when asked. An entry is `find`,
+  `choices`, and `act` functions in `interactableKinds`, an array only read (`package_state`
+  allows that); each `find` takes the distance to beat and returns its own, so the reach
+  number stays one local `InteractionReach` in `InteractableInReach`. `Interact` still checks
+  the choice is enabled, then calls the entry's `act`. Tests that read `target.Door`,
+  `.Fallen`, `.Infected`, `.Object`, or `.Rover`, or build one by hand, now use the new fields.
+- 2026-12-07, milestone 1: the one behavior difference is when the nearest door has no
+  doorway, which cannot happen for a made door: the old code returned nothing, and a kind
+  that is found farther away now is not hidden by it.
 
 ## Where it went in docs
 

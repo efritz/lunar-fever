@@ -15,13 +15,17 @@ everything that does not need a window, so it is tested without one:
   is and what it is (`Kind`), a doorway, the switch of an operated doorway, the rover, the hole a breach has left, an
   object lying on the floor, a fallen scientist who has something on them, or an infected
   scientist the player can take control of. `Same` says whether two are the same
-  thing: the rover moves, so its `Position` is only where it was when it was found.
+  thing: the rover moves, so its `Position` is only where it was when it was found. It names
+  its thing by its kind and one value: an `Entity`, an `Edge`, or a `Tile` (a switch's).
+- **A kind is an entry of the table `interactableKinds`**: how one is found in reach of a point,
+  what it offers, and what each action does. `InteractableInReach`, `AppendChoices`, and
+  `Interact` loop over it. Its order is the order of ties.
 - `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
   of a scientist who is free to interact (`CanInteract`: alive, slower than
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
   edge a hole is on, and not to a middle. Of two doors as near as each other the one made
-  first is taken, and of two kinds of thing it is a door, then a hole, then an object,
+  first is taken, and of two kinds of thing it is a door, then a switch, then a hole, then an object,
   then a fallen scientist, then the rover, then an infected scientist, which is found only
   where it is nearer than the rest. An object is measured to its body, and one
   that is carried has none. A fallen scientist is measured to the body lying down, and
@@ -54,9 +58,9 @@ everything that does not need a window, so it is tested without one:
 - `Interact(ctx, scientist, target, action)` has a scientist do one, and refuses one that is
   disabled.
 
-To add something to work at, give `Interactable` what names it, find it in
-`InteractableInReach`, and list its actions in `Choices` and `Interact`. To add an action,
-add an `Action` with a `Label` and handle it in those two.
+To add something to work at, add an `InteractableKind` and an entry to `interactableKinds`
+with how it is found, what it offers, and what its actions do. To add an action, add an
+`Action` with a `Label` and handle it in the entry that offers it.
 
 ## The menu
 
