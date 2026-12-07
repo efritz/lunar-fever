@@ -18,7 +18,7 @@ func TestAnInfectedScientistInReachOffersTakeControl(t *testing.T) {
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, InteractableInfected, target.Kind)
-	assert.Equal(t, other, target.Infected)
+	assert.Equal(t, other, target.Entity)
 	assert.Equal(t, []Choice{{Action: ActionTakeControl, Enabled: true}}, Choices(ctx, player, target))
 	assert.Equal(t, "Take control", ActionTakeControl.Label())
 	assert.True(t, target.Same(target))
@@ -32,7 +32,7 @@ func TestAnInfectedScientistInReachOffersTakeControl(t *testing.T) {
 	target, ok = InteractableFor(ctx, other)
 	require.True(t, ok)
 	assert.Equal(t, InteractableInfected, target.Kind)
-	assert.Equal(t, player, target.Infected)
+	assert.Equal(t, player, target.Entity)
 }
 
 func TestOnlyAnInfectedScientistThatIsUpIsOffered(t *testing.T) {
@@ -47,7 +47,7 @@ func TestOnlyAnInfectedScientistThatIsUpIsOffered(t *testing.T) {
 	require.True(t, Infect(ctx, other))
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, other, target.Infected)
+	assert.Equal(t, other, target.Entity)
 
 	newHealthSystem(ctx).Init()
 	Damage(ctx, other, 1000)
@@ -68,7 +68,7 @@ func TestTakeControlIsDisabledFromTheWheelOfTheRover(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, InteractableRover, target.Kind, "the driver has the rover in reach and nothing else")
 
-	infected := Interactable{Kind: InteractableInfected, Infected: ctx.NpcCollection.Entities()[0]}
+	infected := Interactable{Kind: InteractableInfected, Entity: ctx.NpcCollection.Entities()[0]}
 	assert.Equal(t, []Choice{{Action: ActionTakeControl, Enabled: false}}, Choices(ctx, player, infected))
 	assert.False(t, Interact(ctx, player, infected, ActionTakeControl))
 }

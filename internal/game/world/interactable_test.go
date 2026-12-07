@@ -15,12 +15,12 @@ func TestInteractableInReachIsTheNearestDoorway(t *testing.T) {
 
 	target, ok := InteractableInReach(ctx, maps.TileCenter(3, 5))
 	require.True(t, ok)
-	assert.Equal(t, Interactable{Position: v(384, 224), Door: doorAB}, target)
+	assert.Equal(t, Interactable{Position: v(384, 224), Edge: doorAB}, target)
 
 	// The same doorway from its other side
 	target, ok = InteractableInReach(ctx, maps.TileCenter(3, 6))
 	require.True(t, ok)
-	assert.Equal(t, doorAB, target.Door)
+	assert.Equal(t, doorAB, target.Edge)
 
 	_, ok = InteractableInReach(ctx, maps.TileCenter(3, 2))
 	assert.False(t, ok, "out of reach")
@@ -28,7 +28,7 @@ func TestInteractableInReachIsTheNearestDoorway(t *testing.T) {
 	// Between the door into room B and the door down to its corridor, nearer the second
 	target, ok = InteractableInReach(ctx, v(8*64+32, 5*64+20))
 	require.True(t, ok)
-	assert.Equal(t, maps.EdgeRef{Row: 5, Col: 8, Edge: maps.SouthEdge}, target.Door)
+	assert.Equal(t, maps.EdgeRef{Row: 5, Col: 8, Edge: maps.SouthEdge}, target.Edge)
 }
 
 func TestInteractableForAsksWhetherTheScientistIsFree(t *testing.T) {
@@ -38,7 +38,7 @@ func TestInteractableForAsksWhetherTheScientistIsFree(t *testing.T) {
 	player := CreatePlayer(ctx, maps.TileCenter(3, 5))
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, doorAB, target.Door)
+	assert.Equal(t, doorAB, target.Edge)
 
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
 	require.True(t, ok)

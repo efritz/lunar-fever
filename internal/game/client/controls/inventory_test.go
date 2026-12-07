@@ -32,7 +32,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 	object := world.CreateObject(ctx.World, world.ObjectCharge, math.Vector{X: 150, Y: 100})
 
 	require.True(t, openMenu(ctx, interaction))
-	assert.Equal(t, object, ctx.InteractionMenu.Target.Object)
+	assert.Equal(t, object, ctx.InteractionMenu.Target.Entity)
 	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}}, ctx.InteractionMenu.Choices)
 
 	// The drop key does nothing while the menu is up

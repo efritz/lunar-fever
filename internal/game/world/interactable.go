@@ -24,38 +24,28 @@ const (
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
 // rover, the hole a breach has left, an object lying on the floor, a fallen scientist
-// with something on them, or an infected scientist that the player could take control of.
+// with something on them, an infected scientist that the player could take control of, or
+// a switch. It names its thing by its kind and one value: an entity, an edge, or a tile.
 type Interactable struct {
 	Kind InteractableKind
 
 	// Position is the middle of it, where it was when it was found. The rover moves.
 	Position math.Vector
 
-	// Door is the first of the doors of a doorway.
-	Door maps.EdgeRef
+	// Entity is the rover, the object, the fallen scientist, or the infected scientist.
+	Entity entity.Entity
 
-	// Rover is the rover.
-	Rover entity.Entity
+	// Edge is the first of the doors of a doorway, or the edge of the map that the hole of a
+	// breach is on.
+	Edge maps.EdgeRef
 
-	// Breach is the edge of the map that the hole of a breach is on.
-	Breach maps.EdgeRef
-
-	// Object is the object.
-	Object entity.Entity
-
-	// Fallen is the fallen scientist.
-	Fallen entity.Entity
-
-	// Infected is the infected scientist.
-	Infected entity.Entity
-
-	// Switch is the switch of a doorway.
-	Switch maps.Tile
+	// Tile is the tile of a switch.
+	Tile maps.Tile
 }
 
 // Same returns true if two interactables are the same thing, wherever each was found.
 func (i Interactable) Same(other Interactable) bool {
-	return i.Kind == other.Kind && i.Door == other.Door && i.Rover == other.Rover && i.Breach == other.Breach && i.Object == other.Object && i.Fallen == other.Fallen && i.Infected == other.Infected && i.Switch == other.Switch
+	return i.Kind == other.Kind && i.Entity == other.Entity && i.Edge == other.Edge && i.Tile == other.Tile
 }
 
 // Action is something a scientist can do to an Interactable.
@@ -162,93 +152,146 @@ func roverInteractable(ctx *World, rover entity.Entity) (Interactable, bool) {
 		return Interactable{}, false
 	}
 
-	return Interactable{Kind: InteractableRover, Position: physicsComponent.Body.Position, Rover: rover}, true
+	return Interactable{Kind: InteractableRover, Position: physicsComponent.Body.Position, Entity: rover}, true
 }
 
-// objectInteractable returns an object that lies on the floor as something to work at.
-func objectInteractable(ctx *World, object entity.Entity) (Interactable, bool) {
-	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(object)
+// bodyInteractable returns an entity with a body as something to work at, found where its
+// body is.
+func bodyInteractable(ctx *World, kind InteractableKind, e entity.Entity) (Interactable, bool) {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(e)
 	if !ok {
 		return Interactable{}, false
 	}
 
-	return Interactable{Kind: InteractableObject, Position: physicsComponent.Body.Position, Object: object}, true
+	return Interactable{Kind: kind, Position: physicsComponent.Body.Position, Entity: e}, true
 }
 
-// fallenInteractable returns a fallen scientist as something to work at.
-func fallenInteractable(ctx *World, fallen entity.Entity) (Interactable, bool) {
-	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(fallen)
-	if !ok {
-		return Interactable{}, false
-	}
+// interactableEntry is a kind of thing a scientist can work at: how one is found, what it
+// offers, and what each of its actions does.
+type interactableEntry struct {
+	kind InteractableKind
 
-	return Interactable{Kind: InteractableFallen, Position: physicsComponent.Body.Position, Fallen: fallen}, true
+	// find returns the nearest of its kind that is nearer to a point than within, and how far
+	// that is. The flag is false if none is.
+	find func(ctx *World, from math.Vector, within float32) (Interactable, float32, bool)
+
+	// choices appends what it offers a scientist, in their places on its ring.
+	choices func(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice
+
+	// act does an action that choices offered, and returns false if it did nothing.
+	act func(ctx *World, scientist entity.Entity, target Interactable, action Action) bool
 }
 
-// infectedInteractable returns an infected scientist as something to work at.
-func infectedInteractable(ctx *World, infected entity.Entity) (Interactable, bool) {
-	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(infected)
-	if !ok {
-		return Interactable{}, false
+// interactableKinds is the table of kinds, which is only read. Its order is the order of ties:
+// of two things as near as each other, the one of the earlier kind is found, as a later kind
+// is taken only where it is nearer than all the earlier ones. A switch is found where it is
+// nearer than every door, and an infected scientist is the last of them.
+var interactableKinds = [...]interactableEntry{
+	{kind: InteractableDoorway, find: findDoorway, choices: doorwayChoices, act: actAtDoorway},
+	{kind: InteractableSwitch, find: findSwitch, choices: switchChoices, act: actAtSwitch},
+	{kind: InteractableBreach, find: findBreach, choices: breachChoices, act: actAtBreach},
+	{kind: InteractableObject, find: findObject, choices: objectChoices, act: actAtObject},
+	{kind: InteractableFallen, find: findFallen, choices: fallenChoices, act: actAtFallen},
+	{kind: InteractableRover, find: findRover, choices: roverChoices, act: actAtRover},
+	{kind: InteractableInfected, find: findInfected, choices: infectedChoices, act: actAtInfected},
+}
+
+// interactableEntryOf returns the entry of a kind.
+func interactableEntryOf(kind InteractableKind) (interactableEntry, bool) {
+	for i := range interactableKinds {
+		if interactableKinds[i].kind == kind {
+			return interactableKinds[i], true
+		}
 	}
 
-	return Interactable{Kind: InteractableInfected, Position: physicsComponent.Body.Position, Infected: infected}, true
+	return interactableEntry{}, false
 }
 
 // InteractableInReach returns the nearest thing that can be worked at from a point of the
 // world. The flag is false if nothing is in reach. Of two things as near as each other it
-// is a door, then a breach, then an object, then a fallen scientist, then a rover. An infected
-// scientist is the last of them, so that it is taken only where it is nearer than the rest.
+// is the one of the earlier kind in interactableKinds.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
-	var nearest maps.EdgeRef
+	var nearest Interactable
 	nearestDistance, found := InteractionReach, false
 
-	var nearestRover entity.Entity
-	foundRover := false
-
-	// The first of two doors equally near, in the order they were made
-	for _, entity := range ctx.DoorCollection.Entities() {
-		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(entity)
-		if !ok {
-			continue
-		}
-
-		doorComponent, ok := ctx.DoorComponentManager.GetComponent(entity)
-		if !ok {
-			continue
-		}
-
-		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
-			nearest, nearestDistance, found = doorComponent.Edge, distance, true
+	for i := range interactableKinds {
+		if candidate, distance, ok := interactableKinds[i].find(ctx, from, nearestDistance); ok {
+			nearest, nearestDistance, found = candidate, distance, true
 		}
 	}
 
-	// A switch is measured to the middle of its tile, and is found where it is nearer than
-	// every door
-	var nearestSwitch Switch
-	foundSwitch := false
+	return nearest, found
+}
+
+// findDoorway finds the first of two doors equally near, in the order they were made. The
+// doorway is found by its first door, and measured to the nearest of its doors.
+func findDoorway(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest maps.EdgeRef
+	found := false
+
+	for _, door := range ctx.DoorCollection.Entities() {
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(door)
+		if !ok {
+			continue
+		}
+
+		doorComponent, ok := ctx.DoorComponentManager.GetComponent(door)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = doorComponent.Edge, distance, true
+		}
+	}
+
+	if !found {
+		return Interactable{}, 0, false
+	}
+
+	first, _, ok := ctx.doorway(nearest)
+	if !ok {
+		return Interactable{}, 0, false
+	}
+
+	center, _ := ctx.DoorwayCenter(first)
+	return Interactable{Kind: InteractableDoorway, Position: center, Edge: first}, within, true
+}
+
+// findSwitch finds a switch, measured to the middle of its tile.
+func findSwitch(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest Switch
+	found := false
 
 	for _, candidate := range ctx.switches {
-		if distance := candidate.Position.Sub(from).Len(); distance < nearestDistance {
-			nearestSwitch, nearestDistance, foundSwitch = candidate, distance, true
+		if distance := candidate.Position.Sub(from).Len(); distance < within {
+			nearest, within, found = candidate, distance, true
 		}
 	}
 
-	// The reach is measured to the nearest part of the hole of a breach
-	var nearestBreach BreachedEdge
-	foundBreach := false
+	return Interactable{Kind: InteractableSwitch, Position: nearest.Position, Tile: nearest.Tile}, within, found
+}
+
+// findBreach finds a breach, measured to the nearest part of its hole.
+func findBreach(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest BreachedEdge
+	found := false
 
 	for _, breach := range ctx.breaches {
 		a, b := breach.Ends()
-		if distance := math.PointToSegmentDistance(from, a, b); distance < nearestDistance {
-			nearestBreach, nearestDistance, foundBreach = breach, distance, true
+		if distance := math.PointToSegmentDistance(from, a, b); distance < within {
+			nearest, within, found = breach, distance, true
 		}
 	}
 
-	// The first of two objects equally near, in the order they were made. One that is
-	// carried has no body, and is not there to be found.
-	var nearestObject entity.Entity
-	foundObject := false
+	return Interactable{Kind: InteractableBreach, Position: nearest.Center(), Edge: nearest.EdgeRef}, within, found
+}
+
+// findObject finds the first of two objects equally near, in the order they were made. One
+// that is carried has no body, and is not there to be found.
+func findObject(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest entity.Entity
+	found := false
 
 	for _, object := range ctx.ObjectCollection.Entities() {
 		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(object)
@@ -256,15 +299,24 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 			continue
 		}
 
-		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
-			nearestObject, nearestDistance, foundObject = object, distance, true
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = object, distance, true
 		}
 	}
 
-	// A fallen scientist is something to work at for as long as they have something on
-	// them. The first of two equally near, in the order they were made.
-	var nearestFallen entity.Entity
-	foundFallen := false
+	if !found {
+		return Interactable{}, 0, false
+	}
+
+	target, ok := bodyInteractable(ctx, InteractableObject, nearest)
+	return target, within, ok
+}
+
+// findFallen finds a fallen scientist, which is something to work at for as long as they have
+// something on them. The first of two equally near, in the order they were made.
+func findFallen(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest entity.Entity
+	found := false
 
 	for _, scientist := range ctx.ScientistCollection.Entities() {
 		if !ctx.Fallen(scientist) {
@@ -281,27 +333,48 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 			continue
 		}
 
-		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
-			nearestFallen, nearestDistance, foundFallen = scientist, distance, true
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = scientist, distance, true
 		}
 	}
 
-	// The reach is measured to the collider of a rover, as it is to a door
+	if !found {
+		return Interactable{}, 0, false
+	}
+
+	target, ok := bodyInteractable(ctx, InteractableFallen, nearest)
+	return target, within, ok
+}
+
+// findRover finds a rover, measured to its collider as a door is.
+func findRover(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest entity.Entity
+	found := false
+
 	for _, rover := range ctx.RoverCollection.Entities() {
 		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
 		if !ok {
 			continue
 		}
 
-		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
-			nearestRover, nearestDistance, foundRover = rover, distance, true
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = rover, distance, true
 		}
 	}
 
-	// An infected scientist that is alive and is not the player's own body. The first of two
-	// equally near, in the order they were made.
-	var nearestInfected entity.Entity
-	foundInfected := false
+	if !found {
+		return Interactable{}, 0, false
+	}
+
+	target, ok := roverInteractable(ctx, nearest)
+	return target, within, ok
+}
+
+// findInfected finds an infected scientist that is alive and is not the player's own body.
+// The first of two equally near, in the order they were made.
+func findInfected(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest entity.Entity
+	found := false
 
 	controlled, _ := ctx.Controlled()
 	for _, scientist := range ctx.ScientistCollection.Entities() {
@@ -314,47 +387,17 @@ func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 			continue
 		}
 
-		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < nearestDistance {
-			nearestInfected, nearestDistance, foundInfected = scientist, distance, true
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = scientist, distance, true
 		}
 	}
 
-	// Whatever was found last was nearer than everything found before it
-	if foundInfected {
-		return infectedInteractable(ctx, nearestInfected)
-	}
-
-	if foundRover {
-		return roverInteractable(ctx, nearestRover)
-	}
-
-	if foundFallen {
-		return fallenInteractable(ctx, nearestFallen)
-	}
-
-	if foundObject {
-		return objectInteractable(ctx, nearestObject)
-	}
-
-	if foundBreach {
-		return Interactable{Kind: InteractableBreach, Position: nearestBreach.Center(), Breach: nearestBreach.EdgeRef}, true
-	}
-
-	if foundSwitch {
-		return Interactable{Kind: InteractableSwitch, Position: nearestSwitch.Position, Door: nearestSwitch.Door, Switch: nearestSwitch.Tile}, true
-	}
-
 	if !found {
-		return Interactable{}, false
+		return Interactable{}, 0, false
 	}
 
-	first, _, ok := ctx.doorway(nearest)
-	if !ok {
-		return Interactable{}, false
-	}
-
-	center, _ := ctx.DoorwayCenter(first)
-	return Interactable{Position: center, Door: first}, true
+	target, ok := bodyInteractable(ctx, InteractableInfected, nearest)
+	return target, within, ok
 }
 
 // Choices returns the actions that something offers a scientist. Which it offers is the
@@ -367,49 +410,16 @@ func Choices(ctx *World, scientist entity.Entity, target Interactable) []Choice 
 // AppendChoices is Choices, written to the end of a list that the caller keeps and reuses
 // where it asks on every update or frame, so that asking allocates nothing.
 func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
-	if target.Kind == InteractableFallen {
-		return append(choices, Choice{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Fallen)})
+	entry, ok := interactableEntryOf(target.Kind)
+	if !ok {
+		return choices
 	}
 
-	if target.Kind == InteractableInfected {
-		return append(choices, Choice{Action: ActionTakeControl, Enabled: CanPossess(ctx, scientist, target.Infected)})
-	}
+	return entry.choices(choices, ctx, scientist, target)
+}
 
-	if target.Kind == InteractableObject {
-		return append(choices,
-			Choice{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Object)},
-			Choice{Action: ActionArm, Enabled: CanArm(ctx, target.Object)},
-		)
-	}
-
-	if target.Kind == InteractableRover {
-		roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Rover)
-		_, canExit := exitSpot(ctx, target.Rover)
-
-		// The driver works the switch of a doorway from the seat, and what it offers does not
-		// change with whether there is one in reach
-		canOpen, canClose := roverSwitchChoices(ctx, target.Rover)
-
-		return append(choices,
-			Choice{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
-			Choice{Action: ActionExitRover, Enabled: canExit},
-			Choice{Action: ActionOpenDoor, Enabled: canOpen},
-			Choice{Action: ActionCloseDoor, Enabled: canClose},
-		)
-	}
-
-	if target.Kind == InteractableSwitch {
-		return append(choices,
-			Choice{Action: ActionOpenDoor, Enabled: canHoldDoor(ctx, target.Door, true)},
-			Choice{Action: ActionCloseDoor, Enabled: canHoldDoor(ctx, target.Door, false)},
-		)
-	}
-
-	if target.Kind == InteractableBreach {
-		return append(choices, Choice{Action: ActionSealBreach, Enabled: CanSeal(ctx, target.Breach)})
-	}
-
-	locked := ctx.DoorLocked(target.Door)
+func doorwayChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+	locked := ctx.DoorLocked(target.Edge)
 
 	return append(choices,
 		Choice{Action: ActionLockDoor, Enabled: !locked},
@@ -417,50 +427,151 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 	)
 }
 
+func switchChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+	door := switchOn(ctx, target.Tile).Door
+
+	return append(choices,
+		Choice{Action: ActionOpenDoor, Enabled: canHoldDoor(ctx, door, true)},
+		Choice{Action: ActionCloseDoor, Enabled: canHoldDoor(ctx, door, false)},
+	)
+}
+
+func breachChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+	return append(choices, Choice{Action: ActionSealBreach, Enabled: CanSeal(ctx, target.Edge)})
+}
+
+func objectChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return append(choices,
+		Choice{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Entity)},
+		Choice{Action: ActionArm, Enabled: CanArm(ctx, target.Entity)},
+	)
+}
+
+func fallenChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return append(choices, Choice{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Entity)})
+}
+
+func roverChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Entity)
+	_, canExit := exitSpot(ctx, target.Entity)
+
+	// The driver works the switch of a doorway from the seat, and what it offers does not
+	// change with whether there is one in reach
+	canOpen, canClose := roverSwitchChoices(ctx, target.Entity)
+
+	return append(choices,
+		Choice{Action: ActionEnterRover, Enabled: ok && !roverComponent.Driven},
+		Choice{Action: ActionExitRover, Enabled: canExit},
+		Choice{Action: ActionOpenDoor, Enabled: canOpen},
+		Choice{Action: ActionCloseDoor, Enabled: canClose},
+	)
+}
+
+func infectedChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return append(choices, Choice{Action: ActionTakeControl, Enabled: CanPossess(ctx, scientist, target.Entity)})
+}
+
 // Interact has a scientist do an action to something. It returns false, and does nothing,
 // if the action cannot be done to it as things stand.
 func Interact(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
-	for _, choice := range Choices(ctx, scientist, target) {
-		if choice.Action != action || !choice.Enabled {
-			continue
-		}
+	entry, ok := interactableEntryOf(target.Kind)
+	if !ok {
+		return false
+	}
 
-		switch action {
-		case ActionLockDoor:
-			return SetDoorLocked(ctx, target.Door, true)
-		case ActionUnlockDoor:
-			return SetDoorLocked(ctx, target.Door, false)
-		case ActionOpenDoor, ActionCloseDoor:
-			door := target.Door
-			if target.Kind == InteractableRover {
-				found, ok := switchInReachOfRover(ctx, target.Rover)
-				if !ok {
-					return false
-				}
-				door = found.Door
-			}
-			return SetDoorHeld(ctx, door, action == ActionOpenDoor)
-		case ActionEnterRover:
-			return EnterRover(ctx, scientist, target.Rover)
-		case ActionExitRover:
-			if rover, ok := Driving(ctx, scientist); !ok || rover != target.Rover {
-				return false
-			}
-			return ExitRover(ctx, target.Rover)
-		case ActionSealBreach:
-			return Seal(ctx, target.Breach)
-		case ActionPickUp:
-			return PickUp(ctx, scientist, target.Object)
-		case ActionLoot:
-			return Loot(ctx, scientist, target.Fallen)
-		case ActionArm:
-			return Arm(ctx, target.Object)
-		case ActionTakeControl:
-			return Possess(ctx, scientist, target.Infected)
+	for _, choice := range entry.choices(nil, ctx, scientist, target) {
+		if choice.Action == action && choice.Enabled {
+			return entry.act(ctx, scientist, target, action)
 		}
 	}
 
 	return false
+}
+
+func actAtDoorway(ctx *World, _ entity.Entity, target Interactable, action Action) bool {
+	switch action {
+	case ActionLockDoor:
+		return SetDoorLocked(ctx, target.Edge, true)
+	case ActionUnlockDoor:
+		return SetDoorLocked(ctx, target.Edge, false)
+	}
+
+	return false
+}
+
+func actAtSwitch(ctx *World, _ entity.Entity, target Interactable, action Action) bool {
+	switch action {
+	case ActionOpenDoor, ActionCloseDoor:
+		return SetDoorHeld(ctx, switchOn(ctx, target.Tile).Door, action == ActionOpenDoor)
+	}
+
+	return false
+}
+
+func actAtBreach(ctx *World, _ entity.Entity, target Interactable, action Action) bool {
+	if action == ActionSealBreach {
+		return Seal(ctx, target.Edge)
+	}
+
+	return false
+}
+
+func actAtObject(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	switch action {
+	case ActionPickUp:
+		return PickUp(ctx, scientist, target.Entity)
+	case ActionArm:
+		return Arm(ctx, target.Entity)
+	}
+
+	return false
+}
+
+func actAtFallen(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	if action == ActionLoot {
+		return Loot(ctx, scientist, target.Entity)
+	}
+
+	return false
+}
+
+func actAtRover(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	switch action {
+	case ActionOpenDoor, ActionCloseDoor:
+		found, ok := switchInReachOfRover(ctx, target.Entity)
+		if !ok {
+			return false
+		}
+		return SetDoorHeld(ctx, found.Door, action == ActionOpenDoor)
+	case ActionEnterRover:
+		return EnterRover(ctx, scientist, target.Entity)
+	case ActionExitRover:
+		if rover, ok := Driving(ctx, scientist); !ok || rover != target.Entity {
+			return false
+		}
+		return ExitRover(ctx, target.Entity)
+	}
+
+	return false
+}
+
+func actAtInfected(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	if action == ActionTakeControl {
+		return Possess(ctx, scientist, target.Entity)
+	}
+
+	return false
+}
+
+// switchOn returns the switch on a tile. A tile with none gives the zero Switch.
+func switchOn(ctx *World, tile maps.Tile) Switch {
+	for _, candidate := range ctx.switches {
+		if candidate.Tile == tile {
+			return candidate
+		}
+	}
+
+	return Switch{}
 }
 
 // canHoldDoor returns true if the doorway of a door can be asked to open (true) or to shut

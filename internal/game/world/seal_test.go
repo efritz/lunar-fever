@@ -253,7 +253,7 @@ func TestABreachIsSomethingToWorkAt(t *testing.T) {
 
 	target, ok := InteractableInReach(ctx, beside)
 	require.True(t, ok)
-	assert.Equal(t, Interactable{Kind: InteractableBreach, Position: v(384, 96), Breach: wallAB}, target)
+	assert.Equal(t, Interactable{Kind: InteractableBreach, Position: v(384, 96), Edge: wallAB}, target)
 	assert.Equal(t, []Choice{{Action: ActionSealBreach, Enabled: true}}, Choices(ctx, entity.Entity{}, target))
 	assert.Equal(t, "Seal", ActionSealBreach.Label())
 

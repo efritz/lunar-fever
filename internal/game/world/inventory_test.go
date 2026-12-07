@@ -108,7 +108,7 @@ func TestDropSetsTheLastObjectDownAhead(t *testing.T) {
 	// It can be found and picked up again from where it lies
 	target, ok := InteractableInReach(ctx, playerPhysics.Body.Position)
 	require.True(t, ok)
-	assert.Equal(t, Interactable{Kind: InteractableObject, Position: at, Object: second}, target)
+	assert.Equal(t, Interactable{Kind: InteractableObject, Position: at, Entity: second}, target)
 
 	// The next has nowhere to go while the first lies there
 	assert.False(t, Drop(ctx, player), "something is in the way")
@@ -157,7 +157,7 @@ func TestAnObjectIsSomethingToWorkAt(t *testing.T) {
 
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, Interactable{Kind: InteractableObject, Position: maps.TileCenter(4, 4), Object: object}, target)
+	assert.Equal(t, Interactable{Kind: InteractableObject, Position: maps.TileCenter(4, 4), Entity: object}, target)
 	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: true}, {Action: ActionArm, Enabled: true}}, Choices(ctx, player, target))
 	assert.Equal(t, "Take", ActionPickUp.Label())
 
@@ -263,7 +263,7 @@ func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, InteractableFallen, target.Kind)
-	assert.Equal(t, fallen, target.Fallen)
+	assert.Equal(t, fallen, target.Entity)
 	assert.Equal(t, []Choice{{Action: ActionLoot, Enabled: true}}, Choices(ctx, player, target))
 	assert.Equal(t, "Loot", ActionLoot.Label())
 

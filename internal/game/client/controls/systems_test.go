@@ -113,7 +113,7 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 
 	// The menu comes up on the door with the key, and stays up while it is held
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, world.Interactable{Position: math.Vector{X: 128, Y: 96}, Door: door}, ctx.InteractionMenu.Target)
+	assert.Equal(t, world.Interactable{Position: math.Vector{X: 128, Y: 96}, Edge: door}, ctx.InteractionMenu.Target)
 	assert.Equal(t, []world.Choice{{world.ActionLockDoor, true}, {world.ActionUnlockDoor, false}}, ctx.InteractionMenu.Choices)
 	assert.Equal(t, -1, ctx.InteractionMenu.Highlighted)
 
@@ -248,7 +248,7 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	// Enter is the first choice, at the top of the ring, and Exit is the second, at its right
 	playerPhysics.Body.Position = math.Vector{X: 280, Y: 400}
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, rover, ctx.InteractionMenu.Target.Rover)
+	assert.Equal(t, rover, ctx.InteractionMenu.Target.Entity)
 	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionExitRover, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}}, ctx.InteractionMenu.Choices)
 
 	choose(ctx, s, 440, 400)

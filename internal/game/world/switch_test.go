@@ -167,7 +167,7 @@ func TestARoverWithNoSwitchInReachCannotOperateADoor(t *testing.T) {
 	rover := CreateRover(ctx, maps.TileCenter(2, 8))
 	require.NoError(t, ctx.AddSwitch(switchTile))
 
-	target := Interactable{Kind: InteractableRover, Rover: rover}
+	target := Interactable{Kind: InteractableRover, Entity: rover}
 	choices := Choices(ctx, player, target)
 	require.Len(t, choices, 4)
 	assert.False(t, choices[2].Enabled)

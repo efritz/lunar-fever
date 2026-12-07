@@ -23,7 +23,7 @@ func TestReachIsWhatThePlayerCouldWorkAtAndWhatItOffers(t *testing.T) {
 	charge := world.CreateObject(ctx.World, world.ObjectCharge, math.Vector{X: 110, Y: 100})
 	reach.Update(ctx.World, player)
 	require.True(t, reach.Found)
-	assert.Equal(t, charge, reach.Target.Object)
+	assert.Equal(t, charge, reach.Target.Entity)
 	assert.Equal(t, world.Choices(ctx.World, player, reach.Target), reach.Choices, "what it offers is what Choices says")
 	assert.True(t, reach.Offers, "a charge can be picked up")
 

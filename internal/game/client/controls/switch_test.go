@@ -25,7 +25,7 @@ func TestInteractionSystemTakesControlOfAnInfectedScientist(t *testing.T) {
 
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, world.InteractableInfected, ctx.InteractionMenu.Target.Kind)
-	assert.Equal(t, other, ctx.InteractionMenu.Target.Infected)
+	assert.Equal(t, other, ctx.InteractionMenu.Target.Entity)
 	assert.Equal(t, []world.Choice{{Action: world.ActionTakeControl, Enabled: true}}, ctx.InteractionMenu.Choices)
 
 	choose(ctx, s, 164, 60)
@@ -42,7 +42,7 @@ func TestInteractionSystemTakesControlOfAnInfectedScientist(t *testing.T) {
 	// The next update works from the new body, which has the old one in reach
 	s.Process(8)
 	assert.True(t, ctx.Reach.Found)
-	assert.Equal(t, player, ctx.Reach.Target.Infected)
+	assert.Equal(t, player, ctx.Reach.Target.Entity)
 
 	// The camera eases to the body that was entered
 	for range cameraSwitchMs/8 + 2 {
