@@ -80,7 +80,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| A rover garage                                | Nothing.                                                                                                                                        | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
 | Space suits                                   | Nothing: the receiving locker is a fixture that holds things.                                                                            | none yet                                                                            |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | none yet                                                                            |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
@@ -103,14 +102,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
-- **A rover garage.** *Stated* (the owner, 2026-12-06 and 2026-12-07). The room the rovers are
-  parked in, or a new one, is a garage of bays that each hold a rover without boxing it in, with
-  a door on each wide enough for a rover to drive out of onto the regolith. A bay's door is
-  opened and closed from a switch paired with it on the wall. It is like an air lock in that a
-  rover door may be a kind of entity of its own, with its own behavior and several states for its
-  tiles; it has less safety in that nothing guards its air, since a bay is always in a zone with
-  no air: it opens and closes whenever it is asked, unless it has been destroyed. Plan:
-  [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md).
 
 ### Space suits
 
@@ -212,9 +203,9 @@ stands on, built once, by the plan named, and called by the rest.
 
 - **The operated door**: `DoorComponent.Operated` and `Held` (`internal/game/world/door.go`)
   and `SetDoorHeld` (`internal/game/world/switch.go`), which exist. The doors of a chamber
-  are operated, and an npc opens one on its way (built); the garage plan has
-  an npc plan around a doorway with a switch that is shut, as around a locked one, draws an
-  operated door, and makes the rover door, a door of its own kind built on the same doorway.
+  are operated, and an npc opens one on its way. An npc plans around a doorway with a switch
+  that is shut, as around a locked one, an operated door is drawn, and the rover door is a door
+  of its own kind built on the same doorway (all built).
 - **A fixture that holds things**: the receiving locker is the first, and the rack of the suits
   is another of its kind.
 - **What a body carries**: the badge and the keycard are kinds of item, built, which reading a host,

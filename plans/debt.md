@@ -23,8 +23,8 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Rooms and the mesh
 
-- A breach beside a large room of the mesh builds all of that room again: 13 ms for the wall
-  between the gallery and the hub of the default map. 53% of the 3.1 MB it allocates is
+- A breach beside a large room of the mesh builds all of that room again: 20 ms for the wall
+  between the gallery and the hub of the default map. 66% of the 3.2 MB it allocates is
   polygol's `Difference`, which `subtract` calls for each bound, and less than a room cannot be
   built, since the triangles of a room are cut from its whole outline; the graph and the lanes
   are made whole each time as well. Exact rectilinear geometry for the bounds would be a rewrite
@@ -80,6 +80,15 @@ says a release does not cover. Each waits on the owner or on a machine:
   are not counted for a game that is not yet lost
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.
+- Most npcs of the random scenarios of `-map default` never arrive, in a run of ten and of forty:
+  some stand behind an idle body or deadlock, and it has not been looked into
+  (`-map default -fixed=false -random 6 -mixed`, and with `-crowd 39`).
+- The simulator has no way to drive a rover, so there is no rover-door scenario: a driven rover
+  through a bay door is a test of the world over the default map
+  (`internal/game/world/systems/garage_test.go`).
+- The rover door and the operated door are told by tints (shut pale blue, opening yellow), the
+  switch is the sprite of its item, and a rover door has no sprites of its own for its states
+  ([explanation/client.md](../docs/explanation/client.md#drawing)).
 - A scenario of the simulator that does not fork leaves the charges and rovers where the npcs
   shoved them, and something that `PathfindingComponent.Reset` does not clear carries over: on
   the default map a scenario in which the npc replanned is followed by scenarios that never move
@@ -93,7 +102,7 @@ says a release does not cover. Each waits on the owner or on a machine:
   brought under its row of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today) (the
   owner, 2026-12-05).
-- The motes are stepped over the whole map, seen or not: 0.063 ms of the 0.074 ms update of
+- The motes are stepped over the whole map, seen or not: 0.069 ms of the 0.090 ms update of
   the default map, 0.13 ms on 64 rooms, and 0.3 ms on 256 rooms, where the cap of 8,192
   motes of dust is reached and dust is thinner a tile than in a smaller base. Row 1 of
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today).
@@ -112,10 +121,10 @@ says a release does not cover. Each waits on the owner or on a machine:
 Each item below is a row of a table in
 [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), which has
 the numbers, the command behind each, and what a fix would probably be. None is felt on the
-default map with ten npcs, where an update is 0.074 ms. They are what a larger base or crowd
+default map with ten npcs, where an update is 0.090 ms. They are what a larger base or crowd
 pays. The breach is under its own heading above.
 
-- Keeping clear of the others is a tenth of the update with forty npcs: an npc weighs
+- Keeping clear of the others is a twelfth of the update with forty npcs: an npc weighs
   some fifty velocities against every body in reach of it, which on a base this small is
   most of the crowd, and `OnMesh` looks at every triangle the npcs hand it from
   `Mesh.Within`. Row 2.
@@ -128,9 +137,10 @@ pays. The breach is under its own heading above.
   `assert.Equal`. [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
 - The flow field of a burst is worked out and sent whole on every frame of it.
   [explanation/profiling.md](../docs/explanation/profiling.md#drawing)
-- The times in the profiling document are upper bounds, taken at a load average of 5 to 6,
-  which is as quiet as this machine gets. The per-edge range of a breach and the shares of CPU
-  samples there are older than the rest, and are to be taken again on the code as it is.
+- The times in the profiling document are upper bounds, taken at a load average of 23 to 50
+  (2026-12-07), where 5 to 6 is as quiet as this machine gets. Run W (the game in a window, 30
+  seconds, the drawing section) and the Scale section are of 2026-12-05, on the default map
+  before its garage and the quieter machine, and are to be taken again.
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today)
 
 ## Physics
