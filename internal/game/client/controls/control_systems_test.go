@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -143,6 +144,15 @@ func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	s.Process(8)
 	assert.Nil(t, path.Target, "nothing is clicked")
 
+	// Without the cheats display the click is only a click
+	ctx.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press)
+	ctx.Mouse.Update()
+	s.Process(8)
+	assert.Nil(t, path.Target, "the cheats display is not up")
+	ctx.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release)
+	ctx.Mouse.Update()
+
+	ctx.Debug.Show(client.DebugCheats)
 	ctx.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press)
 	ctx.Mouse.Update()
 	s.Process(8)

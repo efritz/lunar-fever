@@ -155,7 +155,7 @@ The systems are player movement, rover movement, camera movement (`camera.Contro
 [engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
 into), interaction, the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
 a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
-the npc command. The key each reads is listed in
+the npc command (the click that sends the npcs to a point, which, with the `cheats` display up, exists to try out how they move). The key each reads is listed in
 [controls](../reference/controls.md).
 
 Two systems of the debug overlay run as controllers too: the `x` key that breaches, and
@@ -300,7 +300,7 @@ The overlay is a set of displays, each shown and hidden on its own
 | `rooms`     | the tint, label, and portals of each room                                  |
 | `pressure`  | the flow of air and the force on bodies during a decompression             |
 | `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
-| `cheats`    | nothing drawn: `b` hurts the player, `v` releases poison, and the console's commands that change the game work, while this is up |
+| `cheats`    | nothing drawn: `b` hurts the player, `v` releases poison, a left click sends the npcs to the point, and the console's commands that change the game work, while this is up |
 
 A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,
 `routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms
@@ -308,7 +308,8 @@ and the air means.
 
 **The backtick opens a console in the window**, a REPL over the top of it: the lines typed
 and what each answered, and under them the line being typed. It is the one place a command
-is typed and the one place an answer is printed. The backtick or escape closes it. A name is
+is typed and the one place an answer is printed. The backtick or escape closes it, whatever is typed or scrolled, and says so: the bar
+reads `esc closes`, the first line of a console never used says how to leave it, and `help` ends with it. A name is
 a display or a set.
 
 | Line               | Does                                                         |

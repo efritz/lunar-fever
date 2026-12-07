@@ -44,7 +44,7 @@ ends a session as `LUNAR_FEVER_PROFILE_SECONDS` does, and writes the files. `LUN
 listens on loopback by default, and should not be exposed. Allocation sampling is raised to
 one sample per 4 KB whenever profiles are written or served, because the runtime default of
 512 KB leaves a small game's allocation profile nearly empty. A real-game run that nobody
-clicks in measures the render path and an idle update, since the npcs move only when sent.
+sends the npcs in (a click, with the `cheats` display up) measures the render path and an idle update, since the npcs move only when sent.
 
 ## Tests, scripts, and the release server
 

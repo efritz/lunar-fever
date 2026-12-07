@@ -21,10 +21,10 @@ the lines the debug console takes are under
 | `f`                      | launches a spore the way the player faces, if infected and not in the cooldown; not while the menu is open | `controls/spore_key_system.go`                           |
 | `b`                      | takes 15 health from the player, while the `cheats` display is up                      | `controls/damage_key_system.go`                          |
 | `v`                      | releases a puff of poison (40 motes) at the mouse, while the `cheats` display is up    | `controls/poison_key_system.go`                          |
-| left click               | sends the npcs to that point                                                           | `controls/npc_command_system.go`                         |
+| left click               | sends the npcs to that point, while the `cheats` display is up; otherwise does nothing in the game | `controls/npc_command_system.go`              |
 | `x`                      | breaches the wall or door under the mouse, while the `breach` display is up            | `internal/game/client/debug/breach_key_system.go`        |
 | `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |
-| backtick                 | opens the debug console, and closes it; escape closes it too                           | `internal/game/client/debug/console_system.go`              |
+| backtick                 | opens the debug console, and closes it; escape closes it too, and does not also open the pause menu | `internal/game/client/debug/console_system.go`              |
 | tab                      | held, shows the objective                                                              | `gameplay/gameplay.go`, `menu/menu_objectives.go`        |
 | escape                   | opens the pause menu                                                                   | `gameplay/gameplay.go`                                   |
 
@@ -39,7 +39,7 @@ Open with the backtick. It holds every key of the game while it is open.
 | up, down                      | an older line, a newer line                               | the same                                            |
 | page up, page down            | scroll the log                                            | the same                                            |
 | enter                         | runs the line; [the commands](../explanation/client.md#the-debug-overlay) | the same                            |
-| backtick, escape              | close it                                                  | the same                                            |
+| backtick, escape              | close it, whatever is typed or scrolled; the bar says `esc closes`, and the first line of the log says how to leave | the same |
 
 ## Menus
 
