@@ -603,7 +603,8 @@ func switchOn(ctx *World, tile maps.Tile) Switch {
 
 // canHoldDoor returns true if the doorway of a door can be asked to open (true) or to shut
 // (false) as things stand: to open if it is not open already and is not locked, and to shut
-// if it has been asked to open.
+// if it has been asked to open. A door of an air lock is asked to open only while the rules
+// of its chamber allow it, and to shut only while no one is in it ([World.mayHold]).
 func canHoldDoor(ctx *World, door maps.EdgeRef, open bool) bool {
 	component, ok := ctx.doorOn(door)
 	if !ok || !component.Operated {
@@ -611,10 +612,10 @@ func canHoldDoor(ctx *World, door maps.EdgeRef, open bool) bool {
 	}
 
 	if open {
-		return !component.Held && !component.Locked
+		return !component.Held && !component.Locked && ctx.mayHold(door, true)
 	}
 
-	return component.Held
+	return component.Held && ctx.mayHold(door, false)
 }
 
 // roverSwitchChoices returns whether the driver of a rover can open and shut the doorway of the

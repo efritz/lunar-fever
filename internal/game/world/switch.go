@@ -125,7 +125,8 @@ func switchInReachOfRover(ctx *World, rover entity.Entity) (Switch, bool) {
 // (true) or shut (false). A held door is open whoever is near it, and a door that is not held
 // is shut unless someone is in it, which keeps it open until they are clear. It returns false,
 // and does nothing, if no door stands on the edge, the doorway is not operated, or the doorway
-// is locked and was asked to open.
+// is locked and was asked to open. A door of an air lock is refused too when the rules of its
+// chamber refuse it open, and when someone is in it and it was asked to shut.
 func SetDoorHeld(ctx *World, edge maps.EdgeRef, held bool) bool {
 	component, ok := ctx.doorOn(edge)
 	if !ok || !component.Operated {
@@ -133,6 +134,10 @@ func SetDoorHeld(ctx *World, edge maps.EdgeRef, held bool) bool {
 	}
 
 	if held && component.Locked {
+		return false
+	}
+
+	if !ctx.mayHold(edge, held) {
 		return false
 	}
 

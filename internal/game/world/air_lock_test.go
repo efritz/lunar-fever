@@ -3,6 +3,7 @@ package world
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/stretchr/testify/assert"
@@ -38,6 +39,18 @@ func TestAnAirLockIsTheRoomBetweenTwoDoorways(t *testing.T) {
 
 	_, _, ok = ctx.AirLockOf(maps.EdgeRef{Row: 1, Col: 3, Edge: maps.EastEdge})
 	assert.False(t, ok, "a wall is no door of an air lock")
+}
+
+func TestADoorHeldOpenCountsAsOpenToTheRules(t *testing.T) {
+	ctx := newOperatedAirLock(t)
+	assert.True(t, ctx.MayOpen(doorOut, entity.Entity{}))
+
+	require.True(t, SetDoorHeld(ctx, doorIn, true))
+	assert.False(t, ctx.MayOpen(doorOut, entity.Entity{}), "held is open, before the opener has run")
+
+	// A doorway that was locked after it was asked is not going to open
+	require.True(t, SetDoorLocked(ctx, doorIn, true))
+	assert.True(t, ctx.MayOpen(doorOut, entity.Entity{}))
 }
 
 func TestAnAirLockThatIsNotBetweenTwoDoorwaysIsAProblem(t *testing.T) {

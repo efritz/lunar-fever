@@ -193,3 +193,89 @@ func TestAScientistOnFootWorksAtTheSwitch(t *testing.T) {
 	require.True(t, Interact(ctx, player, target, ActionOpenDoor))
 	assert.True(t, ctx.DoorHeld(doorIn))
 }
+
+// newOperatedAirLock is the air lock test map with a switch on each doorway of its chamber.
+func newOperatedAirLock(t *testing.T) *World {
+	t.Helper()
+
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
+	require.NoError(t, ctx.AddSwitch(switchTile))
+	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 1, Col: 6}))
+
+	return ctx
+}
+
+func TestOppositeRequestsInOneStepOpenOneSideAtMost(t *testing.T) {
+	for _, order := range [][2]maps.EdgeRef{{doorIn, doorOut}, {doorOut, doorIn}} {
+		ctx := newOperatedAirLock(t)
+		opener := NewDoorOpenerSystem(ctx)
+
+		first, second := order[0], order[1]
+		assert.True(t, canHoldDoor(ctx, second, true))
+		require.True(t, SetDoorHeld(ctx, first, true))
+		assert.False(t, canHoldDoor(ctx, second, true), "Open is grey while the other doorway is held")
+		assert.False(t, SetDoorHeld(ctx, second, true), "and is refused")
+
+		for step := 0; step < 4; step++ {
+			opener.Process(16)
+			assert.True(t, doorOpen(t, ctx, first))
+			assert.False(t, doorOpen(t, ctx, second), "step %d", step)
+		}
+	}
+}
+
+func TestTheOtherSideCanBeAskedOnceTheFirstIsLetGo(t *testing.T) {
+	ctx := newOperatedAirLock(t)
+	opener := NewDoorOpenerSystem(ctx)
+
+	require.True(t, SetDoorHeld(ctx, doorIn, true))
+	opener.Process(16)
+	require.True(t, SetDoorHeld(ctx, doorIn, false))
+	opener.Process(16)
+
+	assert.True(t, SetDoorHeld(ctx, doorOut, true))
+	opener.Process(16)
+	assert.True(t, doorOpen(t, ctx, doorOut))
+	assert.False(t, doorOpen(t, ctx, doorIn))
+}
+
+func TestAHeldDoorOfAnAirLockCannotBeShutWithSomeoneInIt(t *testing.T) {
+	ctx := newOperatedAirLock(t)
+	player := CreatePlayer(ctx, maps.TileCenter(2, 1))
+	opener := NewDoorOpenerSystem(ctx)
+
+	require.True(t, SetDoorHeld(ctx, doorIn, true))
+	opener.Process(16)
+	require.True(t, doorOpen(t, ctx, doorIn))
+	assert.True(t, canHoldDoor(ctx, doorIn, false), "Close is there while the doorway is clear")
+
+	physicsComponent, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	physicsComponent.Body.Position, _ = ctx.DoorwayCenter(doorIn)
+	assert.False(t, canHoldDoor(ctx, doorIn, false), "and grey while a body straddles it")
+	assert.False(t, SetDoorHeld(ctx, doorIn, false))
+	assert.True(t, ctx.DoorHeld(doorIn))
+
+	opener.Process(16)
+	assert.True(t, doorOpen(t, ctx, doorIn))
+
+	physicsComponent.Body.Position = maps.TileCenter(2, 8)
+	assert.True(t, SetDoorHeld(ctx, doorIn, false))
+	opener.Process(16)
+	assert.False(t, doorOpen(t, ctx, doorIn))
+}
+
+func TestADoorOfNoAirLockOpensAndShutsWheneverItIsAsked(t *testing.T) {
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	require.NoError(t, ctx.AddSwitch(switchTile))
+	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 1, Col: 6}))
+	player := CreatePlayer(ctx, maps.TileCenter(2, 1))
+
+	require.True(t, SetDoorHeld(ctx, doorIn, true))
+	assert.True(t, SetDoorHeld(ctx, doorOut, true), "no chamber keeps the other doorway shut")
+
+	physicsComponent, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	physicsComponent.Body.Position, _ = ctx.DoorwayCenter(doorIn)
+	assert.True(t, canHoldDoor(ctx, doorIn, false))
+	assert.True(t, SetDoorHeld(ctx, doorIn, false))
+}

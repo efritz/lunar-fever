@@ -210,7 +210,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] The rules of a chamber hold for held doors, however the requests come.
+- [x] 2026-12-07: the rules of a chamber hold for held doors, however the requests come.
 - [ ] A door of an air lock offers `Open` and `Close` on its own menu.
 - [ ] The doors of an air lock are operated, and an npc opens one on its way.
 - [ ] The air of the chamber decides its doors.
@@ -256,6 +256,11 @@ Read against the code on 2026-12-07.
   first place to `Open` for one asker and `Depressurize` for another, and a menu offers the same
   to everyone; whether it can be done is what depends on who asks.
 
+- 2026-12-07: the check of the rules is in `SetDoorHeld` as well as in `canHoldDoor` (both by
+  `World.mayHold`), so that a request that does not come by a menu, such as a test's or a later
+  npc's, cannot take the second side either. A held door counts as open to `otherDoorwayShut`
+  only while it is not locked, since a locked doorway never opens whatever it was asked.
+
 ## Open questions
 
 - **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
@@ -281,6 +286,11 @@ Read against the code on 2026-12-07.
 - 2026-12-07: a chamber with both doors shut is a room with no hole in its hull, so `Refill`
   fills it to one by itself; a chamber brought down to the surface's air fills again unless
   depressurizing holds it. Found in `internal/game/world/air/air.go`.
+
+- 2026-12-07 (milestone 1, built): the first milestone needed no change to the opener, which
+  already keeps a door with a body in it open. The one new piece is `World.doorwayOccupied`,
+  which `Close` asks of an air lock door; the context bullets above that say the two requests
+  are both taken are now history.
 
 ## Where it went in docs
 
