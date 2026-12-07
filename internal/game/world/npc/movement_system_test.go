@@ -9,6 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -38,56 +39,58 @@ func neighborAt(id int64, position math.Vector) avoidanceNeighbor {
 }
 
 func TestApproachVelocity(t *testing.T) {
+	steering := world.DefaultSteeringTuning()
 	u := testUpdate(t, v(100, 100))
 
 	t.Run("far from the last waypoint", func(t *testing.T) {
-		u.path.Waypoints = []math.Vector{v(100+2*slowingRadius, 100)}
-		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		u.path.Waypoints = []math.Vector{v(100+2*steering.SlowingRadius, 100)}
+		mathtest.AssertVectorNear(t, v(steering.DesiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("slows on the way in to the last waypoint", func(t *testing.T) {
-		u.path.Waypoints = []math.Vector{v(100, 100+slowingRadius/4)}
-		mathtest.AssertVectorNear(t, v(0, desiredSpeed/4), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		u.path.Waypoints = []math.Vector{v(100, 100+steering.SlowingRadius/4)}
+		mathtest.AssertVectorNear(t, v(0, steering.DesiredSpeed/4), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("does not slow for a waypoint the path goes straight through", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(110, 100), v(300, 100)}
-		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		mathtest.AssertVectorNear(t, v(steering.DesiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 
 	t.Run("slows for a corner", func(t *testing.T) {
-		u.path.Waypoints = []math.Vector{v(100+cornerRadius/2, 100), v(100+cornerRadius/2, 300)}
+		u.path.Waypoints = []math.Vector{v(100+steering.CornerRadius/2, 100), v(100+steering.CornerRadius/2, 300)}
 		velocity := u.approachVelocity(u.path.Waypoints[0])
 
 		// Halfway into a right angle the npc is halfway down to its slowest
-		expected := desiredSpeed * (minCornerSpeedFactor + (1-minCornerSpeedFactor)/2)
+		expected := steering.DesiredSpeed * (steering.MinCornerSpeedFactor + (1-steering.MinCornerSpeedFactor)/2)
 		mathtest.AssertVectorNear(t, v(expected, 0), velocity, 1e-6)
 	})
 
 	t.Run("is slowest at a corner that turns back", func(t *testing.T) {
 		u.path.Waypoints = []math.Vector{v(100.001, 100), v(0, 100)}
-		assert.InDelta(t, desiredSpeed*minCornerSpeedFactor, u.approachVelocity(u.path.Waypoints[0]).Len(), 1e-4)
+		assert.InDelta(t, steering.DesiredSpeed*steering.MinCornerSpeedFactor, u.approachVelocity(u.path.Waypoints[0]).Len(), 1e-4)
 	})
 
 	t.Run("far from a corner", func(t *testing.T) {
-		u.path.Waypoints = []math.Vector{v(100+2*cornerRadius, 100), v(100+2*cornerRadius, 300)}
-		mathtest.AssertVectorNear(t, v(desiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
+		u.path.Waypoints = []math.Vector{v(100+2*steering.CornerRadius, 100), v(100+2*steering.CornerRadius, 300)}
+		mathtest.AssertVectorNear(t, v(steering.DesiredSpeed, 0), u.approachVelocity(u.path.Waypoints[0]), 1e-6)
 	})
 }
 
 func TestSteer(t *testing.T) {
+	steering := world.DefaultSteeringTuning()
 	t.Run("settles at the preferred velocity", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
 		for range 1000 {
-			u.steer(v(0, desiredSpeed))
+			u.steer(v(0, steering.DesiredSpeed))
 		}
-		mathtest.AssertVectorNear(t, v(0, desiredSpeed), u.body.LinearVelocity, 1e-4)
+		mathtest.AssertVectorNear(t, v(0, steering.DesiredSpeed), u.body.LinearVelocity, 1e-4)
 	})
 
 	t.Run("accelerates no harder than the maximum force", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
 		u.steer(v(1000, 0))
-		assert.InDelta(t, maxForce*float32(constants.StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
+		assert.InDelta(t, steering.MaxForce*float32(constants.StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
 	})
 
 	t.Run("never exceeds the maximum speed", func(t *testing.T) {
@@ -99,12 +102,13 @@ func TestSteer(t *testing.T) {
 }
 
 func TestTurn(t *testing.T) {
-	step := maxTurnRate * float32(constants.StepMs) / 1000
+	steering := world.DefaultSteeringTuning()
+	step := steering.MaxTurnRate * float32(constants.StepMs) / 1000
 
 	t.Run("faces the way it is moving", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
 		u.body.SetOrient(stdmath.Pi/2 - step/2)
-		u.body.LinearVelocity = v(desiredSpeed, 0) // moving right, which sprites face at a quarter turn
+		u.body.LinearVelocity = v(steering.DesiredSpeed, 0) // moving right, which sprites face at a quarter turn
 
 		u.turn()
 		assert.InDelta(t, stdmath.Pi/2, u.body.Orient, 1e-5)
@@ -112,7 +116,7 @@ func TestTurn(t *testing.T) {
 
 	t.Run("turns no faster than the maximum rate", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
-		u.body.LinearVelocity = v(desiredSpeed, 0)
+		u.body.LinearVelocity = v(steering.DesiredSpeed, 0)
 
 		u.turn()
 		assert.InDelta(t, step, u.body.Orient, 1e-5)
@@ -120,7 +124,7 @@ func TestTurn(t *testing.T) {
 
 	t.Run("turns the short way around", func(t *testing.T) {
 		u := testUpdate(t, v(100, 100))
-		u.body.LinearVelocity = v(-desiredSpeed, 0) // facing three quarters of a turn
+		u.body.LinearVelocity = v(-steering.DesiredSpeed, 0) // facing three quarters of a turn
 
 		u.turn()
 		assert.InDelta(t, 2*stdmath.Pi-step, u.body.Orient, 1e-5)
@@ -161,38 +165,41 @@ func TestLaneBlocker(t *testing.T) {
 }
 
 func TestLean(t *testing.T) {
+	steering, avoidance := world.DefaultSteeringTuning(), world.DefaultAvoidanceTuning()
 	u := testUpdate(t, maps.TileCenter(3, 3), neighborAt(7, maps.TileCenter(3, 4)))
-	preferred := v(desiredSpeed, 0)
+	preferred := v(steering.DesiredSpeed, 0)
 
 	u.path.Behavior = BehaviorShove
-	u.path.BlockedMs = shoveLeanDelayMs
+	u.path.BlockedMs = avoidance.ShoveLeanDelayMs
 	assert.Equal(t, preferred, u.lean(preferred, false), "nothing has stopped it")
 
-	u.path.BlockedMs = shoveLeanDelayMs - 1
+	u.path.BlockedMs = avoidance.ShoveLeanDelayMs - 1
 	assert.Equal(t, preferred, u.lean(preferred, true), "only just stopped")
 
 	// Leaning turns the npc to its right, which is down the screen for one walking right
-	u.path.BlockedMs = shoveLeanDelayMs
+	u.path.BlockedMs = avoidance.ShoveLeanDelayMs
 	leaning := u.lean(preferred, true)
 	assert.InDelta(t, preferred.Len(), leaning.Len(), 1e-6)
 	assert.Greater(t, leaning.Y, float32(0))
-	assert.InDelta(t, shoveLeanAngle, stdmath.Atan2(float64(leaning.Y), float64(leaning.X)), 1e-5)
+	assert.InDelta(t, avoidance.ShoveLeanAngle, stdmath.Atan2(float64(leaning.Y), float64(leaning.X)), 1e-5)
 
 	u.path.Behavior = BehaviorHold
 	assert.Equal(t, preferred, u.lean(preferred, true), "only an npc that walks into bodies leans")
 }
 
 func TestLeanStaysOnTheMesh(t *testing.T) {
+	steering, avoidance := world.DefaultSteeringTuning(), world.DefaultAvoidanceTuning()
 	// In the straight one-tile corridor there is nowhere to lean to
 	u := testUpdate(t, maps.TileCenter(7, 8), neighborAt(7, maps.TileCenter(8, 8)))
 	u.path.Behavior = BehaviorShove
-	u.path.BlockedMs = shoveLeanDelayMs
+	u.path.BlockedMs = avoidance.ShoveLeanDelayMs
 
-	preferred := v(0, desiredSpeed)
+	preferred := v(0, steering.DesiredSpeed)
 	assert.Equal(t, preferred, u.lean(preferred, true))
 }
 
 func TestUpdateBlocked(t *testing.T) {
+	steering, patience := world.DefaultSteeringTuning(), world.DefaultPatienceTuning()
 	goal := maps.TileCenter(3, 9)
 	blocker := neighborAt(7, maps.TileCenter(3, 4))
 	other := neighborAt(9, maps.TileCenter(4, 3))
@@ -223,7 +230,7 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("a reroute npc marks the spot when its patience runs out", func(t *testing.T) {
 		u := newUpdate(t)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - constants.StepMs
+		u.path.BlockedMs = u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(blocker, true)
 		require.Len(t, u.path.BlockedSpots(), 1)
@@ -237,7 +244,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u := newUpdate(t)
 		u.path.Behavior = BehaviorWait
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - constants.StepMs
+		u.path.BlockedMs = u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(blocker, true)
 		assert.Empty(t, u.path.BlockedSpots())
@@ -246,9 +253,9 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("a moving body is left to avoidance", func(t *testing.T) {
 		u := newUpdate(t)
 		moving := blocker
-		moving.Velocity = v(desiredSpeed, 0)
+		moving.Velocity = v(steering.DesiredSpeed, 0)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - constants.StepMs
+		u.path.BlockedMs = u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(moving, true)
 		assert.Empty(t, u.path.BlockedSpots())
@@ -259,7 +266,7 @@ func TestUpdateBlocked(t *testing.T) {
 		u.steppingAside = true
 		u.path.stepAside.position = &goal
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = u.path.patience() - constants.StepMs
+		u.path.BlockedMs = u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(blocker, true)
 		assert.Nil(t, u.path.stepAside.position)
@@ -272,7 +279,7 @@ func TestUpdateBlocked(t *testing.T) {
 		near := maps.TileCenter(3, 4).Add(v(settleRadius/2, 0))
 		u.goal = &near
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
+		u.path.BlockedMs = patience.SettlePatience*u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(blocker, true)
 		assert.Nil(t, u.path.Target)
@@ -281,14 +288,68 @@ func TestUpdateBlocked(t *testing.T) {
 	t.Run("does not settle far from its goal", func(t *testing.T) {
 		u := newUpdate(t)
 		u.path.BlockedBy = blocker.Entity
-		u.path.BlockedMs = settlePatience*u.path.patience() - constants.StepMs
+		u.path.BlockedMs = patience.SettlePatience*u.path.patience(&patience) - constants.StepMs
 
 		u.updateBlocked(blocker, true)
 		assert.NotNil(t, u.path.Target)
 	})
 }
 
+// The numbers are read from the world's tuning on every update, so one changed while the world
+// runs is seen by the next.
+func TestMovementFollowsTheTuning(t *testing.T) {
+	t.Run("the force an npc is steered by", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.s.Tuning.Steering.MaxForce = 0.5
+		u.steer(v(1000, 0))
+		assert.InDelta(t, 0.5*float32(constants.StepMs)/1000, u.body.LinearVelocity.X, 1e-6)
+	})
+
+	t.Run("how fast it turns", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.s.Tuning.Steering.MaxTurnRate = 1
+		u.body.LinearVelocity = v(0.15, 0)
+		u.turn()
+		assert.InDelta(t, float32(constants.StepMs)/1000, u.body.Orient, 1e-5)
+	})
+
+	t.Run("how close it gets before it has arrived", func(t *testing.T) {
+		target := v(200, 100)
+		u := testUpdate(t, v(100, 100))
+		u.path.Target, u.path.Waypoints = &target, []math.Vector{target}
+		u.checkArrival(target)
+		assert.NotNil(t, u.path.Target, "a hundred units off is not arrived")
+
+		u.s.Tuning.Steering.ArrivalRadius = 150
+		u.checkArrival(target)
+		assert.Nil(t, u.path.Target)
+	})
+
+	t.Run("how long a body must have stopped an npc that leans before it does", func(t *testing.T) {
+		u := testUpdate(t, v(100, 100))
+		u.path.Behavior = BehaviorShove
+		u.path.BlockedMs = 10
+		preferred := v(0.15, 0)
+		assert.Equal(t, preferred, u.lean(preferred, true))
+
+		u.s.Tuning.Avoidance.ShoveLeanDelayMs = 10
+		assert.NotEqual(t, preferred, u.lean(preferred, true))
+	})
+
+	t.Run("how long an npc waits for another to give way", func(t *testing.T) {
+		sim, s := testMovementSystem(t)
+		other := sim.addNpc()
+		sim.npc.path.BlockedBy, sim.npc.path.BlockedMs, sim.npc.path.laneRetreat = other.entity, 600, -1
+		other.path.BlockedBy, other.path.BlockedMs, other.path.laneRetreat = sim.npc.entity, 600, -1
+		assert.False(t, s.yields(other.entity, other.path), "stopped for less than the standoff")
+
+		s.Tuning.Patience.StandoffDelayMs = 600
+		assert.True(t, s.yields(other.entity, other.path))
+	})
+}
+
 func TestCheckArrival(t *testing.T) {
+	steering, stepAside := world.DefaultSteeringTuning(), world.DefaultStepAsideTuning()
 	target := v(200, 100)
 
 	newUpdate := func(t *testing.T, position math.Vector, neighbors ...avoidanceNeighbor) *npcUpdate {
@@ -300,13 +361,13 @@ func TestCheckArrival(t *testing.T) {
 	}
 
 	t.Run("within the arrival radius", func(t *testing.T) {
-		u := newUpdate(t, v(200-arrivalRadius+1, 100))
+		u := newUpdate(t, v(200-steering.ArrivalRadius+1, 100))
 		u.checkArrival(target)
 		assert.Nil(t, u.path.Target)
 	})
 
 	t.Run("short of the arrival radius", func(t *testing.T) {
-		u := newUpdate(t, v(200-arrivalRadius-1, 100))
+		u := newUpdate(t, v(200-steering.ArrivalRadius-1, 100))
 		u.checkArrival(target)
 		assert.NotNil(t, u.path.Target)
 	})
@@ -326,27 +387,27 @@ func TestCheckArrival(t *testing.T) {
 	})
 
 	t.Run("stopped for a body standing on the target", func(t *testing.T) {
-		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
+		u := newUpdate(t, v(200-avoidanceRadius-steering.OccupiedTargetMargin+1, 100), neighborAt(7, target))
 		u.checkArrival(target)
 		assert.Nil(t, u.path.Target)
 	})
 
 	t.Run("still walking toward a body standing on the target", func(t *testing.T) {
-		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
-		u.body.LinearVelocity = v(desiredSpeed, 0)
+		u := newUpdate(t, v(200-avoidanceRadius-steering.OccupiedTargetMargin+1, 100), neighborAt(7, target))
+		u.body.LinearVelocity = v(steering.DesiredSpeed, 0)
 		u.checkArrival(target)
 		assert.NotNil(t, u.path.Target)
 	})
 
 	t.Run("a shove npc walks on into a body standing on the target", func(t *testing.T) {
-		u := newUpdate(t, v(200-avoidanceRadius-occupiedTargetMargin+1, 100), neighborAt(7, target))
+		u := newUpdate(t, v(200-avoidanceRadius-steering.OccupiedTargetMargin+1, 100), neighborAt(7, target))
 		u.path.Behavior = BehaviorShove
 		u.checkArrival(target)
 		assert.NotNil(t, u.path.Target)
 	})
 
 	t.Run("stepping aside keeps the target", func(t *testing.T) {
-		u := newUpdate(t, v(200-stepAsideArrivalRadius+1, 100))
+		u := newUpdate(t, v(200-stepAside.ArrivalRadius+1, 100))
 		u.steppingAside = true
 		u.path.stepAside.position = &target
 
@@ -356,7 +417,7 @@ func TestCheckArrival(t *testing.T) {
 	})
 
 	t.Run("stepping aside gets closer than walking somewhere", func(t *testing.T) {
-		u := newUpdate(t, v(200-arrivalRadius+1, 100))
+		u := newUpdate(t, v(200-steering.ArrivalRadius+1, 100))
 		u.steppingAside = true
 		u.path.stepAside.position = &target
 
@@ -469,7 +530,7 @@ func TestGatherScientists(t *testing.T) {
 	allocs := testing.AllocsPerRun(100, func() {
 		system.gatherScientists()
 		system.crowd.around(scene.npc.entity, v(100, 100), 1000)
-		system.withinReach(scene.npc.entity, v(100, 100), desiredSpeed)
+		system.withinReach(scene.npc.entity, v(100, 100), system.Tuning.Steering.DesiredSpeed)
 	})
 	if allocs != 0 {
 		t.Errorf("gathering the scientists and asking for the ones near an npc allocates %v times, want 0", allocs)

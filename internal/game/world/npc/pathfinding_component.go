@@ -7,10 +7,11 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // PathfindingComponent is what an npc knows about where it is going. Target, Behavior, and
-// Patience are set from outside. The rest is kept by the movement system: how the npc is
+// Patience are set from outside (a patience of zero is the default of the world's tuning). The rest is kept by the movement system: how the npc is
 // getting on (Progress), and what it has decided along the way.
 type PathfindingComponent struct {
 	Target *math.Vector
@@ -23,7 +24,7 @@ type PathfindingComponent struct {
 	Behavior  Behavior
 
 	// Patience is how long in milliseconds the npc stays stopped by another body before it
-	// counts as blocked. Zero means DefaultPatienceMs.
+	// counts as blocked. Zero means the default of the tuning (patience.default_ms).
 	Patience int64
 
 	Progress
@@ -130,14 +131,11 @@ func (p *Progress) stoppedBy(body entity.Entity, elapsedMs int64) (previousMs in
 	return previousMs
 }
 
-// stuckRadius is how far an npc has to get from where it was for that to count as getting
-// somewhere.
-const stuckRadius = float32(32)
-
 // track counts the time of one update toward how long the npc has been stuck, starting over
-// if it has a new place to go or has left the place where it last got somewhere.
-func (p *Progress) track(position math.Vector, retargeted bool, elapsedMs int64) {
-	if retargeted || position.Sub(p.stuckAnchor).Len() > stuckRadius {
+// if it has a new place to go or has left the place where it last got somewhere, which is
+// further than the stuck radius of the tuning from it.
+func (p *Progress) track(position math.Vector, retargeted bool, elapsedMs int64, tuning *world.PatienceTuning) {
+	if retargeted || position.Sub(p.stuckAnchor).Len() > tuning.StuckRadius {
 		p.stuckAnchor = position
 		p.StuckMs = 0
 	} else {
@@ -164,10 +162,10 @@ func (d *destinationState) chosenFor(target math.Vector) bool {
 }
 
 // choose makes the given position the place that the npc walks to for the given target.
-func (d *destinationState) choose(position, target math.Vector) {
+func (d *destinationState) choose(position, target math.Vector, tuning *world.DestinationsTuning) {
 	d.position = &position
 	d.target = target
-	d.cooldownMs = destinationCooldownMs
+	d.cooldownMs = tuning.CooldownMs
 }
 
 // stepAsideState is where an npc is walking to in order to get out of the way of another.
@@ -183,21 +181,19 @@ type stepAsideState struct {
 	forLane bool
 }
 
-// DefaultPatienceMs is how long an npc stays stopped by another body before it counts as
-// blocked, unless it has a patience of its own.
-const DefaultPatienceMs = int64(1500)
-
 // Stuck returns true if the npc has gone without getting anywhere for longer than its patience.
-func (c *PathfindingComponent) Stuck() bool {
-	return c.StuckMs >= c.patience()
+func (c *PathfindingComponent) Stuck(tuning *world.PatienceTuning) bool {
+	return c.StuckMs >= c.patience(tuning)
 }
 
-func (c *PathfindingComponent) patience() int64 {
+// patience returns how long the npc stays stopped by another body before it counts as
+// blocked: its own, or the default of the tuning for one that has none.
+func (c *PathfindingComponent) patience(tuning *world.PatienceTuning) int64 {
 	if c.Patience > 0 {
 		return c.Patience
 	}
 
-	return DefaultPatienceMs
+	return tuning.DefaultMs
 }
 
 // BlockedSpots returns the places where the npc found a body blocking its way and is avoiding.

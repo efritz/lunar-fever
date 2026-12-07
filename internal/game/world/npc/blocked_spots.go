@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // A blocked spot is a place where an npc found a body blocking its way. An npc that reroutes
@@ -13,38 +14,19 @@ type blockedSpot struct {
 	remainingMs         int64 // how much longer the spot is avoided once nothing is standing there
 }
 
-const (
-	// blockedSpotReach is how close to a blocked spot a path may come at first. A body
-	// standing at the spot would be in the way of an npc passing any closer.
-	blockedSpotReach = avoidanceRadius + 8
-
-	// A path that passes just outside the reach of a spot may still be one that an npc
-	// cannot follow, since it also has to keep off the walls. Each time an npc is blocked at
-	// the same spot again, the spot's reach grows by blockedSpotReachStep up to
-	// maxBlockedSpotReach.
-	blockedSpotReachStep = float32(32)
-	maxBlockedSpotReach  = float32(192)
-)
-
-const (
-	// blockedSpotRadius is how far a body may be from a blocked spot and still be the one
-	// standing at it.
-	blockedSpotRadius = float32(32)
-
-	// blockedSpotGraceMs is how long an npc goes on avoiding a blocked spot once there is no
-	// longer a body at it. Without this an npc on its way around would turn back the moment
-	// the body shifted, and then find it still in the way.
-	blockedSpotGraceMs = int64(2000)
-)
+// blockedSpotReach is how close to a blocked spot a path may come at first. A body standing at
+// the spot would be in the way of an npc passing any closer. How much it grows by, how far, how
+// long a spot is avoided, and how near a body is to be at it are the world's PatienceTuning.
+const blockedSpotReach = avoidanceRadius + 8
 
 // blockSpot makes an npc avoid the place where a body is standing. An npc that is already
 // avoiding that place has found its way around blocked as well, and gives it a wider berth.
-func blockSpot(component *PathfindingComponent, body math.Vector) {
+func blockSpot(component *PathfindingComponent, body math.Vector, tuning *world.PatienceTuning) {
 	for i, spot := range component.blockedSpots {
-		if spot.Position.Sub(body).Len() <= blockedSpotRadius {
+		if spot.Position.Sub(body).Len() <= tuning.SpotRadius {
 			component.blockedSpots[i] = blockedSpot{
-				Obstruction: navmesh.Obstruction{Position: body, Reach: min(spot.Reach+blockedSpotReachStep, maxBlockedSpotReach)},
-				remainingMs: blockedSpotGraceMs,
+				Obstruction: navmesh.Obstruction{Position: body, Reach: min(spot.Reach+tuning.SpotReachStep, tuning.SpotMaxReach)},
+				remainingMs: tuning.SpotGraceMs,
 			}
 			component.syncObstructions()
 			return
@@ -53,19 +35,19 @@ func blockSpot(component *PathfindingComponent, body math.Vector) {
 
 	component.blockedSpots = append(component.blockedSpots, blockedSpot{
 		Obstruction: navmesh.Obstruction{Position: body, Reach: blockedSpotReach},
-		remainingMs: blockedSpotGraceMs,
+		remainingMs: tuning.SpotGraceMs,
 	})
 	component.syncObstructions()
 }
 
 // releaseSpots stops an npc avoiding the spots that have had no body at them for a while.
 // The bodies are those of the crowd other than the npc's own.
-func releaseSpots(component *PathfindingComponent, bodies *crowd, npc entity.Entity, elapsedMs int64) {
+func releaseSpots(component *PathfindingComponent, bodies *crowd, npc entity.Entity, elapsedMs int64, tuning *world.PatienceTuning) {
 	spots := component.blockedSpots[:0]
 	for _, spot := range component.blockedSpots {
-		for _, neighbor := range bodies.around(npc, spot.Position, blockedSpotRadius) {
-			if neighbor.Position.Sub(spot.Position).Len() <= blockedSpotRadius {
-				spot.remainingMs = blockedSpotGraceMs + elapsedMs
+		for _, neighbor := range bodies.around(npc, spot.Position, tuning.SpotRadius) {
+			if neighbor.Position.Sub(spot.Position).Len() <= tuning.SpotRadius {
+				spot.remainingMs = tuning.SpotGraceMs + elapsedMs
 			}
 		}
 

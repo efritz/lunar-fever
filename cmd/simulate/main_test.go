@@ -389,3 +389,28 @@ func TestRunWithATuningFile(t *testing.T) {
 	err = run([]string{"-out", t.TempDir(), "-tuning", filepath.Join(t.TempDir(), "missing.json")}, &stdout)
 	assert.ErrorIs(t, err, os.ErrNotExist)
 }
+
+// A file that names the numbers of how an npc moves is taken, and a number left at its default
+// is the run it was.
+func TestRunWithATuningFileOfNpcMovement(t *testing.T) {
+	file := func(text string) string {
+		path := filepath.Join(t.TempDir(), "tuning.json")
+		require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
+		return path
+	}
+
+	args := []string{"-fixed=false", "-random", "3", "-crowd", "3", "-mixed", "-closeups", "0"}
+	plain, _ := simulate(t, args...)
+
+	same, _ := simulate(t, append([]string{"-tuning", file(`{"steering": {"desired_speed": 0.15}, "lanes": {"standoff": 96}}`)}, args...)...)
+	assert.Equal(t, plain, same, "the default numbers are the defaults")
+
+	for name, tuning := range map[string]string{
+		"steering":  `{"steering": {"desired_speed": 0.08}}`,
+		"avoidance": `{"avoidance": {"horizon_ms": 100, "min_time_ms": 50}}`,
+		"patience":  `{"patience": {"default_ms": 100}}`,
+	} {
+		changed, _ := simulate(t, append([]string{"-tuning", file(tuning)}, args...)...)
+		assert.NotEqual(t, plain, changed, "a number of the %s is taken", name)
+	}
+}

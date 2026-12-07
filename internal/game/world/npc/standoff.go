@@ -9,15 +9,8 @@ import (
 // gives up: by getting out of the way (yields), or by waiting for the other to look for
 // another way around (waitsFor).
 
-const (
-	// backOutDelayMs is how long an npc in a lane stays stopped by one coming the other way
-	// before one of the two backs out.
-	backOutDelayMs = int64(500)
-
-	// standoffDelayMs is how long two npcs in the open stay stopped by each other before one
-	// of them gets out of the way.
-	standoffDelayMs = int64(1000)
-)
+// How long they stay stopped before one gives up (patience.back_out_delay_ms in a lane,
+// patience.standoff_delay_ms in the open) are the world's PatienceTuning.
 
 // stoppedBy returns the position of an npc, and whether it has been stopped by the given body.
 func (s *npcMovementSystem) stoppedBy(npc, body entity.Entity) (math.Vector, bool) {
@@ -40,7 +33,7 @@ func (s *npcMovementSystem) stoppedBy(npc, body entity.Entity) (math.Vector, boo
 // is the one with less far to go to get out of it. Of two in the open, where they can usually
 // get around each other, the one created last gives up first.
 func (s *npcMovementSystem) yields(npc entity.Entity, component *PathfindingComponent) bool {
-	if component.BlockedMs < backOutDelayMs || !s.canStepAside(npc, component) {
+	if component.BlockedMs < s.Tuning.Patience.BackOutDelayMs || !s.canStepAside(npc, component) {
 		return false
 	}
 
@@ -65,7 +58,7 @@ func (s *npcMovementSystem) yields(npc entity.Entity, component *PathfindingComp
 	case theirs >= 0:
 		return true
 	default:
-		return component.BlockedMs >= standoffDelayMs && npc.ID > component.BlockedBy.ID
+		return component.BlockedMs >= s.Tuning.Patience.StandoffDelayMs && npc.ID > component.BlockedBy.ID
 	}
 }
 

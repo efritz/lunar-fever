@@ -19,10 +19,10 @@ func TestYieldsAndWaitsFor(t *testing.T) {
 		second.path.BlockedBy, second.path.BlockedMs, second.path.laneRetreat = first.entity, ms, -1
 	}
 
-	stop(backOutDelayMs - 1)
+	stop(s.Tuning.Patience.BackOutDelayMs - 1)
 	assert.False(t, s.yields(second.entity, second.path), "not stopped for long enough")
 
-	stop(standoffDelayMs)
+	stop(s.Tuning.Patience.StandoffDelayMs)
 	assert.True(t, s.yields(second.entity, second.path), "the one created last gives up first")
 	assert.False(t, s.yields(first.entity, first.path))
 	assert.True(t, s.waitsFor(first.entity, second.entity), "the one created first waits")
