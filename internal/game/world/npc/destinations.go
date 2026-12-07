@@ -19,31 +19,19 @@ const (
 	// destinationRings is how many rings of places around a target an npc considers when the
 	// target itself is taken.
 	destinationRings = 5
-
-	// destinationOccupiedRadius is how close to an npc's destination a body with nowhere to
-	// go may stand before the npc chooses another.
-	destinationOccupiedRadius = float32(48)
-
-	// destinationCooldownMs is how long an npc keeps a destination before it checks whether
-	// a body has come to stand there.
-	destinationCooldownMs = int64(500)
-
-	// A place near a target is part of the same area if the walk between the two is no
-	// longer than destinationDetourFactor times the straight line plus destinationDetourSlack.
-	// This rules out a place on the far side of a wall.
-	destinationDetourFactor = float32(1.5)
-	destinationDetourSlack  = float32(32)
-
-	// destinationWalkCost is how much further from the target, per unit, an npc will stand
-	// to walk one unit less.
-	destinationWalkCost = float32(0.2)
 )
+
+// How close to a destination a body with nowhere to go takes it, how long a destination is
+// kept, and what an npc trades of its walk to stand nearer the target are the world's
+// DestinationsTuning.
 
 // destination returns where an npc sent to a target should walk to: the target, or the closest
 // place to it that no other npc is walking to and no idle body is standing on. Several npcs
 // sent to one target spread out around it instead of crowding onto a point that only one of
 // them can reach.
 func (s *npcMovementSystem) destination(npc entity.Entity, position, target math.Vector) math.Vector {
+	tuning := &s.Tuning.Destinations
+
 	anchor, ok := s.Mesh().ClosestPoint(target)
 	if !ok {
 		return target
@@ -96,7 +84,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 				X: destinationSpacing * (float32(q) + float32(r)/2),
 				Y: destinationSpacing * float32(r) * float32(stdmath.Sqrt(3)/2),
 			})
-			candidates = append(candidates, candidate{point, point.Sub(anchor).Len() + destinationWalkCost*point.Sub(position).Len()})
+			candidates = append(candidates, candidate{point, point.Sub(anchor).Len() + tuning.WalkCost*point.Sub(position).Len()})
 		}
 	}
 	slices.SortStableFunc(candidates, func(a, b candidate) int { return cmp.Compare(a.cost, b.cost) })
@@ -109,7 +97,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 			continue
 		}
 
-		if length, ok := s.Mesh().Walk(anchor, point, nil); ok && length <= destinationDetourFactor*point.Sub(anchor).Len()+destinationDetourSlack {
+		if length, ok := s.Mesh().Walk(anchor, point, nil); ok && length <= tuning.DetourFactor*point.Sub(anchor).Len()+tuning.DetourSlack {
 			return point
 		}
 	}
@@ -121,8 +109,9 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 // destinationOccupied returns true if a body with nowhere to go, other than the npc's own,
 // is standing where the npc is walking to.
 func (s *npcMovementSystem) destinationOccupied(npc entity.Entity, destination math.Vector) bool {
-	for _, neighbor := range s.crowd.around(npc, destination, destinationOccupiedRadius) {
-		if neighbor.Position.Sub(destination).Len() < destinationOccupiedRadius && s.standing(neighbor) {
+	radius := s.Tuning.Destinations.OccupiedRadius
+	for _, neighbor := range s.crowd.around(npc, destination, radius) {
+		if neighbor.Position.Sub(destination).Len() < radius && s.standing(neighbor) {
 			return true
 		}
 	}

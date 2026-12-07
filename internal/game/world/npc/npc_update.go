@@ -3,14 +3,13 @@ package npc
 import (
 	"slices"
 
-	stdmath "math"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
@@ -41,52 +40,24 @@ type npcUpdate struct {
 	laneHolderID   int64
 }
 
-const (
-	// The physics system damps velocity every step, so an npc settles at a cruising speed
-	// of steeringGain/(steeringGain+2) of desiredSpeed (the 2 is the linear damping rate).
-	desiredSpeed = float32(0.15)
-	maxSpeed     = constants.WalkSpeed
+// maxSpeed is the fastest an npc walks, which is the speed that every walking body shares.
+const maxSpeed = constants.WalkSpeed
 
-	// steeringGain is how quickly velocity converges on the desired velocity. A low gain
-	// makes the npc drift in its old direction for a long time after a waypoint changes.
-	steeringGain = float32(8.0)
-	maxForce     = float32(2.0)
-
-	slowingRadius = float32(80.0)
-	maxTurnRate   = float32(6.0)
-
-	// Within cornerRadius of an intermediate waypoint the npc slows in proportion to how
-	// sharply the path turns there, down to minCornerSpeedFactor for a right angle or more.
-	// Momentum carries the npc past a corner, and a one-tile corridor has almost no slack.
-	cornerRadius         = float32(48.0)
-	minCornerSpeedFactor = float32(0.25)
-
-	// arrivalRadius is how close an npc gets to where it is going before it has arrived.
-	arrivalRadius = float32(30)
-
-	// A body at rest within reach of an npc's target is standing on it, and
-	// occupiedTargetMargin is how far short of touching that body the npc may come to
-	// rest and have arrived.
-	occupiedTargetMargin = float32(40.0)
-
-	// An npc that avoidance has slowed to less than impededSpeedFactor of the speed it
-	// wants to go at is stopped by the body in its way.
-	impededSpeedFactor = float32(0.5)
-
-	// cruiseFactor is the fraction of the velocity an npc is steered toward that it settles
-	// at if nothing is in its way.
-	cruiseFactor = steeringGain / (steeringGain + physics.LinearDamping)
-)
+// cruiseFactor returns the fraction of the velocity an npc is steered toward that it settles
+// at if nothing is in its way. The physics system damps velocity every step, so it is less
+// than the whole of it.
+func cruiseFactor(steering *world.SteeringTuning) float32 {
+	return steering.Gain / (steering.Gain + physics.LinearDamping)
+}
 
 // chooseDestination forgets the blocked spots that have cleared, picks the place near its
 // target that the npc walks to, and keeps track of how long it has gone without getting
 // anywhere.
 func (u *npcUpdate) chooseDestination() {
-	releaseSpots(u.path, u.s.crowd, u.entity, u.elapsedMs)
+	releaseSpots(u.path, u.s.crowd, u.entity, u.elapsedMs, &u.s.Tuning.Patience)
 
 	// An npc with nowhere to go moves out of the way of one that it has stopped
 	u.path.stepAside.cooldownMs = max(0, u.path.stepAside.cooldownMs-u.elapsedMs)
-
 	// Several npcs sent to one target each walk to a place of their own near it
 	u.path.destination.cooldownMs = max(0, u.path.destination.cooldownMs-u.elapsedMs)
 
@@ -101,11 +72,11 @@ func (u *npcUpdate) chooseDestination() {
 	occupied := !retargeted && u.path.destination.cooldownMs == 0 && u.s.destinationOccupied(u.entity, *u.path.destination.position)
 
 	if retargeted || occupied {
-		u.path.destination.choose(u.s.destination(u.entity, u.position, *target), *target)
+		u.path.destination.choose(u.s.destination(u.entity, u.position, *target), *target, &u.s.Tuning.Destinations)
 	}
 
 	// An npc that has not left the place where it last got somewhere is stuck
-	u.path.track(u.position, retargeted, u.elapsedMs)
+	u.path.track(u.position, retargeted, u.elapsedMs, &u.s.Tuning.Patience)
 }
 
 // chooseGoal decides where the npc walks to in this update: its destination, or a spot out
@@ -279,18 +250,6 @@ func (u *npcUpdate) mayEnter(route []int) bool {
 	return true
 }
 
-const (
-	// routeRefreshMs is how long an npc follows the nodes it planned its way through
-	// before it searches for them again. Nothing tells it that a shorter way has opened
-	// that does not change the mesh or a lock, and this is how soon it finds out.
-	routeRefreshMs = int64(500)
-
-	// fallbackRefreshMs is how long it follows a way that is not clear of its blocked
-	// spots, having found none that is. Whether one is clear depends on where it stands,
-	// so it looks again sooner.
-	fallbackRefreshMs = int64(100)
-)
-
 // follow returns the way from where the npc is through what is left of the nodes it last
 // planned its way through, to where that way ended. The flag is false if it is no longer in
 // any of them, having been pushed or carried out of them, or if it has followed them for
@@ -298,9 +257,9 @@ const (
 func (u *npcUpdate) follow() (waypoints []math.Vector, route []int, _ bool) {
 	planned := &u.path.planned
 
-	limitMs := routeRefreshMs
+	limitMs := u.s.Tuning.Steering.RouteRefreshMs
 	if planned.fallback {
-		limitMs = fallbackRefreshMs
+		limitMs = u.s.Tuning.Steering.FallbackRefreshMs
 	}
 
 	planned.ageMs += u.elapsedMs
@@ -336,19 +295,20 @@ func (u *npcUpdate) follow() (waypoints []math.Vector, route []int, _ bool) {
 // approachVelocity returns the velocity that takes the npc toward a waypoint with nothing in
 // its way. It slows down on the way in to the last waypoint, and for a corner at any other.
 func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
+	steering := &u.s.Tuning.Steering
 	toWaypoint := waypoint.Sub(u.position)
-	speed := desiredSpeed
+	speed := steering.DesiredSpeed
 
 	if len(u.path.Waypoints) == 1 {
 		// Slow down on the way in to the target
-		if distance := toWaypoint.Len(); distance < slowingRadius {
-			speed *= distance / slowingRadius
+		if distance := toWaypoint.Len(); distance < steering.SlowingRadius {
+			speed *= distance / steering.SlowingRadius
 		}
-	} else if distance := toWaypoint.Len(); distance < cornerRadius {
+	} else if distance := toWaypoint.Len(); distance < steering.CornerRadius {
 		afterCorner := u.path.Waypoints[1].Sub(waypoint)
 		alignment := toWaypoint.Normalize().Dot(afterCorner.Normalize())
-		cornerFactor := max(minCornerSpeedFactor, alignment)
-		speed *= cornerFactor + (1-cornerFactor)*(distance/cornerRadius)
+		cornerFactor := max(steering.MinCornerSpeedFactor, alignment)
+		speed *= cornerFactor + (1-cornerFactor)*(distance/steering.CornerRadius)
 	}
 
 	return toWaypoint.Normalize().Muls(speed)
@@ -358,8 +318,11 @@ func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
 // the bodies around it, if it is one that does. It returns the adjusted velocity and the
 // body that has stopped the npc, with a flag that is false if none has.
 func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoidanceNeighbor, blocked bool) {
+	steering, avoidance := &u.s.Tuning.Steering, &u.s.Tuning.Avoidance
+	settle := cruiseFactor(steering)
+
 	// The velocity that the npc settles at if nothing is in its way
-	cruise := preferred.Muls(cruiseFactor)
+	cruise := preferred.Muls(settle)
 
 	// Every velocity weighed below is one the npc would settle at, and none is faster
 	// than this one
@@ -370,7 +333,7 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 	approaches := u.s.approaches
 
 	if u.path.Behavior.traits().avoids {
-		nearby := u.s.Mesh().Within(u.position, avoidanceLookahead, u.s.nearby[:0])
+		nearby := u.s.Mesh().Within(u.position, avoidance.Lookahead, u.s.nearby[:0])
 		u.s.nearby = nearby
 
 		walkable := func(point math.Vector) bool {
@@ -378,13 +341,14 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 		}
 
 		avoiding := avoid(
+			avoidance,
 			u.position, u.body.LinearVelocity, preferred,
 			approaches, walkable,
 			u.path.Behavior.traits().sidesteps,
-			desiredSpeed, cruiseFactor,
+			steering.DesiredSpeed, settle,
 		)
 
-		if avoiding.Len() < impededSpeedFactor*preferred.Len() {
+		if avoiding.Len() < steering.ImpededSpeedFactor*preferred.Len() {
 			if _, i := firstApproach(approaches, cruise); i >= 0 {
 				by, blocked = reach[i], true
 			}
@@ -394,8 +358,8 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 
 	// An npc that is making less than half its speed with a body right in front of it is
 	// stopped by that body, whether it is pushing against the body or being pushed back
-	if !blocked && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
-		if t, i := firstApproach(approaches, cruise); t <= avoidanceMinTimeMs && i >= 0 {
+	if !blocked && u.body.LinearVelocity.Len() < steering.ImpededSpeedFactor*cruise.Len() {
+		if t, i := firstApproach(approaches, cruise); t <= avoidance.MinTimeMs && i >= 0 {
 			by, blocked = reach[i], true
 		}
 	}
@@ -403,25 +367,20 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 	return preferred, by, blocked
 }
 
-const (
-	// A shove npc that a body has stopped for shoveLeanDelayMs turns shoveLeanAngle to its
-	// right, where the mesh extends that way.
-	shoveLeanDelayMs = int64(250)
-	shoveLeanAngle   = float32(stdmath.Pi / 3)
-)
-
 // lean turns the velocity of an npc that walks into bodies to its right once one has stopped
 // it, so that two of them pushing against each other slide past instead of staying nose to
-// nose. It only turns the npc where the navigation mesh extends that way.
+// nose, once a body has stopped it for the shove lean delay of the avoidance tuning. It only
+// turns the npc where the navigation mesh extends that way.
 func (u *npcUpdate) lean(preferred math.Vector, blocked bool) math.Vector {
-	if !u.path.Behavior.traits().leans || !blocked || u.path.BlockedMs < shoveLeanDelayMs {
+	avoidance := &u.s.Tuning.Avoidance
+	if !u.path.Behavior.traits().leans || !blocked || u.path.BlockedMs < avoidance.ShoveLeanDelayMs {
 		return preferred
 	}
 
-	lean := preferred.Rotate(shoveLeanAngle)
+	lean := preferred.Rotate(avoidance.ShoveLeanAngle)
 
-	u.s.nearby = u.s.Mesh().Within(u.position, avoidanceLookahead, u.s.nearby[:0])
-	if navmesh.OnMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidanceLookahead))) {
+	u.s.nearby = u.s.Mesh().Within(u.position, avoidance.Lookahead, u.s.nearby[:0])
+	if navmesh.OnMesh(u.s.nearby, u.position.Add(lean.Normalize().Muls(avoidance.Lookahead))) {
 		return lean
 	}
 
@@ -456,10 +415,10 @@ func (u *npcUpdate) updateBlocked(by avoidanceNeighbor, blocked bool) {
 
 	// Each time its patience runs out, an npc that reroutes gives up on getting past
 	// a body that is not going anywhere. A body that is moving is left to avoidance.
-	patience := u.path.patience()
+	patience := u.path.patience(&u.s.Tuning.Patience)
 	outOfPatience := u.path.BlockedMs/patience > previousMs/patience
 
-	if !u.steppingAside && u.path.BlockedMs >= settlePatience*patience && u.s.standing(by) && by.Position.Sub(*u.goal).Len() < settleRadius {
+	if !u.steppingAside && u.path.BlockedMs >= u.s.Tuning.Patience.SettlePatience*patience && u.s.standing(by) && by.Position.Sub(*u.goal).Len() < settleRadius {
 		// A body with nowhere to go is in the way this close to where the npc was
 		// going, so this is as close as it gets
 		u.path.Target = nil
@@ -471,14 +430,15 @@ func (u *npcUpdate) updateBlocked(by avoidanceNeighbor, blocked bool) {
 			u.path.stepAside.position = nil
 		}
 	} else if u.path.Behavior.traits().reroutes && outOfPatience && by.Velocity.Len() < constants.RestingSpeed && !u.s.waitsFor(u.entity, by.Entity) {
-		blockSpot(u.path, by.Position)
+		blockSpot(u.path, by.Position, &u.s.Tuning.Patience)
 	}
 }
 
 // steer accelerates the npc toward the velocity it would like to move at.
 func (u *npcUpdate) steer(preferred math.Vector) {
 	match := VelocityMatch{Velocity: &u.body.LinearVelocity, Desired: preferred}
-	force := match.Calculate().Muls(steeringGain).ClampLen(maxForce)
+	steering := &u.s.Tuning.Steering
+	force := match.Calculate().Muls(steering.Gain).ClampLen(steering.MaxForce)
 
 	dt := float32(u.elapsedMs) / 1000.0
 	u.body.LinearVelocity = u.body.LinearVelocity.Add(force.Muls(dt))
@@ -486,7 +446,8 @@ func (u *npcUpdate) steer(preferred math.Vector) {
 	u.body.LinearVelocity = u.body.LinearVelocity.ClampLen(maxSpeed)
 }
 
-// turn turns the npc toward the direction it is moving in, no faster than maxTurnRate.
+// turn turns the npc toward the direction it is moving in, no faster than the steering's
+// maximum turn rate.
 func (u *npcUpdate) turn() {
 	v := u.body.LinearVelocity
 	if v.Len() <= 0.0001 {
@@ -496,7 +457,7 @@ func (u *npcUpdate) turn() {
 	targetAngle := walking.Facing(v)
 
 	dt := float32(u.elapsedMs) / 1000.0
-	maxDelta := maxTurnRate * dt
+	maxDelta := u.s.Tuning.Steering.MaxTurnRate * dt
 	current := u.body.Orient
 	delta := math.Clamp(math.ShortestAngleDiff(current, targetAngle), -maxDelta, maxDelta)
 
@@ -511,9 +472,9 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 		return
 	}
 
-	radius := arrivalRadius
+	radius := u.s.Tuning.Steering.ArrivalRadius
 	if u.steppingAside {
-		radius = stepAsideArrivalRadius
+		radius = u.s.Tuning.StepAside.ArrivalRadius
 	}
 	arrived := waypoint.Sub(u.body.Position).Len() < radius
 
@@ -522,7 +483,7 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 	if u.path.Behavior.traits().avoids && u.body.LinearVelocity.Len() < constants.RestingSpeed {
 		for _, neighbor := range u.s.crowd.around(u.entity, waypoint, avoidanceRadius) {
 			occupied := neighbor.Position.Sub(waypoint).Len() < avoidanceRadius && neighbor.Velocity.Len() < constants.RestingSpeed
-			if occupied && neighbor.Position.Sub(u.body.Position).Len() < avoidanceRadius+occupiedTargetMargin {
+			if occupied && neighbor.Position.Sub(u.body.Position).Len() < avoidanceRadius+u.s.Tuning.Steering.OccupiedTargetMargin {
 				arrived = true
 			}
 		}
@@ -536,9 +497,7 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 	}
 }
 
-const (
-	// An npc settles for where it is once a body with nowhere to go, within settleRadius of
-	// where the npc is going, has stopped it for settlePatience times its patience.
-	settleRadius   = 2 * destinationSpacing
-	settlePatience = 2
-)
+// An npc settles for where it is once a body with nowhere to go, within settleRadius of where
+// the npc is going, has stopped it for the settle patience of the tuning times its patience.
+// The radius is two of the places that npcs walking to a target are kept apart.
+const settleRadius = 2 * destinationSpacing

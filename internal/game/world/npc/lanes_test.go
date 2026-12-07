@@ -14,7 +14,8 @@ import (
 func TestLaneReservations(t *testing.T) {
 	a, b := entity.Entity{ID: 1}, entity.Entity{ID: 2}
 
-	r := newLaneReservations()
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
 	r.advance()
 
 	leg := navmesh.LaneLeg{Lane: 7, Enters: true, In: v(0, 0), Leaves: true, Out: v(0, 100)}
@@ -43,7 +44,8 @@ func TestLaneReservations(t *testing.T) {
 }
 
 func TestLaneReservationsRetreatFromStart(t *testing.T) {
-	r := newLaneReservations()
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
 	r.advance()
 
 	r.claim(entity.Entity{ID: 1}, v(0, 50), navmesh.LaneCrossing{Inside: true, Legs: []navmesh.LaneLeg{{Lane: 3, Leaves: true, Out: v(0, 100)}}})
@@ -52,7 +54,8 @@ func TestLaneReservationsRetreatFromStart(t *testing.T) {
 }
 
 func TestLaneReservationsOpposingAndAhead(t *testing.T) {
-	r := newLaneReservations()
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
 	r.advance()
 
 	north, south := v(0, 0), v(0, 200)
@@ -90,8 +93,14 @@ func TestLaneReservationsOpposingAndAhead(t *testing.T) {
 }
 
 func TestSameLanePoint(t *testing.T) {
-	assert.True(t, sameLanePoint(v(0, 0), v(lanePointTolerance, 0)))
-	assert.False(t, sameLanePoint(v(0, 0), v(lanePointTolerance+1, 0)))
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
+
+	assert.True(t, r.same(v(0, 0), v(lanes.PointTolerance, 0)))
+	assert.False(t, r.same(v(0, 0), v(lanes.PointTolerance+1, 0)))
+
+	lanes.PointTolerance = 40
+	assert.True(t, r.same(v(0, 0), v(lanes.PointTolerance, 0)), "a change is seen at once")
 }
 
 func TestNpcsLetGoOfLanesWhenTheMeshIsBuiltAgain(t *testing.T) {

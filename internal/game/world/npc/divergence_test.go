@@ -80,7 +80,7 @@ func TestFollowedWaysAreNearlyAlwaysTheWaysASearchWouldGive(t *testing.T) {
 	// The crowd is one that walks, and most of its ways are followed and not searched for
 	require.Greater(t, given, 20000)
 	assert.Greater(t, followed*10, given*8, "%d of %d ways were followed", followed, given)
-	assert.Less(t, oldest, npc.RouteRefreshMs, "no nodes are followed for longer than they are kept")
+	assert.Less(t, oldest, scene.World.Tuning.Steering.RouteRefreshMs, "no nodes are followed for longer than they are kept")
 
 	// Measured at 0.45% and 0.05% when this was written. A change that takes these past the
 	// bounds has made the nodes an npc holds go stale, and it walks ways that are no

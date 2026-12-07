@@ -7,10 +7,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
-// RouteRefreshMs is how long an npc follows the nodes it holds, for the tests outside the
-// package.
-const RouteRefreshMs = routeRefreshMs
-
 // HeldWay is the way an npc was given on the last update, beside the way a search from
 // where it stood would have given it.
 type HeldWay struct {

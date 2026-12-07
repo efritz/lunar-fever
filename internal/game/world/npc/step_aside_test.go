@@ -17,11 +17,11 @@ func TestAskers(t *testing.T) {
 	blocker := sim.addNpc()
 	second := sim.addNpc()
 
-	sim.npc.path.BlockedBy, sim.npc.path.BlockedMs = blocker.entity, stepAsideDelayMs-1
+	sim.npc.path.BlockedBy, sim.npc.path.BlockedMs = blocker.entity, s.Tuning.StepAside.DelayMs-1
 	assert.Empty(t, s.askers(), "not stopped for long enough")
 
-	sim.npc.path.BlockedMs = stepAsideDelayMs
-	second.path.BlockedBy, second.path.BlockedMs = blocker.entity, stepAsideDelayMs+100
+	sim.npc.path.BlockedMs = s.Tuning.StepAside.DelayMs
+	second.path.BlockedBy, second.path.BlockedMs = blocker.entity, s.Tuning.StepAside.DelayMs+100
 	assert.Equal(t, map[entity.Entity]entity.Entity{blocker.entity: second.entity}, s.askers(), "the one stopped longest asks")
 }
 
@@ -40,8 +40,8 @@ func TestStepAsidePoint(t *testing.T) {
 
 	point, ok := s.stepAsidePoint(npc, position, askerEntity)
 	require.True(t, ok)
-	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), minStepAsideClearance)
-	assert.LessOrEqual(t, point.Sub(position).Len(), maxStepAsideDistance)
+	assert.GreaterOrEqual(t, math.PointToSegmentDistance(point, maps.TileCenter(3, 6), maps.TileCenter(3, 10)), s.Tuning.StepAside.MinClearance)
+	assert.LessOrEqual(t, point.Sub(position).Len(), s.Tuning.StepAside.MaxDistance)
 	assert.LessOrEqual(t, sim.offMeshDistance(point), constants.WalkableTolerance)
 
 	// Nothing to make way for without a path

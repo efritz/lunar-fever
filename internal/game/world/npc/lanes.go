@@ -6,19 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
-)
-
-const (
-	// laneRequestDistance is how far along its path from the mouth of a lane an npc claims
-	// the lane for the way it is going.
-	laneRequestDistance = float32(160)
-
-	// laneStandoff is how far short of the mouth of a lane an npc waits while npcs are
-	// coming through the other way, so that they have room to get out past it.
-	laneStandoff = float32(96)
-
-	// lanePointTolerance is how far apart two ends of a lane may be and still be the same.
-	lanePointTolerance = float32(16)
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // laneHolder is an npc that is in a lane or about to go into it.
@@ -34,10 +22,13 @@ type laneHolder struct {
 type laneReservations struct {
 	holders map[int]map[entity.Entity]laneHolder
 	frame   int64
+
+	// tuning is the world's, read on every call so that a change is seen at once.
+	tuning *world.LanesTuning
 }
 
-func newLaneReservations() *laneReservations {
-	return &laneReservations{holders: map[int]map[entity.Entity]laneHolder{}}
+func newLaneReservations(tuning *world.LanesTuning) *laneReservations {
+	return &laneReservations{holders: map[int]map[entity.Entity]laneHolder{}, tuning: tuning}
 }
 
 // advance begins a new update. An npc that did not claim a lane during the last one no
@@ -88,8 +79,9 @@ func (r *laneReservations) retreat(npc entity.Entity, lane int, position math.Ve
 	return holder.leg.In.Sub(position).Len(), true
 }
 
-func sameLanePoint(a, b math.Vector) bool {
-	return a.Sub(b).Len() <= lanePointTolerance
+// same returns true if two ends of a lane are close enough to be the same.
+func (r *laneReservations) same(a, b math.Vector) bool {
+	return a.Sub(b).Len() <= r.tuning.PointTolerance
 }
 
 // ahead returns the closest npc that is on its way into the first lane of a crossing by the
@@ -101,7 +93,7 @@ func (r *laneReservations) ahead(npc entity.Entity, position math.Vector, crossi
 
 	leg := crossing.Legs[0]
 	for other, holder := range r.holders[leg.Lane] { //nolint:simulation_determinism // picks the closest, and the lower id of two equally close
-		if other == npc || holder.inside || !holder.leg.Enters || !leg.Enters || !sameLanePoint(holder.leg.In, leg.In) || !counts(other) {
+		if other == npc || holder.inside || !holder.leg.Enters || !leg.Enters || !r.same(holder.leg.In, leg.In) || !counts(other) {
 			continue
 		}
 
@@ -117,7 +109,7 @@ func (r *laneReservations) ahead(npc entity.Entity, position math.Vector, crossi
 // would meet head on. The flag is false if there is none. Only the holders that the given
 // function accepts count.
 func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, crossing navmesh.LaneCrossing, counts func(entity.Entity) bool) (entity.Entity, bool) {
-	same := sameLanePoint
+	same := r.same
 
 	var closest entity.Entity
 	closestDistance, found := float32(0), false
@@ -161,7 +153,7 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	if !crossing.Inside {
 		distance = math.DistanceAlongPath(path, crossing.Entry)
 	}
-	if distance > laneRequestDistance {
+	if distance > u.s.Tuning.Lanes.RequestDistance {
 		return
 	}
 
@@ -193,7 +185,7 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 
 	if wait {
 		u.waitingForLane, u.laneHolderID = true, holder.ID
-		u.path.Waypoints = math.TruncatePath(path, max(0, distance-laneStandoff))
+		u.path.Waypoints = math.TruncatePath(path, max(0, distance-u.s.Tuning.Lanes.Standoff))
 	} else {
 		u.s.lanes.claim(u.entity, u.position, crossing)
 	}
@@ -216,5 +208,5 @@ func (s *npcMovementSystem) holdsLane(entity.Entity) bool {
 // somewhere. The claim of one that is stuck is not worth waiting for.
 func (s *npcMovementSystem) holdsFirm(npc entity.Entity) bool {
 	component, ok := s.PathfindingComponentManager.GetComponent(npc)
-	return ok && !component.Behavior.traits().givesWay && !component.Stuck()
+	return ok && !component.Behavior.traits().givesWay && !component.Stuck(&s.Tuning.Patience)
 }

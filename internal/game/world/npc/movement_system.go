@@ -77,7 +77,7 @@ func (s *npcMovementSystem) onPossessed(e world.EntityPossessedEvent) {
 }
 
 func newMovementSystem(ctx *world.World) *npcMovementSystem {
-	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations(), crowd: newCrowd()}
+	s := &npcMovementSystem{World: ctx, PathfindingComponentManager: NewComponents(ctx), lanes: newLaneReservations(&ctx.Tuning.Lanes), crowd: newCrowd()}
 	s.unlocked = func(node int) bool { return !ctx.NodeLocked(node) }
 
 	return s
@@ -88,7 +88,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 	// numbers them afresh, so what was held of the old one means nothing now.
 	if s.navigation != s.World.Navigation() {
 		s.navigation = s.World.Navigation()
-		s.lanes = newLaneReservations()
+		s.lanes = newLaneReservations(&s.Tuning.Lanes)
 
 		for _, entity := range s.NpcCollection.Entities() {
 			if path, ok := s.PathfindingComponentManager.GetComponent(entity); ok {

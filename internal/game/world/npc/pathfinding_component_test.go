@@ -7,17 +7,19 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestNewPathfindingComponent(t *testing.T) {
+	patience := world.DefaultPatienceTuning()
 	component := newPathfindingComponent(BehaviorHold)
 
 	assert.Equal(t, BehaviorHold, component.Behavior)
 	assert.Nil(t, component.Target)
 	assert.Less(t, component.laneRetreat, float32(0), "an npc that has not moved is not in a lane")
-	assert.Equal(t, DefaultPatienceMs, component.patience())
-	assert.False(t, component.Stuck())
+	assert.Equal(t, patience.DefaultMs, component.patience(&patience))
+	assert.False(t, component.Stuck(&patience))
 }
 
 // Every field but the behavior and patience goes back to what a new component has. The
@@ -79,37 +81,39 @@ func TestProgressStoppedBy(t *testing.T) {
 }
 
 func TestProgressTrack(t *testing.T) {
+	patience := world.DefaultPatienceTuning()
 	start := math.Vector{100, 100}
 	var progress Progress
 
-	progress.track(start, true, 16)
+	progress.track(start, true, 16, &patience)
 	assert.Equal(t, int64(0), progress.StuckMs, "an npc with a new place to go is not stuck")
 
-	progress.track(start.Add(math.Vector{stuckRadius / 2, 0}), false, 16)
-	progress.track(start.Add(math.Vector{0, stuckRadius / 2}), false, 16)
+	progress.track(start.Add(math.Vector{patience.StuckRadius / 2, 0}), false, 16, &patience)
+	progress.track(start.Add(math.Vector{0, patience.StuckRadius / 2}), false, 16, &patience)
 	assert.Equal(t, int64(32), progress.StuckMs, "shuffling about where it was does not count as getting somewhere")
 
-	away := start.Add(math.Vector{stuckRadius + 1, 0})
-	progress.track(away, false, 16)
+	away := start.Add(math.Vector{patience.StuckRadius + 1, 0})
+	progress.track(away, false, 16, &patience)
 	assert.Equal(t, int64(0), progress.StuckMs)
 
-	progress.track(away.Add(math.Vector{-stuckRadius / 2, 0}), false, 16)
+	progress.track(away.Add(math.Vector{-patience.StuckRadius / 2, 0}), false, 16, &patience)
 	assert.Equal(t, int64(16), progress.StuckMs, "the distance is measured from where it last got to")
 
-	progress.track(away, true, 16)
+	progress.track(away, true, 16, &patience)
 	assert.Equal(t, int64(0), progress.StuckMs)
 }
 
 func TestDestinationState(t *testing.T) {
+	destinations := world.DefaultDestinationsTuning()
 	target, other, place := math.Vector{10, 20}, math.Vector{30, 40}, math.Vector{12, 20}
 	var destination destinationState
 
 	assert.False(t, destination.chosenFor(target))
 	assert.False(t, destination.chosenFor(math.Vector{}), "no place has been chosen for the zero target either")
 
-	destination.choose(place, target)
+	destination.choose(place, target, &destinations)
 	assert.Equal(t, place, *destination.position)
-	assert.Equal(t, destinationCooldownMs, destination.cooldownMs)
+	assert.Equal(t, destinations.CooldownMs, destination.cooldownMs)
 	assert.True(t, destination.chosenFor(target))
 	assert.False(t, destination.chosenFor(other))
 
@@ -118,15 +122,16 @@ func TestDestinationState(t *testing.T) {
 }
 
 func TestPathfindingComponentPatience(t *testing.T) {
+	patience := world.DefaultPatienceTuning()
 	component := &PathfindingComponent{}
-	assert.Equal(t, DefaultPatienceMs, component.patience())
-	assert.False(t, component.Stuck())
+	assert.Equal(t, patience.DefaultMs, component.patience(&patience))
+	assert.False(t, component.Stuck(&patience))
 
-	component.BlockedMs = DefaultPatienceMs
-	component.StuckMs = DefaultPatienceMs - 1
-	assert.False(t, component.Stuck())
+	component.BlockedMs = patience.DefaultMs
+	component.StuckMs = patience.DefaultMs - 1
+	assert.False(t, component.Stuck(&patience))
 
 	component = &PathfindingComponent{Patience: 100, Progress: Progress{BlockedMs: 99, StuckMs: 100}}
-	assert.Equal(t, int64(100), component.patience())
-	assert.True(t, component.Stuck())
+	assert.Equal(t, int64(100), component.patience(&patience))
+	assert.True(t, component.Stuck(&patience))
 }

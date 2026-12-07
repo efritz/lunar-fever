@@ -8,35 +8,14 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 )
 
-const (
-	// stepAsideDelayMs is how long an npc must have been stopped by an npc with nowhere to go
-	// before that npc moves out of its way.
-	stepAsideDelayMs = int64(300)
-
-	// stepAsideCooldownMs is how long an npc waits after choosing a place to step aside to,
-	// or failing to find one, before it looks for another.
-	stepAsideCooldownMs = int64(1000)
-
-	// stepAsideArrivalRadius is how close an npc gets to the place it is stepping aside to.
-	stepAsideArrivalRadius = float32(12)
-
-	// An npc steps aside to a place at least minStepAsideClearance from the path of the npc
-	// it is making way for, and prefers one stepAsideClearance from it. It looks no further
-	// than maxStepAsideDistance in a straight line and maxStepAsideLength on foot.
-	minStepAsideClearance = float32(44)
-	stepAsideClearance    = avoidanceRadius + 16
-	maxStepAsideDistance  = float32(448)
-	maxStepAsideLength    = float32(640)
-
-	// stepAsideClearanceCost is how many units an npc will walk to stand one unit further
-	// from the path it is making way for, up to stepAsideClearance.
-	stepAsideClearanceCost = float32(4)
-
-	// stepAsidePathLength is how much of a path an npc making way for it keeps clear of.
-	stepAsidePathLength = float32(480)
-)
+// An npc steps aside to a place at least the minimum clearance of the world's StepAsideTuning
+// from the path of the npc it is making way for, and prefers one stepAsideClearance from it,
+// which is a body's room and a little more.
+const stepAsideClearance = avoidanceRadius + 16
 
 var (
+	// The places an npc looks at around it, as rings of directions: the shape of what it
+	// searches, and not a number to tune.
 	stepAsideRingRadii      = []float32{64, 96, 128, 192, 256, 384}
 	stepAsideRingDirections = 16
 )
@@ -56,7 +35,7 @@ func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
 
 	for _, npc := range s.NpcCollection.Entities() {
 		component, ok := s.PathfindingComponentManager.GetComponent(npc)
-		if !ok || component.BlockedMs < stepAsideDelayMs {
+		if !ok || component.BlockedMs < s.Tuning.StepAside.DelayMs {
 			continue
 		}
 
@@ -74,6 +53,8 @@ func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
 // the other npc's path and of every other body, and that the npc can reach without passing
 // the other npc.
 func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vector, asker entity.Entity) (math.Vector, bool) {
+	tuning := &s.Tuning.StepAside
+
 	askerPhysics, ok := s.PhysicsComponentManager.GetComponent(asker)
 	if !ok {
 		return math.Vector{}, false
@@ -88,14 +69,14 @@ func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vect
 		return math.Vector{}, false
 	}
 	start := askerPhysics.Body.Position
-	ahead := math.TruncatePath(append([]math.Vector{start}, askerPathfinding.Waypoints...), stepAsidePathLength)
+	ahead := math.TruncatePath(append([]math.Vector{start}, askerPathfinding.Waypoints...), tuning.PathLength)
 	path := append([]math.Vector{start}, ahead...)
 
 	clearance := func(point math.Vector) float32 {
 		return math.DistanceToPath(point, path)
 	}
 
-	triangles := s.Mesh().Within(position, maxStepAsideDistance, nil)
+	triangles := s.Mesh().Within(position, tuning.MaxDistance, nil)
 
 	// Look around the npc, and at the corners and middles of the triangles near it
 	var candidates []math.Vector
@@ -113,23 +94,23 @@ func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vect
 	// The npc cannot get past the one it has stopped
 	blocked := []navmesh.Obstruction{{Position: askerPhysics.Body.Position, Reach: avoidanceRadius}}
 
-	// No place further than maxStepAsideDistance is looked at, so the bodies that could be
+	// No place further than the maximum distance is looked at, so the bodies that could be
 	// standing on one are no further than that and the room a body takes.
-	neighbors := s.crowd.around(npc, position, maxStepAsideDistance+avoidanceRadius+4)
+	neighbors := s.crowd.around(npc, position, tuning.MaxDistance+avoidanceRadius+4)
 
 	best, bestCost, found := math.Vector{}, float32(0), false
 
 candidates:
 	for _, candidate := range candidates {
 		distance := candidate.Sub(position).Len()
-		if distance < stepAsideArrivalRadius || distance > maxStepAsideDistance {
+		if distance < tuning.ArrivalRadius || distance > tuning.MaxDistance {
 			continue
 		}
 
 		// Walking there costs at least the straight line distance
 		pathClearance := clearance(candidate)
-		clearanceCost := stepAsideClearanceCost * max(0, stepAsideClearance-pathClearance)
-		if pathClearance < minStepAsideClearance || (found && distance+clearanceCost >= bestCost) {
+		clearanceCost := tuning.ClearanceCost * max(0, stepAsideClearance-pathClearance)
+		if pathClearance < tuning.MinClearance || (found && distance+clearanceCost >= bestCost) {
 			continue
 		}
 
@@ -145,7 +126,7 @@ candidates:
 
 		// The mesh may not reach all the way to the place
 		length, ok := s.Mesh().Walk(position, candidate, blocked)
-		if !ok || length > maxStepAsideLength {
+		if !ok || length > tuning.MaxLength {
 			continue
 		}
 
@@ -168,5 +149,5 @@ func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
 		}
 	}
 
-	u.path.stepAside.cooldownMs = stepAsideCooldownMs
+	u.path.stepAside.cooldownMs = u.s.Tuning.StepAside.CooldownMs
 }

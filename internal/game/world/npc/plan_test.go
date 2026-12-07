@@ -277,7 +277,7 @@ func TestPlanSearchesAgainOnceTheNodesItHoldsAreOld(t *testing.T) {
 		require.Less(t, followed, 1000)
 	}
 
-	assert.Equal(t, int((routeRefreshMs-1)/u.elapsedMs), followed, "for every update short of half a second")
+	assert.Equal(t, int((u.s.Tuning.Steering.RouteRefreshMs-1)/u.elapsedMs), followed, "for every update short of half a second")
 	assert.Zero(t, u.path.planned.ageMs, "and are new again")
 }
 
@@ -309,5 +309,5 @@ func TestPlanSearchesAgainSoonerForAWayThatIsNotClear(t *testing.T) {
 		require.Less(t, followed, 1000)
 	}
 
-	assert.Equal(t, int((fallbackRefreshMs-1)/u.elapsedMs), followed, "for every update short of a tenth of a second")
+	assert.Equal(t, int((u.s.Tuning.Steering.FallbackRefreshMs-1)/u.elapsedMs), followed, "for every update short of a tenth of a second")
 }

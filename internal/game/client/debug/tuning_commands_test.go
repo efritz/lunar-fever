@@ -36,12 +36,32 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 39, "every number of the motes, of the body, of the rover, and of the air")
+	assert.Len(t, lines, 86, "every number of the motes, of the body, of the rover, of the air, and of how an npc moves")
 	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "rover.straighten_rate = 3", lines[31])
 	assert.Equal(t, "air.refill_per_second = 0.05", lines[32])
-	assert.Equal(t, "air.min_burst_strength = 0.02", lines[len(lines)-1])
+	assert.Equal(t, "air.min_burst_strength = 0.02", lines[38])
+	assert.Equal(t, "steering.desired_speed = 0.15", lines[39])
+	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-1])
+}
+
+func TestTuningCommandsReadAndChangeTheNumbersOfNpcMovement(t *testing.T) {
+	numbers := world.DefaultTuning()
+
+	reply, _ := tuningCommand(&numbers, "get steering.gain avoidance.horizon_ms patience.default_ms lanes.standoff step_aside.cooldown_ms destinations.detour_factor")
+	assert.Equal(t, "steering.gain = 8\navoidance.horizon_ms = 1200\npatience.default_ms = 1500\nlanes.standoff = 96\nstep_aside.cooldown_ms = 1000\ndestinations.detour_factor = 1.5", reply)
+
+	reply, _ = tuningCommand(&numbers, "set steering.max_turn_rate 3")
+	assert.Equal(t, "steering.max_turn_rate = 3", reply)
+	assert.Equal(t, float32(3), numbers.Steering.MaxTurnRate)
+
+	reply, _ = tuningCommand(&numbers, "set patience.default_ms 900")
+	assert.Equal(t, "patience.default_ms = 900", reply)
+	assert.Equal(t, int64(900), numbers.Patience.DefaultMs)
+
+	reply, _ = tuningCommand(&numbers, "set patience.default_ms 1.5")
+	assert.Contains(t, reply, "is a whole number")
 }
 
 func TestTuningCommandsReadAndChangeTheNumbersOfTheBody(t *testing.T) {

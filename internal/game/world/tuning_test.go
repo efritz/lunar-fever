@@ -55,6 +55,30 @@ func TestParseTuningTakesTheNumbersOfTheAir(t *testing.T) {
 	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
 }
 
+func TestParseTuningTakesTheNumbersOfNpcMovement(t *testing.T) {
+	parsed, err := ParseTuning([]byte(`{
+		"steering": {"desired_speed": 0.1, "route_refresh_ms": 250},
+		"avoidance": {"horizon_ms": 900, "shove_lean_delay_ms": 100},
+		"patience": {"default_ms": 800, "spot_grace_ms": 1000},
+		"lanes": {"standoff": 64},
+		"step_aside": {"delay_ms": 200, "max_length": 320},
+		"destinations": {"detour_factor": 2}
+	}`))
+	require.NoError(t, err)
+
+	want := DefaultTuning()
+	want.Steering.DesiredSpeed, want.Steering.RouteRefreshMs = 0.1, 250
+	want.Avoidance.HorizonMs, want.Avoidance.ShoveLeanDelayMs = 900, 100
+	want.Patience.DefaultMs, want.Patience.SpotGraceMs = 800, 1000
+	want.Lanes.Standoff = 64
+	want.StepAside.DelayMs, want.StepAside.MaxLength = 200, 320
+	want.Destinations.DetourFactor = 2
+	assert.Equal(t, want, parsed)
+
+	_, err = ParseTuning([]byte(`{"steering": {"speed": 1}}`))
+	assert.ErrorContains(t, err, "steering.speed")
+}
+
 func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx

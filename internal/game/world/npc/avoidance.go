@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // avoidanceNeighbor is a body that an npc should not walk into.
@@ -24,39 +25,18 @@ const (
 	// whichever way they are turned.
 	avoidanceContactRadius = 2*constants.AgentRadius - 4
 
-	// avoidanceHorizonMs is how far ahead a collision matters. A velocity that would not
-	// bring the npc within avoidanceRadius of a body in this time is as good as a free one.
-	avoidanceHorizonMs = float32(1200)
-
-	// avoidanceMinTimeMs is the least time to a collision that an npc accepts. A body takes a
-	// moment to change its velocity, so an npc that kept moving until the last instant would
-	// touch the body it was stopping for.
-	avoidanceMinTimeMs = float32(300)
-
 	// avoidanceMinRelativeSpeed is the least speed at which two bodies can approach one
 	// another and be expected to meet.
 	avoidanceMinRelativeSpeed = float32(0.0001)
-
-	// avoidanceLookahead is how far along a new direction the navigation mesh must extend
-	// for the npc to turn that way.
-	avoidanceLookahead = float32(24)
-
-	// These weigh the reasons to prefer one velocity to another: staying close to the
-	// velocity the npc wants, not changing the velocity it has, and not colliding soon. A
-	// collision avoidanceHorizonMs/2 away costs as much as stopping.
-	avoidancePreferredWeight = float32(1.0)
-	avoidanceCurrentWeight   = float32(0.2)
-	avoidanceCollisionWeight = float32(1.0)
-	avoidanceMaxCollision    = float32(50)
-
-	// avoidanceLeftCost makes passing on the right slightly cheaper than passing on the left,
-	// so that two npcs meeting head on step to opposite sides.
-	avoidanceLeftCost = float32(0.05)
 )
+
+// How far ahead a collision matters, what is weighed in choosing a velocity, and the rest of
+// what an npc is tuned by are the world's AvoidanceTuning.
 
 var (
 	// The directions an npc considers, in radians either side of the one it wants to go in,
-	// and the fractions of the speed it wants to go at.
+	// and the fractions of the speed it wants to go at. They are the shape of what is searched,
+	// and not a number to tune.
 	avoidanceAngles = []float32{
 		15 * stdmath.Pi / 180, 30 * stdmath.Pi / 180, 45 * stdmath.Pi / 180, 60 * stdmath.Pi / 180,
 		75 * stdmath.Pi / 180, 90 * stdmath.Pi / 180, 120 * stdmath.Pi / 180, 150 * stdmath.Pi / 180,
@@ -76,32 +56,33 @@ var (
 // magnitude. A body settles at cruiseFactor of the velocity it is steered toward, so that is
 // the fraction of each velocity used to predict where the npc will be.
 func avoid(
+	tuning *world.AvoidanceTuning,
 	position, velocity, preferred math.Vector,
 	approaches []approach,
 	walkable func(point math.Vector) bool,
 	sidestep bool,
 	referenceSpeed, cruiseFactor float32,
 ) math.Vector {
-	if t, _ := firstApproach(approaches, preferred.Muls(cruiseFactor)); t >= avoidanceHorizonMs {
+	if t, _ := firstApproach(approaches, preferred.Muls(cruiseFactor)); t >= tuning.HorizonMs {
 		return preferred
 	}
 
 	// wanted is what a velocity costs for not being the one preferred or the one the npc has.
 	// It is the least that the velocity can cost: a collision only adds to it.
 	wanted := func(candidate math.Vector) float32 {
-		cost := avoidancePreferredWeight * candidate.Sub(preferred).Len() / referenceSpeed
-		cost += avoidanceCurrentWeight * candidate.Muls(cruiseFactor).Sub(velocity).Len() / referenceSpeed
+		cost := tuning.PreferredWeight * candidate.Sub(preferred).Len() / referenceSpeed
+		cost += tuning.CurrentWeight * candidate.Muls(cruiseFactor).Sub(velocity).Len() / referenceSpeed
 		return cost
 	}
 
 	// cost is wanted with what a collision costs added to it.
 	cost := func(candidate math.Vector, cost float32) float32 {
-		if t, _ := firstApproach(approaches, candidate.Muls(cruiseFactor)); t < avoidanceHorizonMs {
-			penalty := float32(avoidanceMaxCollision)
-			if t >= avoidanceMinTimeMs {
-				penalty = min(penalty, avoidanceHorizonMs/t-1)
+		if t, _ := firstApproach(approaches, candidate.Muls(cruiseFactor)); t < tuning.HorizonMs {
+			penalty := tuning.MaxCollision
+			if t >= tuning.MinTimeMs {
+				penalty = min(penalty, tuning.HorizonMs/t-1)
 			}
-			cost += avoidanceCollisionWeight * penalty
+			cost += tuning.CollisionWeight * penalty
 		}
 
 		return cost
@@ -136,13 +117,13 @@ func avoid(
 				// With y pointing down, a positive rotation turns to the right
 				turned := direction.Rotate(side * angle)
 
-				if !walkable(position.Add(turned.Muls(avoidanceLookahead/2))) || !walkable(position.Add(turned.Muls(avoidanceLookahead))) {
+				if !walkable(position.Add(turned.Muls(tuning.Lookahead/2))) || !walkable(position.Add(turned.Muls(tuning.Lookahead))) {
 					continue
 				}
 
 				extraCost := float32(0)
 				if side < 0 {
-					extraCost = avoidanceLeftCost
+					extraCost = tuning.LeftCost
 				}
 				consider(turned, extraCost)
 			}
@@ -153,8 +134,8 @@ func avoid(
 }
 
 // withinReach returns the scientists that an npc at a position could come within
-// avoidanceRadius of inside avoidanceHorizonMs, moving no faster than the given speed, in
-// the order of their ids. They are kept in space of the system's, so the slice is good
+// avoidanceRadius of inside the horizon of the avoidance tuning, moving no faster than the
+// given speed, in the order of their ids. They are kept in space of the system's, so the slice is good
 // until it is asked again.
 //
 // A collision later than the horizon weighs nothing with whoever asks for one (avoid, and
@@ -168,8 +149,9 @@ func avoid(
 func (s *npcMovementSystem) withinReach(npc entity.Entity, position math.Vector, speed float32) []avoidanceNeighbor {
 	s.reach = s.reach[:0]
 
-	for _, neighbor := range s.crowd.around(npc, position, reachLimit(speed, s.crowd.fastest)) {
-		limit := reachLimit(speed, neighbor.Velocity.Len())
+	horizonMs := s.Tuning.Avoidance.HorizonMs
+	for _, neighbor := range s.crowd.around(npc, position, reachLimit(speed, s.crowd.fastest, horizonMs)) {
+		limit := reachLimit(speed, neighbor.Velocity.Len(), horizonMs)
 		offset := neighbor.Position.Sub(position)
 
 		if offset.Dot(offset) <= limit*limit {
@@ -181,10 +163,10 @@ func (s *npcMovementSystem) withinReach(npc entity.Entity, position math.Vector,
 }
 
 // reachLimit returns how far apart two bodies moving at the given speeds can be and still
-// come within avoidanceRadius of each other inside avoidanceHorizonMs. It grows with either
+// come within avoidanceRadius of each other inside the given horizon. It grows with either
 // speed.
-func reachLimit(speed, otherSpeed float32) float32 {
-	return (avoidanceRadius+(speed+otherSpeed)*avoidanceHorizonMs)*1.01 + 1
+func reachLimit(speed, otherSpeed, horizonMs float32) float32 {
+	return (avoidanceRadius+(speed+otherSpeed)*horizonMs)*1.01 + 1
 }
 
 // approach is what is worked out of an npc and one neighbor that does not depend on the
