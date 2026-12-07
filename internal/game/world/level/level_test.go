@@ -254,6 +254,22 @@ func TestEditedLevelMakesTheAirLocksOfItsMap(t *testing.T) {
 	assert.Len(t, w.PhysicsCollection.Entities(), len(plain.PhysicsCollection.Entities()))
 }
 
+// A switch placed on a map is paired with the doorway nearest it, and one with no doorway near
+// is a problem that is told, and not a game that does not start.
+func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+	at := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemSwitch, Tile: maps.Tile{Row: row, Col: col}}
+	}
+
+	level := Edited(tileMap, maps.NewItems(at(1, 3), at(0, 0), at(1, 6)))
+	assert.Equal(t, []maps.Tile{{Row: 1, Col: 3}, {Row: 1, Col: 6}}, level.Switches, "without the one that is not on floor")
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, Populate(w, level))
+	assert.Len(t, w.Switches(), 2)
+}
+
 // The vent ends of a map are joined in the order they were placed, and an odd one at the end
 // is a problem that is told.
 func TestEditedLevelJoinsTheVentEndsInTheOrderTheyWerePlaced(t *testing.T) {

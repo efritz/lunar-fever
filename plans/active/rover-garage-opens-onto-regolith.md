@@ -76,10 +76,12 @@ by the commit that changes the map, and say so.
     the nearest doorway, operated doors open from `SetDoorHeld` and not by being near, a rover
     in a door holds it open, and the menu of the rover and of the switch offers `Open` and
     `Close`. Tested in `switch_test.go`; the rover's ring is now four choices, `Exit` at its right.
-  - Left: `maps.ItemSwitch` with a tool in the editor, a way into a `Level` from a saved map
-    (`Level.Switches` is set by code only), a sprite for it and a change in how an operated door
-    is drawn, a test that a rover drives through a wide doorway, and the same in the simulator.
-    Nothing on the default map has a switch yet.
+  - 2026-12-07, done: `maps.ItemSwitch`, with a tool in the editor and a row of
+    `maprender.ItemColor`, and `level.Edited` puts it in `Level.Switches`, so a switch is placed,
+    saved, and played.
+  - Left: a sprite for the switch and a change in how an operated door is drawn, a test that a
+    rover drives through a wide doorway, and the same in the simulator. Nothing on the default
+    map has a switch yet.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
 - [ ] The garage of the default map, with its bays and doors.
 - [ ] Documentation: every page of docs that the work touches says what is now true.

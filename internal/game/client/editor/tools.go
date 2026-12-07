@@ -115,6 +115,7 @@ var tools = []*tool{
 	itemTool(maps.ItemRover, "Rover", "Click floor to park a rover there, or a rover to remove it"),
 	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
+	itemTool(maps.ItemSwitch, "Switch", "Click floor beside a doorway to place its switch, which opens and closes it, or a switch to remove it"),
 	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent: the ends are joined in pairs, in the order placed. Click an end to remove it"),
 }
 
@@ -143,7 +144,7 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
-	case maps.ItemAirLock, maps.ItemVent:
+	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch:
 		return tileSize / 2
 	default:
 		return 16

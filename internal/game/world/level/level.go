@@ -70,6 +70,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
 		case maps.ItemAirLock:
 			level.AirLocks = append(level.AirLocks, item.Tile)
+		case maps.ItemSwitch:
+			level.Switches = append(level.Switches, item.Tile)
 		case maps.ItemVent:
 			ends = append(ends, item.Tile)
 		}

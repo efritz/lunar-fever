@@ -31,6 +31,11 @@ const (
 	// can take control of.
 	ItemPatient
 
+	// ItemSwitch is the control of a doorway: a scientist works at it, or a driver from the seat
+	// of a rover, to open and close the doorway nearest it, within six tiles. A doorway that has
+	// one opens only when it is asked to, and not when someone comes near.
+	ItemSwitch
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
