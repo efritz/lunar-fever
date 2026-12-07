@@ -20,7 +20,7 @@ tuning struct.
 This plan waits for nothing. Its other milestones block nothing, and can be done at any time
 beside the rest.
 
-This plan is started: milestone 1 is done, and the rest are read against the code again before each.
+This plan is started: milestones 1, 2, and 3 are done, and the rest are read against the code again before each.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -106,7 +106,7 @@ Read against the code on 2026-12-07.
 ## Progress
 
 - [x] 2026-12-07: The rule, and the numbers of interaction and infection.
-- [ ] The air.
+- [x] 2026-12-07: The air.
 - [x] 2026-12-07: The rover's handling.
 - [ ] Npc movement.
 - [ ] The spores and the vents of the motes.
@@ -139,17 +139,35 @@ Read against the code on 2026-12-07.
   change is seen by the next update. The rover's tests keep every assertion; only the names
   of the three exported constants they read became the fields of the world's tuning.
 
+- 2026-12-07, milestone 2: the group is `world.Tuning.Air` (`air.Tuning`,
+  `internal/game/world/air/tuning.go`), so the paths are `air.refill_per_second`,
+  `air.door_ms_per_tile`, `air.door_even`, `air.vent_ms_per_tile`, `air.burst_force`,
+  `air.burst_falloff_tiles`, and `air.min_burst_strength`. The last four were the bursts'
+  constants (`ventMsPerTile`, `burstForce`, `burstFalloffTiles`, `minBurstStrength`).
+  `burstClearance` (half a tile) is a size and stays a constant. `ductMsPerTile` was
+  `4 * doorMsPerTile`, so it is now `ductSlowdown` (4) times the tuned `DoorMsPerTile`, and
+  not a number of its own.
+- 2026-12-07, milestone 2: `air.New` takes a pointer to the tuning and keeps it, as the motes
+  do, and each `Burst` holds the same pointer, so a change is seen by the bursts under way.
+  The group is last on `world.Tuning`, after the rover's, so that the lines of the console's `get` for the first
+  groups do not move.
+
 ## Discoveries
 
 - Milestone 1: `cmd/simulate` with `-random 4 -crowd 3 -breach -infect -poison -closeups 0`
   prints the same 205 lines before and after, apart from the images directory. The numbers
   the plan names as constants were read in few places (two files for the reach, one for the
   infection, three for the capacity), so the move was small.
+- Milestone 2: the same run prints the same 205 lines before and after the air moved, so the
+  `-breach` scenarios are unchanged. The air's numbers were read only inside `air` (the
+  bursts, `Refill`, `Equalize`, `mix`, and the ducts), so no other package changed but the
+  world's `New` and the benchmark that makes an `air.Air`.
 
 ## Where it went in docs
 
 - [x] `docs/reference/conventions.md`: a number that tunes the world is a field of `world.Tuning`.
-- [ ] `docs/explanation/world.md`: the tuning struct and its groups.
+- [ ] `docs/explanation/world.md`: the tuning struct and its groups (the air is in).
+
 - [ ] `docs/explanation/navigation.md`, `docs/explanation/rooms.md`, and
   `docs/explanation/interaction.md`: the paths of the numbers they cite.
 - [ ] `docs/reference/environment-variables.md` and `docs/reference/scripts-and-commands.md`: an

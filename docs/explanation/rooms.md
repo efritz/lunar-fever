@@ -222,21 +222,21 @@ of the bursts to the bodies of the world.
 - A hole with more pressure on one side than the other starts an `air.Burst`
   (`internal/game/world/air/burst.go`), which pushes every body on the tiles of
   the side with more toward the hole. A hole between two rooms at the same pressure, or
-  within `minBurstStrength` (0.02) of it, moves nothing.
+  within `MinBurstStrength` (`air.min_burst_strength`, 0.02) of it, moves nothing.
 - **Between two rooms the air is shared at once and the burst is only its force.** The
   merge sets the pressure of the room that is left on the update of the breach. The burst
   begins with the difference there was as its strength, and that falls away by itself until
-  it is under `minBurstStrength`.
+  it is under `MinBurstStrength`.
 - A hole in the hull empties its room, and there the strength of the burst is the pressure
-  of the room. Pressure under `minBurstStrength` is set to nothing, so no room open to the
+  of the room. Pressure under `MinBurstStrength` is set to nothing, so no room open to the
   outside keeps a trace of air. Two holes empty a room twice as fast. A room that is joined
   to one with a hole in its hull goes on out through it.
-- Both fall to about a third (1/e) in `ventMsPerTile` (60 ms) for each tile the burst
+- Both fall to about a third (1/e) in `VentMsPerTile` (`air.vent_ms_per_tile`, 60 ms) for each tile the burst
   empties. Those are the tiles a body can walk to from the hole, so the floor under a
   fixture does not count, though it counts toward the size of a room when two rooms share
   their air.
 - **A room that is short of air and has no hole in its hull fills again**, by a twentieth
-  of a room each second (`refillPerSecond`, `Air.Refill`), until it is full. So a room
+  of a room each second (`RefillPerSecond`, `air.refill_per_second`, `Air.Refill`), until it is full. So a room
   that was emptied can be breathed in ten seconds after it is sealed, and is full in
   twenty, and two rooms that came to share the air of one fill the same way. A room that
   is open to the outside gains nothing. Filling moves no body: there is no burst for it.
@@ -260,8 +260,8 @@ of the bursts to the bodies of the world.
   over the last tile, since the hole is in a wall and a line to it at a slant has a side on
   the far side of the wall. A line along the hull at under about ten degrees to it is not in
   sight of a hole in it from far along, and the air bends a few degrees at the tile before.
-- The force is strongest at the hole and is down to a half `burstFalloffTiles` (4) tiles of
-  the way from it, a third at twice that, and so on: `1 / (1 + tiles / burstFalloffTiles)`,
+- The force is strongest at the hole and is down to a half `BurstFalloffTiles` (`air.burst_falloff_tiles`, 4) tiles of
+  the way from it, a third at twice that, and so on: `1 / (1 + tiles / BurstFalloffTiles)`,
   where the tiles are the length of the way and not the number of steps, so it is stronger
   across a room on the diagonal than the steps along the sides were.
 - Working out the way costs 130 microseconds for a hole in the hull of the hub of the default
@@ -269,7 +269,7 @@ of the bursts to the bodies of the world.
   mesh in a millisecond or more besides. It is done when a burst begins and when a breach or
   a seal changes the rooms, and not on the updates that an open door passes air on: the
   bursts that are under way keep the way that they have.
-  At the hole of a sealed room it is `burstForce`, which gives a scientist that is braking
+  At the hole of a sealed room it is `BurstForce` (`air.burst_force`, 2), which gives a scientist that is braking
   about its walking speed. A body on the tile at the hole is drawn to the middle of it, and
   one that is through the hull is pushed on half a tile (`burstClearance`), more than a
   scientist's radius so that it is out of the way of the next. The push stops there and the
@@ -287,12 +287,12 @@ of the bursts to the bodies of the world.
 - **An open door lets the air of its two rooms even out** (`Air.Equalize`). A shut door holds air. A door is open when a body of it has its
   collisions off ([world.md](./world.md#doors)), which the door opener decided earlier in
   the same update. While it is open the two rooms trade air, conserved and weighted by their
-  sizes, and the difference between them falls to about a third in `doorMsPerTile` (60 ms)
+  sizes, and the difference between them falls to about a third in `DoorMsPerTile` (`air.door_ms_per_tile`, 60 ms)
   for each tile of the pair's reduced size (`a*b/(a+b)`), so two small rooms even out fast
-  and a closet next to a large room soon takes its air. A pair within `doorEven` (0.001) of
+  and a closet next to a large room soon takes its air. A pair within `DoorEven` (`air.door_even`, 0.001) of
   one pressure are given the same.
 - **A burst through a door is Equalize's, not the vent's.** While the difference is at least
-  `minBurstStrength` there is a burst (`Burst.door`) from the room with more air, with the
+  `MinBurstStrength` there is a burst (`Burst.door`) from the room with more air, with the
   difference as its strength, and it is set again on each update, so it ends when the door
   shuts or the rooms are even. It pushes only the bodies on the tiles of its own room that
   can be walked to the door, and not those of the room it fills, or of another that the
@@ -323,8 +323,8 @@ npc plans through one.
   the rooms makes it a vent inside one room, and a seal that splits them makes it join two
   again, and nothing has to be kept up to date.
 - **Air goes through a vent as through an open door, four times slower and with no burst**
-  (`ductMsPerTile`, 240 ms for each tile of the pair's reduced size, `Air.mix`): conserved,
-  weighted by sizes, and given the one pressure once within `doorEven`. It moves no body. The
+  (`ductSlowdown` times `DoorMsPerTile`, 240 ms for each tile of the pair's reduced size, `Air.mix`): conserved,
+  weighted by sizes, and given the one pressure once within `DoorEven`. It moves no body. The
   decompression system runs it after the doors, whether or not any is open. A room with a hole
   in its hull that a vent gives air to loses it out of the hole (`Air.VentOpenings`), so a sealed
   room that a vent leads to a room open to the outside empties through it.

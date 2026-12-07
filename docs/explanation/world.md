@@ -335,7 +335,10 @@ on the surface ([the default level](#the-default-level)).
   reaches (`InteractionReach`, 72), how long the infection of a scientist takes
   (`InfectionMs`, 3000), and how many objects one carries (`InventoryCapacity`, 4); the
   world reads them through `World.Tuning` as it runs. A third, `Rover`, is how the rover
-  handles ([the rover](#the-rover)). The rest of the world's numbers are
+  handles ([the rover](#the-rover)), and a fourth, `Air` (`air.Tuning`), is
+  the numbers of the air ([rooms.md](./rooms.md#decompression)): how fast a sealed room
+  refills, how fast air evens out through a door and a hole, and the force and reach of a burst;
+  `air.New` is given a pointer to it, and a burst keeps one. The rest of the world's numbers are
   constants until they are moved in turn ([conventions.md](../reference/conventions.md#code)).
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
