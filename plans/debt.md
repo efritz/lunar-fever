@@ -70,8 +70,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   only), `set` and `get` on the debug console, and a `-tuning` flag of `cmd/simulate`, so that
   the wind and the dust, which nobody has tuned in motion
   ([below](#effects)), can be tuned by playing.
-- The keys that hurt the scientist (`b`, `damage_key_system.go`) and release poison (`v`,
-  `poison_key_system.go`) are in every build. They are for development, and a release has them.
 - What the player's body does with the keys is done in the client, in the update of the world
   (`internal/game/client/controls`), where the simulator cannot reach it. A group of bodies, and
   an npc that chooses what the radial menu offers, both want the same operation asked of a
@@ -195,6 +193,9 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- The keys that hurt the player (`b`) and release poison (`v`) do nothing unless the `cheats`
+  display of the debug overlay is up, so a release has them behind the console and not under
+  a key that is pressed in play. [explanation/client.md](../docs/explanation/client.md#the-debug-overlay)
 - A game that holds keys refuses a signed manifest that is older than the release it runs,
   by the release time in the signed manifest, so an earlier release put back by whoever
   holds the server is not offered. [explanation/releases.md](../docs/explanation/releases.md#the-signature)

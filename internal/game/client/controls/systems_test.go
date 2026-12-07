@@ -28,6 +28,13 @@ func TestDamageKeySystem(t *testing.T) {
 
 	clienttest.Press(ctx, glfw.KeyB)
 	s.Process(16)
+	assert.Equal(t, float32(100), health.Health, "no damage while the cheats are hidden")
+
+	ctx.Debug.Show(client.DebugCheats)
+	ctx.Keyboard.Update()
+	clienttest.Release(ctx, glfw.KeyB)
+	clienttest.Press(ctx, glfw.KeyB)
+	s.Process(16)
 	assert.Equal(t, float32(85), health.Health)
 
 	ctx.Keyboard.Update()
@@ -48,6 +55,12 @@ func TestPoisonKeySystemReleasesAPuffUnderTheMouse(t *testing.T) {
 	s.Process(16)
 	assert.Zero(t, ctx.Motes.Count(motes.Poison), "no poison without the key")
 
+	clienttest.Press(ctx, glfw.KeyV)
+	s.Process(16)
+	assert.Zero(t, ctx.Motes.Count(motes.Poison), "no poison while the cheats are hidden")
+
+	ctx.Debug.Show(client.DebugCheats)
+	clienttest.Release(ctx, glfw.KeyV)
 	clienttest.Press(ctx, glfw.KeyV)
 	s.Process(16)
 	require.Equal(t, poisonPuff, ctx.Motes.Count(motes.Poison))

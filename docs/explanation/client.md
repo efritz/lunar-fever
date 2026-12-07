@@ -153,8 +153,8 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (`camera.Controller`,
 [engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
-into), interaction, the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which exists to try out
-a wound without finding a hazard), the poison key (which releases poison at the mouse), and
+into), interaction, the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
+a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
 the npc command. The key each reads is listed in
 [controls](../reference/controls.md).
 
@@ -291,6 +291,7 @@ The overlay is a set of displays, each shown and hidden on its own
 | `rooms`     | the tint, label, and portals of each room                                  |
 | `pressure`  | the flow of air and the force on bodies during a decompression             |
 | `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
+| `cheats`    | nothing drawn: `b` hurts the player and `v` releases poison while this is up |
 
 A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,
 `routes`, `graph`), and `decompression` (`rooms`, `pressure`, `breach`). [rooms.md](./rooms.md#seeing-it) says what each mark of the rooms

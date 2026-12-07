@@ -29,8 +29,13 @@ const (
 	// DebugBreach is the mark on the wall under the mouse, and the key that breaches it.
 	DebugBreach
 
+	// DebugCheats is the keys that stand in for what the game does not do yet: hurting the
+	// player, and releasing poison. They do nothing while it is hidden, so that a key pressed
+	// in play is not a cheat.
+	DebugCheats
+
 	// DebugAll is every display.
-	DebugAll = DebugBreach<<1 - 1
+	DebugAll = DebugCheats<<1 - 1
 )
 
 // NamedDebugDisplays is a display, or a set of them, with the name it is asked for by.
@@ -51,6 +56,7 @@ var DebugDisplayNames = []NamedDebugDisplays{
 	{"rooms", DebugRooms, "the tint, label, and portals of each room"},
 	{"pressure", DebugPressure, "the flow of air and its force on bodies"},
 	{"breach", DebugBreach, "the wall under the mouse, which x breaches"},
+	{"cheats", DebugCheats, "the keys b, which hurts the player, and v, which releases poison"},
 }
 
 // DebugDisplaySets names the displays that are worth having up together. A set is asked for

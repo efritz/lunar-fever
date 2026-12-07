@@ -15,8 +15,8 @@ const poisonKey = glfw.KeyV
 const poisonPuff = 40
 
 // poisonKeySystem releases a puff of poison at the point of the world under the mouse when a
-// key is pressed, so that poison and what it does can be tried out. It stands in for whatever
-// will make poison in the game.
+// key is pressed while the cheats display is up, so that poison and what it does can be tried
+// out. It stands in for whatever will make poison in the game.
 type poisonKeySystem struct {
 	*client.GameContext
 }
@@ -26,7 +26,7 @@ func NewPoisonKeySystem(ctx *client.GameContext) system.System {
 }
 
 func (s *poisonKeySystem) Process(elapsedMs int64) {
-	if !s.Keyboard.IsKeyNewlyDown(poisonKey) {
+	if !s.Debug.Shows(client.DebugCheats) || !s.Keyboard.IsKeyNewlyDown(poisonKey) {
 		return
 	}
 

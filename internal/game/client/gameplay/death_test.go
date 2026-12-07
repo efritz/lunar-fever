@@ -9,6 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/input"
+	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
@@ -100,7 +101,8 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	require.True(t, g.DoorLocked(openRoomDoor))
 	update(120)
 
-	// Six hits hurt and the seventh kills
+	// Six hits hurt and the seventh kills, once the keys that hurt are let on
+	g.Debug.Show(client.DebugCheats)
 	for range 6 {
 		tap(glfw.KeyB)
 	}
