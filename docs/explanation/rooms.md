@@ -149,7 +149,7 @@ says what it will do:
   chamber is below the room, and `Depressurize` while it is above it.** `Open` is offered as the
   rules allow, and `chamberMatchesSide` refuses a door whose place reads anything else, so no
   order of choices lets the air of a room with air out to the surface, or the vacuum of a chamber
-  into a room with air, short of an override (not built yet).
+  into a room with air, short of an override (a keycard's `Override`, [above](#air-locks)).
 - **`Pressurize` and `Depressurize` are enabled while both doorways are shut** (and the door is not
   locked), and bring the chamber to the pressure that room had when they were chosen, over
   `air.cycle_ms` (4000) for the whole of the range, less for less (`Air.Hold`, `Air.Cycle`).
@@ -460,7 +460,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   word has few bits left) and needs a tool that marks two edges as one lock. The cost is that
   the air lock is not in the tile map: it is found from the room, and a breach that changes the
   room has to tell it (`refreshAirLocks`).
-- **When a door may open is a list of rules, and one rule is built.** Chosen over a flag on the
+- **When a door may open is a list of rules, and two rules are built.** Chosen over a flag on the
   door, so that a rule is a function put in the
   list and not a branch in the opener. The cost is that the rules are asked of each shut door
   that would open, in the order of the doors, which is also what decides between two doors that
@@ -472,6 +472,15 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   ends, which fills a chamber depressurized to the surface before the player can open its door.
   The place is the third of the ring: the ring keeps its order (`Lock`, `Unlock`, then it, then
   `Close`), chosen over moving it to the front, which changes where every door's `Lock` is.
+- **The doors of an air lock are operated by hand, and the rules are asked when one is opened,
+  not when someone is near.** Chosen over keeping proximity opening for npcs, or a request that
+  waits until the rules allow it, so that getting through a chamber is a sequence the player
+  does and an npc does the same by choosing. Whether a door is an air lock's is `AirLockOf`, not a
+  flag of the door, so `Operated` is set again whenever the air locks are refreshed.
+- **A keycard is a choice of its own, `Override`, and no rule.** Chosen over a rule that
+  Allows, which would turn the first place to `Open` for one asker and `Depressurize` for
+  another, where a menu offers the same to everyone and only whether it can be done depends on
+  who asks. The cost is that an override lets the air of the base out.
 - **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
   afresh each time they are found, so that what is recorded of a room, and what is drawn
   of it, stays with it through a breach. The cost is `Partition.Update` having to match the
