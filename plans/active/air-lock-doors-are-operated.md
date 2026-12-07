@@ -214,7 +214,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: a door of an air lock offers `Open` and `Close` on its own menu.
 - [x] 2026-12-07: the doors of an air lock are operated, and an npc opens one on its way.
 - [x] 2026-12-07: the air of the chamber decides its doors.
-- [ ] A keycard overrides a door of an air lock.
+- [x] 2026-12-07: a keycard overrides a door of an air lock.
 - [ ] What the player sees and hears.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -307,6 +307,15 @@ Read against the code on 2026-12-07.
   being cycled; a held (asked) door counts as open to this, as it does to `otherDoorwayShut`.
   The target is the pressure the room has when it is chosen.
 
+- 2026-12-07, milestone 5: `Override` is a fifth place on the ring of every door, grey for a door
+  that is no air lock's, as `Open` and `Close` are, so the ring keeps its length. It is enabled
+  for a keycard holder while the door is shut (a door that is held and waiting is shut) and not
+  locked: the lock is the player's own and not a rule, so `Override` does not undo it, and
+  `Unlock` comes first. `SetDoorHeld` clears `Overridden` whichever way it is called, and
+  `refreshOperated` clears it on a door that stops being an air lock's. The keycard names no
+  place yet, so it overrides any air lock door, as the items plan decided. No new console
+  command: `give keycard` is the state, and `what` is unchanged.
+
 ## Open questions
 
 - **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
@@ -320,6 +329,11 @@ Read against the code on 2026-12-07.
   Written as neither: it opens, and `Close` keeps its refusal while someone is in the doorway.
 
 ## Discoveries
+
+- 2026-12-07, milestone 5: a fifth place changes the wedges of the radial menu (a ring of five
+  has its places 72 degrees apart, centered clockwise from the top), so the `controls` test of
+  the air lock menu chooses `Open` and `Close` by the lower right and lower left, not by the
+  bottom and the left. Found by the test failing.
 
 - 2026-12-07: a held door that the rules refuse waits, and opens once they allow it: the opener
   asks `mayOpen` of a held door and sets `Refused` while it says no. So a request that waits is
