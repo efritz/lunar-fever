@@ -102,20 +102,20 @@ type Disturber struct {
 
 // DisturberOf returns the disturber that a body makes, given where its middle is, how fast it
 // goes in units a second, and the size of its bounds: it stirs the motes as far from it as
-// that size and WakeReach more.
-func DisturberOf(pos, vel math.Vector, width, height float32) Disturber {
-	return Disturber{Pos: pos, Vel: vel, Radius: max(width, height)/2 + WakeReach}
+// that size and Tuning.WakeReach more.
+func (m *Motes) DisturberOf(pos, vel math.Vector, width, height float32) Disturber {
+	return Disturber{Pos: pos, Vel: vel, Radius: max(width, height)/2 + m.tuning.WakeReach}
 }
 
 // Disturb drags and pushes the motes round every body that is moving, for a time, so that
 // they are seen to part for whoever walks through them and to trail behind them. Motes nearer
 // a body are moved more, and by the square of how near.
 func (m *Motes) Disturb(dtSec float32, bodies []Disturber) {
-	dtSec = min(dtSec, MaxStepSec)
+	dtSec = min(dtSec, m.tuning.MaxStepSec)
 
 	for _, b := range bodies {
 		speed := b.Vel.Len()
-		if speed < WakeSpeed {
+		if speed < m.tuning.WakeSpeed {
 			continue
 		}
 
@@ -129,12 +129,12 @@ func (m *Motes) Disturb(dtSec float32, bodies []Disturber) {
 			near *= near
 
 			// Along with the body, and out of its way
-			mote.Vel = mote.Vel.Add(b.Vel.Muls(WakeDrag).Sub(mote.Vel).Muls(min(1, WakeRelax*dtSec*near)))
+			mote.Vel = mote.Vel.Add(b.Vel.Muls(m.tuning.WakeDrag).Sub(mote.Vel).Muls(min(1, m.tuning.WakeRelax*dtSec*near)))
 			if distance > 0.001 {
-				mote.Vel = mote.Vel.Add(away.Muls(speed * WakeSpread * WakeRelax * dtSec * near / distance))
+				mote.Vel = mote.Vel.Add(away.Muls(speed * m.tuning.WakeSpread * m.tuning.WakeRelax * dtSec * near / distance))
 			}
 
-			mote.Vel = mote.Vel.ClampLen(WindMax)
+			mote.Vel = mote.Vel.ClampLen(m.tuning.WindMax)
 		})
 	}
 }

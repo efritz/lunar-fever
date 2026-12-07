@@ -26,9 +26,9 @@ type Scene struct {
 	Systems *system.Manager
 }
 
-// NewScene returns a scene over a tile map.
-func NewScene(tileMap *maps.TileMap) *Scene {
-	ctx, manager := systems.NewWorld(tileMap)
+// NewScene returns a scene over a tile map. It takes the options of world.New.
+func NewScene(tileMap *maps.TileMap, opts ...world.Option) *Scene {
+	ctx, manager := systems.NewWorld(tileMap, opts...)
 	return &Scene{World: ctx, Systems: manager}
 }
 

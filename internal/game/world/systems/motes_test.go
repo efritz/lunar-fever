@@ -149,3 +149,29 @@ func TestADoorMovingPuffsTheMotesBesideIt(t *testing.T) {
 	assert.Greater(t, all[0].Vel.Len(), float32(20), "pushed from the door")
 	assert.Zero(t, all[1].Vel, "and the mote far from it is left")
 }
+
+// A world made with a tuning runs on it, on a copy of its own, and one made with none runs on the
+// defaults.
+func TestTheWorldRunsOnTheTuningItWasMadeWith(t *testing.T) {
+	plain := worldtest.NewTestMapScene()
+	assert.Equal(t, world.DefaultTuning(), plain.World.Tuning)
+
+	tuning := world.DefaultTuning()
+	tuning.Motes.DustDensity = 0
+	scene := worldtest.NewScene(maps.NewTestMap(), world.WithTuning(tuning))
+	assert.Equal(t, tuning, scene.World.Tuning)
+
+	tuning.Motes.DustDensity = 5
+	assert.Zero(t, scene.World.Tuning.Motes.DustDensity, "the world keeps a copy")
+	assert.Same(t, &scene.World.Tuning.Motes, scene.World.Motes.Tuning(), "and the motes run on that one")
+
+	scene.Run(200)
+	plain.Run(200)
+	assert.Empty(t, scene.World.Motes.All(), "with no dust to come there is none")
+	assert.NotEmpty(t, plain.World.Motes.All())
+
+	// A number changed while the world runs is seen by the next update
+	scene.World.Tuning.Motes.DustDensity = 2.2
+	scene.Run(1000)
+	assert.NotEmpty(t, scene.World.Motes.All(), "dust comes again, though the first step that fills the base is past")
+}

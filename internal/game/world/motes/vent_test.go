@@ -86,7 +86,7 @@ func TestMotesPassAVentWithAndWithoutADifferenceInAir(t *testing.T) {
 			return here
 		}
 
-		m := New(atmosphere, newMotes(room, 1).rng, mapTiles, mapTiles)
+		m := New(atmosphere, newMotes(room, 1).rng, mapTiles, mapTiles, tuned())
 		m.filled = true
 
 		for range 40 {

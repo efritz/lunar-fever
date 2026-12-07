@@ -40,67 +40,98 @@ func (k Kind) String() string {
 	return "unknown"
 }
 
-const (
+// Tuning is the numbers that say how motes come, go, and move. The world holds one (which a
+// file, the console, or a flag of the simulator can change), and the motes read it each step,
+// so a change is seen in the next. Where a time is in seconds and a speed in units a second,
+// the name says so.
+type Tuning struct {
 	// DustDensity is how many motes of dust hang over each floor tile in a room that is full
 	// of air, and DustLifeSec how long one lasts. The rate that they come at is the first
 	// over the second for every tile of the map.
-	DustDensity = float32(2.2)
-	DustLifeSec = float32(14)
+	DustDensity float32
+	DustLifeSec float32
 
 	// PoisonLifeSec is how long a mote of poison lasts in air. Both lives differ by up to
 	// LifeSpread of themselves from one mote to the next, so that motes that began together
 	// do not go together.
-	PoisonLifeSec = float32(24)
-	LifeSpread    = float32(0.3)
+	PoisonLifeSec float32
+	LifeSpread    float32
 
 	// DustCap is the most motes of dust there are at once, and PoisonCap the most of poison.
 	// A map of more tiles than the cap holds at its density is given less dust than that:
 	// the cost of each is a step of the update.
-	DustCap   = 8192
-	PoisonCap = 4096
+	DustCap   int
+	PoisonCap int
 
 	// ThinAir is the pressure under which a room holds no dust, and GoneRate how many times
 	// faster than usual a mote ages in air that thin: it is gone in a moment, as it is when
 	// it is sucked out through a hole in the hull.
-	ThinAir  = float32(0.02)
-	GoneRate = float32(8)
+	ThinAir  float32
+	GoneRate float32
 
 	// Drift is how much a mote that the air is not carrying changes its velocity each
 	// second, in units a second, and Damping how fast it loses what it has: they make a slow
 	// wandering, and a mote that was blown comes to rest.
-	Drift   = float32(14)
-	Damping = float32(1.2)
+	Drift   float32
+	Damping float32
 
 	// WindSpeed is how fast the air carries a mote for each unit of the force that a burst
 	// puts on a body there, in units a second, and WindMax the fastest it does. WindRelax
 	// is how quickly a mote comes to that speed, for each second.
-	WindSpeed = float32(130)
-	WindMax   = float32(320)
-	WindRelax = float32(5)
+	WindSpeed float32
+	WindMax   float32
+	WindRelax float32
 
 	// Bounce is how much of its speed a mote keeps, turned round, when it meets a wall.
-	Bounce = float32(0.4)
+	Bounce float32
 
 	// A body that moves drags the motes round it along and pushes them aside, as far from it
 	// as its own size and WakeReach more. WakeDrag is the share of the body's speed that the
 	// motes closest to it are brought to, WakeSpread how hard they are pushed away from it, as
 	// a share of its speed, and WakeRelax how quickly, for each second. A body slower than
 	// WakeSpeed, in units a second, stirs nothing.
-	WakeReach  = float32(34)
-	WakeDrag   = float32(0.7)
-	WakeSpread = float32(0.35)
-	WakeRelax  = float32(8)
-	WakeSpeed  = float32(20)
+	WakeReach  float32
+	WakeDrag   float32
+	WakeSpread float32
+	WakeRelax  float32
+	WakeSpeed  float32
 
 	// EmitSpeed is the most that a mote made by Emit is given of speed along each axis, in
 	// units a second, so that a puff of them spreads: with the damping, a mote goes some tens
 	// of units from where it was made.
-	EmitSpeed = float32(100)
+	EmitSpeed float32
 
 	// MaxStepSec is the longest time that motes are moved in one go. A step that took
 	// longer, after a pause, would move motes through walls.
-	MaxStepSec = float32(0.05)
-)
+	MaxStepSec float32
+}
+
+// DefaultTuning returns the numbers that the motes were tuned to by hand.
+func DefaultTuning() Tuning {
+	return Tuning{
+		DustDensity:   2.2,
+		DustLifeSec:   14,
+		PoisonLifeSec: 24,
+		LifeSpread:    0.3,
+		DustCap:       8192,
+		PoisonCap:     4096,
+		ThinAir:       0.02,
+		GoneRate:      8,
+		Drift:         14,
+		Damping:       1.2,
+		WindSpeed:     130,
+		WindMax:       320,
+		WindRelax:     5,
+		Bounce:        0.4,
+		WakeReach:     34,
+		WakeDrag:      0.7,
+		WakeSpread:    0.35,
+		WakeRelax:     8,
+		WakeSpeed:     20,
+		EmitSpeed:     100,
+		MaxStepSec:    0.05,
+	}
+}
 
 // Mote is a speck hanging in the air.
 type Mote struct {
@@ -145,6 +176,10 @@ type Motes struct {
 	atmosphere Atmosphere
 	rng        *rand.Rand
 
+	// tuning is the numbers the motes run on, which are not the motes' own: the world holds
+	// them, and a change to them is seen on the next step.
+	tuning *Tuning
+
 	list []Mote
 
 	// spores are the spores in flight, which are not motes: they are kept apart so that a
@@ -182,11 +217,16 @@ type Motes struct {
 	gridValid bool
 }
 
-// New returns the motes of a map of the given size in tiles. They draw on rng, which nothing
-// else may draw on if a run is to be the same twice. There are none until the first Step.
-func New(atmosphere Atmosphere, rng *rand.Rand, width, height int) *Motes {
-	return &Motes{atmosphere: atmosphere, rng: rng, width: width, height: height}
+// New returns the motes of a map of the given size in tiles, which run on the given tuning
+// for as long as they live: it is read and never copied, so what changes it changes them. They
+// draw on rng, which nothing else may draw on if a run is to be the same twice. There are none
+// until the first Step.
+func New(atmosphere Atmosphere, rng *rand.Rand, width, height int, tuning *Tuning) *Motes {
+	return &Motes{atmosphere: atmosphere, rng: rng, width: width, height: height, tuning: tuning}
 }
+
+// Tuning returns the numbers that the motes run on. Changing one changes the next step.
+func (m *Motes) Tuning() *Tuning { return m.tuning }
 
 // All returns every mote, in no order that means anything. The slice is the motes' own: it
 // is valid until the next Step, Emit, Remove, or Blast, and is not to be changed in length.
@@ -206,7 +246,7 @@ func (m *Motes) Count(kind Kind) int {
 // dust that it would have if the base had stood for a while, so that there is dust from the
 // first frame and it does not grow in.
 func (m *Motes) Step(dtSec float32) {
-	dtSec = min(dtSec, MaxStepSec)
+	dtSec = min(dtSec, m.tuning.MaxStepSec)
 
 	m.generation++
 	m.gridValid = false
@@ -234,7 +274,7 @@ func (m *Motes) Emit(kind Kind, point math.Vector, count int) int {
 		}
 
 		mote := m.newMote(kind, point, m.pressureAt(point))
-		mote.Vel = math.Vector{X: 2*m.rng.Float32() - 1, Y: 2*m.rng.Float32() - 1}.Muls(EmitSpeed)
+		mote.Vel = math.Vector{X: 2*m.rng.Float32() - 1, Y: 2*m.rng.Float32() - 1}.Muls(m.tuning.EmitSpeed)
 		m.add(mote)
 		made++
 	}
@@ -280,10 +320,10 @@ func (m *Motes) Remove(index int) {
 
 func (m *Motes) full(kind Kind) bool {
 	if kind == Poison {
-		return m.poison >= PoisonCap
+		return m.poison >= m.tuning.PoisonCap
 	}
 
-	return m.dust >= DustCap
+	return m.dust >= m.tuning.DustCap
 }
 
 func (m *Motes) add(mote Mote) {
@@ -309,11 +349,11 @@ func (m *Motes) fill() {
 
 func (m *Motes) fillTile(row, col int) {
 	pressure := m.pressureAt(maps.TileCenter(row, col))
-	if pressure <= ThinAir {
+	if pressure <= m.tuning.ThinAir {
 		return
 	}
 
-	expected := DustDensity * pressure * pressure
+	expected := m.tuning.DustDensity * pressure * pressure
 	count := int(expected)
 	if m.rng.Float32() < expected-float32(count) {
 		count++
@@ -338,7 +378,7 @@ func (m *Motes) spawn(dtSec float32) {
 		return
 	}
 
-	m.spawnCarry += DustDensity / DustLifeSec * float32(m.width*m.height) * dtSec
+	m.spawnCarry += m.tuning.DustDensity / m.tuning.DustLifeSec * float32(m.width*m.height) * dtSec
 	attempts := int(m.spawnCarry)
 	m.spawnCarry -= float32(attempts)
 
@@ -350,7 +390,7 @@ func (m *Motes) spawn(dtSec float32) {
 		row, col := m.rng.Intn(m.height), m.rng.Intn(m.width)
 
 		pressure := m.pressureAt(maps.TileCenter(row, col))
-		if pressure <= ThinAir || m.rng.Float32() > pressure*pressure {
+		if pressure <= m.tuning.ThinAir || m.rng.Float32() > pressure*pressure {
 			continue
 		}
 
@@ -365,15 +405,15 @@ func (m *Motes) inTile() math.Vector {
 
 // newMote returns a mote of a kind at a point, at rest.
 func (m *Motes) newMote(kind Kind, pos math.Vector, pressure float32) Mote {
-	life := DustLifeSec
+	life := m.tuning.DustLifeSec
 	if kind == Poison {
-		life = PoisonLifeSec
+		life = m.tuning.PoisonLifeSec
 	}
 
 	return Mote{
 		Kind:    kind,
 		Pos:     pos,
-		LifeSec: life * (1 + LifeSpread*(2*m.rng.Float32()-1)),
+		LifeSec: life * (1 + m.tuning.LifeSpread*(2*m.rng.Float32()-1)),
 		Size:    2 + 3*m.rng.Float32(),
 		Shade:   0.4 + 0.6*m.rng.Float32(),
 		Air:     pressure,
@@ -393,21 +433,21 @@ func (m *Motes) Blast(center math.Vector, radius, strength float32) {
 		}
 
 		near := 1 - distance/radius
-		mote.Vel = mote.Vel.Add(away.Muls(strength * near * near / distance)).ClampLen(WindMax)
+		mote.Vel = mote.Vel.Add(away.Muls(strength * near * near / distance)).ClampLen(m.tuning.WindMax)
 	}
 }
 
 // move ages and moves every mote, and removes those that are done.
 func (m *Motes) move(dtSec float32) {
-	damping := float32(stdmath.Exp(-float64(Damping * dtSec)))
+	damping := float32(stdmath.Exp(-float64(m.tuning.Damping * dtSec)))
 
 	for i := 0; i < len(m.list); {
 		mote := &m.list[i]
 
 		mote.Air = m.pressureAt(mote.Pos)
 		rate := float32(1)
-		if mote.Air <= ThinAir {
-			rate = GoneRate
+		if mote.Air <= m.tuning.ThinAir {
+			rate = m.tuning.GoneRate
 		}
 
 		mote.AgeSec += dtSec * rate
@@ -421,11 +461,11 @@ func (m *Motes) move(dtSec float32) {
 
 		if flowing {
 			// The air takes it, along the way that it is going
-			target := force.Normalize().Muls(min(force.Len()*WindSpeed, WindMax))
-			mote.Vel = mote.Vel.Add(target.Sub(mote.Vel).Muls(min(1, WindRelax*dtSec)))
+			target := force.Normalize().Muls(min(force.Len()*m.tuning.WindSpeed, m.tuning.WindMax))
+			mote.Vel = mote.Vel.Add(target.Sub(mote.Vel).Muls(min(1, m.tuning.WindRelax*dtSec)))
 		} else {
 			wander := math.Vector{X: 2*m.rng.Float32() - 1, Y: 2*m.rng.Float32() - 1}
-			mote.Vel = mote.Vel.Add(wander.Muls(Drift * dtSec)).Muls(damping)
+			mote.Vel = mote.Vel.Add(wander.Muls(m.tuning.Drift * dtSec)).Muls(damping)
 		}
 
 		mote.Pos = m.slide(mote.Pos, &mote.Vel, dtSec, flowing)
@@ -440,13 +480,13 @@ func (m *Motes) slide(pos math.Vector, vel *math.Vector, dtSec float32, flowing 
 	if next := (math.Vector{X: pos.X + vel.X*dtSec, Y: pos.Y}); m.mayGo(pos, next, flowing) {
 		pos = next
 	} else {
-		vel.X = -vel.X * Bounce
+		vel.X = -vel.X * m.tuning.Bounce
 	}
 
 	if next := (math.Vector{X: pos.X, Y: pos.Y + vel.Y*dtSec}); m.mayGo(pos, next, flowing) {
 		pos = next
 	} else {
-		vel.Y = -vel.Y * Bounce
+		vel.Y = -vel.Y * m.tuning.Bounce
 	}
 
 	return pos

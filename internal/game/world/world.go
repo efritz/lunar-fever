@@ -69,6 +69,10 @@ type World struct {
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
 
+	// Tuning is the numbers the world runs on, which the world made with WithTuning has as it
+	// was given them and the motes read through. It may be changed between updates.
+	Tuning Tuning
+
 	// Motes are the dust and poison that hang in the air of the whole base. They are made and
 	// moved by the motes system, from the air above, and they draw on a source of randomness
 	// that the world owns, seeded when it is made (WithSeed).
@@ -149,7 +153,10 @@ const DefaultSeed = int64(1)
 // Option changes how New makes a world.
 type Option func(*options)
 
-type options struct{ seed int64 }
+type options struct {
+	seed   int64
+	tuning Tuning
+}
 
 // WithSeed seeds the source of randomness of the world, which the motes draw on. Two worlds
 // of one map, one seed, and the same updates are the same.
@@ -157,8 +164,14 @@ func WithSeed(seed int64) Option {
 	return func(o *options) { o.seed = seed }
 }
 
+// WithTuning gives the world the numbers to run on, where it would have DefaultTuning. The
+// world keeps a copy.
+func WithTuning(tuning Tuning) Option {
+	return func(o *options) { o.tuning = tuning }
+}
+
 func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
-	settings := options{seed: DefaultSeed}
+	settings := options{seed: DefaultSeed, tuning: DefaultTuning()}
 	for _, opt := range opts {
 		opt(&settings)
 	}
@@ -181,6 +194,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 	partition := rooms.Build(tileMap)
 
 	w := &World{
+		Tuning:  settings.tuning,
 		TileMap: tileMap,
 		Base:    base,
 		mesh:    mesh,
@@ -216,7 +230,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
 
-	w.Motes = motes.New(w.atmosphere(), rand.New(rand.NewSource(settings.seed)), tileMap.Width(), tileMap.Height())
+	w.Motes = motes.New(w.atmosphere(), rand.New(rand.NewSource(settings.seed)), tileMap.Width(), tileMap.Height(), &w.Tuning.Motes)
 
 	return w
 }

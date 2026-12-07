@@ -200,7 +200,7 @@ on the surface ([the default level](#the-default-level)).
 
 - A scientist starts with 100 health. `world.Damage` takes some and announces
   `EntityDamaged`. Nothing heals. Three things hurt today: the rover, the lack of air, and
-  the client's `b` key ([client.md](./client.md)).
+  the client's `b` key, while its `cheats` display is up ([client.md](./client.md)).
 - **A scientist with no air to breathe loses health for as long as they are there**: 10 a
   second outside or in a room at no pressure (`suffocationDamagePerSecond`), so one who
   starts whole lasts ten seconds. Air at half pressure or more (`BreathablePressure`) does
@@ -324,6 +324,10 @@ on the surface ([the default level](#the-default-level)).
   same motes, and so the same infections. Nothing else draws on it. Motes push no body, so the
   bodies of an update, and what the simulator prints of them, are the same with and without
   motes.
+- **The numbers of the motes are one struct, `motes.Tuning`, on the world** (`World.Tuning.Motes`,
+  from `world.DefaultTuning()` or the `world.WithTuning` option of `world.New`, which copies it).
+  The motes read it through a pointer on every step and never copy it, so a number changed
+  between updates is seen by the next. The numbers in this section are its defaults.
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
   of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
@@ -348,7 +352,7 @@ on the surface ([the default level](#the-default-level)).
   grid. A scientist that is fallen or infected takes none, and the mote stays. Dust infects
   nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
   with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
-  poison at the mouse ([controls](../reference/controls.md)).
+  poison at the mouse while the `cheats` display is up ([controls](../reference/controls.md)).
 - **A spore is not a mote** but a speck in flight kept beside them (`Motes.Spores`, `Motes.Launch`):
   it begins `motes.SporeReach` (28 units) ahead of the point it is launched from, if no wall is in the
   way of that, going 480 units a second the way it was sent, loses speed at a drag of 0.8 a second,

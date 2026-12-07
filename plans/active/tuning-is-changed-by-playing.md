@@ -82,7 +82,7 @@ path one group at a time, and are left in the debt.
 ## Progress
 
 - [x] 2026-12-07: A package reads and writes the numbers of a struct by path.
-- [ ] The numbers of the motes are a struct, on the world.
+- [x] 2026-12-07: The numbers of the motes are a struct, on the world.
 - [ ] The simulator and the scale tool take `-tuning`.
 - [ ] The game reloads a file while it runs.
 - [ ] `get` and `set` in the debug console.

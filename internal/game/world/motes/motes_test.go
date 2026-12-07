@@ -11,15 +11,24 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// defaults are the numbers the tests of the motes were written for.
+var defaults = DefaultTuning()
+
+// tuned returns a tuning of its own, at the defaults, for the motes of one test.
+func tuned() *Tuning {
+	tuning := DefaultTuning()
+	return &tuning
+}
+
 const (
 	roomTiles = 10 // a room of 10 by 10 tiles, from the top left corner of the map
 	mapTiles  = 14
 
-	// fullRoom is how many motes of dust a room of that size has when it is full of air.
-	fullRoom = float64(roomTiles*roomTiles) * float64(DustDensity)
-
 	dt = float32(1.0 / 60)
 )
+
+// fullRoom is how many motes of dust a room of that size has when it is full of air.
+var fullRoom = float64(roomTiles*roomTiles) * float64(defaults.DustDensity)
 
 // testRoom is a map of 14 by 14 tiles with a room of floor in its top left corner, in the
 // air that the test says.
@@ -61,7 +70,7 @@ func (r *testRoom) atmosphere() Atmosphere {
 }
 
 func newMotes(room *testRoom, seed int64) *Motes {
-	return New(room.atmosphere(), rand.New(rand.NewSource(seed)), mapTiles, mapTiles)
+	return New(room.atmosphere(), rand.New(rand.NewSource(seed)), mapTiles, mapTiles, tuned())
 }
 
 // started is a model that has had its first step, with only the motes that the test puts in.
@@ -111,7 +120,7 @@ func TestDustIsFewerInThinnerAirAndNoneWhereThereIsNone(t *testing.T) {
 		{"half full", 0.5, fullRoom / 4, fullRoom / 4 / 2},
 		{"a tenth full", 0.1, fullRoom / 100, 4},
 		{"empty", 0, 0, 0},
-		{"too thin to hold any", ThinAir / 2, 0, 0},
+		{"too thin to hold any", defaults.ThinAir / 2, 0, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := newMotes(&testRoom{pressure: tc.pressure, wall: -1}, 2)
@@ -174,7 +183,7 @@ func TestMotesAreCarriedByTheAirTheWayItGoes(t *testing.T) {
 	// It is told to go at 130 a second for each unit of force, and has had half a second to get
 	// there at a rate of 5 a second
 	assert.Greater(t, speed, float32(100))
-	assert.Less(t, speed, WindSpeed*1.5+1)
+	assert.Less(t, speed, defaults.WindSpeed*1.5+1)
 }
 
 func TestMotesAreNeverCarriedFasterThanTheMost(t *testing.T) {
@@ -184,7 +193,7 @@ func TestMotesAreNeverCarriedFasterThanTheMost(t *testing.T) {
 	}
 
 	for _, mote := range m.list {
-		assert.LessOrEqual(t, mote.Vel.Len(), WindMax+1)
+		assert.LessOrEqual(t, mote.Vel.Len(), defaults.WindMax+1)
 	}
 }
 
@@ -255,18 +264,18 @@ func TestMotesAreNeverMoreThanTheirCaps(t *testing.T) {
 		Pressure: func(int) float32 { return 1 },
 		Force:    func(math.Vector) math.Vector { return math.Vector{} },
 		CanCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
-	}, rand.New(rand.NewSource(1)), 200, 200)
+	}, rand.New(rand.NewSource(1)), 200, 200, tuned())
 
 	for range 20 {
 		big.Step(dt)
-		assert.LessOrEqual(t, big.Count(Dust), DustCap)
+		assert.LessOrEqual(t, big.Count(Dust), defaults.DustCap)
 	}
-	assert.Greater(t, big.Count(Dust), DustCap*9/10, "and dust is held at the cap and not under it")
+	assert.Greater(t, big.Count(Dust), defaults.DustCap*9/10, "and dust is held at the cap and not under it")
 
 	assert.Equal(t, 10, big.Emit(Poison, math.Vector{X: 100, Y: 100}, 10), "poison has a cap of its own")
-	assert.Equal(t, PoisonCap-10, big.Emit(Poison, math.Vector{X: 100, Y: 100}, PoisonCap), "and is made up to it")
+	assert.Equal(t, defaults.PoisonCap-10, big.Emit(Poison, math.Vector{X: 100, Y: 100}, defaults.PoisonCap), "and is made up to it")
 	assert.Zero(t, big.Emit(Poison, math.Vector{X: 100, Y: 100}, 1))
-	assert.Equal(t, PoisonCap, big.Count(Poison))
+	assert.Equal(t, defaults.PoisonCap, big.Count(Poison))
 }
 
 func TestTheSameSeedMakesTheSameMotes(t *testing.T) {
@@ -301,9 +310,9 @@ func TestEmitMakesMotesOfTheKindAtThePointAndSpreadsThem(t *testing.T) {
 		spread = spread.Add(mote.Vel)
 		assert.Equal(t, Poison, mote.Kind)
 		assert.Equal(t, point, mote.Pos)
-		assert.LessOrEqual(t, max(mote.Vel.X, -mote.Vel.X, mote.Vel.Y, -mote.Vel.Y), EmitSpeed)
+		assert.LessOrEqual(t, max(mote.Vel.X, -mote.Vel.X, mote.Vel.Y, -mote.Vel.Y), defaults.EmitSpeed)
 		assert.Zero(t, mote.AgeSec)
-		assert.InDelta(t, PoisonLifeSec, mote.LifeSec, float64(PoisonLifeSec*LifeSpread)+0.01)
+		assert.InDelta(t, defaults.PoisonLifeSec, mote.LifeSec, float64(defaults.PoisonLifeSec*defaults.LifeSpread)+0.01)
 	}
 	assert.NotZero(t, spread, "they do not all go the one way")
 
@@ -530,7 +539,7 @@ func TestABodyThatIsStandingStillOrCreepingStirsNothing(t *testing.T) {
 
 	m.Disturb(dt, []Disturber{
 		{Pos: math.Vector{X: 300, Y: 300}, Radius: 60},
-		{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: WakeSpeed / 2}, Radius: 60},
+		{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: defaults.WakeSpeed / 2}, Radius: 60},
 	})
 
 	assert.Equal(t, math.Vector{X: 50}, m.list[0].Vel, "a mote that is moving is not stopped by a body that is not")
@@ -543,13 +552,57 @@ func TestStirredMotesAreNeverFasterThanTheMost(t *testing.T) {
 		m.Disturb(dt, []Disturber{{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 5000}, Radius: 60}})
 	}
 
-	assert.LessOrEqual(t, m.list[0].Vel.Len(), WindMax+0.01)
+	assert.LessOrEqual(t, m.list[0].Vel.Len(), defaults.WindMax+0.01)
 }
 
 func TestADisturberIsAsWideAsItsBodyAndTheReach(t *testing.T) {
-	d := DisturberOf(math.Vector{X: 1, Y: 2}, math.Vector{X: 3}, 40, 60)
+	m := newMotes(&testRoom{pressure: 1, wall: -1}, 1)
+	d := m.DisturberOf(math.Vector{X: 1, Y: 2}, math.Vector{X: 3}, 40, 60)
 
-	assert.Equal(t, Disturber{Pos: math.Vector{X: 1, Y: 2}, Vel: math.Vector{X: 3}, Radius: 30 + WakeReach}, d)
+	assert.Equal(t, Disturber{Pos: math.Vector{X: 1, Y: 2}, Vel: math.Vector{X: 3}, Radius: 30 + defaults.WakeReach}, d)
+
+	m.Tuning().WakeReach = 100
+	assert.Equal(t, float32(130), m.DisturberOf(math.Vector{}, math.Vector{}, 40, 60).Radius, "the reach is read when it is asked")
+}
+
+// The motes read their numbers from the tuning they were given each step, so a number changed
+// while they run is seen at once, and a tuning that is not theirs changes nothing of them.
+func TestMotesRunOnTheTuningTheyWereGiven(t *testing.T) {
+	room := &testRoom{pressure: 1, wall: -1}
+
+	own := tuned()
+	m := New(room.atmosphere(), rand.New(rand.NewSource(3)), mapTiles, mapTiles, own)
+	require.Same(t, own, m.Tuning())
+
+	m.Step(dt)
+	assert.InDelta(t, fullRoom, float64(m.Count(Dust)), fullRoom*0.2, "at the default density, a full room is full")
+
+	other := newMotes(room, 3)
+	dust := other.Count(Dust)
+	own.DustDensity = 0
+	for range 1200 {
+		// Twenty seconds, which is longer than the longest life a mote of dust was given
+		m.Step(dt)
+	}
+
+	assert.Zero(t, m.Count(Dust), "with no density no dust comes, and what there was ages away")
+	assert.Equal(t, dust, other.Count(Dust), "a tuning of another one is not theirs")
+
+	own.PoisonCap = 3
+	assert.Equal(t, 3, m.Emit(Poison, math.Vector{X: 100, Y: 100}, 10), "a cap changed is the cap of the next puff")
+}
+
+// A tuning that is left as it is gives the numbers that the motes were tuned to.
+func TestDefaultTuningIsWhatTheMotesWereTunedTo(t *testing.T) {
+	tuning := DefaultTuning()
+
+	assert.Equal(t, Tuning{
+		DustDensity: 2.2, DustLifeSec: 14, PoisonLifeSec: 24, LifeSpread: 0.3,
+		DustCap: 8192, PoisonCap: 4096, ThinAir: 0.02, GoneRate: 8,
+		Drift: 14, Damping: 1.2, WindSpeed: 130, WindMax: 320, WindRelax: 5, Bounce: 0.4,
+		WakeReach: 34, WakeDrag: 0.7, WakeSpread: 0.35, WakeRelax: 8, WakeSpeed: 20,
+		EmitSpeed: 100, MaxStepSec: 0.05,
+	}, tuning)
 }
 
 // BenchmarkStep is an update of the motes of a map as large as the default one: about 1,700
@@ -563,7 +616,7 @@ func BenchmarkStep(b *testing.B) {
 		Pressure: func(int) float32 { return 1 },
 		Force:    func(math.Vector) math.Vector { return math.Vector{X: 0.5} },
 		CanCross: func(maps.Tile, maps.TileSide, bool) bool { return true },
-	}, rand.New(rand.NewSource(1)), width, height)
+	}, rand.New(rand.NewSource(1)), width, height, tuned())
 	body := []Disturber{{Pos: math.Vector{X: 300, Y: 300}, Vel: math.Vector{X: 200}, Radius: 60}}
 
 	for range 600 {

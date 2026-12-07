@@ -49,7 +49,7 @@ func (m *Motes) Carry(vents []Vent, dtSec float32) {
 		return
 	}
 
-	dtSec = min(dtSec, MaxStepSec)
+	dtSec = min(dtSec, m.tuning.MaxStepSec)
 
 	// The air may be other than it was when the last step asked
 	m.generation++
@@ -60,7 +60,7 @@ func (m *Motes) Carry(vents []Vent, dtSec float32) {
 			here, there := vent.Ends[end], vent.Ends[1-end]
 
 			airHere, airThere := m.pressureAt(here), m.pressureAt(there)
-			if airHere <= ThinAir {
+			if airHere <= m.tuning.ThinAir {
 				continue
 			}
 

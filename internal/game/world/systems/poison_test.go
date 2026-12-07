@@ -135,7 +135,7 @@ func TestEmitMakesPoisonAtThePointUpToTheCap(t *testing.T) {
 
 	assert.Equal(t, 5, world.Emit(ctx, motes.Poison, maps.TileCenter(2, 2), 5))
 	assert.Equal(t, 5, ctx.Motes.Count(motes.Poison))
-	assert.Equal(t, motes.PoisonCap-5, world.Emit(ctx, motes.Poison, maps.TileCenter(2, 2), motes.PoisonCap))
+	assert.Equal(t, ctx.Tuning.Motes.PoisonCap-5, world.Emit(ctx, motes.Poison, maps.TileCenter(2, 2), ctx.Tuning.Motes.PoisonCap))
 }
 
 // Poison released in one room turns up in another that only a vent joins, and a shut door and

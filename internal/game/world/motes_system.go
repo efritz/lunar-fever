@@ -84,12 +84,12 @@ func (s *motesSystem) findBodies() {
 		// A body's velocity is in units a millisecond
 		body := physicsComponent.Body
 		velocity := body.LinearVelocity.Muls(1000)
-		if velocity.Len() < motes.WakeSpeed {
+		if velocity.Len() < s.Motes.Tuning().WakeSpeed {
 			continue
 		}
 
 		bound := body.CoverBound()
-		s.bodies = append(s.bodies, motes.DisturberOf(body.Position, velocity, bound.Width(), bound.Height()))
+		s.bodies = append(s.bodies, s.Motes.DisturberOf(body.Position, velocity, bound.Width(), bound.Height()))
 	}
 }
 

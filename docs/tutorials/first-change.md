@@ -8,8 +8,8 @@ minutes. You need a checkout of the repository, Go (the version in `go.mod`), an
 at its root. You do not need to know how the game is built: every step says what to type and
 what you should see.
 
-The change is small on purpose. The `b` key takes health from the player, so that a wound
-can be tried without finding a hazard. You will make it hurt more.
+The change is small on purpose. The `b` key takes health from the player while the `cheats`
+display of the debug overlay is up, so that a wound can be tried without finding a hazard. You will make it hurt more.
 
 ## 1. Make the files that are not committed
 
@@ -51,11 +51,11 @@ window library; the [reference](../reference/scripts-and-commands.md) says more.
 
 ## 4. Look at the game
 
-Play the game by script and save what it draws. Press `b` after 300 milliseconds and take a
-picture at 700:
+Play the game by script and save what it draws. Put up the `cheats` display at 100
+milliseconds, press `b` at 300, and take a picture at 700:
 
 ```
-./scripts/screenshot.sh -do '300 key b' -do '700 shot /tmp/before.png'
+./scripts/screenshot.sh -do '100 debug cheats' -do '300 key b' -do '700 shot /tmp/before.png'
 ```
 
 It prints `/tmp/before.png` and exits 0. Open the picture. The game is in the base, the
@@ -97,7 +97,7 @@ Run the test once more. It prints `ok`.
 Take the picture again, to a new file:
 
 ```
-./scripts/screenshot.sh -do '300 key b' -do '700 shot /tmp/after.png'
+./scripts/screenshot.sh -do '100 debug cheats' -do '300 key b' -do '700 shot /tmp/after.png'
 ```
 
 The bar now reads **75** and is shorter than in `/tmp/before.png`.
