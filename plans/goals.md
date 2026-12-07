@@ -81,6 +81,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
 | Space suits                                   | Nothing: the receiving locker is a fixture that holds things.                                                                            | [space-suits.md](./active/space-suits.md)                                           |
+| The rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Choosing a slot waits for the slot model of the locker plan (locker-slots, drafted at the same time). | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -102,6 +103,12 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
+
+- **The rover has a storage area for bigger items.** *Stated* (the owner, 2026-12-07): the rover
+  carries items bigger than a body's inventory or a locker holds. MVP: one large kind, a
+  crate, that a body cannot pick up and that can be loaded into a parked rover, driven, and
+  unloaded beside it; the choice of a slot follows the locker slots. Placed in a map and in the
+  editor with a placeholder asset.
 
 ### Space suits
 
