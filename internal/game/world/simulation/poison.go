@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 )
 
@@ -185,7 +186,7 @@ func PoisonScenarios() []Scenario {
 				npc("far", 5, 1),
 				npc("neighbor", 3, 8),
 			},
-			Vents:    [][2]maps.Tile{{{Row: 2, Col: 4}, {Row: 2, Col: 7}}},
+			Base:     level.Level{Vents: [][2]maps.Tile{{{Row: 2, Col: 4}, {Row: 2, Col: 7}}}},
 			Releases: []Release{puff(500, 2, 3, 80)},
 		},
 

@@ -1,9 +1,12 @@
 package simulation
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
@@ -43,13 +46,12 @@ type Scenario struct {
 	// on a map and a world of its own, so nothing of it is left for the next scenario.
 	Breaches []Breach
 
-	// AirLocks are the tiles that are made air locks of the world before the run starts. A
-	// scenario with any is run on a world of its own, like one with a breach.
-	AirLocks []maps.Tile
-
-	// Vents are the pairs of floor tiles that are joined by a vent of the world before the run
-	// starts. A scenario with any is run on a world of its own, like one with a breach.
-	Vents [][2]maps.Tile
+	// Base is what the scenario places over the map, as a level does (level.PlaceBase): air
+	// locks, switches, surface, vents, objects, and rovers, which are laid over those of the
+	// level the simulation was made of. Its tile map, player, and npcs are not used. A scenario
+	// that places anything is run on a world of its own, like one with a breach, and what the
+	// world would not make is Result.Problems.
+	Base level.Level
 
 	// Releases are the puffs of poison that are let go during the run. Like a breach, one
 	// puts a scenario on a map and a world of its own, whose motes draw on Seed (zero is the
@@ -65,6 +67,29 @@ type Scenario struct {
 	// with it or keeps clear of it from then on. Comparing a run with and without it shows
 	// how much of the trouble in the run comes from npcs standing where they arrived.
 	RemoveArrived bool
+}
+
+// placesBase returns true if the scenario places anything over the map.
+func (s Scenario) placesBase() bool {
+	b := s.Base
+	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
+		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0
+}
+
+// laidOver returns the level with what the scenario places added to it, on the tile map given.
+func (s Scenario) laidOver(lvl level.Level, tileMap *maps.TileMap) level.Level {
+	b := s.Base
+
+	lvl.TileMap = tileMap
+	lvl.Rovers = append(slices.Clone(lvl.Rovers), b.Rovers...)
+	lvl.Objects = append(slices.Clone(lvl.Objects), b.Objects...)
+	lvl.AirLocks = append(slices.Clone(lvl.AirLocks), b.AirLocks...)
+	lvl.Switches = append(slices.Clone(lvl.Switches), b.Switches...)
+	lvl.Outdoors = append(slices.Clone(lvl.Outdoors), b.Outdoors...)
+	lvl.Vents = append(slices.Clone(lvl.Vents), b.Vents...)
+	lvl.LooseVents = append(slices.Clone(lvl.LooseVents), b.LooseVents...)
+
+	return lvl
 }
 
 // hasCarrier returns true if one of the bodies of the scenario is a carrier. What it infects

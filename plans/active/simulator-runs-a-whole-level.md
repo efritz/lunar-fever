@@ -95,7 +95,7 @@ Read against the code on 2026-12-07.
 
 - [x] 2026-12-07: What a level places, but for who is in it, is one function.
 - [x] 2026-12-07: The simulator runs on a level.
-- [ ] A scenario places items as a level does.
+- [x] 2026-12-07: A scenario places items as a level does.
 - [ ] The command runs the scenarios that need a map of their own.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -116,6 +116,14 @@ Read against the code on 2026-12-07.
   that forks for a breach forks the level, with a clone of its tile map. The problems of the level
   are `Simulation.Problems`, which the command prints to stdout as `level: <problem>`, so that
   they are part of the text two runs are compared by.
+
+- 2026-12-07, milestone 3: `Scenario.Base` is a `level.Level` of which only the items are used
+  (rovers, objects, air locks, switches, surface, vents), and a scenario that places any is
+  forked as before, its items appended to those of the simulation's level before `New` places
+  them (`Scenario.laidOver`), so there is one code path. `AirLockProblems` and `VentProblems`
+  of `Result` are one `Result.Problems`, which holds the level's problems as well as the
+  scenario's. The command's output with `-poison -breach -infect -random 5 -crowd 4` is
+  byte for byte what it was; the air lock scenarios are held by their tests, which pass.
 
 ## Discoveries
 

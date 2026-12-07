@@ -48,17 +48,16 @@ type Result struct {
 	Breaches []BreachRecord
 	Vented   []RoomEnd
 
-	// AirLockProblems are the air locks of the scenario that the world would not make.
-	AirLockProblems []error
+	// Problems are what the world would not make of the level, and of what the scenario placed
+	// over it (Scenario.Base), when the run was on a world of its own.
+	Problems []error
 
 	// OpenTogetherMs is how long both doorways of some air lock were open at the end of an
 	// update, which the rule of the air lock keeps at zero.
 	OpenTogetherMs int64
 
-	// VentProblems are the vents of the scenario that the world would not make, and
-	// VentArrivals say, for each vent of the scenario that it made, when poison first turned up
-	// in the room of its second end.
-	VentProblems []error
+	// VentArrivals say, for each vent of the world, when poison first turned up in the room of
+	// its second end.
 	VentArrivals []VentArrival
 
 	// Releases says what became of each release of poison that came due, and Infections who

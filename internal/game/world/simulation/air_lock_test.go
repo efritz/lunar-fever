@@ -50,7 +50,7 @@ func TestAnNpcGoesThroughAnAirLockAndTheAirStays(t *testing.T) {
 	sim := OnMap(maps.NewAirLockTestMap())
 
 	result, lowest := lowestPressureOfA(sim, airLockScenario(t, "air-lock-out"))
-	require.Empty(t, result.AirLockProblems)
+	require.Empty(t, result.Problems)
 	require.True(t, result.Breached())
 
 	assert.NotEqual(t, int64(-1), result.Tracks[0].Metrics().ArrivedAtMs, "the npc arrives")
@@ -65,7 +65,7 @@ func TestNpcsFromBothSidesOfAnAirLockAreNeverInBothDoorsAtOnce(t *testing.T) {
 	sim := OnMap(maps.NewAirLockTestMap())
 
 	result := sim.Run(airLockScenario(t, "air-lock-both-ways"))
-	require.Empty(t, result.AirLockProblems)
+	require.Empty(t, result.Problems)
 	assert.Zero(t, result.OpenTogetherMs)
 
 	for _, track := range result.Tracks {

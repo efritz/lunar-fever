@@ -456,7 +456,10 @@ floor or not.
   `Level` and calls `PlaceBase` (`systems.NewWorldWith`, before the systems are initialized), then
   makes its own actors, so what it prints moves with the order of `PlaceBase` and not with
   the player or the npcs of the level. What `PlaceBase` says is wrong with the level is
-  `Simulation.Problems`, and `cmd/simulate` prints each before its runs.
+  `Simulation.Problems`, and `cmd/simulate` prints each before its runs. A scenario places
+  items by the same code: `Scenario.Base` is a `Level` whose items are laid over those of the
+  level (`Scenario.laidOver`) in a world of its own, so a new kind of item needs no field of
+  its own on `Scenario`.
 - `map.dat` is the map the editor saves, read from the working directory by
   `internal/game/client/savedmap` and by nothing else. Only
   `internal/game/client/gameplay/gameplay.go` decides which level is played: the default one

@@ -194,17 +194,15 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	// mesh. A carrier infects the npc of the simulation, and nothing cures it. Poison is left in the air, and infects whoever is in it later. None of that can
 	// be put back, so the scenario gets a world of its own, built from a copy of the map as
 	// it was, and this one is never breached or poisoned.
-	if len(scenario.Breaches) > 0 || len(scenario.AirLocks) > 0 || len(scenario.Vents) > 0 || len(scenario.Releases) > 0 || scenario.hasCarrier() {
+	if len(scenario.Breaches) > 0 || scenario.placesBase() || len(scenario.Releases) > 0 || scenario.hasCarrier() {
 		options := slices.Clone(s.options)
 		if scenario.Seed != 0 {
 			options = append(options, world.WithSeed(scenario.Seed))
 		}
 
-		forked := s.level
-		forked.TileMap = s.level.TileMap.Clone()
-
-		fork := New(forked, options...)
+		fork := New(scenario.laidOver(s.level, s.level.TileMap.Clone()), options...)
 		result := fork.run(scenario)
+		result.Problems = fork.Problems()
 		result.world = fork
 
 		return result
@@ -232,17 +230,6 @@ func (s *Simulation) run(scenario Scenario) Result {
 	}
 
 	result := Result{}
-	for _, tile := range scenario.AirLocks {
-		if err := s.ctx.AddAirLock(tile); err != nil {
-			result.AirLockProblems = append(result.AirLockProblems, err)
-		}
-	}
-
-	for _, ends := range scenario.Vents {
-		if err := s.ctx.AddVent(ends[0], ends[1]); err != nil {
-			result.VentProblems = append(result.VentProblems, err)
-		}
-	}
 	arrivals := newVentWatch(s.ctx)
 
 	for _, actor := range actors {
