@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
@@ -161,6 +162,30 @@ func TestBlockString(t *testing.T) {
 	for block, name := range names {
 		assert.Equal(t, name, block.String())
 	}
+}
+
+// A scenario places a switch, and an air lock beside it, as a level does, with no field of its
+// own for either, and the world the simulation was made with is left as it was.
+func TestAScenarioPlacesWhatALevelPlaces(t *testing.T) {
+	sim := OnMap(maps.NewAirLockTestMap())
+
+	var switches, locks int
+	scenario := Scenario{
+		Name: "placed", Start: maps.TileCenter(1, 1), DurationMs: 100,
+		Base: level.Level{
+			AirLocks: []maps.Tile{maps.AirLockTestChamber, {Row: 1, Col: 1}},
+			Switches: []maps.Tile{{Row: 1, Col: 6}},
+		},
+		Each: func(ctx *world.World, _ int64) { switches, locks = len(ctx.Switches()), len(ctx.AirLocks()) },
+	}
+
+	result := sim.Run(scenario)
+	assert.Equal(t, 1, switches)
+	assert.Equal(t, 1, locks)
+	require.Len(t, result.Problems, 1, "room A has one doorway, and is not an air lock")
+
+	assert.Empty(t, sim.ctx.Switches())
+	assert.Empty(t, sim.ctx.AirLocks())
 }
 
 func TestSimulationPlacesTheBaseOfALevelAndNobodyElse(t *testing.T) {

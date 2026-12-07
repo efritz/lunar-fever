@@ -141,7 +141,7 @@ func TestPoisonGoesThroughAVentToTheRoomAtItsOtherEnd(t *testing.T) {
 	result := OnMap(maps.NewTestMap()).Run(poisonScenario(t, "poison-vent"))
 
 	require.True(t, result.Poisoned())
-	assert.Empty(t, result.VentProblems)
+	assert.Empty(t, result.Problems)
 	require.Len(t, result.VentArrivals, 1, "poison turns up in the other room")
 	assert.Greater(t, result.VentArrivals[0].TimeMs, result.Releases[0].TimeMs)
 

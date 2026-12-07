@@ -95,9 +95,14 @@ says a release does not cover. Each waits on the owner or on a machine:
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.
 - `cmd/simulate` cannot run `simulation.AirLockScenarios`, which are of
-  `maps.NewAirLockTestMap`, and runs the vent scenario of `-poison` on the test map only. A
-  scenario places air locks and vents by fields of its own and not as a level does.
+  `maps.NewAirLockTestMap`, and runs the vent scenario of `-poison` on the test map only.
   [active/simulator-runs-a-whole-level.md](./active/simulator-runs-a-whole-level.md)
+- A scenario of the simulator that does not fork leaves the charges and rovers where the npcs
+  shoved them, and something that `PathfindingComponent.Reset` does not clear carries over: on
+  the default map a scenario in which the npc replanned is followed by scenarios that never move
+  (`traveled 0, planned 0`) and that arrive when run alone with `-scenario`
+  (`-map default -fixed=false -random 20`, from `random-20`). Found in
+  [active/simulator-runs-a-whole-level.md](./active/simulator-runs-a-whole-level.md).
 - The cost of `Motes.Carry` is not measured with `cmd/scale`.
 - The motes, air locks, and vents are built to work first, and not for speed: each is to be
   measured with `cmd/scale` and `engine-scale` once the features that lean on it are in, and
