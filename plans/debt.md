@@ -89,6 +89,8 @@ says a release does not cover. Each waits on the owner or on a machine:
   the default map a scenario in which the npc replanned is followed by scenarios that never move
   (`traveled 0, planned 0`) and that arrive when run alone with `-scenario`
   (`-map default -fixed=false -random 20`, from `random-20`).
+- The margin, the steadiness, and the cycle time of an air lock (`air.Tuning`) are chosen and
+  not tuned by playing. [explanation/rooms.md](../docs/explanation/rooms.md#the-air-of-the-chamber)
 - The cost of `Motes.Carry` is not measured with `cmd/scale`.
 - The motes, air locks, and vents are built to work first, and not for speed: each is to be
   measured with `cmd/scale` and `engine-scale` once the features that lean on it are in, and
@@ -161,3 +163,9 @@ What the effects of the air leave open. The topic document is
 - The wind through an open door is tested in its parts (the share of the force on the tile
   across a hole, the flow field, the shader) and not watched in the running game, and an air
   lock is tested in the simulator and in tests and not played.
+- Of the colors of an air lock door, only green (the same pressure) was seen in a screenshot;
+  the others are held by tests of `airLockDoorColor`.
+  [explanation/client.md](../docs/explanation/client.md#drawing)
+- A door held open by an override has no look of its own: it is drawn as any open door, so
+  nothing says the chamber was opened by a keycard.
+  [explanation/rooms.md](../docs/explanation/rooms.md#air-locks)

@@ -80,7 +80,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| The doors of an air lock are operated by hand | Nothing.                                                                  | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
 | A rover garage                                | Nothing.                                                                                                                                        | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
 | Space suits                                   | Nothing: the receiving locker is a fixture that holds things.                                                                            | none yet                                                                            |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | none yet                                                                            |
@@ -88,7 +87,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | An infected host left alone grows strange     | Routines.                                                                                                                                                                            | none yet                                                                            |
 | Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | none yet                                                                            |
-| The base answers                              | Suspicion. An answer with an air lock: the air lock plan.                                                                                            | none yet                                                                            |
+| The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
 
@@ -104,20 +103,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
-- **The doors of an air lock are operated by hand.** *Stated* (the owner, 2026-12-06 and
-  2026-12-07). A door of an air lock does not open when the player comes near it: the player
-  chooses `Open` or `Close` from its radial menu, so getting through a chamber is a sequence the
-  player does, and an npc on its way does the same for itself. `Open` is grey while the other
-  side is open, `Close` is refused while someone is in the doorway, and a refusal can come with a
-  sound. An air lock door is in a state that
-  depends on the pressure of the room on its side, so the air of the chamber decides which of
-  its doors can open: it offers `Open` while the chamber and that room are at the same pressure,
-  and `Pressurize` or `Depressurize` while they are not; and while the pressure of that room is
-  not steady, the door stays shut until there is a pressure to read. A keycard overrides an air
-  lock door, so that its holder can always open it, its safety with it. Every door that is no
-  door of an air lock and has no switch opens by being near it, and is locked and unlocked from
-  its menu. Plan:
-  [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md).
 - **A rover garage.** *Stated* (the owner, 2026-12-06 and 2026-12-07). The room the rovers are
   parked in, or a new one, is a garage of bays that each hold a rover without boxing it in, with
   a door on each wide enough for a rover to drive out of onto the regolith. A bay's door is
@@ -226,8 +211,8 @@ built ([interaction.md](../docs/explanation/interaction.md)); neither is placed 
 stands on, built once, by the plan named, and called by the rest.
 
 - **The operated door**: `DoorComponent.Operated` and `Held` (`internal/game/world/door.go`)
-  and `SetDoorHeld` (`internal/game/world/switch.go`), which exist. The air lock plan
-  makes the doors of a chamber operated and has an npc open one on its way; the garage plan has
+  and `SetDoorHeld` (`internal/game/world/switch.go`), which exist. The doors of a chamber
+  are operated, and an npc opens one on its way (built); the garage plan has
   an npc plan around a doorway with a switch that is shut, as around a locked one, draws an
   operated door, and makes the rover door, a door of its own kind built on the same doorway.
 - **A fixture that holds things**: the receiving locker is the first, and the rack of the suits

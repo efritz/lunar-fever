@@ -54,7 +54,7 @@ the default map, which changes.
   locked doorway (`NodeLocked`, kept up to date by `SetDoorLocked`) and through every other, so
   it walks up to a shut doorway with a switch and waits there ([debt.md](../debt.md#mechanics)).
   An npc opens the door of an air lock on its way
-  ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)), but a door with a switch is
+  ([navigation.md](../../docs/explanation/navigation.md)), but a door with a switch is
   worked from the switch and not from the door, so this plan has npcs plan around one that is
   shut. `cmd/simulate` builds its world from a tile map alone and places no switch, so in its
   runs a bay door opens by being near, as any door.
@@ -70,8 +70,8 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
 1. **A door can be operated from a switch that is paired with it, and a rover goes through
    an open door.** The world side and the editor are done (Progress). What is left: a sprite for
    the switch, in place of its square; how an operated door is told from the others, which the
-   air lock plan ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)) uses for its
-   doors too, so it is drawn once, here; and a test of the world, on a small test map, of the
+   air lock doors use too (`airLockDoorColor`, [client.md](../../docs/explanation/client.md)), so
+   it is drawn once, here; and a test of the world, on a small test map, of the
    whole trip the switch tests cover only part of (`switch_test.go` holds a doorway open with a
    rover standing in it): a driven rover comes up to a doorway of five doors, opens it from the
    seat, drives through, and closes it once clear. The switch opens and closes its doorway
@@ -190,7 +190,7 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   their way. A door with a switch is worked from its switch, which can be six tiles off and on
   one side of the door only, so an npc opening one on its way would walk to the switch and back.
   An npc opens the door of an air lock on its way, which is worked at the door
-  ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)). Taken as the simplest, by
+  ([navigation.md](../../docs/explanation/navigation.md)). Taken as the simplest, by
   the owner's word of the same day.
 
 - 2026-12-07: a doorway a rover is to be shut behind has a switch on each side. One switch is
