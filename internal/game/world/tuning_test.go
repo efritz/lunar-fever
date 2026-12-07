@@ -18,6 +18,33 @@ func TestParseTuningTakesTheNumbersOfTheBody(t *testing.T) {
 	assert.ErrorContains(t, err, "body.reach")
 }
 
+func TestParseTuningTakesTheNumbersOfTheRover(t *testing.T) {
+	parsed, err := ParseTuning([]byte(`{"rover": {"speed": 2, "reverse_speed": 1, "max_steering": 0.5, "throttle_gain": 3, "brake_gain": 4, "grip": 5, "steer_rate": 6, "straighten_rate": 7}}`))
+	require.NoError(t, err)
+
+	assert.Equal(t, RoverTuning{Speed: 2, ReverseSpeed: 1, MaxSteering: 0.5, ThrottleGain: 3, BrakeGain: 4, Grip: 5, SteerRate: 6, StraightenRate: 7}, parsed.Rover)
+	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
+
+	_, err = ParseTuning([]byte(`{"rover": {"wheelbase": 1}}`))
+	assert.ErrorContains(t, err, "rover.wheelbase")
+}
+
+func TestRoverSpeedFollowsTheTuning(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	ctx.Tuning.Rover.Speed = 0.5
+
+	rover := CreateRover(ctx, v(400, 400))
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	require.True(t, ok)
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	require.True(t, ok)
+
+	roverComponent.Throttle = 1
+	driveRover(physicsComponent.Body, roverComponent, &ctx.Tuning.Rover, 20000)
+	assert.InDelta(t, 0.5, -physicsComponent.Body.LinearVelocity.Y, 1e-3)
+}
+
 func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx

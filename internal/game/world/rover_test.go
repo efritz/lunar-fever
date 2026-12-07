@@ -125,23 +125,23 @@ func TestRoverPicksUpSpeedAndCoasts(t *testing.T) {
 	drive(ctx, 200)
 	early := -body.LinearVelocity.Y
 	assert.Greater(t, early, float32(0), "ahead is up the screen for a rover facing up")
-	assert.Less(t, early, RoverSpeed/2, "it takes time to get going")
+	assert.Less(t, early, ctx.Tuning.Rover.Speed/2, "it takes time to get going")
 	assert.Zero(t, body.LinearVelocity.X)
 
 	drive(ctx, 20000)
-	assert.InDelta(t, RoverSpeed, -body.LinearVelocity.Y, 1e-3)
+	assert.InDelta(t, ctx.Tuning.Rover.Speed, -body.LinearVelocity.Y, 1e-3)
 
 	// With no throttle the rover is not slowed by anything of its own
 	roverComponent.Throttle = 0
 	drive(ctx, 1000)
-	assert.InDelta(t, RoverSpeed, -body.LinearVelocity.Y, 1e-3)
+	assert.InDelta(t, ctx.Tuning.Rover.Speed, -body.LinearVelocity.Y, 1e-3)
 
 	// Reverse is first a brake, and then slower than ahead
 	roverComponent.Throttle = -1
 	drive(ctx, 100)
-	assert.Less(t, -body.LinearVelocity.Y, RoverSpeed*0.6)
+	assert.Less(t, -body.LinearVelocity.Y, ctx.Tuning.Rover.Speed*0.6)
 	drive(ctx, 20000)
-	assert.InDelta(t, -RoverReverseSpeed, -body.LinearVelocity.Y, 1e-3)
+	assert.InDelta(t, -ctx.Tuning.Rover.ReverseSpeed, -body.LinearVelocity.Y, 1e-3)
 }
 
 func TestRoverTurnsOnlyAsItRolls(t *testing.T) {
@@ -149,7 +149,7 @@ func TestRoverTurnsOnlyAsItRolls(t *testing.T) {
 
 	roverComponent.Steer = 1
 	drive(ctx, 1000)
-	assert.InDelta(t, RoverMaxSteering, roverComponent.Steering, 1e-5, "the tires turn no further than this")
+	assert.InDelta(t, ctx.Tuning.Rover.MaxSteering, roverComponent.Steering, 1e-5, "the tires turn no further than this")
 	assert.Zero(t, body.Orient, "a rover that stands does not turn")
 
 	roverComponent.Throttle = 1
@@ -184,7 +184,7 @@ func TestRoverSlidesOutOfAHardTurn(t *testing.T) {
 	roverComponent.Steer = 0
 	drive(ctx, 3000)
 	assert.InDelta(t, 0, across(), 1e-3)
-	assert.Less(t, -slide, RoverSpeed)
+	assert.Less(t, -slide, ctx.Tuning.Rover.Speed)
 }
 
 // The rover is driven by the time it is told, so that it handles the same however long an
@@ -227,7 +227,7 @@ func TestRoverTiresComeToRestStraight(t *testing.T) {
 	ctx, roverComponent, _, _ := drivenRover(t)
 	s := NewRoverSystem(ctx)
 
-	roverComponent.Steering = RoverMaxSteering
+	roverComponent.Steering = ctx.Tuning.Rover.MaxSteering
 	for range 200 {
 		s.Process(3)
 	}
@@ -236,7 +236,7 @@ func TestRoverTiresComeToRestStraight(t *testing.T) {
 	s.Process(3)
 	assert.Zero(t, roverComponent.Steering, "they do not turn back and forth about straight")
 
-	roverComponent.Steering = -RoverMaxSteering
+	roverComponent.Steering = -ctx.Tuning.Rover.MaxSteering
 	for range 200 {
 		s.Process(3)
 	}

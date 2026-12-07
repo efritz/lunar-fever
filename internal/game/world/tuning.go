@@ -13,10 +13,11 @@ import (
 //
 // A number that tunes the world is a field of a group of this struct, and a feature that adds
 // one adds it here. The groups so far are the motes, which are the package motes' own, and the
-// body's. The rest of the world's numbers are constants that are moved here in turn.
+// body's, and the rover's (RoverTuning, in rover.go). The rest of the world's numbers are constants that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning
 	Body  BodyTuning
+	Rover RoverTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -49,7 +50,7 @@ func DefaultBodyTuning() BodyTuning {
 // DefaultTuning returns the numbers the game was tuned to by hand, and so what a world has
 // unless it is given others.
 func DefaultTuning() Tuning {
-	return Tuning{Motes: motes.DefaultTuning(), Body: DefaultBodyTuning()}
+	return Tuning{Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning()}
 }
 
 // ParseTuning returns the default tuning with the numbers that a JSON object names laid over
