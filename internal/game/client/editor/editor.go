@@ -52,6 +52,14 @@ type Editor struct {
 	// that a save from the key, which has no menu to say it in, is not silent.
 	saveErr error
 
+	// problems are what the last check of the map found (Check), and showProblems says whether
+	// the panel lists them. checkPending is true from an edit until the check that follows it,
+	// which is made once sinceEditMs reaches checkDelayMs.
+	problems     []error
+	showProblems bool
+	checkPending bool
+	sinceEditMs  int64
+
 	offsetRow int
 	offsetCol int
 
@@ -76,6 +84,8 @@ func (e *Editor) HasUnsavedChanges() bool {
 // Save writes the map over the one saved before. An editor whose map could not be read has
 // none to write, and leaves the file as it is.
 func (e *Editor) Save() error {
+	// The problems are listed and the map is saved all the same.
+	e.Check()
 	e.saveErr = e.save()
 	return e.saveErr
 }
@@ -119,6 +129,7 @@ func (e *Editor) Init() {
 	e.selected = tools[0]
 	e.camera = camera.NewCamera(e.Width, e.Height)
 	e.cameraController = camera.NewController(e.camera, e.Keyboard, e.Mouse)
+	e.Check()
 }
 
 func (e *Editor) Exit() {}
@@ -197,6 +208,8 @@ func (e *Editor) Update(elapsedMs int64, hasFocus bool) {
 	e.useTool(e.trackMouse())
 	e.undoOrRedo()
 	e.saveOnRequest()
+	e.checkOnRequest()
+	e.checkWhenIdle(elapsedMs)
 }
 
 // openMenu shows the editor's menu when escape is pressed, and reports whether it did. A
@@ -281,7 +294,7 @@ func (e *Editor) useTool(moved bool) {
 	}
 
 	if e.performingAction && (pressed || moved) && e.executor.ExecuteAction(row, col) {
-		e.dirty = true
+		e.edited()
 	}
 }
 
@@ -292,10 +305,10 @@ func (e *Editor) undoOrRedo() {
 	}
 
 	if e.Keyboard.IsKeyNewlyDown(glfw.KeyZ) && e.executor.Undo() {
-		e.dirty = true
+		e.edited()
 	}
 	if e.Keyboard.IsKeyNewlyDown(glfw.KeyY) && e.executor.Redo() {
-		e.dirty = true
+		e.edited()
 	}
 }
 

@@ -22,7 +22,8 @@ body in reach. The base has rooms whose air goes out through a breach, which a c
 the player can seal; doors that lock; air locks; vents; and doorways worked from a switch. The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
-Maps are drawn in an editor. How each of these works is in [docs](../docs/README.md).
+Maps are drawn in an editor, which lists what is wrong with a map
+([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
 
 ## What it is to become
 

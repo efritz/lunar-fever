@@ -453,6 +453,8 @@ floor or not.
   entity: `World.AddAirLock` finds the doorways of the room of each from the doors
   ([rooms.md](./rooms.md#air-locks)). `PlaceBase` (and so `Populate`) returns what is wrong with a level that does
   not stop it, an air lock between other than two doorways, and the game prints each.
+  `level.Problems` is the same check alone, with no mesh and nobody made, and the editor asks it
+  ([editor.md](./editor.md)).
 - The simulator places the base of a level and not who is in it. `simulation.New` is given a
   `Level` and calls `PlaceBase` (`systems.NewWorldWith`, before the systems are initialized), then
   makes its own actors, so what it prints moves with the order of `PlaceBase` and not with

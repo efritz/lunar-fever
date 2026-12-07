@@ -369,7 +369,8 @@ is never filled again, [above](#decompression)).
 - `Level.Outdoors` lists the tiles that `level.Populate` evacuates. A level from the editor has
   the tiles of its surface items (`ItemSurface`, placed with the surface tool on a floor tile
   of the room), so a map drawn in the editor can have vacuum on one side. A surface item in a
-  room with no hole in its hull is an `OutdoorsProblem`, which the game prints as it starts.
+  room with no hole in its hull is an `OutdoorsProblem`, which the game prints as it starts and the editor lists
+  ([editor.md](./editor.md)).
   A room with a hole and no surface item starts full and empties through the hole.
 - Everyone on the surface is out of air: a scientist loses health there
   ([world.md](./world.md#health-and-death)) and the driver of a rover breathes the rover's.
