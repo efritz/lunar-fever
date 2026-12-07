@@ -76,13 +76,11 @@ sounds of the game are the first ([audio.md](../explanation/audio.md)): `dev/sou
   can change it. **A feature that adds such a number adds it there in its first commit**, and
   never as a constant to move later. What stays a constant is a shape or a size (a collider, a
   wall, the room a thing needs) and a number that two packages share, which is in
-  `internal/constants` ([world.md](../explanation/world.md#motes)). The numbers of the world
-  that are still constants (the air, the rover, the spores and the vents)
-  are moved in turn, and a constant is a tuning value of the same kind: named constant beside
-  the code that uses it, with a comment, named for the idea it belongs to (`avoidanceRadius`,
-  `destinationSpacing`), and derived from the shared sizes where it depends on them
-  (`2*constants.AgentRadius + 4`). The numbers of the client, which the world does not run on,
-  are such constants.
+  `internal/constants` ([world.md](../explanation/world.md#motes)). A constant is named
+  constant beside the code that uses it, with a comment, named for the idea it belongs to
+  (`avoidanceRadius`, `destinationSpacing`), and derived from the shared sizes where it depends
+  on them (`2*constants.AgentRadius + 4`). The numbers of the client, which the world does not
+  run on, are such constants.
 - **A panic is for an invariant that code broke** (a triangle that is not one, a batch drawn
   outside `Begin` and `End`) and for a failure at startup that leaves nothing to run. What
   can fail because of the world outside (a file, the network, a flag) returns an error,

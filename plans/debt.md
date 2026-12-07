@@ -61,11 +61,7 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Mechanics
 
-- Only the numbers of the motes are in the tuning struct (`world.Tuning`); the other numbers of
-  `internal/game/world` are constants, changed by editing the code, and the documents repeat many
-  of them. [explanation/world.md](../docs/explanation/world.md#motes),
-  [active/world-numbers-are-tuned-in-one-place.md](./active/world-numbers-are-tuned-in-one-place.md).
-  The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
+- The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
 - What the player's body does with the keys is done in the client, in the update of the world
   (`internal/game/client/controls`), where the simulator cannot reach it. A body that acts
