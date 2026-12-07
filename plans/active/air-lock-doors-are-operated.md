@@ -10,10 +10,10 @@ owner asked for it, 2026-12-06, and answered its questions on 2026-12-07.
 - milestone 3: milestone 3 of [npcs-work-at-things.md](./npcs-work-at-things.md), an npc that acts
   at a thing, and milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
   so that a run of the default map has its four air locks in it;
-- milestone 4: milestones 1 and 2 of
-  [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md), since its
-  margins and times join the numbers of the air;
 - milestone 5: the keycard of [items-and-fixtures-fleshed-out.md](./items-and-fixtures-fleshed-out.md).
+
+The margins and times of milestone 4 join the numbers of the air, `air.Tuning` on `world.Tuning`
+([world.md](../../docs/explanation/world.md#motes)).
 
 Beyond those, the milestones are built and tested on the air lock test map with a switch on each
 doorway, and can be worked on while the other plans are.

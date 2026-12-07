@@ -69,27 +69,26 @@ is written when each starts, or ahead of it where the owner asks for one
 ([README.md](./README.md)). Where a feature has something to place in a map, the editor gets it
 too, with a placeholder asset that tells it from the others, and no more art than that.
 
-Two plans of debt come before the parts of features that need them, and wait for nothing
-themselves (the owner, 2026-12-07): **the simulator plan**,
+A plan of debt comes before the parts of features that need it, and waits for nothing itself
+(the owner, 2026-12-07): **the simulator plan**,
 [simulator-runs-a-whole-level.md](./active/simulator-runs-a-whole-level.md), before npc work that
-is measured on a level with its items; and **the tuning plan**,
-[world-numbers-are-tuned-in-one-place.md](./active/world-numbers-are-tuned-in-one-place.md), whose
-first milestone comes before anything adds a number to the world. The table names the milestone
-of each that a feature waits for. A fourth, **the console plan**,
+is measured on a level with its items. The table names the milestone of it that a feature waits
+for. A feature that adds a number to the world adds it to `world.Tuning`
+([conventions.md](../docs/reference/conventions.md#code)). **The console plan**,
 [the-console-sets-up-the-game.md](./active/the-console-sets-up-the-game.md), blocks no
 implementation and is wanted before the checks in the game and the playtests, which it sets up.
 
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing. A body that holds a station while it is not selected: the npc plan's milestone 1.                                                                                           | none yet                                                                            |
-| Npcs work at things                           | Its milestone 1: the tuning plan's milestone 1.                                                                                                                                      | [npcs-work-at-things.md](./active/npcs-work-at-things.md)                           |
-| The doors of an air lock are operated by hand | Npcs on their way: the npc plan's 3 and the simulator plan's 2. The pressure: the tuning plan's 1 and 2. The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
-| A rover garage                                | Its scenario: the simulator plan's 3. The rover door: the tuning plan's 1. The bays: the simulator plan's 2.                                                                         | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
+| Npcs work at things                           | Nothing.                                                                                                                                                                             | [npcs-work-at-things.md](./active/npcs-work-at-things.md)                           |
+| The doors of an air lock are operated by hand | Npcs on their way: the npc plan's 3 and the simulator plan's 2. The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
+| A rover garage                                | Its scenario: the simulator plan's 3. The bays: the simulator plan's 2.                                                                         | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
 | A fuller world of items and fixtures          | Nothing.                                                                                                                                                                             | [items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md)     |
-| Space suits                                   | The tuning plan's 1. A rack to keep them in: the items plan's first fixture that holds things.                                                                | none yet                                                                            |
-| Npcs have routines                            | The tuning plan's 1 and the simulator plan's 2. A stop it works at: the npc plan's milestone 3 and the locker.                                                                       | none yet                                                                            |
+| Space suits                                   | A rack to keep them in: the items plan's first fixture that holds things.                                                                | none yet                                                                            |
+| Npcs have routines                            | The simulator plan's 2. A stop it works at: the npc plan's milestone 3 and the locker.                                                                       | none yet                                                                            |
 | A host is read from what it carries           | The items plan's badge and terminal. A role other than the scientist: routines.                                                                                                      | none yet                                                                            |
-| Acting naturally, and suspicion               | The tuning plan's 1.                                                                                                                                                                 | none yet                                                                            |
+| Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | An infected host left alone grows strange     | Routines.                                                                                                                                                                            | none yet                                                                            |
 | Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Suspicion, and the npc plan's milestone 3. An answer with an air lock: the air lock plan.                                                                                            | none yet                                                                            |

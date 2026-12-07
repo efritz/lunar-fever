@@ -7,14 +7,12 @@ rest is a draft, to be filled in when each starts and read against the code agai
 **Blocked by**, each before the milestone named starts ([goals.md](../goals.md#features-wanted)):
 - milestone 2: milestone 3 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
   so that its scenario places a switch as a level does;
-- milestone 3: milestone 1 of
-  [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md), since how
-  long a rover door takes from state to state is a number of `world.Tuning`;
 - milestone 5: milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
   so that the runs of the default map that change with the bays have the bays' doors and rovers
   in them.
 
-Milestones 1 and 4 wait for nothing.
+Milestones 1, 3, and 4 wait for nothing. How long a rover door takes from state to state is a
+number of `world.Tuning` from its first commit ([conventions.md](../../docs/reference/conventions.md#code)).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that

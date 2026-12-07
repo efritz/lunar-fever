@@ -4,9 +4,8 @@ For: the feature "Npcs work at things" in [goals.md](../goals.md). The owner ask
 2026-12-06, as a prerequisite of
 [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md).
 
-**Blocked by**, before milestone 1 starts: milestone 1 of [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md),
-since the cooldown moves into the world as a number of `world.Tuning`. Milestones 2 and 3 wait
-for nothing more.
+Nothing blocks it. The cooldown moves into the world as a number of `world.Tuning`
+(`Body.InteractionCooldownMs`).
 
 **Milestone 3 of [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md) waits for
 milestone 3 here**: that milestone has an npc open an air lock door on its way, which it builds on
