@@ -138,8 +138,8 @@ func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 	target, ok := InteractableInReach(ctx, maps.TileCenter(3, 5))
 	require.True(t, ok)
 
-	unlocked := []Choice{{ActionLockDoor, true}, {ActionUnlockDoor, false}}
-	locked := []Choice{{ActionLockDoor, false}, {ActionUnlockDoor, true}}
+	unlocked := []Choice{{ActionLockDoor, true}, {ActionUnlockDoor, false}, {ActionOpenDoor, false}, {ActionCloseDoor, false}}
+	locked := []Choice{{ActionLockDoor, false}, {ActionUnlockDoor, true}, {ActionOpenDoor, false}, {ActionCloseDoor, false}}
 	assert.Equal(t, unlocked, Choices(ctx, entity.Entity{}, target))
 
 	assert.False(t, Interact(ctx, player, target, ActionUnlockDoor), "it is not locked")
