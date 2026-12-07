@@ -139,7 +139,10 @@ func Stow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	}
 
 	locker, _ := ctx.lockerOn(tile)
-	inventoryComponent, _ := ctx.InventoryComponentManager.GetComponent(scientist)
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return false
+	}
 
 	last := len(inventoryComponent.Items) - 1
 	locker.held = append(locker.held, inventoryComponent.Items[last])
@@ -168,7 +171,10 @@ func Retrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	}
 
 	locker, _ := ctx.lockerOn(tile)
-	inventoryComponent, _ := ctx.InventoryComponentManager.GetComponent(scientist)
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return false
+	}
 
 	last := len(locker.held) - 1
 	inventoryComponent.Items = append(inventoryComponent.Items, locker.held[last])
