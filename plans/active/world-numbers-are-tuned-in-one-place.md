@@ -108,7 +108,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: The rule, and the numbers of interaction and infection.
 - [x] 2026-12-07: The air.
 - [x] 2026-12-07: The rover's handling.
-- [ ] Npc movement.
+- [x] 2026-12-07: Npc movement.
 - [ ] The spores and the vents of the motes.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -152,6 +152,27 @@ Read against the code on 2026-12-07.
   The group is last on `world.Tuning`, after the rover's, so that the lines of the console's `get` for the first
   groups do not move.
 
+- 2026-12-07, milestone 4: six groups, after the air's on `world.Tuning`: `Steering`,
+  `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`, with 47 paths
+  (`steering.desired_speed`, `avoidance.horizon_ms`, `patience.default_ms`, `lanes.standoff`,
+  `step_aside.delay_ms`, `destinations.detour_factor`, and the rest). They are defined in
+  `internal/game/world/npc_tuning.go`, not beside the code that reads them, because package
+  `npc` imports `world` and a group in `npc` could not be a field of `world.Tuning`. The
+  numbers stay constants where they are a size or worked out of one (`avoidanceRadius` and
+  its contact radius, `destinationSpacing`, `settleRadius`, `stepAsideClearance`,
+  `blockedSpotReach`), where they are the shape of a search (the angles and speed factors of
+  avoidance, the rings of stepping aside and of the destinations, the cell of the crowd's grid),
+  or where they only keep a division off zero (`avoidanceMinRelativeSpeed`). `maxSpeed` is
+  `constants.WalkSpeed`, which two packages share.
+- 2026-12-07, milestone 4: `cruiseFactor` was a constant of the gain and the damping, and is
+  now `cruiseFactor(*world.SteeringTuning)`, worked out where it is used so that a gain
+  changed in the console is seen at once. Where a function took no system (`avoid`,
+  `blockSpot`, `releaseSpots`, `Progress.track`, `destinationState.choose`, `reachLimit`), it
+  takes the group by pointer; the lane reservations keep a pointer to `Lanes`, as the air
+  keeps its own. `DefaultPatienceMs` and the exported `Stuck()` became
+  `patience.default_ms` and `Stuck(*world.PatienceTuning)`; nothing outside the package read
+  either. `npc.RouteRefreshMs` (a test export) went, and the divergence test reads the world's.
+
 ## Discoveries
 
 - Milestone 1: `cmd/simulate` with `-random 4 -crowd 3 -breach -infect -poison -closeups 0`
@@ -162,13 +183,21 @@ Read against the code on 2026-12-07.
   `-breach` scenarios are unchanged. The air's numbers were read only inside `air` (the
   bursts, `Refill`, `Equalize`, `mix`, and the ducts), so no other package changed but the
   world's `New` and the benchmark that makes an `air.Air`.
+- Milestone 4: `cmd/simulate` with `-random 6 -crowd 4 -mixed -breach -infect -poison
+  -closeups 0` prints the same 219 lines before and after, and `cmd/scale` gives the same
+  digests (`8-rooms-24-npcs`, and `-rooms 24 -npcs 200 -seed 2`), so moving the constants to
+  fields of a struct changed no float result, though the compiler no longer folds them. A
+  step of the 200-npc run was not slower. The npc tests used the constants by name, so they
+  now take the defaults of the group (`world.DefaultSteeringTuning()` and the like) and read
+  the rest from the system's tuning.
 
 ## Where it went in docs
 
 - [x] `docs/reference/conventions.md`: a number that tunes the world is a field of `world.Tuning`.
-- [ ] `docs/explanation/world.md`: the tuning struct and its groups (the air is in).
+- [ ] `docs/explanation/world.md`: the tuning struct and its groups (the air and the npcs'
+  movement are in).
 
-- [ ] `docs/explanation/navigation.md`, `docs/explanation/rooms.md`, and
-  `docs/explanation/interaction.md`: the paths of the numbers they cite.
+- [ ] `docs/explanation/navigation.md` (done for the npcs' movement), `docs/explanation/rooms.md`,
+  and `docs/explanation/interaction.md`: the paths of the numbers they cite.
 - [ ] `docs/reference/environment-variables.md` and `docs/reference/scripts-and-commands.md`: an
   example path, if one changes.

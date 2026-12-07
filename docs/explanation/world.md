@@ -338,7 +338,10 @@ on the surface ([the default level](#the-default-level)).
   handles ([the rover](#the-rover)), and a fourth, `Air` (`air.Tuning`), is
   the numbers of the air ([rooms.md](./rooms.md#decompression)): how fast a sealed room
   refills, how fast air evens out through a door and a hole, and the force and reach of a burst;
-  `air.New` is given a pointer to it, and a burst keeps one. The rest of the world's numbers are
+  `air.New` is given a pointer to it, and a burst keeps one. How an npc moves is six more:
+  `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
+  (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
+  [navigation.md](./navigation.md) names the paths of. The rest of the world's numbers are
   constants until they are moved in turn ([conventions.md](../reference/conventions.md#code)).
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
