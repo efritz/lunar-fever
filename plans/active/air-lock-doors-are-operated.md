@@ -213,7 +213,7 @@ Read against the code on 2026-12-07.
 - [x] 2026-12-07: the rules of a chamber hold for held doors, however the requests come.
 - [x] 2026-12-07: a door of an air lock offers `Open` and `Close` on its own menu.
 - [x] 2026-12-07: the doors of an air lock are operated, and an npc opens one on its way.
-- [ ] The air of the chamber decides its doors.
+- [x] 2026-12-07: the air of the chamber decides its doors.
 - [ ] A keycard overrides a door of an air lock.
 - [ ] What the player sees and hears.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -283,6 +283,30 @@ Read against the code on 2026-12-07.
   open, is no longer true of an operated door, and the check stays as a limit on the maps that
   are made until a chamber that close is wanted. Its comments say so.
 
+- 2026-12-07 (milestone 4): the ring is not reordered, since the owner said any ordering is fine
+  for now and moving the place changes where every door's `Lock` is. The place that follows the
+  state is the third, `Open` today, and its action is `Open`, `Pressurize`
+  (`ActionPressurizeDoor`), or `Depressurize` (`ActionDepressurizeDoor`) by the air. `Interact`
+  takes the action the place reads now, so a test or an npc that asks for `Open` where the place
+  reads `Depressurize` is refused.
+- 2026-12-07 (milestone 4): the margins and times are `air.Tuning`: `MatchMargin` 0.05 (the
+  difference under which the chamber and a room are the same), `SteadyPerSecond` 0.005 (the change
+  a second under which a pressure is steady), and `CycleMs` 4000 (the time for the whole range;
+  less for less). A pressure is read as steady from its change over the last update
+  (`RoomState.Drift`, by `Air.Track`), and one that was set (`SetPressure`, `Empty`) is not a
+  change.
+- 2026-12-07 (milestone 4): a chamber that is brought to a pressure is held there
+  (`RoomState.Held`) until a door of it opens, and not only while the cycle runs: `Refill` at
+  a twentieth of a room each second would fill a chamber that was depressurized to the surface to
+  past the margin in under a second, before the player could choose `Open`. A chamber that is
+  only refilling (no hold) can be pressurized at once, and is not steady until it is full, so its
+  own first place is grey and its far side's reads `Pressurize`. A chamber that stops being an air
+  lock is released (`refreshAirLocks`).
+- 2026-12-07 (milestone 4): `Pressurize` and `Depressurize` are enabled while both doorways are shut
+  and the door is not locked, the room on the door's side is steady, and the chamber is not
+  being cycled; a held (asked) door counts as open to this, as it does to `otherDoorwayShut`.
+  The target is the pressure the room has when it is chosen.
+
 ## Open questions
 
 - **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
@@ -324,6 +348,17 @@ Read against the code on 2026-12-07.
   the request now hold the door (a `hold` helper that sets `Held` and skips `mayHold`) and keep
   their assertions. Two doors held directly in one step refuse each other for good, since each
   counts the other as asked (`doorAsked`); `SetDoorHeld` never lets that happen.
+
+- 2026-12-07 (milestone 4, built): an npc that has come up to a shut doorway of an air lock stands
+  in its node, and the route it was given no longer has a doorway after that node, so
+  `doorwayAhead` found none and the npc never asked for `Depressurize`, where before it had
+  opened the door on the way. `doorwayAhead` now counts the doorway whose node the npc is in, while
+  it is shut. "air-lock-out" and the default level's walk to the surface found it.
+- 2026-12-07 (milestone 4, built): a sealed room that is made short of air refills, so the tests
+  that want a surface hold its room at a pressure (`Air.Hold`); the default level's surface has
+  holes in its hull and needs no hold. "air-lock-both-ways-breached" (room B breached, both ways
+  at once) ends with room A at 1.0 and both npcs through, where "air-lock-both-ways" had no
+  breach to fall to 0.84 in. The debt line for that fall is gone.
 
 ## Where it went in docs
 

@@ -346,7 +346,8 @@ on the surface ([the default level](#the-default-level)).
   world reads them through `World.Tuning` as it runs. A third, `Rover`, is how the rover
   handles ([the rover](#the-rover)), and a fourth, `Air` (`air.Tuning`), is
   the numbers of the air ([rooms.md](./rooms.md#decompression)): how fast a sealed room
-  refills, how fast air evens out through a door and a hole, and the force and reach of a burst;
+  refills, how fast air evens out through a door and a hole, the force and reach of a burst, and
+  what a chamber of an air lock reads and does (`match_margin`, `steady_per_second`, `cycle_ms`);
   `air.New` is given a pointer to it, and a burst keeps one. How an npc moves is six more:
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which

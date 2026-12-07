@@ -45,7 +45,12 @@ everything that does not need a window, so it is tested without one:
   rules of the chamber refuse it, and `Close` while someone is in the doorway, and both are
   disabled for a door that is no air lock's, a door with a switch among them, which is worked
   from its switch. A door that stops being an air lock's after a breach keeps its four places.
-  A choice is then always in the same place on the menu. A test over the table
+  **The third place of a door is the one choice whose action follows the state**: `Open` while the
+  air of the chamber is the same as that of the room on the door's side, `Pressurize` while the
+  chamber is below it, and `Depressurize` while it is above it ([rooms.md](./rooms.md#the-air-of-the-chamber)).
+  `Pressurize` and `Depressurize` are enabled while both doorways are shut, and `Open` as the rules
+  allow; the place is grey while the air of either cannot be read. It keeps its place, and
+  `Interact` takes the action that the place reads now. A choice is then always in the same place on the menu. A test over the table
   holds the length of each kind's ring, and not which action is in a place, which may follow the
   state. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it

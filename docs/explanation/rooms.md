@@ -38,7 +38,8 @@ of this does anything.
 
 `air.RoomState` (`internal/game/world/air/room_state.go`) is what the world knows of a room
 beyond where it is, kept under the room's id and asked for with `World.RoomState`. Today
-that is its pressure. A new field needs a line in `Air.MergeRooms`, which says what becomes
+that is its pressure, how much it changed over the last update (`Drift`, which says whether it is
+steady), and the pressure a chamber is held at ([below](#the-air-of-the-chamber)). A new field needs a line in `Air.MergeRooms`, which says what becomes
 of it when two rooms become one. A room that a seal cuts in two has the whole state copied
 to the new one (`Air.SplitRoom`). A
 rule about who may enter a room that holds for everyone would be a field here. Today the
@@ -111,9 +112,10 @@ way through.
   second side is refused and grey, not taken and made to wait. A door of an air lock that has
   a scientist or a rover in its doorway cannot be asked to shut, so `Close` is grey and
   `SetDoorHeld(false)` refuses while they are there; a doorway with a switch that is no air
-  lock's opens and shuts whenever it is asked. A rule
-  that overrides the controls, such as a keycard, goes in the list before it and Allows. A door that
-  is held and refused waits, and opens once the rules allow it.
+  lock's opens and shuts whenever it is asked. The second rule, `chamberMatchesSide`, refuses a
+  door whose first place is not `Open` or whose air cannot be read ([below](#the-air-of-the-chamber)).
+  A rule that overrides the controls, such as a keycard, goes in the list before them and Allows.
+  A door that is held and refused waits, and opens once the rules allow it.
 - **A door that the rules keep shut is `DoorComponent.Refused`**, set by the opener while a
   scientist is at it and the rules say no, and clear when the door opens or nobody is there.
   It is no lock: `Locked` is the player's and `Refused` is the rules', and neither sets or
@@ -130,10 +132,39 @@ way through.
 - **The default map has four**, each a chamber of three tiles between a room of the base and the
   surface ([world.md](./world.md#the-default-level)): the doorways are 192 units apart, where two
   tiles would be 128 and the least is 100.
-- **Nothing keeps the air in when someone comes in from a room with none.** The outer door
-  opens and the chamber loses its air to that room, and the inner door then opens on a chamber
-  with none, which takes some of the air of the room with air. A walk out leaves the room with
-  air as it was.
+
+### The air of the chamber
+
+`internal/game/world/air_lock_air.go`. Each door of an air lock is in a state that the pressure of
+the chamber against that of the room on its side decides (`doorAir`, `AirLockFirstAction`), and
+the third place of its ring ([interaction.md](./interaction.md)), the one that follows the state,
+says what it will do:
+
+- **`Open` while the two are the same within `air.match_margin` (0.05), `Pressurize` while the
+  chamber is below the room, and `Depressurize` while it is above it.** `Open` is offered as the
+  rules allow, and `chamberMatchesSide` refuses a door whose place reads anything else, so no
+  order of choices lets the air of a room with air out to the surface, or the vacuum of a chamber
+  into a room with air, short of an override (not built yet).
+- **`Pressurize` and `Depressurize` are enabled while both doorways are shut** (and the door is not
+  locked), and bring the chamber to the pressure that room had when they were chosen, over
+  `air.cycle_ms` (4000) for the whole of the range, less for less (`Air.Hold`, `Air.Cycle`).
+  `Refill` leaves a chamber that is held alone, and it stays held at its target after it is
+  there, so that a chamber depressurized to the surface does not fill again before its door is
+  opened. A door of the chamber that opens releases it (`Air.Release`, `releaseOpenChambers`), as
+  does the chamber's ceasing to be an air lock. A chamber that is only refilling by itself, with
+  no hold, can be pressurized without waiting for it to fill.
+- **A pressure that is not steady cannot be read.** `RoomState.Drift` is how much a room's
+  pressure changed each second over the last update (`Air.Track`, at the end of
+  `decompressionSystem.Process`), and a room whose drift is over `air.steady_per_second` (0.005)
+  is not steady, nor is a chamber that is being brought to a pressure. While the room on a door's
+  side is not steady, that door stays shut and its first place is grey whatever it reads, so a
+  door on a room that is emptying through a breach offers nothing until the room is empty. A
+  pressure that was set (the console's `empty`) is a pressure, not a change. The outside is
+  always steady.
+- **Going out is** close the inner door, `Depressurize` at the outer, `Open` it. Coming in keeps
+  the air of the base: the chamber is brought up to the air of the base before the inner door
+  opens. An npc does the same on its way, and waits while the room beyond is not steady
+  (`npc/doors.go`, [navigation.md](./navigation.md)).
 
 ## Breaching a wall
 
@@ -248,7 +279,8 @@ of the bursts to the bodies of the world.
   of a room each second (`RefillPerSecond`, `air.refill_per_second`, `Air.Refill`), until it is full. So a room
   that was emptied can be breathed in ten seconds after it is sealed, and is full in
   twenty, and two rooms that came to share the air of one fill the same way. A room that
-  is open to the outside gains nothing. Filling moves no body: there is no burst for it.
+  is open to the outside gains nothing, and nor does a chamber of an air lock that is held at a
+  pressure ([above](#the-air-of-the-chamber)). Filling moves no body: there is no burst for it.
   Where the air comes from is not said.
 - A map that comes with a hole in its hull starts to empty on the first update. A room
   that new floor or a new wall makes later starts sealed, at a pressure of one.
@@ -427,9 +459,14 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   door, so that a rule that overrides the controls, such as a keycard, is a function put in the
   list and not a branch in the opener. The cost is that the rules are asked of each shut door
   that would open, in the order of the doors, which is also what decides between two doors that
-  would open in one update. The rule that makes the outer door wait for the pressure of the
-  chamber is not built, and nothing keeps the air in when someone comes in from a room with none
-  ([above](#air-locks)).
+  would open in one update.
+- **The air of a chamber decides its doors, by a first place whose label follows it.** Chosen
+  over one `Cycle` choice beside `Open`, and a chamber that cycles by itself, so that the player
+  does each step. The cost is the one choice whose label is not fixed. A chamber that is held at a
+  pressure is held until a door opens, chosen over `Refill` acting on it as soon as the cycle
+  ends, which fills a chamber depressurized to the surface before the player can open its door.
+  The place is the third of the ring: the ring keeps its order (`Lock`, `Unlock`, then it, then
+  `Close`), chosen over moving it to the front, which changes where every door's `Lock` is.
 - **A room keeps its id, and an id is never used again.** Chosen over numbering the rooms
   afresh each time they are found, so that what is recorded of a room, and what is drawn
   of it, stays with it through a breach. The cost is `Partition.Update` having to match the

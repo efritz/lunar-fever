@@ -64,11 +64,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   switch on a way the npcs take strands them.
   [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
   milestone 2.
-- Nothing keeps the air in when someone comes in to an air lock from a room with none: the
-  chamber is open to that room, and its vacuum is let into the room with air when the inner
-  door opens (room A falls to 0.84 in "air-lock-both-ways" with room B breached).
-  [explanation/rooms.md](../docs/explanation/rooms.md#air-locks),
-  [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md), milestone 4.
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
