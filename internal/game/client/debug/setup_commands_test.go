@@ -1,0 +1,146 @@
+package debug
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// cheating returns the commands' context with the cheats display up and the mouse at a point.
+func cheating(t *testing.T, x, y float32) *commandContext {
+	t.Helper()
+
+	c := commandsOver(t, x, y)
+	c.Overlay.Show(client.DebugCheats)
+
+	return c
+}
+
+func say(t *testing.T, c *commandContext, line string) string {
+	t.Helper()
+
+	reply, ok := runCommand(c, line)
+	require.True(t, ok, line)
+
+	return reply
+}
+
+func TestInfectInfectsTheScientistAtTheMouse(t *testing.T) {
+	c := cheating(t, 200, 40)
+	other := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	far := &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 500, Y: 500}}
+	assert.Equal(t, "no scientist near the mouse", say(t, far, "infect"))
+	assert.False(t, c.World.Infected(other))
+
+	assert.Equal(t, "infected", say(t, c, "infect"))
+	assert.True(t, c.World.Infected(other))
+	assert.Contains(t, say(t, c, "infect"), "cannot be infected")
+}
+
+func TestControlMovesThePlayerIntoAnInfectedScientistAnywhere(t *testing.T) {
+	c := cheating(t, 200, 40)
+	player, _ := c.World.Controlled()
+	other := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	assert.Contains(t, say(t, c, "control"), "cannot take control")
+
+	require.Equal(t, "infected", say(t, c, "infect"))
+	assert.Equal(t, "you hold that body now", say(t, c, "control"))
+
+	held, _ := c.World.Controlled()
+	assert.Equal(t, other, held)
+	assert.NotEqual(t, player, held)
+	assert.Contains(t, say(t, c, "control"), "cannot take control", "it is the body held now")
+}
+
+func TestGiveTakesEveryKindOfObject(t *testing.T) {
+	c := cheating(t, 0, 0)
+	player, _ := c.World.Controlled()
+
+	for _, kind := range world.ObjectKinds() {
+		inventory, _ := c.World.InventoryComponentManager.GetComponent(player)
+		inventory.Items = nil
+
+		name := strings.ToLower(kind.Name())
+		assert.Equal(t, "gave "+name, say(t, c, "give "+name))
+		require.Len(t, inventory.Items, 1)
+
+		object, _ := c.World.ObjectComponentManager.GetComponent(inventory.Items[0])
+		assert.Equal(t, kind, object.Kind)
+	}
+
+	assert.Contains(t, say(t, c, "give nothing"), "no kind of object is called")
+	assert.Contains(t, say(t, c, "give"), "give takes a kind")
+}
+
+func TestGiveSaysWhenTheInventoryIsFull(t *testing.T) {
+	c := cheating(t, 0, 0)
+
+	for range 100 {
+		if say(t, c, "give charge") != "gave charge" {
+			assert.Equal(t, "the body you hold has no room for it", say(t, c, "give charge"))
+			return
+		}
+	}
+
+	t.Fatal("the inventory never filled")
+}
+
+func TestEmptyAndFillSetTheAirOfTheRoomAtTheMouse(t *testing.T) {
+	c := cheating(t, 96, 96)
+	pressure := func() float32 { return c.World.RoomState(c.World.Rooms.AtPoint(c.Mouse)).Pressure }
+
+	assert.Equal(t, "emptied room 1", say(t, c, "empty"))
+	assert.Zero(t, pressure())
+	assert.Equal(t, "filled room 1", say(t, c, "fill"))
+	assert.Equal(t, float32(1), pressure())
+
+	c.Mouse = math.Vector{X: 600, Y: 600}
+	assert.Equal(t, "no room at the mouse", say(t, c, "empty"))
+	assert.Equal(t, "no room at the mouse", say(t, c, "fill"))
+}
+
+func TestNpcPutsAnNpcAtTheMouse(t *testing.T) {
+	c := cheating(t, 40, 40)
+	count := func() int { return len(c.World.ScientistCollection.Entities()) }
+	infected := func() int {
+		n := 0
+		for _, scientist := range c.World.ScientistCollection.Entities() {
+			if c.World.Infected(scientist) {
+				n++
+			}
+		}
+
+		return n
+	}
+	before, infectedBefore := count(), infected()
+
+	assert.Equal(t, "an npc", say(t, c, "npc"))
+	assert.Equal(t, before+1, count())
+	assert.Equal(t, infectedBefore, infected())
+
+	assert.Equal(t, "an infected npc", say(t, c, "npc infected"))
+	assert.Equal(t, before+2, count())
+	assert.Equal(t, infectedBefore+1, infected())
+
+	assert.Equal(t, "npc takes nothing, or infected", say(t, c, "npc other"))
+
+	c.Mouse = math.Vector{X: 600, Y: 600}
+	assert.Contains(t, say(t, c, "npc"), "no room")
+	assert.Equal(t, before+2, count())
+}
+
+func TestEachCommandThatChangesTheGameRefusesWithoutTheCheats(t *testing.T) {
+	c := commandsOver(t, 40, 40)
+
+	for _, line := range []string{"infect", "control", "give charge", "empty", "fill", "npc"} {
+		assert.Contains(t, say(t, c, line), "needs the cheats display", line)
+	}
+}

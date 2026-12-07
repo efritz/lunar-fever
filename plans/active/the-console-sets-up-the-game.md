@@ -97,7 +97,7 @@ Read against the code on 2026-12-07.
 ## Progress
 
 - [x] 2026-12-07: A command is an entry of one table, and changes the game only with cheats up.
-- [ ] The commands the plans' checks need now.
+- [x] 2026-12-07: The commands the plans' checks need now.
 - [ ] Every feature adds the commands for its states.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -116,14 +116,25 @@ Read against the code on 2026-12-07.
   scientist, object, or doorway nearest the mouse within a tile (`pickDistance`), and always
   also answers the room under it.
 
+- 2026-12-07: `give` takes every kind that `world.ObjectKinds` returns, which is every kind with a
+  name, so a feature that adds a kind (the keycard, the case) and names it is given with no change
+  to the console. `empty` and `fill` are `Air.SetPressure` by the room at the mouse, and so work
+  on a room with no hole, which `World.Evacuate` refuses. `control` is `Possess` by the player's own
+  body (`World.Control`), so it keeps the rules of `CanPossess` and asks no distance.
+  `world/setup.go` holds the functions that have no other home.
+
 ## Discoveries
 
 - 2026-12-07: the player's body is infected when a game starts, so `what` over it says so.
   `world.Infect` of a second scientist is the only step `infect` needs.
+- 2026-12-07: a script of the screenshot tool does the handoff: backtick, `on cheats`, the mouse
+  to a point, `npc infected`, `control`, each line entered by `key enter`. The camera follows to the
+  new body, so the mouse then points at a different place. The script is in
+  [screenshot-tool.md](../../docs/reference/screenshot-tool.md).
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/client.md`: the commands of the console, and `cheats`.
 - [ ] `docs/reference/controls.md`: the console's lines.
-- [ ] `docs/reference/screenshot-tool.md`: setting up a state with the console in a script.
+- [x] `docs/reference/screenshot-tool.md`: setting up a state with the console in a script.
 - [ ] `docs/reference/conventions.md`: a feature adds the commands for its states.

@@ -22,6 +22,13 @@ that has changed how something looks, a test of a whole screen, a record of how 
   X,Y`, and `debug NAME[,NAME...]|none`. Points are in the window (1024 by 576) and a breach
   takes the wall or door nearest its point. `-help` lists them with the keys and the displays
   of the debug overlay, which are `client.DebugDisplayNames`.
+- **A state is set up with the console.** `type` writes into it as it does into any box, so a
+  script opens it, turns the cheats up, and runs the commands of
+  [client.md](../explanation/client.md#the-debug-overlay) at the mouse. This puts an infected
+  scientist at a point and moves into it: `-do '300 key backtick' -do '500 type on cheats' -do
+  '600 key enter' -do '800 mouse 700,300' -do '900 type npc infected' -do '1000 key enter' -do
+  '1200 type control' -do '1300 key enter' -do '1900 shot /tmp/handoff.png'`. Each line is
+  entered by its own `key enter`, 100 ms or more after the text.
 - **It begins at a screen** (`-screen`): `gameplay`, `main`, or `editor`. Everything else is
   reached as a player reaches it: escape opens the pause menu, whose third entry is the
   feedback box, tab held opens the objective, and escape in the editor opens its menu.

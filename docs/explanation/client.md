@@ -308,6 +308,11 @@ a display or a set.
 | `get [path]...`    | the numbers that tune the world: every one, or those named   |
 | `set <path> <n>`   | changes one, and answers with what it is now                 |
 | `what`             | what is at the mouse: its kind, state, and the room's air    |
+| `infect`           | infects the scientist at the mouse (cheats)                  |
+| `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
+| `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats) |
+| `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
+| `npc [infected]`   | puts an npc, or an infected one, at the mouse (cheats)       |
 | `help`             | the commands                                                 |
 
 **A command is an entry of one table** (`commandTable`, `debug/command_table.go`): a name, its
@@ -316,7 +321,12 @@ asks the table after `get` and `set` and before the displays, and `help` lists t
 command is one entry. A command that changes the game answers that it needs the `cheats` display
 unless that is up, as `b` and `v` do; one that only asks, such as `what`, answers always. A command
 names a thing as the overlay's breach does, by the mouse: the scientist, object, or doorway whose
-middle is nearest it within a tile, and the room under it.
+middle is nearest it within a tile, and the room under it. The commands that change the game each
+call a function of the world, which a test calls too: `world.Infect`, `World.Control` (`Possess` by
+the player's own body, with no reach asked), `World.Give` (a kind of `world.ObjectKinds`, which is
+every kind that has a name), `World.SetRoomPressure`, and `npc.Create` (`world/setup.go`,
+`debug/setup_commands.go`). A room that has a hole in its hull goes on from the pressure that `empty`
+or `fill` sets, as it would from any.
 
 In the game, `p` hides the overlay, and shows what it last hid (everything, the first time).
 The keys of the console are in [controls.md](../reference/controls.md#the-debug-console).
