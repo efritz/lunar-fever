@@ -71,7 +71,9 @@ everything that does not need a window, so it is tested without one:
   starts (`InteractableFor`): a player who lets go of the key while walking still does it.
   What is done sets `Interacting` and the cooldown, `Tuning.Body.InteractionCooldownMs`
   (500), except on a body that the action moved the component away from
-  (`Take control`, which leaves none to wait out).
+  (`Take control`, which leaves none to wait out). An npc is told to do one by `npc.Tell`
+  ([navigation.md](./navigation.md)): it walks to the thing, stands, and calls `Interact`
+  once.
 
 To add something to work at, add an `InteractableKind` and an entry to `interactableKinds`
 with how it is found, what it offers, and what its actions do, in the place in the table that
