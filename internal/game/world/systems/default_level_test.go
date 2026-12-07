@@ -87,7 +87,7 @@ func TestAScientistWalksOutThroughAnAirLockOntoTheSurface(t *testing.T) {
 	walker, ok := npc.NewComponents(ctx).GetComponent(walkerEntity)
 	require.True(t, ok)
 
-	target := maps.TileCenter(41, 38)
+	target := maps.TileCenter(39, 38)
 	walker.Target = &target
 
 	surface := ctx.Rooms.AtPoint(defaultLevel.Rovers[0])
@@ -103,4 +103,45 @@ func TestAScientistWalksOutThroughAnAirLockOntoTheSurface(t *testing.T) {
 	assert.Equal(t, surface, ctx.Rooms.AtPoint(body.Body.Position), "it is on the surface")
 	health, _ := ctx.HealthComponentManager.GetComponent(walkerEntity)
 	assert.Less(t, health.Health, health.MaxHealth, "and it has been out of air")
+}
+
+// A scientist on the surface walks back into the base through the air lock to the surgery, which
+// is the way in on foot, past the rovers in their bays, and nobody opens a rover door on the way.
+func TestAScientistWalksBackInThroughAnAirLockPastTheRovers(t *testing.T) {
+	ctx, manager, defaultLevel := populatedDefaultLevel(t)
+
+	index := slices.IndexFunc(defaultLevel.Npcs, func(spawn npc.Spawn) bool {
+		return maps.TileAt(spawn.Position) == maps.Tile{Row: 32, Col: 25}
+	})
+	require.GreaterOrEqual(t, index, 0, "the surgery has an npc at row 32 and column 25")
+
+	walkerEntity := ctx.NpcCollection.Entities()[index]
+	walker, ok := npc.NewComponents(ctx).GetComponent(walkerEntity)
+	require.True(t, ok)
+	body, _ := ctx.PhysicsComponentManager.GetComponent(walkerEntity)
+
+	// Out of the surgery's air lock, to the walk in front of the bays
+	garage := ctx.Rooms.AtPoint(defaultLevel.Rovers[0])
+	out := maps.TileCenter(39, 30)
+	walker.Target = &out
+	for elapsed := int64(0); elapsed < 40000 && ctx.Rooms.AtPoint(body.Body.Position) != garage; elapsed += constants.StepMs {
+		manager.Process(constants.StepMs)
+	}
+	require.Equal(t, garage, ctx.Rooms.AtPoint(body.Body.Position), "it is in the garage")
+
+	// And back to where it started
+	home := maps.TileCenter(32, 25)
+	walker.Target = &home
+	for elapsed := int64(0); elapsed < 40000; elapsed += constants.StepMs {
+		manager.Process(constants.StepMs)
+
+		for _, lock := range ctx.AirLocks() {
+			require.False(t, ctx.DoorwayOpen(lock, 0) && ctx.DoorwayOpen(lock, 1), "both doors of an air lock were open at %d ms", elapsed)
+		}
+	}
+	assert.Equal(t, ctx.Rooms.AtPoint(home), ctx.Rooms.AtPoint(body.Body.Position), "it is in the surgery again")
+
+	for _, door := range ctx.RoverDoors() {
+		assert.Equal(t, world.RoverDoorShut, door.State, "no rover door opened for a scientist on foot")
+	}
 }

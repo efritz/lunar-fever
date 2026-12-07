@@ -56,28 +56,41 @@ func TestDefaultMapIsABigFurnishedBase(t *testing.T) {
 	assert.Equal(t, 2, hosts.Infected, "the player and the patient")
 }
 
-// The rovers are all outside, on one surface that has no air and no way in but the doors of air
-// locks, each of which comes out of a room of the base that has air.
+// The rovers are all in the garage, which has no air, and the garage has no way in but the doors of
+// air locks, each of which comes out of a room of the base that has air, and a rover door for
+// each bay, onto an apron that has no air either.
 func TestDefaultMapRoversAreOutdoorsBehindAirLocks(t *testing.T) {
 	ctx, level := populatedDefault(t)
 
 	surface := ctx.Rooms.AtPoint(level.Rovers[0])
 	require.NotEqual(t, rooms.Outside, surface)
 	for i, rover := range level.Rovers {
-		assert.Equal(t, surface, ctx.Rooms.AtPoint(rover), "rover %d is on the surface", i)
+		assert.Equal(t, surface, ctx.Rooms.AtPoint(rover), "rover %d is in the garage", i)
 	}
-	assert.Zero(t, ctx.RoomState(surface).Pressure, "the surface has no air")
+	assert.Zero(t, ctx.RoomState(surface).Pressure, "the garage has no air")
 	assert.Empty(t, ctx.Bursts, "and nothing is let out of it on the first update")
 	assert.NotEmpty(t, ctx.Rooms.Openings(), "it has a hole in its hull, so it would not fill")
 
+	apron := ctx.Rooms.At(46, 30)
+	require.NotEqual(t, rooms.Outside, apron)
+	require.NotEqual(t, surface, apron, "the apron is the room beyond the rover doors")
+	assert.Zero(t, ctx.RoomState(apron).Pressure, "the apron has no air")
+
 	locks := map[*world.AirLock]bool{}
+	roverDoors := 0
 	for _, portal := range ctx.Rooms.Portals() {
 		if portal.A != surface && portal.B != surface {
 			continue
 		}
 
+		if _, ok := ctx.RoverDoorOf(portal.EdgeRef); ok {
+			roverDoors++
+			assert.True(t, portal.A == apron || portal.B == apron, "a rover door opens on the apron")
+			continue
+		}
+
 		lock, _, ok := ctx.AirLockOf(portal.EdgeRef)
-		require.True(t, ok, "a door onto the surface is a door of an air lock")
+		require.True(t, ok, "a door onto the garage is a door of an air lock or of a rover door")
 		locks[lock] = true
 
 		inside := portal.A
@@ -86,7 +99,8 @@ func TestDefaultMapRoversAreOutdoorsBehindAirLocks(t *testing.T) {
 		}
 		assert.Equal(t, lock.Room, inside, "and it opens on the chamber")
 	}
-	assert.Len(t, locks, len(level.AirLocks), "every air lock leads to the surface")
+	assert.Len(t, locks, len(level.AirLocks), "every air lock leads to the garage")
+	assert.Equal(t, 5*len(level.Rovers), roverDoors, "five doors of a rover door for each bay")
 
 	for lock := range locks {
 		// The other doorway of a chamber leads into a room of the base with air

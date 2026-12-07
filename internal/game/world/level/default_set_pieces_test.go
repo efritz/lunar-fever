@@ -10,6 +10,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// Each bay has a rover door of five doors and two switches, one inside and one on the apron, and
+// each switch is paired with its own bay's doorway and no neighbor's.
+func TestDefaultMapBayDoorsEachHaveTheirOwnSwitches(t *testing.T) {
+	ctx, level := populatedDefault(t)
+
+	require.Len(t, ctx.RoverDoors(), len(defaultBayCols))
+	require.Len(t, ctx.Switches(), 2*len(defaultBayCols))
+
+	for i, middle := range defaultBayCols {
+		door, ok := ctx.RoverDoorOf(maps.EdgeRef{Row: defaultBayDoorRow, Col: middle, Edge: maps.SouthEdge})
+		require.True(t, ok, "bay %d has a rover door", i)
+		assert.Len(t, door.Doors, 5)
+		assert.Equal(t, middle, maps.TileAt(level.Rovers[i]).Col, "the rover of bay %d is in the middle of it", i)
+
+		first := maps.EdgeRef{Row: defaultBayDoorRow, Col: middle - 2, Edge: maps.SouthEdge}
+		paired := 0
+		for _, candidate := range ctx.Switches() {
+			if candidate.Door == first {
+				paired++
+			}
+		}
+		assert.Equal(t, 2, paired, "two switches are paired with the doorway of bay %d", i)
+	}
+}
+
 // The receiving locker and the terminal of the default map are on free floor, clear of every
 // door, rover, charge, and place an npc starts at, so that standing at one is standing at it and
 // nothing else, and the level places them without a problem.

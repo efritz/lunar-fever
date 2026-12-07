@@ -16,14 +16,53 @@ var (
 	defaultPatientSpawn = maps.TileCenter(7, 13)
 )
 
-// defaultRoverSpawns are where the rovers are parked, in a row across the surface, each in
-// the clear between the doors of two air locks. A rover is about four tiles by four, so each
-// is placed on the middle of its tile and the surface is nine tiles deep.
+// The garage is the north of the surface: four bays side by side (rows 40-44), each 13 tiles
+// wide and open on its north to the walk along the foot of the air locks (row 39). A rover is 3.4
+// tiles across and 3.8 long, so one parked on the middle of its bay has more than four tiles
+// to either side, and 0.6 of a tile to the wall at its tail. The wall at the south of the bays
+// has a rover door of five doors in the middle of each, and the apron beyond it (rows 45-47)
+// is open on its south to the regolith. Each bay is one of defaultBayCols, the column of the
+// middle of its door.
+var defaultBayCols = []int{12, 25, 38, 51}
+
+const (
+	// defaultBayRow is the row the rovers are parked on, and defaultBayDoorRow the last row of a
+	// bay, whose south edge has the doors.
+	defaultBayRow     = 42
+	defaultBayDoorRow = 44
+)
+
+// defaultRoverSpawns are where the rovers are parked, one in the middle of each bay.
 var defaultRoverSpawns = []math.Vector{
-	maps.TileCenter(43, 19),
-	maps.TileCenter(43, 31),
-	maps.TileCenter(43, 45),
-	maps.TileCenter(43, 55),
+	maps.TileCenter(defaultBayRow, defaultBayCols[0]),
+	maps.TileCenter(defaultBayRow, defaultBayCols[1]),
+	maps.TileCenter(defaultBayRow, defaultBayCols[2]),
+	maps.TileCenter(defaultBayRow, defaultBayCols[3]),
+}
+
+// defaultRoverDoors are the tiles that mark the rover doors, one on the floor of each bay beside
+// the middle door of its doorway.
+var defaultRoverDoors = []maps.Tile{
+	{Row: defaultBayDoorRow, Col: defaultBayCols[0]},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[1]},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[2]},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[3]},
+}
+
+// defaultSwitches are the switches of the rover doors, two for each: one inside the bay and one
+// on the apron, each on the tile at the west end of the doors. A driver reaches a switch from
+// 72 units of the rover, and a rover is 3.8 tiles long, so the one inside is reached from the
+// seat of the parked rover and the one outside from where it stops once it is clear of the
+// doors. Each is within a tile or two of its own doorway's middle, and 13 tiles from the next.
+var defaultSwitches = []maps.Tile{
+	{Row: defaultBayDoorRow, Col: defaultBayCols[0] - 2},
+	{Row: defaultBayDoorRow + 1, Col: defaultBayCols[0] - 2},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[1] - 2},
+	{Row: defaultBayDoorRow + 1, Col: defaultBayCols[1] - 2},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[2] - 2},
+	{Row: defaultBayDoorRow + 1, Col: defaultBayCols[2] - 2},
+	{Row: defaultBayDoorRow, Col: defaultBayCols[3] - 2},
+	{Row: defaultBayDoorRow + 1, Col: defaultBayCols[3] - 2},
 }
 
 // defaultAirLocks are the tiles in the middle of the chambers of the four air locks that lead
@@ -56,8 +95,9 @@ var (
 	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
 )
 
-// defaultOutdoors is a tile of the surface, whose room starts with no air.
-var defaultOutdoors = maps.Tile{Row: 43, Col: 30}
+// defaultOutdoors are a tile of the garage and a tile of the apron, the two rooms of the
+// surface, each of which starts with no air.
+var defaultOutdoors = []maps.Tile{{Row: 43, Col: 30}, {Row: 46, Col: 30}}
 
 // Default returns the level played when no map has been saved from the editor: the
 // default map and everyone on it.
@@ -70,7 +110,10 @@ func Default() Level {
 		Objects:  defaultObjectSpawns(),
 		AirLocks: slices.Clone(defaultAirLocks),
 		Vents:    slices.Clone(defaultVents),
-		Outdoors: []maps.Tile{defaultOutdoors},
+		Outdoors: slices.Clone(defaultOutdoors),
+
+		RoverDoors: slices.Clone(defaultRoverDoors),
+		Switches:   slices.Clone(defaultSwitches),
 
 		Lockers:   slices.Clone(defaultLockers),
 		Terminals: slices.Clone(defaultTerminals),
@@ -125,7 +168,7 @@ func (b builder) place(kind maps.FixtureBit, row, col int) {
 }
 
 // NewDefaultTileMap constructs the base of the default level: five sectors and the surface they
-// open onto, 62 tiles by 50.
+// open onto, 62 tiles by 56.
 //
 // The old core is the operations sector. The hub (rows 4-9, cols 10-17) and the lab (rows 4-9,
 // cols 21-28) are joined by a two-tile passage, and the gallery (rows 1-3, cols 12-24) runs above
@@ -148,10 +191,11 @@ func (b builder) place(kind maps.FixtureBit, row, col int) {
 //
 // An air lock below the workshop, the surgery, the greenhouse, and the battery bay is a chamber
 // of three tiles with a door at each end (rows 36-38), and leads onto the surface (rows 39-47,
-// cols 6-58): floor with the rovers on it, walled round, with a hole in the hull at its west
-// end, so that it is a room that holds no air ([rooms.md](../../../../docs/explanation/rooms.md)).
+// cols 6-57): the garage of four bays with a rover on each and the apron in front of their
+// rover doors, which is open to the regolith on its south. Each is a room that holds no air
+// ([rooms.md](../../../../docs/explanation/rooms.md)).
 func NewDefaultTileMap() *maps.TileMap {
-	m := maps.NewTileMap(62, 50)
+	m := maps.NewTileMap(62, 56)
 	b := builder{m}
 
 	b.operations()
@@ -285,10 +329,28 @@ func (b builder) south() {
 	}
 }
 
-// surface draws the ground the rovers are parked on, with a hole in the hull at the west end.
+// surface draws the garage and the ground in front of it: floor with a wall between each pair
+// of bays and along the south of them, a rover door of five doors in the middle of each bay's
+// part of that wall, a hole in the hull at the west end of the garage, and the south edge of
+// the apron open, so that a rover drives off the floor onto the regolith.
 func (b builder) surface() {
-	b.floor(39, 6, 47, 58)
+	b.floor(39, 6, 47, 57)
 	b.m.SetEdge(43, 5, maps.EastEdge, maps.EdgeOpen)
+
+	for col := 6; col <= 57; col++ {
+		b.m.SetEdge(47, col, maps.SouthEdge, maps.EdgeOpen)
+	}
+
+	// Four bays of 13 tiles, in cols 6-18, 19-31, 32-44, and 45-57
+	for _, col := range []int{18, 31, 44} {
+		b.wallRightOf(col, 40, defaultBayDoorRow)
+	}
+	b.wallBelow(defaultBayDoorRow, 6, 57)
+	for _, middle := range defaultBayCols {
+		for col := middle - 2; col <= middle+2; col++ {
+			b.horizontalDoor(defaultBayDoorRow, col)
+		}
+	}
 }
 
 // furnishOperations puts the fixtures in the rooms of the old core. Each has some, against its
@@ -489,11 +551,12 @@ func (b builder) furnishSouth() {
 	b.place(maps.FixtureConsole, 28, 52)
 	b.place(maps.FixtureGiantThing, 32, 55)
 
-	// The surface: cargo crates beside the first and last rover
-	b.place(maps.FixtureCrate, 46, 8)
-	b.place(maps.FixtureCrate, 46, 9)
-	b.place(maps.FixtureCrate, 46, 57)
-	b.place(maps.FixtureCrate, 46, 58)
+	// The garage: cargo crates in the north west corner of the first bay and the north east of
+	// the last, clear of the nearest rover and of the air locks along the walk
+	b.place(maps.FixtureCrate, 40, 6)
+	b.place(maps.FixtureCrate, 40, 7)
+	b.place(maps.FixtureCrate, 40, 56)
+	b.place(maps.FixtureCrate, 40, 57)
 }
 
 // DefaultNpcSpawns returns the npcs that populate the default map. Most of them step around
