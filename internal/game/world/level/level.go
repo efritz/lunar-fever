@@ -89,23 +89,38 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 	return level
 }
 
-// Populate creates everything a level places in the world made over its map: the player, the
-// npcs, the rovers, the bodies of the map itself, and the objects. They are created in that
-// order, so that entities get the same ids on every run. The objects are last, so that a
-// level with more or fewer of them gives everything else the ids it had.
+// Populate creates everything a level places in the world made over its map: who is in it
+// (PlaceOccupants) and then its base (PlaceBase). They are created in that order, so that
+// entities get the same ids on every run.
+//
+// It returns what PlaceBase returns.
+func Populate(w *world.World, level Level) []error {
+	PlaceOccupants(w, level)
+	return PlaceBase(w, level)
+}
+
+// PlaceOccupants creates who is in the level: the player and the npcs, in that order. The
+// player is patient zero: infected from the start, so that the body they leave when they
+// switch is one they can come back to (world.Possess). A run that has its own actors, as the
+// simulator does, places the base alone.
+func PlaceOccupants(w *world.World, level Level) {
+	world.Infect(w, world.CreatePlayer(w, level.Player))
+	for _, spawn := range level.Npcs {
+		npc.Create(w, spawn)
+	}
+}
+
+// PlaceBase creates what a level places but for who is in it: the rovers, the bodies of the
+// map itself, the objects, the air locks, the switches, the surface, and the vents. The objects
+// are the last of the entities, so that a level with more or fewer of them gives everything
+// else the ids it had.
 //
 // It returns what is wrong with the level that does not stop it being played: an air lock
 // that is not between two doorways is not made one, a tile that is not outdoors is not
 // emptied, and a vent that is not between two floor
 // tiles, or has one end only, is not made. Nobody is told by the world, which has
 // no one to tell, so the caller says.
-func Populate(w *world.World, level Level) []error {
-	// The player is patient zero: infected from the start, so that the body they leave when
-	// they switch is one they can come back to (world.Possess).
-	world.Infect(w, world.CreatePlayer(w, level.Player))
-	for _, spawn := range level.Npcs {
-		npc.Create(w, spawn)
-	}
+func PlaceBase(w *world.World, level Level) []error {
 	for _, position := range level.Rovers {
 		world.CreateRover(w, position)
 	}

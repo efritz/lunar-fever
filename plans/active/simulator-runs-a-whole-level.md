@@ -93,7 +93,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] What a level places, but for who is in it, is one function.
+- [x] 2026-12-07: What a level places, but for who is in it, is one function.
 - [ ] The simulator runs on a level.
 - [ ] A scenario places items as a level does.
 - [ ] The command runs the scenarios that need a map of their own.
@@ -106,10 +106,15 @@ Read against the code on 2026-12-07.
   place the level's npcs or player. Its scenarios say who walks where, which is what a run
   compares; the npcs of a level are where a game starts, and a scenario that wants them names
   them.
+- 2026-12-07, milestone 1: the split is `PlaceOccupants` (player, npcs) and `PlaceBase`
+  (everything else, returning the problems); `Populate` stays and calls the first and then the
+  second, so the game and its tests are unchanged and every entity keeps its id.
 
 ## Discoveries
 
-None yet.
+- 2026-12-07: the occupants have to be placed first for the ids to stay, since the rovers come
+  after the npcs and the bodies of the map after the rovers; a base placed alone, as the
+  simulator will, gives its rovers and bodies lower ids than the game does.
 
 ## Where it went in docs
 

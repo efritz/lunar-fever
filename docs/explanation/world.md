@@ -432,12 +432,13 @@ floor or not.
 
 - **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
   order every collection ([engine.md](./engine.md)), so a change to the order changes what
-  every system meets first. `level.Populate` makes the player, the npcs, the rover, the
-  bodies of the map, and then the objects, which are last so that a level with more or
+  every system meets first. `level.Populate` is two functions in this order: `PlaceOccupants`
+  makes the player and the npcs, and `PlaceBase` makes everything else of the level, the
+  rover, the bodies of the map, and then the objects, which are last so that a level with more or
   fewer of them gives everything else the ids it had. `world.CreateMapBodies` makes every
   wall and door, tile by tile, and then every fixture. The air locks come last, and make no
   entity: `World.AddAirLock` finds the doorways of the room of each from the doors
-  ([rooms.md](./rooms.md#air-locks)). `Populate` returns what is wrong with a level that does
+  ([rooms.md](./rooms.md#air-locks)). `PlaceBase` (and so `Populate`) returns what is wrong with a level that does
   not stop it, an air lock between other than two doorways, and the game prints each.
 - The simulator does not use a `Level`. It makes the bodies of the map first and then its
   own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with

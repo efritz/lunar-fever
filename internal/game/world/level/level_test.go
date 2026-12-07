@@ -14,6 +14,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestPlaceBaseHasNobody(t *testing.T) {
+	level := Default()
+	ctx := world.New(level.TileMap, navmesh.Construct(level.TileMap))
+	assert.Empty(t, PlaceBase(ctx, level))
+
+	assert.Empty(t, ctx.PlayerCollection.Entities())
+	assert.Empty(t, ctx.NpcCollection.Entities())
+	assert.Len(t, ctx.RoverCollection.Entities(), len(level.Rovers))
+}
+
 func TestPopulate(t *testing.T) {
 	level := Default()
 	ctx := world.New(level.TileMap, navmesh.Construct(level.TileMap))
