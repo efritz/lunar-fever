@@ -72,3 +72,29 @@ func TestNpcsFromBothSidesOfAnAirLockAreNeverInBothDoorsAtOnce(t *testing.T) {
 		assert.NotEqual(t, int64(-1), track.Metrics().ArrivedAtMs, "%s arrives", track.Actor.Name)
 	}
 }
+
+// Each npc shuts the doorway it opened behind it, so that no doorway is left held, which
+// would keep the other of the chamber shut for good.
+func TestNpcsLeaveNoDoorwayOfAnAirLockHeld(t *testing.T) {
+	sim := OnMap(maps.NewAirLockTestMap())
+
+	for _, name := range []string{"air-lock-out", "air-lock-both-ways"} {
+		scenario := airLockScenario(t, name)
+
+		var heldAtEnd []maps.EdgeRef
+		scenario.Each = func(ctx *world.World, _ int64) {
+			heldAtEnd = heldAtEnd[:0]
+			for _, lock := range ctx.AirLocks() {
+				for _, doorway := range lock.Doorways {
+					if ctx.DoorHeld(doorway[0]) {
+						heldAtEnd = append(heldAtEnd, doorway[0])
+					}
+				}
+			}
+		}
+
+		result := sim.Run(scenario)
+		require.Empty(t, result.Problems)
+		assert.Empty(t, heldAtEnd, "%s ends with every doorway asked to shut", name)
+	}
+}

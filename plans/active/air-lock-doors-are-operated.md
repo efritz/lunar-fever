@@ -212,7 +212,7 @@ Read against the code on 2026-12-07.
 
 - [x] 2026-12-07: the rules of a chamber hold for held doors, however the requests come.
 - [x] 2026-12-07: a door of an air lock offers `Open` and `Close` on its own menu.
-- [ ] The doors of an air lock are operated, and an npc opens one on its way.
+- [x] 2026-12-07: the doors of an air lock are operated, and an npc opens one on its way.
 - [ ] The air of the chamber decides its doors.
 - [ ] A keycard overrides a door of an air lock.
 - [ ] What the player sees and hears.
@@ -268,6 +268,21 @@ Read against the code on 2026-12-07.
   grey. Milestone 4's "first place of the ring" for the door's state is then the third place, or
   the ring is reordered there.
 
+- 2026-12-07 (milestone 3): the npc's step is `npc/doors.go`, run after `work` for every npc, and
+  only where the world has an air lock. It reads the doorway ahead from the route that was
+  planned (`planned.route` after the node the npc is in; the first doorway node of it, which
+  `World.AirLockDoorwayAt` says is an air lock's or not), so planning is untouched. It chooses
+  `Open` through `world.Interact` once in reach, and `Close` once the route no longer goes
+  through the doorway it opened (a refused `Close`, with the npc still in the doorway, is
+  asked again on the next update). `Tell` is not used: an npc that is told to act at a switch
+  and one that opens a door on its way are two orders, kept apart, and `Tell` stays limited to
+  a switch. Doorways that only a switch operates are not asked for, since `Open` is grey on
+  a door that is no air lock's; that stays the garage plan's.
+- 2026-12-07 (milestone 3): `AddAirLock` keeps its check that the doorways are more than two
+  door-opening distances apart. Its reason, a scientist between two doors holding the first
+  open, is no longer true of an operated door, and the check stays as a limit on the maps that
+  are made until a chamber that close is wanted. Its comments say so.
+
 ## Open questions
 
 - **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
@@ -298,6 +313,17 @@ Read against the code on 2026-12-07.
   already keeps a door with a body in it open. The one new piece is `World.doorwayOccupied`,
   which `Close` asks of an air lock door; the context bullets above that say the two requests
   are both taken are now history.
+
+- 2026-12-07 (milestone 3, built): "air-lock-both-ways" needed no change to movement to let both
+  finish: the traveler who is second asks for the far door while the first is held, is refused,
+  and asks again once the first has shut it behind it, and the lanes and the step aside that
+  exist already let the two pass in the chamber. That answers the first open question for the
+  default tuning. A door that is held opens for no one, so `DoorOpenedEvent.By` is the zero
+  entity for a door opened by hand; nothing reads it for an air lock.
+- 2026-12-07 (milestone 3, built): tests of the opener that held "a scientist is at the door" as
+  the request now hold the door (a `hold` helper that sets `Held` and skips `mayHold`) and keep
+  their assertions. Two doors held directly in one step refuse each other for good, since each
+  counts the other as asked (`doorAsked`); `SetDoorHeld` never lets that happen.
 
 ## Where it went in docs
 

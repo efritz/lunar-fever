@@ -57,14 +57,13 @@ says a release does not cover. Each waits on the owner or on a machine:
 - An npc told to work at a thing (`npc.Tell`) stays in `WorkWalking` until it comes to rest,
   and nothing times the order out, so one that is swept by a burst of air and never settles
   holds it for good (`internal/game/world/npc/work.go`).
-- Nothing in npc movement knows of an operated doorway, one with a switch: an npc plans through
-  one that is shut as through any door that is not locked (`internal/game/world/npc/npc_update.go`
-  asks only for locks), and waits at it until someone opens it. The default map has no switch
-  and `cmd/simulate` places none, so only a map from the editor with a switch on a way the npcs
-  take strands them.
+- Nothing in npc movement knows of a doorway that only a switch operates (a door of an air lock
+  is asked for by the npc, `internal/game/world/npc/doors.go`): an npc plans through one that
+  is shut as through any door that is not locked, and waits at it until someone opens it. The
+  default map has no switch and `cmd/simulate` places none, so only a map from the editor with a
+  switch on a way the npcs take strands them.
   [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
-  milestone 2, and [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md),
-  milestone 3.
+  milestone 2.
 - Nothing keeps the air in when someone comes in to an air lock from a room with none: the
   chamber is open to that room, and its vacuum is let into the room with air when the inner
   door opens (room A falls to 0.84 in "air-lock-both-ways" with room B breached).

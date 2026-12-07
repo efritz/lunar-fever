@@ -40,9 +40,10 @@ func (s *airLockScene) addScientist(position math.Vector) entity.Entity {
 	return scientist
 }
 
-func (s *airLockScene) move(scientist entity.Entity, position math.Vector) {
-	component, _ := s.ctx.PhysicsComponentManager.GetComponent(scientist)
-	component.Body.Position = position
+// hold asks a door for to be open or shut as a switch does, but without asking the rules, so
+// that a test of the opener can make a request that they refuse.
+func (s *airLockScene) hold(edge maps.EdgeRef, held bool) {
+	s.ctx.eachDoorOfDoorway(edge, func(component *DoorComponent) { component.Held = held })
 }
 
 func (s *airLockScene) update() {
@@ -78,7 +79,7 @@ func TestADoorOfAnAirLockMayNotOpenWhileTheOtherIsOpen(t *testing.T) {
 
 func TestAnOpenDoorIsNotShutByTheRule(t *testing.T) {
 	s := newAirLockScene(t)
-	scientist := s.addScientist(atIn)
+	s.hold(doorIn, true)
 
 	s.update()
 	assert.True(t, s.ctx.doorOpen(doorIn))
@@ -90,19 +91,24 @@ func TestAnOpenDoorIsNotShutByTheRule(t *testing.T) {
 		assert.False(t, s.ctx.doorOpen(doorOut))
 	}
 
-	s.move(scientist, away)
+	s.hold(doorIn, false)
 	s.update()
-	assert.False(t, s.ctx.doorOpen(doorIn), "a door shuts as it does for any other, once nobody is at it")
+	assert.False(t, s.ctx.doorOpen(doorIn), "a door shuts once nobody holds it and nobody is in it")
 }
 
 func TestTheDoorsOfAnAirLockAreNeverOpenTogether(t *testing.T) {
 	s := newAirLockScene(t)
-	inside := s.addScientist(atIn)
-	outside := s.addScientist(atOut)
 
-	// Both are at a door, in the same update: the door that comes first opens.
+	// The second of two requests in one step is not taken
+	require.True(t, SetDoorHeld(s.ctx, doorIn, true))
+	assert.False(t, SetDoorHeld(s.ctx, doorOut, true), "the other is asked for")
+
 	s.update()
 	assert.True(t, s.ctx.doorOpen(doorIn))
+
+	// And one that is made another way waits, refused, while the other is open
+	s.hold(doorOut, true)
+	s.update()
 	assert.False(t, s.ctx.doorOpen(doorOut), "refused while the other is open")
 
 	for range 3 {
@@ -111,8 +117,8 @@ func TestTheDoorsOfAnAirLockAreNeverOpenTogether(t *testing.T) {
 		assert.False(t, s.ctx.doorOpen(doorOut))
 	}
 
-	// The one who held the first away, it shuts and the other opens
-	s.move(inside, away)
+	// The first asked to shut, it shuts and the other opens
+	s.hold(doorIn, false)
 	s.update()
 	assert.False(t, s.ctx.doorOpen(doorIn))
 	assert.False(t, s.ctx.doorOpen(doorIn) && s.ctx.doorOpen(doorOut))
@@ -122,17 +128,31 @@ func TestTheDoorsOfAnAirLockAreNeverOpenTogether(t *testing.T) {
 	assert.False(t, s.ctx.doorOpen(doorIn))
 
 	// And it is the same the other way round
-	s.move(inside, atIn)
+	s.hold(doorIn, true)
 	for range 3 {
 		s.update()
 		assert.False(t, s.ctx.doorOpen(doorIn))
 		assert.True(t, s.ctx.doorOpen(doorOut))
 	}
 
-	s.move(outside, away)
+	s.hold(doorOut, false)
 	s.update()
 	s.update()
 	assert.True(t, s.ctx.doorOpen(doorIn))
+	assert.False(t, s.ctx.doorOpen(doorOut))
+}
+
+// A scientist who comes up to a door of an air lock does not open it: the door is operated.
+func TestADoorOfAnAirLockDoesNotOpenForWhoeverIsNearIt(t *testing.T) {
+	s := newAirLockScene(t)
+	s.addScientist(atIn)
+	s.addScientist(atOut)
+
+	for range 3 {
+		s.update()
+	}
+
+	assert.False(t, s.ctx.doorOpen(doorIn))
 	assert.False(t, s.ctx.doorOpen(doorOut))
 }
 
@@ -156,8 +176,8 @@ func TestARuleThatAllowsComesBeforeTheOthers(t *testing.T) {
 	airLockRules = append([]AirLockRule{allow}, rules...)
 
 	s := newAirLockScene(t)
-	s.addScientist(atIn)
-	s.addScientist(atOut)
+	s.hold(doorIn, true)
+	s.hold(doorOut, true)
 
 	s.update()
 	assert.True(t, s.ctx.doorOpen(doorIn))
@@ -166,7 +186,7 @@ func TestARuleThatAllowsComesBeforeTheOthers(t *testing.T) {
 	// A rule that refuses is last asked, after a rule that passes
 	airLockRules = []AirLockRule{func(*World, DoorRequest) Verdict { return Pass }, func(*World, DoorRequest) Verdict { return Refuse }}
 	s = newAirLockScene(t)
-	s.addScientist(atIn)
+	s.hold(doorIn, true)
 	s.update()
 	assert.False(t, s.ctx.doorOpen(doorIn))
 }
@@ -183,11 +203,11 @@ func TestDoorsAnnounceOpeningAndShutting(t *testing.T) {
 
 	require.Len(t, s.ctx.edgeBodies[doorIn], 2, "a door between two floor tiles is a body on each")
 
-	inside := s.addScientist(atIn)
-	s.addScientist(atOut)
-
+	s.hold(doorIn, true)
 	s.update()
-	assert.Equal(t, []DoorOpenedEvent{{EdgeRef: doorIn, By: inside}}, opened)
+	assert.Equal(t, []DoorOpenedEvent{{EdgeRef: doorIn}}, opened, "nobody is near a door that was asked for, so it opens for no one")
+
+	s.hold(doorOut, true)
 	assert.Empty(t, shut)
 
 	// Nothing is announced while it stays open, or while the other door is refused
@@ -196,7 +216,7 @@ func TestDoorsAnnounceOpeningAndShutting(t *testing.T) {
 	}
 	assert.Len(t, opened, 1)
 
-	s.move(inside, away)
+	s.hold(doorIn, false)
 	s.update()
 	assert.Equal(t, []DoorShutEvent{{EdgeRef: doorIn}}, shut)
 }
@@ -205,9 +225,6 @@ func TestDoorsAnnounceOpeningAndShutting(t *testing.T) {
 // there, and says so no longer once it may open. A lock is a different thing.
 func TestARefusedDoorSaysSoUntilItMayOpen(t *testing.T) {
 	s := newAirLockScene(t)
-	inside := s.addScientist(atIn)
-	s.addScientist(atOut)
-
 	refused := func(edge maps.EdgeRef) bool {
 		for _, body := range s.ctx.edgeBodies[edge] {
 			component, _ := s.ctx.DoorComponentManager.GetComponent(body)
@@ -219,12 +236,15 @@ func TestARefusedDoorSaysSoUntilItMayOpen(t *testing.T) {
 		return false
 	}
 
+	s.hold(doorIn, true)
+	s.update()
+	s.hold(doorOut, true)
 	s.update()
 	assert.False(t, refused(doorIn))
-	assert.True(t, refused(doorOut), "somebody is at the outer door and the inner one is open")
+	assert.True(t, refused(doorOut), "the outer door was asked for and the inner one is open")
 	assert.False(t, s.ctx.DoorLocked(doorOut), "a refusal is no lock")
 
-	s.move(inside, away)
+	s.hold(doorIn, false)
 	s.update()
 	s.update()
 	assert.True(t, s.ctx.doorOpen(doorOut))

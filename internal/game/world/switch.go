@@ -86,6 +86,34 @@ func (w *World) setDoorwayOperated(edge maps.EdgeRef) {
 	w.eachDoorOfDoorway(edge, func(component *DoorComponent) { component.Operated = true })
 }
 
+// refreshOperated makes the doors that are operated the doors of a doorway of an air lock and
+// those of a doorway that has a switch paired with it, and no others. A door that stops being
+// operated, as the door of a chamber that a breach has ended, is not held any longer.
+func (w *World) refreshOperated() {
+	for _, door := range w.DoorCollection.Entities() {
+		component, ok := w.DoorComponentManager.GetComponent(door)
+		if !ok {
+			continue
+		}
+
+		operated := false
+		if _, _, ok := w.AirLockOf(component.Edge); ok {
+			operated = true
+		} else if first, _, ok := w.doorway(component.Edge); ok {
+			for _, candidate := range w.switches {
+				if candidate.Door == first {
+					operated = true
+				}
+			}
+		}
+
+		component.Operated = operated
+		if !operated {
+			component.Held = false
+		}
+	}
+}
+
 // SwitchInReach returns the nearest switch to a point, within Tuning.Body.InteractionReach,
 // measured to the middle of its tile. The flag is false if none is.
 func (w *World) SwitchInReach(from math.Vector) (Switch, bool) {

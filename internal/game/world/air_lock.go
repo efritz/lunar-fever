@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
@@ -65,9 +66,9 @@ func (w *World) AddAirLock(tile maps.Tile) error {
 		return AirLockProblem{Tile: tile, Reason: fmt.Sprintf("its room has %d doorways and an air lock has two", len(doorways))}
 	}
 
-	// A scientist is at a door while within doorOpeningDistance of it, and holds it open. In a
-	// chamber with its doors closer than two of those, a scientist between them is at both,
-	// holds the first open, and the second never opens.
+	// A door of an air lock is operated and no scientist holds it open by being near it, so
+	// this keeps no door from opening any more. It is kept as a limit on the maps that are
+	// made, and may go when a chamber of doors closer than this is wanted.
 	first, _ := w.DoorwayCenter(doorways[0][0])
 	second, _ := w.DoorwayCenter(doorways[1][0])
 	if first.Sub(second).Len() <= 2*doorOpeningDistance {
@@ -76,8 +77,44 @@ func (w *World) AddAirLock(tile maps.Tile) error {
 
 	w.airLocks = append(w.airLocks, &AirLock{Tile: tile, Room: room, Doorways: [2][]maps.EdgeRef{doorways[0], doorways[1]}})
 	w.findAirLockDoors()
+	w.refreshOperated()
 
 	return nil
+}
+
+// AirLockDoorwayAt returns the first door of the doorway of an air lock that a node of the
+// navigation graph is, which is how an npc on its way through the graph tells that the next
+// doorway is one that it has to open. The flag is false for any other node.
+func (w *World) AirLockDoorwayAt(node int) (maps.EdgeRef, bool) {
+	if len(w.airLocks) == 0 {
+		return maps.EdgeRef{}, false
+	}
+
+	if w.airLockNodesBuild != w.navigation+1 {
+		w.airLockNodesBuild = w.navigation + 1
+		w.airLockNodes = map[int]maps.EdgeRef{}
+
+		for id, graphNode := range w.Base.NavigationGraph.Nodes {
+			if !graphNode.Door {
+				continue
+			}
+
+			bounds := math.BoundsOf(graphNode.Bound.Vertices...)
+			for _, lock := range w.airLocks {
+				for _, doorway := range lock.Doorways {
+					for _, edge := range doorway {
+						from, to := edge.Ends()
+						if bounds.Contains(from.Add(to).Divs(2)) {
+							w.airLockNodes[id] = doorway[0]
+						}
+					}
+				}
+			}
+		}
+	}
+
+	edge, ok := w.airLockNodes[node]
+	return edge, ok
 }
 
 // AirLocks returns the air locks, in the order they were added.
@@ -131,6 +168,7 @@ func (w *World) doorwaysOf(room rooms.ID) [][]maps.EdgeRef {
 // findAirLockDoors lists the doors of every air lock by their edge.
 func (w *World) findAirLockDoors() {
 	w.airLockDoors = map[maps.EdgeRef]airLockDoor{}
+	w.airLockNodesBuild = 0
 	for _, lock := range w.airLocks {
 		for side, doorway := range lock.Doorways {
 			for _, edge := range doorway {
@@ -170,4 +208,5 @@ func (w *World) refreshAirLocks() {
 	}
 	w.airLocks = kept
 	w.findAirLockDoors()
+	w.refreshOperated()
 }
