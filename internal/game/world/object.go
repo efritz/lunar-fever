@@ -22,6 +22,16 @@ const (
 	// ObjectBeacon is a small emitter that does nothing the world can tell. It hums, which
 	// is for the game's client to decide: the world only has it lie there and be carried.
 	ObjectBeacon
+
+	// ObjectCase is a sample case: something to be taken, carried, and handed over. The world
+	// can tell nothing of what is in it.
+	ObjectCase
+
+	// ObjectBadge names the role of whoever carries it (ObjectComponent.Role, RoleOf).
+	ObjectBadge
+
+	// ObjectKeycard overrides the door of an air lock for whoever carries it (HasKeycard).
+	ObjectKeycard
 )
 
 // Name returns the word for a kind of object that a player is shown.
@@ -31,6 +41,12 @@ func (k ObjectKind) Name() string {
 		return "Charge"
 	case ObjectBeacon:
 		return "Beacon"
+	case ObjectCase:
+		return "Case"
+	case ObjectBadge:
+		return "Badge"
+	case ObjectKeycard:
+		return "Keycard"
 	default:
 		return ""
 	}
@@ -49,6 +65,10 @@ type ObjectComponent struct {
 	// left of it. The charge system counts it down and sets the charge off.
 	Armed  bool
 	FuseMs int64
+
+	// Role is the role a badge names. It is the scientist's for any other object, which has
+	// none.
+	Role Role
 }
 
 type ObjectComponentType struct{}

@@ -43,6 +43,17 @@ const (
 	// reported when a game on the map starts.
 	ItemSurface
 
+	// ItemCase is a sample case that lies on the floor to be taken, carried, and handed over.
+	ItemCase
+
+	// ItemBadge is a badge that lies on the floor. It names the role of whoever carries it,
+	// the scientist's.
+	ItemBadge
+
+	// ItemKeycard is a keycard that lies on the floor. Whoever carries it can always open the
+	// door of an air lock.
+	ItemKeycard
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -60,6 +71,9 @@ var kindNames = [ItemKinds]string{
 	ItemPatient: "patient",
 	ItemSwitch:  "switch",
 	ItemSurface: "surface",
+	ItemCase:    "case",
+	ItemBadge:   "badge",
+	ItemKeycard: "keycard",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

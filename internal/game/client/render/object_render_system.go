@@ -15,12 +15,31 @@ const objectRimWidth = float32(3)
 // objectRimColor is the color of the rim of every object, around the color of its kind.
 var objectRimColor = rendering.Color{0.12, 0.12, 0.14, 1}
 
-// objectColor returns the color that a kind of object is drawn in, on the floor and in the
-// inventory. The charge has the color of the charge item of the editor.
-func objectColor(kind world.ObjectKind) rendering.Color {
+// objectItem returns the kind of item that an object is, which the editor places it as and
+// whose sprite and color it has. The beacon is placed by the default map alone, so it is none.
+func objectItem(kind world.ObjectKind) (maps.ItemKind, bool) {
 	switch kind {
 	case world.ObjectCharge:
-		return maprender.ItemColor(maps.ItemCharge)
+		return maps.ItemCharge, true
+	case world.ObjectCase:
+		return maps.ItemCase, true
+	case world.ObjectBadge:
+		return maps.ItemBadge, true
+	case world.ObjectKeycard:
+		return maps.ItemKeycard, true
+	default:
+		return 0, false
+	}
+}
+
+// objectColor returns the color that a kind of object is drawn in, on the floor and in the
+// inventory. An object that is an item has the color of that item in the editor.
+func objectColor(kind world.ObjectKind) rendering.Color {
+	if item, ok := objectItem(kind); ok {
+		return maprender.ItemColor(item)
+	}
+
+	switch kind {
 	case world.ObjectBeacon:
 		return rendering.Color{0.2, 0.8, 0.8, 1}
 	default:
@@ -62,8 +81,8 @@ func objectFill(objectComponent *world.ObjectComponent) rendering.Color {
 	return objectColor(objectComponent.Kind)
 }
 
-// objectRenderSystem draws each object that lies on the floor, turned as its body is: a charge
-// as the sprite of the charge item, and any other as a square of the color of its kind with a
+// objectRenderSystem draws each object that lies on the floor, turned as its body is: a charge,
+// case, badge, or keycard as the sprite of its item, and any other as a square of the color of its kind with a
 // dark rim. An armed charge blinks. An object that
 // is carried has no body and is not drawn here: the inventory shows it.
 type objectRenderSystem struct {
@@ -94,8 +113,8 @@ func (s *objectRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		if objectComponent.Kind == world.ObjectCharge {
-			if texture, ok := s.Sprites.Item(maps.ItemCharge); ok {
+		if item, ok := objectItem(objectComponent.Kind); ok {
+			if texture, ok := s.Sprites.Item(item); ok {
 				// The sprite has a rim of its own, and an armed charge shows its blink as
 				// a square of red behind it.
 				if objectFill(objectComponent) == armedColor {

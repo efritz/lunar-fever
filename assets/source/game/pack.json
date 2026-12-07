@@ -30,6 +30,9 @@
     {"name": "world/item/patient", "file": "world/item/patient.png"},
     {"name": "world/item/switch", "file": "world/item/switch.png"},
     {"name": "world/item/surface", "file": "world/item/surface.png"},
+    {"name": "world/item/case", "file": "world/item/case.png"},
+    {"name": "world/item/badge", "file": "world/item/badge.png"},
+    {"name": "world/item/keycard", "file": "world/item/keycard.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},
     {"name": "rover/tire", "file": "rover/tire.png"}

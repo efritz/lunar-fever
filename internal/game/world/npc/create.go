@@ -15,8 +15,9 @@ type Spawn struct {
 	Position math.Vector
 	Behavior Behavior
 
-	// Carries is the objects the npc starts with in its inventory, at most
-	// Tuning.Body.InventoryCapacity of them. An npc picks nothing up and sets nothing down, so
+	// Carries is the objects the npc starts with in its inventory after its badge, as many as
+	// there is room for (Tuning.Body.InventoryCapacity). A keycard is carried by an npc that
+	// has one here. An npc picks nothing up and sets nothing down, so
 	// they are on it until it dies and is looted.
 	Carries []world.ObjectKind
 
@@ -46,6 +47,10 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	ctx.HealthComponentManager.AddComponent(npc, &world.HealthComponent{Health: 100, MaxHealth: 100})
 	ctx.InventoryComponentManager.AddComponent(npc, &world.InventoryComponent{})
 	ctx.InteractionComponentManager.AddComponent(npc, &world.InteractionComponent{})
+
+	// Every npc carries a badge, first, naming the role of a scientist until routines give out
+	// others.
+	world.GiveBadge(ctx, npc, world.RoleScientist)
 
 	for _, kind := range spawn.Carries {
 		world.CreateCarriedObject(ctx, kind, npc)

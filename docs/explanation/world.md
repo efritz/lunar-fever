@@ -86,10 +86,19 @@ The things, what makes each, and the components each carries are a table in
 
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
   and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. There
-  are two: the explosive charge (`ObjectCharge`), which breaches a wall
+  are five: the explosive charge (`ObjectCharge`), which breaches a wall
   ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
   hums louder and higher as the view nears it ([audio.md](./audio.md)). The beacon is
-  placed in the default map and has no editor tool.
+  placed in the default map and has no editor tool. The other three have a tool and are
+  taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
+  and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
+  `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: only
+  the scientist's until routines give others); and the keycard (`ObjectKeycard`), whose
+  holder (`world.HasKeycard`) is who may always open the door of an air lock, which the
+  rules of the air lock build on. **Every npc carries a badge**, in the first place of its
+  inventory, so it is what the player reads of a host in the inventory of the body they
+  hold: nothing else on the screen says a host's role. A keycard is carried by an npc whose
+  `Spawn.Carries` has one; the editor places keycards on the floor only.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
@@ -104,7 +113,7 @@ The things, what makes each, and the components each carries are a table in
 - **A scientist with an inventory carries objects** (`internal/game/world/inventory.go`):
   up to four (`Tuning.Body.InventoryCapacity`), in the order they were picked up. Every scientist
   has an `InventoryComponent`. Only the player picks things up and sets them down: an npc
-  has what its `npc.Spawn` says it carries (`Carries`, `world.CreateCarriedObject`), and
+  has its badge and what its `npc.Spawn` says it carries (`Carries`, `world.CreateCarriedObject`), and
   six npcs of the default level have a charge on them.
 - **A carried object has no body.** `world.PickUp` takes its physics component away, so it
   is nowhere in the world, collides with nothing, and is not found by anything that walks
@@ -562,7 +571,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 `internal/game/maps/items.go` and `internal/game/maps/saved_map.go`.
 
 - **An item is something that is on a map when a game on it starts, placed on a tile and
-  not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
+  not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, or a keycard (`ItemCase`, `ItemBadge`, `ItemKeycard`, each an object on the floor, in the order placed), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
   ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
