@@ -113,7 +113,7 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 ## Progress
 
 - [x] 2026-12-07: each kind of item is drawn as itself.
-- [ ] The editor places every fixture, and the surface.
+- [x] 2026-12-07: the editor places every fixture, and the surface.
 - [ ] New kinds of item.
 - [ ] New fixtures that can be worked at.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -141,6 +141,15 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   with art already, and the air lock, vent, and switch are drawn by their own systems, which
   are left as they are. An armed charge's blink is a red square behind its sprite. The buttons
   of the toolbar keep the color square, as this plan says.
+- 2026-12-07, milestone 2: each fixture has a tool of its own (the bench keeps the sixth place and
+  its key, the rest follow the vent and have buttons only), in place of one tool that cycles,
+  so that every fixture is one click away and a tool takes away only a fixture of its own kind
+  (`edits.RemoveFixture` is told which). The surface is an item kind, `ItemSurface` ("surface"),
+  with a placeholder sprite, that `level.Edited` lists in `Level.Outdoors`. The editor does not
+  say in its status bar that a surface item is in a room with no hole, as the plan proposed:
+  that needs the rooms of the map, which the editor does not build. `Populate` already
+  returns the `OutdoorsProblem` and the game prints it as it starts, as it does for an air
+  lock; the status bar is left for an owner's say.
 
 ## Open questions
 
@@ -166,12 +175,14 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
 - Milestone 1: the map editor's items are the only thing in the game that draws every kind, so
   the sprites are read there; in the game no other kind of item is drawn from `ItemColor`
   except the vent, whose render system still draws its grate as a square.
+- Milestone 2: the toolbar is now 21 tools in two columns; a tool past the tenth has no key, so
+  the editor tests choose one by clicking its button (`selectNamed`).
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/editor.md`: how items are drawn (done, milestone 1), the fixtures the
-  editor places, and the surface.
-- [ ] `docs/explanation/rooms.md`: the surface of a map from the editor.
+- [x] `docs/explanation/editor.md`: how items are drawn (done, milestone 1), the fixtures the
+  editor places, and the surface (done, milestone 2).
+- [x] `docs/explanation/rooms.md`: the surface of a map from the editor (done, milestone 2).
 - [ ] `docs/explanation/interaction.md`: the new interactable kinds and what they offer.
 - [ ] `docs/explanation/world.md`: the new kinds of item and fixture.
 - [ ] `docs/explanation/client.md`: how items are drawn.

@@ -563,7 +563,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
+  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
   join, and `Populate` tells of an end that is joined to none (`Level.LooseVents`).
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player
