@@ -365,6 +365,10 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 	// than this one
 	reach := u.s.withinReach(u.entity, u.position, cruise.Len())
 
+	// What is asked of each neighbor below, for each velocity, is worked out of it once
+	u.s.approaches = approachesTo(u.s.approaches[:0], u.position, reach)
+	approaches := u.s.approaches
+
 	if u.path.Behavior.traits().avoids {
 		nearby := u.s.Mesh().Within(u.position, avoidanceLookahead, u.s.nearby[:0])
 		u.s.nearby = nearby
@@ -375,13 +379,13 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 
 		avoiding := avoid(
 			u.position, u.body.LinearVelocity, preferred,
-			reach, walkable,
+			approaches, walkable,
 			u.path.Behavior.traits().sidesteps,
 			desiredSpeed, cruiseFactor,
 		)
 
 		if avoiding.Len() < impededSpeedFactor*preferred.Len() {
-			if _, i := firstCollision(u.position, cruise, reach); i >= 0 {
+			if _, i := firstApproach(approaches, cruise); i >= 0 {
 				by, blocked = reach[i], true
 			}
 		}
@@ -391,7 +395,7 @@ func (u *npcUpdate) avoidBodies(preferred math.Vector) (_ math.Vector, by avoida
 	// An npc that is making less than half its speed with a body right in front of it is
 	// stopped by that body, whether it is pushing against the body or being pushed back
 	if !blocked && u.body.LinearVelocity.Len() < impededSpeedFactor*cruise.Len() {
-		if t, i := firstCollision(u.position, cruise, reach); t <= avoidanceMinTimeMs && i >= 0 {
+		if t, i := firstApproach(approaches, cruise); t <= avoidanceMinTimeMs && i >= 0 {
 			by, blocked = reach[i], true
 		}
 	}

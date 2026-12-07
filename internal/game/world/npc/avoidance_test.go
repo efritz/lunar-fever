@@ -4,6 +4,7 @@ import (
 	stdmath "math"
 	"math/rand"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -97,11 +98,11 @@ func TestFirstCollisionPicksEarliest(t *testing.T) {
 		{Entity: entity.Entity{ID: 3}, Position: v(200, 0)},
 	}
 
-	tm, index := firstCollision(v(0, 0), v(0.5, 0), neighbors)
+	tm, index := collisionWith(v(0, 0), v(0.5, 0), neighbors)
 	assert.Equal(t, 2, index)
 	assert.InDelta(t, (200-avoidanceRadius)/0.5, tm, 0.01)
 
-	tm, index = firstCollision(v(0, 0), v(0.5, 0), nil)
+	tm, index = collisionWith(v(0, 0), v(0.5, 0), nil)
 	assert.Equal(t, -1, index)
 	assert.True(t, stdmath.IsInf(float64(tm), 1))
 }
@@ -114,36 +115,36 @@ func TestAvoid(t *testing.T) {
 
 	t.Run("clear way keeps preferred velocity", func(t *testing.T) {
 		far := []avoidanceNeighbor{{Position: v(0, 500)}}
-		assert.Equal(t, preferred, avoid(v(0, 0), v(0, 0), preferred, nil, everywhere, true, speed, cruise))
-		assert.Equal(t, preferred, avoid(v(0, 0), v(0, 0), preferred, far, everywhere, true, speed, cruise))
+		assert.Equal(t, preferred, avoid(v(0, 0), v(0, 0), preferred, approachesTo(nil, v(0, 0), nil), everywhere, true, speed, cruise))
+		assert.Equal(t, preferred, avoid(v(0, 0), v(0, 0), preferred, approachesTo(nil, v(0, 0), far), everywhere, true, speed, cruise))
 	})
 
 	// A body standing directly ahead, close enough to matter
 	ahead := []avoidanceNeighbor{{Position: v(100, 0)}}
 
 	t.Run("sidesteps to the right", func(t *testing.T) {
-		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, ahead, everywhere, true, speed, cruise)
+		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, approachesTo(nil, v(0, 0), ahead), everywhere, true, speed, cruise)
 		assert.Greater(t, result.Len(), float32(0), "keeps moving")
 		assert.Greater(t, result.Y, float32(0), "with y pointing down, the right is +y")
 		assert.GreaterOrEqual(t, timeToCollision(v(0, 0), result.Muls(cruise), ahead), avoidanceMinTimeMs)
 	})
 
 	t.Run("without room to sidestep only slows", func(t *testing.T) {
-		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, ahead, nowhere, true, speed, cruise)
+		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, approachesTo(nil, v(0, 0), ahead), nowhere, true, speed, cruise)
 		assert.Equal(t, float32(0), result.Y)
 		assert.GreaterOrEqual(t, result.X, float32(0))
 		assert.Less(t, result.Len(), preferred.Len())
 	})
 
 	t.Run("not allowed to sidestep only slows", func(t *testing.T) {
-		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, ahead, everywhere, false, speed, cruise)
+		result := avoid(v(0, 0), preferred.Muls(cruise), preferred, approachesTo(nil, v(0, 0), ahead), everywhere, false, speed, cruise)
 		assert.Equal(t, float32(0), result.Y)
 		assert.Less(t, result.Len(), preferred.Len())
 	})
 
 	t.Run("stops for a body it is touching", func(t *testing.T) {
 		touching := []avoidanceNeighbor{{Position: v(avoidanceContactRadius+1, 0)}}
-		result := avoid(v(0, 0), v(0, 0), preferred, touching, nowhere, false, speed, cruise)
+		result := avoid(v(0, 0), v(0, 0), preferred, approachesTo(nil, v(0, 0), touching), nowhere, false, speed, cruise)
 		assert.Equal(t, math.Vector{}, result)
 	})
 }
@@ -190,8 +191,8 @@ func TestNeighborsWithinReachGiveTheCollisionsThatAllOfThemGive(t *testing.T) {
 		for j := range 8 {
 			velocity := math.UnitVector(random.Float32() * 2 * stdmath.Pi).Muls(speed * float32(j) / 7)
 
-			all, allIndex := firstCollision(position, velocity, neighbors)
-			near, nearIndex := firstCollision(position, velocity, reach)
+			all, allIndex := collisionWith(position, velocity, neighbors)
+			near, nearIndex := collisionWith(position, velocity, reach)
 
 			if all < avoidanceHorizonMs {
 				assert.Equal(t, all, near)
@@ -204,4 +205,43 @@ func TestNeighborsWithinReachGiveTheCollisionsThatAllOfThemGive(t *testing.T) {
 
 	assert.NotZero(t, kept, "some neighbors are in reach")
 	assert.Greater(t, left, kept, "and most of them, scattered this far, are not")
+}
+
+// BenchmarkAvoid is an npc with a few bodies in reach, one of them in its way, so that every
+// velocity it weighs is asked of every body.
+func BenchmarkAvoid(b *testing.B) {
+	const speed, cruise = float32(0.3), float32(0.8)
+	everywhere := func(math.Vector) bool { return true }
+	preferred := v(speed, 0)
+
+	for _, count := range []int{2, 6, 12} {
+		neighbors := make([]avoidanceNeighbor, count)
+		for i := range neighbors {
+			neighbors[i] = avoidanceNeighbor{
+				Entity:   entity.Entity{ID: int64(i)},
+				Position: v(90+float32(i)*40, float32(i%5-2)*45),
+				Velocity: v(-0.1*float32(i%3), 0.05*float32(i%4-1)),
+			}
+		}
+
+		approaches := approachesTo(nil, v(0, 0), neighbors)
+
+		b.Run(strconv.Itoa(count), func(b *testing.B) {
+			b.ReportAllocs()
+			for range b.N {
+				avoid(v(0, 0), preferred.Muls(cruise), preferred, approaches, everywhere, true, speed, cruise)
+			}
+		})
+	}
+}
+
+// collisionWith is when a body moving at a velocity from a position first meets one of the
+// neighbors, and which: firstApproach, with the approaches worked out in the same breath.
+func collisionWith(position, velocity math.Vector, neighbors []avoidanceNeighbor) (float32, int) {
+	return firstApproach(approachesTo(nil, position, neighbors), velocity)
+}
+
+func timeToCollision(position, velocity math.Vector, neighbors []avoidanceNeighbor) float32 {
+	t, _ := collisionWith(position, velocity, neighbors)
+	return t
 }

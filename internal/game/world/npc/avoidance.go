@@ -70,25 +70,33 @@ var (
 // An npc that may sidestep considers directions to either side of the preferred one, as long
 // as the navigation mesh extends that way. One that may not considers only slowing down.
 //
+// The approaches are those of the bodies around the npc (approachesTo).
+//
 // The preferred velocity is the one the npc is steered toward, and referenceSpeed its usual
 // magnitude. A body settles at cruiseFactor of the velocity it is steered toward, so that is
 // the fraction of each velocity used to predict where the npc will be.
 func avoid(
 	position, velocity, preferred math.Vector,
-	neighbors []avoidanceNeighbor,
+	approaches []approach,
 	walkable func(point math.Vector) bool,
 	sidestep bool,
 	referenceSpeed, cruiseFactor float32,
 ) math.Vector {
-	if timeToCollision(position, preferred.Muls(cruiseFactor), neighbors) >= avoidanceHorizonMs {
+	if t, _ := firstApproach(approaches, preferred.Muls(cruiseFactor)); t >= avoidanceHorizonMs {
 		return preferred
 	}
 
-	cost := func(candidate math.Vector) float32 {
+	// wanted is what a velocity costs for not being the one preferred or the one the npc has.
+	// It is the least that the velocity can cost: a collision only adds to it.
+	wanted := func(candidate math.Vector) float32 {
 		cost := avoidancePreferredWeight * candidate.Sub(preferred).Len() / referenceSpeed
 		cost += avoidanceCurrentWeight * candidate.Muls(cruiseFactor).Sub(velocity).Len() / referenceSpeed
+		return cost
+	}
 
-		if t := timeToCollision(position, candidate.Muls(cruiseFactor), neighbors); t < avoidanceHorizonMs {
+	// cost is wanted with what a collision costs added to it.
+	cost := func(candidate math.Vector, cost float32) float32 {
+		if t, _ := firstApproach(approaches, candidate.Muls(cruiseFactor)); t < avoidanceHorizonMs {
 			penalty := float32(avoidanceMaxCollision)
 			if t >= avoidanceMinTimeMs {
 				penalty = min(penalty, avoidanceHorizonMs/t-1)
@@ -100,11 +108,20 @@ func avoid(
 	}
 
 	// Standing still is always possible
-	best, bestCost := math.Vector{}, cost(math.Vector{})
+	zero := math.Vector{}
+	best, bestCost := zero, cost(zero, wanted(zero))
 	consider := func(direction math.Vector, extraCost float32) {
 		for _, factor := range avoidanceSpeedFactors {
 			candidate := direction.Muls(preferred.Len() * factor)
-			if candidateCost := cost(candidate) + extraCost; candidateCost < bestCost {
+
+			// A velocity that costs as much as the best without a collision is not better with
+			// one, so when to collide is asked only of the ones that could win.
+			wantedCost := wanted(candidate)
+			if wantedCost+extraCost >= bestCost {
+				continue
+			}
+
+			if candidateCost := cost(candidate, wantedCost) + extraCost; candidateCost < bestCost {
 				best, bestCost = candidate, candidateCost
 			}
 		}
@@ -133,18 +150,6 @@ func avoid(
 	}
 
 	return best
-}
-
-// timeToCollision returns the time in milliseconds until a body moving from a position at a
-// velocity first comes within avoidanceRadius of a neighbor, each of which keeps the velocity
-// it has now. It returns +Inf if that never happens.
-//
-// A body that is already that close to a neighbor instead collides when the two touch, which
-// happens only if they are getting closer. An npc that has stopped for a neighbor is about
-// this close to it, and should stay stopped however the neighbor shuffles about.
-func timeToCollision(position, velocity math.Vector, neighbors []avoidanceNeighbor) float32 {
-	earliest, _ := firstCollision(position, velocity, neighbors)
-	return earliest
 }
 
 // withinReach returns the scientists that an npc at a position could come within
@@ -182,19 +187,56 @@ func reachLimit(speed, otherSpeed float32) float32 {
 	return (avoidanceRadius+(speed+otherSpeed)*avoidanceHorizonMs)*1.01 + 1
 }
 
-// firstCollision returns the time to collision along with the index of the neighbor collided
-// with. The index is -1 if there is no collision.
-func firstCollision(position, velocity math.Vector, neighbors []avoidanceNeighbor) (float32, int) {
-	earliest, first := float32(stdmath.Inf(1)), -1
-	consider := func(t float32, i int) {
-		if t < earliest {
-			earliest, first = t, i
+// approach is what is worked out of an npc and one neighbor that does not depend on the
+// velocity the npc is asked to go at. avoid asks of about fifty velocities, and each would
+// otherwise work these out again.
+type approach struct {
+	offset   math.Vector // from the npc to the neighbor
+	velocity math.Vector // of the neighbor
+
+	// gap is how far the centers are apart, squared, less avoidanceRadius squared: it is
+	// not positive for bodies that are already as close as the radius.
+	gap float32
+
+	// distance is how far apart the centers are. It is worked out only for a gap that is not
+	// positive, the one case that uses it.
+	distance float32
+}
+
+// approachesTo appends an approach for each neighbor of an npc at a position, in the order
+// of the neighbors.
+func approachesTo(approaches []approach, position math.Vector, neighbors []avoidanceNeighbor) []approach {
+	for _, neighbor := range neighbors {
+		offset := neighbor.Position.Sub(position)
+		a := approach{
+			offset:   offset,
+			velocity: neighbor.Velocity,
+			gap:      offset.Dot(offset) - avoidanceRadius*avoidanceRadius,
 		}
+		if a.gap <= 0 {
+			a.distance = offset.Len()
+		}
+
+		approaches = append(approaches, a)
 	}
 
-	for i, neighbor := range neighbors {
-		offset := neighbor.Position.Sub(position)
-		relative := velocity.Sub(neighbor.Velocity)
+	return approaches
+}
+
+// firstApproach returns the time in milliseconds until a body moving at a velocity from where
+// the approaches were worked out (approachesTo) first comes within avoidanceRadius of a
+// neighbor, each of which keeps the velocity it has now, along with the index of that
+// neighbor. It returns +Inf and -1 if that never happens.
+//
+// A body that is already that close to a neighbor instead collides when the two touch, which
+// happens only if they are getting closer. An npc that has stopped for a neighbor is about
+// this close to it, and should stay stopped however the neighbor shuffles about.
+func firstApproach(approaches []approach, velocity math.Vector) (float32, int) {
+	earliest, first := float32(stdmath.Inf(1)), -1
+
+	for i := range approaches {
+		a := &approaches[i]
+		relative := velocity.Sub(a.velocity)
 
 		// A body coming to rest has a velocity that shrinks toward zero without reaching it.
 		// Two bodies with next to no velocity relative to one another are not going to meet.
@@ -204,24 +246,26 @@ func firstCollision(position, velocity math.Vector, neighbors []avoidanceNeighbo
 		}
 
 		// approach is positive when the gap between the two is closing
-		approach := offset.Dot(relative)
+		approach := a.offset.Dot(relative)
 		if approach <= 0 {
 			continue
 		}
 
-		gap := offset.Dot(offset) - avoidanceRadius*avoidanceRadius
-		if gap <= 0 {
-			distance := offset.Len()
-			consider(max(0, distance-avoidanceContactRadius)/(approach/distance), i)
-			continue
+		var t float32
+		if a.gap <= 0 {
+			t = max(0, a.distance-avoidanceContactRadius) / (approach / a.distance)
+		} else {
+			discriminant := approach*approach - speed*a.gap
+			if discriminant < 0 {
+				continue
+			}
+
+			t = (approach - math.Sqrt32(discriminant)) / speed
 		}
 
-		discriminant := approach*approach - speed*gap
-		if discriminant < 0 {
-			continue
+		if t < earliest {
+			earliest, first = t, i
 		}
-
-		consider((approach-math.Sqrt32(discriminant))/speed, i)
 	}
 
 	return earliest, first

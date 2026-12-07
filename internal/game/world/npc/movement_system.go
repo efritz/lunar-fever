@@ -32,6 +32,10 @@ type npcMovementSystem struct {
 	// meet soon (withinReach).
 	reach []avoidanceNeighbor
 
+	// approaches is scratch space for the approaches of the npc being moved to those
+	// neighbors (approachesTo).
+	approaches []approach
+
 	// legs and lanePath are scratch space for the lanes that the route of the npc being
 	// moved goes through next, and for its path from where it stands.
 	legs     []navmesh.LaneLeg
