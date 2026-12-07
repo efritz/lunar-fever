@@ -13,5 +13,10 @@ func TestADoorIsDrawnInTheColorOfWhatKeepsItShut(t *testing.T) {
 	assert.Equal(t, refusedDoorColor, doorColor(&world.DoorComponent{Refused: true}))
 	assert.Equal(t, lockedDoorColor, doorColor(&world.DoorComponent{Locked: true}))
 	assert.Equal(t, lockedDoorColor, doorColor(&world.DoorComponent{Locked: true, Refused: true}), "a lock is shown before a refusal")
+	assert.Equal(t, operatedDoorColor, doorColor(&world.DoorComponent{Operated: true}))
+	assert.Equal(t, refusedDoorColor, doorColor(&world.DoorComponent{Operated: true, Refused: true}), "a refusal is shown before a switch")
+	assert.Equal(t, lockedDoorColor, doorColor(&world.DoorComponent{Operated: true, Locked: true}))
 	assert.NotEqual(t, lockedDoorColor, refusedDoorColor)
+	assert.NotEqual(t, operatedDoorColor, rendering.White)
+	assert.NotEqual(t, operatedDoorColor, refusedDoorColor)
 }

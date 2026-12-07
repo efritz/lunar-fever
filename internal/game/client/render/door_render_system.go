@@ -25,18 +25,26 @@ var lockedDoorColor = rendering.Color{1, 0.35, 0.3, 1}
 // at it, which is not red, as a lock is.
 var refusedDoorColor = rendering.Color{1, 0.75, 0.25, 1}
 
+// operatedDoorColor tints the texture of a shut door that is worked from a switch (or, as an air
+// lock's is, by hand) and not by walking up to it, so that it is not mistaken for one that opens
+// for whoever comes near.
+var operatedDoorColor = rendering.Color{0.55, 0.85, 1, 1}
+
 func (s *doorRenderSystem) Init() {
 	s.texture = s.Sprites.Door
 }
 
-// doorColor returns the color a shut door is drawn in: its own, unless it is locked or an air
-// lock is keeping it shut. A lock comes first, since the door will not open when the rules do.
+// doorColor returns the color a shut door is drawn in: its own, unless it is locked, an air
+// lock is keeping it shut, or it is operated. A lock comes first, since the door will not open
+// when the rules do, then a refusal, which says why the door will not open when asked.
 func doorColor(doorComponent *world.DoorComponent) rendering.Color {
 	switch {
 	case doorComponent.Locked:
 		return lockedDoorColor
 	case doorComponent.Refused:
 		return refusedDoorColor
+	case doorComponent.Operated:
+		return operatedDoorColor
 	default:
 		return rendering.White
 	}
@@ -64,7 +72,7 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 		}
 
 		// A locked door is drawn in red, so that it can be told from one that will open, and
-		// one that an air lock refuses in amber
+		// one that an air lock refuses in amber, and one that is operated in pale blue
 		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
 			options.Color = doorColor(doorComponent)
 		}

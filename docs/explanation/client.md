@@ -59,7 +59,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | ----- | ----------------------------------------------------------------------- |
   | 0     | the regolith                                                            |
   | 1     | the base, and with debug on the navigation mesh and graph               |
-  | 2     | the grates of the vents, then debug: the tint of each room, the flow of air |
+  | 2     | the grates of the vents, the switches of the doorways, then debug: the tint of each room, the flow of air |
   | 3     | the objects on the floor, the scientists, the rover                     |
   | 4     | the dust, then debug: colliders                                         |
   | 5     | the doors                                                               |
@@ -219,8 +219,10 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
-- An open door is not drawn, and a locked one is drawn in red and one an air lock keeps shut for someone at it in amber
-  ([rooms.md](./rooms.md#air-locks)). The npc badges are always
+- An open door is not drawn, and a locked one is drawn in red, one an air lock keeps shut for someone at it in amber
+  ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or is an air lock's)
+  in pale blue, so that it is told from a door that opens for whoever is near. The switch of a doorway
+  is drawn on its tile as the sprite of its item (`render/switch_render_system.go`). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
 - **What follows the player is found through `PlayerCollection` on every update and frame**,
   and not kept: the controls, the HUDs, the prompt, and the centering key read the body the
