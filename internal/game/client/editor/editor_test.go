@@ -519,8 +519,8 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	inMapDir(t)
 	e := openEditor(t)
 
-	for row := 3; row <= 5; row++ {
-		for col := 3; col <= 6; col++ {
+	for row := 3; row <= 9; row++ {
+		for col := 3; col <= 9; col++ {
 			pointAt(e, row, col)
 			click(e)
 		}
@@ -539,8 +539,8 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	place(playerTool, 3, 3)
 	place(npcTool, 3, 4)
 	place(npcTool, 3, 5)
-	place(roverTool, 5, 6)
-	require.Equal(t, []maps.Item{at(maps.ItemPlayer, 3, 3), at(maps.ItemNpc, 3, 4), at(maps.ItemNpc, 3, 5), at(maps.ItemRover, 5, 6)}, e.items.All())
+	place(roverTool, 6, 6)
+	require.Equal(t, []maps.Item{at(maps.ItemPlayer, 3, 3), at(maps.ItemNpc, 3, 4), at(maps.ItemNpc, 3, 5), at(maps.ItemRover, 6, 6)}, e.items.All())
 
 	// Placing the player again moves them, and undoing that puts them back
 	place(playerTool, 5, 3)
@@ -559,14 +559,14 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	place(chargeTool, 3, 5)
 	require.Len(t, e.items.All(), 4, "nothing is placed on a tile that is taken, or taken away by another tool")
 	rover, _ := e.items.Of(maps.ItemRover)
-	require.Equal(t, maps.Tile{Row: 5, Col: 6}, rover.Tile, "the rover is not moved onto a tile that is taken")
+	require.Equal(t, maps.Tile{Row: 6, Col: 6}, rover.Tile, "the rover is not moved onto a tile that is taken")
 
 	// No bench goes over anybody, and no floor comes from under them
 	place(benchTool, 3, 4)
 	_, covered := e.tileMap.FixtureCovering(3, 4)
 	require.False(t, covered, "a bench is not put over an npc")
-	place(benchTool, 4, 6)
-	_, covered = e.tileMap.FixtureCovering(4, 6)
+	place(benchTool, 5, 6)
+	_, covered = e.tileMap.FixtureCovering(5, 6)
 	require.False(t, covered, "nor with its far tile over the rover")
 	place(floorTool, 3, 3)
 	require.True(t, hasFloor(e, 3, 3), "the floor under the player stays")
@@ -579,7 +579,7 @@ func TestEditorPlacesThePlayerTheNpcsAndTheRover(t *testing.T) {
 	_, items, found, err := savedmap.Read()
 	require.NoError(t, err)
 	require.True(t, found)
-	assert.Equal(t, []maps.Item{at(maps.ItemNpc, 1, 2), at(maps.ItemRover, 3, 4), at(maps.ItemPlayer, 1, 1)}, items.All(),
+	assert.Equal(t, []maps.Item{at(maps.ItemNpc, 1, 2), at(maps.ItemRover, 4, 4), at(maps.ItemPlayer, 1, 1)}, items.All(),
 		"on their tiles of the map as it was trimmed, the player last as the undo put them back")
 }
 

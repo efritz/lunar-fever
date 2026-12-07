@@ -149,6 +149,9 @@ func (e *Editor) renderUI() {
 	if message := e.problemNotice(); message != "" {
 		keys, keysColor = message, problemColor
 	}
+	if message := e.refusalNotice(); message != "" {
+		keys, keysColor = message, iconDoorColor
+	}
 	if message := looseNotice(e.items.On(e.tileMap)); message != "" {
 		keys, keysColor = message, iconDoorColor
 	}
@@ -161,6 +164,25 @@ func (e *Editor) renderUI() {
 	e.SpriteBatch.DrawText(e.Font, statusX-16-e.Font.Width(keys, statusTextScale), baseline, keys, rendering.WithTextColor(keysColor), rendering.WithTextScale(statusTextScale))
 	e.renderProblems(fill)
 	e.SpriteBatch.End()
+}
+
+// refusalNotice says why the selected tool does nothing on the tile the mouse is over, for the
+// status bar, and is empty when it does something there, or the mouse is not over the map.
+func (e *Editor) refusalNotice() string {
+	if e.overUI || e.selected.refusal == nil || e.tileMap == nil || len(e.affectedTileIndexes) > 0 {
+		return ""
+	}
+
+	row, col := e.targetOnMap()
+	if _, taken := e.items.At(row, col); taken || !e.tileMap.CanHoldItem(row, col) {
+		return ""
+	}
+
+	if err := e.selected.refusal(e.tileMap, e.items, row, col); err != nil {
+		return err.Error()
+	}
+
+	return ""
 }
 
 // saveFailure says why the last save failed, for the status bar, and is empty when it did

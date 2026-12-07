@@ -345,3 +345,13 @@ func TestRoverColliderFollowsItsHullAndTires(t *testing.T) {
 	assert.False(t, touches(400-roverHalfWidth-5, 400-roverHalfLength-18))
 	assert.True(t, touches(400, 400-roverHalfLength-18), "the nose")
 }
+
+// The room that the editor and the level ask of a map for a rover is the size of its collider.
+func TestTheRoomAskedForARoverIsTheSizeOfItsBody(t *testing.T) {
+	bound := newRoverBody().CoverBound()
+
+	assert.InDelta(t, constants.RoverHalfWidth, bound.Max.X, 0.01)
+	assert.InDelta(t, -constants.RoverHalfWidth, bound.Min.X, 0.01)
+	assert.InDelta(t, constants.RoverHalfLength, bound.Max.Y, 0.01)
+	assert.InDelta(t, -constants.RoverHalfLength, bound.Min.Y, 0.01)
+}

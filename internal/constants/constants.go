@@ -47,6 +47,14 @@ const (
 	WallInset = 1
 )
 
+// The room a rover takes, which the editor and the level ask of a map: the rover faces up the
+// screen, and its tires reach RoverHalfWidth to either side of its middle and its hull
+// RoverHalfLength ahead and behind it. The world holds that its collider is this size.
+const (
+	RoverHalfWidth  = float32(109.5)
+	RoverHalfLength = float32(121)
+)
+
 // Speeds are in world units per millisecond.
 const (
 	// WalkSpeed is the speed that a body walking in a direction of unit length is steered

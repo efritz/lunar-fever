@@ -27,6 +27,11 @@ type tool struct {
 	// that edge highlighted.
 	edge *maps.TileEdge
 
+	// refusal says why the tool does not apply to a tile that has nothing of its kind on it, or
+	// is nil for a tool that always says nothing. The status bar says it, so that a click that
+	// does nothing is not silent.
+	refusal func(tileMap *maps.TileMap, items *maps.Items, row, col int) error
+
 	// icon draws the tool's button within the square of the given size at (x, y).
 	icon func(fill fillRect, x, y, size float32)
 }
@@ -102,7 +107,7 @@ var tools = []*tool{
 	itemTool(maps.ItemCharge, "Charge", "Click floor to place a charge in the middle of the tile, or a charge to remove it"),
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
-	itemTool(maps.ItemRover, "Rover", "Click floor to park a rover there, or a rover to remove it"),
+	newRoverTool(),
 	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 	itemTool(maps.ItemSwitch, "Switch", "Click floor beside a doorway to place its switch, which opens and closes it, or a switch to remove it"),
@@ -159,6 +164,15 @@ func itemTool(kind maps.ItemKind, name, hint string) *tool {
 			fill(x+(size-inner)/2, y+(size-inner)/2, inner, inner, maprender.ItemColor(kind))
 		},
 	}
+}
+
+// newRoverTool is the tool that parks a rover, which is refused where its body of 3.4 tiles by
+// 3.8 would not be clear of the walls and fixtures around the tile, and says why.
+func newRoverTool() *tool {
+	rover := itemTool(maps.ItemRover, "Rover", "Click floor with room for a rover (3.4 tiles by 3.8 around the tile) to park one there, or a rover to remove it")
+	rover.refusal = edits.RoverRefusal
+
+	return rover
 }
 
 // itemSize returns the width and height an item of a kind is drawn with on the map: about

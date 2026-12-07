@@ -9,11 +9,16 @@ import "github.com/efritz/lunar-fever/internal/game/maps"
 // (TileMap.CanHoldItem) and none of the items is already. Of a kind that a map has one of
 // (ItemKind.Single), the one placed before is taken away: placing it again moves it. Of a
 // kind that links (ItemKind.Links), the item is joined to the first of its kind that is
-// loose, if there is one, so that ends placed one after the other are joined in pairs.
+// loose, if there is one, so that ends placed one after the other are joined in pairs. A rover
+// applies only where its body is clear of walls, fixtures, and the rovers placed (RoverRefusal).
 func AddItem(items *maps.Items, kind maps.ItemKind) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
 			_, taken := items.At(row, col)
+			if kind == maps.ItemRover && RoverRefusal(m, items, row, col) != nil {
+				return nil
+			}
+
 			return only(m.CanHoldItem(row, col) && !taken, row, col)
 		},
 		command: func(m *maps.TileMap, row, col int) Command {
@@ -88,4 +93,18 @@ func (c *removeItemCommand) Unexecute() {
 	if c.hasRemoved {
 		c.items.Place(c.removed)
 	}
+}
+
+// RoverRefusal returns why a rover is not placed on a tile, which is the tile map's reason that
+// its body does not fit there (TileMap.RoverClearance) given the rovers already placed, and nil
+// where it is. The editor says it in its status bar.
+func RoverRefusal(m *maps.TileMap, items *maps.Items, row, col int) error {
+	var others []maps.Tile
+	for _, item := range items.All() {
+		if item.Kind == maps.ItemRover {
+			others = append(others, item.Tile)
+		}
+	}
+
+	return m.RoverClearance(row, col, others)
 }

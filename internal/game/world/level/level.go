@@ -170,8 +170,21 @@ func Problems(level Level) []error {
 // placeFeatures places what has a rule of where it may go, in the world of a level whose map
 // bodies are made, and returns each one that breaks its rule.
 func placeFeatures(w *world.World, level Level) []error {
-	// An air lock is found from the bodies of the doors, which are made above.
 	var problems []error
+
+	// A rover that does not fit is still parked, and its map is still played: it is told of
+	roverTiles := make([]maps.Tile, len(level.Rovers))
+	for i, position := range level.Rovers {
+		roverTiles[i] = maps.TileAt(position)
+	}
+	for i, tile := range roverTiles {
+		others := append(append([]maps.Tile{}, roverTiles[:i]...), roverTiles[i+1:]...)
+		if err := level.TileMap.RoverClearance(tile.Row, tile.Col, others); err != nil {
+			problems = append(problems, fmt.Errorf("the rover at row %d and column %d is cramped: %w", tile.Row, tile.Col, err))
+		}
+	}
+
+	// An air lock is found from the bodies of the doors, which are made above.
 	for _, tile := range level.AirLocks {
 		if err := w.AddAirLock(tile); err != nil {
 			problems = append(problems, err)

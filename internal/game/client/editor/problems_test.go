@@ -149,3 +149,47 @@ func TestEditorChecksTheMapItOpens(t *testing.T) {
 	reopened := openEditor(t)
 	assert.Len(t, reopened.Problems(), 1)
 }
+
+// A rover is refused where its body of 3.4 tiles by 3.8 would not be clear, and the status bar
+// says why where the mouse is. Where it fits it is parked, and a bench in its body refuses it.
+func TestEditorRefusesARoverWithNoRoomForItAndSaysWhy(t *testing.T) {
+	inMapDir(t)
+	e := openEditor(t)
+
+	paintFloor(e, 3, 9, 3, 9)
+	selectNamed(t, e, "Rover")
+	pointAt(e, 4, 6)
+	step(e)
+	assert.Contains(t, e.refusalNotice(), "the edge of the floor is in it")
+
+	click(e)
+	assert.Empty(t, e.items.All(), "a rover is not parked on a floor it does not fit")
+
+	pointAt(e, 6, 6)
+	step(e)
+	assert.Empty(t, e.refusalNotice())
+	click(e)
+	require.Len(t, e.items.All(), 1)
+
+	// Where a rover is already, the click takes it away, and says nothing of room
+	click(e)
+	assert.Empty(t, e.items.All())
+	assert.Empty(t, e.refusalNotice())
+
+	// A bench two tiles off, in the way of its body
+	selectNamed(t, e, "Bench")
+	pointAt(e, 7, 7)
+	click(e)
+	selectNamed(t, e, "Rover")
+	pointAt(e, 6, 6)
+	step(e)
+	assert.Contains(t, e.refusalNotice(), "a fixture is in it")
+	click(e)
+	assert.Empty(t, e.items.All())
+
+	// The check of the level says the same of a rover that is in a map anyway
+	e.items.Place(maps.Item{Kind: maps.ItemRover, Tile: maps.Tile{Row: 6, Col: 6}})
+	e.Check()
+	require.Len(t, e.Problems(), 1)
+	assert.Contains(t, e.Problems()[0], "the rover at row 6 and column 6 is cramped")
+}
