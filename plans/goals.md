@@ -94,11 +94,26 @@ it too, with a placeholder asset that tells it from the others, and no more art 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
   choose which of them a key moves. Not specified further.
+- **Npcs work at things.** *Stated* by the owner on 2026-12-06, and wanted before the feature
+  below, which it blocks. An npc can choose what the radial menu offers the player, an `Open`
+  or `Close` of a door first, and the world applies it by the same rules. Deciding what to
+  choose, and when, is "Npcs react to the fever" under Not wanted for now. Plan:
+  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md).
 - **The doors of an air lock are operated by hand.** *Stated* by the owner on 2026-12-06,
-  under the air lock above. A door of an air lock does not open when the player comes near it:
-  the player chooses `Open` or `Close` from its radial menu, so getting through a chamber is
-  a sequence the player does. Other doors are as they are. Plan:
+  under the air lock above, and blocked by the feature above. A door of an air lock does not
+  open when the player comes near it: the player chooses `Open` or `Close` from its radial
+  menu, so getting through a chamber is a sequence the player does, and an npc chooses them
+  for itself. Other doors are as they are. Plan:
   [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md).
+- **A rover garage.** *Stated* by the owner on 2026-12-06. The room the rovers are parked in
+  today, or a new one, is a garage of bays that each hold a rover without boxing it in, with a
+  door or an air lock wide enough for a rover on each, that it can drive out of onto the
+  regolith. Plan:
+  [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md).
+- **A fuller world of items and fixtures.** *Stated* by the owner on 2026-12-06. An item is
+  drawn as itself and not as a colored square, there are more kinds of item, and there are more
+  fixtures to work at from the radial menu. Plan:
+  [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md).
 
 ## Not wanted for now
 

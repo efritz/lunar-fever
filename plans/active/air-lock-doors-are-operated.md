@@ -4,6 +4,10 @@ For: not yet a line in [goals.md](../goals.md). The owner asked for it, 2026-12-
 line under the air lock feature ("An air lock never has both of its doors open") in the same
 commit that starts this plan, and link it here.
 
+**Blocked by [npcs-work-at-things.md](./npcs-work-at-things.md).** An npc cannot work at
+anything, so it could not get through an air lock door that has to be operated. Do not start
+milestone 1 until that plan lets an npc open and close a door by choosing it.
+
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
 finishes the work, after what it established is in [docs](../../docs/README.md).
@@ -72,10 +76,15 @@ tests of the world and the controls.
    disabled for the rules, so that amber says why the choice is grey. The prompt `e` is drawn
    as for any door. Checked with the `screenshot` skill: a chamber with the first door
    open, the second grey on the menu.
-5. **Npcs.** Decide the question below before this milestone. Whatever is chosen, the
-   simulator's `air-lock-both-ways` and every other air lock scenario must still end with
-   everyone through. Checked by `simulation.AirLockScenarios` and the `-random` and `-crowd`
-   runs, which must not move.
+5. **Npcs.** An npc chooses `Open` and `Close` at an air lock door through what
+   [npcs-work-at-things.md](./npcs-work-at-things.md) builds, and the opener no longer opens
+   an air lock door for anyone who is near it. Where the npc decides to (its movement, or a
+   system of its own) is open in that plan. The simulator's `air-lock-both-ways` and every
+   other air lock scenario must still end with everyone through. Checked by
+   `simulation.AirLockScenarios` and the `-random` and `-crowd` runs, which must not move.
+   Milestones 1 and 2 stop the opener opening for npcs at an air lock door, so this
+   milestone is done together with them or after the npc plan has an npc opening doors
+   (see Open question).
 6. **Bring the documentation up to date.** `rooms.md#air-locks` (the door is operated; the
    rules are asked when it is opened; the bullets about waiting at a door and about two npcs
    coming from both sides), its Decisions, `interaction.md` (what an air lock door offers),
@@ -112,22 +121,23 @@ tests of the world and the controls.
   so `Open` is a grey choice while they refuse it. Considered: a request that waits until the
   rules allow it, which needs a pending state and a way to cancel it, for no more than the
   player can do by choosing again.
+- 2026-12-06: npcs get through an air lock door by choosing `Open` and `Close` as the player
+  does, and not by keeping the old proximity opening for every scientist but the player. The
+  owner chose this, and made the ability of an npc to work at things a plan of its own that
+  blocks this one ([npcs-work-at-things.md](./npcs-work-at-things.md)). This is the "npcs
+  use air locks" step of [goals.md](../goals.md) only as far as the npc following its path
+  through the door; deciding to use one to keep poison out stays not wanted.
 
 ## Open question
 
-**How do npcs get through an air lock door?** An npc cannot work at anything, so with doors
-that need hands, every npc stops at the first air lock door for good, and `air-lock-both-ways`
-fails. Two ways:
-
-- **(Recommended) An npc still opens a door by coming to it, and the rules still hold it.**
-  The opener keeps its proximity test for every scientist that is not the player's body
-  (`World.ControlledBody`), and uses `Held` for the player's only. Nothing in npc movement
-  changes. The cost is that the player does the work and npcs do not, which is consistent
-  with "an npc cannot work at anything", and that a door an npc opened is open until it is
-  clear of it, as now.
-- An npc is given an interaction and its movement system chooses `Open` and `Close` at the
-  door. This is the later phase "npcs use air locks to keep it out"
-  ([goals.md](../goals.md), Not wanted for now), and is not wanted yet.
+**When does an air lock door stop opening for npcs by being near it?** Milestone 1 makes
+the opener ignore who is near an air lock door, which strands every npc at it until an npc
+chooses `Open` for itself, and each milestone must leave `air-lock-both-ways` passing. Either
+the npc plan has npcs choosing `Open` and `Close` at every door they meet before milestone
+1 (so the npc side is finished first), or milestone 1 keeps the proximity opening for npcs
+(every scientist that is not `World.ControlledBody`) until milestone 5 removes it. The
+second is a smaller step and is probably right; it is for the owner and the npc plan to
+settle.
 
 ## Discoveries
 
