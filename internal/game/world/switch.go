@@ -108,6 +108,9 @@ func (w *World) refreshOperated() {
 		}
 
 		component.Operated = operated
+		if _, _, ok := w.AirLockOf(component.Edge); !ok {
+			component.Overridden = false
+		}
 		if !operated {
 			component.Held = false
 		}
@@ -169,7 +172,10 @@ func SetDoorHeld(ctx *World, edge maps.EdgeRef, held bool) bool {
 		return false
 	}
 
-	ctx.eachDoorOfDoorway(edge, func(component *DoorComponent) { component.Held = held })
+	ctx.eachDoorOfDoorway(edge, func(component *DoorComponent) {
+		component.Held = held
+		component.Overridden = false
+	})
 
 	return true
 }

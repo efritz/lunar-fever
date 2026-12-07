@@ -29,6 +29,7 @@ func TestADoorOfAnAirLockOffersOpenAndCloseOnItsOwnMenu(t *testing.T) {
 		{Action: ActionUnlockDoor, Enabled: false},
 		{Action: ActionOpenDoor, Enabled: true},
 		{Action: ActionCloseDoor, Enabled: false},
+		{Action: ActionOverrideDoor, Enabled: false},
 	}, Choices(ctx, player, door))
 
 	require.True(t, Interact(ctx, player, door, ActionOpenDoor))
@@ -52,7 +53,7 @@ func TestADoorOfNoAirLockOffersOpenAndCloseGrey(t *testing.T) {
 
 	assert.False(t, doorChoice(ctx, player, doorIn, ActionOpenDoor).Enabled)
 	assert.False(t, doorChoice(ctx, player, doorIn, ActionCloseDoor).Enabled)
-	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorIn}), 4)
+	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorIn}), 5)
 }
 
 func TestADoorThatStopsBeingAnAirLocksOffersOpenAndCloseGrey(t *testing.T) {
@@ -62,5 +63,5 @@ func TestADoorThatStopsBeingAnAirLocksOffersOpenAndCloseGrey(t *testing.T) {
 
 	require.True(t, Breach(ctx, doorIn.Row, doorIn.Col, doorIn.Edge))
 	assert.False(t, doorChoice(ctx, player, doorOut, ActionOpenDoor).Enabled)
-	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorOut}), 4)
+	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorOut}), 5)
 }

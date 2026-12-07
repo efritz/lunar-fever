@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The player works at the door of an air lock from its menu: Open is the third place of its ring
-// and Close the fourth, and each is chosen by letting go of the key over it.
+// The player works at the door of an air lock from its menu: Open is the third place of its ring,
+// Close the fourth, and Override the last, and each is chosen by letting go of the key over it.
 func TestInteractionSystemOpensAndClosesTheDoorOfAnAirLockFromTheMenu(t *testing.T) {
 	tileMap := maps.NewAirLockTestMap()
 	ctx := client.NewGameContext(clienttest.EngineContext(), tileMap, navmesh.Construct(tileMap))
@@ -35,18 +35,20 @@ func TestInteractionSystemOpensAndClosesTheDoorOfAnAirLockFromTheMenu(t *testing
 		{Action: world.ActionUnlockDoor, Enabled: false},
 		{Action: world.ActionOpenDoor, Enabled: true},
 		{Action: world.ActionCloseDoor, Enabled: false},
+		{Action: world.ActionOverrideDoor, Enabled: false},
 	}, ctx.InteractionMenu.Choices)
 
-	// Open is below the middle of the doorway
+	// Open is below and to the right of the middle of the doorway: a ring of five has its places
+	// at 72 degrees from one another, clockwise from the top
 	center := ctx.InteractionMenu.Target.Position
-	choose(ctx, s, center.X, center.Y+40)
+	choose(ctx, s, center.X+24, center.Y+32)
 	assert.True(t, ctx.World.DoorHeld(door))
 
 	s.Process(ctx.Tuning.Body.InteractionCooldownMs)
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, world.Choice{Action: world.ActionCloseDoor, Enabled: true}, ctx.InteractionMenu.Choices[3])
 
-	// Close is to the left of it
-	choose(ctx, s, center.X-40, center.Y)
+	// Close is below and to the left of it
+	choose(ctx, s, center.X-24, center.Y+32)
 	assert.False(t, ctx.World.DoorHeld(door))
 }
