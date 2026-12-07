@@ -94,7 +94,7 @@ The things, what makes each, and the components each carries are a table in
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
   `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: only
   the scientist's until routines give others); and the keycard (`ObjectKeycard`), whose
-  holder (`world.HasKeycard`) is who may always open the door of an air lock, which the
+  holder (`world.HasKeycard`) is who may always open the door of an air lock (`Override` on its menu, `world.OverrideDoor`), which the
   rules of the air lock build on. **Every npc carries a badge**, in the first place of its
   inventory, so it is what the player reads of a host in the inventory of the body they
   hold: nothing else on the screen says a host's role. A keycard is carried by an npc whose

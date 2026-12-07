@@ -27,6 +27,10 @@ type DoorComponent struct {
 	// Held is true while an operated door has been asked to be open. A held door is open
 	// whoever is near it.
 	Held bool
+
+	// Overridden is true while a held door of an air lock was opened by a keycard (OverrideDoor).
+	// The opener opens it without asking the rules, and shutting it (SetDoorHeld) clears it.
+	Overridden bool
 }
 
 // DoorOpenedEvent says that the door on an edge of the map has opened, and for whom. It is

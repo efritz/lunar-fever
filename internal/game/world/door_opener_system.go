@@ -121,14 +121,15 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 	// after it. A door they refuse stays shut.
 	for i := range s.doors {
 		door := &s.doors[i]
-		open, refused := door.held, false
+		open, refused, overridden := door.held, false, false
 
-		// A door that is operated opens when it has been asked to, unless it is locked
+		// A door that is operated opens when it has been asked to, unless it is locked. One that
+		// a keycard overrode opens without asking the rules.
 		if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok && doorComponent.Operated && doorComponent.Held && !doorComponent.Locked {
-			open = true
+			open, overridden = true, doorComponent.Overridden
 		}
 
-		if open && !door.component.CollisionsDisabled {
+		if open && !overridden && !door.component.CollisionsDisabled {
 			open = s.mayOpen(door)
 			refused = !open
 		}

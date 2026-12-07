@@ -87,7 +87,7 @@ func TestTheFirstPlaceOfADoorOfAnAirLockFollowsTheAir(t *testing.T) {
 	assert.Equal(t, Choice{Action: ActionOpenDoor, Enabled: true}, r.first(doorOut))
 	assert.Equal(t, Choice{Action: ActionPressurizeDoor, Enabled: true}, r.first(doorIn))
 
-	assert.Len(t, Choices(r.ctx, r.player, Interactable{Kind: InteractableDoorway, Edge: doorIn}), 4, "the ring keeps its length")
+	assert.Len(t, Choices(r.ctx, r.player, Interactable{Kind: InteractableDoorway, Edge: doorIn}), 5, "the ring keeps its length")
 	assert.Equal(t, "Pressurize", ActionPressurizeDoor.Label())
 	assert.Equal(t, "Depressurize", ActionDepressurizeDoor.Label())
 }

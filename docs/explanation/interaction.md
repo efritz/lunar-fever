@@ -40,12 +40,12 @@ everything that does not need a window, so it is tested without one:
   only in the update after it has done something (`world.Interact`).
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
   scientist can do it as things stand. **How many a thing offers does not change with its state
-  or with who asks**: a door always offers `Lock`, `Unlock`, `Open`, then `Close`, and the ones that do not apply
+  or with who asks**: a door always offers `Lock`, `Unlock`, `Open`, `Close`, then `Override`, and the ones that do not apply
   are disabled. `Open` and `Close` are a door of an air lock's ([rooms.md](./rooms.md#air-locks)):
   they ask for the doorway to be held open or let go (`SetDoorHeld`), `Open` is disabled while the
   rules of the chamber refuse it, and `Close` while someone is in the doorway, and both are
   disabled for a door that is no air lock's, a door with a switch among them, which is worked
-  from its switch. A door that stops being an air lock's after a breach keeps its four places.
+  from its switch. A door that stops being an air lock's after a breach keeps its five places. `Override` is the last place of a door: it is enabled for a scientist who carries a keycard (`world.HasKeycard`) while the door of an air lock is shut and not locked, whatever the rules and the air say, and holds the doorway open without asking them (`world.OverrideDoor`, [rooms.md](./rooms.md#air-locks)); it is grey for everyone else.
   **The third place of a door is the one choice whose action follows the state**: `Open` while the
   air of the chamber is the same as that of the room on the door's side, `Pressurize` while the
   chamber is below it, and `Depressurize` while it is above it ([rooms.md](./rooms.md#the-air-of-the-chamber)).

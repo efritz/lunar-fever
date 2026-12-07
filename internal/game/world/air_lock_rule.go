@@ -38,9 +38,10 @@ type AirLockRule func(w *World, request DoorRequest) Verdict
 
 // airLockRules are the rules, in the order they are asked. The first that does not Pass
 // decides, and a door that every rule passes opens. A rule is added by putting it in this
-// list in the place it takes in that order: a rule that overrides the others, such as a
-// keycard that lets its holder through whichever door is open, goes before them and Allows,
-// and one that only adds a reason to wait goes after them and Refuses.
+// list in the place it takes in that order: a rule that overrides the others goes before them
+// and Allows, and one that only adds a reason to wait goes after them and Refuses. A keycard is
+// no rule: a rule would read the same for everyone who is asked, and a keycard is the choice
+// Override of a door (OverrideDoor), which the opener carries out without asking these.
 var airLockRules = []AirLockRule{
 	otherDoorwayShut,
 	chamberMatchesSide,

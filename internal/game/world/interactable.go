@@ -68,6 +68,7 @@ const (
 	ActionStow
 	ActionRetrieve
 	ActionLookUp
+	ActionOverrideDoor
 )
 
 // Label returns the word for an action that a player is shown.
@@ -105,6 +106,8 @@ func (a Action) Label() string {
 		return "Take out"
 	case ActionLookUp:
 		return "Look up"
+	case ActionOverrideDoor:
+		return "Override"
 	default:
 		return ""
 	}
@@ -437,7 +440,7 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 	return entry.choices(choices, ctx, scientist, target)
 }
 
-func doorwayChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+func doorwayChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	locked := ctx.DoorLocked(target.Edge)
 
 	// Open and Close are the choices of a door of an air lock. A door of none keeps the places,
@@ -462,6 +465,7 @@ func doorwayChoices(choices []Choice, ctx *World, _ entity.Entity, target Intera
 		Choice{Action: ActionUnlockDoor, Enabled: locked},
 		first,
 		Choice{Action: ActionCloseDoor, Enabled: airLock && canHoldDoor(ctx, target.Edge, false)},
+		Choice{Action: ActionOverrideDoor, Enabled: ctx.canOverride(scientist, target.Edge)},
 	)
 }
 
@@ -555,8 +559,10 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 	return false
 }
 
-func actAtDoorway(ctx *World, _ entity.Entity, target Interactable, action Action) bool {
+func actAtDoorway(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
 	switch action {
+	case ActionOverrideDoor:
+		return OverrideDoor(ctx, scientist, target.Edge)
 	case ActionLockDoor:
 		return SetDoorLocked(ctx, target.Edge, true)
 	case ActionUnlockDoor:

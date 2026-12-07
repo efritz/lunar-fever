@@ -114,7 +114,7 @@ way through.
   `SetDoorHeld(false)` refuses while they are there; a doorway with a switch that is no air
   lock's opens and shuts whenever it is asked. The second rule, `chamberMatchesSide`, refuses a
   door whose first place is not `Open` or whose air cannot be read ([below](#the-air-of-the-chamber)).
-  A rule that overrides the controls, such as a keycard, goes in the list before them and Allows.
+  **A keycard is no rule**: a door of an air lock offers `Override` as a last choice, enabled for a scientist who carries a keycard while the door is shut and not locked, and `world.OverrideDoor` holds the doorway open with `DoorComponent.Overridden`, which the opener opens without asking the rules. Nothing then keeps the chamber from being open to both rooms, so the rooms even out through it; `Close` (`SetDoorHeld(false)`) clears it, and keeps its refusal while someone is in the doorway. A keycard names no place until roles exist, so it overrides any air lock door. An npc does not override on its way.
   A door that is held and refused waits, and opens once the rules allow it.
 - **A door that the rules keep shut is `DoorComponent.Refused`**, set by the opener while a
   scientist is at it and the rules say no, and clear when the door opens or nobody is there.
@@ -456,7 +456,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   the air lock is not in the tile map: it is found from the room, and a breach that changes the
   room has to tell it (`refreshAirLocks`).
 - **When a door may open is a list of rules, and one rule is built.** Chosen over a flag on the
-  door, so that a rule that overrides the controls, such as a keycard, is a function put in the
+  door, so that a rule is a function put in the
   list and not a branch in the opener. The cost is that the rules are asked of each shut door
   that would open, in the order of the doors, which is also what decides between two doors that
   would open in one update.

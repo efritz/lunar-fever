@@ -129,7 +129,7 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 	// The menu comes up on the door with the key, and stays up while it is held
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, world.Interactable{Position: math.Vector{X: 128, Y: 96}, Edge: door}, ctx.InteractionMenu.Target)
-	assert.Equal(t, []world.Choice{{world.ActionLockDoor, true}, {world.ActionUnlockDoor, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionLockDoor, true}, {world.ActionUnlockDoor, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionOverrideDoor, false}}, ctx.InteractionMenu.Choices)
 	assert.Equal(t, -1, ctx.InteractionMenu.Highlighted)
 
 	clienttest.Point(ctx, 128, 56)
@@ -157,7 +157,7 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 
 	// The door now offers to be unlocked, in the same place as before
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, []world.Choice{{world.ActionLockDoor, false}, {world.ActionUnlockDoor, true}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionLockDoor, false}, {world.ActionUnlockDoor, true}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionOverrideDoor, false}}, ctx.InteractionMenu.Choices)
 	choose(ctx, s, 168, 96)
 	assert.False(t, ctx.DoorLocked(door))
 	assert.True(t, interaction.Interacting)
