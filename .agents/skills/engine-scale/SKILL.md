@@ -6,7 +6,7 @@ description: Measure what the Lunar Fever update costs as the base and the crowd
 # Skill: engine scale
 
 `profile-game` answers what is slow in the game as it is. This answers what **will** be slow
-as it gets larger: the default map has twenty-eight rooms and thirty-four npcs, so little in it is felt, and
+as it gets larger: the default map has twenty-nine rooms and thirty-four npcs, so little in it is felt, and
 a cost that grows with the square of the crowd or the length of a walk is invisible there. It
 runs `cmd/scale` over bases of 4 to 1,024 rooms and crowds of 10 to 3,072 and reports the
 cost of an update at each, so the trend is read and not guessed. The report is the product,
