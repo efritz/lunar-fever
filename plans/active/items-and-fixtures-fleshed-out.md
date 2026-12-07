@@ -84,8 +84,8 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
    holds objects (put one in, take one out) and is a stop a routine can have; it is the kind the
    rack of the space suits is too. Then the terminal, a console that is worked at to look up the
    roles of the base and where each goes. Each is drawn, placed in the default map, and kept
-   clear of the doors and the passages as the others are. An npc works at one through what [npcs-work-at-things.md](./npcs-work-at-things.md)
-   builds, with nothing of its own.
+   clear of the doors and the passages as the others are. An npc works at one through `npc.Tell`
+   ([navigation.md](../../docs/explanation/navigation.md)), with nothing of its own.
 5. **Bring the documentation up to date.** Read every page named under *Where it went in
    docs*, and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what
    this work touched, and make each say what is now true and nothing of what was or will be.
@@ -167,8 +167,8 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   painted swing arc, a gauge)?
 - Who draws the sprites? There is no art today ([debt.md](../debt.md#objects)), so a sprite is
   a placeholder in a style of its own until someone does.
-- An npc works at the new fixtures through
-  [npcs-work-at-things.md](./npcs-work-at-things.md), and needs nothing of this plan to.
+- An npc works at the new fixtures through `npc.Tell`
+  ([navigation.md](../../docs/explanation/navigation.md)), and needs nothing of this plan to.
 
 ## Discoveries
 

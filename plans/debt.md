@@ -54,11 +54,9 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 - The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
-- What the player's body does with the keys is done in the client, in the update of the world
-  (`internal/game/client/controls`), where the simulator cannot reach it. A body that acts
-  without the keys (an npc, a body of a group while it is not selected) wants the same action
-  asked by name and applied by the world:
-  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md), milestone 1.
+- An npc told to work at a thing (`npc.Tell`) stays in `WorkWalking` until it comes to rest,
+  and nothing times the order out, so one that is swept by a burst of air and never settles
+  holds it for good (`internal/game/world/npc/work.go`).
 - Nothing in npc movement knows of an operated doorway, one with a switch: an npc plans through
   one that is shut as through any door that is not locked (`internal/game/world/npc/npc_update.go`
   asks only for locks), and waits at it until someone opens it. The default map has no switch
