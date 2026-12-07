@@ -34,6 +34,9 @@ type Editor struct {
 	// window but its keyboard and mouse.
 	baseRenderer *maprender.BaseRenderer
 
+	// sprites are what the map and its items are drawn with, found in the atlas by the first Render.
+	sprites *sprites.Set
+
 	// camera is the editor's own view of the map, moved by cameraController.
 	camera           *camera.Camera
 	cameraController *camera.Controller
@@ -312,8 +315,11 @@ func (e *Editor) Render(elapsedMs int64) {
 	combinedMatrix := e.camera.ViewMatrix().Multiply(offsetMatrix)
 	e.SpriteBatch.SetViewMatrix(combinedMatrix)
 
+	if e.sprites == nil {
+		e.sprites = sprites.Load(e.Atlas)
+	}
 	if e.baseRenderer == nil {
-		e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, sprites.Load(e.Atlas), e.tileMap, true)
+		e.baseRenderer = maprender.NewBaseRenderer(e.SpriteBatch, e.sprites, e.tileMap, true)
 	}
 	e.baseRenderer.Render(e.camera.Bounds().Translate(math.Vector{X: -offsetX, Y: -offsetY}), nil, nil, false)
 
@@ -336,7 +342,11 @@ func (e *Editor) Render(elapsedMs int64) {
 	for _, item := range placed {
 		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
 		size := itemSize(item.Kind)
-		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, maprender.ItemColor(item.Kind))
+		if texture, ok := e.sprites.Item(item.Kind); ok {
+			e.SpriteBatch.Draw(texture, center.X-size/2, center.Y-size/2, size, size)
+		} else {
+			e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, maprender.ItemColor(item.Kind))
+		}
 	}
 	e.drawLooseMarks(placed)
 	for _, tileIndex := range e.affectedTileIndexes {

@@ -103,3 +103,26 @@ func TestEveryFixtureOfTheMapHasASprite(t *testing.T) {
 
 	assert.Panics(t, func() { s.Fixture("world/fixture/none") })
 }
+
+// Every kind of item has a sprite, so that a kind added to maps.ItemKinds without one is
+// reported here and is not drawn as a square without anyone having meant it.
+func TestEveryKindOfItemHasASprite(t *testing.T) {
+	s := loadGenerated(t)
+
+	for kind := maps.ItemKind(0); kind < maps.ItemKinds; kind++ {
+		texture, ok := s.Item(kind)
+		if !assert.True(t, ok, "kind %q has no sprite world/item/%s", kind.Name(), kind.Name()) {
+			continue
+		}
+
+		assert.InDelta(t, 32, (texture.U2-texture.U1)*texture.Width, 0.01, kind.Name())
+		assert.InDelta(t, 32, (texture.V2-texture.V1)*texture.Height, 0.01, kind.Name())
+	}
+
+	_, ok := s.Item(maps.ItemKinds)
+	assert.False(t, ok)
+
+	var none *Set
+	_, ok = none.Item(maps.ItemCharge)
+	assert.False(t, ok, "a context without an atlas draws the squares")
+}
