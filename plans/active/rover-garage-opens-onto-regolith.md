@@ -4,12 +4,8 @@ For: the feature "A rover garage" in [goals.md](../goals.md). The owner asked fo
 2026-12-06, and answered what its bay doors are on 2026-12-07. Milestone 1 is under way; the
 rest is a draft, to be filled in when each starts and read against the code again then.
 
-**Blocked by**, each before the milestone named starts ([goals.md](../goals.md#features-wanted)):
-- milestone 2: milestone 3 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
-  so that its scenario places a switch as a level does;
-- milestone 5: milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
-  so that the runs of the default map that change with the bays have the bays' doors and rovers
-  in them.
+Nothing blocks it: a scenario places a switch as a level does (`Scenario.Base`), and a run of
+the default map has its rovers and doors in it ([navigation.md](../../docs/explanation/navigation.md)).
 
 Milestones 1, 3, and 4 wait for nothing. How long a rover door takes from state to state is a
 number of `world.Tuning` from its first commit ([conventions.md](../../docs/reference/conventions.md#code)).
@@ -89,7 +85,7 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
    Checked by a test of the world: an npc sent across a doorway with a switch goes round by
    another way while it is shut, or stays where it is if there is none, and goes through once the
    switch has opened it; and by a scenario of the simulator that places a switch as a level
-   does ([simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md), milestone 3).
+   does (`Scenario.Base`, [world.md](../../docs/explanation/world.md#placing-a-level)).
 3. **A bay door is a rover door, a kind of door of its own.** *Stated* by the owner on
    2026-12-07, as what a bay door may well be: an entity type for a rover door, with its own
    behavior and several states for its tiles, worked from its switch. It is built on what a
