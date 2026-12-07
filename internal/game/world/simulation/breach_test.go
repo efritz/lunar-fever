@@ -80,7 +80,7 @@ func TestBreachScenariosAreRepeatable(t *testing.T) {
 	}
 
 	tileMap := maps.NewTestMap()
-	sim := New(tileMap)
+	sim := OnMap(tileMap)
 	width, height := float32(tileMap.Width()*constants.TileSize), float32(tileMap.Height()*constants.TileSize)
 
 	for _, scenario := range BreachScenarios() {
@@ -110,10 +110,10 @@ func TestBreachScenariosAreRepeatable(t *testing.T) {
 func TestBreachDoesNotLeakIntoTheNextScenario(t *testing.T) {
 	// The walk goes through the door between rooms A and B, past where the wall goes
 	walk := Scenario{Name: "walk", Start: maps.TileCenter(1, 5), Inputs: []Input{click(0, 5, 6)}, DurationMs: 20000}
-	alone := New(maps.NewTestMap()).Run(walk)
+	alone := OnMap(maps.NewTestMap()).Run(walk)
 
 	tileMap := maps.NewTestMap()
-	sim := New(tileMap)
+	sim := OnMap(tileMap)
 	base, obstacles := sim.Base(), len(sim.obstacles)
 
 	breached := sim.Run(breachScenario(t, "breach-hull-then-wall"))
@@ -138,7 +138,7 @@ func TestBreachDoesNotLeakIntoTheNextScenario(t *testing.T) {
 // What the simulator measures a body against is the world as it is now: a wall that has
 // gone is not touched, and the mesh is the one that was built without it.
 func TestBreachedWallIsNoLongerAnObstacle(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 	gap := math.Vector{X: 6 * constants.TileSize, Y: 1.5 * constants.TileSize} // on the wall between rooms A and B
 
 	require.False(t, sim.IsClear(gap))
@@ -161,7 +161,7 @@ func TestBreachedWallIsNoLongerAnObstacle(t *testing.T) {
 }
 
 func TestBreachOfAnOpenEdgeChangesNothing(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	scenario := breachScenario(t, "breach-nothing")
 	result := sim.Run(scenario)
@@ -178,7 +178,7 @@ func TestBreachOfAnOpenEdgeChangesNothing(t *testing.T) {
 }
 
 func TestBreachHullOfARoomOfIdleNpcs(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(breachScenario(t, "breach-hull-idle"))
+	result := OnMap(maps.NewTestMap()).Run(breachScenario(t, "breach-hull-idle"))
 
 	require.Len(t, result.Breaches, 1)
 	record := result.Breaches[0]
@@ -222,7 +222,7 @@ func TestBreachHullOfARoomOfIdleNpcs(t *testing.T) {
 }
 
 func TestBreachHullWhileAnNpcWalksThroughTheRoom(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	scenario := breachScenario(t, "breach-hull-walking")
 	result := sim.Run(scenario)
@@ -240,7 +240,7 @@ func TestBreachHullWhileAnNpcWalksThroughTheRoom(t *testing.T) {
 }
 
 func TestBreachWallBetweenTwoRoomsOpensAShortcut(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	scenario := breachScenario(t, "breach-wall-shortcut")
 	result := sim.Run(scenario)
@@ -264,7 +264,7 @@ func TestBreachWallBetweenTwoRoomsOpensAShortcut(t *testing.T) {
 }
 
 func TestBreachDoorUnderAnNpc(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	scenario := breachScenario(t, "breach-door-walking")
 	result := sim.Run(scenario)
@@ -287,7 +287,7 @@ func TestBreachDoorUnderAnNpc(t *testing.T) {
 }
 
 func TestBreachWallOfAnEmptiedRoomPullsFromTheFullOne(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(breachScenario(t, "breach-hull-then-wall"))
+	result := OnMap(maps.NewTestMap()).Run(breachScenario(t, "breach-hull-then-wall"))
 
 	require.Len(t, result.Breaches, 2)
 	hull, wall := result.Breaches[0], result.Breaches[1]
@@ -321,7 +321,7 @@ func TestBreachWallOfAnEmptiedRoomPullsFromTheFullOne(t *testing.T) {
 }
 
 func TestBreachBeforeTheFirstUpdate(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(breachScenario(t, "breach-at-start"))
+	result := OnMap(maps.NewTestMap()).Run(breachScenario(t, "breach-at-start"))
 
 	require.True(t, result.Breached())
 	assert.Zero(t, result.Breaches[0].TimeMs)
@@ -339,7 +339,7 @@ func TestBreachBeforeTheFirstUpdate(t *testing.T) {
 // The totals of runs without a breach are compared before and after a change, so only a
 // run with one adds a line to them.
 func TestSummaryCountsBreaches(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	var summary Summary
 	summary.Add(sim.Run(breachScenario(t, "breach-nothing")))

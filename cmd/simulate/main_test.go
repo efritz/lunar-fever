@@ -165,6 +165,32 @@ func TestRunFlagsChooseWhatRuns(t *testing.T) {
 		builtIn, _ := simulate(t, "-fixed=false", "-random", "2", "-seed", "3")
 		assert.Equal(t, builtIn, fromFile, "the same map gives the same run wherever it came from")
 	})
+
+	t.Run("a map from the editor places its items", func(t *testing.T) {
+		save := func(items ...maps.Item) string {
+			path := filepath.Join(t.TempDir(), "map.dat")
+			f, err := os.Create(path)
+			require.NoError(t, err)
+			require.NoError(t, maps.WriteMap(maps.NewAirLockTestMap(), maps.NewItems(items...), f))
+			require.NoError(t, f.Close())
+
+			return path
+		}
+
+		// The chamber is between two doorways, and is one
+		good := save(maps.Item{Kind: maps.ItemAirLock, Tile: maps.AirLockTestChamber})
+		text, _ := simulate(t, "-map", good, "-fixed=false", "-random", "1")
+		assert.NotContains(t, text, "level:")
+
+		// Each of these is told of before the runs, which a map read for its tiles alone never was
+		bad := save(
+			maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: 1, Col: 1}},
+			maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: 2, Col: 2}},
+		)
+		text, _ = simulate(t, "-map", bad, "-fixed=false", "-random", "1")
+		assert.Regexp(t, `^level: the air lock at row 1 and column 1 is not one: `, text)
+		assert.Contains(t, text, "\nlevel: the vent end at row 2 and column 2 has no other end to lead to\n")
+	})
 }
 
 // The scenarios with a breach are asked for, and say what the breach did. What runs without

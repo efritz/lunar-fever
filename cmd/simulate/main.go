@@ -35,7 +35,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	outDir := flags.String("out", filepath.Join(os.TempDir(), "lunar-fever-simulation"), "directory to write images to")
 	only := flags.String("scenario", "", "run only the scenario with this name")
 	closeups := flags.Int("closeups", 3, "maximum number of contact closeups per scenario")
-	mapPath := flags.String("map", "", "tile map file to simulate instead of the built-in test map, or \"default\" for the game's default map (random scenarios only)")
+	mapPath := flags.String("map", "", "map file saved from the editor to simulate, with the items placed on it, instead of the built-in test map, or \"default\" for the game's default map (random scenarios only)")
 	random := flags.Int("random", 0, "number of additional scenarios between random points of the navigation mesh")
 	seed := flags.Int64("seed", 1, "seed for random scenarios")
 	crowd := flags.Int("crowd", 0, "number of additional npcs walking between random points in each random scenario")
@@ -94,9 +94,10 @@ func run(args []string, stdout io.Writer) (err error) {
 		return err
 	}
 
-	tileMap := maps.NewTestMap()
+	// The level is what the simulator places of it: its base, and not who is in it
+	played := level.Level{TileMap: maps.NewTestMap()}
 	if *mapPath == "default" {
-		tileMap = level.NewDefaultTileMap()
+		played = level.Default()
 	} else if *mapPath != "" {
 		f, err := os.Open(*mapPath)
 		if err != nil {
@@ -104,12 +105,19 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 		defer f.Close()
 
-		if tileMap, err = maps.ReadTileMap(f); err != nil {
+		tileMap, items, err := maps.ReadMap(f)
+		if err != nil {
 			return fmt.Errorf("reading %s: %w", *mapPath, err)
 		}
-	}
 
-	sim := simulation.New(tileMap, worldOptions...)
+		played = level.Edited(tileMap, items)
+	}
+	tileMap := played.TileMap
+
+	sim := simulation.New(played, worldOptions...)
+	for _, problem := range sim.Problems() {
+		fmt.Fprintln(stdout, "level:", problem)
+	}
 
 	scenarios := simulation.FixedScenarios()
 	if *mapPath != "" || !*fixed {

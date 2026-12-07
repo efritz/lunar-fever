@@ -55,7 +55,7 @@ func countPixels(img image.Image) map[color.RGBA]int {
 
 func TestRenderDrawsTheRun(t *testing.T) {
 	tileMap := maps.NewTestMap()
-	sim := simulation.New(tileMap)
+	sim := simulation.OnMap(tileMap)
 	result := sim.Run(renderedScenario())
 
 	view := View{
@@ -94,7 +94,7 @@ func TestRenderDrawsTheRun(t *testing.T) {
 
 // A closeup shows a part of the map over a part of the run, at a larger scale.
 func TestRenderCloseup(t *testing.T) {
-	sim := simulation.New(maps.NewTestMap())
+	sim := simulation.OnMap(maps.NewTestMap())
 	result := sim.Run(renderedScenario())
 	dir := t.TempDir()
 
@@ -116,7 +116,7 @@ func TestRenderCloseup(t *testing.T) {
 }
 
 func TestRenderFailsWhereItCannotWrite(t *testing.T) {
-	sim := simulation.New(maps.NewTestMap())
+	sim := simulation.OnMap(maps.NewTestMap())
 	result := sim.Run(simulation.Scenario{Name: "still", Start: maps.TileCenter(1, 1), DurationMs: 100})
 
 	path := filepath.Join(t.TempDir(), "missing", "image.png")
@@ -125,7 +125,7 @@ func TestRenderFailsWhereItCannotWrite(t *testing.T) {
 
 func TestRenderDrawsABreach(t *testing.T) {
 	tileMap := maps.NewTestMap()
-	sim := simulation.New(tileMap)
+	sim := simulation.OnMap(tileMap)
 	view := View{
 		MaxX:         float32(tileMap.Width() * constants.TileSize),
 		MaxY:         float32(tileMap.Height() * constants.TileSize),

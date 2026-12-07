@@ -23,7 +23,7 @@ func infectionScenario(t *testing.T, name string) Scenario {
 }
 
 func TestACarrierThatStandsInfectsTheNpcBesideItAfterTheTimeAndNoOthers(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-stands"))
+	result := OnMap(maps.NewTestMap()).Run(infectionScenario(t, "carrier-stands"))
 
 	require.Len(t, result.Infections, 1)
 	assert.Equal(t, "npc", result.Infections[0].Actor)
@@ -31,7 +31,7 @@ func TestACarrierThatStandsInfectsTheNpcBesideItAfterTheTimeAndNoOthers(t *testi
 }
 
 func TestTheFeverWinsWhenTheCarrierInfectsTheLastHost(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-spreads"))
+	result := OnMap(maps.NewTestMap()).Run(infectionScenario(t, "carrier-spreads"))
 
 	assert.True(t, result.HasPlayer)
 	assert.Equal(t, world.Won, result.Outcome)
@@ -40,7 +40,7 @@ func TestTheFeverWinsWhenTheCarrierInfectsTheLastHost(t *testing.T) {
 }
 
 func TestTheFeverIsStillBeingPlayedWithAHostLeft(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-stands"))
+	result := OnMap(maps.NewTestMap()).Run(infectionScenario(t, "carrier-stands"))
 
 	assert.Equal(t, world.Playing, result.Outcome)
 	assert.Equal(t, int64(-1), result.OutcomeAtMs)
@@ -48,7 +48,7 @@ func TestTheFeverIsStillBeingPlayedWithAHostLeft(t *testing.T) {
 }
 
 func TestTheFeverLosesWhenTheAirGoesAndTheCarrierDies(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-vented"))
+	result := OnMap(maps.NewTestMap()).Run(infectionScenario(t, "carrier-vented"))
 
 	assert.Equal(t, world.Lost, result.Outcome)
 	assert.Positive(t, result.OutcomeAtMs)
@@ -57,13 +57,13 @@ func TestTheFeverLosesWhenTheAirGoesAndTheCarrierDies(t *testing.T) {
 }
 
 func TestACarrierThatWalksPastInfectsNobody(t *testing.T) {
-	result := New(maps.NewTestMap()).Run(infectionScenario(t, "carrier-passes"))
+	result := OnMap(maps.NewTestMap()).Run(infectionScenario(t, "carrier-passes"))
 
 	assert.Empty(t, result.Infections)
 }
 
 func TestInfectionScenariosAreTheSameOnEveryRunAndLeaveTheSimulationAsItWas(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 	first := sim.Run(infectionScenario(t, "carrier-stands"))
 	second := sim.Run(infectionScenario(t, "carrier-stands"))
 

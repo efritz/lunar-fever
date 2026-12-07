@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
@@ -22,9 +23,12 @@ import (
 // the same physics, collision, door, and npc movement systems as the real game. Targets
 // are written to each npc directly, since a click in the real game targets every npc at once.
 type Simulation struct {
-	// tileMap is the map every scenario starts from. A scenario without a breach or a
+	// level is the level every scenario starts from. A scenario without a breach or a
 	// release of poison runs on it and leaves it as it was.
-	tileMap *maps.TileMap
+	level level.Level
+
+	// problems are what is wrong with the level that does not stop it being run.
+	problems []error
 
 	// options are what the world was made with, and what the world of a scenario of its own is
 	// made with.
@@ -64,10 +68,20 @@ type staticBody struct {
 	component *physics.PhysicsComponent
 }
 
-// New returns a simulation of a map. The options are those of world.New, such as the seed
-// that the motes of its world draw on.
-func New(tileMap *maps.TileMap, options ...world.Option) *Simulation {
-	ctx, manager := systems.NewWorld(tileMap, options...)
+// OnMap returns a simulation of a map with nothing placed on it: New of a level that is its
+// tiles alone.
+func OnMap(tileMap *maps.TileMap, options ...world.Option) *Simulation {
+	return New(level.Level{TileMap: tileMap}, options...)
+}
+
+// New returns a simulation of a level: its tiles and its base, which is everything the level
+// places but for who is in it (level.PlaceBase). The simulator has actors of its own, and a
+// scenario names them. The options are those of world.New, such as the seed that the motes of
+// its world draw on. What is wrong with the level that does not stop it being run is
+// Problems.
+func New(lvl level.Level, options ...world.Option) *Simulation {
+	var problems []error
+	ctx, manager := systems.NewWorldWith(lvl.TileMap, func(w *world.World) { problems = level.PlaceBase(w, lvl) }, options...)
 
 	var obstacles []staticBody
 	for _, entity := range ctx.PhysicsCollection.Entities() {
@@ -77,7 +91,8 @@ func New(tileMap *maps.TileMap, options ...world.Option) *Simulation {
 	}
 
 	s := &Simulation{
-		tileMap:   tileMap,
+		level:     lvl,
+		problems:  problems,
 		options:   options,
 		ctx:       ctx,
 		systems:   manager,
@@ -118,6 +133,13 @@ func (s *Simulation) addActor(spec Actor) *actorState {
 	}
 
 	return actor
+}
+
+// Problems returns what is wrong with the level that does not stop it being run: an air lock
+// that is not between two doorways, a vent with one end, and the rest of what
+// level.PlaceBase reports.
+func (s *Simulation) Problems() []error {
+	return s.problems
 }
 
 func (s *Simulation) Base() *navmesh.Base {
@@ -178,7 +200,10 @@ func (s *Simulation) Run(scenario Scenario) Result {
 			options = append(options, world.WithSeed(scenario.Seed))
 		}
 
-		fork := New(s.tileMap.Clone(), options...)
+		forked := s.level
+		forked.TileMap = s.level.TileMap.Clone()
+
+		fork := New(forked, options...)
 		result := fork.run(scenario)
 		result.world = fork
 

@@ -47,7 +47,7 @@ func lowestPressureOfA(sim *Simulation, scenario Scenario) (Result, float32) {
 // An npc goes from a room with air to a room with none through the air lock between them, and
 // the room it left keeps its air.
 func TestAnNpcGoesThroughAnAirLockAndTheAirStays(t *testing.T) {
-	sim := New(maps.NewAirLockTestMap())
+	sim := OnMap(maps.NewAirLockTestMap())
 
 	result, lowest := lowestPressureOfA(sim, airLockScenario(t, "air-lock-out"))
 	require.Empty(t, result.AirLockProblems)
@@ -62,7 +62,7 @@ func TestAnNpcGoesThroughAnAirLockAndTheAirStays(t *testing.T) {
 // both arrive: the one who comes second waits for the first to be through, and they do not wait
 // for each other for good.
 func TestNpcsFromBothSidesOfAnAirLockAreNeverInBothDoorsAtOnce(t *testing.T) {
-	sim := New(maps.NewAirLockTestMap())
+	sim := OnMap(maps.NewAirLockTestMap())
 
 	result := sim.Run(airLockScenario(t, "air-lock-both-ways"))
 	require.Empty(t, result.AirLockProblems)

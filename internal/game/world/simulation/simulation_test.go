@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,7 +34,7 @@ func assertArrived(t *testing.T, track Track, withinMs int64) {
 }
 
 func TestSimulationLoneNpcArrives(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	for _, scenario := range []Scenario{
 		{Name: "across-the-base", Start: maps.TileCenter(1, 1), Inputs: []Input{click(0, 12, 10)}, DurationMs: 30000},
@@ -49,7 +50,7 @@ func TestSimulationLoneNpcArrives(t *testing.T) {
 }
 
 func TestSimulationUnreachableTarget(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	// The sealed closet cannot be reached, so the npc never gets there
 	result := sim.Run(Scenario{Start: maps.TileCenter(9, 4), Inputs: []Input{click(0, 11, 1)}, DurationMs: 3000})
@@ -60,7 +61,7 @@ func TestSimulationUnreachableTarget(t *testing.T) {
 }
 
 func TestSimulationTargetOutsideBase(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	// A target outside the base is reached by walking to the nearest point of the mesh
 	result := sim.Run(Scenario{Start: maps.TileCenter(10, 5), Inputs: []Input{{Target: math.Vector{X: 760, Y: 420}}}, DurationMs: 20000})
@@ -70,7 +71,7 @@ func TestSimulationTargetOutsideBase(t *testing.T) {
 }
 
 func TestSimulationHeadOnInCorridor(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	for _, behavior := range []npc.Behavior{npc.BehaviorReroute, npc.BehaviorWait} {
 		t.Run(behavior.Letter(), func(t *testing.T) {
@@ -91,7 +92,7 @@ func TestSimulationHeadOnInCorridor(t *testing.T) {
 }
 
 func TestSimulationHeadOnInRoom(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	result := sim.Run(Scenario{
 		Start:      maps.TileCenter(2, 6),
@@ -106,7 +107,7 @@ func TestSimulationHeadOnInRoom(t *testing.T) {
 }
 
 func TestSimulationSharedTarget(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	result := sim.Run(Scenario{
 		Start:      maps.TileCenter(9, 8),
@@ -127,7 +128,7 @@ func TestSimulationSharedTarget(t *testing.T) {
 }
 
 func TestSimulationMixedCrowdStaysOnMesh(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	// Npcs of every behavior criss-crossing the test map through its doors and corridors.
 	// Whether they all arrive depends on how they sort themselves out, so only the coarse
@@ -160,4 +161,22 @@ func TestBlockString(t *testing.T) {
 	for block, name := range names {
 		assert.Equal(t, name, block.String())
 	}
+}
+
+func TestSimulationPlacesTheBaseOfALevelAndNobodyElse(t *testing.T) {
+	lvl := level.Level{
+		TileMap:  maps.NewAirLockTestMap(),
+		Player:   maps.TileCenter(1, 1),
+		Npcs:     []npc.Spawn{{Position: maps.TileCenter(1, 2)}},
+		AirLocks: []maps.Tile{maps.AirLockTestChamber, {Row: 1, Col: 1}},
+	}
+
+	sim := New(lvl)
+	require.Len(t, sim.Problems(), 1, "room A has one doorway, and is not an air lock")
+	assert.Contains(t, sim.Problems()[0].Error(), "row 1 and column 1")
+	assert.Len(t, sim.ctx.AirLocks(), 1)
+
+	// Its own npc is the only one in it: the player and the npcs of the level are not placed
+	assert.Len(t, sim.ctx.NpcCollection.Entities(), 1)
+	assert.Empty(t, sim.ctx.PlayerCollection.Entities())
 }

@@ -30,7 +30,7 @@ func TestFixedScenarios(t *testing.T) {
 		"unreachable",
 	}
 
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	var summary Summary
 	var notArrived []string
@@ -95,18 +95,18 @@ func TestSimulationRunsAreRepeatable(t *testing.T) {
 		return positions
 	}
 
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 	first := positions(sim.Run(headOn))
 	sim.Run(other)
 	again := positions(sim.Run(headOn))
-	fresh := positions(New(maps.NewTestMap()).Run(headOn))
+	fresh := positions(OnMap(maps.NewTestMap()).Run(headOn))
 
 	assert.Equal(t, first, again, "after another scenario")
 	assert.Equal(t, first, fresh, "on a new simulation")
 }
 
 func TestRandomScenarios(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	scenarios := RandomScenarios(sim, 5, 7, 3, true)
 	require.Len(t, scenarios, 5)
@@ -144,7 +144,7 @@ func TestRandomScenarios(t *testing.T) {
 }
 
 func TestSimulationSummary(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	var summary Summary
 	assert.Zero(t, summary.MeanArrivalMs())
@@ -172,7 +172,7 @@ func TestSimulationSummary(t *testing.T) {
 
 // A scripted body stands in for the player and is left out of what the npcs are counted by.
 func TestSimulationSummaryLeavesOutScriptedBodies(t *testing.T) {
-	sim := New(maps.NewTestMap())
+	sim := OnMap(maps.NewTestMap())
 
 	var summary Summary
 	summary.Add(sim.Run(Scenario{

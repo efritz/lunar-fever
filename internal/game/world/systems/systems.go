@@ -66,11 +66,18 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 // it. It takes the options of world.New. It is what the simulator and the tests that run every system stand on; the game
 // adds its controllers and places a level itself.
 func NewWorld(tileMap *maps.TileMap, opts ...world.Option) (*world.World, *system.Manager) {
+	return NewWorldWith(tileMap, world.CreateMapBodies, opts...)
+}
+
+// NewWorldWith is NewWorld with place in the place of the creation of the bodies of the map:
+// place is called once, before the systems are initialized, and must create them
+// (world.CreateMapBodies), as level.PlaceBase does.
+func NewWorldWith(tileMap *maps.TileMap, place func(*world.World), opts ...world.Option) (*world.World, *system.Manager) {
 	ctx := world.New(tileMap, navmesh.Construct(tileMap), opts...)
 
 	manager := system.NewManager()
 	Add(manager, ctx)
-	world.CreateMapBodies(ctx)
+	place(ctx)
 	manager.Init()
 
 	return ctx, manager
