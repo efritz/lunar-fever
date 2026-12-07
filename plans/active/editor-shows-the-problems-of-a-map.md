@@ -52,7 +52,7 @@ panel.
 
 ## Progress
 
-- [ ] A check in `level`.
+- [x] 2026-12-07: A check in `level`.
 - [ ] The editor asks.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -62,6 +62,11 @@ panel.
   it and `gameplay` does, so no rule is weakened and no route is needed.
 
 ## Discoveries
+
+- 2026-12-07: no rule of `PlaceBase` reads the mesh, so `Problems` gives `world.New` an empty
+  `navmesh.Base`. On the default level (Apple M4 Pro, `BenchmarkProblemsDefaultLevel` against
+  `BenchmarkPopulateWithMeshDefaultLevel`) it costs 1.3 ms and 1.1 MB, where a world with its mesh
+  costs 48 ms and 18 MB: the mesh is 96 percent of it.
 
 ## Where it went in docs
 

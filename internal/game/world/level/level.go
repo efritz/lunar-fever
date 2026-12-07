@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
@@ -132,6 +133,23 @@ func PlaceBase(w *world.World, level Level) []error {
 		world.CreateObject(w, spawn.Kind, spawn.Position)
 	}
 
+	return placeFeatures(w, level)
+}
+
+// Problems returns what PlaceBase would return for a level, and nothing else: it is the one
+// check of a level, which the editor asks of the map it is drawing. It places only what the
+// rules read, which are the rooms of the map, the bodies of its doors and fixtures, and the air,
+// so it builds no navigation mesh and creates nobody, and it leaves the level as it was.
+func Problems(level Level) []error {
+	// No rule reads the mesh, and building it is most of the cost of a level.
+	w := world.New(level.TileMap, &navmesh.Base{NavigationGraph: &navmesh.NavigationGraph{}})
+	world.CreateMapBodies(w)
+	return placeFeatures(w, level)
+}
+
+// placeFeatures places what has a rule of where it may go, in the world of a level whose map
+// bodies are made, and returns each one that breaks its rule.
+func placeFeatures(w *world.World, level Level) []error {
 	// An air lock is found from the bodies of the doors, which are made above.
 	var problems []error
 	for _, tile := range level.AirLocks {

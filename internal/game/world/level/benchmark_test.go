@@ -80,6 +80,27 @@ func BenchmarkNewWorldWithMapBodiesDefaultMap(b *testing.B) {
 	}
 }
 
+// The check of a level that the editor asks of the map it is drawing, with every item the default
+// level places: the rooms, the bodies of the map, and the air, and no mesh.
+func BenchmarkProblemsDefaultLevel(b *testing.B) {
+	level := Default()
+	b.ReportAllocs()
+
+	for i := 0; i < b.N; i++ {
+		Problems(level)
+	}
+}
+
+// What the check would cost if it built the mesh as a game does, to say what leaving it out saves.
+func BenchmarkPopulateWithMeshDefaultLevel(b *testing.B) {
+	level := Default()
+	b.ReportAllocs()
+
+	for i := 0; i < b.N; i++ {
+		PlaceBase(world.New(level.TileMap, navmesh.Construct(level.TileMap)), level)
+	}
+}
+
 // The wall between the gallery and the hub, which joins the two largest rooms of the default
 // map. A breach has to fit in one update, and this is all of it: the rooms, the mesh, and the
 // lanes. Each breach needs a world that has not been breached, which is not timed.
