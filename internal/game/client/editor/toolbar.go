@@ -146,6 +146,9 @@ func (e *Editor) renderUI() {
 		status, statusColor = "Unsaved changes", iconDoorColor
 	}
 	keys, keysColor := "Cmd+Z undo   Cmd+Y redo   Cmd+S save   Esc menu", dimTextColor
+	if message := looseNotice(e.items.On(e.tileMap)); message != "" {
+		keys, keysColor = message, iconDoorColor
+	}
 	if message := e.saveFailure(); message != "" {
 		keys, keysColor = message, iconDoorColor
 	}

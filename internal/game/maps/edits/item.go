@@ -7,7 +7,9 @@ import "github.com/efritz/lunar-fever/internal/game/maps"
 
 // AddItem places an item of a kind on a tile. It applies where an item can be
 // (TileMap.CanHoldItem) and none of the items is already. Of a kind that a map has one of
-// (ItemKind.Single), the one placed before is taken away: placing it again moves it.
+// (ItemKind.Single), the one placed before is taken away: placing it again moves it. Of a
+// kind that links (ItemKind.Links), the item is joined to the first of its kind that is
+// loose, if there is one, so that ends placed one after the other are joined in pairs.
 func AddItem(items *maps.Items, kind maps.ItemKind) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
@@ -35,8 +37,8 @@ func RemoveItem(items *maps.Items, kind maps.ItemKind) Edit {
 }
 
 // addItemCommand places an item, in place of the one of its kind if a map has one of that
-// kind. An item that undoing puts back is the last of the items, wherever it was among
-// them.
+// kind, and joined to the first loose one of its kind if it links. An item that undoing puts
+// back is the last of the items, wherever it was among them.
 type addItemCommand struct {
 	items *maps.Items
 	item  maps.Item
@@ -54,7 +56,11 @@ func (c *addItemCommand) Execute() {
 		}
 	}
 
-	c.items.Place(c.item)
+	// The one to join is found before the item is placed, so that it is not itself.
+	partner, join := c.items.FirstLoose(c.item.Kind)
+	if c.items.Place(c.item) && join {
+		c.items.Join(partner.Tile, c.item.Tile)
+	}
 }
 
 func (c *addItemCommand) Unexecute() {

@@ -471,6 +471,62 @@ func TestItemCommands(t *testing.T) {
 	})
 }
 
+// The ends of a vent are joined as they are placed, in pairs, and taking one away or putting
+// it back keeps the joins that it was in.
+func TestVentEndsAreJoinedAsTheyArePlaced(t *testing.T) {
+	m := floorMap(6, 6, 1, 1, 4, 4)
+	items := maps.NewItems()
+	add, remove := AddItem(items, maps.ItemVent), RemoveItem(items, maps.ItemVent)
+	end := func(row, col int) maps.Item {
+		item, ok := items.At(row, col)
+		require.True(t, ok)
+		return item
+	}
+	partnerOf := func(row, col int) (maps.Tile, bool) {
+		item := end(row, col)
+		return item.Link, item.Linked
+	}
+
+	first, second, third := add.Command(m, 1, 1), add.Command(m, 2, 2), add.Command(m, 3, 3)
+	first.Execute()
+	_, joined := partnerOf(1, 1)
+	assert.False(t, joined, "an end alone is loose")
+
+	second.Execute()
+	assert.Equal(t, maps.Tile{Row: 2, Col: 2}, end(1, 1).Link)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 1}, end(2, 2).Link)
+
+	third.Execute()
+	_, joined = partnerOf(3, 3)
+	assert.False(t, joined, "the third starts another")
+
+	// Taking an end away leaves the one it was joined to loose, and the next end takes its place
+	removal := remove.Command(m, 2, 2)
+	removal.Execute()
+	_, joined = partnerOf(1, 1)
+	assert.False(t, joined)
+
+	add.Command(m, 4, 4).Execute()
+	assert.Equal(t, maps.Tile{Row: 4, Col: 4}, end(1, 1).Link, "joined to the earliest end that was loose")
+	_, joined = partnerOf(3, 3)
+	assert.False(t, joined)
+
+	// Putting back the end that was taken away joins it to the one it was joined to, which
+	// the end placed since lets go of it
+	items.Remove(4, 4)
+	removal.Unexecute()
+	assert.Equal(t, maps.Tile{Row: 2, Col: 2}, end(1, 1).Link)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 1}, end(2, 2).Link)
+
+	// Undoing a placement leaves nothing joined to it, and doing it again is the same
+	third.Unexecute()
+	assert.Len(t, items.All(), 2)
+	third.Execute()
+	_, joined = partnerOf(3, 3)
+	assert.False(t, joined, "the end alone is loose, and the other two are joined to each other")
+	assert.Equal(t, maps.Tile{Row: 2, Col: 2}, end(1, 1).Link)
+}
+
 func TestNothingIsTakenFromUnderOrPutOverWhatIsOnTheFloor(t *testing.T) {
 	bench := maps.Fixtures[maps.FixtureBench]
 

@@ -35,13 +35,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 ## Objects
 
-- A kind of item is saved as its number in `ItemKind` and a fixture as its number in the top
-  bits of a tile, so a kind added anywhere but the end changes what an old map holds, and the
-  ends of a vent are paired by the order they were placed. Wanted: a stable name for each kind
-  in the saved map, and an item that can carry a link to another (a vent end, a switch and its
-  doorway, a valve and its room), which the editor draws and reports when an end is missing.
-  Each new kind of item makes this worse. `internal/game/maps/items.go`,
-  [explanation/world.md](../docs/explanation/world.md#items-on-a-map).
 - The editor places the bench and no other fixture, since its ten tools use every number key:
   the chair, giant thing, crate, locker, console, and table are in the default map and can be
   drawn and played, but not placed. `internal/game/client/editor/tools.go`
@@ -193,6 +186,12 @@ What the effects of the air leave open. The topic document is
 
 ## Done
 
+- A saved map holds the kind of each item by name, and an item can be joined to another: the
+  two ends of a vent are joined by what they hold and not by the order they were placed, an
+  old file is read through its numbers, and the editor draws each join and says how many ends
+  are joined to none. A switch and the doorway it works, and a valve and its room, are not
+  yet joined by it, since a doorway is not an item.
+  [explanation/world.md](../docs/explanation/world.md#items-on-a-map)
 - The keys that hurt the player (`b`) and release poison (`v`) do nothing unless the `cheats`
   display of the debug overlay is up, so a release has them behind the console and not under
   a key that is pressed in play. [explanation/client.md](../docs/explanation/client.md#the-debug-overlay)

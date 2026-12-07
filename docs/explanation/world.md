@@ -535,26 +535,40 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`). `level.Edited` joins the
-  vent ends in the order they were placed, the first with the second and the third with the
-  fourth, and `Populate` tells of an odd one left over.
+  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
+  join, and `Populate` tells of an end that is joined to none (`Level.LooseVents`).
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player
   (`ItemKind.Single`). `level.Edited` makes what each stands for, in that order.
+- **An item of a kind that links is joined to another of its kind** (`ItemKind.Links`, today
+  the ends of a vent). An `Item` holds the tile of the other (`Link`, with `Linked` set), and
+  `Items` keeps the two ends agreeing: `Join` makes the join, `Remove` leaves the end it was
+  joined to loose, `Place` puts an item back joined to what it was joined to if that is still
+  loose, and `Shift` moves both. `Items.On` leaves loose an end whose other end is not on
+  floor. The editor joins a new end to the first end that is loose, so ends placed one after
+  the other are joined in pairs ([editor.md](./editor.md)).
 - **An item is on floor that no fixture covers** (`TileMap.CanHoldItem`), and the editor
   keeps it so: it places none anywhere else, takes no floor from under one, and puts no
   bench over one ([editor.md](./editor.md)). The tiles themselves say nothing of the
   items, so `Items.On` still leaves out one that is anywhere else, for a file that was
   not saved by the editor. It is what is drawn, saved, and played.
 - **The items are an optional section of the saved map.** After the last tile a file has
-  any number of sections, each a number that says what it holds and then what it holds.
-  The one section is the items (`1`): how many, and then the kind, row, and column of
-  each. `maps.WriteMap` writes it only for a map that has items, so a map without any is
-  the file it was before there were sections, and such a file is read as a map with none.
+  any number of sections, each a number that says what it holds and then what it holds. The
+  one section is the items (`2`): how many, and then for each, in the order placed, the name
+  of its kind (its length, and then the bytes), its row, its column, and the item it is joined
+  to (`0` for none, and otherwise the place of that item in the list, from 1). `maps.WriteMap`
+  writes it only for a map that has items, so a map without any is the file it was before
+  there were sections, and such a file is read as a map with none.
+- **A kind is saved by its name, and never by its number** (`ItemKind.Name`,
+  `maps.LookupItemKind`). The name of a kind is never changed or reused, and the number
+  (the order of the constants) is free to change, so a kind can be added anywhere. A file
+  from before names has its items in section `1`, by number: it is read, as the numbers
+  were (`legacyKindNames`, which is never edited), with its vents joined in the order they
+  came, and the next save writes it in section `2`.
 - `maps.ReadMap` reads the tiles and the items, and is what the game and the editor read
   `map.dat` with (`savedmap`). Anything after the tiles that is not a section it knows is
   an error (`maps.ErrMapSection`), as are an item of no kind, one off the map, two on a
-  tile, and a second player: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
+  tile, a second player, and a join that the item it names does not hold too: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
   tiles alone and nothing after them, which is all the simulator asks of a map.
 
 ## The update
@@ -741,3 +755,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   Chosen over asking the tile map or the rooms, since a door that is shut and a fixture are
   bodies and a tile is not: a wall, a shut door, and a fixture stop it, a scientist, a fallen
   one, and a thing on the floor do not.
+- **A saved map holds an item's kind by name, and a join by the place of the other item.**
+  Chosen over the number of the kind, which a kind added anywhere but the end would change
+  under every old map, and over joining ends by the order they were placed, which pairs a
+  different two when an end is taken away. Names are never changed, and a file from before
+  them is read through a table that is never edited. It costs a file a few bytes more for
+  each item, a file from before names that a game of an older release cannot read once it is
+  saved again, and a kind that must keep its name for good.

@@ -315,7 +315,7 @@ that bodies do not use: `Partition.Route` and the navigation mesh know nothing o
 npc plans through one.
 
 - **It is placed as a pair of items** (`maps.ItemVent`, [world.md](./world.md#items-on-a-map)),
-  joined in the order placed, and `World.AddVent(first, second)` makes it. It is a problem
+  joined to each other by the link each holds, and `World.AddVent(first, second)` makes it. It is a problem
   (`VentProblem`) where an end is not floor or the ends are one tile. Both ends in one room is no
   problem: the vent does nothing until a wall comes between them.
 - **The air knows it as a `air.Duct` of two tiles, not of two room ids.** The rooms of the

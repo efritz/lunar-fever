@@ -116,7 +116,7 @@ var tools = []*tool{
 	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 	itemTool(maps.ItemSwitch, "Switch", "Click floor beside a doorway to place its switch, which opens and closes it, or a switch to remove it"),
-	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent: the ends are joined in pairs, in the order placed. Click an end to remove it"),
+	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent, which joins the earliest end with none. Click an end to remove it"),
 }
 
 // itemTool returns the tool that places an item of a kind in the middle of a tile and takes

@@ -30,11 +30,11 @@ type Level struct {
 	// editor has none, and a room of it with a hole in its hull starts full and empties.
 	Outdoors []maps.Tile
 
-	// Vents are the vents that were placed: the ends of the items in the order they were
-	// placed, the first with the second, the third with the fourth. LooseVent is the end
-	// of an odd number of them that is left without another, and Populate says so.
-	Vents     [][2]maps.Tile
-	LooseVent *maps.Tile
+	// Vents are the vents that were placed: the two ends that the items are joined by, in the
+	// order the first end of each was placed. LooseVents are the ends that are joined to none,
+	// and Populate says of each.
+	Vents      [][2]maps.Tile
+	LooseVents []maps.Tile
 }
 
 // ObjectSpawn is an object that a level starts with, and where it lies.
@@ -45,14 +45,16 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rovers, the
-// npcs, the charges, the air locks, and the vents. Nobody is on such a map who was not placed on it, so one without
+// npcs, the charges, the air locks, and the vents, each of whose ends is joined to the other by the
+// link they hold, and one that is loose is left to be told of (Level.LooseVents). Nobody is
+// on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
 // so on a map without one the player starts where they do on the default map, wherever
 // that turns out to be on the map that was drawn.
 func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn}
 
-	var ends []maps.Tile
+	joined := map[maps.Tile]bool{}
 
 	for _, item := range items.On(tileMap) {
 		position := maps.TileCenter(item.Tile.Row, item.Tile.Col)
@@ -73,15 +75,15 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 		case maps.ItemSwitch:
 			level.Switches = append(level.Switches, item.Tile)
 		case maps.ItemVent:
-			ends = append(ends, item.Tile)
+			switch {
+			case !item.Linked:
+				level.LooseVents = append(level.LooseVents, item.Tile)
+			case !joined[item.Tile]:
+				// Each join is made once, from the end that was placed first.
+				joined[item.Link] = true
+				level.Vents = append(level.Vents, [2]maps.Tile{item.Tile, item.Link})
+			}
 		}
-	}
-
-	for i := 0; i+1 < len(ends); i += 2 {
-		level.Vents = append(level.Vents, [2]maps.Tile{ends[i], ends[i+1]})
-	}
-	if len(ends)%2 == 1 {
-		level.LooseVent = &ends[len(ends)-1]
 	}
 
 	return level
@@ -137,8 +139,8 @@ func Populate(w *world.World, level Level) []error {
 			problems = append(problems, err)
 		}
 	}
-	if level.LooseVent != nil {
-		problems = append(problems, fmt.Errorf("the vent end at row %d and column %d has no other end to lead to", level.LooseVent.Row, level.LooseVent.Col))
+	for _, tile := range level.LooseVents {
+		problems = append(problems, fmt.Errorf("the vent end at row %d and column %d has no other end to lead to", tile.Row, tile.Col))
 	}
 
 	return problems

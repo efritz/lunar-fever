@@ -662,3 +662,27 @@ func TestEditorShowsAFailedSaveFromTheKeyAndKeepsGoing(t *testing.T) {
 	assert.False(t, e.HasUnsavedChanges())
 	assert.Empty(t, e.saveFailure())
 }
+
+func TestJoinsAreDrawnOnceAndLooseEndsAreReported(t *testing.T) {
+	end := func(row, col int) maps.Item {
+		return maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: row, Col: col}}
+	}
+	items := maps.NewItems(end(1, 1), end(2, 2), end(3, 3), maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 0, Col: 0}})
+	require.True(t, items.Join(maps.Tile{Row: 1, Col: 1}, maps.Tile{Row: 2, Col: 2}))
+
+	placed := items.All()
+	pairs := joinedPairs(placed)
+	require.Len(t, pairs, 1)
+	assert.Equal(t, maps.Tile{Row: 1, Col: 1}, pairs[0][0].Tile)
+	assert.Equal(t, maps.Tile{Row: 2, Col: 2}, pairs[0][1].Tile)
+
+	assert.Equal(t, []maps.Item{end(3, 3)}, looseItems(placed), "a charge links to nothing, so it is never loose")
+	assert.Equal(t, "1 vent end has no other end: place another", looseNotice(placed))
+
+	items.Place(end(4, 4))
+	assert.Equal(t, "2 vent ends have no other end: place another", looseNotice(items.All()))
+
+	pair := maps.NewItems(end(1, 1), end(1, 2))
+	require.True(t, pair.Join(maps.Tile{Row: 1, Col: 1}, maps.Tile{Row: 1, Col: 2}))
+	assert.Empty(t, looseNotice(pair.All()), "nothing is said of ends that are joined")
+}

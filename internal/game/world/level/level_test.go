@@ -270,26 +270,30 @@ func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
 	assert.Len(t, w.Switches(), 2)
 }
 
-// The vent ends of a map are joined in the order they were placed, and an odd one at the end
-// is a problem that is told.
-func TestEditedLevelJoinsTheVentEndsInTheOrderTheyWerePlaced(t *testing.T) {
+// The vent ends of a map are joined by the links they hold, and one with none is a problem that
+// is told.
+func TestEditedLevelJoinsTheVentEndsByTheirLinks(t *testing.T) {
 	tileMap := maps.NewAirLockTestMap()
 	at := func(row, col int) maps.Item {
 		return maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: row, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4), at(2, 5), at(2, 2), at(2, 3)))
+	items := maps.NewItems(at(2, 1), at(2, 4), at(2, 5), at(2, 2), at(2, 3))
+	require.True(t, items.Join(maps.Tile{Row: 2, Col: 1}, maps.Tile{Row: 2, Col: 5}))
+	require.True(t, items.Join(maps.Tile{Row: 2, Col: 4}, maps.Tile{Row: 2, Col: 2}))
+
+	level := Edited(tileMap, items)
 	assert.Equal(t, [][2]maps.Tile{
-		{{Row: 2, Col: 1}, {Row: 2, Col: 4}},
-		{{Row: 2, Col: 5}, {Row: 2, Col: 2}},
-	}, level.Vents)
-	require.NotNil(t, level.LooseVent)
-	assert.Equal(t, maps.Tile{Row: 2, Col: 3}, *level.LooseVent)
+		{{Row: 2, Col: 1}, {Row: 2, Col: 5}},
+		{{Row: 2, Col: 4}, {Row: 2, Col: 2}},
+	}, level.Vents, "not in the order placed: by what is joined")
+	assert.Equal(t, []maps.Tile{{Row: 2, Col: 3}}, level.LooseVents)
 
 	problems := Populate(world.New(tileMap, navmesh.Construct(tileMap)), level)
 	require.Len(t, problems, 1)
 	assert.ErrorContains(t, problems[0], "row 2 and column 3")
 
-	even := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4)))
-	assert.Nil(t, even.LooseVent)
+	apart := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4)))
+	assert.Empty(t, apart.Vents)
+	assert.Equal(t, []maps.Tile{{Row: 2, Col: 1}, {Row: 2, Col: 4}}, apart.LooseVents, "ends that are not joined are not joined by being placed")
 }

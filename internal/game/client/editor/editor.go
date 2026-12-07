@@ -331,11 +331,14 @@ func (e *Editor) Render(elapsedMs int64) {
 	}
 
 	e.SpriteBatch.Begin()
-	for _, item := range e.items.On(e.tileMap) {
+	placed := e.items.On(e.tileMap)
+	e.drawJoins(placed)
+	for _, item := range placed {
 		center := maps.TileCenter(item.Tile.Row, item.Tile.Col)
 		size := itemSize(item.Kind)
 		e.SpriteBatch.FillRect(center.X-size/2, center.Y-size/2, size, size, maprender.ItemColor(item.Kind))
 	}
+	e.drawLooseMarks(placed)
 	for _, tileIndex := range e.affectedTileIndexes {
 		x, y, w, h := e.selected.highlight(tileIndex.Row, tileIndex.Col)
 		e.SpriteBatch.FillRect(x, y, w, h, color)
