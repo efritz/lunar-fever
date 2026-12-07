@@ -1,8 +1,20 @@
 # A rover garage: bays to park a rover in, with a way out onto the regolith
 
 For: the feature "A rover garage" in [goals.md](../goals.md). The owner asked for it,
-2026-12-06. This plan is a draft, written from one reading of the code, and is to be filled in
-when it is started.
+2026-12-06, and answered what its bay doors are on 2026-12-07. Milestone 1 is under way; the
+rest is a draft, to be filled in when each starts and read against the code again then.
+
+**Blocked by**, each before the milestone named starts ([goals.md](../goals.md#features-wanted)):
+- milestone 2: milestone 3 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
+  so that its scenario places a switch as a level does;
+- milestone 3: milestone 1 of
+  [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md), since how
+  long a rover door takes from state to state is a number of `world.Tuning`;
+- milestone 5: milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
+  so that the runs of the default map that change with the bays have the bays' doors and rovers
+  in them.
+
+Milestones 1 and 4 wait for nothing.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -12,8 +24,8 @@ finishes the work, after what it established is in [docs](../../docs/README.md).
 
 The default map has a garage: the room the rovers are parked in today, made into bays that
 each hold a rover with room to spare, so that a rover parked in one is not boxed in by a wall,
-a fixture, or another rover, and a door or air lock wide enough for a rover in each bay leads out
-onto the regolith. The player can drive a rover out of its bay and away over the regolith. It is
+a fixture, or another rover, and a door wide enough for a rover in each bay, opened and closed
+from a switch on the wall, leads out onto the regolith. The player can drive a rover out of its bay and away over the regolith. It is
 seen in the game, in a test that drives a rover out of every bay, and in the simulator's digest of
 the default map, which changes.
 
@@ -22,16 +34,36 @@ the default map, which changes.
 - The rovers are on the surface (`surface()` in `internal/game/world/level/default_map.go`):
   floor in rows 39 to 47 and cols 6 to 58, walled round, with a hole in the hull at the west end,
   a room that starts with no air. `defaultRoverSpawns` has four, in row 43 at cols 19, 31, 45,
-  and 55, each in the clear between the doors of two air locks. A rover is about four tiles by
-  four. The regolith is the ground the render draws under everything
-  (`internal/game/client/render/regolith_render_system.go`), not a tile of the map.
-- **A scientist who is driving does not open doors**: `door_opener_system.go` skips one that is
-  `Driving`. A rover cannot pass any door today, and the four air locks are a chamber one tile
-  wide, between rooms and the surface, for a scientist on foot.
+  and 55, each in the clear between the doors of two air locks. The regolith is the ground the
+  render draws under everything (`internal/game/client/render/regolith_render_system.go`), not
+  a tile of the map.
+- **The size of a rover** (`internal/game/world/rover.go`): its hull is 136 units wide and 242
+  long, and its tires reach 219 units across (`roverHalfTrack`), so it is 3.4 tiles wide and 3.8
+  long, where the comment of `defaultRoverSpawns` says about four by four. A doorway of four
+  doors (256 units) leaves it 18 units a side, and one of five (320) leaves 50.
+- **A scientist who is driving does not open doors by being near them**: `door_opener_system.go`
+  skips one that is `Driving`. Since milestone 1's world side, a doorway with a switch is opened
+  from the seat, and a rover in an open door holds it open (`internal/game/world/switch.go`,
+  `switch_test.go`). The four air locks of the default map are a chamber one door wide, between
+  rooms and the surface, for a scientist on foot.
 - A doorway is doors side by side, and an air lock is a room with two doorways at least two
   door-opening distances apart ([rooms.md](../../docs/explanation/rooms.md#air-locks)); the
   hangar already has a passage of three doors. So a doorway four or five doors wide is
-  a map change, and the rover passing through it is the new behavior.
+  a map change. An air lock for a rover is a chamber that holds the whole rover with both
+  doorways shut: longer than 242 units, and as no door shuts on a body in it, five tiles deep at
+  the least. The owner chose a door and not an air lock for a bay (Decisions).
+- **A switch pairs with the doorway whose middle is nearest it**, within six tiles
+  (`SwitchPairingDistance`, `AddSwitch` in `internal/game/world/switch.go`). Bays side by side are
+  about five and a half tiles apart, so a switch placed by the wall between two bays can pair with
+  the neighbor's doorway: each goes nearer the middle of its own.
+- **An operated doorway strands an npc whose way goes through it**: npc movement plans around a
+  locked doorway (`NodeLocked`, kept up to date by `SetDoorLocked`) and through every other, so
+  it walks up to a shut doorway with a switch and waits there ([debt.md](../debt.md#mechanics)).
+  An npc opens the door of an air lock on its way
+  ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)), but a door with a switch is
+  worked from the switch and not from the door, so this plan has npcs plan around one that is
+  shut. `cmd/simulate` builds its world from a tile map alone and places no switch, so in its
+  runs a bay door opens by being near, as any door.
 - `rover_test.go` holds that the rover turns in less than five tiles and more than three.
 - Read [world.md](../../docs/explanation/world.md#the-rover),
   [rooms.md](../../docs/explanation/rooms.md#air-locks), and
@@ -39,35 +71,78 @@ the default map, which changes.
 
 ## Plan of work
 
-To be written. The milestones in mind:
+Milestones 3 to 5 are to be written in full when they start; what is known of each is here.
 
 1. **A door can be operated from a switch that is paired with it, and a rover goes through
-   an open door.** A switch is a thing in the world, placed on a map beside a doorway and
-   paired with it, that offers `Open` and `Close` on the radial menu, and the driver works at it
-   from the rover's seat. Whether a driver has a switch in reach (today the rover is all a
-   driver has in reach), how a switch is paired with a doorway on a map, how it is placed in the
-   editor, and what it is drawn as are the questions of this milestone. The air lock plan
-   ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)) makes the doors of an air
-   lock hand-operated with the same `Open` and `Close`, and its controls may be the same
-   switch, so the two are made together: a switch is the one way to operate a doorway, and
-   the air lock plan's menu entries on the door itself are one way to reach it.
-2. **What lies outside the garage.** Whether the regolith is a place the rover can drive on
-   (a body outside every room has no wall to stop it, and nothing marks an edge), and whether
-   the map needs a boundary at its own edge.
-3. **The bays and the doors, on the default map.** Walls between bays, a doorway or an air lock
-   for each, rover spawns in the bays with clear room around them. A test drives a rover out of
-   each. The golden hashes of the mesh and the digests of the simulator change, and are updated
-   with it.
-4. **Bring the documentation up to date.** Read every page named under *Where it went in
+   an open door.** The world side and the editor are done (Progress). What is left: a sprite for
+   the switch, in place of its square; how an operated door is told from the others, which the
+   air lock plan ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)) uses for its
+   doors too, so it is drawn once, here; and a test of the world, on a small test map, of the
+   whole trip the switch tests cover only part of (`switch_test.go` holds a doorway open with a
+   rover standing in it): a driven rover comes up to a doorway of five doors, opens it from the
+   seat, drives through, and closes it once clear. The switch opens and closes its doorway
+   whenever it is asked, unless the doorway has been destroyed: no rule of an air lock holds it,
+   and a `Close` taken while something is in the doorway shuts it once the doorway is clear, as
+   now.
+2. **An npc plans around a doorway with a switch that is shut.** Npc movement treats a doorway
+   with a switch that is not held as it treats a locked one (`NodeLocked`), and one that is held
+   as any open doorway, with the list made again when a doorway is held or let go, as
+   `SetDoorLocked` makes it again for a lock. An npc never walks up to a bay door to wait at it.
+   Checked by a test of the world: an npc sent across a doorway with a switch goes round by
+   another way while it is shut, or stays where it is if there is none, and goes through once the
+   switch has opened it; and by a scenario of the simulator that places a switch as a level
+   does ([simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md), milestone 3).
+3. **A bay door is a rover door, a kind of door of its own.** *Stated* by the owner on
+   2026-12-07, as what a bay door may well be: an entity type for a rover door, with its own
+   behavior and several states for its tiles, worked from its switch. It is built on what a
+   doorway is today, the doors side by side on the edges of the map that the rooms, the air, and
+   the mesh see as one doorway (`World.doorway`), so that they see it as they do now; what is its
+   own is a component that holds its state, its behavior from one state to the next, a sprite
+   for each state of each of its tiles, and a way to place it in the editor across the width of
+   a bay. It has no safety for the air, as a bay is always in a zone with no air, and it opens
+   and closes whenever its switch asks, unless a breach has destroyed it, after which its switch
+   does nothing. Which states it has (shut, opening, open, closing, destroyed are the first
+   guess) and what each does, such as whether a rover passes a door partway open, are settled when
+   the milestone starts. Checked by tests of the world: its switch takes it through its states,
+   the mesh and the rooms see one doorway, and a breach of it leaves its switch working nothing.
+4. **What lies outside the garage.** Drive onto the regolith and turn back, and see what a body
+   does past the floor's edge today (a body outside every room has no wall to stop it, and
+   nothing marks an edge) before choosing whether the map needs a boundary at its own edge.
+   Checked by a test of what was chosen: a rover stopped at the edge, or a decision that it does
+   not matter (open question).
+5. **The bays and the doors, on the default map.** Walls between bays, a rover door five tiles
+   wide for each, a switch for each on the wall that pairs with its own bay's
+   doorway, and rover spawns in the bays with room to turn: a bay is the rover's 3.4 tiles and a
+   tile a side, and the apron in front of its door is deep enough for the rover to turn out of
+   it, three to five tiles. The clearance is checked by driving each rover out and parking it
+   again with the other three in place, and the way on foot between the base and the surface
+   through the air locks is walked again. The editor refuses a rover where its body would not be
+   clear of walls and fixtures: 3.4 tiles across and 3.8 long around the tile it is placed on, as
+   it faces up ([debt.md](../debt.md#objects)), and says so in its status bar. The golden hashes
+   of the mesh and the digests of the simulator change, and are updated with it, each change
+   explained by the new layout.
+6. **Bring the documentation up to date.** Read every page named under *Where it went in
    docs*, and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what this
    work touched (a name, a path, a command, a number), and make each say what is now true and
    nothing of what was or will be.
 
 ## Validation
 
-To be written. At least: a test that parks a rover in each bay and drives it out onto the
-regolith; `./scripts/check.sh` passes; the mesh hashes and the simulator's digests are replaced
-by the commit that changes the map, and say so.
+- `./scripts/check.sh` passes.
+- For each bay of the default map, a test without a window: the rover starts parked, its
+  driver opens the bay's doorway from the seat, clears the threshold, closes it, turns on the
+  surface, and drives back in and parks. The other three rovers stay where they were parked,
+  and the switch the driver works is the one of that bay's doorway, not a neighbor's.
+- An npc sent through a shut bay door goes round, or stays, and never waits at the door; and
+  through it once it is open.
+- The mesh hashes and the simulator's digests of the default map are compared before and after,
+  and replaced by the commit that changes the map, which says why each changed.
+- In the game, once: the player walks to a rover, gets in, opens the bay door from the seat,
+  drives out, turns, drives back in, and closes it again, which judges the room to steer and
+  whether the switch can be seen.
+- Set up with the console where it can be:
+  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
+  check, and blocks nothing. Here that is an npc put down by a bay door (`npc`).
 
 ## Progress
 
@@ -82,6 +157,8 @@ by the commit that changes the map, and say so.
   - Left: a sprite for the switch and a change in how an operated door is drawn, a test that a
     rover drives through a wide doorway, and the same in the simulator. Nothing on the default
     map has a switch yet.
+- [ ] An npc plans around a doorway with a switch that is shut.
+- [ ] A bay door is a rover door, a kind of door of its own.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
 - [ ] The garage of the default map, with its bays and doors.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -89,18 +166,32 @@ by the commit that changes the map, and say so.
 ## Decisions
 
 - 2026-12-06: the garage is the room the rovers are in today, and a new one is fine if that is
-  easier. A door or an air lock, wide enough for a rover, is on each bay. Chosen by the owner.
+  easier. A door wide enough for a rover is on each bay (an air lock was allowed, and is not
+  what the owner chose on 2026-12-07, below). Chosen by the owner.
 - 2026-12-06: a rover does not open a door by driving up to it. The driver opens it from a switch
   paired with the doorway, which has an entry on the radial menu, in the way air lock controls
   might be done later. Chosen by the owner.
+- 2026-12-07, the owner: a bay has a door, not an air lock, opened and closed from a switch
+  paired with it on the wall. It is like an air lock in that a rover door may be a kind of
+  entity of its own, with its own behavior and several states for its tiles (milestone 3), and
+  it has less safety only in that nothing guards its air, since a bay is always in a zone with no
+  air: it opens and closes whenever it is asked, unless it has been destroyed, no rule of an air
+  lock holds it, and a `Close` taken with something in the doorway shuts it once the doorway is
+  clear, as for any door. The
+  door's own menu offers `Lock` and `Unlock`, as every door that is no air lock's does. The
+  garage is the surface today, which has no air, so opening a bay door loses none.
+- 2026-12-07: npcs plan around a doorway with a switch that is shut, and do not open one on
+  their way. A door with a switch is worked from its switch, which can be six tiles off and on
+  one side of the door only, so an npc opening one on its way would walk to the switch and back.
+  An npc opens the door of an air lock on its way, which is worked at the door
+  ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md)). Taken as the simplest, by
+  the owner's word of the same day.
 
 ## Open questions
 
-- Is a bay's door a plain door or an air lock? A plain door lets the air of the garage out
-  when it is open, and the garage has no air today, so nothing is lost; but a garage with air
-  in it for scientists to work in is a different room.
-- How wide is "wide enough, and not so wide it captures"? The rover is four tiles, and
-  turns in three to five.
+- How wide is "wide enough, and not so wide it captures"? The rover is 3.4 tiles across its
+  tires, so four doors leave it 18 units a side and five leave 50. Proposed: five, which a
+  driver can make without the steering of a test.
 - Does a body that drives off the edge of the map matter?
 
 ## Discoveries
@@ -109,10 +200,15 @@ by the commit that changes the map, and say so.
   names no kind of interactable: a new one needs no client code, only a way to be seen. The ring
   places choice i clockwise from the top, so the four choices of the rover put `Exit` at its right
   where two put it at the bottom (`controls/systems_test.go`).
-- 2026-12-06: a driver does not open doors (`door_opener_system.go`), so no rover can leave a
-  room by a door. Found by reading the opener while planning.
+- 2026-12-07: the rover is 3.4 tiles across its tires and 3.8 long, not four by four
+  (`roverHalfTrack` and `roverHalfLength` in `internal/game/world/rover.go`), which sets the
+  width of a bay door.
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/world.md`: the default level, and the rover.
 - [ ] `docs/explanation/rooms.md`: the surface, and the doorways of the garage.
+- [ ] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch.
+- [ ] `docs/explanation/world.md`: doors, the rover door and its states.
+- [ ] `docs/explanation/client.md`: how a rover door and its switch are drawn.
+- [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed.

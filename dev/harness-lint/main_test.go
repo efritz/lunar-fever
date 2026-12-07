@@ -617,10 +617,8 @@ func TestPlans(t *testing.T) {
 		"plans/README.md":   "# Plans\n\n- [ ] not a plan, so not read\n",
 		"plans/template.md": planTemplate,
 		"plans/goals.md": "# Goals\n\n## Features wanted\n\n- **Doors.** [the plan](./active/doors-hold-air.md#progress)\n" +
-			"- **Air.** [what air is](../docs/explanation/rooms.md) and [elsewhere](https://example.com/active/air.md)\n\n" +
-			"## Done\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md#doors)\n",
-		"plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
-			"## Done\n\n- Windows were given up. [rooms](../docs/explanation/rooms.md)\n",
+			"- **Air.** [what air is](../docs/explanation/rooms.md) and [elsewhere](https://example.com/active/air.md)\n",
+		"plans/debt.md":     "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n",
 		"plans/diagram.png": "not Markdown, so not a plan",
 		// In flight: a box is open, or the work is done and the docs are not.
 		"plans/active/doors-hold-air.md": plan(done+"  Stopped with the test half-written.\n"+open, docsOpen),
@@ -632,7 +630,7 @@ func TestPlans(t *testing.T) {
 	assertCodes(t, runPlans(repoWith(t, with(good, map[string]string{
 		"plans/active/doors-hold-air.md": "",
 		"plans/active/walls-hold-air.md": "",
-		"plans/goals.md":                 "# Goals\n\n## Done\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md)\n",
+		"plans/goals.md":                 "# Goals\n\n## Features wanted\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md)\n",
 		"plans/debt.md":                  "# Debt\n",
 	}))))
 
@@ -705,7 +703,7 @@ func TestPlans(t *testing.T) {
 		{
 			name: "an active plan that nothing links",
 			changes: map[string]string{
-				"plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n\n## Done\n\n- [rooms](../docs/explanation/rooms.md)\n",
+				"plans/goals.md": "# Goals\n\n- **Doors.** `active/doors-hold-air.md`\n",
 			},
 			codes: []string{"plan-not-linked"},
 		},
@@ -729,19 +727,30 @@ func TestPlans(t *testing.T) {
 			problem: "line 3 links plans/active/doors-hold-air.md, and no plan is there",
 		},
 		{
-			name: "a done list that links a plan",
+			name: "a done list in the debt",
 			changes: map[string]string{
 				"plans/debt.md": "# Debt\n\n## Rooms\n\n- Walls leak. [active/walls-hold-air.md](active/walls-hold-air.md)\n\n" +
-					"## Done\n\n- Windows. [active/walls-hold-air.md](./active/walls-hold-air.md)\n",
+					"## Done\n\n- Windows. [rooms](../docs/explanation/rooms.md)\n",
 			},
-			codes: []string{"done-links-plan"},
+			codes:   []string{"done-list-kept"},
+			problem: "line 7 is `## Done`, and a line whose work is finished is deleted: docs describes what is built, git keeps what was, and a list of finished work reads as what to build",
 		},
 		{
-			name: "a done list that links a plan that is gone",
+			name: "a done list in the goals, with nothing in flight",
+			changes: map[string]string{
+				"plans/active/doors-hold-air.md": "",
+				"plans/active/walls-hold-air.md": "",
+				"plans/goals.md":                 "# Goals\n\n## Done\n\n- **Rooms.** [rooms](../docs/explanation/rooms.md)\n",
+				"plans/debt.md":                  "# Debt\n",
+			},
+			codes: []string{"done-list-kept"},
+		},
+		{
+			name: "a link to a finished plan that was kept, under a done list",
 			changes: map[string]string{
 				"plans/goals.md": "# Goals\n\n- **Doors.** [the plan](./active/doors-hold-air.md)\n\n## Done\n\n- **Rooms.** [completed/rooms.md](./completed/rooms.md)\n",
 			},
-			codes: []string{"done-links-plan"},
+			codes: []string{"done-list-kept", "plan-link-dead"},
 		},
 		{
 			name: "boxes checked with no date, a date that does not exist, and a date that is not first",

@@ -1,8 +1,15 @@
 # Items and fixtures that look different from one another, and more kinds of both
 
 For: the feature "A fuller world of items and fixtures" in [goals.md](../goals.md). The owner
-asked for it, 2026-12-06. This plan is a draft, written from one reading of the code, and is to be
-filled in when it is started.
+asked for it, 2026-12-06, and chose its first items and fixtures on 2026-12-07.
+
+**Blocked by**, before milestones 3 and 4 start: milestone 1 of
+[interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since a case that
+offers `Take` and not `Arm`, the locker, and the terminal are each a kind or choices of one.
+Milestones 1 and 2 wait for nothing ([goals.md](../goals.md#features-wanted)).
+
+This plan is a draft, written from one reading of the code, and is to be filled in, and read
+against the code again, when it is started.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -18,52 +25,95 @@ the editor (each tool's item is drawn as itself), in the game, and in tests of t
 ## Context
 
 - `internal/game/client/maprender/item_colors.go` holds the color of each `maps.ItemKind`: a
-  charge, the player, a rover, an npc, an air lock, a vent, a patient. The editor draws an item
+  charge, the player, a rover, an npc, an air lock, a vent, a patient, and the switch of a
+  doorway. The editor draws an item
   on its tile as a square of that color, and the game reads it for the charge on the floor.
   [debt.md](../debt.md#objects) records that nobody has art for it.
 - `internal/game/maps/items.go` is the kinds of item. A kind is a row of `itemColors`, a
   tool of the editor, and a way into a `Level` ([world.md](../../docs/explanation/world.md#items-on-a-map)).
 - The fixtures are `maps.FixtureBit`s (`tile_map.go`): bench, chair, giant thing, crate, locker,
   console, table. They are solid and are not something to work at: the interactable kinds are
-  a door, a hole, an object, a fallen scientist, the rover, and an infected scientist
-  ([interaction.md](../../docs/explanation/interaction.md)).
+  a door, a hole, an object, a fallen scientist, the rover, an infected scientist, and the
+  switch of a doorway ([interaction.md](../../docs/explanation/interaction.md)). The switch is
+  the first thing placed as an item that is worked at, and is the pattern for a fixture with a
+  state (`internal/game/world/switch.go`): a kind of item, a record on the `World`, a kind of
+  `Interactable`, and its choices.
 - The art is one atlas that the build packs from `assets/source/game` (`world/fixture`,
   `world/door.png`, `world/tile`, `world/regolith`, `rover`, `scientist`, `ui`), and the render
   systems place sprites by name ([engine.md](../../docs/explanation/engine.md#atlases)).
-- The editor's ten tools use every number key, so a new tool has no key
-  ([debt.md](../debt.md#objects)).
+- The editor has fourteen tools. The first ten have a number key, and a tool after them is
+  chosen by its button, in a second column when the first is full (`toolsPerColumn` in
+  `internal/game/client/editor/toolbar.go`), so a new tool needs no key. The fixture tool places
+  the bench and no other fixture ([debt.md](../debt.md#objects)).
+- The first humans' feature, routines, has an npc work at a place on its way
+  ([goals.md](../goals.md#the-humans-answer)), and no fixture offers anything today, so the
+  first fixture that can be worked at is what a routine's stop can be.
 - Read [editor.md](../../docs/explanation/editor.md),
   [interaction.md](../../docs/explanation/interaction.md), and
   [client.md](../../docs/explanation/client.md#drawing).
 
 ## Plan of work
 
-To be written. The milestones in mind:
+To be written in full when it starts. The milestones in mind, in this order: one whole
+pickup and handoff, with one item and one fixture, chooses what comes before the catalog grows
+(milestones 3 and 4 start with that pair).
 
 1. **A sprite for each kind of item**, in place of the square, in the editor and in the game,
    with its color kept for the button of the tool. A kind with no sprite falls back to the square.
-2. **A way to choose a tool without a key for it**: a palette or a cycle. This is the editor
-   debt, and every new kind of item and fixture needs it.
-3. **New kinds of item.** Which ones is open, below. Each is a kind, a sprite, a tool, a way into
-   a `Level`, and what it does in the world.
+2. **The editor places every fixture, and the surface.** A tool past the tenth is chosen by its
+   button already (Context), so what is left of the editor debt is the fixtures: a tool for each
+   of the six that the editor cannot place, or the fixture tool cycling through the kinds. And a
+   map from the editor can have a surface: an item that marks a tile of it as outdoors, which
+   `level.Edited` puts in `Level.Outdoors`, so that the room of the tile starts with no air, as the
+   default level's surface does ([debt.md](../debt.md#objects)). `World.Evacuate` refuses a room
+   with no hole in its hull, and the editor says so in its status bar. A test map with vacuum on
+   one side is what the suits, the pressure of an air lock, and the garage are tried on. Checked
+   by `editor_test.go`, placing each and saving it, and by a test of `level` that a map with the
+   item starts that room empty.
+3. **New kinds of item.** The sample case first, then the badge and the keycard; the rest is
+   open, below. Each is a kind, a sprite, a tool, a way into a `Level`, and what it does in the
+   world. A badge names the role of whoever carries it and a keycard where they may go, and a
+   keycard overrides a door of an air lock, so that its holder can always open it
+   ([air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md), milestone 5, which waits
+   for the keycard and nothing else here). Every npc carries a badge, and its role is the
+   scientist until routines give roles; a keycard is carried by those placed with one
+   ([goals.md](../goals.md#the-humans-answer)). Both are seen in the inventory of the host the
+   player holds, which is how the player reads a host: nothing shows it outright.
 4. **New fixtures that can be worked at.** A new interactable kind with the actions it offers
-   (`Choices`) and what `Interact` does. Which ones is open, below. Each is drawn, placed in the
-   default map, and kept clear of the doors and the passages as the others are.
+   (`Choices`) and what `Interact` does, made as the switch is. The receiving locker first, which
+   holds objects (put one in, take one out) and is a stop a routine can have; it is the kind the
+   rack of the space suits is too. Then the terminal, a console that is worked at to look up the
+   roles of the base and where each goes. Each is drawn, placed in the default map, and kept
+   clear of the doors and the passages as the others are. An npc works at one through what [npcs-work-at-things.md](./npcs-work-at-things.md)
+   builds, with nothing of its own.
 5. **Bring the documentation up to date.** Read every page named under *Where it went in
    docs*, and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what
    this work touched, and make each say what is now true and nothing of what was or will be.
 
 ## Validation
 
-To be written. At least: each kind of item has a sprite, and a test holds that a kind added to
-`ItemKinds` without one is reported; a test of the menu for each new interactable; and
-`./scripts/check.sh` passes. The default map changes if the new fixtures are placed in it, and its
-mesh hashes with it.
+- `./scripts/check.sh` passes. Each kind of item has a sprite, and a test holds that a kind added
+  to `ItemKinds` without one is reported.
+- Each new kind is placed in the editor, its placing undone and done again, the map saved,
+  opened again, and played; the same item is told apart on the floor in the editor and in the
+  game.
+- A fixture that offers nothing (a bunk) placed beside one that is worked at: only the second has
+  a menu.
+- The first pair: a case is taken, carried to receiving, and put in the locker. The floor, the inventories, and the locker hold one case between them at
+  every step, after a deposit made twice and a take with no room to carry it too. Someone who did
+  not do it can say where the case went, from the locker or its menu.
+- The host the player holds shows its badge and keycard in its inventory, and the terminal
+  lists the roles of the base and where each goes; nothing else on the screen says a host's role.
+- A test of the menu for each new interactable. The default map changes if the new fixtures are
+  placed in it, and its mesh hashes with it.
+- Set up with the console where it can be:
+  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
+  check, and blocks nothing. Here that is a case, a badge, and a keycard in hand (`give`).
 
 ## Progress
 
 - [ ] Each kind of item is drawn as itself.
-- [ ] A tool of the editor can be chosen without a key of its own.
+- [ ] The editor places every fixture, and the surface.
 - [ ] New kinds of item.
 - [ ] New fixtures that can be worked at.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -72,26 +122,36 @@ mesh hashes with it.
 
 - 2026-12-06: the owner wants new kinds of item, new fixtures to interact with, and sprites for
   items in place of colored squares, all three.
+- 2026-12-07, the owner: the first pair is a sample case and a receiving locker, for the
+  delivery of [the first shift](../goals.md#a-first-shift-to-play-through). Together they try placing, taking, carrying, and handing over, and the locker is a
+  stop a routine can have, which a host the player holds can work at too. The locker of today is
+  a bit of the tile with no state, so this one is a set piece, placed as an item and made as the
+  switch is, and it meets the reviews' rule that working at a thing changes something: what it
+  holds.
+- 2026-12-07, the owner: a host's role is learned by watching, and from what it carries, a badge
+  or a keycard, and a role can be looked up at a computer terminal
+  ([goals.md](../goals.md#the-humans-answer)). So the badge, the keycard, and the terminal are
+  this plan's, after the first pair. The keycard also overrides an air lock door, the owner's of
+  the same day, which the air lock plan builds on it.
 
 ## Open questions
 
-- Which new kinds of item, and what does each do in the world? Nothing is decided. The
-  candidates, with the rest of the ideas, are under
+- Which kinds of item come after the case, the badge, and the keycard, and what does each do in
+  the world? The candidates, with the rest of the ideas, are under
   [Ideas not yet placed](../goals.md#ideas-not-yet-placed): a spore vial, an O2 canister, a
-  sealant patch, a portable airflow tracer, a clamp.
-- Which new interactable fixtures, and what is each for? A working console, a locker that is
-  opened, and a bed are guesses, not choices. The ideas split in two: **furniture** (a bit of the
-  tile, solid and drawn, with no state) and **set pieces** (a state, a link to a vent or a room,
-  placed as a map item and an entity of the world), and a set piece is made for both sides, used
-  by the fever now and against it later. A first batch the reviews agree on is one stateful set
-  piece (an air handler), a container (a locker), healing (a bed), carried poison (a vial), and
-  an item that costs something (a sealant patch).
+  sealant patch, a portable airflow tracer, a clamp. The suit is a feature of its own
+  ([goals.md](../goals.md#space-suits)).
+- Which fixtures come after the locker and the terminal? The ideas split in two: **furniture** (a
+  bit of the tile, solid and drawn, with no state) and **set pieces** (a state, a link to a vent
+  or a room, placed as a map item and an entity of the world), and a set piece is made for both
+  sides, used by the fever now and against it later. The reviews also name an air handler and a
+  bed.
 - Is a fixture with nothing to change drawn and left out of the radial menu (wheel stops, a
   painted swing arc, a gauge)?
 - Who draws the sprites? There is no art today ([debt.md](../debt.md#objects)), so a sprite is
   a placeholder in a style of its own until someone does.
-- Does an npc work at the new fixtures? That waits on
-  [npcs-work-at-things.md](./npcs-work-at-things.md).
+- An npc works at the new fixtures through
+  [npcs-work-at-things.md](./npcs-work-at-things.md), and needs nothing of this plan to.
 
 ## Discoveries
 
@@ -99,7 +159,9 @@ None yet.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/editor.md`: how items are drawn and how a tool is chosen.
+- [ ] `docs/explanation/editor.md`: how items are drawn, the fixtures the editor places, and the
+  surface.
+- [ ] `docs/explanation/rooms.md`: the surface of a map from the editor.
 - [ ] `docs/explanation/interaction.md`: the new interactable kinds and what they offer.
 - [ ] `docs/explanation/world.md`: the new kinds of item and fixture.
 - [ ] `docs/explanation/client.md`: how items are drawn.

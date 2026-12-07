@@ -24,23 +24,29 @@ someone else began, and when asked what is planned or what state something is in
   plan.** A feature from [goals.md](./goals.md) nearly always does. So does a refactor that
   crosses packages, and anything the owner asks to have planned.
 - A fix, a rename, or a change of a few commits does not. Its commit message is its record.
-- **A plan is written when the work starts, not before.** A plan names files and functions,
-  and one written ahead describes code that has moved by the time anyone reads it. Until
-  then the work is a line in [goals.md](./goals.md) or [debt.md](./debt.md), which may
+- **A plan is written when the work starts, unless the owner asks for it ahead.** A plan names
+  files and functions, and one written ahead describes code that moves before anyone reads it.
+  Until then the work is a line in [goals.md](./goals.md) or [debt.md](./debt.md), which may
   carry a sentence or two of what is wanted.
+- **A plan written ahead is a draft, says so at its top, and is kept up to date** (the owner,
+  2026-12-07). It lives in `active/` like any other. When work lands that a draft names (a file,
+  a function, a plan it waits on), the commit that lands it changes the draft to match, and a
+  draft is read against the code again before its first milestone.
 
 ## The states
 
-| State  | Where it is                       | It moves on when                                                    |
-| ------ | --------------------------------- | ------------------------------------------------------------------- |
-| wanted | a line in `goals.md` or `debt.md` | someone starts it, and writes its plan                              |
+| State  | Where it is                       | It moves on when                                                            |
+| ------ | --------------------------------- | --------------------------------------------------------------------------- |
+| wanted | a line in `goals.md` or `debt.md` | someone starts it, and writes its plan                                      |
 | active | a file in `active/`               | the work is finished, what it taught is in `docs/`, and the plan is deleted |
-| done   | a line under `## Done` of `goals.md` or `debt.md`, linking the page of `docs/` that describes the work | never |
 
-There is no `completed/`. A plan that is put down for something else stays in `active/`:
-its progress says where it stopped. One that is given up is deleted with the decisions that
-still constrain the code written into `docs/` and the rest dropped, and its line says that
-it was given up.
+**There is no done state.** Finished work is not listed anywhere here: `docs/` describes what is
+built, git keeps what was, and a list of finished work beside what is wanted reads as more to
+build. There is no `completed/`, and no `## Done` in `goals.md` or `debt.md`. A plan that is put
+down for something else stays in `active/`: its progress says where it stopped. One that is
+given up is deleted with the decisions that still constrain the code written into `docs/` and
+the rest dropped, and its line is deleted, or moved to the not-wanted list of `goals.md` with
+the reason, if it should not be proposed again.
 
 ## Starting a plan
 
@@ -99,8 +105,9 @@ All of this is one commit, the one that finishes the work.
    ([how to write a document](../docs/how-to/write-a-document.md#where-a-fact-goes)).
 4. What is left over is a line in [debt.md](./debt.md), or a feature in
    [goals.md](./goals.md), with no link to the plan.
-5. The line of the feature or item moves to the done list there, linking the page of `docs/`
-   that now describes the work.
+5. The line of the feature or item is deleted. If the feature is something a player can do,
+   the summary of the game at the top of `goals.md` says so in a few words, linking the page
+   of `docs/` that describes it.
 6. `git rm` the plan.
 
 ## What is checked
@@ -115,8 +122,8 @@ runs it. Each finding says what to change (`dev/harness-lint/README.md`).
 - A plan in `active/` is linked from `goals.md` or `debt.md`.
 - A link from `goals.md` or `debt.md` into `active/` names a plan that is there, so a plan
   deleted without its line is reported.
-- A link from under `## Done` of either file to a plan is reported: it links the page of
-  `docs/` instead.
+- Neither `goals.md` nor `debt.md` has a `## Done` section: a line whose work is finished is
+  deleted.
 - A plan whose boxes of progress and of where it went in docs are all checked is finished,
   and is reported until it is deleted.
 - A checked box of progress starts with its date: `- [x] 2026-11-30: The convention.`

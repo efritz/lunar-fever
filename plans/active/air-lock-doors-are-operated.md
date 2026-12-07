@@ -1,12 +1,25 @@
 # Air lock doors are operated by hand, not by walking up to them
 
-For: not yet a line in [goals.md](../goals.md). The owner asked for it, 2026-12-06. Add a
-line under the air lock feature ("An air lock never has both of its doors open") in the same
-commit that starts this plan, and link it here.
+For: the feature "The doors of an air lock are operated by hand" in [goals.md](../goals.md). The
+owner asked for it, 2026-12-06, and answered its questions on 2026-12-07.
 
-**Blocked by [npcs-work-at-things.md](./npcs-work-at-things.md).** An npc cannot work at
-anything, so it could not get through an air lock door that has to be operated. Do not start
-milestone 1 until that plan lets an npc open and close a door by choosing it.
+**Blocked by**, each before the milestone named starts:
+- milestones 1, 2, 4, and 5: milestone 1 of
+  [interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since each
+  changes the choices of a door, and the door of an air lock is the one whose first place follows
+  its state;
+- milestone 3: milestone 3 of [npcs-work-at-things.md](./npcs-work-at-things.md), an npc that acts
+  at a thing, and milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
+  so that a run of the default map has its four air locks in it;
+- milestone 4: milestones 1 and 2 of
+  [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md), since its
+  margins and times join the numbers of the air;
+- milestone 5: the keycard of [items-and-fixtures-fleshed-out.md](./items-and-fixtures-fleshed-out.md).
+
+Beyond those, the milestones are built and tested on the air lock test map with a switch on each
+doorway, and can be worked on while the other plans are.
+
+This plan is a draft, and not started. It is read against the code again before milestone 1.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -16,99 +29,194 @@ finishes the work, after what it established is in [docs](../../docs/README.md).
 
 A door of an air lock does not open when the player comes near it. The player works at it
 from the radial menu and chooses `Open` or `Close`, so getting through a chamber is a
-sequence the player does: open the first door, walk in, close it, open the second. Doors that
-are no door of an air lock open and shut as they do now. It is seen in the game (the menu of
-an air lock door has two more choices, and the door stays shut until one is chosen), and in
-tests of the world and the controls.
+sequence the player does: open the first door, walk in, close it, pressurize or depressurize
+the chamber to the air of the far side, open the second. An npc whose way goes through an air
+lock does the same for itself. Each door of an air lock is in a state that the pressure of the
+room on its side decides, which the player sees, and a refusal is heard. A keycard overrides a
+door of an air lock, so that its holder can always open it, its safety with it. Every other door is as it is: a door with a switch
+is worked from its switch ([rover-garage-opens-onto-regolith.md](./rover-garage-opens-onto-regolith.md)),
+and the rest open by being near them and are locked and unlocked from their menu. It is seen in
+the game, in tests of the world and the controls, and in the air lock scenarios of the
+simulator, which end with everyone through.
 
 ## Context
 
-- `internal/game/world/door_opener_system.go` opens every door while a scientist who is up
-  and on foot is within `doorOpeningDistance` (50 units) of it, and shuts it behind them. A
-  door a body is in never shuts. Doors that would open are asked of `World.MayOpen`
-  (`air_lock_rule.go`) in the order of the doors, and `DoorComponent.Refused` records that the
-  rules said no.
-- `internal/game/world/interactable.go` offers a door `Lock` then `Unlock`, and
-  `Interact` does them (`SetDoorLocked`). `Interactable` already has a door kind that
-  carries the edge. The menu keeps what a kind offers in one place on the ring whatever its
-  state ([interaction.md](../../docs/explanation/interaction.md)).
+Read against the code on 2026-12-07.
+
+- **The operated door is built** (`internal/game/world/switch.go`, `door.go`), by the garage plan.
+  `DoorComponent.Operated` marks the doors of a doorway that open when asked and not when
+  someone is near, and `Held` says they have been asked; `SetDoorHeld` sets `Held` on every door
+  of the doorway (`eachDoorOfDoorway`), and refuses an operated doorway that is locked.
+  `ActionOpenDoor` and `ActionCloseDoor` exist; a switch and the rover offer them, enabled by
+  `canHoldDoor` (`interactable.go`), which asks neither the rules nor whether a body is in the
+  doorway. Today only `AddSwitch` makes a doorway operated, and `switch_test.go` already puts a
+  switch on a doorway of `maps.NewAirLockTestMap`.
+- `internal/game/world/door_opener_system.go` skips an operated door in `hold`, so nobody near
+  opens it, and opens one that is held and not locked. It still asks `mayOpen` of it, in the
+  order of the doors: a held door that the rules refuse is `Refused` and opens once they allow
+  it. A door with a body in it does not shut, held or not.
+- `otherDoorwayShut` (`air_lock_rule.go`) refuses a door while a door of the other doorway is
+  open, which it reads from the bodies (`doorOpen`), not from `Held`. A new rule goes in
+  `airLockRules` in its place in the order ([rooms.md](../../docs/explanation/rooms.md#air-locks)).
+- **The air of a room** is `air.RoomState.Pressure` (`internal/game/world/air/room_state.go`): one
+  in a sealed base, zero outside. `Air.Refill` (`air/air.go`) puts air back into every room with
+  no hole in its hull, a little each update, so a chamber with both doors shut fills to one by
+  itself. Rooms even out through an open door (`Equalize`), which is how a chamber loses its air
+  to the surface today, and why nothing keeps the air in when someone comes in from a room with
+  none ([debt.md](../debt.md#mechanics)).
 - An air lock is found from its room, not stored on the door: `World.AirLockOf(edge)`.
   `refreshAirLocks` changes it after a breach, so whether a door is an air lock door can
   change under a door that is already built.
-- Only the body the player is has an `InteractionComponent`; an npc cannot work at anything,
-  and nothing in npc movement knows of air locks
-  ([rooms.md](../../docs/explanation/rooms.md#air-locks)). `simulation.AirLockScenarios` has npcs
-  walking through air locks and "air-lock-both-ways" holds that two of them do not deadlock.
+- The menu of a door offers `Lock` then `Unlock` and nothing else. The menu keeps what a kind
+  offers in one place on the ring whatever its state
+  ([interaction.md](../../docs/explanation/interaction.md)).
+- What a scientist carries is its `InventoryComponent` (`internal/game/world/inventory.go`),
+  which holds charges today. The keycard is a kind of item of the items plan.
+- A sound is a cue that the client plays for an event of the world, where it happened
+  (`internal/game/client/sound/cue_system.go`, [audio.md](../../docs/explanation/audio.md),
+  [add-a-sound.md](../../docs/how-to/add-a-sound.md)). `DoorOpened` and `DoorShut` are announced
+  and have no sound ([debt.md](../debt.md#effects)).
+- `internal/game/world/npc` plans around a locked doorway and knows nothing else of doors, so it
+  plans through an operated doorway that is shut and waits at it
+  ([debt.md](../debt.md#mechanics)). After the npc plan, an npc can be told to act at a thing.
+- `simulation.AirLockScenarios` has npcs walking through air locks on `maps.NewAirLockTestMap`,
+  and "air-lock-both-ways" holds that two of them coming from both sides do not wait for each
+  other for good. The tests of `internal/game/world/simulation` run them. `cmd/simulate` builds
+  its world from a tile map alone and places no air lock or switch, even with `-map default`
+  ([debt.md](../debt.md#mechanics)), so none of its runs meets an operated door.
 - Read [rooms.md](../../docs/explanation/rooms.md#air-locks),
-  [interaction.md](../../docs/explanation/interaction.md), and
+  [world.md](../../docs/explanation/world.md#doors),
+  [interaction.md](../../docs/explanation/interaction.md),
+  [navigation.md](../../docs/explanation/navigation.md),
+  [audio.md](../../docs/explanation/audio.md), and
   [client.md](../../docs/explanation/client.md) (door drawing, the controls tests).
 
 ## Plan of work
 
-1. **Say which doors are operated, and what has been asked of them.** Add to
-   `DoorComponent` a `Held bool`, true while the door has been told to stay open. The opener
-   reads it for a door of an air lock and ignores who is near; every other door is
-   unchanged. Whether a door is an air lock door is asked of `AirLockOf` where the doors are
-   listed, and listed again when `refreshAirLocks` changes the air locks (put the air lock
-   count under the version the opener already watches, or have `refreshAirLocks` mark the list
-   stale). The doors of a doorway side by side are one: set and read `Held` for all the bodies
-   as `SetDoorLocked` does (`World.doorway`). Checked by a test in `door_opener_system_test.go`:
-   a scientist beside an air lock door leaves it shut, beside any other door opens it.
-2. **`world.SetDoorHeld(ctx, edge, open)` and the rule that decides it.** `Open` is allowed
-   only where `MayOpen` allows, the door is not locked, and the scientist is in reach. `Close`
-   is allowed while no body is in the doorway (the opener's own test for a body in a door,
-   `bounds.Intersects`), so a door never shuts on someone; if one is in it, `Close` is disabled.
-   Opening is the one place the rules are asked now, so `otherDoorwayShut` keeps working
-   unchanged. Locking a door that is held open leaves it open until clear, as today.
-   Checked by tests in `air_lock_test.go`: the chamber is never open to both rooms by any order
-   of `SetDoorHeld`, and `Close` with a body in the doorway does nothing.
-3. **Put `Open` and `Close` on the menu of an air lock door.** In `interactable.go` add
-   `ActionOpenDoor` and `ActionCloseDoor`, and have `Choices` offer a door of an air lock
-   `Open`, `Close`, `Lock`, `Unlock` and any other door `Lock`, `Unlock`, as now. `Open` is
-   disabled when the door is open already or the rules refuse it, `Close` when it is shut or a
-   body is in it, `Lock` and `Unlock` as they are. `Interact` does them. A door that is no
-   longer an air lock door (a breach changed the room) goes back to offering two. Checked in
-   `interactable_test.go`, and in `controls` with `Press` and `Release` on `e` as the other
-   menu tests do.
-4. **What the player sees.** `render/door_render_system.go` draws a door that is held open as
-   it draws an open one (it is not drawn) and keeps amber for a door the rules would refuse,
-   which is now set for an air lock door while the player is in reach of it and `Open` is
-   disabled for the rules, so that amber says why the choice is grey. The prompt `e` is drawn
-   as for any door. Checked with the `screenshot` skill: a chamber with the first door
-   open, the second grey on the menu.
-5. **Npcs.** An npc chooses `Open` and `Close` at an air lock door through what
-   [npcs-work-at-things.md](./npcs-work-at-things.md) builds, and the opener no longer opens
-   an air lock door for anyone who is near it. Where the npc decides to (its movement, or a
-   system of its own) is open in that plan. The simulator's `air-lock-both-ways` and every
-   other air lock scenario must still end with everyone through. Checked by
-   `simulation.AirLockScenarios` and the `-random` and `-crowd` runs, which must not move.
-   Milestones 1 and 2 stop the opener opening for npcs at an air lock door, so this
-   milestone is done together with them or after the npc plan has an npc opening doors
-   (see Open question).
-6. **Bring the documentation up to date.** `rooms.md#air-locks` (the door is operated; the
-   rules are asked when it is opened; the bullets about waiting at a door and about two npcs
-   coming from both sides), its Decisions, `interaction.md` (what an air lock door offers),
-   `client.md` (door drawing, amber), `world.md` where it describes doors, `goals.md`, and the
-   `docs/reference` page of controls if the menu is listed there. Search `docs`, the skills,
-   `AGENTS.md`, and the code comments for `doorOpeningDistance` and `Refused`.
+1. **The rules of a chamber hold for held doors, however the requests come.** On the air lock
+   test map with a switch on each doorway, as `switch_test.go` sets up, `Open` is grey while the
+   other doorway is open or held: `canHoldDoor` asks the rules for `Open`, and
+   `otherDoorwayShut` counts a held door of the other doorway as open. So two requests for the
+   two sides in one step, before the opener has run, open one side at most, on that update and
+   on every one after. A door of an air lock with a body in it stays open, and `Close` on it is
+   refused while the body is there. A doorway with a switch that is no air lock's opens and
+   closes whenever it is asked, as now. Checked by tests in `air_lock_test.go` and
+   `switch_test.go`: opposite requests in one step, every order of requests, and `Close` with a
+   body straddling the doorway.
+2. **A door of an air lock offers `Open` and `Close` on its own menu.** A door that is an air
+   lock's and is operated offers `Open`, `Close`, `Lock`, `Unlock`, with `Lock` and `Unlock`
+   where they are on the ring today; every other door offers `Lock`, `Unlock`, as now, a door
+   with a switch among them. `Open` is grey while the rules refuse it, so the far side's is grey
+   while the near side is open. A door that stops being an air lock's after a breach goes back to
+   two. Checked in `interactable_test.go`, and in `controls` with `Press` and `Release` on `e` as
+   the other menu tests do.
+3. **The doors of an air lock are operated, and an npc opens one on its way.** These land
+   together, so no commit strands an npc at a chamber. `AddAirLock` makes both doorways of its
+   chamber operated (`setDoorwayOperated`), and `refreshAirLocks` does it again after a breach: a
+   doorway that is no longer an air lock's is operated only if a switch is paired with it, and
+   its `Held` is cleared if it is not. Nobody opens a chamber door by being near it any more. In
+   `npc`, as a step of following a path: when the next node is a doorway of an air lock that is
+   shut and not held, the npc stops in reach of the door and chooses `Open` through what the npc
+   plan built; it crosses clear of the threshold and chooses `Close`; then it asks for the far
+   side, and asks again while it is grey. A door that is held already it walks through, and one
+   that shuts in front of it it opens again. Closing behind is not a choice: a doorway left held
+   stays open, and would keep the other shut for good. Checked by
+   `simulation.AirLockScenarios`, and by the opposing traffic of "air-lock-both-ways" before the
+   default map is played.
+4. **The air of the chamber decides its doors.** Each door of an air lock is in a state, from the
+   pressure of the chamber against that of the room on its side (`air.RoomState.Pressure`), and
+   the first place on its ring says what it will do: `Open` while the two are the same within a
+   margin, `Pressurize` while the chamber is below the room, and `Depressurize` while it is above
+   it. `Open` is offered as the rules allow (`otherDoorwayShut`, then `chamberMatchesSide` in
+   `airLockRules`). `Pressurize` and `Depressurize` are enabled while both doorways are shut, and
+   bring the chamber to the pressure of that door's room over a few seconds; while they run,
+   `Refill` leaves the chamber alone. **A room whose pressure is not steady gives no pressure to
+   read**: while the room on a door's side is emptying, filling, or evening out with another by
+   more than a margin a second, that door stays shut, and its first place is grey whatever it
+   reads, until the room is steady. A chamber that is being brought to a pressure is not steady
+   either, so both its doors stay shut until it is done. The first place keeps its place on the
+   ring and changes its label, which is the one choice whose label follows the state
+   ([interaction.md](../../docs/explanation/interaction.md) says what a thing offers does not
+   change): the owner's, below. So going out is: close the inner door, `Depressurize` at the outer,
+   `Open` it; and coming in from the surface keeps the air of the base, which is the rule
+   [debt.md](../debt.md#mechanics) asks for. The npc's step of milestone 3 does the same, and waits
+   while the room beyond is not steady. Checked by tests of the world: no order of choices but the
+   override lets the air of a room with air out to the surface through a chamber; the round trip
+   out and in leaves the room with air as it was; a door whose room is emptying through a breach
+   offers nothing until the room is empty; and "air-lock-both-ways" with room B breached, in
+   which room A falls to 0.84 today ([debt.md](../debt.md#mechanics)), ends with room A at the
+   pressure it started at.
+5. **A keycard overrides a door of an air lock.** A door of an air lock offers a last choice,
+   `Override`, enabled for a scientist who carries a keycard while the door is shut, whatever the
+   rules, the pressure, or the steadiness of the rooms say. It opens the door: it is held with
+   `DoorComponent.Overridden`, which the opener reads to open it without asking `mayOpen`, and
+   which `Close` clears. Nothing then keeps the chamber from being open to both rooms, or the air
+   of the base from going out through it; the rooms even out as through any open door. An npc
+   does not override on its way; one that does so for a reason is
+   [The base answers](../goals.md#the-humans-answer). The comment of `airLockRules` that names a
+   keycard as a rule that Allows is changed to say that the keycard is no rule but `Override`.
+   Checked by tests of the world: a scientist with a keycard opens either door of a chamber
+   whose other door is open, and the room with air loses it; one without a keycard finds
+   `Override` grey.
+6. **What the player sees and hears.** A door that is held open is not drawn, as any open door.
+   A shut door of an air lock is drawn in its state: its side's air the same as the chamber's,
+   different, being brought to it, or not steady; and a door held open by an override is drawn as
+   one. Amber says why `Open` is grey: `Refused` is set for an air lock door
+   while the player is in reach of it and the rules refuse it. A refusal is heard: the world
+   announces it (`DoorRefusedEvent`, beside `DoorOpenedEvent` and `DoorShutEvent`) when an actor
+   asks an air lock door for what it refuses, `Open` while it is grey or `Close` with someone in
+   the doorway, and the menu asks the world even when the player lets go on a grey choice of an
+   air lock door, so their refusal is heard as well as an npc's; the cue system plays it at the
+   door. Every door that opens or shuts is heard as well, of any kind: `DoorOpened` and
+   `DoorShut` are announced today and have no sound ([debt.md](../debt.md#effects)), and the cue
+   system plays one for each, at the door, beside the refusal. How an operated door is told from
+   the others is the garage plan's, and this plan uses it. Checked with the `screenshot` skill: a
+   chamber with the first door open, and the second amber and grey on the menu; and by tests of
+   the cue system for a door that opens, one that shuts, and a refusal.
+7. **Bring the documentation up to date.** `rooms.md#air-locks` (the doors are operated; the rules
+   are asked when one is opened; the air of the chamber; the bullets about waiting at a door and
+   about two npcs coming from both sides, and about nothing keeping the air in), its Decisions,
+   `interaction.md` (what an air lock door offers, and the one choice whose label follows the
+   state), `navigation.md` (an npc opening a door on its way), `client.md` (door drawing, amber),
+   `audio.md` (the refusal), `world.md#doors` and `#objects` (the keycard), `goals.md`, and the
+   `docs/reference` pages of controls and of events and topics. Search `docs`, the skills,
+   `AGENTS.md`, and the code comments for `doorOpeningDistance`, `Refused`, `Operated`, `Refill`,
+   and the keycard of `airLockRules`. The lines of [debt.md](../debt.md#mechanics) that link this plan move to its done
+   list.
 
 ## Validation
 
-- `./scripts/check.sh` passes.
-- In the game, on the default map: walking into an air lock door does nothing; `e` on it
-  shows `Open`, `Close`, `Lock`, `Unlock`; opening the inner door and walking in, the outer
-  door's `Open` is grey until the inner is closed; closing it with the player standing in the
-  doorway is grey.
-- `cmd/simulate -fixed=false -random`, `-crowd`, and `-breach` print what they printed
-  before. No wall is breached, so nothing here touches them.
+- `./scripts/check.sh` passes, with the tests of ordinary doors and of the rover's switch
+  unchanged.
+- `simulation.AirLockScenarios`, "air-lock-both-ways" among them, end with both travelers where
+  they were sent, and the two sides of a chamber are never open on the same update.
+  Run with room B breached, "air-lock-both-ways" ends with room A at the pressure it started at.
+- A test of the world asks `Open` of the two sides in one step: one side at most opens, then and
+  after. A breach of a chamber leaves a doorway that has a switch working from its switch.
+- In the game, on the default map: walking into an air lock door does nothing; `e` on the inner
+  door shows `Open`, `Close`, `Lock`, `Unlock`, `Override`; opening it and walking in, the outer
+  door's first choice reads `Depressurize` and is grey, and the door amber, until the inner is
+  closed; then `Depressurize`, and it reads `Open`; `Close` is grey while the player straddles the
+  doorway; letting go on a grey choice is heard. A host carrying a keycard opens the outer door
+  with the inner one open, and the room with air empties. Then in and out of a chamber with an
+  npc coming the other way.
+- With a breach in the room on one side of a chamber, that door offers nothing until the room
+  has emptied.
+- `cmd/simulate -fixed=false -random`, `-crowd`, and `-breach` print what they printed before:
+  the simulator places no air lock or switch, so nothing here touches them.
+- Set up with the console where it can be:
+  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
+  check, and blocks nothing. Here that is the room on one side of a chamber emptied (`empty`), a
+  keycard in hand (`give keycard`), and an npc on the far side (`npc`).
 
 ## Progress
 
-- [ ] A door of an air lock is not opened by being near it, and is held open by a flag.
-- [ ] `SetDoorHeld` and the rule for opening and closing it.
-- [ ] `Open` and `Close` on the menu of an air lock door.
-- [ ] The door is drawn right and the amber says why.
-- [ ] Npcs still get through the air locks.
+- [ ] The rules of a chamber hold for held doors, however the requests come.
+- [ ] A door of an air lock offers `Open` and `Close` on its own menu.
+- [ ] The doors of an air lock are operated, and an npc opens one on its way.
+- [ ] The air of the chamber decides its doors.
+- [ ] A keycard overrides a door of an air lock.
+- [ ] What the player sees and hears.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -116,37 +224,72 @@ tests of the world and the controls.
 - 2026-12-06: the doors of an air lock are told apart from the others by `AirLockOf`, not by
   a flag of the door's own. A flag would be one more thing for `refreshAirLocks` to keep
   true, and the editor places an air lock as an item, not as a mark on a door
-  ([rooms.md](../../docs/explanation/rooms.md#decisions)).
-- 2026-12-06: the rules are asked when a door is opened by hand, not when someone comes near it,
-  so `Open` is a grey choice while they refuse it. Considered: a request that waits until the
-  rules allow it, which needs a pending state and a way to cancel it, for no more than the
-  player can do by choosing again.
+  ([rooms.md](../../docs/explanation/rooms.md#decisions)). `Operated` is set from `AirLockOf`
+  when the air locks are made or refreshed, and is not a second record of which they are.
+- 2026-12-06, confirmed by the owner 2026-12-07: the rules are asked when a door is opened by
+  hand, not when someone comes near it, so `Open` is a grey choice while they refuse it, and the
+  cycle is a sequence the player does. Considered: a request that waits until the rules allow
+  it, which is what a switch on an air lock doorway does (see Discoveries).
 - 2026-12-06: npcs get through an air lock door by choosing `Open` and `Close` as the player
   does, and not by keeping the old proximity opening for every scientist but the player. The
-  owner chose this, and made the ability of an npc to work at things a plan of its own that
-  blocks this one ([npcs-work-at-things.md](./npcs-work-at-things.md)). This is the "npcs
-  use air locks" step of [goals.md](../goals.md) only as far as the npc following its path
-  through the door; deciding to use one to keep poison out is "The base answers" of
-  [goals.md](../goals.md#the-humans-answer).
+  owner chose this. Deciding to use an air lock to keep poison out is
+  [The base answers](../goals.md#the-humans-answer).
+- 2026-12-07, the owner: an npc opening an air lock door on its way is built here (milestone 3),
+  and not in the npc plan, which stops at an npc that is told to act. Chamber doors stop opening
+  by being near for every scientist in the same commit, and no milestone keeps proximity opening
+  for npcs alone.
+- 2026-12-07, the owner: `Close` on an air lock door with someone in the doorway is refused, and
+  a refusal can come with a sound. A door with a switch that is no air lock's is not held to
+  this: it opens and closes whenever it is asked
+  ([rover-garage-opens-onto-regolith.md](./rover-garage-opens-onto-regolith.md)).
+- 2026-12-07, the owner: `Open` and `Close` are on the menu of an air lock door, and of no other
+  door. A door with a switch is worked from its switch, and every other door opens by being near
+  it and is locked and unlocked from its menu.
+- 2026-12-07, the owner: an air lock door is in a state that depends on the pressure of the room
+  on its side. It offers `Open` while the chamber and that room are at the same pressure, and
+  `Pressurize` or `Depressurize` while they are not; while the pressure of that room is not
+  steady, the door stays shut until there is a pressure to read. The three share the first place
+  of the ring, whose label follows the state, the one exception to a menu whose choices never
+  change. Considered: one `Cycle` choice beside `Open`, and a chamber that cycles by itself.
+- 2026-12-07, the owner: a keycard overrides a door of an air lock, so that its holder can always
+  open it, its safety with it, where 2026-12-05 had put the keycard aside. It is a choice of its
+  own, `Override`, and not a rule in `airLockRules` that Allows, because a rule would turn the
+  first place to `Open` for one asker and `Depressurize` for another, and a menu offers the same
+  to everyone; whether it can be done is what depends on who asks.
 
-## Open question
+## Open questions
 
-**When does an air lock door stop opening for npcs by being near it?** Milestone 1 makes
-the opener ignore who is near an air lock door, which strands every npc at it until an npc
-chooses `Open` for itself, and each milestone must leave `air-lock-both-ways` passing. Either
-the npc plan has npcs choosing `Open` and `Close` at every door they meet before milestone
-1 (so the npc side is finished first), or milestone 1 keeps the proximity opening for npcs
-(every scientist that is not `World.ControlledBody`) until milestone 5 removes it. The
-second is a smaller step and is probably right; it is for the owner and the npc plan to
-settle.
+- **How does an npc waiting at the threshold give way to one leaving the chamber?** Settled with
+  the opposing traffic of "air-lock-both-ways": the smallest change to movement that lets both
+  finish.
+- The margin within which two pressures count as the same, the change a second under which a
+  room counts as steady, and how long pressurizing and depressurizing take, are numbers to tune
+  by playing, kept with the other numbers of the air (`world.Tuning`,
+  [debt.md](../debt.md#mechanics)).
+- Does `Override` open the far door with someone in the near doorway, or shut a door on someone?
+  Written as neither: it opens, and `Close` keeps its refusal while someone is in the doorway.
 
 ## Discoveries
 
-None yet.
+- 2026-12-07: a held door that the rules refuse waits, and opens once they allow it: the opener
+  asks `mayOpen` of a held door and sets `Refused` while it says no. So a request that waits is
+  what a switch on an air lock doorway makes, and the grey choice keeps it from the door's own
+  menu. Found by reading `door_opener_system.go`.
+- 2026-12-07: two requests for the two sides of a chamber in one step are both taken, since
+  `canHoldDoor` does not ask the rules and `otherDoorwayShut` reads only doors that are open. The
+  opener then opens the first in its order and leaves the second held and refused, so it opens
+  later, when the first shuts. Found in `interactable.go` and `air_lock_rule.go`.
+- 2026-12-07: a chamber with both doors shut is a room with no hole in its hull, so `Refill`
+  fills it to one by itself; a chamber brought down to the surface's air fills again unless
+  depressurizing holds it. Found in `internal/game/world/air/air.go`.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/rooms.md`: the air lock section and its decisions.
-- [ ] `docs/explanation/interaction.md`: what a door of an air lock offers.
-- [ ] `docs/explanation/client.md`: how a door held open and one the rules refuse are drawn.
-- [ ] `docs/explanation/world.md`: doors, where it says they open by being near.
+- [ ] `docs/explanation/rooms.md`: the air lock section, the air of the chamber, and its decisions.
+- [ ] `docs/explanation/interaction.md`: what a door of an air lock offers, and the first place
+  of its ring, whose label follows its state.
+- [ ] `docs/explanation/navigation.md`: how an npc opens and closes an air lock door on its way.
+- [ ] `docs/explanation/client.md`: how the states of an air lock door, and a refused one, are drawn.
+- [ ] `docs/explanation/audio.md`: the sounds of a door that opens, shuts, or refuses.
+- [ ] `docs/explanation/world.md`: doors, where it says they open by being near, and the keycard.
+- [ ] `docs/reference/events-and-topics.md`: `DoorRefused`.

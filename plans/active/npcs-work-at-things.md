@@ -1,17 +1,22 @@
 # Npcs work at things: an npc can do what the radial menu offers the player
 
-For: the feature "Npcs can work at things" in [goals.md](../goals.md). The owner asked for it,
+For: the feature "Npcs work at things" in [goals.md](../goals.md). The owner asked for it,
 2026-12-06, as a prerequisite of
 [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md).
 
-**This plan blocks [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md).** That
-plan makes the doors of an air lock open only by hand, and an npc that cannot work at anything
-would stop at the first one for good. Nothing of milestones 1 to 4 of that plan may land
-until this plan has given an npc a way to open and close a door by choosing it, because each
-milestone leaves `air-lock-both-ways` and the other air lock scenarios passing.
+**Blocked by**, before milestone 1 starts: milestone 1 of
+[interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since milestone
+1 here changes what `Interact` checks and is one place of the table and not seven cases; and
+milestone 1 of [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md),
+since the cooldown moves into the world as a number of `world.Tuning`. Milestones 2 and 3 wait
+for nothing more.
 
-This plan is a draft: the owner will add detail before it is started, and the sections below
-hold what is known now and what is not.
+**Milestone 3 of [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md) waits for
+milestone 3 here**: that milestone has an npc open an air lock door on its way, which it builds on
+the npc that acts here. The rest of both plans can be worked on at once
+([goals.md](../goals.md#features-wanted)).
+
+This plan is a draft, and not started. It is read against the code again before milestone 1.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -19,72 +24,109 @@ finishes the work, after what it established is in [docs](../../docs/README.md).
 
 ## Goal
 
-An npc can do what the player does from the radial menu, by choosing an action on a thing in
-its reach, and the world applies it by the same rules as for the player. First of all it can
-`Open` and `Close` a door, which is what the air lock plan needs; that it can do the rest of
-what a menu offers (lock a door, seal a hole, loot, enter the rover) is open, below. It is seen
-in the simulator, where an npc is made to choose an action and the world does it or refuses it
-as it would for the player, and in tests of the world.
+An npc can do what the player does from the radial menu, by asking the world for an action on a
+thing in its reach, and the world checks and applies it by the same rules for both. The first
+target is one that is built: the switch of a doorway. An npc told to open a doorway from its
+switch walks to it, stops, opens it, and reports what the world did, and the player's body asking
+the same gets the same answer. It is seen in tests of the world and in a scene run without a
+window.
 
-What this does not do: npcs do not decide to use anything of their own accord. Choosing which
-action to take and when (to flee poison, to keep it out with an air lock, to seal a breach) is
-"Npcs react to the fever", which is not wanted yet ([goals.md](../goals.md#not-wanted-for-now)).
+What this does not do: npcs do not decide to use anything of their own accord. Opening a door
+on the way, as a step of following a path, is the air lock plan's. Choosing an action for a
+reason (to flee poison, to keep it out with an air lock, to seal a breach) is
+[The humans answer](../goals.md#the-humans-answer).
 
 ## Context
 
-To be read and filled in when the plan starts. What is known today:
+Read against the code on 2026-12-07.
 
-- Only an entity with an `InteractionComponent` can interact, and only the body the player is
-  has one: it moves to the body the player switches into. An npc cannot work at anything
-  ([interaction.md](../../docs/explanation/interaction.md)).
-- `internal/game/world/interaction_component.go`: `CanInteract` holds that a scientist is
-  alive, slower than `StandingSpeed`, and over its `CooldownTimer`. The interaction document
-  says the cooldown is counted down by the client's system and not by the world, so a world
-  with no client (the simulator) never counts it down, and that whatever lets an npc interact
-  has to move the count into the world first.
+- `internal/game/world/interaction_component.go`: an `InteractionComponent` is `Interacting`
+  and `CooldownTimer`, and `CanInteract` holds that a scientist is alive, slower than
+  `StandingSpeed`, and over its cooldown. Only the player's body has one: the player is given it
+  in `internal/game/world/entities.go`, and `Possess` (`possession.go`) moves it to the body
+  entered with its cooldown cleared. The render reads `Interacting` to draw the frames of a
+  reach (`internal/game/client/render/scientist_render_system.go`), so an npc that has one is
+  drawn working with nothing more.
 - `internal/game/world/interactable.go`: `Choices` offers each kind of thing its actions and
-  whether they are enabled, and `Interact` does one. These are asked of a scientist and a
-  target, not of the player, which may mean much of this is already usable for an npc.
-- `internal/game/world/npc` moves the npcs (`movement_system.go`, `behavior.go`,
-  `commands.go`). Nothing in it knows of interactions or of air locks
-  ([rooms.md](../../docs/explanation/rooms.md#air-locks)).
-- `internal/game/world/door_opener_system.go` opens a door for any scientist who is near it
-  and shuts it behind them; the air lock plan changes that for the doors of an air lock.
-- The world is deterministic and runs without a window
-  ([AGENTS.md](../../AGENTS.md)): whatever an npc chooses must be a result of the world's state
-  and its own seeded random source, and live under `internal/game/world`.
+  whether each is enabled, and `Interact` does one. **`Interact` checks only that the action is
+  offered and enabled.** Everything else is the client's
+  (`internal/game/client/controls/interaction_system.go`): `client.Reach` asks
+  `InteractableFor` (`CanInteract`, then the nearest thing in reach) before the menu opens,
+  `inReach` asks that what the menu was opened on is still in reach when the key is let go, and
+  the system sets the cooldown (`interactionCooldown`, half a second) and counts it down. A world
+  with no client, the simulator, never counts it ([debt.md](../debt.md#mechanics)).
+- **Operated doorways are built** (`internal/game/world/switch.go`, `door.go`), by the garage plan.
+  A doorway with a switch is `Operated`, and `SetDoorHeld` sets `Held` on all of its doors.
+  `ActionOpenDoor` and `ActionCloseDoor` exist, and are offered by a switch and by the rover to
+  its driver; the menu of a door itself offers `Lock` and `Unlock` and nothing else.
+  `canHoldDoor` enables `Open` on an operated doorway that is neither held nor locked, and
+  `Close` on one that is held. The tests of the switch (`switch_test.go`) put one on a doorway of
+  `maps.NewAirLockTestMap`, which is where this plan's tests can start.
+- `internal/game/world/npc` moves the npcs (`movement_system.go`, `npc_update.go`,
+  `behavior.go`, `commands.go`). It imports `world`, so it can call `world.Interact`. It plans
+  around a locked doorway and knows nothing else of doors.
+- The world is deterministic and runs without a window ([AGENTS.md](../../AGENTS.md)):
+  whatever an npc chooses is a result of the world's state and its own seeded random source,
+  and lives under `internal/game/world`.
 - Read [interaction.md](../../docs/explanation/interaction.md),
-  [world.md](../../docs/explanation/world.md), and
+  [world.md](../../docs/explanation/world.md#doors), and
   [navigation.md](../../docs/explanation/navigation.md#decisions).
 
 ## Plan of work
 
-To be written. The milestones the owner has in mind so far, in order, each to be made a
-paragraph that says what is changed and where, and how it is checked:
-
-1. **Give an npc an `InteractionComponent`, and count its cooldown in the world.** Which
-   npcs, and when (all of them from creation, or on the first action), is open.
-2. **A way for an npc to ask for an action on a thing.** A command or a field of its state
-   that `npc` movement reads, and the world does through `Interact`. `Open` and `Close` of a
-   door first, once the air lock plan has added them as actions.
-3. **The npc stands to work, and reaches the thing.** `CanInteract` wants a standing body in
-   reach, so the npc has to stop at the door before it chooses.
+1. **The world checks an action when it applies it, and counts the cooldown.** `world.Interact`
+   asks what the client asks today: that the actor is alive and over its cooldown, that the
+   target is what is in its reach now (`InteractableInReachOf`, `Same`), and that the action is
+   offered and enabled. It then applies the action and sets the actor's cooldown. Whether the
+   actor is standing is asked when an interaction starts (the menu opens, or the npc stops), and
+   not when it is applied. A world system counts every `InteractionComponent` down
+   once a step and clears `Interacting`, `interactionCooldown` moves beside it, and
+   `world/systems` runs it. The client keeps the menu and calls `Interact`, and neither sets nor
+   counts the cooldown: what the menu shows and what the world does stay two things. Checked by
+   tests of the world: an action from out of reach, on cooldown, or by a dead scientist is
+   refused and leaves the door as it was; the same `Open` asked by two scientists in one step is
+   done for the first and refused for the second; and a switch of bodies during a cooldown,
+   played through the same steps with and without a window, ends the same. The tests of
+   `controls` pass unchanged, and the simulator prints what it printed.
+2. **Every scientist has an `InteractionComponent`.** An npc is given one when it is made
+   (`npc/create.go`), and `Possess` leaves each body its own and clears the cooldown of the body
+   entered. Checked by the tests of possession,
+   and in the game: an npc is not drawn reaching until it acts.
+3. **An npc can be told to do an action on a thing, and the first is a switch.** A command of
+   `npc` (`commands.go`) names a target and an action. The npc walks to the nearest point of the
+   mesh within `InteractionReach` of the thing, settles below `StandingSpeed`, asks
+   `world.Interact` once, and records whether the world did it; it does not try again. The
+   first command is limited to `Open` and `Close` of an operated doorway. Checked by a test of
+   the world that sends an npc across a room to a switch, opens its doorway, and closes it; the
+   same done by the player's body, with the door compared after each; and the doorway locked,
+   where the npc is refused and the door does not move.
 4. **Bring the documentation up to date.** Read every page named under *Where it went in
    docs*, and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what
-   this work touched, and make each say what is now true and nothing of what was or will be.
+   this work touched (`Interact`, `CanInteract`, `interactionCooldown`, the cooldown, "an npc
+   cannot work at anything"), and make each say what is now true and nothing of what was or
+   will be. The line of [debt.md](../debt.md#mechanics) on what `Interact` checks is deleted.
 
 ## Validation
 
-To be written. At least: a test of the world in which an npc is made to choose an action on a
-door and the world does it, and refuses it when the rules refuse it; `./scripts/check.sh`
-passes; and the simulator's `-random`, `-crowd`, `-breach`, and fixed scenarios print what
-they printed before, since no npc chooses anything until the air lock plan asks one to.
+- `./scripts/check.sh` passes, and the tests of the switch pass unchanged.
+- In a scene without a window: an npc is told to go to a switch, open its doorway, and close it,
+  and the player's body is made to do the same; the door is compared after each request. An
+  actor out of reach and one on cooldown are each refused without changing the door, and an npc
+  that has not settled does not ask. Two actors that ask `Open` in the same step: only the first
+  changes the doorway.
+- `simulation.AirLockScenarios` and the fixed scenarios print what they printed. The command has
+  no caller in them, and `cmd/simulate` places no switch, so `-random`, `-crowd`, and `-breach`
+  do not move either.
+- In the game: the menu opens, offers, and does what it did, and a switch is worked as before.
+- Set up with the console where it can be:
+  [the-console-sets-up-the-game.md](./the-console-sets-up-the-game.md) is wanted before this
+  check, and blocks nothing. Here that is an npc put down beside a switch (`npc`).
 
 ## Progress
 
-- [ ] An npc has an `InteractionComponent` and its cooldown is counted in the world.
-- [ ] An npc can ask for an action on a thing, and the world does it.
-- [ ] An npc stands in reach of a thing before it chooses.
+- [ ] The world checks an action when it applies it, and counts the cooldown.
+- [ ] Every scientist has an `InteractionComponent`.
+- [ ] An npc can be told to do an action on a thing, and the first is a switch.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -93,36 +135,40 @@ they printed before, since no npc chooses anything until the air lock plan asks 
   operated by hand. The air lock plan had considered keeping the old proximity opening for
   every scientist but the player's body, which changes nothing in npc movement but leaves
   the player doing work that npcs do not. The owner chose to build the ability first.
+- 2026-12-07, the owner: standing is asked when an interaction starts and not when it is
+  applied, so the player who lets go of the key while walking keeps what they have today, and an
+  npc settles before it asks anyway. Considered: asking when it is applied, which refuses a
+  moving actor.
+- 2026-12-07, the owner: an npc is given its `InteractionComponent` when it is made, so every
+  body is alike and `Possess` moves nothing. Considered: on its first action, which leaves npcs as
+  they are until one acts and keeps the move in `Possess`.
+- 2026-12-07, the owner: a door that is no door of an air lock and has no switch keeps opening by
+  being near it, for an npc as for the player, and is locked and unlocked from its menu. So
+  only an operated door is chosen, and every run of the simulator on the default map stays as
+  it is.
+- 2026-12-07, the owner: opening a door on the way, as a step of following a path, is the air
+  lock plan's (its milestone 3). This plan stops at an npc that is told to act.
+- 2026-12-07: the check of an action is the world's, for every caller (milestone 1), so that the
+  menu, an npc, and the simulator call the same thing, and the npc command is limited to `Open`
+  and `Close` of an operated doorway. Taken as the simplest for the plans built on this one, by
+  the owner's word of the same day to build what is simplest to build on. A table of what each
+  kind of target offers (its label, whether it is offered, what it does) is
+  [interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), which comes
+  before milestone 1.
 
 ## Open questions
 
-- (2026-12-07, from two outside reviews.) Should the operation be asked of an actor by name,
-  `Open` this door as this scientist, with reach, cooldown, and the air lock rules checked when
-  the world applies it, so that the radial menu, the npc, and the simulator all call the same
-  thing, and `Interact`'s switch on the kind of target becomes a table of what each kind offers
-  (label, whether it is offered, what it does)? A test that two actors see the same `Open`,
-  and the second gets a sensible answer when the first has already changed the door, would hold
-  it. Generalize past doors when a second kind of target shows what repeats. Wanted by
-  [the humans answer](../goals.md#the-humans-answer), which has npcs choose for themselves.
-- Does an npc need an `InteractionComponent` of its own, or can `Choices` and `Interact`
-  be used for an npc without one?
-- How far does the ability go on this plan: doors only, or every thing a menu offers? The
-  rest is not needed by the air lock plan.
-- Where does the npc decide to open and close an air lock door: in `npc` movement, as a step
-  of following its path, or in a system of its own? That is the air lock plan's milestone 5
-  today, and may move here.
-- Do the other doors keep being opened by being near them for an npc, or does an npc open
-  every door by choosing it? The latter changes every run of the simulator.
-- Does it hold the doors an npc has opened until it is through (the air lock plan's `Held`)
-  or close them behind it?
+None now.
 
 ## Discoveries
 
-None yet.
+- 2026-12-07: a held door that the rules of an air lock refuse waits, and opens once they allow
+  it (`door_opener_system.go`, which asks `mayOpen` of a held door). Found by reading the opener;
+  what that means for an air lock is in the air lock plan.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/interaction.md`: that an npc can work at things, and how, where it says
-  an npc cannot.
-- [ ] `docs/explanation/navigation.md`: how an npc stops at and works at a thing on its way.
+- [ ] `docs/explanation/interaction.md`: that the world checks an action, and that every
+  scientist can work at things, where it says an npc cannot.
+- [ ] `docs/explanation/navigation.md`: how an npc told to act at a thing walks to it and stops.
 - [ ] `docs/explanation/world.md`: the cooldown, where it says whose job it is to count it.

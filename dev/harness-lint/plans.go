@@ -14,9 +14,9 @@ import (
 // session resumes from, and that a plan whose work is finished is deleted. A plan is deleted
 // when its work finishes, after what it taught has gone into docs, so a plan left in active/
 // with every box checked reads as work in flight which is finished, and a plans/completed/
-// that keeps a plan reads as documentation that is not in docs. A done list that links a plan
-// points at a file that is gone or soon will be, where it should point at the page of docs
-// that now describes the work.
+// that keeps a plan reads as documentation that is not in docs. goals.md and debt.md keep no
+// list of what is finished either: a line is deleted when its work is, since docs describes
+// what is built and git keeps what was, and a list of finished work reads as what to build.
 const (
 	plansDir       = "plans"
 	plansActive    = plansDir + "/active"
@@ -31,7 +31,7 @@ const (
 	planProgress = "Progress"
 	planDocs     = "Where it went in docs"
 
-	// The section of goals.md and of debt.md that lists what is finished.
+	// The heading of a list of what is finished, which goals.md and debt.md do not keep.
 	plansDone = "Done"
 
 	// A plan has a box of progress that starts with this, for the milestone that reads the
@@ -123,18 +123,22 @@ func runPlans(repo *Repo) []Finding {
 		}
 	}
 
+	// A list of what is finished is reported wherever it is, whether or not any plan is left.
+	for _, file := range []string{plansGoals, plansDebt} {
+		if done, ok := findSection(planSections(repo.Read(file)), plansDone); ok {
+			add("done-list-kept", file,
+				fmt.Sprintf("line %d is `## %s`, and a line whose work is finished is deleted: docs describes what is built, git keeps what was, and a list of finished work reads as what to build", done.line, plansDone),
+				"delete the section, once the page of docs that each of its lines names describes that work ("+plansReadme+", under finishing a plan)")
+		}
+	}
+
 	// Read before the plans are, since a link is dead whether or not any plan is left.
 	links := planLinks(repo)
 	for _, link := range links {
-		switch {
-		case link.done:
-			add("done-links-plan", link.file,
-				fmt.Sprintf("line %d, under `## %s`, links %s, and a plan is deleted when its work is finished", link.line, plansDone, link.target),
-				"link the page of docs that now describes the work instead, and merge into it what the plan established if that is not done ("+plansReadme+", under finishing a plan)")
-		case !slices.Contains(plans, link.target):
+		if !slices.Contains(plans, link.target) {
 			add("plan-link-dead", link.file,
 				fmt.Sprintf("line %d links %s, and no plan is there", link.line, link.target),
-				"if the work is finished, its plan is deleted and the line moves to the done list, linking the page of docs that describes it ("+plansReadme+", under finishing a plan); if the plan was never written, take the link out")
+				"if the work is finished, its plan is deleted and so is the line, once docs describes the work ("+plansReadme+", under finishing a plan); if the plan was never written, take the link out")
 		}
 	}
 
@@ -207,7 +211,7 @@ func runPlans(repo *Repo) []Finding {
 		if boxes > 0 && unchecked == 0 && hasBoxes(progress) && hasBoxes(docs) {
 			add("active-plan-finished", file,
 				fmt.Sprintf("every box of the progress (line %d) and of where it went in docs (line %d) is checked, so the work is finished, and the plan is still in active/", progress.line, docs.line),
-				"`git rm` the plan, and move its line in goals.md or debt.md to the done list, linking the page of docs that describes the work, in the same commit ("+plansReadme+", under finishing a plan)")
+				"`git rm` the plan, and delete its line in goals.md or debt.md, in the same commit, once docs describes the work ("+plansReadme+", under finishing a plan)")
 		}
 	}
 
@@ -273,9 +277,6 @@ type planLink struct {
 	file   string
 	line   int
 	target string
-
-	// done is true if the link is under the heading of what is finished.
-	done bool
 }
 
 // planLinks returns the links of goals.md and debt.md to where plans are kept, in the order
@@ -285,7 +286,7 @@ func planLinks(repo *Repo) []planLink {
 	for _, file := range []string{plansGoals, plansDebt} {
 		// Not planSections, which drops what is above the first heading: a link there is
 		// one too.
-		section, fenced := "", false
+		fenced := false
 		for i, line := range strings.Split(repo.Read(file), "\n") {
 			if planFence.MatchString(line) {
 				fenced = !fenced
@@ -294,8 +295,7 @@ func planLinks(repo *Repo) []planLink {
 				continue
 			}
 
-			if match := planHeading.FindStringSubmatch(line); match != nil {
-				section = match[1]
+			if planHeading.MatchString(line) {
 				continue
 			}
 
@@ -309,7 +309,7 @@ func planLinks(repo *Repo) []planLink {
 					continue
 				}
 
-				links = append(links, planLink{file: file, line: i + 1, target: target, done: section == plansDone})
+				links = append(links, planLink{file: file, line: i + 1, target: target})
 			}
 		}
 	}
