@@ -41,7 +41,7 @@ func commandTable() []command {
 		{Name: "infect", Usage: "infect", Help: "infect the scientist at the mouse", Changes: true, Run: runInfect},
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
 		{Name: "give", Usage: "give <kind>", Help: "put an object of a kind in the inventory of the body you hold", Changes: true, Run: runGive},
-		{Name: "stock", Usage: "stock <kind>", Help: "put an object of a kind in the receiving locker at the mouse", Changes: true, Run: runStock},
+		{Name: "stock", Usage: "stock <kind> [slot]", Help: "put an object of a kind in a slot of the receiving locker at the mouse", Changes: true, Run: runStock},
 		{Name: "empty", Usage: "empty", Help: "take all the air from the room at the mouse", Changes: true, Run: runEmpty},
 		{Name: "fill", Usage: "fill", Help: "fill the room at the mouse with air", Changes: true, Run: runFill},
 		{Name: "npc", Usage: "npc [infected]", Help: "put an npc at the mouse", Changes: true, Run: runNpc},

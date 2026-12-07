@@ -35,8 +35,10 @@ func casesAccountedFor(t *testing.T, ctx *World, scientists ...entity.Entity) in
 		}
 	}
 	for _, locker := range ctx.lockers {
-		for _, object := range locker.held {
-			note(object, "a locker")
+		for _, slot := range locker.slots {
+			if slot.Filled {
+				note(slot.Object, "a locker")
+			}
 		}
 	}
 	for _, object := range ctx.ObjectCollection.Entities() {

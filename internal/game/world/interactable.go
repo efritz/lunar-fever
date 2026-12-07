@@ -521,6 +521,12 @@ func infectedChoices(choices []Choice, ctx *World, scientist entity.Entity, targ
 // it is reaching, and waits out the cooldown (InteractionCooldownMs), which the
 // InteractionCooldownSystem counts down.
 func Interact(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	return interact(ctx, scientist, target, action, nil)
+}
+
+// interact is Interact, and at a locker does the action at the slot that a caller chose when it
+// is given one (InteractAtSlot).
+func interact(ctx *World, scientist entity.Entity, target Interactable, action Action, pick *slotPick) bool {
 	interactionComponent, ok := ctx.InteractionComponentManager.GetComponent(scientist)
 	if !ok || interactionComponent.CooldownTimer > 0 {
 		return false
@@ -551,7 +557,14 @@ func Interact(ctx *World, scientist entity.Entity, target Interactable, action A
 			continue
 		}
 
-		if !entry.act(ctx, scientist, target, action) {
+		done := false
+		if pick != nil {
+			done = actAtLockerSlot(ctx, scientist, target, action, *pick)
+		} else {
+			done = entry.act(ctx, scientist, target, action)
+		}
+
+		if !done {
 			return false
 		}
 

@@ -90,6 +90,15 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
+| Lockers hold objects in slots                 | The world side: nothing. Its panel: the menu overhaul in flight (mouse choosing and the shared style of `menu/`, which a panel takes the rules and the palette of).                  | [locker-slots.md](./active/locker-slots.md)                                         |
+
+- **Lockers hold objects in slots.** *Stated* (the owner, 2026-12-07): a receiving locker holds
+  several objects as independent slots, each one object or empty, and a body puts a chosen
+  carried object in a chosen slot and takes a chosen slot's object out. The ring around a
+  fixture keeps its length, so a slot is chosen in a panel that opens at the locker, with the
+  mouse and the keys; the owner suggested the screen space of the objective, when the HUD
+  does not need it ("an interesting use for the Objective menu"), which the plan places by one
+  function and does not decide, since the HUD and the objective are being rethought.
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to

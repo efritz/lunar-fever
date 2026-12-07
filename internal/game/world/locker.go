@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -10,7 +11,7 @@ import (
 
 // FixtureTuning is the numbers of the fixtures that are worked at.
 type FixtureTuning struct {
-	// LockerCapacity is how many objects a receiving locker holds at once.
+	// LockerCapacity is how many slots a receiving locker has, each of which holds one object.
 	LockerCapacity int
 }
 
@@ -19,18 +20,28 @@ func DefaultFixtureTuning() FixtureTuning {
 	return FixtureTuning{LockerCapacity: 8}
 }
 
-// Locker is a receiving locker: a set piece on a tile of floor that holds objects. A scientist
-// at it puts what they carry in, and takes out what is there, so that an object can be handed
-// to the base and found by whoever comes for it. It is not solid and not part of the tile map.
+// Locker is a receiving locker: a set piece on a tile of floor with a number of slots
+// (Tuning.Fixtures.LockerCapacity), each of which holds one object or is empty. A scientist at
+// it puts a chosen object they carry in a chosen slot, and takes out what a chosen slot holds,
+// so that an object can be handed to the base and found by whoever comes for it. It is not
+// solid and not part of the tile map.
 type Locker struct {
 	// Tile is the tile the locker was placed on, and Position the middle of it.
 	Tile     maps.Tile
 	Position math.Vector
 
-	// held is what is in it, in the order it was put in. An object in a locker is carried
-	// (ObjectComponent.Carried) and has no body, as one in an inventory has none, so that it
-	// is in exactly one of the floor, an inventory, and a locker.
-	held []entity.Entity
+	// slots is what is in each slot, from the first. It is as long as the last slot that holds
+	// something, and a slot past its end is empty, so that the number of slots can be tuned
+	// while the world runs. An object in a slot is carried (ObjectComponent.Carried) and has
+	// no body, as one in an inventory has none, so that it is in exactly one of the floor, an
+	// inventory, and a slot of a locker.
+	slots []LockerSlot
+}
+
+// LockerSlot is one slot of a receiving locker: the object in it, if Filled.
+type LockerSlot struct {
+	Object entity.Entity
+	Filled bool
 }
 
 // FixtureProblem says why a tile that was to be a locker or a terminal is not.
@@ -87,11 +98,12 @@ func (w *World) setPieceOn(tile maps.Tile) bool {
 }
 
 // Lockers returns the receiving lockers, in the order they were added. What each holds is
-// asked of the world (LockerHolds).
+// asked of the world (LockerSlots).
 func (w *World) Lockers() []Locker {
 	lockers := make([]Locker, len(w.lockers))
 	for i, locker := range w.lockers {
 		lockers[i] = *locker
+		lockers[i].slots = slices.Clone(locker.slots)
 	}
 
 	return lockers
@@ -108,54 +120,180 @@ func (w *World) lockerOn(tile maps.Tile) (*Locker, bool) {
 	return nil, false
 }
 
-// LockerHolds returns what the locker on a tile holds, in the order it was put in, and nil if
-// there is no locker there or it is empty.
-func (w *World) LockerHolds(tile maps.Tile) []entity.Entity {
+// filled returns true if a slot holds an object.
+func (l *Locker) filled(slot int) bool {
+	return slot >= 0 && slot < len(l.slots) && l.slots[slot].Filled
+}
+
+// firstFilled returns the first slot that holds an object, and false if none does.
+func (l *Locker) firstFilled() (int, bool) {
+	for i, slot := range l.slots {
+		if slot.Filled {
+			return i, true
+		}
+	}
+
+	return 0, false
+}
+
+// slotFree returns true if a slot can be put an object in: it is one of the slots the tuning
+// gives the locker, and it is empty. A slot past the tuned number that still holds an object
+// (the number was lowered since) can be emptied and not filled again.
+func (w *World) slotFree(l *Locker, slot int) bool {
+	return slot >= 0 && slot < w.Tuning.Fixtures.LockerCapacity && !l.filled(slot)
+}
+
+// firstFree returns the first slot that an object can be put in, and false if every slot is
+// filled.
+func (w *World) firstFree(l *Locker) (int, bool) {
+	for i := range w.Tuning.Fixtures.LockerCapacity {
+		if !l.filled(i) {
+			return i, true
+		}
+	}
+
+	return 0, false
+}
+
+// put fills a slot, which must be free, with an object that has no body and is carried.
+func (l *Locker) put(slot int, object entity.Entity) {
+	for len(l.slots) <= slot {
+		l.slots = append(l.slots, LockerSlot{})
+	}
+
+	l.slots[slot] = LockerSlot{Object: object, Filled: true}
+}
+
+// take empties a filled slot, and returns what was in it.
+func (l *Locker) take(slot int) entity.Entity {
+	object := l.slots[slot].Object
+	l.slots[slot] = LockerSlot{}
+
+	for len(l.slots) > 0 && !l.slots[len(l.slots)-1].Filled {
+		l.slots = l.slots[:len(l.slots)-1]
+	}
+
+	return object
+}
+
+// LockerSlots returns the slots of the locker on a tile, from the first: as many as the tuning
+// gives it, or more while a slot past that number still holds an object. It returns nil if
+// there is no locker there.
+func (w *World) LockerSlots(tile maps.Tile) []LockerSlot {
 	locker, ok := w.lockerOn(tile)
-	if !ok || len(locker.held) == 0 {
+	if !ok {
 		return nil
 	}
 
-	return append([]entity.Entity(nil), locker.held...)
+	slots := make([]LockerSlot, max(w.Tuning.Fixtures.LockerCapacity, len(locker.slots)))
+	copy(slots, locker.slots)
+
+	return slots
 }
 
-// CanStow returns true if a scientist can put what they carried last in the locker on a tile:
-// they are up and carry something, and the locker has room.
-func CanStow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+// LockerHolds returns the objects that the locker on a tile holds, in the order of their slots,
+// and nil if there is no locker there or it is empty.
+func (w *World) LockerHolds(tile maps.Tile) []entity.Entity {
+	locker, ok := w.lockerOn(tile)
+	if !ok {
+		return nil
+	}
+
+	var held []entity.Entity
+	for _, slot := range locker.slots {
+		if slot.Filled {
+			held = append(held, slot.Object)
+		}
+	}
+
+	return held
+}
+
+// carries returns the index in the inventory of a scientist of an object they carry, and
+// false if they are not up, have no inventory, or do not carry it.
+func (w *World) carries(scientist, object entity.Entity) (*InventoryComponent, int, bool) {
+	if w.Fallen(scientist) {
+		return nil, 0, false
+	}
+
+	inventoryComponent, ok := w.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return nil, 0, false
+	}
+
+	i := slices.Index(inventoryComponent.Items, object)
+	return inventoryComponent, i, i >= 0
+}
+
+// CanStowAt returns true if a scientist can put an object they carry in a slot of the locker on
+// a tile: they are up and carry it, and the slot is one of the locker's and is empty.
+func CanStowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.Entity, slot int) bool {
 	locker, ok := ctx.lockerOn(tile)
-	if !ok || len(locker.held) >= ctx.Tuning.Fixtures.LockerCapacity || ctx.Fallen(scientist) {
+	if !ok || !ctx.slotFree(locker, slot) {
 		return false
 	}
 
-	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	return ok && len(inventoryComponent.Items) > 0
+	_, _, carried := ctx.carries(scientist, object)
+	return carried
 }
 
-// Stow puts the object that a scientist picked up last in the locker on a tile. It returns
-// false, and does nothing, if they cannot (CanStow). How near they are is not asked.
-func Stow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
-	if !CanStow(ctx, scientist, tile) {
+// StowAt puts an object a scientist carries in a slot of the locker on a tile. It returns
+// false, and does nothing, if they cannot (CanStowAt). How near they are is not asked.
+func StowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.Entity, slot int) bool {
+	if !CanStowAt(ctx, scientist, tile, object, slot) {
 		return false
 	}
 
 	locker, _ := ctx.lockerOn(tile)
-	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok {
-		return false
-	}
-
-	last := len(inventoryComponent.Items) - 1
-	locker.held = append(locker.held, inventoryComponent.Items[last])
-	inventoryComponent.Items = inventoryComponent.Items[:last]
+	inventoryComponent, i, _ := ctx.carries(scientist, object)
+	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, i, i+1)
+	locker.put(slot, object)
 
 	return true
 }
 
-// CanRetrieve returns true if a scientist can take the object that was put in the locker on a
-// tile last: it holds something, and they are up and have room to carry it.
-func CanRetrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+// CanStow returns true if a scientist can put what they carried last in the locker on a tile,
+// in the first slot that is empty: they are up and carry something, and the locker has a slot
+// free. It is what Put in on the ring asks.
+func CanStow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+	_, _, ok := stowFirst(ctx, scientist, tile)
+	return ok
+}
+
+// stowFirst returns what Put in on the ring would do: the object that a scientist picked up
+// last, and the first empty slot of the locker on a tile.
+func stowFirst(ctx *World, scientist entity.Entity, tile maps.Tile) (entity.Entity, int, bool) {
 	locker, ok := ctx.lockerOn(tile)
-	if !ok || len(locker.held) == 0 || ctx.Fallen(scientist) {
+	if !ok || ctx.Fallen(scientist) {
+		return entity.Entity{}, 0, false
+	}
+
+	slot, ok := ctx.firstFree(locker)
+	if !ok {
+		return entity.Entity{}, 0, false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok || len(inventoryComponent.Items) == 0 {
+		return entity.Entity{}, 0, false
+	}
+
+	return inventoryComponent.Items[len(inventoryComponent.Items)-1], slot, true
+}
+
+// Stow puts the object that a scientist picked up last in the first empty slot of the locker on
+// a tile. It returns false, and does nothing, if they cannot (CanStow). How near they are is
+// not asked.
+func Stow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+	object, slot, ok := stowFirst(ctx, scientist, tile)
+	return ok && StowAt(ctx, scientist, tile, object, slot)
+}
+
+// CanRetrieveFrom returns true if a scientist can take out what a slot of the locker on a tile
+// holds: the slot holds something, and they are up and have room to carry it.
+func CanRetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int) bool {
+	locker, ok := ctx.lockerOn(tile)
+	if !ok || !locker.filled(slot) || ctx.Fallen(scientist) {
 		return false
 	}
 
@@ -163,10 +301,10 @@ func CanRetrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	return ok && !ctx.InventoryFull(inventoryComponent)
 }
 
-// Retrieve takes the object that was put in the locker on a tile last into the inventory of a
-// scientist. It returns false, and does nothing, if they cannot (CanRetrieve).
-func Retrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
-	if !CanRetrieve(ctx, scientist, tile) {
+// RetrieveFrom takes what a slot of the locker on a tile holds into the inventory of a
+// scientist. It returns false, and does nothing, if they cannot (CanRetrieveFrom).
+func RetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int) bool {
+	if !CanRetrieveFrom(ctx, scientist, tile, slot) {
 		return false
 	}
 
@@ -176,18 +314,53 @@ func Retrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 		return false
 	}
 
-	last := len(locker.held) - 1
-	inventoryComponent.Items = append(inventoryComponent.Items, locker.held[last])
-	locker.held = locker.held[:last]
+	inventoryComponent.Items = append(inventoryComponent.Items, locker.take(slot))
 
 	return true
 }
 
-// Stock puts a new object of a kind in the locker on a tile, as if it had been handed in. It
-// returns false, and creates nothing, if there is no locker there or it is full.
+// CanRetrieve returns true if a scientist can take out what the first filled slot of the
+// locker on a tile holds. It is what Take out on the ring asks.
+func CanRetrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+	slot, ok := firstFilledOn(ctx, tile)
+	return ok && CanRetrieveFrom(ctx, scientist, tile, slot)
+}
+
+// Retrieve takes what the first filled slot of the locker on a tile holds into the inventory of
+// a scientist. It returns false, and does nothing, if they cannot (CanRetrieve).
+func Retrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
+	slot, ok := firstFilledOn(ctx, tile)
+	return ok && RetrieveFrom(ctx, scientist, tile, slot)
+}
+
+// firstFilledOn returns the first slot that holds something in the locker on a tile.
+func firstFilledOn(ctx *World, tile maps.Tile) (int, bool) {
+	locker, ok := ctx.lockerOn(tile)
+	if !ok {
+		return 0, false
+	}
+
+	return locker.firstFilled()
+}
+
+// Stock puts a new object of a kind in the first empty slot of the locker on a tile, as if it
+// had been handed in. It returns false, and creates nothing, if there is no locker there or it
+// has no slot free.
 func (w *World) Stock(tile maps.Tile, kind ObjectKind) bool {
 	locker, ok := w.lockerOn(tile)
-	if !ok || len(locker.held) >= w.Tuning.Fixtures.LockerCapacity {
+	if !ok {
+		return false
+	}
+
+	slot, ok := w.firstFree(locker)
+	return ok && w.StockAt(tile, kind, slot)
+}
+
+// StockAt puts a new object of a kind in a slot of the locker on a tile. It returns false, and
+// creates nothing, if there is no locker there or the slot is not one of its own or is filled.
+func (w *World) StockAt(tile maps.Tile, kind ObjectKind, slot int) bool {
+	locker, ok := w.lockerOn(tile)
+	if !ok || !w.slotFree(locker, slot) {
 		return false
 	}
 
@@ -196,7 +369,7 @@ func (w *World) Stock(tile maps.Tile, kind ObjectKind) bool {
 		objectComponent.Carried = true
 	}
 	w.PhysicsComponentManager.RemoveComponent(object)
-	locker.held = append(locker.held, object)
+	locker.put(slot, object)
 
 	return true
 }
@@ -217,6 +390,9 @@ func findLocker(ctx *World, from math.Vector, within float32) (Interactable, flo
 	return Interactable{Kind: InteractableLocker, Position: nearest.Position, Tile: nearest.Tile}, within, true
 }
 
+// lockerChoices is the ring of a locker, which is two places however many slots it has: Put in
+// and Take out act on the first slot that fits (the first empty one, the first filled one).
+// Choosing a slot is InteractAtSlot.
 func lockerChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	return append(choices,
 		Choice{Action: ActionStow, Enabled: CanStow(ctx, scientist, target.Tile)},
@@ -233,4 +409,37 @@ func actAtLocker(ctx *World, scientist entity.Entity, target Interactable, actio
 	}
 
 	return false
+}
+
+// slotPick is the slot, and for Put in the object, that a caller chose at a locker, in place of
+// the first that fits.
+type slotPick struct {
+	slot   int
+	object entity.Entity
+}
+
+// actAtLockerSlot does Put in or Take out at the slot that was chosen.
+func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, pick slotPick) bool {
+	switch action {
+	case ActionStow:
+		return StowAt(ctx, scientist, target.Tile, pick.object, pick.slot)
+	case ActionRetrieve:
+		return RetrieveFrom(ctx, scientist, target.Tile, pick.slot)
+	}
+
+	return false
+}
+
+// InteractAtSlot is Interact at a receiving locker, for Put in or Take out at the slot a caller
+// chose: Put in puts the object they chose, which must be one the scientist carries, in the
+// slot, and Take out takes out what the slot holds (object is not asked). It checks what
+// Interact does (the scientist is alive, over its cooldown, and in reach of the locker), and
+// that the ring offers the action, and then that the slot fits. It returns false, does nothing,
+// and costs no cooldown for any other action or kind of thing and for a slot that does not fit.
+func InteractAtSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, slot int, object entity.Entity) bool {
+	if target.Kind != InteractableLocker || (action != ActionStow && action != ActionRetrieve) {
+		return false
+	}
+
+	return interact(ctx, scientist, target, action, &slotPick{slot: slot, object: object})
 }
