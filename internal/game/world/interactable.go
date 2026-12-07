@@ -93,8 +93,9 @@ func (a Action) Label() string {
 }
 
 // Choice is an action that something offers, and whether it can be done as things stand.
-// What a thing offers does not change with its state, so that each action is always found
-// in the same place among the others.
+// How many a thing offers does not change with its state or with who asks, so that each
+// choice is always found in the same place among the others (TestAKindsRingKeepsItsLength).
+// What a place holds may follow the state.
 type Choice struct {
 	Action  Action
 	Enabled bool

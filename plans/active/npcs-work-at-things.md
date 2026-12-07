@@ -4,10 +4,7 @@ For: the feature "Npcs work at things" in [goals.md](../goals.md). The owner ask
 2026-12-06, as a prerequisite of
 [air-lock-doors-are-operated.md](./air-lock-doors-are-operated.md).
 
-**Blocked by**, before milestone 1 starts: milestone 1 of
-[interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since milestone
-1 here changes what `Interact` checks and is one place of the table and not seven cases; and
-milestone 1 of [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md),
+**Blocked by**, before milestone 1 starts: milestone 1 of [world-numbers-are-tuned-in-one-place.md](./world-numbers-are-tuned-in-one-place.md),
 since the cooldown moves into the world as a number of `world.Tuning`. Milestones 2 and 3 wait
 for nothing more.
 
@@ -153,8 +150,8 @@ Read against the code on 2026-12-07.
   and `Close` of an operated doorway. Taken as the simplest for the plans built on this one, by
   the owner's word of the same day to build what is simplest to build on. A table of what each
   kind of target offers (its label, whether it is offered, what it does) is
-  [interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), which comes
-  before milestone 1.
+  the table of kinds ([interaction.md](../../docs/explanation/interaction.md)), which is done.
+  Milestone 1 here changes what `Interact` checks, in one place of it.
 
 ## Open questions
 

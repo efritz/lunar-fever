@@ -37,9 +37,11 @@ everything that does not need a window, so it is tested without one:
   is given one: it moves to the body the player switches into. An npc cannot work at
   anything.
 - `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
-  scientist can do it as things stand. **What a thing offers does not change with its state**: a door always
-  offers `Lock` then `Unlock`, and the one that does not apply is disabled. An action is
-  then always in the same place on the menu. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
+  scientist can do it as things stand. **How many a thing offers does not change with its state
+  or with who asks**: a door always offers `Lock` then `Unlock`, and the one that does not apply
+  is disabled. A choice is then always in the same place on the menu. A test over the table
+  holds the length of each kind's ring, and not which action is in a place, which may follow the
+  state. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it
   ([world.md](./world.md#the-rover)). `Open` and `Close` work the switch of an operated
   doorway that is within reach of the rover, and are disabled where there is none, or the
@@ -59,8 +61,11 @@ everything that does not need a window, so it is tested without one:
   disabled.
 
 To add something to work at, add an `InteractableKind` and an entry to `interactableKinds`
-with how it is found, what it offers, and what its actions do. To add an action, add an
-`Action` with a `Label` and handle it in the entry that offers it.
+with how it is found, what it offers, and what its actions do, in the place in the table that
+is its place among ties, and a target for it in `TestAKindsRingKeepsItsLength`, which fails
+for a kind that has none. To add an action, add an `Action` with a `Label` and handle it in
+the entry that offers it; to add a choice to a kind, add it to the entry's `choices` and
+`act`, and keep the length of its ring whatever the state.
 
 ## The menu
 

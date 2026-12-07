@@ -4,10 +4,9 @@ For: the feature "The doors of an air lock are operated by hand" in [goals.md](.
 owner asked for it, 2026-12-06, and answered its questions on 2026-12-07.
 
 **Blocked by**, each before the milestone named starts:
-- milestones 1, 2, 4, and 5: milestone 1 of
-  [interactables-are-a-table-of-kinds.md](./interactables-are-a-table-of-kinds.md), since each
-  changes the choices of a door, and the door of an air lock is the one whose first place follows
-  its state;
+- milestones 1, 2, 4, and 5: nothing now, as interactables are a table of kinds
+  ([interaction.md](../../docs/explanation/interaction.md)). Each changes the choices of a door,
+  and the door of an air lock is the one whose first place follows its state;
 - milestone 3: milestone 3 of [npcs-work-at-things.md](./npcs-work-at-things.md), an npc that acts
   at a thing, and milestone 2 of [simulator-runs-a-whole-level.md](./simulator-runs-a-whole-level.md),
   so that a run of the default map has its four air locks in it;

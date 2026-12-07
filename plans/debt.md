@@ -78,11 +78,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   and counted down by the client (`internal/game/client/controls/interaction_system.go`). So a
   caller with no client, an npc or the simulator, can do an action from anywhere and at once.
   [active/npcs-work-at-things.md](./active/npcs-work-at-things.md)
-- The kinds of interactable are written as three chains of one case for each kind
-  (`InteractableInReach`, `AppendChoices`, and `Interact` in
-  `internal/game/world/interactable.go`), and `Interactable` has a field for each kind, which
-  `Same` compares. A new kind or choice is a case in each chain.
-  [active/interactables-are-a-table-of-kinds.md](./active/interactables-are-a-table-of-kinds.md)
 - Nothing in npc movement knows of an operated doorway, one with a switch: an npc plans through
   one that is shut as through any door that is not locked (`internal/game/world/npc/npc_update.go`
   asks only for locks), and waits at it until someone opens it. The default map has no switch
