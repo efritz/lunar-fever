@@ -33,6 +33,7 @@ type Air struct {
 func New(partition *rooms.Partition, tuning *Tuning) *Air {
 	return &Air{roomStates: newRoomStates(partition), tuning: tuning}
 }
+
 // PressureForce returns the force on a body at a point from every burst under way.
 func (a *Air) PressureForce(point math.Vector) math.Vector {
 	var force math.Vector
