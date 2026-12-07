@@ -27,6 +27,9 @@ type PathfindingComponent struct {
 	// counts as blocked. Zero means the default of the tuning (patience.default_ms).
 	Patience int64
 
+	// Work is the action the npc was told to do at a thing (Tell), and what became of it.
+	Work Work
+
 	Progress
 
 	destination destinationState

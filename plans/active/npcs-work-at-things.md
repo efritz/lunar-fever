@@ -122,7 +122,7 @@ Read against the code on 2026-12-07.
 
 - [x] 2026-12-07: The world checks an action when it applies it, and counts the cooldown.
 - [x] 2026-12-07: Every scientist has an `InteractionComponent`.
-- [ ] An npc can be told to do an action on a thing, and the first is a switch.
+- [x] 2026-12-07: An npc can be told to do an action on a thing, and the first is a switch.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -172,6 +172,16 @@ Read against the code on 2026-12-07.
   cooldown that `Interact` set when it took control, which is half a second it would wait out
   as an npc, and the reach of that update is drawn on it and not on the body entered.
 
+- 2026-12-07, milestone 3: the command is `npc.Tell(ctx, npc, target, action)` (`npc/work.go`, with
+  the step that carries it out, beside `commands.go`). The order and its answer are `Work` on the
+  `PathfindingComponent` (`WorkWalking`, then `WorkDone` or `WorkRefused`), where a test or whatever
+  chooses for the npc reads it. `Tell` returns false for anything but `Open` and `Close` at a
+  switch, and for a body with no pathfinding component. The npc walks as if sent to the mesh point
+  nearest the thing (`ClosestPoint`), and asks `Interact` once the walk has ended and it is
+  below `StandingSpeed`. A thing with no mesh point within `InteractionReach` is refused with no
+  walk. An npc sent elsewhere (a new `Target`), or that falls, drops the order: the first as
+  `WorkNone`, the second as `WorkRefused`. Most conservative choices, since the plan says no more.
+
 ## Open questions
 
 None now.
@@ -181,6 +191,9 @@ None now.
 - 2026-12-07: a held door that the rules of an air lock refuse waits, and opens once they allow
   it (`door_opener_system.go`, which asks `mayOpen` of a held door). Found by reading the opener;
   what that means for an air lock is in the air lock plan.
+
+- 2026-12-07, milestone 3: an npc that never comes to rest (one swept by a burst of air) holds
+  `WorkWalking` until it does, as nothing times the order out. Left for what chooses the order.
 
 ## Where it went in docs
 
