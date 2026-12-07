@@ -98,17 +98,7 @@ var tools = []*tool{
 			fill(x+size/4, y+iconBarOffset(size), size/2, iconBar, iconDoorColor)
 		},
 	},
-	{
-		name: "Fixture",
-		hint: "Click floor to place a bench, or the top of a bench to remove it",
-		edits: func(items *maps.Items) edits.Toggle {
-			return edits.Toggle{Add: edits.AddFixture(maps.Fixtures[maps.FixtureBench], items), Remove: edits.RemoveFixture()}
-		},
-		icon: func(fill fillRect, x, y, size float32) {
-			fill(x, y, size, size, iconGroundColor)
-			fill(x+size/4, y+2, size/2, size-4, iconFixtureColor)
-		},
-	},
+	fixtureTool(maps.FixtureBench, "Bench", "bench"),
 	itemTool(maps.ItemCharge, "Charge", "Click floor to place a charge in the middle of the tile, or a charge to remove it"),
 	itemTool(maps.ItemPlayer, "Player", "Click floor for the player to start there, or the player's start to remove it"),
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
@@ -117,6 +107,35 @@ var tools = []*tool{
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 	itemTool(maps.ItemSwitch, "Switch", "Click floor beside a doorway to place its switch, which opens and closes it, or a switch to remove it"),
 	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent, which joins the earliest end with none. Click an end to remove it"),
+	itemTool(maps.ItemSurface, "Surface", "Click floor of a room with a hole in its hull to make it the surface, which starts with no air, or its marker to remove it"),
+	fixtureTool(maps.FixtureChair, "Chair", "chair"),
+	fixtureTool(maps.FixtureGiantThing, "Giant thing", "giant thing"),
+	fixtureTool(maps.FixtureCrate, "Crate", "crate"),
+	fixtureTool(maps.FixtureLocker, "Locker", "locker"),
+	fixtureTool(maps.FixtureConsole, "Console", "console"),
+	fixtureTool(maps.FixtureTable, "Table", "table"),
+}
+
+// fixtureTool returns the tool that places a fixture, with its top left corner on the tile
+// clicked, and takes away one of that kind, by the tile of its top left corner. Its button is
+// a shape of the size of the fixture on a tile of floor. The name is of the tool and the noun
+// is what its hint calls the fixture.
+func fixtureTool(bit maps.FixtureBit, name, noun string) *tool {
+	fixture := maps.Fixtures[bit]
+
+	return &tool{
+		name: name,
+		hint: "Click floor to place a " + noun + ", or the top left of a " + noun + " to remove it",
+		edits: func(items *maps.Items) edits.Toggle {
+			return edits.Toggle{Add: edits.AddFixture(fixture, items), Remove: edits.RemoveFixture(fixture)}
+		},
+		icon: func(fill fillRect, x, y, size float32) {
+			// A tile is half the button, so that the largest fixture fills it.
+			w, h := size*float32(fixture.TileWidth)/2-4, size*float32(fixture.TileHeight)/2-4
+			fill(x, y, size, size, iconGroundColor)
+			fill(x+(size-w)/2, y+(size-h)/2, w, h, iconFixtureColor)
+		},
+	}
 }
 
 // itemTool returns the tool that places an item of a kind in the middle of a tile and takes
@@ -144,7 +163,7 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
-	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch:
+	case maps.ItemAirLock, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface:
 		return tileSize / 2
 	default:
 		return 16

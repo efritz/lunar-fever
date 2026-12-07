@@ -44,11 +44,12 @@ func AddFixture(fixture maps.Fixture, items *maps.Items) Edit {
 	}
 }
 
-// RemoveFixture takes away the fixture whose top left corner is on a tile.
-func RemoveFixture() Edit {
+// RemoveFixture takes away the fixture of the given kind whose top left corner is on a tile,
+// and leaves a fixture of another kind where it is.
+func RemoveFixture(of maps.Fixture) Edit {
 	return Edit{
 		affected: func(m *maps.TileMap, row, col int) []maps.Tile {
-			if fixture, ok := m.GetFixture(row, col); ok {
+			if fixture, ok := m.GetFixture(row, col); ok && fixture.Bit == of.Bit {
 				return pointsForFixture(row, col, fixture)
 			}
 
