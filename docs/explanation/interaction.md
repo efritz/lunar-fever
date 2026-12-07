@@ -71,13 +71,21 @@ everything that does not need a window, so it is tested without one:
   when the player cannot move (`world.CanPossess`: at the wheel of the rover).
 - **A receiving locker and a terminal are set pieces**: each is placed as an item on a tile of
   free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`), as a
-  switch is, and measured to the middle of its tile. A locker offers `Put in` then `Take out`.
-  `Put in` takes the object the scientist picked up last (as `Drop` does) into the locker, and
-  is disabled for a scientist who carries nothing and while the locker holds
-  `Tuning.Fixtures.LockerCapacity` (8); `Take out` gives them the object put in last, and is
-  disabled while the locker is empty and for a scientist with no room. An object in a locker has
-  no body and is carried, so it is in exactly one of the floor, an inventory, and a locker
-  (`world.LockerHolds` says what is in one, and the console's `what` names it). A terminal
+  switch is, and measured to the middle of its tile. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
+  each holding one object or none, and offers `Put in` then `Take out`, two places however many
+  slots it has, since a ring keeps its length. `Put in` takes the object the scientist picked
+  up last (as `Drop` does) into the first empty slot, and is disabled for a scientist who
+  carries nothing and while every slot is filled; `Take out` gives them what the first filled
+  slot holds, and is disabled while the locker is empty and for a scientist with no room. The
+  ring is the quick path and the one an npc is told (`npc.Tell`); **a slot is chosen by
+  `world.InteractAtSlot`** (`Put in` of an object the scientist carries into a slot, or `Take
+  out` of a slot), which is `Interact` with the same checks and the same cooldown, and
+  `StowAt` and `RetrieveFrom` are the checked changes under it (`CanStowAt`,
+  `CanRetrieveFrom`). A slot past a lowered `LockerCapacity` that still holds an object can
+  be taken out and not filled again. An object in a slot has no body and is carried, so it is
+  in exactly one of the floor, an inventory, and a slot of a locker (`world.LockerSlots` says
+  what is in each, `world.LockerHolds` lists the objects in the order of the slots, and the
+  console's `what` names them). A terminal
   offers `Look up` alone, always possible for a scientist who is up. When the body the player
   holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how
   many scientists alive carry a badge that names it, and where it goes) over the window, in the

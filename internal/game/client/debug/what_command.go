@@ -123,21 +123,30 @@ func describeObject(object *world.ObjectComponent) string {
 	return line
 }
 
-// describeLocker says what a receiving locker holds, which is how someone who did not hand
-// something in finds where it went.
+// describeLocker says which slots of a receiving locker hold what, counted from 1, and how many
+// are empty, which is how someone who did not hand something in finds where it went.
 func describeLocker(w *world.World, locker world.Locker) string {
+	slots := w.LockerSlots(locker.Tile)
+
 	var names []string
-	for _, item := range w.LockerHolds(locker.Tile) {
-		if object, ok := w.ObjectComponentManager.GetComponent(item); ok {
-			names = append(names, strings.ToLower(object.Kind.Name()))
+	for i, slot := range slots {
+		if !slot.Filled {
+			continue
 		}
+
+		name := "?"
+		if object, ok := w.ObjectComponentManager.GetComponent(slot.Object); ok {
+			name = strings.ToLower(object.Kind.Name())
+		}
+
+		names = append(names, fmt.Sprintf("%d %s", i+1, name))
 	}
 
 	if len(names) == 0 {
-		return "receiving locker: empty"
+		return fmt.Sprintf("receiving locker: empty, %d slots", len(slots))
 	}
 
-	return "receiving locker: holding " + strings.Join(names, ", ")
+	return fmt.Sprintf("receiving locker: slot %s (%d of %d empty)", strings.Join(names, ", slot "), len(slots)-len(names), len(slots))
 }
 
 func describeDoor(door *world.DoorComponent) string {

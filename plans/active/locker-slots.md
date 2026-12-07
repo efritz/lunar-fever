@@ -142,7 +142,7 @@ still shows it.
 
 ## Progress
 
-- [ ] The world has slots: chosen put and take, `InteractAtSlot`, `npc.TellAtSlot`,
+- [x] 2026-12-07: The world has slots: chosen put and take, `InteractAtSlot`, `npc.TellAtSlot`,
   the console's `stock` and `what`, and the tests.
 - [ ] A panel at the locker, with the mouse and the keys. Waits for the menu overhaul.
 - [ ] The ring says so, once the panel has been played.
@@ -217,9 +217,9 @@ Each is answered with a recommendation, for the owner to keep or change.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/interaction.md`: the locker's slots, the ring's first fit, the chosen
+- [x] `docs/explanation/interaction.md`: the locker's slots, the ring's first fit, the chosen
   slot (`InteractAtSlot`), and why the ring does not grow.
-- [ ] `docs/explanation/navigation.md`: `npc.TellAtSlot`.
+- [x] `docs/explanation/navigation.md`: `npc.TellAtSlot`.
 - [ ] `docs/explanation/client.md`: the console's `stock <kind> [slot]` and `what`, and the
   panel (milestone 2).
 - [ ] `docs/reference/controls.md`: the key that opens the panel and the panel's keys

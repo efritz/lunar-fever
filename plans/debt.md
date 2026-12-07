@@ -48,9 +48,9 @@ says a release does not cover. Each waits on the owner or on a machine:
   [explanation/client.md](../docs/explanation/client.md#drawing)
 - The vent grate is still drawn as a square and bars, and not as the sprite of its item.
   `internal/game/client/render/vent_render_system.go`
-- A receiving locker is a stack: `Take out` gives the object put in last, and the menu names no
-  contents, so what is in one is read with `what` in the console.
-  [explanation/interaction.md](../docs/explanation/interaction.md)
+- The slots of a receiving locker are chosen only by the console and by `npc.TellAtSlot`: the
+  ring's `Put in` and `Take out` act on the first slot that fits, and no menu names the contents,
+  so what is in one is read with `what` in the console. [locker-slots.md](./active/locker-slots.md)
 - The case, badge, and keycard are not placed in the default map, since an object shifts the ids
   of the entities after it and the golden hashes with them; the editor places a keycard on the
   floor only, so no npc starts with one but by `Spawn.Carries`.

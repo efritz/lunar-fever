@@ -2,6 +2,7 @@ package debug
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -90,15 +91,24 @@ func objectKindNames() string {
 }
 
 // runStock puts a new object of a kind in the receiving locker nearest the mouse, within
-// pickDistance, as if it had been handed in.
+// pickDistance, as if it had been handed in: in the first empty slot, or in the slot that is
+// named, counted from 1.
 func runStock(c *commandContext, args []string) string {
-	if len(args) != 1 {
-		return "stock takes a kind: " + objectKindNames()
+	if len(args) < 1 || len(args) > 2 {
+		return "stock takes a kind, and a slot if you want one: " + objectKindNames()
 	}
 
 	kind, ok := world.ObjectKindNamed(args[0])
 	if !ok {
 		return fmt.Sprintf("no kind of object is called %q: %s", args[0], objectKindNames())
+	}
+
+	slot := 0
+	if len(args) == 2 {
+		var err error
+		if slot, err = strconv.Atoi(args[1]); err != nil || slot < 1 {
+			return fmt.Sprintf("a slot is a number from 1, and not %q", args[1])
+		}
 	}
 
 	var (
@@ -117,11 +127,19 @@ func runStock(c *commandContext, args []string) string {
 		return "no receiving locker near the mouse"
 	}
 
-	if !c.World.Stock(found.Tile, kind) {
-		return "that locker is full"
+	if slot == 0 {
+		if !c.World.Stock(found.Tile, kind) {
+			return "that locker is full"
+		}
+
+		return "stocked " + strings.ToLower(kind.Name())
 	}
 
-	return "stocked " + strings.ToLower(kind.Name())
+	if !c.World.StockAt(found.Tile, kind, slot-1) {
+		return fmt.Sprintf("slot %d of that locker is filled, or is not one of its slots", slot)
+	}
+
+	return fmt.Sprintf("stocked %s in slot %d", strings.ToLower(kind.Name()), slot)
 }
 
 func runEmpty(c *commandContext, _ []string) string {

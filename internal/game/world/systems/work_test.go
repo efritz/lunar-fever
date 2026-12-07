@@ -161,6 +161,55 @@ func TestAnNpcPutsACaseInALockerAndAnotherTakesItOut(t *testing.T) {
 	assert.Equal(t, npc.WorkRefused, collector.Path.Work.State)
 }
 
+// An npc is told which slot to put a case in, and another which slot to take out of: the slots
+// between are left as they were, and a slot that is filled or empty by the time the npc asks
+// refuses the order.
+func TestAnNpcPutsACaseInTheSlotItWasToldAndAnotherTakesOutThatOne(t *testing.T) {
+	scene := worldtest.NewScene(maps.NewAirLockTestMap())
+	lockerTile := maps.Tile{Row: 3, Col: 8}
+	require.NoError(t, scene.World.AddLocker(lockerTile))
+	require.True(t, scene.World.StockAt(lockerTile, world.ObjectCharge, 0))
+
+	target, ok := world.InteractableInReach(scene.World, maps.TileCenter(lockerTile.Row, lockerTile.Col))
+	require.True(t, ok)
+	require.Equal(t, world.InteractableLocker, target.Kind)
+
+	depositor := scene.AddNpc(maps.TileCenter(3, 6))
+	object, ok := world.CreateCarriedObject(scene.World, world.ObjectCase, depositor.Entity)
+	require.True(t, ok)
+
+	assert.False(t, npc.TellAtSlot(scene.World, depositor.Entity, world.Interactable{Kind: world.InteractableSwitch}, world.ActionOpenDoor, 0, object), "only a locker has slots")
+	assert.Equal(t, npc.WorkNone, depositor.Path.Work.State)
+
+	// Slot 0 is filled by the time it asks, and the order is refused
+	require.True(t, npc.TellAtSlot(scene.World, depositor.Entity, target, world.ActionStow, 0, object))
+	settle(t, scene, depositor)
+	assert.Equal(t, npc.WorkRefused, depositor.Path.Work.State)
+
+	require.True(t, npc.TellAtSlot(scene.World, depositor.Entity, target, world.ActionStow, 5, object))
+	settle(t, scene, depositor)
+	assert.Equal(t, npc.WorkDone, depositor.Path.Work.State)
+
+	slots := scene.World.LockerSlots(lockerTile)
+	assert.True(t, slots[0].Filled, "the charge is where it was")
+	assert.Equal(t, object, slots[5].Object)
+	assert.Len(t, scene.World.LockerHolds(lockerTile), 2)
+
+	npc.SendTo(scene.World, maps.TileCenter(3, 6))
+	scene.Run(1500)
+
+	collector := scene.AddNpc(maps.TileCenter(1, 6))
+	require.True(t, npc.TellAtSlot(scene.World, collector.Entity, target, world.ActionRetrieve, 5, object))
+	settle(t, scene, collector)
+	assert.Equal(t, npc.WorkDone, collector.Path.Work.State)
+
+	slots = scene.World.LockerSlots(lockerTile)
+	assert.True(t, slots[0].Filled)
+	assert.False(t, slots[5].Filled)
+	inventory, _ := scene.World.InventoryComponentManager.GetComponent(collector.Entity)
+	assert.Contains(t, inventory.Items, object)
+}
+
 func TestAnNpcLooksUpATerminalAndIsToldOnlyWhatItCanDoThere(t *testing.T) {
 	scene := worldtest.NewScene(maps.NewAirLockTestMap())
 	terminalTile := maps.Tile{Row: 1, Col: 8}
