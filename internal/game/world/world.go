@@ -56,6 +56,13 @@ type World struct {
 	airLocks     []*AirLock
 	airLockDoors map[maps.EdgeRef]airLockDoor
 
+	// airLockNodes says which doorway of an air lock each doorway node of the navigation graph
+	// is, by the first edge of the doorway, and is worked out when it is asked for after the
+	// air locks or the mesh have changed (airLockNodesBuild is the build of the mesh it was
+	// worked out for, and zero before it was).
+	airLockNodes      map[int]maps.EdgeRef
+	airLockNodesBuild int
+
 	// switches are the controls of the operated doorways, in the order they were added.
 	switches []Switch
 

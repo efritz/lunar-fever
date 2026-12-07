@@ -30,6 +30,9 @@ type PathfindingComponent struct {
 	// Work is the action the npc was told to do at a thing (Tell), and what became of it.
 	Work Work
 
+	// door is the doorway of an air lock that the npc has opened on its way, and is to shut.
+	door doorOrder
+
 	Progress
 
 	destination destinationState

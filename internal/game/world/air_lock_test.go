@@ -99,6 +99,56 @@ func TestAChamberThatLosesADoorIsNoAirLock(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestTheDoorsOfAnAirLockAreOperated(t *testing.T) {
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	assert.False(t, ctx.doorOnComponent(t, doorIn).Operated, "a door is not operated before it is a door of an air lock")
+
+	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
+	assert.True(t, ctx.doorOnComponent(t, doorIn).Operated)
+	assert.True(t, ctx.doorOnComponent(t, doorOut).Operated)
+}
+
+func TestADoorwayThatStopsBeingAnAirLocksIsOperatedOnlyByASwitch(t *testing.T) {
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
+	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 1, Col: 6}))
+	require.True(t, SetDoorHeld(ctx, doorOut, true))
+
+	// A chamber that has lost its inner door is no air lock, and the doorway out is left with
+	// its switch
+	require.True(t, Breach(ctx, doorIn.Row, doorIn.Col, doorIn.Edge))
+	require.Empty(t, ctx.AirLocks())
+	assert.True(t, ctx.doorOnComponent(t, doorOut).Operated)
+	assert.True(t, ctx.DoorHeld(doorOut))
+}
+
+func TestADoorwayThatLosesItsAirLockAndHasNoSwitchIsNotHeld(t *testing.T) {
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
+	require.True(t, SetDoorHeld(ctx, doorOut, true))
+
+	require.True(t, Breach(ctx, doorIn.Row, doorIn.Col, doorIn.Edge))
+	assert.False(t, ctx.doorOnComponent(t, doorOut).Operated)
+	assert.False(t, ctx.DoorHeld(doorOut), "nothing asked for it now that it is no air lock's, and it is shut by the opener")
+}
+
+func TestADoorwayNodeOfAnAirLockIsFoundByItsNode(t *testing.T) {
+	ctx := newAirLockWorld(maps.NewAirLockTestMap())
+	_, found := ctx.AirLockDoorwayAt(0)
+	assert.False(t, found, "no air lock yet")
+
+	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
+
+	var doorways []maps.EdgeRef
+	for node, graphNode := range ctx.Base.NavigationGraph.Nodes {
+		if edge, ok := ctx.AirLockDoorwayAt(node); ok {
+			assert.True(t, graphNode.Door)
+			doorways = append(doorways, edge)
+		}
+	}
+	assert.ElementsMatch(t, []maps.EdgeRef{doorIn, doorOut}, doorways)
+}
+
 func TestAChamberThatMergesWithARoomOfItsOwnIsNoAirLock(t *testing.T) {
 	// A closet beside the chamber, with a door of its own, is a third doorway once the wall
 	// between is gone.
