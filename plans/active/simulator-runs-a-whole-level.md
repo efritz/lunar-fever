@@ -94,7 +94,7 @@ Read against the code on 2026-12-07.
 ## Progress
 
 - [x] 2026-12-07: What a level places, but for who is in it, is one function.
-- [ ] The simulator runs on a level.
+- [x] 2026-12-07: The simulator runs on a level.
 - [ ] A scenario places items as a level does.
 - [ ] The command runs the scenarios that need a map of their own.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -109,8 +109,29 @@ Read against the code on 2026-12-07.
 - 2026-12-07, milestone 1: the split is `PlaceOccupants` (player, npcs) and `PlaceBase`
   (everything else, returning the problems); `Populate` stays and calls the first and then the
   second, so the game and its tests are unchanged and every entity keeps its id.
+- 2026-12-07, milestone 2: `simulation.New` is given a `level.Level`, and `simulation.OnMap` is
+  `New` of a level of its tiles alone, which the tests use so that none had to build a `Level`.
+  `systems.NewWorldWith` is `NewWorld` with the placing of the bodies of the map given to it,
+  because `PlaceBase` makes them itself and must do so before the systems are initialized. A run
+  that forks for a breach forks the level, with a clone of its tile map. The problems of the level
+  are `Simulation.Problems`, which the command prints to stdout as `level: <problem>`, so that
+  they are part of the text two runs are compared by.
 
 ## Discoveries
+
+- 2026-12-07, milestone 2: the runs of `-map default` change because of the charges, and only
+  them: with the rovers, air locks, vents, and surface left out the runs are as before, and
+  leaving out the charges gives the old picks. A charge is a small body that an npc shoves, and
+  it is among the obstacles of the simulator, so a random point near one is not taken and every
+  random scenario of a seed walks somewhere else. `-random 6 -crowd 9 -mixed` (run A of
+  `profiling.md`) is now 27,222 updates and not 36,013; run C is 45,000 as before.
+- 2026-12-07, milestone 2: a scenario that does not fork leaves the charges and rovers where the
+  npcs shoved them, so a later scenario starts on a changed base. And on the default map a
+  scenario in which the npc replanned (planned much more than it traveled) is followed by
+  scenarios that never move (`traveled 0, planned 0`) and that arrive when run alone with
+  `-scenario`. The old build does the same (`random-20` of `-map default -fixed=false -random 20`,
+  after `random-19` replanned), so something that `PathfindingComponent.Reset` does not clear
+  carries over. The charges make it show in 17 of 20 scenarios of that run. Not fixed here.
 
 - 2026-12-07: the occupants have to be placed first for the ids to stay, since the rovers come
   after the npcs and the bodies of the map after the rovers; a base placed alone, as the

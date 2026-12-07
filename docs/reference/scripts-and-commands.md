@@ -56,7 +56,7 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-out`              | `lunar-fever-simulation` in the temp directory | directory the images go to                                              |
 | `-scenario`         | all                                  | runs only the scenario of this name                                               |
 | `-closeups`         | 3                                    | most contact closeups per scenario                                                |
-| `-map`              | the built-in test map                | a tile map file, or `default` for the game's default map (random scenarios only)  |
+| `-map`              | the built-in test map                | a map file saved from the editor, or `default` for the game's default level (random scenarios only). The base of the level is placed: its rovers, charges, air locks, switches, surface, and vents, and not its player or npcs. What is wrong with it is printed first, as `level: <problem>` |
 | `-random`           | 0                                    | extra scenarios between random points of the mesh                                 |
 | `-seed`             | 1                                    | seed for the random scenarios                                                     |
 | `-crowd`            | 0                                    | extra npcs walking between random points in each random scenario                  |

@@ -9,7 +9,10 @@ about it.
 
 A change here is checked with the simulator: run `cmd/simulate` with `-random` and `-crowd`,
 each with a count (`-random 20 -crowd 12`), before and after and compare the text
-([profiling.md](./profiling.md)). The packages named
+([profiling.md](./profiling.md)). A run of `-map default` has the base of the default level in it
+(its rovers, charges, air locks, surface, and vents, as the game places them, but not its npcs),
+so its charges and rovers are bodies to walk around and can be shoved from one scenario to the next.
+The packages named
 here are held to determinism ([layering.md](../reference/layering.md#determinism)).
 
 - `internal/game/maps/navmesh` is the navigation mesh and knows nothing of entities. `navmesh.Construct` (`base.go`) builds it from the tile map and is the one place that numbers its triangles. The stages are in `partition.go`, each in a file of its name: flood fill the floor into the places a body can walk between (`traverse.go`), leave out the tiles under fixtures, make a polygon of each tile, merge them where no wall or door is between (`merge.go`), drop the points along straight sides (`simplify.go`), subtract the walls and doors, each inflated by the inset (`subtract.go`; walls are joined into straight runs first, and all that are near a polygon are taken from it at once, or one at a time where that would divide it or leave a hole), split polygons where they meet partway along a side (`split.go`), and triangulate (`triangulate.go`). `navigation_graph.go` connects the triangles and adds one node per doorway. Doors side by side are one doorway and one node, crossed through its middle. `Base.Rebuild` is `Construct` for a map that differs from the one the base was built from by what stands on one edge: it gives the same base, and triangulates only the rooms with one of the six tiles that touch the edge, which are all that a wall or door on it can reach ([rooms.md](./rooms.md#breaching-a-wall)). A map with no wall or door left on it is built whole.

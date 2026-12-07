@@ -449,9 +449,11 @@ floor or not.
   entity: `World.AddAirLock` finds the doorways of the room of each from the doors
   ([rooms.md](./rooms.md#air-locks)). `PlaceBase` (and so `Populate`) returns what is wrong with a level that does
   not stop it, an air lock between other than two doorways, and the game prints each.
-- The simulator does not use a `Level`. It makes the bodies of the map first and then its
-  own npcs, so what it prints moves with the order inside `CreateMapBodies` and not with
-  `Populate`.
+- The simulator places the base of a level and not who is in it. `simulation.New` is given a
+  `Level` and calls `PlaceBase` (`systems.NewWorldWith`, before the systems are initialized), then
+  makes its own actors, so what it prints moves with the order of `PlaceBase` and not with
+  the player or the npcs of the level. What `PlaceBase` says is wrong with the level is
+  `Simulation.Problems`, and `cmd/simulate` prints each before its runs.
 - `map.dat` is the map the editor saves, read from the working directory by
   `internal/game/client/savedmap` and by nothing else. Only
   `internal/game/client/gameplay/gameplay.go` decides which level is played: the default one

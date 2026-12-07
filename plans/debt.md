@@ -103,10 +103,9 @@ says a release does not cover. Each waits on the owner or on a machine:
   are not counted for a game that is not yet lost
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.
-- `cmd/simulate` reads no items from a map file, and `-map default` is the tiles of the default
-  level without its air locks, switches, vents, surface, rovers, or charges. It cannot run
-  `simulation.AirLockScenarios`, which are of `maps.NewAirLockTestMap`, and runs the vent
-  scenario of `-poison` on the test map only.
+- `cmd/simulate` cannot run `simulation.AirLockScenarios`, which are of
+  `maps.NewAirLockTestMap`, and runs the vent scenario of `-poison` on the test map only. A
+  scenario places air locks and vents by fields of its own and not as a level does.
   [active/simulator-runs-a-whole-level.md](./active/simulator-runs-a-whole-level.md)
 - The cost of `Motes.Carry` is not measured with `cmd/scale`.
 - The motes, air locks, and vents are built to work first, and not for speed: each is to be
