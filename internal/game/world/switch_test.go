@@ -143,6 +143,7 @@ func TestTheDriverOpensAndShutsADoorFromTheSwitch(t *testing.T) {
 
 	require.True(t, Interact(ctx, player, target, ActionOpenDoor))
 	assert.True(t, ctx.DoorHeld(doorIn))
+	rest(ctx, player)
 	assert.False(t, Interact(ctx, player, target, ActionOpenDoor), "a doorway that is held open cannot be asked again")
 
 	require.True(t, Interact(ctx, player, target, ActionCloseDoor))

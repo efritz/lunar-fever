@@ -81,6 +81,21 @@ func TestPoisonKeySystemReleasesAPuffUnderTheMouse(t *testing.T) {
 	assert.Equal(t, 2*poisonPuff, ctx.Motes.Count(motes.Poison))
 }
 
+// countingSystem is the interaction system run as it is in the game: after the world has
+// counted the cooldown down, which the system leaves to it.
+type countingSystem struct {
+	cooldown, interaction system.System
+}
+
+func newInteractionSystem(ctx *client.GameContext) system.System {
+	return countingSystem{world.NewInteractionCooldownSystem(ctx.World), NewInteractionSystem(ctx)}
+}
+
+func (s countingSystem) Process(elapsedMs int64) {
+	s.cooldown.Process(elapsedMs)
+	s.interaction.Process(elapsedMs)
+}
+
 // openMenu presses the interaction key and runs the system, and returns whether the menu
 // came up.
 func openMenu(ctx *client.GameContext, s system.System) bool {
@@ -102,7 +117,7 @@ func choose(ctx *client.GameContext, s system.System, x, y float32) {
 
 func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 	ctx, player := clienttest.DoorGameContext(t)
-	s := NewInteractionSystem(ctx)
+	s := newInteractionSystem(ctx)
 	door := clienttest.DoorMapDoor
 
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
@@ -131,14 +146,14 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 	assert.False(t, ctx.InteractionMenu.Open())
 	assert.True(t, ctx.DoorLocked(door))
 	assert.True(t, interaction.Interacting, "the player reaches for it")
-	assert.Equal(t, int64(interactionCooldown*1000), interaction.CooldownTimer)
+	assert.Equal(t, ctx.Tuning.Body.InteractionCooldownMs, interaction.CooldownTimer)
 
 	// The reach lasts a single update, and the menu stays down until the player is over it
 	s.Process(8)
 	assert.False(t, interaction.Interacting)
 	assert.False(t, openMenu(ctx, s), "cooling down")
 	clienttest.Release(ctx, glfw.KeyE)
-	s.Process(int64(interactionCooldown * 1000))
+	s.Process(ctx.Tuning.Body.InteractionCooldownMs)
 
 	// The door now offers to be unlocked, in the same place as before
 	require.True(t, openMenu(ctx, s))
@@ -150,7 +165,7 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 
 func TestInteractionSystemDoesNothingWhenNothingIsChosen(t *testing.T) {
 	ctx, player := clienttest.DoorGameContext(t)
-	s := NewInteractionSystem(ctx)
+	s := newInteractionSystem(ctx)
 	door := clienttest.DoorMapDoor
 
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
@@ -174,7 +189,7 @@ func TestInteractionSystemDoesNothingWhenNothingIsChosen(t *testing.T) {
 
 func TestInteractionMenuNeedsSomethingInReach(t *testing.T) {
 	ctx, player := clienttest.DoorGameContext(t)
-	s := NewInteractionSystem(ctx)
+	s := newInteractionSystem(ctx)
 
 	physics, ok := ctx.PhysicsComponentManager.GetComponent(player)
 	require.True(t, ok)
@@ -232,7 +247,7 @@ func TestPlayerStandsAndFacesWhatTheMenuIsOpenOn(t *testing.T) {
 func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	ctx, player := clienttest.GameContext(t)
 	rover := world.CreateRover(ctx.World, math.Vector{X: 400, Y: 400})
-	s := NewInteractionSystem(ctx)
+	s := newInteractionSystem(ctx)
 	rovers := world.NewRoverSystem(ctx.World)
 
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)

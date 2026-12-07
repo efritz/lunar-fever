@@ -72,12 +72,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   without the keys (an npc, a body of a group while it is not selected) wants the same action
   asked by name and applied by the world:
   [active/npcs-work-at-things.md](./active/npcs-work-at-things.md), milestone 1.
-- `world.Interact` checks only that an action is offered and enabled (`Choices`). That the one
-  who acts is alive, standing, over its cooldown, and in reach of the thing is checked by the
-  client before it calls (`client.Reach`, which asks `InteractableFor`), and the cooldown is set
-  and counted down by the client (`internal/game/client/controls/interaction_system.go`). So a
-  caller with no client, an npc or the simulator, can do an action from anywhere and at once.
-  [active/npcs-work-at-things.md](./active/npcs-work-at-things.md)
 - Nothing in npc movement knows of an operated doorway, one with a switch: an npc plans through
   one that is shut as through any door that is not locked (`internal/game/world/npc/npc_update.go`
   asks only for locks), and waits at it until someone opens it. The default map has no switch

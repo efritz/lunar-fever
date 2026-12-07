@@ -36,12 +36,12 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 46, "every number of the motes, of the body, of the rover, and of the air")
+	assert.Len(t, lines, 47, "every number of the motes, of the body, of the rover, and of the air")
 	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[27])
-	assert.Equal(t, "rover.straighten_rate = 3", lines[38])
-	assert.Equal(t, "air.refill_per_second = 0.05", lines[39])
+	assert.Equal(t, "rover.straighten_rate = 3", lines[39])
+	assert.Equal(t, "air.refill_per_second = 0.05", lines[40])
 	assert.Equal(t, "air.min_burst_strength = 0.02", lines[len(lines)-1])
 }
 

@@ -15,7 +15,7 @@ import (
 // and sets it down again with the drop key.
 func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 	ctx, player := clienttest.GameContext(t)
-	interaction := NewInteractionSystem(ctx)
+	interaction := newInteractionSystem(ctx)
 	drop := NewDropKeySystem(ctx)
 
 	inventory, ok := ctx.InventoryComponentManager.GetComponent(player)
@@ -63,7 +63,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 // bottom half of the ring.
 func TestPlayerArmsAChargeFromTheMenu(t *testing.T) {
 	ctx, _ := clienttest.GameContext(t)
-	interaction := NewInteractionSystem(ctx)
+	interaction := newInteractionSystem(ctx)
 
 	object := world.CreateObject(ctx.World, world.ObjectCharge, math.Vector{X: 150, Y: 100})
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)

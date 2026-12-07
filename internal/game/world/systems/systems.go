@@ -23,6 +23,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	manager.Add(world.NewHealthSystem(ctx), 0)
 	manager.Add(world.NewRoverImpactSystem(ctx), 0)
 
+	// Before the controllers, which are what call Interact, so that a reach lasts the update it
+	// is made in and the cooldown is counted from the update after.
+	manager.Add(world.NewInteractionCooldownSystem(ctx), 0)
+
 	for _, controller := range controllers {
 		manager.Add(controller, 0)
 	}

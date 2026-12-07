@@ -296,6 +296,7 @@ func TestRoverIsWorkedAtFromBesideItAndFromInside(t *testing.T) {
 	roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
 	require.True(t, ok)
 	roverPhysics.Body.Position = v(900, 900)
+	rest(ctx, player)
 	moved, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, v(900, 900), moved.Position)
@@ -304,6 +305,7 @@ func TestRoverIsWorkedAtFromBesideItAndFromInside(t *testing.T) {
 
 	other := createScientist(ctx, v(100, 200))
 	assert.False(t, Interact(ctx, other, moved, ActionExitRover), "nobody is put out of it by another")
+	rest(ctx, player)
 	assert.True(t, Interact(ctx, player, moved, ActionExitRover))
 
 	assert.Equal(t, "Enter", ActionEnterRover.Label())

@@ -121,7 +121,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] The world checks an action when it applies it, and counts the cooldown.
+- [x] 2026-12-07: The world checks an action when it applies it, and counts the cooldown.
 - [ ] Every scientist has an `InteractionComponent`.
 - [ ] An npc can be told to do an action on a thing, and the first is a switch.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -152,6 +152,21 @@ Read against the code on 2026-12-07.
   kind of target offers (its label, whether it is offered, what it does) is
   the table of kinds ([interaction.md](../../docs/explanation/interaction.md)), which is done.
   Milestone 1 here changes what `Interact` checks, in one place of it.
+
+- 2026-12-07, milestone 1: the cooldown is `world.Tuning.Body.InteractionCooldownMs`
+  (`body.interaction_cooldown_ms`, 500), an `int64` of milliseconds like `InfectionMs`. The
+  counting is `world.InteractionCooldownSystem`, run by `systems.Add` before the controllers
+  (not after, as the other systems of the world are), so that `Interacting`, which it clears,
+  lasts the update after `Interact` sets it, as it did when the client did both.
+- 2026-12-07, milestone 1: `Interact` refuses a scientist with no `InteractionComponent`,
+  chosen as the most conservative reading until milestone 2 gives every scientist one, since
+  an actor with none has no cooldown to ask of. It sets `Interacting` and the cooldown only
+  when the action succeeded, and not the cooldown on a body the component has left
+  (`Possess`), as the client did.
+- 2026-12-07, milestone 1: the tests of `controls` could not pass quite unchanged, since the
+  system no longer counts the cooldown: they run it behind `world.InteractionCooldownSystem`
+  (`newInteractionSystem`) and read the number from the tuning. The tests of the world that ask
+  twice in a row clear the cooldown between (`rest`).
 
 ## Open questions
 

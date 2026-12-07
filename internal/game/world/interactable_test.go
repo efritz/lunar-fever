@@ -122,6 +122,14 @@ func TestInteractableForAsksWhetherTheScientistIsFree(t *testing.T) {
 	assert.False(t, ok, "not a scientist")
 }
 
+// rest lets a scientist get over the cooldown of what it did, so that the next thing it asks
+// is checked on its own merits.
+func rest(ctx *World, scientist entity.Entity) {
+	if interaction, ok := ctx.InteractionComponentManager.GetComponent(scientist); ok {
+		interaction.CooldownTimer = 0
+	}
+}
+
 func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
@@ -139,6 +147,7 @@ func TestInteractLocksAndUnlocksADoor(t *testing.T) {
 	assert.True(t, ctx.DoorLocked(doorAB))
 	assert.Equal(t, locked, Choices(ctx, entity.Entity{}, target), "the same actions in the same places")
 
+	rest(ctx, player)
 	assert.False(t, Interact(ctx, player, target, ActionLockDoor), "it is locked already")
 	assert.True(t, Interact(ctx, player, target, ActionUnlockDoor))
 	assert.False(t, ctx.DoorLocked(doorAB))

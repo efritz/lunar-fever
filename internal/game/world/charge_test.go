@@ -29,6 +29,7 @@ func TestAChargeOffersTakeAndArm(t *testing.T) {
 	assert.Equal(t, ChargeFuseMs, objectComponent.FuseMs)
 
 	// An armed charge is still there to be worked at, and offers nothing that can be done
+	rest(ctx, player)
 	target, ok = InteractableFor(ctx, player)
 	require.True(t, ok)
 	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}, {Action: ActionArm, Enabled: false}}, Choices(ctx, player, target))

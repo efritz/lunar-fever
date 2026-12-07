@@ -57,8 +57,15 @@ everything that does not need a window, so it is tested without one:
   disabled for a scientist whose inventory is full. An infected scientist offers
   `Take control` alone, which moves the player into them (`world.Possess`), and is disabled
   when the player cannot move (`world.CanPossess`: at the wheel of the rover).
-- `Interact(ctx, scientist, target, action)` has a scientist do one, and refuses one that is
-  disabled.
+- **`Interact(ctx, scientist, target, action)` has a scientist do one, and checks it first**,
+  by the same rules for every caller: the scientist is alive, has an `InteractionComponent`
+  and is over its cooldown, `target` is what is in its reach now (`InteractableInReachOf`,
+  `Same`), and the action is offered and enabled. A refusal does nothing and costs no
+  cooldown. Whether the scientist is standing is not asked here but when an interaction
+  starts (`InteractableFor`): a player who lets go of the key while walking still does it.
+  What is done sets `Interacting` and the cooldown, `Tuning.Body.InteractionCooldownMs`
+  (500), except on a body that the action moved the component away from
+  (`Take control`, which leaves none to wait out).
 
 To add something to work at, add an `InteractableKind` and an entry to `interactableKinds`
 with how it is found, what it offers, and what its actions do, in the place in the table that
@@ -85,14 +92,14 @@ the entry that offers it; to add a choice to a kind, add it to the entry's `choi
   highlighted, and the menu is kept on what it was opened on, where that is now and with
   what it offers now (`InteractionMenu.Follow`): the rover rolls on under an open menu, and
   `Exit` becomes possible when it stops. Letting the key go does the highlighted
-  choice, if it is enabled. If the world did it, the player's reach is played
-  (`InteractionComponent.Interacting`, for one update) and half a second has to pass before
-  the next (`CooldownTimer`, in milliseconds). Letting go on the middle or on a disabled
-  choice does nothing.
-- **The time to get over an interaction is counted down by this system and not by the
-  world**, though `world.CanInteract` reads it. A world with no client, such as the
-  simulator's, never counts it down. Whatever lets an npc interact has to move the count
-  into the world first.
+  choice, if it is enabled, by calling `world.Interact`, which checks it again and sets what
+  the world sets: the player's reach is played (`InteractionComponent.Interacting`, for one
+  update) and half a second has to pass before the next (`CooldownTimer`, in milliseconds).
+  Letting go on the middle or on a disabled choice does nothing.
+- **The time to get over an interaction is counted down by the world**
+  (`world.InteractionCooldownSystem`, which `systems.Add` runs before the controllers), for
+  every scientist with an `InteractionComponent`, in the simulator as in the game. It also
+  clears `Interacting`, so a reach lasts the update after it is made.
 - The menu closes without a choice when the player dies, when what it was opened on is no
   longer the nearest thing in reach, and when the game loses the focus to another view.
 - While it is open the player stands and faces what it is open on

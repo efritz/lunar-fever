@@ -19,7 +19,7 @@ func TestInteractionSystemTakesControlOfAnInfectedScientist(t *testing.T) {
 	require.True(t, world.Infect(ctx.World, player))
 	other := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 164, Y: 100}, Infected: true})
 
-	s := NewInteractionSystem(ctx)
+	s := newInteractionSystem(ctx)
 	follow := NewCameraFollowSystem(ctx)
 	follow.(interface{ Init() }).Init()
 

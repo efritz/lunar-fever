@@ -8,10 +8,10 @@ import (
 )
 
 func TestParseTuningTakesTheNumbersOfTheBody(t *testing.T) {
-	parsed, err := ParseTuning([]byte(`{"body": {"interaction_reach": 100, "infection_ms": 1000, "inventory_capacity": 6}}`))
+	parsed, err := ParseTuning([]byte(`{"body": {"interaction_reach": 100, "infection_ms": 1000, "inventory_capacity": 6, "interaction_cooldown_ms": 250}}`))
 	require.NoError(t, err)
 
-	assert.Equal(t, BodyTuning{InteractionReach: 100, InfectionMs: 1000, InventoryCapacity: 6}, parsed.Body)
+	assert.Equal(t, BodyTuning{InteractionReach: 100, InfectionMs: 1000, InventoryCapacity: 6, InteractionCooldownMs: 250}, parsed.Body)
 	assert.Equal(t, DefaultTuning().Motes, parsed.Motes, "what is left out is the default")
 
 	_, err = ParseTuning([]byte(`{"body": {"reach": 1}}`))

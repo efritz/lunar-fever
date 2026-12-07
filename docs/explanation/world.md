@@ -334,7 +334,7 @@ on the surface ([the default level](#the-default-level)).
   the spores and the vents among them.
   `world.Tuning` has a second group, `Body` (`world.BodyTuning`), of how far a scientist
   reaches (`InteractionReach`, 72), how long the infection of a scientist takes
-  (`InfectionMs`, 3000), and how many objects one carries (`InventoryCapacity`, 4); the
+  (`InfectionMs`, 3000), how many objects one carries (`InventoryCapacity`, 4), and how long it waits between one thing it works at and the next (`InteractionCooldownMs`, 500); the
   world reads them through `World.Tuning` as it runs. A third, `Rover`, is how the rover
   handles ([the rover](#the-rover)), and a fourth, `Air` (`air.Tuning`), is
   the numbers of the air ([rooms.md](./rooms.md#decompression)): how fast a sealed room
@@ -599,8 +599,10 @@ so a system added there runs in both. In order:
 1. Bodies move, and their collisions are resolved.
 2. Health and the rover's blows, which only subscribe here
    ([above](#health-and-death)).
-3. **The controllers**: whatever decides from outside the world where bodies go. In the game
-   these read the keyboard and mouse. The simulator has none.
+3. The cooldown of every scientist's interaction is counted down
+   ([interaction.md](./interaction.md)), so that the **controllers**, which call `Interact`,
+   find it counted for the update: whatever decides from outside the world where bodies go. In
+   the game these read the keyboard and mouse. The simulator has none.
 4. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
    wall, so that the doors and npcs of the same update meet the base as it now is.
 5. The rover is driven as its driver asked, and carries them.

@@ -163,12 +163,7 @@ the one that shakes the camera when anything is breached.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
-the tests of the world have it too. One thing does not hold to this, and a change near
-it is the time to move the rule:
-
-- The time a scientist takes to get over an interaction is counted down in
-  `controls/interaction_system.go`, though `world.CanInteract` reads it
-  ([interaction.md](./interaction.md)).
+the tests of the world have it too.
 
 The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
 keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
@@ -231,8 +226,8 @@ told that debug is on.
   and not kept: the controls, the HUDs, the prompt, and the centering key read the body the
   player is now. A switch of bodies ([world.md](./world.md#the-controlled-body)) therefore
   needs nothing of them but the menu, which the interaction system closes when it does the
-  choice, and the cooldown, which it does not set on a body that has moved
-  (`controls/interaction_system.go`). A body that was left is an npc and is drawn as one,
+  choice, and nothing of the cooldown, which the world sets and counts
+  ([interaction.md](./interaction.md)). A body that was left is an npc and is drawn as one,
   with a health bar and a badge.
 - **The ring around a body the player can switch to** (`render/switch_marker_render_system.go`)
   is a twelve-sided line in a placeholder green around each scientist that is infected and

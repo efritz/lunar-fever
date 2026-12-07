@@ -26,24 +26,18 @@ func NewInteractionSystem(ctx *client.GameContext) system.System {
 
 const interactionKey = glfw.KeyE
 
-var interactionCooldown = 0.5
-
-func (s *interactionSystem) Process(elapsedMs int64) {
+func (s *interactionSystem) Process(_ int64) {
 	for _, player := range s.PlayerCollection.Entities() {
-		interactionComponent, ok := s.InteractionComponentManager.GetComponent(player)
-		if !ok {
+		if !s.InteractionComponentManager.HasComponent(player) {
 			continue
 		}
-
-		interactionComponent.CooldownTimer -= elapsedMs
-		interactionComponent.Interacting = false
 
 		// What is in reach is looked for here, once for each update, and what the interface
 		// wants to know of it (the prompt) reads it from the context.
 		s.Reach.Update(s.World, player)
 
 		if s.InteractionMenu.Open() {
-			s.updateMenu(player, interactionComponent)
+			s.updateMenu(player)
 		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && s.Reach.Found {
 			s.InteractionMenu.Show(s.Reach.Target, s.Reach.Choices)
 		}
@@ -52,7 +46,7 @@ func (s *interactionSystem) Process(elapsedMs int64) {
 
 // updateMenu closes the open menu if the player can no longer reach what it was opened on,
 // and otherwise follows the mouse over it until the key is let go.
-func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponent *world.InteractionComponent) {
+func (s *interactionSystem) updateMenu(player entity.Entity) {
 	target, ok := s.inReach(player)
 	if !ok {
 		s.InteractionMenu.Close()
@@ -69,13 +63,8 @@ func (s *interactionSystem) updateMenu(player entity.Entity, interactionComponen
 		return
 	}
 
-	if action, ok := s.InteractionMenu.Chosen(); ok && world.Interact(s.World, player, s.InteractionMenu.Target, action) {
-		interactionComponent.Interacting = true
-
-		// A switch to another body takes the component along, with no cooldown to wait out
-		if s.InteractionComponentManager.HasComponent(player) {
-			interactionComponent.CooldownTimer = int64(interactionCooldown * 1000)
-		}
+	if action, ok := s.InteractionMenu.Chosen(); ok {
+		world.Interact(s.World, player, s.InteractionMenu.Target, action)
 	}
 
 	s.InteractionMenu.Close()

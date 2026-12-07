@@ -469,18 +469,50 @@ func infectedChoices(choices []Choice, ctx *World, scientist entity.Entity, targ
 	return append(choices, Choice{Action: ActionTakeControl, Enabled: CanPossess(ctx, scientist, target.Entity)})
 }
 
-// Interact has a scientist do an action to something. It returns false, and does nothing,
-// if the action cannot be done to it as things stand.
+// Interact has a scientist do an action to something, and returns true if it was done. It
+// returns false, and does nothing, unless the scientist is alive, has an InteractionComponent
+// and is over its cooldown, the target is what is in its reach now, and the action is
+// offered and enabled. Whether the scientist is standing is not asked: that is asked when an
+// interaction starts (InteractableFor), and not when it is applied. A scientist that has done
+// it is reaching, and waits out the cooldown (InteractionCooldownMs), which the
+// InteractionCooldownSystem counts down.
 func Interact(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	interactionComponent, ok := ctx.InteractionComponentManager.GetComponent(scientist)
+	if !ok || interactionComponent.CooldownTimer > 0 {
+		return false
+	}
+
+	healthComponent, ok := ctx.HealthComponentManager.GetComponent(scientist)
+	if !ok || !healthComponent.Alive() {
+		return false
+	}
+
+	inReach, ok := InteractableInReachOf(ctx, scientist)
+	if !ok || !inReach.Same(target) {
+		return false
+	}
+
 	entry, ok := interactableEntryOf(target.Kind)
 	if !ok {
 		return false
 	}
 
 	for _, choice := range entry.choices(nil, ctx, scientist, target) {
-		if choice.Action == action && choice.Enabled {
-			return entry.act(ctx, scientist, target, action)
+		if choice.Action != action || !choice.Enabled {
+			continue
 		}
+
+		if !entry.act(ctx, scientist, target, action) {
+			return false
+		}
+
+		// A switch to another body takes the component along, with no cooldown to wait out
+		interactionComponent.Interacting = true
+		if ctx.InteractionComponentManager.HasComponent(scientist) {
+			interactionComponent.CooldownTimer = ctx.Tuning.Body.InteractionCooldownMs
+		}
+
+		return true
 	}
 
 	return false

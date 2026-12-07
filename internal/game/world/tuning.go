@@ -25,9 +25,8 @@ type Tuning struct {
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
 // it reaches, how long it takes to infect, and how much it carries. They are read through the
-// world's Tuning, so a change is seen in the next update. The time an npc waits between one
-// thing it works at and the next is a number of the same kind, and is put here when the npcs
-// work at things.
+// world's Tuning, so a change is seen in the next update. How long a scientist waits between one
+// thing it works at and the next is a number of the same kind.
 type BodyTuning struct {
 	// InteractionReach is how far a scientist can be from something and still work at it, in
 	// units.
@@ -39,6 +38,10 @@ type BodyTuning struct {
 
 	// InventoryCapacity is how many objects a scientist can carry at once.
 	InventoryCapacity int
+
+	// InteractionCooldownMs is how long a scientist has to wait after working at something
+	// before it can work at the next, in milliseconds.
+	InteractionCooldownMs int64
 }
 
 // DefaultBodyTuning returns the numbers of a body that the game was tuned to by hand.
@@ -47,6 +50,8 @@ func DefaultBodyTuning() BodyTuning {
 		InteractionReach:  72,
 		InfectionMs:       3000,
 		InventoryCapacity: 4,
+
+		InteractionCooldownMs: 500,
 	}
 }
 
