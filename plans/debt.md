@@ -57,6 +57,7 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 - The numbers that tune the game are constants spread over `internal/game/world` (over a hundred),
   changed by editing the code and running it again, and the documents repeat many of them.
+  Being done, the motes first, in [active/tuning-is-changed-by-playing.md](./active/tuning-is-changed-by-playing.md).
   Wanted, from two outside reviews the owner asked for on 2026-12-07 and filed as debt: one
   tuning struct on the world, defaults in Go and handed in when the world is made so that it stays
   deterministic, an override file that the windowed game reloads while it runs (development
