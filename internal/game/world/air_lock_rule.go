@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
@@ -45,17 +46,85 @@ var airLockRules = []AirLockRule{
 }
 
 // otherDoorwayShut is the rule that keeps the air in: a door of an air lock does not open
-// while a door of its other doorway is open, so that the chamber is never open to both of
-// the rooms it joins. It does not shut a door that is open, which is not a door that is about
-// to open: no door shuts on a body in it ([doorOpenerSystem]).
+// while a door of its other doorway is open, or has been asked to open and will be, so that
+// the chamber is never open to both of the rooms it joins, however the two requests come. It
+// does not shut a door that is open, which is not a door that is about to open: no door shuts
+// on a body in it ([doorOpenerSystem]).
 func otherDoorwayShut(w *World, request DoorRequest) Verdict {
 	for _, edge := range request.Lock.Doorways[1-request.Doorway] {
-		if w.doorOpen(edge) {
+		if w.doorOpen(edge) || w.doorAsked(edge) {
 			return Refuse
 		}
 	}
 
 	return Pass
+}
+
+// doorAsked returns true if the door on an edge of the map has been asked to open by hand and
+// is not locked, so that the opener will open it whether or not it has yet.
+func (w *World) doorAsked(edge maps.EdgeRef) bool {
+	component, ok := w.doorOn(edge)
+	return ok && component.Operated && component.Held && !component.Locked
+}
+
+// mayHold returns true if the door on an edge of the map can be asked to open (true) or to
+// shut (false) as far as an air lock goes, which is the same for a request from a switch, the
+// rover, or a test. A door of no air lock may always be asked. A door of one is asked to open
+// only while the rules let it, and to shut only while nobody is in its doorway.
+func (w *World) mayHold(edge maps.EdgeRef, open bool) bool {
+	if _, _, ok := w.AirLockOf(edge); !ok {
+		return true
+	}
+
+	if open {
+		return w.MayOpen(edge, entity.Entity{})
+	}
+
+	return !w.doorwayOccupied(edge)
+}
+
+// doorwayOccupied returns true if a scientist or a rover is in the doorway of the door on an
+// edge of the map, which is what keeps one of its doors from shutting.
+func (w *World) doorwayOccupied(edge maps.EdgeRef) bool {
+	first, last, ok := w.doorway(edge)
+	if !ok {
+		return false
+	}
+
+	for e := first; ; e = alongEdge(e, 1) {
+		for _, door := range w.edgeBodies[e] {
+			if !w.DoorComponentManager.HasComponent(door) {
+				continue
+			}
+
+			doorPhysics, ok := w.PhysicsComponentManager.GetComponent(door)
+			if !ok {
+				continue
+			}
+
+			bounds := doorPhysics.Body.CoverBound()
+			if w.anyBodyIn(w.ScientistCollection.Entities(), bounds) || w.anyBodyIn(w.RoverCollection.Entities(), bounds) {
+				return true
+			}
+		}
+
+		if e == last {
+			break
+		}
+	}
+
+	return false
+}
+
+// anyBodyIn returns true if the body of one of the entities overlaps some bounds.
+func (w *World) anyBodyIn(entities []entity.Entity, bounds math.Rect) bool {
+	for _, e := range entities {
+		if physicsComponent, ok := w.PhysicsComponentManager.GetComponent(e); ok && physicsComponent.Body.CoverBound().Intersects(bounds) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // MayOpen returns true if the door on an edge of the map may open for a scientist who has
