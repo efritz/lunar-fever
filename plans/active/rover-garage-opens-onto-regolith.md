@@ -176,7 +176,13 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
     (the switch takes it through its states, a rover waits at a door that is opening, no door shuts
     on the rover in it, the mesh and the rooms see one doorway, npcs plan through it once open, a
     breach leaves its switch working nothing) and `level_test.go`.
-- [ ] The regolith outside the garage is somewhere a rover can drive.
+- [x] 2026-12-07: The regolith outside the garage is somewhere a rover can drive.
+  - Done: the map has a boundary (`world/boundary.go`, `constants.KindBoundary`): four static
+    bodies outside its edges, made last by `CreateMapBodies`, at `Tuning.Boundary.MarginUnits`
+    (0) past them. A rover driven at each edge of a small map stops against it and a walking body
+    does too (`systems/map_edge_test.go`); the margin is tuned by a file and `set`
+    (`tuning_test.go`). Three older tests changed with it (Decisions, Discoveries). The default map's
+    digests did not change: nothing in a run of the simulator reaches an edge.
 - [ ] The garage of the default map, with its bays and doors.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -230,12 +236,22 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   door is still five places, and a door of a rover door offers `Lock` and `Unlock` like any door
   that is no air lock's.
 
+- 2026-12-07: the map has a boundary at its own edge, and it is not a decision that it does not
+  matter. Of the two choices the plan allowed, the boundary is the conservative one: it changes
+  nothing a body does inside the map, and it costs four bodies, where leaving it means a player
+  who drives off the map has no way to find it again. Its margin is `Tuning.Boundary.MarginUnits`,
+  0 by default: milestone 5's apron is the regolith that the map holds, so a bay door goes on a
+  side with the room to turn, and a margin is a number to turn up if it does not.
+- 2026-12-07: the boundary is bodies, as the walls are, and not a clamp of the rover system, so
+  that it holds for every body (a scientist who walks out of the hole in the hull as well) and
+  the physics does what it does with a wall. Its margin is read when the map's bodies are made
+  and not live, as the rest of `Tuning` is, because the bodies stand where they were put.
+
 ## Open questions
 
 - How wide is "wide enough, and not so wide it captures"? The rover is 3.4 tiles across its
   tires, so four doors leave it 18 units a side and five leave 50. Proposed: five, which a
   driver can make without the steering of a test.
-- Does a body that drives off the edge of the map matter?
 
 ## Discoveries
 
@@ -258,6 +274,22 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
 - 2026-12-07: the editor's toolbar was full at two columns of thirteen buttons, so the tool for
   the rover door made a third and put the left edge of the map under it, which fails the editor
   test of a map that grows up and left. Buttons are 32 pixels now, fifteen to a column.
+
+- 2026-12-07: what a body does past the floor's edge, found by driving a rover at each edge of
+  a small map from the regolith: nothing. It drove on at its top speed (about 336 units a second)
+  through the edge and beyond, 27000 units in 80 seconds, with no error and no change in the world,
+  because bodies, rooms (`Rooms.AtPoint` is `Outside`), and the index (a body outside its area is
+  found, only less quickly) all take a point anywhere. The ground is drawn to wherever the camera
+  looks (`regolith_render_system.go`), so nothing marks an edge or a way back. The rover cannot
+  leave the default map today, since the hole in the hull is a tile wide and the rover is 3.4, but
+  a scientist can, and a rover can from milestone 5.
+- 2026-12-07: three tests had a body reach an edge of the map, which the boundary now stops:
+  `TestRoverIsFasterThanWalkingAndRollsToAStop` drove a rover 1400 units from the middle of a
+  40-tile map (it starts further down now), `TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap` is
+  of a hole in the hull at the edge of the map and gives the boundary a margin of four tiles for
+  the air to carry the body into, and `TestPopulate` lists the boundary among the bodies of the map.
+  The air carries a body out of a hole at the edge of a map as far as the boundary and no
+  further, which with a margin of 0 is nothing.
 
 ## Where it went in docs
 

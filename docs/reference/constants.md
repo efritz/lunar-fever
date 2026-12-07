@@ -33,6 +33,7 @@ constants in `internal/constants/constants.go` are the authority for what each m
 | `KindDoor`             | `"door"`         | likewise                                                                |
 | `KindBench`            | `"bench"`        | likewise                                                                |
 | `KindObject`           | `"object"`       | likewise                                                                |
+| `KindBoundary`         | `"boundary"`     | likewise                                                                |
 | `GroupNpc`             | `"npc"`          | the scientists that walk by themselves                                  |
 | `GroupRover`           | `"rover"`        | the rovers                                                              |
 | `BodyFallenScientist`  | `"scientist-dead"` | the name of the body of a scientist that has fallen, which has no group |

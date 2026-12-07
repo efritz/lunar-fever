@@ -321,7 +321,9 @@ of the bursts to the bodies of the world.
   scientist's radius so that it is out of the way of the next. The push stops there and the
   body coasts on, so what is left of the outside tile is the margin it stops in: no body of
   the breach scenarios on the test map gets within 15 units of the edge of the map, and the
-  hull of a map that ends at the hull has no margin at all.
+  hull of a map that ends at the hull has no margin at all: the body is stopped by the
+  boundary of the map ([world.md](./world.md#what-is-in-it)), and it is the margin of the
+  boundary that gives it room to be carried clear.
 - The force is applied with `Body.ApplyForce`, so a heavy body barely moves, and a static
   one is passed over. An object is given a quarter of it and is light, so it is carried
   out faster than anyone ([world.md](./world.md#objects)). The system
