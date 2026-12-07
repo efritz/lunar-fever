@@ -298,7 +298,7 @@ func vent(row, col int) Item {
 // A name is what a file holds for a kind, so a name is never changed: this is the list of
 // them, and a failure here is a saved map that means something else.
 func TestKindNamesAreWhatFilesHold(t *testing.T) {
-	assert.Equal(t, [ItemKinds]string{"charge", "player", "rover", "npc", "air_lock", "vent", "patient", "switch", "surface", "case", "badge", "keycard", "receiving_locker", "terminal"}, kindNames)
+	assert.Equal(t, [ItemKinds]string{"charge", "player", "rover", "npc", "air_lock", "vent", "patient", "switch", "surface", "case", "badge", "keycard", "receiving_locker", "terminal", "rover_door"}, kindNames)
 
 	seen := map[string]bool{}
 	for kind := range ItemKinds {

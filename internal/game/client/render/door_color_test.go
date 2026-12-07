@@ -34,3 +34,13 @@ func TestADoorIsDrawnInTheColorOfWhatKeepsItShut(t *testing.T) {
 	assert.NotEqual(t, operatedDoorColor, rendering.White)
 	assert.NotEqual(t, operatedDoorColor, refusedDoorColor)
 }
+
+func TestADoorOfARoverDoorIsDrawnInTheColorOfItsState(t *testing.T) {
+	operated := &world.DoorComponent{Operated: true}
+
+	assert.Equal(t, operatedDoorColor, roverDoorColor(operated, world.RoverDoorShut))
+	assert.Equal(t, roverDoorOpeningColor, roverDoorColor(operated, world.RoverDoorOpening))
+	assert.NotEqual(t, roverDoorOpeningColor, operatedDoorColor)
+	assert.Equal(t, lockedDoorColor, roverDoorColor(&world.DoorComponent{Operated: true, Locked: true}, world.RoverDoorOpening), "a lock is shown first")
+	assert.Equal(t, rendering.White, roverDoorColor(&world.DoorComponent{}, world.RoverDoorDestroyed), "what is left of a destroyed one is a door like any other")
+}

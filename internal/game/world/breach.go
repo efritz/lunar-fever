@@ -48,11 +48,19 @@ func Breach(ctx *World, row, col int, edge maps.TileEdge) bool {
 		stood = maps.EdgeDoor
 	}
 
+	destroyed := stood == maps.EdgeDoor && ctx.destroyRoverDoor(key)
+
 	ctx.TileMap.SetEdge(row, col, edge, maps.EdgeOpen)
 	for _, entity := range ctx.edgeBodies[key] {
 		ctx.EntityManager.Remove(entity)
 	}
 	delete(ctx.edgeBodies, key)
+
+	if destroyed {
+		// What is left of the doorway is no rover door's, so its doors are not operated and
+		// not held any longer.
+		ctx.refreshOperated()
+	}
 
 	merges := ctx.Rooms.Update(ctx.TileMap)
 	ctx.Air.MergeRooms(before, merges)

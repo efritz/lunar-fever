@@ -164,7 +164,18 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
     are planned again. No new number. Tested in `systems/switch_route_test.go` (round, stays,
     goes through once opened, and plans through as soon as it is held) and in the simulator
     (`simulation/switch_route_test.go`, a scenario that places a switch with `Scenario.Base`).
-- [ ] A bay door is a rover door, a kind of door of its own.
+- [x] 2026-12-07: A bay door is a rover door, a kind of door of its own.
+  - Done: `world.RoverDoor` (`rover_door.go`) holds the state of a doorway that `World.AddRoverDoor`
+    made a rover door: shut, opening, open, closing, destroyed. The door opener steps it
+    (`stepRoverDoors`) and opens or shuts the bodies of its doors by it; the times are
+    `Tuning.RoverDoor` (`OpeningMs`, `ClosingMs`). A breach of a door of it destroys it
+    (`destroyRoverDoor`), after which the rest of the doorway is not operated. `maps.ItemRoverDoor`
+    marks a doorway on a map (`Level.RoverDoors`, listed in `Scenario.Base` too), the editor has a tool
+    for it with a placeholder sprite, the door is tinted by its state (`roverDoorColor`), and the
+    console's `bay` opens and shuts the one at the mouse. Tested in `systems/bay_door_test.go`
+    (the switch takes it through its states, a rover waits at a door that is opening, no door shuts
+    on the rover in it, the mesh and the rooms see one doorway, npcs plan through it once open, a
+    breach leaves its switch working nothing) and `level_test.go`.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
 - [ ] The garage of the default map, with its bays and doors.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -203,6 +214,21 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
 - 2026-12-07: an operated door is told from the others by a pale blue tint when shut, and
   nothing else, until milestone 3 gives the rover door its own sprites for its states; the air lock
   plan uses this tint.
+- 2026-12-07: a rover door is solid while it opens and shuts at once if asked to shut while it
+  opens, and is passable while it closes, so that no state of it catches a rover: a door that is
+  closing stays where it is, with the time started again, while a body is in it, and opens at once
+  if asked. Its times are one second each. Chosen conservatively, as the plan left what a door
+  partway open does to be settled at this milestone.
+- 2026-12-07: a rover door is marked by an item on a floor tile beside any of its doors, and the
+  whole doorway is the rover door, so one click in the editor covers the width of a bay. A doorway
+  that is an air lock's, or is a rover door already, is a problem of the level.
+- 2026-12-07: the states of its tiles are told by tints (shut pale blue, opening yellow, open and
+  closing not drawn, as any open door), a placeholder; sprites of their own are for when the art
+  is made. The door rendering of the air lock plan's milestone 6 is untouched but for one added
+  line of color.
+- 2026-12-07: the rover door has no new kind of interactable and no new choice, so the ring of a
+  door is still five places, and a door of a rover door offers `Lock` and `Unlock` like any door
+  that is no air lock's.
 
 ## Open questions
 
@@ -229,12 +255,15 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   gives the target up in `planRoute` as for a lock, which `work` reads as having stopped, so an
   order given to it at a switch earlier is answered `WorkRefused` and not forgotten
   (`TestAnNpcSentElsewhereForgetsItsOrder` now sends the npc to a reachable place).
+- 2026-12-07: the editor's toolbar was full at two columns of thirteen buttons, so the tool for
+  the rover door made a third and put the left edge of the map under it, which fails the editor
+  test of a map that grows up and left. Buttons are 32 pixels now, fifteen to a column.
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/world.md`: the default level, and the rover.
 - [ ] `docs/explanation/rooms.md`: the surface, and the doorways of the garage.
 - [x] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch. (also `rooms.md`, `world.md`)
-- [ ] `docs/explanation/world.md`: doors, the rover door and its states. (a rover through a wide doorway and the two switches are in)
-- [ ] `docs/explanation/client.md`: how a rover door and its switch are drawn. (the switch and the tint of an operated door are in)
-- [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed.
+- [x] `docs/explanation/world.md`: doors, the rover door and its states. (a rover through a wide doorway, the two switches, and the rover door are in)
+- [x] `docs/explanation/client.md`: how a rover door and its switch are drawn. (the switch, the tint of an operated door, the rover door's tints, and `bay`)
+- [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed. (the rover door is in; where a rover can be placed is for milestone 5)

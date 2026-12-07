@@ -226,7 +226,9 @@ told that debug is on.
   the room beside it are at one pressure, violet where they are not, light violet while the chamber is being brought
   to one, grey while there is no pressure to read. Amber comes first: it is set while the player is at a door of an
   air lock that the rules would not open, which is why `Open` is grey. A door held open, by hand or by a keycard, is not drawn. The switch of a doorway
-  is drawn on its tile as the sprite of its item (`render/switch_render_system.go`). The npc badges are always
+  is drawn on its tile as the sprite of its item (`render/switch_render_system.go`). A rover door is
+pale blue while it is shut and yellow while it opens (`roverDoorColor`, placeholders for sprites of its
+own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). The npc badges are always
   drawn, with the overlay or without, and not for an npc that has fallen.
 - **What follows the player is found through `PlayerCollection` on every update and frame**,
   and not kept: the controls, the HUDs, the prompt, and the centering key read the body the
@@ -326,6 +328,7 @@ a display or a set.
 | `stock <kind>`     | puts an object of a kind in the receiving locker at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
 | `npc [infected]`   | puts an npc, or an infected one, at the mouse (cheats)       |
+| `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |
 | `help`             | the commands                                                 |
 
 **A command is an entry of one table** (`commandTable`, `debug/command_table.go`): a name, its

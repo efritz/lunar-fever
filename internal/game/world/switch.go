@@ -98,7 +98,11 @@ func (w *World) refreshOperated() {
 		}
 
 		operated := false
-		if _, _, ok := w.AirLockOf(component.Edge); ok {
+		if rover, ok := w.roverDoorOf(component.Edge); ok {
+			// What a breach left of a rover door is a doorway like any other, which a switch
+			// still near it does not work.
+			operated = rover.State != RoverDoorDestroyed
+		} else if _, _, ok := w.AirLockOf(component.Edge); ok {
 			operated = true
 		} else if first, _, ok := w.doorway(component.Edge); ok {
 			for _, candidate := range w.switches {

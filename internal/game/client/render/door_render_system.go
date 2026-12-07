@@ -81,6 +81,23 @@ func doorColor(doorComponent *world.DoorComponent) rendering.Color {
 	}
 }
 
+// roverDoorOpeningColor tints a door of a rover door while it is opening, which is a placeholder
+// for a sprite of its own: the door is solid and drawn then, and is not drawn once it is open.
+var roverDoorOpeningColor = rendering.Color{1, 0.9, 0.4, 1}
+
+// roverDoorColor returns the color a door of a rover door is drawn in: a lock still shows red and
+// a destroyed one is a door like any other, and while it opens it is yellow.
+func roverDoorColor(doorComponent *world.DoorComponent, state world.RoverDoorState) rendering.Color {
+	switch {
+	case doorComponent.Locked || state == world.RoverDoorDestroyed:
+		return doorColor(doorComponent)
+	case state == world.RoverDoorOpening:
+		return roverDoorOpeningColor
+	default:
+		return operatedDoorColor
+	}
+}
+
 func (s *doorRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 
@@ -112,6 +129,11 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 				if air, ok := s.World.AirLockDoorAir(doorComponent.Edge); ok {
 					options.Color = airLockDoorColor(options.Color, air)
 				}
+			}
+
+			// A door of a rover door is in the color of its state
+			if state, ok := s.RoverDoorState(doorComponent.Edge); ok {
+				options.Color = roverDoorColor(doorComponent, state)
 			}
 		}
 

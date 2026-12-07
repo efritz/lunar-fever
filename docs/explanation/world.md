@@ -352,7 +352,8 @@ on the surface ([the default level](#the-default-level)).
   `air.New` is given a pointer to it, and a burst keeps one. How an npc moves is six more:
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
-  [navigation.md](./navigation.md) names the paths of. Every number that tunes the world is
+  [navigation.md](./navigation.md) names the paths of. `RoverDoor` is how long a rover door
+  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)). Every number that tunes the world is
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.
@@ -690,6 +691,22 @@ update to what the player did.
   (`systems/rover_door_test.go`). Npcs plan around a doorway of a switch (not an air lock's)
   while it is not held, as around a locked one, and through it when it is
   ([rooms.md](./rooms.md#locking-a-door)).
+- **A rover door is a doorway with a state of its own** (`rover_door.go`, `World.AddRoverDoor`):
+  the doors side by side that the rooms, the air, and the mesh see as one doorway, which are
+  one `RoverDoor` with a `State` that the door opener steps (`stepRoverDoors`) before it opens or
+  shuts the bodies. Its doorway is always operated, so a switch paired with it asks for it to
+  open (`SetDoorHeld`), and it is no air lock's and has no rule of one: it opens and shuts whenever it is asked, as a bay
+  is on the surface, where it loses no air. Its states are **shut** and **opening**, which are solid (nothing
+  passes a door that is partway open, so a rover is never caught by one), **open**, and **closing**, which can be passed. Asked to open, a shut
+  door opens after `Tuning.RoverDoor.OpeningMs`; one that is open and is let go of starts to close
+  once nobody is in it, and is shut after `ClosingMs` unless a body comes into it (the time
+  starts again) or it is asked to open again (it is open at once). An opening door that is
+  asked to shut is shut at once. A lock is not asked of the state: a locked door is not asked to open and an open one that is locked shuts when it is let go of and clear.
+  Npcs plan through it only while it is open (`shutBySwitch`, with no switch needed). A breach of
+  one of its doors makes it **destroyed**: what is left of its doorway is an ordinary doorway, not
+  operated, so its switch works nothing. A tile marks it on a map (`ItemRoverDoor`, `Level.RoverDoors`),
+  placed beside any door of the doorway, and a doorway of an air lock, one that is a rover door
+  already, and a tile with no door on its edges are problems of the level. Tested in `systems/bay_door_test.go`.
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
 - **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).

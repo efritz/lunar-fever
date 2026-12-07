@@ -15,7 +15,7 @@ import (
 // A number that tunes the world is a field of a group of this struct, and a feature that adds
 // one adds it here. The groups so far are the motes, which are the package motes' own, the
 // body's, the rover's (RoverTuning, in rover.go), the air's, which is the package air's own,
-// the fixtures' (FixtureTuning, in locker.go), and those of how an npc moves (npc_tuning.go). The rest of the world's numbers are constants
+// the fixtures' (FixtureTuning, in locker.go), and those of how an npc moves (npc_tuning.go), and the rover door's (RoverDoorTuning). The rest of the world's numbers are constants
 // that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning
@@ -33,6 +33,9 @@ type Tuning struct {
 	Lanes        LanesTuning
 	StepAside    StepAsideTuning
 	Destinations DestinationsTuning
+
+	// RoverDoor is how long a rover door takes from one state to the next (rover_door.go).
+	RoverDoor RoverDoorTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -74,6 +77,7 @@ func DefaultTuning() Tuning {
 		Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning(), Fixtures: DefaultFixtureTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
+		RoverDoor: DefaultRoverDoorTuning(),
 	}
 }
 
