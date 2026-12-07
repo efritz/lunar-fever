@@ -20,7 +20,7 @@ tuning struct.
 This plan waits for nothing. Its other milestones block nothing, and can be done at any time
 beside the rest.
 
-This plan is a draft, and not started. It is read against the code again before milestone 1.
+This plan is started: milestone 1 is done, and the rest are read against the code again before each.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -105,7 +105,7 @@ Read against the code on 2026-12-07.
 
 ## Progress
 
-- [ ] The rule, and the numbers of interaction and infection.
+- [x] 2026-12-07: The rule, and the numbers of interaction and infection.
 - [ ] The air.
 - [ ] The rover's handling.
 - [ ] Npc movement.
@@ -119,13 +119,29 @@ Read against the code on 2026-12-07.
 - 2026-12-07: the groups are moved in the order that the plans blocked by this one need them
   (interaction, then the air), and the rest after, since nothing waits for them.
 
+- 2026-12-07, milestone 1: the group is `world.Tuning.Body` (`world.BodyTuning`, defined in
+  `internal/game/world/tuning.go`, since the world package reads it), so the paths are
+  `body.interaction_reach`, `body.infection_ms`, and `body.inventory_capacity`. The cooldown is
+  not a field yet: the group's comment says it joins when the npcs work at things, so that no
+  number sits there unread.
+- 2026-12-07, milestone 1: `InventoryComponent.Full()` became `World.InventoryFull(c)`, since
+  the component does not know the capacity; `Infecting` gained `TotalMs`, set from the tuning
+  on each update, so that `Progress()` needs no constant and a change mid-infection is seen.
+  The inventory HUD keeps its slot rects in a slice grown to the capacity, where it had an
+  array of the constant's size. `InfectionReach` (a tile and a half) was not in the plan's
+  list and stays a constant, with the numbers of the infection that milestone 4 or a later one
+  may take.
+
 ## Discoveries
 
-None yet.
+- Milestone 1: `cmd/simulate` with `-random 4 -crowd 3 -breach -infect -poison -closeups 0`
+  prints the same 205 lines before and after, apart from the images directory. The numbers
+  the plan names as constants were read in few places (two files for the reach, one for the
+  infection, three for the capacity), so the move was small.
 
 ## Where it went in docs
 
-- [ ] `docs/reference/conventions.md`: a number that tunes the world is a field of `world.Tuning`.
+- [x] `docs/reference/conventions.md`: a number that tunes the world is a field of `world.Tuning`.
 - [ ] `docs/explanation/world.md`: the tuning struct and its groups.
 - [ ] `docs/explanation/navigation.md`, `docs/explanation/rooms.md`, and
   `docs/explanation/interaction.md`: the paths of the numbers they cite.

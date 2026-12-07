@@ -58,13 +58,13 @@ func TestPickUpIsRefused(t *testing.T) {
 	object := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
 	assert.False(t, PickUp(ctx, ctx.EntityManager.Create(), object), "nothing to carry it in")
 
-	for range InventoryCapacity {
+	for range ctx.Tuning.Body.InventoryCapacity {
 		require.True(t, PickUp(ctx, player, CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))))
 	}
-	require.True(t, inventory.Full())
+	require.True(t, ctx.InventoryFull(inventory))
 	assert.False(t, CanPickUp(ctx, player, object))
 	assert.False(t, PickUp(ctx, player, object), "no room")
-	assert.Len(t, inventory.Items, InventoryCapacity)
+	assert.Len(t, inventory.Items, ctx.Tuning.Body.InventoryCapacity)
 
 	require.True(t, Drop(ctx, player))
 	Damage(ctx, player, 1000)
@@ -177,7 +177,7 @@ func TestTakeIsDisabledForAScientistWithNoRoom(t *testing.T) {
 	ctx := scene.ctx
 	player, _ := carrier(t, ctx)
 
-	for range InventoryCapacity {
+	for range ctx.Tuning.Body.InventoryCapacity {
 		require.True(t, PickUp(ctx, player, CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))))
 	}
 	CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
@@ -239,7 +239,7 @@ func TestCreateCarriedObject(t *testing.T) {
 	require.True(t, Drop(ctx, player))
 	assert.True(t, ctx.PhysicsComponentManager.HasComponent(object))
 
-	for range InventoryCapacity {
+	for range ctx.Tuning.Body.InventoryCapacity {
 		_, ok := CreateCarriedObject(ctx, ObjectCharge, player)
 		require.True(t, ok)
 	}
@@ -247,7 +247,7 @@ func TestCreateCarriedObject(t *testing.T) {
 	assert.False(t, ok, "no room")
 	_, ok = CreateCarriedObject(ctx, ObjectCharge, ctx.EntityManager.Create())
 	assert.False(t, ok, "nothing to carry it in")
-	assert.Len(t, ctx.ObjectCollection.Entities(), 1+InventoryCapacity)
+	assert.Len(t, ctx.ObjectCollection.Entities(), 1+ctx.Tuning.Body.InventoryCapacity)
 }
 
 func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
@@ -288,7 +288,7 @@ func TestLootLeavesWhatDoesNotFit(t *testing.T) {
 	player, inventory := carrier(t, ctx)
 	fallen := fallenCarrier(t, ctx, 3)
 
-	for range InventoryCapacity - 2 {
+	for range ctx.Tuning.Body.InventoryCapacity - 2 {
 		_, ok := CreateCarriedObject(ctx, ObjectCharge, player)
 		require.True(t, ok)
 	}
@@ -298,7 +298,7 @@ func TestLootLeavesWhatDoesNotFit(t *testing.T) {
 	last := carried.Items[2]
 
 	require.True(t, Loot(ctx, player, fallen))
-	assert.True(t, inventory.Full())
+	assert.True(t, ctx.InventoryFull(inventory))
 	assert.Equal(t, []entity.Entity{last}, carried.Items, "the last of them stays")
 
 	// With no room there is still something to work at, which cannot be done

@@ -20,7 +20,7 @@ everything that does not need a window, so it is tested without one:
 - **A kind is an entry of the table `interactableKinds`**: how one is found in reach of a point,
   what it offers, and what each action does. `InteractableInReach`, `AppendChoices`, and
   `Interact` loop over it. Its order is the order of ties.
-- `InteractableFor(ctx, scientist)` is the nearest one within `InteractionReach` (72 units)
+- `InteractableFor(ctx, scientist)` is the nearest one within `Tuning.Body.InteractionReach` (72 units)
   of a scientist who is free to interact (`CanInteract`: alive, slower than
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
@@ -109,5 +109,5 @@ with how it is found, what it offers, and what its actions do. To add an action,
   already open. A driver sees it once the rover has stopped where they can get out.
 - The sizes of the menu are in world units, as it is drawn in the world: nothing points
   nearer the middle than 14, and the ring is from 22 to 72. The outside of the ring and
-  `InteractionReach` are both 72 and nothing ties them.
+  `Tuning.Body.InteractionReach` are both 72 and nothing ties them.
 - `render/door_render_system.go` draws a locked door in red.

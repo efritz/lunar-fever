@@ -334,6 +334,12 @@ func TestRunWithATuningFile(t *testing.T) {
 	same, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 24}}`)}, args...)...)
 	assert.Equal(t, plain, same, "the default number is the default")
 
+	infect := []string{"-fixed=false", "-infect", "-closeups", "0"}
+	plainInfect, _ := simulate(t, infect...)
+	slow, _ := simulate(t, append([]string{"-tuning", file(`{"body": {"infection_ms": 6000}}`)}, infect...)...)
+	assert.NotEqual(t, plainInfect, slow, "a number of the body is taken")
+	assert.Regexp(t, `(?m)^ +infected +npc at 6\d{3}ms$`, slow)
+
 	var stdout bytes.Buffer
 	err := run(append([]string{"-out", t.TempDir(), "-tuning", file(`{"motes": {"poison_lfe_sec": 1}}`)}, args...), &stdout)
 	require.Error(t, err)

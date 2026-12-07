@@ -6,9 +6,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
-// InteractionReach is how far a scientist can be from something and still work at it.
-const InteractionReach = float32(72)
-
 // InteractableKind is what sort of thing an Interactable is.
 type InteractableKind int
 
@@ -212,7 +209,7 @@ func interactableEntryOf(kind InteractableKind) (interactableEntry, bool) {
 // is the one of the earlier kind in interactableKinds.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
 	var nearest Interactable
-	nearestDistance, found := InteractionReach, false
+	nearestDistance, found := ctx.Tuning.Body.InteractionReach, false
 
 	for i := range interactableKinds {
 		if candidate, distance, ok := interactableKinds[i].find(ctx, from, nearestDistance); ok {

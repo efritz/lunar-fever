@@ -7,15 +7,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 )
 
-const (
-	// InfectionReach is how near the middle of the controlled body the middle of a scientist
-	// has to be to be infected by it: a tile and a half.
-	InfectionReach = float32(constants.TileSize * 3 / 2)
-
-	// InfectionMs is how long the controlled body has to be within reach of the same
-	// scientist, with nothing between them, to infect them.
-	InfectionMs = int64(3000)
-)
+// InfectionReach is how near the middle of the controlled body the middle of a scientist has
+// to be to be infected by it: a tile and a half.
+const InfectionReach = float32(constants.TileSize * 3 / 2)
 
 // InfectionStartedEvent says that the controlled body has begun to infect a scientist. It is
 // announced when the body has a target it did not have an update ago, and again if the target
@@ -32,17 +26,22 @@ type InfectionCompletedEvent struct {
 	Target entity.Entity
 }
 
-// Infecting is the infection under way: who is infecting whom, and how long of
-// InfectionMs it has taken.
+// Infecting is the infection under way: who is infecting whom, and how long of the whole, which
+// is Tuning.Body.InfectionMs as of the last update, it has taken.
 type Infecting struct {
 	Source    entity.Entity
 	Target    entity.Entity
 	ElapsedMs int64
+	TotalMs   int64
 }
 
 // Progress returns how much of the infection is done, from zero to one.
 func (i Infecting) Progress() float32 {
-	return min(1, float32(i.ElapsedMs)/float32(InfectionMs))
+	if i.TotalMs <= 0 {
+		return 1
+	}
+
+	return min(1, float32(i.ElapsedMs)/float32(i.TotalMs))
 }
 
 // Infecting returns the infection that is under way, which is false if the controlled body
@@ -52,7 +51,7 @@ func (w *World) Infecting() (Infecting, bool) {
 }
 
 // infectionSystem infects the scientist nearest to the controlled body, if the body is
-// infected, when it has stayed within reach of them for InfectionMs. It runs after the
+// infected, when it has stayed within reach of them for Tuning.Body.InfectionMs. It runs after the
 // controllers and before the npcs, so that it sees where the update has left everyone.
 // The time is the time each update is told, so the result is the same at any rate.
 type infectionSystem struct {
@@ -93,7 +92,8 @@ func (s *infectionSystem) Process(elapsedMs int64) {
 	}
 
 	s.infecting.ElapsedMs += elapsedMs
-	if s.infecting.ElapsedMs < InfectionMs {
+	s.infecting.TotalMs = s.Tuning.Body.InfectionMs
+	if s.infecting.ElapsedMs < s.infecting.TotalMs {
 		return
 	}
 

@@ -102,7 +102,7 @@ The things, what makes each, and the components each carries are a table in
   through a wall at any update rate, which the limit on a step holds
   ([engine.md](./engine.md)).
 - **A scientist with an inventory carries objects** (`internal/game/world/inventory.go`):
-  up to four (`InventoryCapacity`), in the order they were picked up. Every scientist
+  up to four (`Tuning.Body.InventoryCapacity`), in the order they were picked up. Every scientist
   has an `InventoryComponent`. Only the player picks things up and sets them down: an npc
   has what its `npc.Spawn` says it carries (`Carries`, `world.CreateCarriedObject`), and
   six npcs of the default level have a charge on them.
@@ -262,10 +262,10 @@ on the surface ([the default level](#the-default-level)).
   (a line through the bounds of the static bodies that the body index finds). A fallen
   scientist and a thing that lies on the floor stop nothing. Of two as near as each other it
   is the first in the order of the scientists.
-- **It takes `InfectionMs` (3000) of the time the updates are told**, so it takes the same at
+- **It takes `Tuning.Body.InfectionMs` (3000) of the time the updates are told**, so it takes the same at
   any update length, and slower under the radial menu, as a charge's fuse does
   ([charges](#charges)). `World.Infecting()` returns the infection under way: `Source`,
-  `Target`, `ElapsedMs`, and `Progress()` from zero to one. It is false when nobody is in
+  `Target`, `ElapsedMs`, `TotalMs` (the time as of the last update), and `Progress()` from zero to one. It is false when nobody is in
   reach.
 - **A target that changes starts again**: the nearest scientist is looked for on every
   update, and when it is not the one being infected, whether because the target went out of
@@ -328,6 +328,11 @@ on the surface ([the default level](#the-default-level)).
   from `world.DefaultTuning()` or the `world.WithTuning` option of `world.New`, which copies it).
   The motes read it through a pointer on every step and never copy it, so a number changed
   between updates is seen by the next. The numbers in this section are its defaults.
+  `world.Tuning` has a second group, `Body` (`world.BodyTuning`), of how far a scientist
+  reaches (`InteractionReach`, 72), how long the infection of a scientist takes
+  (`InfectionMs`, 3000), and how many objects one carries (`InventoryCapacity`, 4); the
+  world reads them through `World.Tuning` as it runs. The rest of the world's numbers are
+  constants until they are moved in turn ([conventions.md](../reference/conventions.md#code)).
 - **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
   each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
   of its pressure, so a room that is half full has a quarter of the dust, and a mote in air

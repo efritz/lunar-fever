@@ -11,15 +11,45 @@ import (
 // twice: a file it reloads and the debug console. The paths of the numbers, which those and
 // the simulator's -tuning name them by, are those of package tuning over this struct.
 //
-// Only the numbers of the motes are here so far, and the rest of the world's are constants.
+// A number that tunes the world is a field of a group of this struct, and a feature that adds
+// one adds it here. The groups so far are the motes, which are the package motes' own, and the
+// body's. The rest of the world's numbers are constants that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning
+	Body  BodyTuning
+}
+
+// BodyTuning is the numbers of what a body does with the world and with another body: how far
+// it reaches, how long it takes to infect, and how much it carries. They are read through the
+// world's Tuning, so a change is seen in the next update. The time an npc waits between one
+// thing it works at and the next is a number of the same kind, and is put here when the npcs
+// work at things.
+type BodyTuning struct {
+	// InteractionReach is how far a scientist can be from something and still work at it, in
+	// units.
+	InteractionReach float32
+
+	// InfectionMs is how long the controlled body has to be within reach of the same
+	// scientist, with nothing between them, to infect them, in milliseconds.
+	InfectionMs int64
+
+	// InventoryCapacity is how many objects a scientist can carry at once.
+	InventoryCapacity int
+}
+
+// DefaultBodyTuning returns the numbers of a body that the game was tuned to by hand.
+func DefaultBodyTuning() BodyTuning {
+	return BodyTuning{
+		InteractionReach:  72,
+		InfectionMs:       3000,
+		InventoryCapacity: 4,
+	}
 }
 
 // DefaultTuning returns the numbers the game was tuned to by hand, and so what a world has
 // unless it is given others.
 func DefaultTuning() Tuning {
-	return Tuning{Motes: motes.DefaultTuning()}
+	return Tuning{Motes: motes.DefaultTuning(), Body: DefaultBodyTuning()}
 }
 
 // ParseTuning returns the default tuning with the numbers that a JSON object names laid over

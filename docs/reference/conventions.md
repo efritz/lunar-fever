@@ -70,10 +70,19 @@ sounds of the game are the first ([audio.md](../explanation/audio.md)): `dev/sou
   millisecond and distances in world units throughout, so those are not marked
   ([units](./units-and-coordinates.md)). A `time.Duration` is for the clock on the wall (a
   timeout, how long to profile) and never for the time of the world.
-- **A tuning value is a named constant beside the code that uses it**, with a comment, named
-  for the idea it belongs to (`avoidanceRadius`, `avoidanceHorizonMs`), and derived from the
-  shared sizes where it depends on them (`2*constants.AgentRadius + 4`). It moves to
-  `internal/constants` only when a second package reads it.
+- **A number that tunes the world is a field of a group of `world.Tuning`**, beside the package
+  that reads it, with a comment, named for the idea it belongs to and carrying its unit
+  (`InfectionMs`), so that a file, the console's `get` and `set`, and the simulator's `-tuning`
+  can change it. **A feature that adds such a number adds it there in its first commit**, and
+  never as a constant to move later. What stays a constant is a shape or a size (a collider, a
+  wall, the room a thing needs) and a number that two packages share, which is in
+  `internal/constants` ([world.md](../explanation/world.md#motes)). The numbers of the world
+  that are still constants (the air, the rover, the npcs' movement, the spores and the vents)
+  are moved in turn, and a constant is a tuning value of the same kind: named constant beside
+  the code that uses it, with a comment, named for the idea it belongs to (`avoidanceRadius`,
+  `avoidanceHorizonMs`), and derived from the shared sizes where it depends on them
+  (`2*constants.AgentRadius + 4`). The numbers of the client, which the world does not run on,
+  are such constants.
 - **A panic is for an invariant that code broke** (a triangle that is not one, a batch drawn
   outside `Begin` and `End`) and for a failure at startup that leaves nothing to run. What
   can fail because of the world outside (a file, the network, a flag) returns an error,

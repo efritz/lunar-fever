@@ -281,7 +281,7 @@ func TestRoverIsWorkedAtFromBesideItAndFromInside(t *testing.T) {
 	// The reach is to the outside of the rover and not to its middle
 	playerPhysics, ok := ctx.PhysicsComponentManager.GetComponent(player)
 	require.True(t, ok)
-	playerPhysics.Body.Position = v(400-roverHalfTrack-InteractionReach+2, 400)
+	playerPhysics.Body.Position = v(400-roverHalfTrack-ctx.Tuning.Body.InteractionReach+2, 400)
 
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
