@@ -653,20 +653,22 @@ update to what the player did.
 - **A door has no open state of its own.** An open door is a body with its collisions off,
   which the opener decides again on every update from who is near. Drawing skips a door
   whose collisions are off.
-- A door opens for any scientist who is up and whose middle is within 50 units of its own
-  (`doorOpeningDistance`). It does not open for the rover, for a scientist who is driving
+- A door that is not operated (below) opens for any scientist who is up and whose middle is
+  within 50 units of its own (`doorOpeningDistance`). It does not open for the rover, for a scientist who is driving
   it, or for a scientist who has fallen: one lying beside a door would hold it open for
   good.
 - **No door shuts on a body that is in it.** An open door stays open while a scientist's
   or a rover's bounds touch its own, standing or fallen, so a body lying across a doorway
   keeps that door open.
-- **A doorway that has a switch is operated** (`World.AddSwitch`, `DoorComponent.Operated`).
+- **A doorway that has a switch, or that is a doorway of an air lock, is operated**
+  (`World.AddSwitch`, `World.AddAirLock`, `DoorComponent.Operated`, which `refreshOperated`
+  keeps true after a breach: a door that is neither is not operated and not held).
   A switch is placed on a tile and paired with the doorway whose middle is nearest it, within
   six tiles (`SwitchPairingDistance`), and the doors of that doorway open when it is asked to
   (`SetDoorHeld`, `DoorComponent.Held`, for all the doors side by side) and not when someone
   is near them. A locked doorway cannot be asked to open, and one that was locked since stays
-  shut. This is how a rover gets through a door, as its driver cannot be at one. A doorway
-  that is an air lock's is asked to open only while its rules allow it, and to shut only while
+  shut. This is how a rover gets through a door, as its driver cannot be at one, and nobody
+  opens a door of an air lock by coming near it. A doorway that is an air lock's is asked to open only while its rules allow it, and to shut only while
   nobody is in it ([rooms.md](./rooms.md#air-locks)).
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).

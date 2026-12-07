@@ -59,14 +59,13 @@ says a release does not cover. Each waits on the owner or on a machine:
   without the keys (an npc, a body of a group while it is not selected) wants the same action
   asked by name and applied by the world:
   [active/npcs-work-at-things.md](./active/npcs-work-at-things.md), milestone 1.
-- Nothing in npc movement knows of an operated doorway, one with a switch: an npc plans through
-  one that is shut as through any door that is not locked (`internal/game/world/npc/npc_update.go`
-  asks only for locks), and waits at it until someone opens it. The default map has no switch
-  and `cmd/simulate` places none, so only a map from the editor with a switch on a way the npcs
-  take strands them.
+- Nothing in npc movement knows of a doorway that only a switch operates (a door of an air lock
+  is asked for by the npc, `internal/game/world/npc/doors.go`): an npc plans through one that
+  is shut as through any door that is not locked, and waits at it until someone opens it. The
+  default map has no switch and `cmd/simulate` places none, so only a map from the editor with a
+  switch on a way the npcs take strands them.
   [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
-  milestone 2, and [active/air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md),
-  milestone 3.
+  milestone 2.
 - Nothing keeps the air in when someone comes in to an air lock from a room with none: the
   chamber is open to that room, and its vacuum is let into the room with air when the inner
   door opens (room A falls to 0.84 in "air-lock-both-ways" with room B breached).

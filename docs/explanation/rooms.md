@@ -89,8 +89,8 @@ way through.
   floor tile of the chamber, and `World.AddAirLock(tile)` makes the room of the tile an
   air lock. It is a problem (`AirLockProblem`), and the room is no air lock, where the tile is not
   floor, the room is one already, it does not have two doorways, or its doorways are no more than
-  two door-opening distances (100 units) apart: a scientist between doors that close is at both
-  and holds the first open, so the second never would. A door that leads from a room
+  two door-opening distances (100 units) apart, a check made when doors opened for whoever
+  was near and kept since. A door that leads from a room
   into itself is not a way out of it. The bodies of the doors are made first, which is how
   doors side by side are told from two doorways.
 - **The world keeps an air lock by its room**: `World.AirLocks`, and `World.AirLockOf(edge)`
@@ -112,18 +112,21 @@ way through.
   a scientist or a rover in its doorway cannot be asked to shut, so `Close` is grey and
   `SetDoorHeld(false)` refuses while they are there; a doorway with a switch that is no air
   lock's opens and shuts whenever it is asked. A rule
-  that overrides the controls, such as a keycard, goes in the list before it and Allows. The
-  doors are asked in the order the opener lists them, so where a scientist waits at each of
-  the two, the door that comes first opens and the other waits until it has shut.
+  that overrides the controls, such as a keycard, goes in the list before it and Allows. A door that
+  is held and refused waits, and opens once the rules allow it.
 - **A door that the rules keep shut is `DoorComponent.Refused`**, set by the opener while a
   scientist is at it and the rules say no, and clear when the door opens or nobody is there.
   It is no lock: `Locked` is the player's and `Refused` is the rules', and neither sets or
   clears the other. A refused door is drawn in amber and a locked one in red, the lock first.
-- **An npc at a door that will not open waits, as it does for a body in its way**, and goes
-  through when the door opens: nothing in npc movement knows of air locks. Two npcs who come
-  from both sides at once do not wait for each other for good, because the one that came second
-  waits only until the first is through and its door has shut
-  (`simulation.AirLockScenarios`, "air-lock-both-ways").
+- **The doors of an air lock are operated** (`DoorComponent.Operated`, set by `AddAirLock` and
+  again by `refreshAirLocks`): nobody opens one by being near it, and it opens when it is
+  asked to (`Open`, `SetDoorHeld`), as the rules allow. A doorway that stops being an air lock's
+  after a breach is operated only if a switch is paired with it, and is no longer held if not.
+- **An npc opens a door of an air lock on its way** as the player does, by choosing `Open` and
+  `Close` (`npc/doors.go`, [navigation.md](./navigation.md)). It waits at a door that the
+  rules refuse, and asks again. Two npcs who come from both sides at once do not wait for each
+  other for good, because the one that came second waits only until the first has shut the door
+  behind it (`simulation.AirLockScenarios`, "air-lock-both-ways").
 - **The default map has four**, each a chamber of three tiles between a room of the base and the
   surface ([world.md](./world.md#the-default-level)): the doorways are 192 units apart, where two
   tiles would be 128 and the least is 100.
