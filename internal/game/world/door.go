@@ -169,7 +169,17 @@ func (w *World) doorway(edge maps.EdgeRef) (first, last maps.EdgeRef, _ bool) {
 // an air lock's, and that nobody has asked to be open. Its door is worked at the switch, which
 // an npc does not walk to on its way, so an npc plans around it.
 func (w *World) shutBySwitch(component *DoorComponent) bool {
-	if !component.Operated || component.Held {
+	if !component.Operated {
+		return false
+	}
+
+	// A rover door is planned through only once it is open, whatever it has been asked: it is
+	// solid while it opens.
+	if door, ok := w.roverDoorOf(component.Edge); ok && door.State != RoverDoorDestroyed {
+		return door.State != RoverDoorOpen
+	}
+
+	if component.Held {
 		return false
 	}
 

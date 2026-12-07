@@ -66,6 +66,10 @@ type World struct {
 	// switches are the controls of the operated doorways, in the order they were added.
 	switches []Switch
 
+	// roverDoors are the doorways that are rover doors, in the order they were added
+	// (rover_door.go).
+	roverDoors []*RoverDoor
+
 	// lockers and terminals are the set pieces that are worked at, in the order they were added,
 	// and reading is what a terminal is showing the player.
 	lockers   []*Locker

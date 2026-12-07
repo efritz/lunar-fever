@@ -88,6 +88,10 @@ const doorOpeningDistance = 50
 func (s *doorOpenerSystem) Process(elapsedMs int64) {
 	s.listDoors()
 
+	// A rover door is taken from state to state first, and the bodies of its doors follow the
+	// state it is in once the others are decided.
+	s.stepRoverDoors(elapsedMs)
+
 	for _, scientist := range s.ScientistCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(scientist)
 		if !ok {
@@ -134,6 +138,14 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 		// a keycard overrode opens without asking the rules.
 		if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok && doorComponent.Operated && doorComponent.Held && !doorComponent.Locked {
 			open, overridden = true, doorComponent.Overridden
+		}
+
+		// A door of a rover door is open while its state is one a body can pass, and no rule of
+		// an air lock is asked, as it is no air lock's.
+		if doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity); ok {
+			if rover, ok := s.roverDoorOf(doorComponent.Edge); ok && rover.State != RoverDoorDestroyed {
+				open, overridden = rover.State.Passable(), true
+			}
 		}
 
 		if open && !overridden && !door.component.CollisionsDisabled {

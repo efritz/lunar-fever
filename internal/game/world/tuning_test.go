@@ -109,3 +109,11 @@ func TestInventoryFullFollowsTheCapacityOfTheTuning(t *testing.T) {
 	ctx.Tuning.Body.InventoryCapacity = 1
 	assert.True(t, ctx.InventoryFull(inventory), "a change is seen at once")
 }
+
+func TestTheTimesOfARoverDoorAreTuned(t *testing.T) {
+	assert.Equal(t, RoverDoorTuning{OpeningMs: 1000, ClosingMs: 1000}, DefaultTuning().RoverDoor)
+
+	parsed, err := ParseTuning([]byte(`{"rover_door": {"opening_ms": 250}}`))
+	require.NoError(t, err)
+	assert.Equal(t, RoverDoorTuning{OpeningMs: 250, ClosingMs: 1000}, parsed.RoverDoor)
+}
