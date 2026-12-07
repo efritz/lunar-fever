@@ -72,6 +72,7 @@ func (w *World) AddSwitch(tile maps.Tile) error {
 
 	w.switches = append(w.switches, Switch{Tile: tile, Position: position, Door: nearest})
 	w.setDoorwayOperated(nearest)
+	w.refreshLockedNodes()
 
 	return nil
 }
@@ -115,6 +116,8 @@ func (w *World) refreshOperated() {
 			component.Held = false
 		}
 	}
+
+	w.refreshLockedNodes()
 }
 
 // SwitchInReach returns the nearest switch to a point, within Tuning.Body.InteractionReach,
@@ -176,6 +179,7 @@ func SetDoorHeld(ctx *World, edge maps.EdgeRef, held bool) bool {
 		component.Held = held
 		component.Overridden = false
 	})
+	ctx.refreshLockedNodes()
 
 	return true
 }

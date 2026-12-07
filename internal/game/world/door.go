@@ -1,6 +1,8 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -152,6 +154,44 @@ func (w *World) doorway(edge maps.EdgeRef) (first, last maps.EdgeRef, _ bool) {
 	return first, last, true
 }
 
+// shutBySwitch returns true if a door is one of a doorway that a switch operates, that is not
+// an air lock's, and that nobody has asked to be open. Its door is worked at the switch, which
+// an npc does not walk to on its way, so an npc plans around it.
+func (w *World) shutBySwitch(component *DoorComponent) bool {
+	if !component.Operated || component.Held {
+		return false
+	}
+
+	if _, _, ok := w.AirLockOf(component.Edge); ok {
+		return false
+	}
+
+	first, _, ok := w.doorway(component.Edge)
+	if !ok {
+		return false
+	}
+
+	for _, candidate := range w.switches {
+		if candidate.Door == first {
+			return true
+		}
+	}
+
+	return false
+}
+
+// refreshLockedNodes works out the nodes no npc plans through again, and counts it as a change
+// of the locks if they are not as they were.
+func (w *World) refreshLockedNodes() {
+	locked := w.findLockedNodes()
+	if slices.Equal(locked, w.lockedNodes) {
+		return
+	}
+
+	w.lockedNodes = locked
+	w.locks++
+}
+
 // alongEdge returns the edge a number of tiles along the line that an edge lies on.
 func alongEdge(edge maps.EdgeRef, tiles int) maps.EdgeRef {
 	if edge.Edge == maps.EastEdge {
@@ -164,14 +204,16 @@ func alongEdge(edge maps.EdgeRef, tiles int) maps.EdgeRef {
 }
 
 // findLockedNodes returns, by the id of its node, whether each doorway of the navigation
-// graph has a locked door in it. It is nil when no door is locked, which is nearly always.
-// The mesh numbers its nodes afresh when it is built, so this is worked out again then.
+// graph is one that no npc plans its way through: it has a locked door in it, or it is
+// operated by a switch (and is no air lock's) and is not held open. It is nil when there is
+// none, which is nearly always. The mesh numbers its nodes afresh when it is built, so this is
+// worked out again then, and it is worked out again when a lock or a switch changes.
 func (w *World) findLockedNodes() []bool {
 	var locked []bool
 
 	for _, entity := range w.DoorCollection.Entities() {
 		component, ok := w.DoorComponentManager.GetComponent(entity)
-		if !ok || !component.Locked {
+		if !ok || (!component.Locked && !w.shutBySwitch(component)) {
 			continue
 		}
 

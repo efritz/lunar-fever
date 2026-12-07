@@ -686,7 +686,9 @@ update to what the player did.
   opened it from the seat, and a door does not shut on it. A driver reaches a switch from 72 units of
   the rover's body and the rover is 242 long, so one switch is out of reach once the rover is
   clear of the doorway: put a switch on each side to shut it from the far side
-  (`systems/rover_door_test.go`).
+  (`systems/rover_door_test.go`). Npcs plan around a doorway of a switch (not an air lock's)
+  while it is not held, as around a locked one, and through it when it is
+  ([rooms.md](./rooms.md#locking-a-door)).
 - A locked door opens for nobody, and npcs plan around it. One that is locked while someone
   is in it stays open until they are out, by the rule above. Locking is in [rooms.md](./rooms.md).
 - **A door of an air lock opens only if its rules say so** ([rooms.md](./rooms.md#air-locks)).

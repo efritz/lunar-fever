@@ -113,7 +113,7 @@ func TestAnNpcSentElsewhereForgetsItsOrder(t *testing.T) {
 
 	require.True(t, npc.Tell(scene.World, actor.Entity, target, world.ActionOpenDoor))
 	scene.Run(80)
-	npc.SendTo(scene.World, maps.TileCenter(3, 7))
+	npc.SendTo(scene.World, maps.TileCenter(3, 3))
 	scene.Run(160)
 
 	assert.Equal(t, npc.WorkNone, actor.Path.Work.State)

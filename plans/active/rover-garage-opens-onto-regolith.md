@@ -156,7 +156,14 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
     with the rover in the doorway shuts it once clear. No new number was needed, so none is in
     `Tuning.Rover`. The same in the simulator waits for milestone 5, when its default map has the
     bays: nothing on the default map has a switch yet.
-- [ ] An npc plans around a doorway with a switch that is shut.
+- [x] 2026-12-07: An npc plans around a doorway with a switch that is shut.
+  - Done: `World.findLockedNodes` marks a doorway that has a switch, is no air lock's, and is not
+    held (`shutBySwitch`, `door.go`), so `NodeLocked` is true of it and npc planning goes round or
+    gives its target up. `SetDoorHeld`, `AddSwitch`, and `refreshOperated` work the list out
+    again through `refreshLockedNodes`, which counts `World.Locks` when it changed, so held ways
+    are planned again. No new number. Tested in `systems/switch_route_test.go` (round, stays,
+    goes through once opened, and plans through as soon as it is held) and in the simulator
+    (`simulation/switch_route_test.go`, a scenario that places a switch with `Scenario.Base`).
 - [ ] A bay door is a rover door, a kind of door of its own.
 - [ ] The regolith outside the garage is somewhere a rover can drive.
 - [ ] The garage of the default map, with its bays and doors.
@@ -190,6 +197,9 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   reached from 72 units of the rover's body, and the rover is 242 long, so with the rover clear
   of the doorway the one on the near side is out of reach. Chosen conservatively, as the plan
   allows any number of switches for a doorway; milestone 5 places one each side of a bay door.
+- 2026-12-07: a doorway of an air lock that has a switch paired with it too is left to the air
+  lock's rules and is planned through as before: `shutBySwitch` skips it. Chosen conservatively,
+  as no map has one and the npc opens an air lock's door on its way.
 - 2026-12-07: an operated door is told from the others by a pale blue tint when shut, and
   nothing else, until milestone 3 gives the rover door its own sprites for its states; the air lock
   plan uses this tint.
@@ -215,11 +225,16 @@ Milestones 3 to 5 are to be written in full when they start; what is known of ea
   true (a unit or two of drift across five tiles), so tests of a rover through a doorway start it
   clear of the doors and well inside a doorway of five.
 
+- 2026-12-07: an npc that is sent to a target behind a shut doorway of a switch, with no way round,
+  gives the target up in `planRoute` as for a lock, which `work` reads as having stopped, so an
+  order given to it at a switch earlier is answered `WorkRefused` and not forgotten
+  (`TestAnNpcSentElsewhereForgetsItsOrder` now sends the npc to a reachable place).
+
 ## Where it went in docs
 
 - [ ] `docs/explanation/world.md`: the default level, and the rover.
 - [ ] `docs/explanation/rooms.md`: the surface, and the doorways of the garage.
-- [ ] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch.
+- [x] `docs/explanation/navigation.md`: an npc plans around a shut doorway with a switch. (also `rooms.md`, `world.md`)
 - [ ] `docs/explanation/world.md`: doors, the rover door and its states. (a rover through a wide doorway and the two switches are in)
 - [ ] `docs/explanation/client.md`: how a rover door and its switch are drawn. (the switch and the tint of an operated door are in)
 - [ ] `docs/explanation/editor.md`: placing a rover door, and where a rover can be placed.

@@ -57,13 +57,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 - An npc told to work at a thing (`npc.Tell`) stays in `WorkWalking` until it comes to rest,
   and nothing times the order out, so one that is swept by a burst of air and never settles
   holds it for good (`internal/game/world/npc/work.go`).
-- Nothing in npc movement knows of a doorway that only a switch operates (a door of an air lock
-  is asked for by the npc, `internal/game/world/npc/doors.go`): an npc plans through one that
-  is shut as through any door that is not locked, and waits at it until someone opens it. The
-  default map has no switch and `cmd/simulate` places none, so only a map from the editor with a
-  switch on a way the npcs take strands them.
-  [active/rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md),
-  milestone 2.
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
