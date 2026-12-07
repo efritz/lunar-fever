@@ -27,7 +27,8 @@ type Level struct {
 	Switches []maps.Tile
 
 	// Outdoors are tiles of the surface: the rooms of them start with no air. A level from the
-	// editor has none, and a room of it with a hole in its hull starts full and empties.
+	// editor has those it was given a surface item on, and a room of it with a hole in its hull
+	// and none starts full and empties.
 	Outdoors []maps.Tile
 
 	// Vents are the vents that were placed: the two ends that the items are joined by, in the
@@ -45,7 +46,7 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rovers, the
-// npcs, the charges, the air locks, and the vents, each of whose ends is joined to the other by the
+// npcs, the charges, the air locks, the switches, the surface, and the vents, each of whose ends is joined to the other by the
 // link they hold, and one that is loose is left to be told of (Level.LooseVents). Nobody is
 // on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
@@ -74,6 +75,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.AirLocks = append(level.AirLocks, item.Tile)
 		case maps.ItemSwitch:
 			level.Switches = append(level.Switches, item.Tile)
+		case maps.ItemSurface:
+			level.Outdoors = append(level.Outdoors, item.Tile)
 		case maps.ItemVent:
 			switch {
 			case !item.Linked:

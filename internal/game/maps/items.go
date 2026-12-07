@@ -38,6 +38,11 @@ const (
 	// one opens only when it is asked to, and not when someone comes near.
 	ItemSwitch
 
+	// ItemSurface marks the room it is in as the surface: outdoors, which starts with no air.
+	// It is placed on a floor tile of a room with a hole in its hull, and a room with none is
+	// reported when a game on the map starts.
+	ItemSurface
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -54,6 +59,7 @@ var kindNames = [ItemKinds]string{
 	ItemVent:    "vent",
 	ItemPatient: "patient",
 	ItemSwitch:  "switch",
+	ItemSurface: "surface",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read
