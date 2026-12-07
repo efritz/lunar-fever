@@ -22,7 +22,8 @@ body in reach. The base has rooms whose air goes out through a breach, which a c
 the player can seal; doors that lock; air locks; vents; and doorways worked from a switch. The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
-Maps are drawn in an editor. How each of these works is in [docs](../docs/README.md).
+Maps are drawn in an editor, which lists what is wrong with a map
+([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
 
 ## What it is to become
 
@@ -85,7 +86,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The doors of an air lock are operated by hand | Npcs on their way: the npc plan's 3 and the simulator plan's 2. The keycard: the items plan's keycard.                                    | [air-lock-doors-are-operated.md](./active/air-lock-doors-are-operated.md)           |
 | A rover garage                                | Its scenario: the simulator plan's 3. The bays: the simulator plan's 2.                                                                         | [rover-garage-opens-onto-regolith.md](./active/rover-garage-opens-onto-regolith.md) |
 | A fuller world of items and fixtures          | Nothing.                                                                                                                                                                             | [items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md)     |
-| The editor shows the problems of a map        | Nothing.                                                                                                                                                                             | [editor-shows-the-problems-of-a-map.md](./active/editor-shows-the-problems-of-a-map.md) |
 | Space suits                                   | A rack to keep them in: the items plan's first fixture that holds things.                                                                | none yet                                                                            |
 | Npcs have routines                            | The simulator plan's 2. A stop it works at: the npc plan's milestone 3 and the locker.                                                                       | none yet                                                                            |
 | A host is read from what it carries           | The items plan's badge and terminal. A role other than the scientist: routines.                                                                                                      | none yet                                                                            |
@@ -142,12 +142,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   locker, for [the first shift](#a-first-shift-to-play-through),
   and a badge, a keycard, and a terminal are wanted for [reading a host](#the-humans-answer).
   Plan: [active/items-and-fixtures-fleshed-out.md](./active/items-and-fixtures-fleshed-out.md).
-
-- **The editor shows the problems of a map.** *Stated* (the owner, 2026-12-07). The editor runs
-  the validity check that the game and the simulator run on a level (`level.PlaceBase`'s
-  problems: an air lock with no pairing, a loose vent, a surface item in a room with no hole, a
-  switch with no doorway near) and lists what it finds, and never stops a save. Plan:
-  [active/editor-shows-the-problems-of-a-map.md](./active/editor-shows-the-problems-of-a-map.md).
 
 ### Space suits
 
