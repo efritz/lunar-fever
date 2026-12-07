@@ -149,7 +149,8 @@ pickup and handoff, with one item and one fixture, chooses what comes before the
   say in its status bar that a surface item is in a room with no hole, as the plan proposed:
   that needs the rooms of the map, which the editor does not build. `Populate` already
   returns the `OutdoorsProblem` and the game prints it as it starts, as it does for an air
-  lock; the status bar is left for an owner's say.
+  lock. The editor now lists the problems of the map, this one among them (the owner asked,
+  2026-12-07), by `level.Problems`, which needs no rooms of the editor's own.
 
 ## Open questions
 
