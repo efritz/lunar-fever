@@ -16,13 +16,13 @@ func TestRatesLineWritesOverItself(t *testing.T) {
 	line.Report(window.Rates{
 		Updates: 120, Frames: 905, DrawsPerFrame: 4.5,
 		Frame: window.Spread{Median: 1.1, P99: 2.4, Max: 31.25}, Update: window.Spread{Median: 0.09, P99: 0.4},
-		CPUMs: 0.7, GPUMs: 0.25,
+		CPUMs: 0.7, GPUMs: 0.25, GCs: 2, GCPauseMs: 0.054,
 	})
-	assert.Equal(t, "\r\x1b[K120 ups   905 fps (1.10 ms a frame)   4.5 draws a frame   frame 1.1, p99 2.4, max 31.2 ms   update 0.09, p99 0.40 ms   cpu 0.7 ms   gpu 0.2 ms", out.String())
+	assert.Equal(t, "\r\x1b[K120 ups   905 fps (1.10 ms a frame)   4.5 draws a frame   frame 1.1, p99 2.4, max 31.2 ms   update 0.09, p99 0.40 ms   cpu 0.7 ms   gpu 0.2 ms   gc 2, pause 0.05 ms", out.String())
 
 	out.Reset()
 	line.Report(window.Rates{Updates: 120, Frames: 1000, DrawsPerFrame: 4, GPUMs: -1})
-	assert.Equal(t, "\r\x1b[K120 ups   1000 fps (1.00 ms a frame)   4.0 draws a frame   frame 0.0, p99 0.0, max 0.0 ms   update 0.00, p99 0.00 ms   cpu 0.0 ms   gpu - ms", out.String(), "no query has been read")
+	assert.Equal(t, "\r\x1b[K120 ups   1000 fps (1.00 ms a frame)   4.0 draws a frame   frame 0.0, p99 0.0, max 0.0 ms   update 0.00, p99 0.00 ms   cpu 0.0 ms   gpu - ms   gc 0, pause 0.00 ms", out.String(), "no query has been read")
 
 	out.Reset()
 	line.Clear()

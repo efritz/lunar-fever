@@ -39,8 +39,9 @@ func NewRatesLine(out io.Writer) *RatesLine {
 // many times the sprite batch drew for each, and how the time was spread so that a hitch is
 // seen: the median, 99th percentile, and longest time between frames, the median and 99th
 // percentile of what an update cost, and the share of a frame that the game's thread and the
-// graphics card each took (a dash for the card until a query has been read). A report with no
-// frames is not written.
+// graphics card each took (a dash for the card until a query has been read), and how many
+// collections of the garbage collector there were and the longest that stopped the game. A report
+// with no frames is not written.
 func (l *RatesLine) Report(rates window.Rates) {
 	if l == nil || rates.Frames <= 0 {
 		return
@@ -53,11 +54,11 @@ func (l *RatesLine) Report(rates window.Rates) {
 
 	l.written = true
 	fmt.Fprintf(
-		l.out, "\r\x1b[K%.0f ups   %.0f fps (%.2f ms a frame)   %.1f draws a frame   frame %.1f, p99 %.1f, max %.1f ms   update %.2f, p99 %.2f ms   cpu %.1f ms   gpu %s ms",
+		l.out, "\r\x1b[K%.0f ups   %.0f fps (%.2f ms a frame)   %.1f draws a frame   frame %.1f, p99 %.1f, max %.1f ms   update %.2f, p99 %.2f ms   cpu %.1f ms   gpu %s ms   gc %d, pause %.2f ms",
 		rates.Updates, rates.Frames, 1000/rates.Frames, rates.DrawsPerFrame,
 		rates.Frame.Median, rates.Frame.P99, rates.Frame.Max,
 		rates.Update.Median, rates.Update.P99,
-		rates.CPUMs, gpu,
+		rates.CPUMs, gpu, rates.GCs, rates.GCPauseMs,
 	)
 }
 

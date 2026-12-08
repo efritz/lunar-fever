@@ -97,10 +97,12 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Performance
 
-- The rates line shows a frame of 19 to 46 ms every few seconds of the default level, beside a
-  median of 1.4 ms and a 99th percentile of 4 to 6 ms, in a window of 8 seconds from the start
-  of the game (`LUNAR_FEVER_START=gameplay`). What it is (a collection, a first use of a shader
-  or a texture, the wait for the swap) is not known, and the rates line does not say.
+- The rates line shows a frame of 10 to 46 ms every few seconds of the default level, beside a
+  median of 1.2 ms and a 99th percentile of 3 to 6 ms (`LUNAR_FEVER_START=gameplay`, 20 seconds).
+  It is not the garbage collector: the seconds with the long frames after the first have `gc 0`,
+  and collections come only while the game starts (the first second, with a frame of 79 ms). What
+  it is (the swap, a first use of a shader or texture, the machine) is not known; the next to
+  try is the `swap` and `poll` spans of `LUNAR_FEVER_TELEMETRY=1` against the frame maximum.
 
 Each item below is a row of a table in
 [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), which has

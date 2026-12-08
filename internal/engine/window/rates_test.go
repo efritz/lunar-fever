@@ -1,6 +1,7 @@
 package window
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
@@ -54,7 +55,7 @@ func TestRateWindowAddDoesNotAllocate(t *testing.T) {
 // A report comes once a second of frames, with the rates of that second and the draws of
 // a frame as they averaged over it.
 func TestRateReporterSaysOnceASecond(t *testing.T) {
-	var r rateReporter
+	r := rateReporter{readMemStats: func(*runtime.MemStats) {}}
 
 	for range 500 {
 		r.update(2, 0.5)
@@ -116,4 +117,38 @@ func TestSpreadSamplesTakeEmptiesThem(t *testing.T) {
 	}
 	assert.Equal(t, Spread{Median: 50, P99: 99, Max: 100}, s.take())
 	assert.Equal(t, Spread{}, s.take(), "what was taken is gone")
+}
+
+// The longest pause is of the collections since the last report, and a report with none says so.
+func TestRateReporterSaysTheLongestPauseOfTheSecond(t *testing.T) {
+	stats := runtime.MemStats{}
+	r := rateReporter{readMemStats: func(m *runtime.MemStats) { *m = stats }}
+
+	count, longest := r.collections()
+	assert.Zero(t, count)
+	assert.Zero(t, longest)
+
+	// Three collections, the second of them the longest, at 0.2, 1.5, and 0.5 ms
+	stats.NumGC = 3
+	stats.PauseNs[0], stats.PauseNs[1], stats.PauseNs[2] = 200_000, 1_500_000, 500_000
+	count, longest = r.collections()
+	assert.Equal(t, 3, count)
+	assert.InDelta(t, 1.5, longest, 1e-9)
+
+	// Only those after the last report count: one of 0.1 ms, though a longer one was before it
+	stats.NumGC = 4
+	stats.PauseNs[3] = 100_000
+	count, longest = r.collections()
+	assert.Equal(t, 1, count)
+	assert.InDelta(t, 0.1, longest, 1e-9)
+
+	// The runtime keeps the last 256, which wrap around the ring
+	stats.NumGC = 4 + 300
+	for i := range stats.PauseNs {
+		stats.PauseNs[i] = 1000
+	}
+	stats.PauseNs[(4+300-1)%256] = 9_000_000
+	count, longest = r.collections()
+	assert.Equal(t, 300, count)
+	assert.InDelta(t, 9, longest, 1e-9)
 }

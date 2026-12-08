@@ -411,7 +411,7 @@ is how what was found by playing is run again with the same result.
   is what should not affect drawing: the rate the game is going at (`debug/rates.go`),
   which is updates and frames a second, how long a frame took, how many times the
   sprite batch drew for each, the spread of the times of frames and updates (so that a hitch is
-  seen), and the CPU and GPU time of a frame, on one line written over itself once a second. It is told by
+  seen), the CPU and GPU time of a frame, and the garbage collections of the second and their longest pause, on one line written over itself once a second. It is told by
   the engine (`window.Config.OnRates`, which `main` points at `RatesLine.Report`) and counted
   for every view, menus included, and nothing is drawn in the window for it, so it is the
   true rate. It is written only where stdout is a terminal, since a line a second would bury

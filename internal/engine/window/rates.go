@@ -1,6 +1,7 @@
 package window
 
 import (
+	"runtime"
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
@@ -23,6 +24,12 @@ type Rates struct {
 	// GPUMs is how long the graphics card took to draw a frame on average, read a frame or two
 	// later so that nothing waits for it, and is negative if no frame of the second was read.
 	CPUMs, GPUMs float64
+
+	// GCs is how many collections finished in the second, and GCPauseMs the longest time that
+	// one of them stopped the game, in milliseconds: the pause is what a frame feels of it, and
+	// the work that runs beside the game is not counted.
+	GCs       int
+	GCPauseMs float64
 }
 
 // Spread says how a set of times in milliseconds was spread: the middle one, the one that 99 in
@@ -86,6 +93,11 @@ type rateReporter struct {
 	updateTimes, frameTimes spreadSamples
 	cpuSince, gpuSince      float64
 	gpuReads                int
+
+	// readMemStats says what the collector has done, and is runtime.ReadMemStats unless a test
+	// says otherwise. gcSeen is how many collections it had counted at the last report.
+	readMemStats func(*runtime.MemStats)
+	gcSeen       uint32
 }
 
 // update counts an update that came elapsedMs after the one before, and took costMs.
@@ -126,9 +138,35 @@ func (r *rateReporter) frame(elapsedMs int64, sample frameSample, drawn renderin
 		rates.GPUMs = r.gpuSince / float64(r.gpuReads)
 	}
 
+	rates.GCs, rates.GCPauseMs = r.collections()
+
 	r.sinceMs, r.drawsSince, r.framesSince = 0, 0, 0
 	r.cpuSince, r.gpuSince, r.gpuReads = 0, 0, 0
 	return rates, true
+}
+
+// collections returns how many collections of the garbage collector finished since the last
+// call, and the longest time that one of them stopped the game. It reads the statistics of the
+// runtime, which stops the world for a moment, so it is asked once a second and not for each
+// frame. The runtime keeps the pauses of the last 256 collections, which is as many as it can
+// say the longest of.
+func (r *rateReporter) collections() (count int, longestPauseMs float64) {
+	var stats runtime.MemStats
+	if r.readMemStats != nil {
+		r.readMemStats(&stats)
+	} else {
+		runtime.ReadMemStats(&stats)
+	}
+
+	finished := int(stats.NumGC - r.gcSeen)
+	r.gcSeen = stats.NumGC
+
+	var longestNs uint64
+	for i := range min(finished, len(stats.PauseNs)) {
+		longestNs = max(longestNs, stats.PauseNs[(int(stats.NumGC)+len(stats.PauseNs)-1-i)%len(stats.PauseNs)])
+	}
+
+	return finished, float64(longestNs) / 1e6
 }
 
 // rateWindow counts how many times something happened in the last second.
