@@ -150,6 +150,71 @@ func runStock(c *commandContext, args []string) string {
 	return fmt.Sprintf("stocked %s in slot %d", strings.ToLower(kind.Name()), slot)
 }
 
+// roverAtMouse returns the rover nearest the mouse, within pickDistance of its middle.
+func roverAtMouse(c *commandContext) (entity.Entity, bool) {
+	var (
+		best    = pickDistance
+		nearest entity.Entity
+		found   bool
+	)
+
+	for _, rover := range c.World.RoverCollection.Entities() {
+		physicsComponent, ok := c.World.PhysicsComponentManager.GetComponent(rover)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(c.Mouse); distance < best {
+			best, nearest, found = distance, rover, true
+		}
+	}
+
+	return nearest, found
+}
+
+// runLoad puts a new object of a large kind in the cargo of the rover at the mouse.
+func runLoad(c *commandContext, args []string) string {
+	if len(args) != 1 {
+		return "load takes a kind: " + objectKindNames()
+	}
+
+	kind, ok := world.ObjectKindNamed(args[0])
+	if !ok {
+		return fmt.Sprintf("no kind of object is called %q: %s", args[0], objectKindNames())
+	}
+
+	if kind.Size() != world.SizeLarge {
+		return "a " + strings.ToLower(kind.Name()) + " is too small for the cargo of a rover"
+	}
+
+	rover, ok := roverAtMouse(c)
+	if !ok {
+		return "no rover near the mouse"
+	}
+
+	if !c.World.LoadNew(rover, kind) {
+		return "the cargo of that rover is full"
+	}
+
+	return "loaded " + strings.ToLower(kind.Name())
+}
+
+// runUnload has the body the player holds set down the crate loaded last in the rover at the
+// mouse.
+func runUnload(c *commandContext, _ []string) string {
+	rover, ok := roverAtMouse(c)
+	if !ok {
+		return "no rover near the mouse"
+	}
+
+	holder, ok := c.World.Controlled()
+	if !ok || !world.Unload(c.World, holder, rover) {
+		return "that rover carries nothing, is moving, or has no clear side"
+	}
+
+	return "unloaded"
+}
+
 func runEmpty(c *commandContext, _ []string) string {
 	return setPressure(c, 0, "emptied")
 }

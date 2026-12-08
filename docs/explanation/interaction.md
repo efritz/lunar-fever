@@ -53,17 +53,17 @@ everything that does not need a window, so it is tested without one:
   allow; the place is grey while the air of either cannot be read. It keeps its place, and
   `Interact` takes the action that the place reads now. A choice is then always in the same place on the menu. A test over the table
   holds the length of each kind's ring, and not which action is in a place, which may follow the
-  state. The rover offers `Enter`, `Exit`, `Open`, then `Close`. `Exit`
+  state. The rover offers `Enter`, `Exit`, `Open`, `Close`, then `Unload`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it
   ([world.md](./world.md#the-rover)). `Open` and `Close` work the switch of an operated
   doorway that is within reach of the rover, and are disabled where there is none, or the
   doorway is open (or locked, for `Open`) or shut already. A switch is something to work at
   on foot too, and offers the same two, with its own ring. A hole offers `Seal` alone, so its ring is whole,
   and it is disabled while a body is in the hole
-  ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take` then `Arm`. `Take` is disabled for a
-  scientist whose inventory is full and for a charge that is armed, and `Arm` for a charge
+  ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take`, `Arm`, then `Load`. `Take` is disabled for a
+  scientist whose inventory is full, for a charge that is armed, and for a crate, which is too big, and `Arm` for a charge
   that is armed already and for any object that is no charge (a case, a badge, a keycard), so an armed charge is still something to work at and offers
-  nothing that can be done ([world.md](./world.md#charges)). Setting one down is
+  nothing that can be done ([world.md](./world.md#charges)). `Load` is enabled for a crate that lies within reach of the hull of a stopped rover with a slot free, and loads it into the nearest such rover (`nearestLoadableRover`), and is disabled for every other object. `Unload` is enabled for a rover that is stopped, carries a crate, and has a side clear to set it down on, and sets down the crate loaded last; the driver can do it from the seat ([world.md](./world.md#the-rover)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is
   disabled for a scientist whose inventory is full. An infected scientist offers

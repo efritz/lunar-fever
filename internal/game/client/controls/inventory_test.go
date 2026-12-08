@@ -33,7 +33,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 
 	require.True(t, openMenu(ctx, interaction))
 	assert.Equal(t, object, ctx.InteractionMenu.Target.Entity)
-	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}, {Action: world.ActionLoad, Enabled: false}}, ctx.InteractionMenu.Choices)
 
 	// The drop key does nothing while the menu is up
 	clienttest.Press(ctx, dropKey)
@@ -60,7 +60,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndSetsItDownWithAKey(t *testing.T) {
 }
 
 // The player arms a charge that lies on the floor from the radial menu, where Arm is the
-// bottom half of the ring.
+// wedge of the ring that is down and to the right.
 func TestPlayerArmsAChargeFromTheMenu(t *testing.T) {
 	ctx, _ := clienttest.GameContext(t)
 	interaction := newInteractionSystem(ctx)
@@ -70,7 +70,7 @@ func TestPlayerArmsAChargeFromTheMenu(t *testing.T) {
 	require.True(t, ok)
 
 	require.True(t, openMenu(ctx, interaction))
-	choose(ctx, interaction, 150, 160)
+	choose(ctx, interaction, 202, 130)
 
 	assert.True(t, objectComponent.Armed)
 	assert.Equal(t, world.ChargeFuseMs, objectComponent.FuseMs)

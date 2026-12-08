@@ -147,7 +147,7 @@ func TestNpcPutsAnNpcAtTheMouse(t *testing.T) {
 func TestEachCommandThatChangesTheGameRefusesWithoutTheCheats(t *testing.T) {
 	c := commandsOver(t, 40, 40)
 
-	for _, line := range []string{"infect", "control", "give charge", "stock case", "empty", "fill", "npc"} {
+	for _, line := range []string{"infect", "control", "give charge", "stock case", "load crate", "unload", "empty", "fill", "npc"} {
 		assert.Contains(t, say(t, c, line), "needs the cheats display", line)
 	}
 }
@@ -184,4 +184,28 @@ func TestWhatSaysATerminalAndAnEmptyLocker(t *testing.T) {
 	c := cheating(t, 32, 32)
 	require.NoError(t, c.World.AddTerminal(maps.Tile{Row: 0, Col: 0}))
 	assert.Contains(t, say(t, c, "what"), "terminal: lists the roles of the base")
+}
+
+func TestLoadAndUnloadPutACrateInTheRoverAtTheMouseAndSetItDown(t *testing.T) {
+	c := cheating(t, 600, 600)
+	assert.Equal(t, "no rover near the mouse", say(t, c, "load crate"))
+
+	rover := world.CreateRover(c.World, math.Vector{X: 600, Y: 600})
+	c.World.BodyIndex.Refresh()
+
+	assert.Contains(t, say(t, c, "load case"), "too small")
+	assert.Contains(t, say(t, c, "load nothing"), "no kind of object is called")
+	assert.Contains(t, say(t, c, "load"), "load takes a kind")
+
+	assert.Equal(t, "loaded crate", say(t, c, "load crate"))
+	assert.Equal(t, "loaded crate", say(t, c, "load crate"))
+	assert.Contains(t, say(t, c, "load crate"), "full")
+	assert.Len(t, world.Cargo(c.World, rover), 2)
+	assert.Contains(t, say(t, c, "what"), "rover: carrying crate, crate in its cargo")
+
+	assert.Equal(t, "unloaded", say(t, c, "unload"))
+	assert.Len(t, world.Cargo(c.World, rover), 1)
+	assert.Equal(t, "unloaded", say(t, c, "unload"))
+	assert.Contains(t, say(t, c, "unload"), "carries nothing")
+	assert.Contains(t, say(t, c, "what"), "rover: carrying nothing in its cargo")
 }

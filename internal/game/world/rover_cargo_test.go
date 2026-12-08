@@ -177,3 +177,56 @@ func TestCargoIsLoadedTheSameEveryTime(t *testing.T) {
 
 	assert.Equal(t, run(), run())
 }
+
+func TestTheMenuOffersLoadOnACrateAndUnloadOnARover(t *testing.T) {
+	ctx, player := testWorld(t)
+	crate := CreateObject(ctx, ObjectCrate, v(150, 100))
+	rover := CreateRover(ctx, v(150+CrateHalfSize+2+roverHalfWidth, 100))
+	ctx.BodyIndex.Refresh()
+
+	target, ok := InteractableInReachOf(ctx, player)
+	require.True(t, ok)
+	require.Equal(t, InteractableObject, target.Kind)
+	require.Equal(t, crate, target.Entity)
+
+	assert.Equal(t, []Choice{
+		{Action: ActionPickUp, Enabled: false},
+		{Action: ActionArm, Enabled: false},
+		{Action: ActionLoad, Enabled: true},
+	}, Choices(ctx, player, target))
+
+	require.True(t, Interact(ctx, player, target, ActionLoad))
+	assert.Equal(t, []entity.Entity{crate}, Cargo(ctx, rover))
+
+	// With the crate gone, the rover is what is in reach
+	rest(ctx, player)
+	target, ok = InteractableInReachOf(ctx, player)
+	require.True(t, ok)
+	require.Equal(t, InteractableRover, target.Kind)
+
+	choices := Choices(ctx, player, target)
+	require.Len(t, choices, 5)
+	assert.Equal(t, Choice{Action: ActionUnload, Enabled: true}, choices[4])
+
+	require.True(t, Interact(ctx, player, target, ActionUnload))
+	assert.Empty(t, Cargo(ctx, rover))
+	assert.Equal(t, "Load", ActionLoad.Label())
+	assert.Equal(t, "Unload", ActionUnload.Label())
+}
+
+func TestLoadIsGreyForAnObjectThatIsNotACrateAndForARoverThatMoves(t *testing.T) {
+	ctx, player := testWorld(t)
+	small := CreateObject(ctx, ObjectCase, v(150, 100))
+	rover := CreateRover(ctx, v(150+ObjectHalfSize+2+roverHalfWidth, 100))
+	ctx.BodyIndex.Refresh()
+
+	choices := Choices(ctx, player, Interactable{Kind: InteractableObject, Entity: small})
+	assert.False(t, choices[2].Enabled, "a case is small")
+
+	crate := CreateObject(ctx, ObjectCrate, v(150, 200))
+	roverPhysics, _ := ctx.PhysicsComponentManager.GetComponent(rover)
+	roverPhysics.Body.Position = v(150+CrateHalfSize+2+roverHalfWidth, 200)
+	roverPhysics.Body.LinearVelocity = math.Vector{Y: -1}
+	choices = Choices(ctx, player, Interactable{Kind: InteractableObject, Entity: crate})
+	assert.False(t, choices[2].Enabled, "the rover moves")
+}

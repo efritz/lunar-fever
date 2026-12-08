@@ -52,6 +52,28 @@ func (w *World) Give(kind ObjectKind) bool {
 	return ok
 }
 
+// LoadNew puts a new object of a kind in the cargo area of a rover, as if it had been loaded.
+// It returns false, and creates nothing, if the kind is not large or the rover has no slot
+// free.
+func (w *World) LoadNew(rover entity.Entity, kind ObjectKind) bool {
+	roverComponent, ok := w.RoverComponentManager.GetComponent(rover)
+	if !ok || kind.Size() != SizeLarge || len(roverComponent.Cargo) >= w.Tuning.Rover.CargoSlots {
+		return false
+	}
+
+	object := CreateObject(w, kind, math.Vector{})
+	objectComponent, ok := w.ObjectComponentManager.GetComponent(object)
+	if !ok {
+		return false
+	}
+
+	objectComponent.Carried = true
+	w.PhysicsComponentManager.RemoveComponent(object)
+	roverComponent.Cargo = append(roverComponent.Cargo, object)
+
+	return true
+}
+
 // SetRoomPressure sets the air of the room at a point of the world, from none (0) to full (1),
 // and returns false outside a room. A room with a hole in its hull goes on from there as it
 // would from any pressure.

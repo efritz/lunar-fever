@@ -50,7 +50,7 @@ func TestLookingForWhatIsInReachAllocatesNothing(t *testing.T) {
 // A list given to the menu is the caller's to change: the menu keeps a copy.
 func TestTheMenuKeepsACopyOfWhatItOffers(t *testing.T) {
 	menu := client.NewInteractionMenu()
-	choices := []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm}}
+	choices := []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm}, {Action: world.ActionLoad, Enabled: false}}
 
 	menu.Show(world.Interactable{}, choices)
 	choices[0].Enabled = false

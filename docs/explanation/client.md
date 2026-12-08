@@ -347,11 +347,13 @@ a display or a set.
 | `list`             | every display and set, and which are shown                   |
 | `get [path]...`    | the numbers that tune the world: every one, or those named   |
 | `set <path> <n>`   | changes one, and answers with what it is now                 |
-| `what`             | what is at the mouse: its kind, state, and the room's air    |
+| `what`             | what is at the mouse: its kind, state (a rover's cargo, a locker's slots), and the room's air |
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |
 | `stock <kind> [slot]` | puts an object of a kind in a slot of the receiving locker at the mouse, the first empty one unless the slot (from 1) is named (cheats) |
+| `load <kind>`      | puts a new crate in the cargo of the rover at the mouse (cheats) |
+| `unload`           | has the body you hold set down the crate loaded last in the rover at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
 | `npc [infected]`   | puts an npc, or an infected one, at the mouse (cheats)       |
 | `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |

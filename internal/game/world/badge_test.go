@@ -64,7 +64,7 @@ func TestACaseOffersTakeAndNotArm(t *testing.T) {
 	require.Equal(t, object, target.Entity)
 
 	choices := Choices(ctx, player, target)
-	require.Len(t, choices, 2, "the ring of an object is whole")
+	require.Len(t, choices, 3, "the ring of an object is whole")
 	assert.Equal(t, ActionPickUp, choices[0].Action)
 	assert.True(t, choices[0].Enabled)
 	assert.Equal(t, ActionArm, choices[1].Action)

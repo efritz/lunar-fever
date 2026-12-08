@@ -70,6 +70,8 @@ const (
 	ActionLookUp
 	ActionOverrideDoor
 	ActionOpenLocker
+	ActionLoad
+	ActionUnload
 )
 
 // Label returns the word for an action that a player is shown.
@@ -111,6 +113,10 @@ func (a Action) Label() string {
 		return "Override"
 	case ActionOpenLocker:
 		return "Open"
+	case ActionLoad:
+		return "Load"
+	case ActionUnload:
+		return "Unload"
 	default:
 		return ""
 	}
@@ -489,6 +495,7 @@ func objectChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 	return append(choices,
 		Choice{Action: ActionPickUp, Enabled: CanPickUp(ctx, scientist, target.Entity)},
 		Choice{Action: ActionArm, Enabled: CanArm(ctx, target.Entity)},
+		Choice{Action: ActionLoad, Enabled: nearestLoadableRover(ctx, scientist, target.Entity) != nil},
 	)
 }
 
@@ -496,7 +503,7 @@ func fallenChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 	return append(choices, Choice{Action: ActionLoot, Enabled: CanLoot(ctx, scientist, target.Entity)})
 }
 
-func roverChoices(choices []Choice, ctx *World, _ entity.Entity, target Interactable) []Choice {
+func roverChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	roverComponent, ok := ctx.RoverComponentManager.GetComponent(target.Entity)
 	_, canExit := exitSpot(ctx, target.Entity)
 
@@ -509,6 +516,7 @@ func roverChoices(choices []Choice, ctx *World, _ entity.Entity, target Interact
 		Choice{Action: ActionExitRover, Enabled: canExit},
 		Choice{Action: ActionOpenDoor, Enabled: canOpen},
 		Choice{Action: ActionCloseDoor, Enabled: canClose},
+		Choice{Action: ActionUnload, Enabled: CanUnload(ctx, scientist, target.Entity)},
 	)
 }
 
@@ -653,9 +661,44 @@ func actAtObject(ctx *World, scientist entity.Entity, target Interactable, actio
 		return PickUp(ctx, scientist, target.Entity)
 	case ActionArm:
 		return Arm(ctx, target.Entity)
+	case ActionLoad:
+		rover := nearestLoadableRover(ctx, scientist, target.Entity)
+		return rover != nil && Load(ctx, scientist, target.Entity, *rover)
 	}
 
 	return false
+}
+
+// nearestLoadableRover returns the rover that a crate would be loaded into: the nearest one
+// that the scientist can load it into (CanLoad), the first of the collection when two are as
+// near. It returns nil if there is none, which is the case for every object but a crate.
+func nearestLoadableRover(ctx *World, scientist, object entity.Entity) *entity.Entity {
+	objectPhysics, ok := ctx.PhysicsComponentManager.GetComponent(object)
+	if !ok {
+		return nil
+	}
+
+	var (
+		nearest  *entity.Entity
+		distance float32
+	)
+
+	for _, rover := range ctx.RoverCollection.Entities() {
+		if !CanLoad(ctx, scientist, object, rover) {
+			continue
+		}
+
+		roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+		if !ok {
+			continue
+		}
+
+		if d := distanceToHull(roverPhysics.Body, objectPhysics.Body.Position); nearest == nil || d < distance {
+			nearest, distance = &rover, d
+		}
+	}
+
+	return nearest
 }
 
 func actAtFallen(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
@@ -681,6 +724,8 @@ func actAtRover(ctx *World, scientist entity.Entity, target Interactable, action
 			return false
 		}
 		return ExitRover(ctx, target.Entity)
+	case ActionUnload:
+		return Unload(ctx, scientist, target.Entity)
 	}
 
 	return false

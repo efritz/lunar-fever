@@ -205,7 +205,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   object in an inventory is, so it is where the rover is with no work of the rover system, and is in
   exactly one of the floor, an inventory, a locker, and a cargo area. `Unload` sets the crate loaded
   last down on the first of the rover's left, right, back, and front where its size is clear (the
-  order `ExitRover` tries), while the rover is stopped. Neither is in the radial menu yet.
+  order `ExitRover` tries), while the rover is stopped. Both are on the radial menu ([interaction.md](./interaction.md)).
 - Whoever drives writes `Throttle`, `Steer`, and `Brake` on the `RoverComponent`, and the
   rover system turns them into where it goes. In the game that is the client's rover
   control. A rover that nobody drives is braked.

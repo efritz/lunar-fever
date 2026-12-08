@@ -60,6 +60,12 @@ func describeNearest(w *world.World, point math.Vector) string {
 		}
 	}
 
+	for _, rover := range w.RoverCollection.Entities() {
+		if physics, ok := w.PhysicsComponentManager.GetComponent(rover); ok {
+			consider(physics.Body.Position, func() string { return describeRover(w, rover) })
+		}
+	}
+
 	for _, locker := range w.Lockers() {
 		consider(locker.Position, func() string { return describeLocker(w, locker) })
 	}
@@ -112,6 +118,23 @@ func carried(w *world.World, scientist entity.Entity) string {
 	}
 
 	return strings.Join(names, ", ")
+}
+
+// describeRover says what a rover carries in its cargo area.
+func describeRover(w *world.World, rover entity.Entity) string {
+	cargo := world.Cargo(w, rover)
+	if len(cargo) == 0 {
+		return "rover: carrying nothing in its cargo"
+	}
+
+	var names []string
+	for _, crate := range cargo {
+		if object, ok := w.ObjectComponentManager.GetComponent(crate); ok {
+			names = append(names, strings.ToLower(object.Kind.Name()))
+		}
+	}
+
+	return fmt.Sprintf("rover: carrying %s in its cargo", strings.Join(names, ", "))
 }
 
 func describeObject(object *world.ObjectComponent) string {

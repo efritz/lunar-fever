@@ -21,7 +21,7 @@ func TestAChargeOffersTakeAndArm(t *testing.T) {
 
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: true}, {Action: ActionArm, Enabled: true}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: true}, {Action: ActionArm, Enabled: true}, {Action: ActionLoad, Enabled: false}}, Choices(ctx, player, target))
 	assert.Equal(t, "Arm", ActionArm.Label())
 
 	require.True(t, Interact(ctx, player, target, ActionArm))
@@ -32,7 +32,7 @@ func TestAChargeOffersTakeAndArm(t *testing.T) {
 	rest(ctx, player)
 	target, ok = InteractableFor(ctx, player)
 	require.True(t, ok)
-	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}, {Action: ActionArm, Enabled: false}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{Action: ActionPickUp, Enabled: false}, {Action: ActionArm, Enabled: false}, {Action: ActionLoad, Enabled: false}}, Choices(ctx, player, target))
 	assert.False(t, Interact(ctx, player, target, ActionArm), "it is armed already")
 	assert.False(t, Interact(ctx, player, target, ActionPickUp), "an armed charge is not taken back")
 	assert.False(t, PickUp(ctx, player, object))

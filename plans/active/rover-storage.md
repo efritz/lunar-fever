@@ -295,7 +295,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 - [x] 2026-12-07: A size class, and a crate that is large.
 - [x] 2026-12-07: The rover has a cargo area, and a crate rides in it.
-- [ ] The menu offers it.
+- [x] 2026-12-07: The menu offers it.
 - [ ] The player can see it.
 - [ ] A crate can be placed in a map, and the default map has some.
 - [ ] An npc can load and unload, and a scenario runs it.
@@ -324,6 +324,9 @@ Each has the answer this plan was written to, which stands unless the owner says
 - 2026-12-07: `Cargo` is `[]entity.Entity` on `RoverComponent` until the inventory plan's store
   exists. The rover's four sides were lifted out of `exitSpot` into `roverSides`, which `Unload`
   shares, so a body and a crate try the sides in one order.
+- 2026-12-07: a ring of three puts the wedges at the top, the lower right, and the lower left, so
+  the client test that armed a charge by clicking below it now clicks to its lower right.
+  `what` described nothing of a rover, and now says what its cargo holds.
 - 2026-12-07: nothing in `internal/`, `docs/`, or `plans/` mentions a crate or cargo, so every
   name here is new. `CreateRover` gives the rover no health, so it cannot be destroyed, and
   `ExitRover` and `exitSpot` already hold the shape of a side that is clear to stand on.
