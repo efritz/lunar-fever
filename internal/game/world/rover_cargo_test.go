@@ -22,37 +22,9 @@ func cargoScene(t *testing.T) (ctx *World, scientist, rover, crate entity.Entity
 	return ctx, scientist, rover, crate
 }
 
-// placesOf counts the places that hold an entity: the floor (a body), an inventory, and a
-// cargo area.
+// placesOf counts the places that hold an entity (World.PlacesOf).
 func placesOf(ctx *World, object entity.Entity) int {
-	places := 0
-	if ctx.PhysicsComponentManager.HasComponent(object) {
-		places++
-	}
-
-	holders := append(ctx.PlayerCollection.Entities(), ctx.ScientistCollection.Entities()...)
-	for _, holder := range holders {
-		inventory, ok := ctx.InventoryComponentManager.GetComponent(holder)
-		if !ok {
-			continue
-		}
-
-		for _, item := range inventory.Items {
-			if item == object {
-				places++
-			}
-		}
-	}
-
-	for _, rover := range ctx.RoverCollection.Entities() {
-		for _, loaded := range Cargo(ctx, rover) {
-			if loaded == object {
-				places++
-			}
-		}
-	}
-
-	return places
+	return len(ctx.PlacesOf(object))
 }
 
 func TestACrateByAStoppedRoverIsLoaded(t *testing.T) {
@@ -86,7 +58,7 @@ func TestACrateIsRefusedWhenItCannotBeLoaded(t *testing.T) {
 	Damage(ctx, scientist, 1000)
 	assert.False(t, Load(ctx, scientist, crate, rover), "the fallen load nothing")
 
-	assert.Empty(t, roverComponent.Cargo)
+	assert.Empty(t, roverComponent.Cargo.Held())
 	assert.Equal(t, 1, placesOf(ctx, crate))
 }
 

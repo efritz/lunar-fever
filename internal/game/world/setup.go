@@ -57,7 +57,12 @@ func (w *World) Give(kind ObjectKind) bool {
 // free.
 func (w *World) LoadNew(rover entity.Entity, kind ObjectKind) bool {
 	roverComponent, ok := w.RoverComponentManager.GetComponent(rover)
-	if !ok || kind.Size() != SizeLarge || len(roverComponent.Cargo) >= w.Tuning.Rover.CargoSlots {
+	if !ok || roverComponent.Cargo.Accepts(kind) != nil {
+		return false
+	}
+
+	slot, free := roverComponent.Cargo.FirstFree(w.Tuning.Rover.CargoSlots)
+	if !free {
 		return false
 	}
 
@@ -69,7 +74,7 @@ func (w *World) LoadNew(rover entity.Entity, kind ObjectKind) bool {
 
 	objectComponent.Carried = true
 	w.PhysicsComponentManager.RemoveComponent(object)
-	roverComponent.Cargo = append(roverComponent.Cargo, object)
+	roverComponent.Cargo.Put(slot, object)
 
 	return true
 }

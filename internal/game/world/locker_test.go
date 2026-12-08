@@ -16,44 +16,23 @@ var (
 	terminalTile = maps.Tile{Row: 1, Col: 10}
 )
 
-// casesAccountedFor counts the cases that are on the floor, in an inventory, or in a locker,
-// and fails if any is in more than one of them or in none.
-func casesAccountedFor(t *testing.T, ctx *World, scientists ...entity.Entity) int {
+// casesAccountedFor counts the cases of the world, and fails if any is in more than one place or
+// in none (World.PlacesOf).
+func casesAccountedFor(t *testing.T, ctx *World, _ ...entity.Entity) int {
 	t.Helper()
 
-	seen := map[entity.Entity]string{}
-	note := func(object entity.Entity, where string) {
-		_, again := seen[object]
-		require.False(t, again, "a case is in two places: %s and %s", seen[object], where)
-		seen[object] = where
-	}
-
-	for _, scientist := range scientists {
-		inventory, _ := ctx.InventoryComponentManager.GetComponent(scientist)
-		for _, object := range inventory.Items {
-			note(object, "an inventory")
-		}
-	}
-	for _, locker := range ctx.lockers {
-		for _, slot := range locker.slots {
-			if slot.Filled {
-				note(slot.Object, "a locker")
-			}
-		}
-	}
-	for _, object := range ctx.ObjectCollection.Entities() {
-		if _, ok := ctx.PhysicsComponentManager.GetComponent(object); ok {
-			note(object, "the floor")
-		}
-	}
-
+	count := 0
 	for _, object := range ctx.ObjectCollection.Entities() {
 		component, _ := ctx.ObjectComponentManager.GetComponent(object)
-		_, placed := seen[object]
-		require.True(t, placed || component.Kind != ObjectCase, "a case is nowhere")
+		if component.Kind != ObjectCase {
+			continue
+		}
+
+		require.Len(t, ctx.PlacesOf(object), 1, "a case is in %v", ctx.PlacesOf(object))
+		count++
 	}
 
-	return len(seen)
+	return count
 }
 
 func TestACaseIsPutInALockerAndTakenOutAgain(t *testing.T) {

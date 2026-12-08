@@ -222,7 +222,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 ## Progress
 
-- [ ] The shared interface is agreed and held by a test: the store, its rule, and one place for
+- [x] 2026-12-07: The shared interface is agreed and held by a test: the store, its rule, and one place for
   each object.
 - [ ] The body's inventory joins the slot model, and the panel shows it.
 - [ ] The HUD draws sprites.
@@ -236,6 +236,16 @@ Each has the answer this plan was written to, which stands unless the owner says
   user) and over leaving each plan to build its own, which is the copy the table above ends.
 - 2026-12-07: **The size class stays rover-storage's** and the umbrella calls it. It is the one
   piece with no dependency, and it can land before anything else here.
+
+- 2026-12-07: **`SlotStore` takes its capacity from the caller** (`Free(slot, capacity)`,
+  `FirstFree(capacity)`, `Slots(capacity)`), not at construction as the draft said, because the
+  locker's number is a tuning that changes while the world runs and a slot past a lowered number
+  that still holds an object is kept. The rule is `Accepts(kind) error`, by size. The panel does
+  not take the store yet (the panel is still written against a tile): that is left to
+  rover-storage milestone 7, and to milestone 2 here.
+- 2026-12-07: `Locker.slots` and `RoverComponent.Cargo []entity.Entity` became a `*SlotStore` each,
+  `LockerSlot` is an alias of `Slot`, and the two test helpers that listed the places by hand call
+  `PlacesOf`.
 
 ## Discoveries
 

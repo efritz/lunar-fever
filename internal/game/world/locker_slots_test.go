@@ -11,40 +11,27 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// everyObjectInOnePlace fails unless each object of the world is in exactly one of the floor
-// (it has a body), an inventory of one of the scientists, and a slot of a locker, and counts
-// them.
-func everyObjectInOnePlace(t *testing.T, ctx *World, scientists ...entity.Entity) int {
+// everyObjectInOnePlace fails unless each object of the world is in exactly one place
+// (World.PlacesOf), and counts them. The scientists are not asked for: the world finds every
+// inventory.
+func everyObjectInOnePlace(t *testing.T, ctx *World, _ ...entity.Entity) int {
 	t.Helper()
 
-	places := map[entity.Entity][]string{}
-	for _, scientist := range scientists {
-		inventory, _ := ctx.InventoryComponentManager.GetComponent(scientist)
-		for _, object := range inventory.Items {
-			places[object] = append(places[object], "an inventory")
-		}
-	}
-	for _, locker := range ctx.lockers {
-		for i, slot := range locker.slots {
-			if slot.Filled {
-				places[slot.Object] = append(places[slot.Object], fmt.Sprintf("slot %d", i))
-			}
-		}
-	}
+	assert.Empty(t, objectsNotInOnePlace(ctx))
 
-	objects := ctx.ObjectCollection.Entities()
-	for _, object := range objects {
-		if _, ok := ctx.PhysicsComponentManager.GetComponent(object); ok {
-			places[object] = append(places[object], "the floor")
+	return len(ctx.ObjectCollection.Entities())
+}
+
+// objectsNotInOnePlace says which objects of the world are in no place or in more than one.
+func objectsNotInOnePlace(ctx *World) []string {
+	var problems []string
+	for _, object := range ctx.ObjectCollection.Entities() {
+		if places := ctx.PlacesOf(object); len(places) != 1 {
+			problems = append(problems, fmt.Sprintf("object %d is in %v", object.ID, places))
 		}
 	}
 
-	for _, object := range objects {
-		assert.Len(t, places[object], 1, "object %d is in %v", object.ID, places[object])
-	}
-	assert.Len(t, places, len(objects), "something is somewhere that is no object")
-
-	return len(objects)
+	return problems
 }
 
 // slotted is the objects of the slots of the locker on a tile, with a zero entity for an empty one.

@@ -85,8 +85,9 @@ everything that does not need a window, so it is tested without one:
   out` of a slot), which is `Interact` with the same checks and the same cooldown, and
   `StowAt` and `RetrieveFrom` are the checked changes under it (`CanStowAt`,
   `CanRetrieveFrom`). A slot past a lowered `LockerCapacity` that still holds an object can
-  be taken out and not filled again. An object in a slot has no body and is carried, so it is
-  in exactly one of the floor, an inventory, and a slot of a locker (`world.LockerSlots` says
+  be taken out and not filled again. The slots are a `SlotStore` (`slot_store.go`) that takes small
+  objects only, as the cargo area of a rover is one that takes large ones. An object in a slot has no body and is carried, so it is
+  in exactly one place (`world.PlacesOf`, [world.md](./world.md#objects)): (`world.LockerSlots` says
   what is in each, `world.LockerHolds` lists the objects in the order of the slots, and the
   console's `what` names them). A player chooses a slot in the panel that `Open` on the ring, or `r`, opens at a locker
   ([client.md](./client.md#drawing)), which calls `InteractAtSlot`. A terminal

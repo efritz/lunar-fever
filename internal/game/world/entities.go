@@ -67,7 +67,7 @@ func CreateRover(ctx *World, position math.Vector) entity.Entity {
 	body := newRoverBody()
 	body.Position = position
 	ctx.PhysicsComponentManager.AddComponent(rover, &physics.PhysicsComponent{Body: body})
-	ctx.RoverComponentManager.AddComponent(rover, &RoverComponent{})
+	ctx.RoverComponentManager.AddComponent(rover, &RoverComponent{Cargo: NewSlotStore(SizeLarge)})
 
 	return rover
 }

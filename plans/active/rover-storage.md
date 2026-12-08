@@ -335,8 +335,8 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 ## Discoveries
 
-- 2026-12-07: `Cargo` is `[]entity.Entity` on `RoverComponent` until the inventory plan's store
-  exists. The rover's four sides were lifted out of `exitSpot` into `roverSides`, which `Unload`
+- 2026-12-07: `Cargo` is the inventory plan's `SlotStore` of large objects on `RoverComponent` (it was
+  a list until the store existed); `Unload` takes the last filled slot. The rover's four sides were lifted out of `exitSpot` into `roverSides`, which `Unload`
   shares, so a body and a crate try the sides in one order.
 - 2026-12-07: a ring of three puts the wedges at the top, the lower right, and the lower left, so
   the client test that armed a charge by clicking below it now clicks to its lower right.

@@ -114,6 +114,15 @@ The things, what makes each, and the components each carries are a table in
   `CreateCarriedObject`, and `Stock` refuse it, so `Take` is grey for it, and `give` and
   `stock` say it is too big. It lies on the floor with a body of 40 units (`CrateHalfSize`) and
   a density that makes it a few scientists in mass, so a walker pushes it only slowly. The editor places one with the freight crate tool (`ItemCrate`), and the default map has two.
+- **Where an object is** is one of five places, and exactly one at a time: the floor (it has a
+  body and is not `Carried`), an inventory, a slot of a receiving locker, a slot of the cargo area
+  of a rover, and a slot of a store that belongs to nothing else (`World.AddStore`, for the rack
+  of suits to come). A kept object is `Carried` and has no body. The places hold it in a
+  `SlotStore` (`slot_store.go`), which does not know whose it is: it has slots, `Put` and `Take`,
+  and a rule of what it takes (`Accepts`, by size: small for a locker, large for a cargo area), and
+  its owner says how many slots there are, so that the number can be tuned while the world runs.
+  `World.PlacesOf(object)` asks the world for the places that claim an object and does not name
+  them, and a test (`everyObjectInOnePlace`) holds that every object has one.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
@@ -197,13 +206,12 @@ in the bays of the garage ([the default level](#the-default-level)).
   and where they would stand, so nobody is put out through a wall. It refuses while the
   rover is faster than `StandingSpeed` or has no such side. Both are done from the radial
   menu ([interaction.md](./interaction.md)).
-- **A rover carries crates.** `RoverComponent.Cargo` is the crates it holds, at most
-  `Tuning.Rover.CargoSlots` (2), in the order they were loaded (`rover_cargo.go`). `Load` takes
+- **A rover carries crates.** `RoverComponent.Cargo` is a `SlotStore` of large objects with
+  `Tuning.Rover.CargoSlots` (2) slots (`rover_cargo.go`), filled from the first free. `Load` takes
   a crate that lies on the floor within `Tuning.Rover.LoadReach` (40 units) of the hull, while the rover is
   stopped (below `StandingSpeed`) and a slot is free; the crate then has no body and is `Carried`, as an
   object in an inventory is, so it is where the rover is with no work of the rover system, and is in
-  exactly one of the floor, an inventory, a locker, and a cargo area. `Unload` sets the crate loaded
-  last down on the first of the rover's left, right, back, and front where its size is clear (the
+  exactly one place (below). `Unload` sets the crate in the last filled slot down on the first of the rover's left, right, back, and front where its size is clear (the
   order `ExitRover` tries), while the rover is stopped. Both are on the radial menu ([interaction.md](./interaction.md)).
 - Whoever drives writes `Throttle`, `Steer`, and `Brake` on the `RoverComponent`, and the
   rover system turns them into where it goes. In the game that is the client's rover

@@ -22,10 +22,10 @@ type RoverComponent struct {
 	// the right of the way the rover faces.
 	Steering float32
 
-	// Cargo is the crates the rover carries, in the order they were loaded (rover_cargo.go).
-	// A loaded crate is Carried and has no body, so it is where the rover is with no work of
-	// the rover system.
-	Cargo []entity.Entity
+	// Cargo is the crates the rover carries, in as many slots as Tuning.Rover.CargoSlots
+	// (rover_cargo.go). A loaded crate is Carried and has no body, so it is where the rover is
+	// with no work of the rover system.
+	Cargo *SlotStore
 }
 
 type RoverComponentType struct{}

@@ -91,13 +91,13 @@ func cargoOffset(slot, slots int) float32 {
 
 // drawCargo draws the crates that a rover carries on its hull, turned with it.
 func (s *roverRenderSystem) drawCargo(rover entity.Entity, body *physics.Body) {
-	roverComponent, ok := s.RoverComponentManager.GetComponent(rover)
-	if !ok {
-		return
-	}
-
 	slots := s.Tuning.Rover.CargoSlots
-	for i, crate := range roverComponent.Cargo {
+	for i, slot := range world.CargoSlots(s.World, rover) {
+		if !slot.Filled {
+			continue
+		}
+
+		crate := slot.Object
 		objectComponent, ok := s.ObjectComponentManager.GetComponent(crate)
 		if !ok {
 			continue

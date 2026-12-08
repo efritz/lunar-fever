@@ -30,18 +30,8 @@ type Locker struct {
 	Tile     maps.Tile
 	Position math.Vector
 
-	// slots is what is in each slot, from the first. It is as long as the last slot that holds
-	// something, and a slot past its end is empty, so that the number of slots can be tuned
-	// while the world runs. An object in a slot is carried (ObjectComponent.Carried) and has
-	// no body, as one in an inventory has none, so that it is in exactly one of the floor, an
-	// inventory, and a slot of a locker.
-	slots []LockerSlot
-}
-
-// LockerSlot is one slot of a receiving locker: the object in it, if Filled.
-type LockerSlot struct {
-	Object entity.Entity
-	Filled bool
+	// store is what is in each slot (SlotStore), which takes small objects only.
+	store *SlotStore
 }
 
 // FixtureProblem says why a tile that was to be a locker or a terminal is not.
@@ -62,7 +52,7 @@ func (w *World) AddLocker(tile maps.Tile) error {
 		return err
 	}
 
-	w.lockers = append(w.lockers, &Locker{Tile: tile, Position: maps.TileCenter(tile.Row, tile.Col)})
+	w.lockers = append(w.lockers, &Locker{Tile: tile, Position: maps.TileCenter(tile.Row, tile.Col), store: NewSlotStore(SizeSmall)})
 
 	return nil
 }
@@ -103,7 +93,7 @@ func (w *World) Lockers() []Locker {
 	lockers := make([]Locker, len(w.lockers))
 	for i, locker := range w.lockers {
 		lockers[i] = *locker
-		lockers[i].slots = slices.Clone(locker.slots)
+		lockers[i].store = locker.store.Clone()
 	}
 
 	return lockers
@@ -120,60 +110,17 @@ func (w *World) lockerOn(tile maps.Tile) (*Locker, bool) {
 	return nil, false
 }
 
-// filled returns true if a slot holds an object.
-func (l *Locker) filled(slot int) bool {
-	return slot >= 0 && slot < len(l.slots) && l.slots[slot].Filled
-}
-
-// firstFilled returns the first slot that holds an object, and false if none does.
-func (l *Locker) firstFilled() (int, bool) {
-	for i, slot := range l.slots {
-		if slot.Filled {
-			return i, true
-		}
-	}
-
-	return 0, false
-}
-
 // slotFree returns true if a slot can be put an object in: it is one of the slots the tuning
 // gives the locker, and it is empty. A slot past the tuned number that still holds an object
 // (the number was lowered since) can be emptied and not filled again.
 func (w *World) slotFree(l *Locker, slot int) bool {
-	return slot >= 0 && slot < w.Tuning.Fixtures.LockerCapacity && !l.filled(slot)
+	return l.store.Free(slot, w.Tuning.Fixtures.LockerCapacity)
 }
 
 // firstFree returns the first slot that an object can be put in, and false if every slot is
 // filled.
 func (w *World) firstFree(l *Locker) (int, bool) {
-	for i := range w.Tuning.Fixtures.LockerCapacity {
-		if !l.filled(i) {
-			return i, true
-		}
-	}
-
-	return 0, false
-}
-
-// put fills a slot, which must be free, with an object that has no body and is carried.
-func (l *Locker) put(slot int, object entity.Entity) {
-	for len(l.slots) <= slot {
-		l.slots = append(l.slots, LockerSlot{})
-	}
-
-	l.slots[slot] = LockerSlot{Object: object, Filled: true}
-}
-
-// take empties a filled slot, and returns what was in it.
-func (l *Locker) take(slot int) entity.Entity {
-	object := l.slots[slot].Object
-	l.slots[slot] = LockerSlot{}
-
-	for len(l.slots) > 0 && !l.slots[len(l.slots)-1].Filled {
-		l.slots = l.slots[:len(l.slots)-1]
-	}
-
-	return object
+	return l.store.FirstFree(w.Tuning.Fixtures.LockerCapacity)
 }
 
 // LockerSlots returns the slots of the locker on a tile, from the first: as many as the tuning
@@ -185,10 +132,7 @@ func (w *World) LockerSlots(tile maps.Tile) []LockerSlot {
 		return nil
 	}
 
-	slots := make([]LockerSlot, max(w.Tuning.Fixtures.LockerCapacity, len(locker.slots)))
-	copy(slots, locker.slots)
-
-	return slots
+	return locker.store.Slots(w.Tuning.Fixtures.LockerCapacity)
 }
 
 // LockerHolds returns the objects that the locker on a tile holds, in the order of their slots,
@@ -199,14 +143,7 @@ func (w *World) LockerHolds(tile maps.Tile) []entity.Entity {
 		return nil
 	}
 
-	var held []entity.Entity
-	for _, slot := range locker.slots {
-		if slot.Filled {
-			held = append(held, slot.Object)
-		}
-	}
-
-	return held
+	return locker.store.Held()
 }
 
 // carries returns the index in the inventory of a scientist of an object they carry, and
@@ -233,6 +170,10 @@ func CanStowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entit
 		return false
 	}
 
+	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); !ok || locker.store.Accepts(objectComponent.Kind) != nil {
+		return false
+	}
+
 	_, _, carried := ctx.carries(scientist, object)
 	return carried
 }
@@ -247,7 +188,7 @@ func StowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.E
 	locker, _ := ctx.lockerOn(tile)
 	inventoryComponent, i, _ := ctx.carries(scientist, object)
 	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, i, i+1)
-	locker.put(slot, object)
+	locker.store.Put(slot, object)
 
 	return true
 }
@@ -293,7 +234,7 @@ func Stow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 // holds: the slot holds something, and they are up and have room to carry it.
 func CanRetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int) bool {
 	locker, ok := ctx.lockerOn(tile)
-	if !ok || !locker.filled(slot) || ctx.Fallen(scientist) {
+	if !ok || !locker.store.Filled(slot) || ctx.Fallen(scientist) {
 		return false
 	}
 
@@ -314,7 +255,7 @@ func RetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int)
 		return false
 	}
 
-	inventoryComponent.Items = append(inventoryComponent.Items, locker.take(slot))
+	inventoryComponent.Items = append(inventoryComponent.Items, locker.store.Take(slot))
 
 	return true
 }
@@ -340,7 +281,7 @@ func firstFilledOn(ctx *World, tile maps.Tile) (int, bool) {
 		return 0, false
 	}
 
-	return locker.firstFilled()
+	return locker.store.FirstFilled()
 }
 
 // Stock puts a new object of a kind in the first empty slot of the locker on a tile, as if it
@@ -360,7 +301,7 @@ func (w *World) Stock(tile maps.Tile, kind ObjectKind) bool {
 // creates nothing, if there is no locker there or the slot is not one of its own or is filled.
 func (w *World) StockAt(tile maps.Tile, kind ObjectKind, slot int) bool {
 	locker, ok := w.lockerOn(tile)
-	if !ok || kind.Size() != SizeSmall || !w.slotFree(locker, slot) {
+	if !ok || locker.store.Accepts(kind) != nil || !w.slotFree(locker, slot) {
 		return false
 	}
 
@@ -369,7 +310,7 @@ func (w *World) StockAt(tile maps.Tile, kind ObjectKind, slot int) bool {
 		objectComponent.Carried = true
 	}
 	w.PhysicsComponentManager.RemoveComponent(object)
-	locker.put(slot, object)
+	locker.store.Put(slot, object)
 
 	return true
 }

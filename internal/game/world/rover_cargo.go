@@ -7,14 +7,25 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
-// Cargo returns the crates a rover carries, in the order they were loaded.
+// Cargo returns the crates a rover carries, in the order of its slots.
 func Cargo(ctx *World, rover entity.Entity) []entity.Entity {
 	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
 	if !ok {
 		return nil
 	}
 
-	return roverComponent.Cargo
+	return roverComponent.Cargo.Held()
+}
+
+// CargoSlots returns the slots of the cargo area of a rover, from the first, as many as
+// Tuning.Rover.CargoSlots, or more while a slot past that still holds a crate.
+func CargoSlots(ctx *World, rover entity.Entity) []Slot {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok {
+		return nil
+	}
+
+	return roverComponent.Cargo.Slots(ctx.Tuning.Rover.CargoSlots)
 }
 
 // CanLoad returns true if a scientist can load a crate into the cargo area of a rover: they
@@ -23,12 +34,16 @@ func Cargo(ctx *World, rover entity.Entity) []entity.Entity {
 // crate is not asked here (InteractableFor finds what is in their reach).
 func CanLoad(ctx *World, scientist, crate, rover entity.Entity) bool {
 	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
-	if !ok || len(roverComponent.Cargo) >= ctx.Tuning.Rover.CargoSlots || ctx.Fallen(scientist) {
+	if !ok || ctx.Fallen(scientist) {
+		return false
+	}
+
+	if _, free := roverComponent.Cargo.FirstFree(ctx.Tuning.Rover.CargoSlots); !free {
 		return false
 	}
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(crate)
-	if !ok || objectComponent.Carried || objectComponent.Kind.Size() != SizeLarge {
+	if !ok || objectComponent.Carried || roverComponent.Cargo.Accepts(objectComponent.Kind) != nil {
 		return false
 	}
 
@@ -88,7 +103,8 @@ func Load(ctx *World, scientist, crate, rover entity.Entity) bool {
 		return false
 	}
 
-	roverComponent.Cargo = append(roverComponent.Cargo, crate)
+	slot, _ := roverComponent.Cargo.FirstFree(ctx.Tuning.Rover.CargoSlots)
+	roverComponent.Cargo.Put(slot, crate)
 	objectComponent.Carried = true
 	ctx.PhysicsComponentManager.RemoveComponent(crate)
 
@@ -115,17 +131,21 @@ func Unload(ctx *World, scientist, rover entity.Entity) bool {
 	if !ok {
 		return false
 	}
-	last := len(roverComponent.Cargo) - 1
-	crate := roverComponent.Cargo[last]
 
-	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(crate)
+	last, ok := roverComponent.Cargo.LastFilled()
 	if !ok {
 		return false
 	}
 
-	roverComponent.Cargo = roverComponent.Cargo[:last]
+	loaded, _ := roverComponent.Cargo.At(last)
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(loaded)
+	if !ok {
+		return false
+	}
+
+	roverComponent.Cargo.Take(last)
 	objectComponent.Carried = false
-	ctx.PhysicsComponentManager.AddComponent(crate, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
+	ctx.PhysicsComponentManager.AddComponent(loaded, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 
 	// What is asked next, in this update, finds the crate where it was put.
 	ctx.BodyIndex.Refresh()
@@ -140,7 +160,12 @@ func Unload(ctx *World, scientist, rover entity.Entity) bool {
 // fallen.
 func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) {
 	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
-	if !ok || len(roverComponent.Cargo) == 0 || ctx.Fallen(scientist) {
+	if !ok || ctx.Fallen(scientist) {
+		return math.Vector{}, false
+	}
+
+	last, ok := roverComponent.Cargo.LastFilled()
+	if !ok {
 		return math.Vector{}, false
 	}
 
@@ -154,7 +179,8 @@ func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) 
 		return math.Vector{}, false
 	}
 
-	crate, ok := ctx.ObjectComponentManager.GetComponent(roverComponent.Cargo[len(roverComponent.Cargo)-1])
+	loaded, _ := roverComponent.Cargo.At(last)
+	crate, ok := ctx.ObjectComponentManager.GetComponent(loaded)
 	if !ok {
 		return math.Vector{}, false
 	}

@@ -76,6 +76,9 @@ type World struct {
 	terminals []Terminal
 	reading   *terminalReading
 
+	// stores are the stores that belong to nothing else (AddStore), in the order they were added.
+	stores []*SlotStore
+
 	// vents are the vents of the base, in the order they were added.
 	vents []Vent
 
