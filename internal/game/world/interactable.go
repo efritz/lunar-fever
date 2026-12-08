@@ -543,7 +543,18 @@ func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, actio
 	case InteractableInfected:
 		return action == ActionTakeControl
 	case InteractableCarried:
-		return action == ActionPutDown
+		if action == ActionPutDown {
+			return true
+		}
+
+		// The visor of a suit that is worn: the end that it is not at, which is grey where it
+		// cannot be done, such as sealing where there is no air
+		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
+		if !ok || objectComponent.Kind != ObjectSuit || !objectComponent.Worn {
+			return false
+		}
+
+		return (action == ActionSealHelmet && !objectComponent.Sealed) || (action == ActionOpenHelmet && objectComponent.Sealed)
 	case InteractableRover:
 		// The wheel: the driver sees how to get out, and anyone else how to get in
 		driving, _ := Driving(ctx, scientist)

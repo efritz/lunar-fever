@@ -71,6 +71,22 @@ func TestTheSuitHasOnePlaceForPuttingOnAndTakingOffAndOneForTheVisor(t *testing.
 	assert.Equal(t, Choice{Action: ActionPutDown, Enabled: false}, MenuChoices(ctx, player, target)[2], "Put down is there, and grey, while it is worn")
 }
 
+func TestTheVisorIsShownGreyWhereThereIsNoAirAndOnlyWhileTheSuitIsWorn(t *testing.T) {
+	ctx, player, suit := suited(t)
+	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	target, ok := CarriedInteractable(ctx, player, suit)
+	require.True(t, ok)
+
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 0))
+	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionPutDown, true}}, MenuChoices(ctx, player, target), "no visor while the suit is off")
+
+	require.True(t, PutOn(ctx, player, suit))
+	assert.Equal(t, []Choice{{ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionPutDown, false}}, MenuChoices(ctx, player, target), "Seal helmet is there, grey, where there is no air")
+
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
+	assert.Equal(t, Choice{Action: ActionSealHelmet, Enabled: true}, MenuChoices(ctx, player, target)[1])
+}
+
 func TestTheOrderOfActionsIsOneOrderForEveryThing(t *testing.T) {
 	seen := map[int]Action{}
 	for _, action := range actionOrder {

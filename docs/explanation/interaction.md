@@ -51,8 +51,9 @@ everything that does not need a window, so it is tested without one:
      to read (an air lock door's `Open`, `Pressurize`, or `Depressurize`, which shows the air; a charge's
      `Arm`, grey when it is armed), where it is what the thing is for (a switch's two, a locker's
      `Open`, a terminal's `Look up`, a breach's `Seal`, `Loot`, `Take control`, a rover's `Enter` or, for its driver,
-     `Exit`, an object's `Take`, a crate's `Load`), and for `Put down`, which is grey while the object
-     is worn or otherwise active.
+     `Exit`, an object's `Take`, a crate's `Load`), for `Put down`, which is grey while the object
+     is worn or otherwise active, and for the visor of a suit that is worn: `Seal helmet` while it is
+     up and `Open helmet` while it is down, grey where it cannot be done (no air to seal on).
   The menu is the choices that are enabled or always shown, in that order, and the wedges close up
   into equal ones: there is no gap where one is missing. A state with two ends (a suit on or off, its
   visor up or down, a door locked or not) is two actions side by side in the order of which one is
