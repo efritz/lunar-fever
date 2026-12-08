@@ -145,3 +145,57 @@ func TestSuitChangedIsAnnouncedForEachStep(t *testing.T) {
 		{Scientist: player, Suit: suit},
 	}, seen)
 }
+
+func TestTheAirOfASuitIsUsedWhileTheHelmetIsShutAndFilledWhileItIsOpenInAir(t *testing.T) {
+	ctx, player, suit := suited(t)
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 10000, RefillRate: 4}
+
+	_, wearing := SuitOxygen(ctx, player)
+	assert.False(t, wearing, "no suit is on")
+
+	require.True(t, PutOn(ctx, player, suit))
+	left, _ := SuitOxygen(ctx, player)
+	assert.Equal(t, float32(1), left, "a suit is full")
+
+	require.True(t, SealHelmet(ctx, player))
+	breathSuit(ctx, player, 4000)
+	left, _ = SuitOxygen(ctx, player)
+	assert.InDelta(t, 0.6, left, 1e-6)
+	breathSuit(ctx, player, 20000)
+	left, _ = SuitOxygen(ctx, player)
+	assert.Zero(t, left, "it is empty and no less")
+
+	// Open in air, it fills four times as fast as it was used
+	require.True(t, OpenHelmet(ctx, player))
+	breathSuit(ctx, player, 1000)
+	left, _ = SuitOxygen(ctx, player)
+	assert.InDelta(t, 0.4, left, 1e-6)
+
+	// Open where there is no air, it does not
+	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 0))
+	breathSuit(ctx, player, 1000)
+	again, _ := SuitOxygen(ctx, player)
+	assert.Equal(t, left, again)
+}
+
+func TestASealedScientistWhoseSuitIsEmptyLosesHealthWhereverTheyAre(t *testing.T) {
+	ctx, player, suit := suited(t)
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 1000, RefillRate: 4}
+	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
+	require.True(t, PutOn(ctx, player, suit))
+	require.True(t, SealHelmet(ctx, player))
+
+	assert.Zero(t, SuffocationRate(ctx, player), "there is air in the suit")
+	breathSuit(ctx, player, 1000)
+	assert.Equal(t, suffocationDamagePerSecond, SuffocationRate(ctx, player), "there is none, in a room full of air")
+}
+
+func TestAirAroundIsThePressureOfTheRoom(t *testing.T) {
+	ctx, player, _ := suited(t)
+	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 0.5))
+
+	assert.InDelta(t, 0.5, AirAround(ctx, player), 1e-6)
+}

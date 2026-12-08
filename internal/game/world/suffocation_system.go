@@ -30,6 +30,8 @@ func NewSuffocationSystem(ctx *World) system.System {
 
 func (s *suffocationSystem) Process(elapsedMs int64) {
 	for _, entity := range s.ScientistCollection.Entities() {
+		breathSuit(s.World, entity, elapsedMs)
+
 		if rate := SuffocationRate(s.World, entity); rate > 0 {
 			Damage(s.World, entity, rate*float32(elapsedMs)/1000)
 		}
@@ -38,7 +40,7 @@ func (s *suffocationSystem) Process(elapsedMs int64) {
 
 // SuffocationRate returns the health that a scientist is losing each second to the lack of
 // air where they are. It is zero for one who can breathe, for one who has died, and for the
-// driver of a rover, which carries its own air, and for one in a suit with the helmet shut.
+// driver of a rover, which carries its own air, and for one in a suit with the helmet shut, until its air is used up (SuitOxygen).
 func SuffocationRate(ctx *World, scientist entity.Entity) float32 {
 	if ctx.Fallen(scientist) {
 		return 0
@@ -47,7 +49,13 @@ func SuffocationRate(ctx *World, scientist entity.Entity) float32 {
 		return 0
 	}
 	if Sealed(ctx, scientist) {
-		return 0
+		// The air in the suit is all there is while the helmet is shut, and when it is used up
+		// the wearer has none, wherever they are
+		if left, _ := SuitOxygen(ctx, scientist); left > 0 {
+			return 0
+		}
+
+		return suffocationDamagePerSecond
 	}
 
 	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)

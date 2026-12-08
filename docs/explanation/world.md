@@ -259,11 +259,11 @@ in the bays of the garage ([the default level](#the-default-level)).
   `SealHelmet`: a suit has air in it only if it was shut on some), and opens it or takes the suit
   off anywhere (`OpenHelmet`, `TakeOff`); each is announced on `SuitChanged`. A worn suit takes its
   place, so `Drop` sets down the last object that is not worn, and one that is looted or put in a
-  locker comes off, open. **A sealed scientist does not suffocate** (`SuffocationRate` is zero),
+  locker comes off, open. **A sealed scientist does not suffocate while the air in the suit lasts** (`SuffocationRate` is zero until `SuitOxygen` is, and then the loss is that of no air at all, wherever they are),
   **is not reached by poison** (a mote stays where it is), **does not infect by being near** (a
   sealed controlled body is no carrier) **and is not infected by a carrier near**. `CanInfect`
   itself is unchanged, so the console's `infect` still works on one. An open suit protects from
-  nothing. The console's `suit [put|seal|open|off]` does each to the body the player holds.
+  nothing. **A suit holds air** (`Tuning.Suit.OxygenMs`, two minutes): it is breathed while the helmet is shut, and fills again, `RefillRate` times faster, while the helmet is open in air that can be breathed (`breathSuit`, from the suffocation system; `ObjectComponent.OxygenSpentMs`). A suit that is picked up, hung up or dropped keeps what is in it. The console's `suit [put|seal|open|off]` does each to the body the player holds.
 - **The driver of the rover breathes its air** and loses nothing, wherever it is. Getting
   out of it outside is what costs.
 - **A rover that runs into a scientist hurts it**, the player as much as an npc, by 100

@@ -6,9 +6,11 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 const (
@@ -36,6 +38,11 @@ type healthHudRenderSystem struct {
 	// which the number has not changed formats and lays out nothing.
 	shown  int
 	number *rendering.PreparedText
+
+	// monitor is the air monitor beside the plate, and monitored what it was laid out for, so
+	// that a frame on which none of it has changed formats and lays out nothing.
+	monitor   []*rendering.PreparedText
+	monitored airReading
 }
 
 func NewHealthHudRenderSystem(ctx *client.GameContext) system.System {
@@ -66,6 +73,7 @@ func (s *healthHudRenderSystem) Process(elapsedMs int64) {
 		fillRect(s.SpriteBatch, whole, healthBarBacking)
 		fillRect(s.SpriteBatch, left, healthColor(fraction))
 		s.SpriteBatch.DrawPrepared(s.number)
+		s.drawMonitor(entity, plate)
 		s.SpriteBatch.End()
 	}
 }
@@ -94,4 +102,85 @@ func healthNumber(health float32) int {
 	}
 
 	return int(stdmath.Ceil(float64(health)))
+}
+
+// airReading is what the air monitor says, in the whole numbers it shows, so that it is laid out
+// again only when one of them changes.
+type airReading struct {
+	// Pressure is the pressure of the room in hundredths, and Suit the air left in the suit in
+	// percent, or -1 for a body that wears none.
+	Pressure int
+	Suit     int
+}
+
+// readAir returns what the monitor shows for a pressure and for the air left in a suit, which is
+// not asked for when there is none.
+func readAir(pressure, suitLeft float32, suited bool) airReading {
+	reading := airReading{Pressure: int(stdmath.Round(float64(pressure) * 100)), Suit: -1}
+	if suited {
+		reading.Suit = int(stdmath.Ceil(float64(suitLeft) * 100))
+	}
+
+	return reading
+}
+
+// monitorLines is what the monitor says: the pressure of the room and the oxygen in it, which is as
+// much as the pressure is of a full atmosphere, and, for a body in a suit, the air left in it.
+func (r airReading) lines() []string {
+	lines := []string{"P " + strconv.Itoa(r.Pressure/100) + "." + twoDigits(r.Pressure%100) + "  O2 " + strconv.Itoa(r.Pressure) + "%"}
+	if r.Suit >= 0 {
+		lines = append(lines, "SUIT O2 "+strconv.Itoa(r.Suit)+"%")
+	}
+
+	return lines
+}
+
+func twoDigits(n int) string {
+	if n < 10 {
+		return "0" + strconv.Itoa(n)
+	}
+
+	return strconv.Itoa(n)
+}
+
+// drawMonitor draws the air monitor to the right of the plate of the health: the pressure where
+// the body is and the oxygen in it, and the air left in the suit if it wears one.
+func (s *healthHudRenderSystem) drawMonitor(player entity.Entity, plate math.Rect) {
+	left, suited := world.SuitOxygen(s.World, player)
+	reading := readAir(world.AirAround(s.World, player), left, suited)
+
+	if reading != s.monitored || s.monitor == nil {
+		s.monitored = reading
+		s.monitor = s.monitor[:0]
+
+		for i, line := range reading.lines() {
+			s.monitor = append(s.monitor, s.Font.Prepare(
+				plate.Max.X+healthHudPadding*2, plate.Max.Y-healthHudPadding-float32(i)*healthHudMonitorLine, line,
+				rendering.WithTextScale(healthHudNumberScale),
+				rendering.WithTextColor(monitorColor(reading, i)),
+			))
+		}
+	}
+
+	for _, line := range s.monitor {
+		s.SpriteBatch.DrawPrepared(line)
+	}
+}
+
+// healthHudMonitorLine is the height of a line of the monitor.
+const healthHudMonitorLine = float32(12)
+
+// monitorColor is the color of a line of the monitor: white where the air can be breathed, and
+// red where it is thin, or where the air in a suit is low.
+func monitorColor(r airReading, line int) rendering.Color {
+	low := r.Pressure < int(world.BreathablePressure*100)
+	if line == 1 {
+		low = r.Suit < 20
+	}
+
+	if low {
+		return rendering.Color{R: 1, G: 0.35, B: 0.3, A: 1}
+	}
+
+	return rendering.White
 }

@@ -1,6 +1,24 @@
 package world
 
-import "github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+import (
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+)
+
+// SuitTuning is the air in a space suit, as a group of the world's Tuning.
+type SuitTuning struct {
+	// OxygenMs is how long the air of a full suit lasts with the helmet shut, in milliseconds.
+	OxygenMs int64
+
+	// RefillRate is how many times faster the air of a suit fills, with the helmet open in air
+	// that can be breathed, than a shut helmet breathes it.
+	RefillRate float32
+}
+
+// DefaultSuitTuning returns the air of a suit as it was tuned by hand: two minutes, and filled
+// in a fifteenth of that.
+func DefaultSuitTuning() SuitTuning {
+	return SuitTuning{OxygenMs: 120000, RefillRate: 15}
+}
 
 // SuitChangedEvent says that a scientist put a suit on, sealed it, opened its helmet, or took it
 // off. Worn and Sealed are the state after.
@@ -171,4 +189,53 @@ func TakeOff(ctx *World, scientist entity.Entity) bool {
 
 func announceSuit(ctx *World, scientist, suit entity.Entity, objectComponent *ObjectComponent) {
 	ctx.SuitChanged.Publish(SuitChangedEvent{Scientist: scientist, Suit: suit, Worn: objectComponent.Worn, Sealed: objectComponent.Sealed})
+}
+
+// SuitOxygen returns how much of the air of the suit a scientist wears is left, from 0 to 1, and
+// false if they wear none.
+func SuitOxygen(ctx *World, scientist entity.Entity) (float32, bool) {
+	suit, ok := WearsSuit(ctx, scientist)
+	if !ok {
+		return 0, false
+	}
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok || ctx.Tuning.Suit.OxygenMs <= 0 {
+		return 0, false
+	}
+
+	left := 1 - float32(objectComponent.OxygenSpentMs)/float32(ctx.Tuning.Suit.OxygenMs)
+	return max(0, min(1, left)), true
+}
+
+// AirAround returns the pressure of the room the middle of a scientist's body is in, from none
+// (0) to full (1).
+func AirAround(ctx *World, scientist entity.Entity) float32 {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
+	if !ok {
+		return 0
+	}
+
+	return ctx.RoomState(ctx.Rooms.AtPoint(physicsComponent.Body.Position)).Pressure
+}
+
+// breathSuit has a scientist breathe the air of their suit for a length of time: it is used up
+// while the helmet is shut, and filled again, faster, while it is open in air that can be breathed.
+func breathSuit(ctx *World, scientist entity.Entity, elapsedMs int64) {
+	suit, ok := WearsSuit(ctx, scientist)
+	if !ok {
+		return
+	}
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok {
+		return
+	}
+
+	switch {
+	case objectComponent.Sealed:
+		objectComponent.OxygenSpentMs = min(objectComponent.OxygenSpentMs+elapsedMs, ctx.Tuning.Suit.OxygenMs)
+	case objectComponent.OxygenSpentMs > 0 && breathableAt(ctx, scientist):
+		objectComponent.OxygenSpentMs = max(0, objectComponent.OxygenSpentMs-int64(float32(elapsedMs)*ctx.Tuning.Suit.RefillRate))
+	}
 }

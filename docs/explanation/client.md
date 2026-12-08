@@ -250,7 +250,11 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - **Health is always shown, with the overlay or without** (`render/health_bar.go`). A
   living npc has a small bar over it, above its badge, and the player's is a bar and a
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
-  Both are green, amber under six tenths, and red under three. The fallen have no bar.
+  Both are green, amber under six tenths, and red under three. The fallen have no bar. **Beside the
+  player's bar is an air monitor** (`drawMonitor`): the pressure of the room the body is in and the
+  oxygen in it (`P 1.00  O2 100%`, the pressure as a percent of a full atmosphere), red under the
+  pressure that can be breathed, and for a body in a suit a second line with the air left in it (`SUIT O2 87%`,
+  rounded up, red under a fifth). It is laid out again only when a number changes.
 - **Text that does not change is laid out once** (`Font.Prepare`, [engine.md](./engine.md#drawing)):
   the title of the objective in `Init`, and the health number
   and the count of hosts again when it changes, so that a frame lays out no text for

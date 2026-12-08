@@ -121,6 +121,11 @@ type ObjectComponent struct {
 	Worn   bool
 	Sealed bool
 
+	// OxygenSpentMs is how much of the air of a suit has been breathed, in milliseconds of
+	// breathing: nothing for a suit that is full, and Tuning.Suit.OxygenMs for one that is
+	// empty. It rises while the helmet is shut, and falls while it is open in air.
+	OxygenSpentMs int64
+
 	// Role is the role a badge names. It is the scientist's for any other object, which has
 	// none.
 	Role Role

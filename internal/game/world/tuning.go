@@ -39,6 +39,9 @@ type Tuning struct {
 
 	// Boundary is where the world ends past the edge of the map (boundary.go).
 	Boundary BoundaryTuning
+
+	// Suit is the air in a space suit (suit.go).
+	Suit SuitTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -80,7 +83,7 @@ func DefaultTuning() Tuning {
 		Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning(), Fixtures: DefaultFixtureTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
-		RoverDoor: DefaultRoverDoorTuning(), Boundary: DefaultBoundaryTuning(),
+		RoverDoor: DefaultRoverDoorTuning(), Boundary: DefaultBoundaryTuning(), Suit: DefaultSuitTuning(),
 	}
 }
 

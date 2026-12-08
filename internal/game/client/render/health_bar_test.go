@@ -68,3 +68,12 @@ func TestHealthNumber(t *testing.T) {
 	assert.Equal(t, 0, healthNumber(0))
 	assert.Equal(t, 0, healthNumber(-15))
 }
+
+func TestTheAirMonitorSaysThePressureOxygenAndSuit(t *testing.T) {
+	assert.Equal(t, []string{"P 1.00  O2 100%"}, readAir(1, 0, false).lines())
+	assert.Equal(t, []string{"P 0.07  O2 7%"}, readAir(0.07, 0, false).lines())
+	assert.Equal(t, []string{"P 0.50  O2 50%", "SUIT O2 87%"}, readAir(0.5, 0.865, true).lines(), "the suit is rounded up, so that some air is never shown as none")
+
+	assert.NotEqual(t, monitorColor(readAir(1, 0, false), 0), monitorColor(readAir(0.1, 0, false), 0), "thin air is another color")
+	assert.NotEqual(t, monitorColor(readAir(1, 0.9, true), 1), monitorColor(readAir(1, 0.1, true), 1), "a suit that is nearly empty is another color")
+}
