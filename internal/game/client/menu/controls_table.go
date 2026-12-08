@@ -30,7 +30,6 @@ var controlsTable = []Control{
 	{Keys: "Hold E", Does: "Choose what to do; let go to do it", Doc: "`e`", Reads: []string{"KeyE"}},
 	{Keys: "Q", Does: "Set down the last item", Doc: "`q`", Reads: []string{"KeyQ"}},
 	{Keys: "Hold 1-4", Does: "Choose what to do with what is in that place of the inventory; let go to do it", Doc: "`1` to `4`", Reads: []string{"Key1", "Key2", "Key3", "Key4"}},
-	{Keys: "H", Does: "Put on a suit, seal or open its helmet", Doc: "`h`", Reads: []string{"KeyH"}},
 	{Keys: "F", Does: "Launch a spore, if infected", Doc: "`f`", Reads: []string{"KeyF"}},
 	{Keys: "Hold Tab", Does: "Show the objective", Doc: "tab", Reads: []string{"KeyTab"}},
 	{Keys: "Esc", Does: "Pause", Doc: "escape", Reads: []string{"KeyEscape"}},

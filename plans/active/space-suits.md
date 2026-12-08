@@ -153,14 +153,11 @@ worn), *open*, and *sealed*.
    (`suit.png` beside the other item art in `assets/source/game/world/item`, `pack.json`, `maprender/item_colors.go`,
    `sprites`), and `defaultObjectSpawns` puts a suit beside each of the four air locks, on the
    side of the base, where an npc is not made to stand (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`
-   holds that none is in a fixture). Taking it is the existing `Take`. **One key, `h`
-   (`controls/suit_key_system.go`, beside `drop_key_system.go`), steps the suit of the held
-   body: put on the first in the inventory, then seal, open, seal, and so on; `Drop` (`q`) takes
-   a worn suit off by setting down the last object that is not worn, so a worn suit is taken off
-   by `h` held, or not at all** (open question 3 settles this). It is not read while the menu is
-   open, as `q` and `f` are not. Check: a client test over `clienttest` that presses `h`
-   with no suit (nothing), with one (worn), again (sealed, in air), again (open), and on the
-   surface (it does not seal); an editor test that a suit can be placed and is saved by name
+   holds that none is in a fixture). Taking it is the existing `Take`. **The suit is worked at from the inventory**: the number key of its place, held, opens the radial
+   menu on it (`carried.go`), whose first place steps the suit (`Put on`, `Seal helmet`, `Open helmet`)
+   and whose second takes it off, and `Put down` sets it on the floor. There is no key of its own
+   (the owner, 2026-12-08, after trying `h`). Check: a client test over `clienttest` that holds the number key of the suit and lets go over
+   its first place, and the tests of the ring (`carried_test.go`); an editor test that a suit can be placed and is saved by name
    (`maps` round trip); `TestDefaultMapHasASuitBesideEachAirLock`; the whole default-level
    crossing now starts from the suit lying on the floor.
 5. **The player can see whose helmet is sealed.** The scientist render system
@@ -209,8 +206,8 @@ worn), *open*, and *sealed*.
   and no frame time is added (a body with no suit does one component lookup in the suffocation
   and infection systems, which the engine-scale skill measures with 33 npcs and with 500).
 - **By hand**, in the game with the `cheats` display up: on the default map, walk to the suit
-  beside the workshop air lock, `e` to take it, `h` to put it on and `h` to seal, cycle the air
-  lock out, and walk across the garage: no health is lost. Try `h` on the surface (the helmet
+  beside the workshop air lock, `e` to take it, hold its number to put it on and again to seal, cycle the air
+  lock out, and walk across the garage: no health is lost. Try to seal on the surface (the helmet
   does not seal). Open the helmet there and see health fall. `give suit`, `suit seal`, `empty`
   in the room you stand in, and see the room go and the health not. Switch away from a sealed
   infected host with `control` and back: it is sealed still. Stand a sealed host beside a
@@ -232,8 +229,7 @@ Each has the answer this plan was written to, which stands unless the owner says
    test or cheat can. A way the fever *does* get through (a spore that hits the suit, a charge
    that breaks the helmet) is not wanted until the suit has been played.
 3. **How is a suit put on, sealed, and taken off?** The owner's MVP has "takes a suit, seals
-   it". **Recommended: `Take` it from the floor, then one key (`h`) steps it as milestone 4
-   says, and the rack's `Put on` and `Take off` do it from the menu once the rack is built.**
+   it". **Recommended: `Take` it from the floor, then its menu in the inventory (milestone 4), and the rack's `Put on` and `Take off` do it from the menu once the rack is built.**
    The alternatives are a third place on the ring of every object (`Put on`, grey for all but
    suits, which changes the ring of the charge and the case), or a place on the host's own
    menu, which has none today (nothing is in reach to open it on).
@@ -272,7 +268,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 - [x] 2026-12-08: A suit is an object that can be worn, and sealed while there is air. The helmet functions are `CanSealHelmet` and `SealHelmet`, since `Seal` is the breach's. The world side is `suit.go`; the key is milestone 4.
 - [x] 2026-12-08: A sealed body does not suffocate.
 - [x] 2026-12-08: A sealed body is not poisoned and does not infect or get infected by being near. Tests are in `systems/suit_effects_test.go`; the simulator scenario is milestone 7's.
-- [x] 2026-12-08: The suit lies by the air lock, and the helmet has a key. The suits lie at three rows north and two columns west of each air lock's tile (`defaultObjectSpawns`); `h` is `controls/suit_key_system.go` and is in the legend of the pause menu. The suit art is a placeholder drawn by a program.
+- [x] 2026-12-08: The suit lies by the air lock, and the helmet is worked from the inventory menu. The suits lie at three rows north and two columns west of each air lock's tile (`defaultObjectSpawns`); The number keys are in the legend of the pause menu. The suit art is a placeholder drawn by a program.
 - [x] 2026-12-08: The player can see whose helmet is sealed. A worn suit is an orange square behind the body and a sealed helmet a pale ring, the HUD says `Suit sealed` or `Suit open`, and `what` names it. Not looked at in a screenshot, and no sound cue yet (a placeholder click for `SuitChanged` is left).
 - [ ] The rack holds suits.
 - [x] 2026-12-08: The simulator can run a suited crossing: `Scenario.Wears` and `Actor.Wears`, `air-lock-out-sealed` and `air-lock-out-open`. Only a suited scenario's line gets the health it ended with, so no existing line moves.
@@ -317,7 +313,7 @@ Filled in as the work lands, and finished with it.
 - [ ] `docs/explanation/client.md`: the key, the render of a worn and a sealed suit, the console
   commands `suit`, and the placement tools of the editor.
 - [ ] `docs/explanation/editor.md`: the tools for a suit and a rack.
-- [ ] `docs/reference/controls.md`: `h`.
+- [ ] `docs/reference/controls.md`: the number keys of the inventory (done with the suit).
 - [ ] `docs/reference/events-and-topics.md`: `SuitChanged`.
 - [ ] `docs/reference/components-and-entities.md` and `docs/reference/constants.md`: the suit and
   the rack in the table of entities, and `Tuning.Fixtures.RackCapacity`.
