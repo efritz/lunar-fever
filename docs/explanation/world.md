@@ -94,8 +94,8 @@ The things, what makes each, and the components each carries are a table in
 `internal/game/world/object.go`.
 
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
-  and that a scientist can carry. What sort it is, is its `ObjectComponent.Kind`. There
-  are five: the explosive charge (`ObjectCharge`), which breaches a wall
+  and that a scientist can carry, but for the crate. What sort it is, is its
+  `ObjectComponent.Kind`. There are six, of which the crate is large (below): the explosive charge (`ObjectCharge`), which breaches a wall
   ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
   hums louder and higher as the view nears it ([audio.md](./audio.md)). The beacon is
   placed in the default map and has no editor tool. The other three have a tool and are
@@ -108,6 +108,13 @@ The things, what makes each, and the components each carries are a table in
   inventory, so it is what the player reads of a host in the inventory of the body they
   hold: nothing else on the screen says a host's role. A keycard is carried by an npc whose
   `Spawn.Carries` has one; the editor places keycards on the floor only.
+- **The crate** (`ObjectCrate`) is the one large kind. Every kind has a size, `ObjectKind.Size()`
+  (`SizeSmall` or `SizeLarge`), which is the one question that each place an object can be kept
+  asks: does it fit. A large object is never in an inventory or a locker: `CanPickUp`,
+  `CreateCarriedObject`, and `Stock` refuse it, so `Take` is grey for it, and `give` and
+  `stock` say it is too big. It lies on the floor with a body of 40 units (`CrateHalfSize`) and
+  a density that makes it a few scientists in mass, so a walker pushes it only slowly. It has no
+  editor tool and no place in the default map yet.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives

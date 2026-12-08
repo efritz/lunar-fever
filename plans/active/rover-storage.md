@@ -293,7 +293,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 ## Progress
 
-- [ ] A size class, and a crate that is large.
+- [x] 2026-12-07: A size class, and a crate that is large.
 - [ ] The rover has a cargo area, and a crate rides in it.
 - [ ] The menu offers it.
 - [ ] The player can see it.

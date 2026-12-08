@@ -345,7 +345,7 @@ func firstFilledOn(ctx *World, tile maps.Tile) (int, bool) {
 
 // Stock puts a new object of a kind in the first empty slot of the locker on a tile, as if it
 // had been handed in. It returns false, and creates nothing, if there is no locker there or it
-// has no slot free.
+// has no slot free, or the kind is large (a crate does not fit).
 func (w *World) Stock(tile maps.Tile, kind ObjectKind) bool {
 	locker, ok := w.lockerOn(tile)
 	if !ok {
@@ -360,7 +360,7 @@ func (w *World) Stock(tile maps.Tile, kind ObjectKind) bool {
 // creates nothing, if there is no locker there or the slot is not one of its own or is filled.
 func (w *World) StockAt(tile maps.Tile, kind ObjectKind, slot int) bool {
 	locker, ok := w.lockerOn(tile)
-	if !ok || !w.slotFree(locker, slot) {
+	if !ok || kind.Size() != SizeSmall || !w.slotFree(locker, slot) {
 		return false
 	}
 

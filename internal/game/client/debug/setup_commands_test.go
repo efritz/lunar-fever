@@ -70,6 +70,12 @@ func TestGiveTakesEveryKindOfObject(t *testing.T) {
 		inventory.Items = nil
 
 		name := strings.ToLower(kind.Name())
+		if kind.Size() != world.SizeSmall {
+			assert.Equal(t, "a "+name+" is too big for a body to carry", say(t, c, "give "+name))
+			assert.Empty(t, inventory.Items)
+			continue
+		}
+
 		assert.Equal(t, "gave "+name, say(t, c, "give "+name))
 		require.Len(t, inventory.Items, 1)
 

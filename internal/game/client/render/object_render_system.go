@@ -42,6 +42,8 @@ func objectColor(kind world.ObjectKind) rendering.Color {
 	switch kind {
 	case world.ObjectBeacon:
 		return rendering.Color{0.2, 0.8, 0.8, 1}
+	case world.ObjectCrate:
+		return rendering.Color{0.6, 0.42, 0.22, 1}
 	default:
 		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}
@@ -132,8 +134,9 @@ func (s *objectRenderSystem) Process(elapsedMs int64) {
 			}
 		}
 
-		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize, body.Orient, objectRimColor)
-		s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize-objectRimWidth, body.Orient, objectFill(objectComponent))
+		half := objectComponent.Kind.HalfSize()
+		s.fillSquare(body.Position.X, body.Position.Y, half, body.Orient, objectRimColor)
+		s.fillSquare(body.Position.X, body.Position.Y, half-objectRimWidth, body.Orient, objectFill(objectComponent))
 	}
 
 	s.SpriteBatch.End()

@@ -32,7 +32,8 @@ func (c *InventoryComponent) ComponentType() InventoryComponentType {
 }
 
 // CanPickUp returns true if a scientist can take an object into their inventory: they are
-// up and have room, and the object is one that nobody is carrying and that is not armed.
+// up and have room, and the object is one that nobody is carrying, that is not armed, and
+// that is small (a crate is pushed along the floor, and a rover carries it).
 // How near it is is not asked here. A scientist finds what is in their reach with
 // InteractableFor.
 func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
@@ -42,7 +43,7 @@ func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
 	}
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
-	return ok && !objectComponent.Carried && !objectComponent.Armed
+	return ok && !objectComponent.Carried && !objectComponent.Armed && objectComponent.Kind.Size() == SizeSmall
 }
 
 // PickUp takes an object from the floor into the inventory of a scientist. The object has
@@ -93,7 +94,7 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 
 	inventoryComponent.Items = inventoryComponent.Items[:last]
 	objectComponent.Carried = false
-	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(spot)})
+	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 
 	// What is asked next, in this update, finds the object where it was put.
 	ctx.BodyIndex.Refresh()

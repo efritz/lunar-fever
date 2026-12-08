@@ -73,6 +73,10 @@ func runGive(c *commandContext, args []string) string {
 		return fmt.Sprintf("no kind of object is called %q: %s", args[0], objectKindNames())
 	}
 
+	if kind.Size() != world.SizeSmall {
+		return "a " + strings.ToLower(kind.Name()) + " is too big for a body to carry"
+	}
+
 	if !c.World.Give(kind) {
 		return "the body you hold has no room for it"
 	}
@@ -101,6 +105,10 @@ func runStock(c *commandContext, args []string) string {
 	kind, ok := world.ObjectKindNamed(args[0])
 	if !ok {
 		return fmt.Sprintf("no kind of object is called %q: %s", args[0], objectKindNames())
+	}
+
+	if kind.Size() != world.SizeSmall {
+		return "a " + strings.ToLower(kind.Name()) + " is too big for a locker"
 	}
 
 	slot := 0

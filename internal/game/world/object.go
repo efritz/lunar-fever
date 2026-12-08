@@ -32,7 +32,48 @@ const (
 
 	// ObjectKeycard overrides the door of an air lock for whoever carries it (HasKeycard).
 	ObjectKeycard
+
+	// ObjectCrate is a crate: freight too big for a body to carry, which a body pushes along the
+	// floor and a rover carries (SizeLarge).
+	ObjectCrate
 )
+
+// ObjectSize is how big a kind of object is, which is the one thing that every place an object
+// can be kept asks: whether it fits.
+type ObjectSize int
+
+const (
+	// SizeSmall is what a body carries in its inventory and a locker holds. Every kind is
+	// small but the crate.
+	SizeSmall ObjectSize = iota
+
+	// SizeLarge is what a body cannot carry, and has a body of its own on the floor that is
+	// larger and heavier than a small object's.
+	SizeLarge
+)
+
+// CrateHalfSize is half the width and height of the body of a crate lying on the floor: a 40
+// unit square, beside the 52 of a scientist.
+const CrateHalfSize = float32(20)
+
+// Size returns how big an object of the kind is.
+func (k ObjectKind) Size() ObjectSize {
+	if k == ObjectCrate {
+		return SizeLarge
+	}
+
+	return SizeSmall
+}
+
+// HalfSize returns half the width and height of the body of an object of the kind lying on
+// the floor.
+func (k ObjectKind) HalfSize() float32 {
+	if k.Size() == SizeLarge {
+		return CrateHalfSize
+	}
+
+	return ObjectHalfSize
+}
 
 // Name returns the word for a kind of object that a player is shown.
 func (k ObjectKind) Name() string {
@@ -47,6 +88,8 @@ func (k ObjectKind) Name() string {
 		return "Badge"
 	case ObjectKeycard:
 		return "Keycard"
+	case ObjectCrate:
+		return "Crate"
 	default:
 		return ""
 	}
@@ -84,18 +127,24 @@ func CreateObject(ctx *World, kind ObjectKind, position math.Vector) entity.Enti
 	object := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(object, constants.KindObject)
 	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind})
-	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(position)})
+	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(kind, position)})
 
 	return object
 }
 
-// newObjectBody returns the body of an object lying on the floor at a position. It is
-// about a seventh of the mass of a scientist, so one who walks into it pushes it along.
-func newObjectBody(position math.Vector) *physics.Body {
+// newObjectBody returns the body of an object of a kind lying on the floor at a position. A
+// small object is about a seventh of the mass of a scientist, so one who walks into it pushes
+// it along. A crate is a few scientists, so a walker pushes it only slowly and a rover moves it.
+func newObjectBody(kind ObjectKind, position math.Vector) *physics.Body {
+	half, density := kind.HalfSize(), float32(0.3)
+	if kind.Size() == SizeLarge {
+		density = 1
+	}
+
 	body := physics.NewBody(constants.KindObject, []physics.Fixture{
 		physics.NewBasicFixture(
-			0, 0, ObjectHalfSize, ObjectHalfSize, // bounds
-			0.3, 0.2, // material
+			0, 0, half, half, // bounds
+			density, 0.2, // material
 			0, 0, // friction
 		),
 	})
@@ -109,7 +158,7 @@ func newObjectBody(position math.Vector) *physics.Body {
 // in it.
 func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (entity.Entity, bool) {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(carrier)
-	if !ok || ctx.InventoryFull(inventoryComponent) {
+	if !ok || kind.Size() != SizeSmall || ctx.InventoryFull(inventoryComponent) {
 		return entity.Entity{}, false
 	}
 
