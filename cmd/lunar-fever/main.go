@@ -30,7 +30,7 @@ func main() {
 	// The true rate is read from the terminal, where nothing is drawn in the window for it.
 	rates := debug.OpenRatesLine(os.Stdout)
 	config.OnRates = func(r window.Rates) {
-		rates.Report(r.Updates, r.Frames, r.DrawsPerFrame)
+		rates.Report(r)
 	}
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {

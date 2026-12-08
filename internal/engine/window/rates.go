@@ -1,13 +1,72 @@
 package window
 
-import "github.com/efritz/lunar-fever/internal/engine/window/rendering"
+import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
+)
 
 // Rates is how fast the game was going over the last second: updates and frames a second,
 // and how many times the sprite batch sent what it held to the graphics card for each frame
-// (rendering.BatchStats), which is how well it is batching.
+// (rendering.BatchStats), which is how well it is batching. The rest is how the time was
+// spread, which an average hides: a hitch is a frame far past the median.
 type Rates struct {
 	Updates, Frames float64
 	DrawsPerFrame   float64
+
+	// Update is the spread of how long an update took, and Frame the spread of the time from
+	// one frame to the next, both in milliseconds.
+	Update, Frame Spread
+
+	// CPUMs is how long the game's thread worked on average for each frame, in milliseconds: the
+	// updates since the last frame and the drawing of this one, and not the wait for the next.
+	// GPUMs is how long the graphics card took to draw a frame on average, read a frame or two
+	// later so that nothing waits for it, and is negative if no frame of the second was read.
+	CPUMs, GPUMs float64
+}
+
+// Spread says how a set of times in milliseconds was spread: the middle one, the one that 99 in
+// 100 are no longer than, and the longest.
+type Spread struct {
+	Median, P99, Max float64
+}
+
+// spreadSamples holds the times of a second until they are reported. It keeps its memory from
+// one second to the next.
+type spreadSamples struct {
+	values []float64
+}
+
+func (s *spreadSamples) add(ms float64) {
+	s.values = append(s.values, ms)
+}
+
+// take returns the spread of what was added, and forgets it. It sorts the times in place.
+func (s *spreadSamples) take() Spread {
+	n := len(s.values)
+	if n == 0 {
+		return Spread{}
+	}
+
+	slices.Sort(s.values)
+	spread := Spread{
+		Median: s.values[(n-1)/2],
+		P99:    s.values[(99*n+99)/100-1],
+		Max:    s.values[n-1],
+	}
+
+	s.values = s.values[:0]
+	return spread
+}
+
+// frameSample is what is known of a frame when it is drawn: how long since the one before, how
+// long the game's thread worked, and the time the graphics card took for a frame that was drawn
+// before this one, if one could be read.
+type frameSample struct {
+	intervalMs float64
+	cpuMs      float64
+	gpuMs      float64
+	gpuRead    bool
 }
 
 // rateReporter counts the updates and frames of the game, and says how fast they went once
@@ -21,20 +80,34 @@ type rateReporter struct {
 	sinceMs     int64
 	drawsSince  int
 	framesSince int
+
+	// updateTimes and frameTimes are the spread of the second, and cpuSince, gpuSince and
+	// gpuReads the sums of what the graphics card and the thread took in it.
+	updateTimes, frameTimes spreadSamples
+	cpuSince, gpuSince      float64
+	gpuReads                int
 }
 
-// update counts an update that came elapsedMs after the one before.
-func (r *rateReporter) update(elapsedMs int64) {
+// update counts an update that came elapsedMs after the one before, and took costMs.
+func (r *rateReporter) update(elapsedMs int64, costMs float64) {
 	r.updates.Add(elapsedMs)
+	r.updateTimes.add(costMs)
 }
 
 // frame counts a frame that came elapsedMs after the one before, and drew as the stats say.
 // It returns the rates, and true, once a second has passed since it last did.
-func (r *rateReporter) frame(elapsedMs int64, drawn rendering.BatchStats) (Rates, bool) {
+func (r *rateReporter) frame(elapsedMs int64, sample frameSample, drawn rendering.BatchStats) (Rates, bool) {
 	r.frames.Add(elapsedMs)
 	r.sinceMs += elapsedMs
 	r.drawsSince += drawn.Flushes
 	r.framesSince++
+
+	r.frameTimes.add(sample.intervalMs)
+	r.cpuSince += sample.cpuMs
+	if sample.gpuRead {
+		r.gpuSince += sample.gpuMs
+		r.gpuReads++
+	}
 
 	if r.sinceMs < 1000 {
 		return Rates{}, false
@@ -44,9 +117,17 @@ func (r *rateReporter) frame(elapsedMs int64, drawn rendering.BatchStats) (Rates
 		Updates:       float64(r.updates.Count()),
 		Frames:        float64(r.frames.Count()),
 		DrawsPerFrame: float64(r.drawsSince) / float64(r.framesSince),
+		Update:        r.updateTimes.take(),
+		Frame:         r.frameTimes.take(),
+		CPUMs:         r.cpuSince / float64(r.framesSince),
+		GPUMs:         -1,
+	}
+	if r.gpuReads > 0 {
+		rates.GPUMs = r.gpuSince / float64(r.gpuReads)
 	}
 
 	r.sinceMs, r.drawsSince, r.framesSince = 0, 0, 0
+	r.cpuSince, r.gpuSince, r.gpuReads = 0, 0, 0
 	return rates, true
 }
 

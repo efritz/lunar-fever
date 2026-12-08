@@ -57,18 +57,63 @@ func TestRateReporterSaysOnceASecond(t *testing.T) {
 	var r rateReporter
 
 	for range 500 {
-		r.update(2)
+		r.update(2, 0.5)
 	}
 
 	for i := range 99 {
-		_, ok := r.frame(10, rendering.BatchStats{Flushes: 4})
+		_, ok := r.frame(10, frameSample{intervalMs: 10, cpuMs: 4}, rendering.BatchStats{Flushes: 4})
 		assert.False(t, ok, "frame %d", i)
 	}
 
-	rates, ok := r.frame(10, rendering.BatchStats{Flushes: 8})
+	rates, ok := r.frame(10, frameSample{intervalMs: 10, cpuMs: 4}, rendering.BatchStats{Flushes: 8})
 	assert.True(t, ok)
-	assert.Equal(t, Rates{Updates: 500, Frames: 100, DrawsPerFrame: 4.04}, rates)
+	assert.Equal(t, Rates{
+		Updates: 500, Frames: 100, DrawsPerFrame: 4.04,
+		Update: Spread{Median: 0.5, P99: 0.5, Max: 0.5}, Frame: Spread{Median: 10, P99: 10, Max: 10},
+		CPUMs: 4, GPUMs: -1,
+	}, rates, "no query was read")
 
-	_, ok = r.frame(10, rendering.BatchStats{})
+	_, ok = r.frame(10, frameSample{}, rendering.BatchStats{})
 	assert.False(t, ok, "the next second starts again")
+}
+
+// A hitch is seen in the 99th percentile and the longest, where the median does not move.
+func TestRateReporterSpreadsTheSecond(t *testing.T) {
+	var r rateReporter
+
+	for range 99 {
+		r.update(1, 0.1)
+	}
+	r.update(1, 12)
+
+	var rates Rates
+	for i := range 100 {
+		interval := 10.0
+		if i == 40 {
+			interval = 55
+		}
+
+		gpu := frameSample{intervalMs: interval, cpuMs: 2, gpuMs: 3, gpuRead: i%2 == 0}
+		var ok bool
+		if rates, ok = r.frame(10, gpu, rendering.BatchStats{}); ok {
+			break
+		}
+	}
+
+	assert.Equal(t, Spread{Median: 0.1, P99: 0.1, Max: 12}, rates.Update, "one slow update in a hundred is the longest, not the 99th")
+	assert.Equal(t, 10.0, rates.Frame.Median)
+	assert.Equal(t, 55.0, rates.Frame.Max)
+	assert.InDelta(t, 3, rates.GPUMs, 1e-9, "the mean of the frames whose query was read")
+	assert.InDelta(t, 2, rates.CPUMs, 1e-9)
+}
+
+func TestSpreadSamplesTakeEmptiesThem(t *testing.T) {
+	var s spreadSamples
+	assert.Equal(t, Spread{}, s.take())
+
+	for i := 100; i >= 1; i-- {
+		s.add(float64(i))
+	}
+	assert.Equal(t, Spread{Median: 50, P99: 99, Max: 100}, s.take())
+	assert.Equal(t, Spread{}, s.take(), "what was taken is gone")
 }

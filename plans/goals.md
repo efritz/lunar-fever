@@ -281,8 +281,9 @@ Features that were considered and put aside, with the reason, so that they are n
 proposed again without it.
 
 - **A fixed timestep for the game, and vsync.** The owner, 2026-12-07, after two outside reviews
-  proposed it: not unless there is a real reason to change the loop. What would be wanted instead
-  is to see how the time of an update and of a frame is spread ([debt.md](./debt.md#performance)).
+  proposed it: not unless there is a real reason to change the loop. What is wanted instead
+  is to see how the time of an update and of a frame is spread, which the rates line on the
+  terminal shows ([profiling.md](../docs/explanation/profiling.md)).
 - **A scripting language for the behavior of things (Lua, Starlark).** The owner, 2026-12-07:
   premature while iteration in Go is this fast. The world is checked by linters and run
   headless without cgo, which a script would escape. Revisit if someone who does not write Go

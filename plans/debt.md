@@ -97,11 +97,10 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Performance
 
-- The debug counter shows one number for each of updates and frames a second, the average time
-  of a frame, and the draws a frame (`internal/game/client/debug/rates.go`). Wanted (the
-  owner): the spread of the time of an update and of a frame (a median and the slow ones, so a
-  hitch is seen), and how much of a frame the CPU takes and how much the GPU, from timer queries
-  that are read a frame later so that the frame does not wait for them.
+- The rates line shows a frame of 19 to 46 ms every few seconds of the default level, beside a
+  median of 1.4 ms and a 99th percentile of 4 to 6 ms, in a window of 8 seconds from the start
+  of the game (`LUNAR_FEVER_START=gameplay`). What it is (a collection, a first use of a shader
+  or a texture, the wait for the swap) is not known, and the rates line does not say.
 
 Each item below is a row of a table in
 [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), which has

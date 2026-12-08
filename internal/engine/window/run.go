@@ -3,6 +3,7 @@ package window
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/loop"
 	"github.com/efritz/lunar-fever/internal/engine/core/profiling"
@@ -70,6 +71,12 @@ type windowLoop struct {
 	// onRates is nil.
 	onRates func(Rates)
 	rates   rateReporter
+
+	// gpu times the frames, and the rest is what the thread has spent since the last frame
+	// and when that was, which the rates are told of.
+	gpu            *gpuTimer
+	updateCost     time.Duration
+	lastFrameStart time.Time
 }
 
 func (l *windowLoop) Init() {
@@ -78,6 +85,10 @@ func (l *windowLoop) Init() {
 
 	l.ViewManager.Add(l.initialView(l.Context))
 	l.ViewManager.Init()
+
+	if l.onRates != nil {
+		l.gpu = newGPUTimer()
+	}
 }
 
 func (l *windowLoop) Exit() {
@@ -99,7 +110,12 @@ func (l *windowLoop) Update(elapsedMs int64) {
 	}
 
 	if l.onRates != nil {
-		l.rates.update(elapsedMs)
+		started := time.Now()
+		defer func() {
+			cost := time.Since(started)
+			l.updateCost += cost
+			l.rates.update(elapsedMs, float64(cost)/float64(time.Millisecond))
+		}()
 	}
 
 	input := telemetry.Start("input")
@@ -121,6 +137,14 @@ func (l *windowLoop) shouldStop() bool {
 }
 
 func (l *windowLoop) Render(elapsedMs int64) {
+	started := time.Now()
+
+	var gpuMs float64
+	var gpuRead bool
+	if l.gpu != nil {
+		gpuMs, gpuRead = l.gpu.begin()
+	}
+
 	clear := telemetry.Start("clear")
 	gl.Clear(gl.COLOR_BUFFER_BIT)
 	clear.End()
@@ -133,8 +157,24 @@ func (l *windowLoop) Render(elapsedMs int64) {
 	l.SpriteBatch.Flush()
 	l.SpriteBatch.SetDeferred(false)
 
+	if l.gpu != nil {
+		l.gpu.end()
+	}
+
 	if l.onRates != nil {
-		if rates, ok := l.rates.frame(elapsedMs, l.SpriteBatch.TakeStats()); ok {
+		// The thread's share of the frame is the updates since the last one and this drawing,
+		// and not the swap and the wait, which are where a frame that is ahead waits
+		cpu := l.updateCost + time.Since(started)
+		l.updateCost = 0
+
+		interval := float64(elapsedMs)
+		if !l.lastFrameStart.IsZero() {
+			interval = float64(started.Sub(l.lastFrameStart)) / float64(time.Millisecond)
+		}
+		l.lastFrameStart = started
+
+		sample := frameSample{intervalMs: interval, cpuMs: float64(cpu) / float64(time.Millisecond), gpuMs: gpuMs, gpuRead: gpuRead}
+		if rates, ok := l.rates.frame(elapsedMs, sample, l.SpriteBatch.TakeStats()); ok {
 			l.onRates(rates)
 		}
 	}
