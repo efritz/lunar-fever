@@ -225,7 +225,11 @@ func run(args []string, stdout io.Writer) (err error) {
 				fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, report.Scripted(metrics))
 				continue
 			}
-			fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, report.Metrics(metrics))
+			line := report.Metrics(metrics)
+			if track.Actor.Wears != simulation.WearsNothing {
+				line += fmt.Sprintf(" | ended with %.0f health", metrics.EndHealth)
+			}
+			fmt.Fprintf(stdout, "%-22s %-8s %s\n", name, track.Actor.Name, line)
 
 			for j, episode := range track.ContactEpisodes() {
 				if j >= *closeups {

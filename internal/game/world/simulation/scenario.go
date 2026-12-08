@@ -18,6 +18,20 @@ type Input struct {
 	Target math.Vector
 }
 
+// Wearing is whether a body starts with a space suit on, and with its helmet shut.
+type Wearing int
+
+const (
+	// WearsNothing is a body with no suit.
+	WearsNothing Wearing = iota
+
+	// WearsOpen is a body in a suit with the helmet open, which protects from nothing.
+	WearsOpen
+
+	// WearsSealed is a body in a suit with the helmet shut, in the air of the room it starts in.
+	WearsSealed
+)
+
 // Actor is a body sharing the map with the scenario's npc. It is either another
 // npc or a scripted body standing in for the player: one that walks in straight lines, makes
 // no attempt to avoid anything, and stands still once it runs out of inputs.
@@ -32,6 +46,10 @@ type Actor struct {
 	// It is a scripted body, and a scenario has at most one.
 	Carrier  bool
 	Behavior npc.Behavior // ignored by scripted bodies
+
+	// Wears is the suit the body starts in. A scenario with a suit is run on a world of its own,
+	// and says the health the body ended with.
+	Wears Wearing
 }
 
 type Scenario struct {
@@ -41,6 +59,9 @@ type Scenario struct {
 	Behavior   npc.Behavior
 	Others     []Actor
 	DurationMs int64
+
+	// Wears is the suit that the npc of the scenario starts in (Actor.Wears).
+	Wears Wearing
 
 	// Breaches are the walls and doors that go during the run. A scenario with any is run
 	// on a map and a world of its own, so nothing of it is left for the next scenario.
@@ -96,6 +117,16 @@ func (s Scenario) laidOver(lvl level.Level, tileMap *maps.TileMap) level.Level {
 // hasCarrier returns true if one of the bodies of the scenario is a carrier. What it infects
 // stays infected, so a scenario with one is run on a world of its own, like one with a breach.
 func (s Scenario) hasCarrier() bool {
+	if s.Wears != WearsNothing {
+		return true
+	}
+
+	for _, actor := range s.Others {
+		if actor.Wears != WearsNothing {
+			return true
+		}
+	}
+
 	for _, actor := range s.Others {
 		if actor.Carrier {
 			return true

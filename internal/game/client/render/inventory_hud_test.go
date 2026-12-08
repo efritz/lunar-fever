@@ -51,3 +51,8 @@ func TestTheCrateOfACargoAreaAreARowDownTheRoverCenteredOnIt(t *testing.T) {
 	assert.Equal(t, -front, back)
 	assert.Greater(t, back-front, 2*world.CrateHalfSize, "two crates do not overlap")
 }
+
+func TestTheSuitLineSaysWhetherTheHelmetIsSealed(t *testing.T) {
+	assert.Equal(t, "Suit sealed", suitLine(true))
+	assert.Equal(t, "Suit open", suitLine(false))
+}

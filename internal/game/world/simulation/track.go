@@ -21,6 +21,7 @@ type Frame struct {
 	Avoiding       int   // number of spots an npc is avoiding because it found them blocked
 	Swept          bool  // true if a burst of air is pushing on the body
 	Room           rooms.ID
+	Health         float32
 }
 
 // Track is the history of one body over a run.

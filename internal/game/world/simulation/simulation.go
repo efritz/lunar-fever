@@ -217,7 +217,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 }
 
 func (s *Simulation) run(scenario Scenario) Result {
-	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior}
+	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior, Wears: scenario.Wears}
 
 	actors := []*actorState{s.npc}
 	for _, spec := range scenario.Others {
@@ -367,6 +367,9 @@ func (s *Simulation) snapshot(actor *actorState, actors []*actorState, timeMs in
 		Speed:       body.LinearVelocity.Len(),
 		Swept:       s.ctx.Swept(body.Position),
 		Room:        s.ctx.Rooms.AtPoint(body.Position),
+	}
+	if healthComponent, ok := s.ctx.HealthComponentManager.GetComponent(actor.entity); ok {
+		frame.Health = healthComponent.Health
 	}
 	if actor.path != nil {
 		frame.Waypoints = append([]math.Vector(nil), actor.path.Waypoints...)

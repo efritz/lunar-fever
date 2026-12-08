@@ -10,6 +10,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // infectedTint is the color an infected scientist is drawn in, in place of white: a sickly
@@ -133,6 +134,8 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	x1 := body.Position.X - w/2
 	y1 := body.Position.Y - h/2
 
+	s.drawSuit(entity, body.Position, body.Orient)
+
 	// The interaction frames are drawn reaching toward the bottom of the image, which is
 	// behind a body that faces the top of it, so they are turned around.
 	frame := animation.bodyFrame(body.LinearVelocity.Len(), interacting, elapsedMs)
@@ -144,4 +147,27 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 	// The head is always drawn, over the body
 	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
+}
+
+// suitColor is the color of the outline of a worn suit, and sealedColor the ring that shows its
+// helmet is shut: placeholders, drawn behind the body.
+var (
+	suitColor   = rendering.Color{R: 0.95, G: 0.62, B: 0.1, A: 0.55}
+	sealedColor = rendering.Color{R: 0.6, G: 0.95, B: 1, A: 0.9}
+)
+
+// drawSuit draws the outline of the suit that a scientist has on, and a bright ring around it
+// when the helmet is shut, behind their body.
+func (s *scientistRenderSystem) drawSuit(scientist entity.Entity, position math.Vector, orient float32) {
+	if _, worn := world.WearsSuit(s.World, scientist); !worn {
+		return
+	}
+
+	const size = constants.AgentApothem * 2
+	if world.Sealed(s.World, scientist) {
+		const ring = size + 8
+		s.SpriteBatch.FillRect(position.X-ring/2, position.Y-ring/2, ring, ring, sealedColor, rendering.WithRotation(orient), rendering.WithOrigin(ring/2, ring/2))
+	}
+
+	s.SpriteBatch.FillRect(position.X-size/2, position.Y-size/2, size, size, suitColor, rendering.WithRotation(orient), rendering.WithOrigin(size/2, size/2))
 }

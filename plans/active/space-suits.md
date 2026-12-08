@@ -273,9 +273,9 @@ Each has the answer this plan was written to, which stands unless the owner says
 - [x] 2026-12-08: A sealed body does not suffocate.
 - [x] 2026-12-08: A sealed body is not poisoned and does not infect or get infected by being near. Tests are in `systems/suit_effects_test.go`; the simulator scenario is milestone 7's.
 - [x] 2026-12-08: The suit lies by the air lock, and the helmet has a key. The suits lie at three rows north and two columns west of each air lock's tile (`defaultObjectSpawns`); `h` is `controls/suit_key_system.go` and is in the legend of the pause menu. The suit art is a placeholder drawn by a program.
-- [ ] The player can see whose helmet is sealed.
+- [x] 2026-12-08: The player can see whose helmet is sealed. A worn suit is an orange square behind the body and a sealed helmet a pale ring, the HUD says `Suit sealed` or `Suit open`, and `what` names it. Not looked at in a screenshot, and no sound cue yet (a placeholder click for `SuitChanged` is left).
 - [ ] The rack holds suits.
-- [ ] The simulator can run a suited crossing.
+- [x] 2026-12-08: The simulator can run a suited crossing: `Scenario.Wears` and `Actor.Wears`, `air-lock-out-sealed` and `air-lock-out-open`. Only a suited scenario's line gets the health it ended with, so no existing line moves.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions

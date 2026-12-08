@@ -32,6 +32,7 @@ type Metrics struct {
 	PeakSweptSpeed    float32
 	EndRoom           rooms.ID
 	EndedOutside      bool // true if the body ended the run off the floor of the base
+	EndHealth         float32
 }
 
 const (
@@ -72,6 +73,7 @@ func (t Track) Metrics() Metrics {
 		}
 		metrics.EndRoom = frame.Room
 		metrics.EndedOutside = frame.Room == rooms.Outside
+		metrics.EndHealth = frame.Health
 
 		metrics.DistanceTraveled += frame.Position.Sub(prev).Len()
 		prev = frame.Position

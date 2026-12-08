@@ -30,6 +30,17 @@ func AirLockScenarios() []Scenario {
 			Base: base, Breaches: []Breach{hullB},
 		},
 
+		// The same walk onto the surface in a suit: with the helmet shut the npc comes out
+		// whole, with it open it is as hurt as with none
+		{
+			Name: "air-lock-out-sealed", Start: maps.TileCenter(2, 2), Inputs: []Input{click(2, 8)}, DurationMs: 30000,
+			Base: base, Breaches: []Breach{hullB}, Wears: WearsSealed,
+		},
+		{
+			Name: "air-lock-out-open", Start: maps.TileCenter(2, 2), Inputs: []Input{click(2, 8)}, DurationMs: 30000,
+			Base: base, Breaches: []Breach{hullB}, Wears: WearsOpen,
+		},
+
 		// Two npcs go through from both sides at once, each stopped by the door of the other
 		{
 			Name: "air-lock-both-ways", Start: maps.TileCenter(2, 2), Inputs: []Input{click(2, 8)}, DurationMs: 40000,

@@ -31,6 +31,8 @@ func (a *actorState) reset(ctx *world.World) {
 	body.SetOrient(0)
 	a.component.CollisionsDisabled = false
 
+	a.dress(ctx)
+
 	a.inputs = a.spec.Inputs
 	a.destination = nil
 	if a.path != nil {
@@ -85,4 +87,20 @@ func (a *actorState) advance(timeMs int64) {
 	direction := a.destination.Sub(body.Position).Normalize()
 	walking.SteerBody(body, direction, constants.StepMs)
 	body.SetOrient(walking.Facing(direction))
+}
+
+// dress puts the suit of the spec on the body, in the air of the room it starts in.
+func (a *actorState) dress(ctx *world.World) {
+	if a.spec.Wears == WearsNothing {
+		return
+	}
+
+	suit, ok := world.CreateCarriedObject(ctx, world.ObjectSuit, a.entity)
+	if !ok || !world.PutOn(ctx, a.entity, suit) {
+		return
+	}
+
+	if a.spec.Wears == WearsSealed {
+		world.SealHelmet(ctx, a.entity)
+	}
 }

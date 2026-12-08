@@ -50,7 +50,7 @@ func images(t *testing.T, dir string) []string {
 
 // npcLine is a line of the text that says how one npc of a scenario got on. The first npc
 // of a scenario has the scenario's name before its own.
-var npcLine = regexp.MustCompile(`^(\S*) +(\S+) +(arrived \d+ms|never arrived \(ended \d+ away\)) \| obstacle contact \d+ frames in \d+ episodes \| body contact \d+ frames in \d+ episodes \| stuck \d+ms \| blocked up to \d+ms, rerouted \d+ times \| \d+ off-mesh frames \(max [\d.]+\) \| traveled \d+, planned \d+$`)
+var npcLine = regexp.MustCompile(`^(\S*) +(\S+) +(arrived \d+ms|never arrived \(ended \d+ away\)) \| obstacle contact \d+ frames in \d+ episodes \| body contact \d+ frames in \d+ episodes \| stuck \d+ms \| blocked up to \d+ms, rerouted \d+ times \| \d+ off-mesh frames \(max [\d.]+\) \| traveled \d+, planned \d+( \| ended with \d+ health)?$`)
 
 // A change to npc movement is checked by comparing the text of two runs, which means
 // nothing unless the same flags print the same text.

@@ -226,3 +226,21 @@ func TestSuitPutsOnSealsOpensAndTakesOffTheSuitOfTheBodyYouHold(t *testing.T) {
 	assert.Equal(t, "a suit is on, helmet open", say(t, c, "suit open"))
 	assert.Equal(t, "no suit is on", say(t, c, "suit off"))
 }
+
+func TestWhatNamesTheStateOfASuit(t *testing.T) {
+	c := cheating(t, 40, 40)
+	c.World.SetRoomPressure(c.Mouse, 1)
+
+	holder, _ := c.World.Controlled()
+	body, ok := c.World.PhysicsComponentManager.GetComponent(holder)
+	require.True(t, ok)
+	c.Mouse = body.Body.Position
+	c.World.SetRoomPressure(c.Mouse, 1)
+
+	require.Equal(t, "gave suit", say(t, c, "give suit"))
+	require.Equal(t, "a suit is on, helmet open", say(t, c, "suit put"))
+	assert.Contains(t, say(t, c, "what"), "suit open")
+
+	require.Equal(t, "a suit is on, helmet sealed", say(t, c, "suit seal"))
+	assert.Contains(t, say(t, c, "what"), "suit sealed")
+}

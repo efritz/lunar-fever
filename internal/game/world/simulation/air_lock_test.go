@@ -113,3 +113,21 @@ func TestNpcsLeaveNoDoorwayOfAnAirLockHeld(t *testing.T) {
 		assert.Empty(t, heldAtEnd, "%s ends with every doorway asked to shut", name)
 	}
 }
+
+// An npc in a suit with the helmet shut crosses to the room with no air whole, and one with the
+// helmet open is as hurt as one with no suit at all.
+func TestAnNpcInASealedSuitCrossesToTheSurfaceWhole(t *testing.T) {
+	sim := OnMap(maps.NewAirLockTestMap())
+
+	health := func(name string) float32 {
+		result := sim.Run(airLockScenario(t, name))
+		require.Empty(t, result.Problems)
+
+		return result.Tracks[0].Metrics().EndHealth
+	}
+
+	bare, open, sealed := health("air-lock-out"), health("air-lock-out-open"), health("air-lock-out-sealed")
+	assert.Equal(t, float32(100), sealed)
+	assert.Less(t, open, float32(100))
+	assert.InDelta(t, bare, open, 0.01, "an open helmet is no protection")
+}

@@ -99,6 +99,14 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 		facts = append(facts, "infected")
 	}
 
+	if _, worn := world.WearsSuit(w, scientist); worn {
+		if world.Sealed(w, scientist) {
+			facts = append(facts, "suit sealed")
+		} else {
+			facts = append(facts, "suit open")
+		}
+	}
+
 	facts = append(facts, "carrying "+carried(w, scientist))
 	return "scientist: " + strings.Join(facts, ", ")
 }

@@ -122,6 +122,7 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 		}
 
 		s.drawCargoCount(entity)
+		s.drawSuitState(entity)
 		s.SpriteBatch.End()
 	}
 }
@@ -139,6 +140,29 @@ func (s *inventoryHudRenderSystem) drawCargoCount(driver entity.Entity) {
 		s.Font, slot.Min.X, slot.Min.Y-inventorySlotGap, cargoLine(len(world.Cargo(s.World, rover)), s.Tuning.Rover.CargoSlots),
 		rendering.WithTextScale(inventoryLetterScale),
 	)
+}
+
+// drawSuitState says, above the slots of the inventory of a player who has a suit on, whether
+// its helmet is sealed or open.
+func (s *inventoryHudRenderSystem) drawSuitState(player entity.Entity) {
+	if _, worn := world.WearsSuit(s.World, player); !worn {
+		return
+	}
+
+	slot := inventorySlot(0)
+	s.SpriteBatch.DrawText(
+		s.Font, slot.Min.X, slot.Min.Y-inventorySlotGap-14, suitLine(world.Sealed(s.World, player)),
+		rendering.WithTextScale(inventoryLetterScale),
+	)
+}
+
+// suitLine is what is said of the suit a player has on.
+func suitLine(sealed bool) string {
+	if sealed {
+		return "Suit sealed"
+	}
+
+	return "Suit open"
 }
 
 // cargoLine is what is said of the cargo of a rover with a number of crates in it, of the
