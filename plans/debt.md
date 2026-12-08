@@ -124,7 +124,9 @@ pays. The breach is under its own heading above.
 - The times in the profiling document are upper bounds, taken at a load average of 23 to 50
   (2026-12-07), where 5 to 6 is as quiet as this machine gets. Run W (the game in a window, 30
   seconds, the drawing section) and the Scale section are of 2026-12-05, on the default map
-  before its garage and the quieter machine, and are to be taken again.
+  before its garage and the quieter machine, and are to be taken again. Run A is of other
+  scenarios than the times in its tables were taken on: random scenarios no longer start or end
+  where a scientist cannot breathe, so it is 32,158 updates and not 33,508.
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today)
 
 ## Physics
