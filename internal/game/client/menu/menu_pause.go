@@ -19,6 +19,7 @@ func (s *Screens) PauseMenu() view.View {
 		menu.AddEntry("Resume", transition.Close)
 		menu.AddEntry("Main menu", s.load(s.MainMenu))
 		menu.AddEntry("Feedback", func() { s.engineCtx.ViewManager.Add(s.FeedbackMenu()) })
+		menu.AddEntry("Controls", func() { s.engineCtx.ViewManager.Add(s.ControlsMenu()) })
 		menu.AddEntry("Exit", s.engineCtx.Quit)
 
 		return menu
@@ -30,7 +31,7 @@ func (m *PauseMenu) Init() {}
 func (m *PauseMenu) Exit() {}
 
 func (m *PauseMenu) Update(elapsedMs int64, hasFocus bool) {
-	if m.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
+	if hasFocus && m.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
 		m.transition.Close()
 	}
 }

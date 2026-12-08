@@ -7,6 +7,10 @@ Why controls are built the way they are is in [the client](../explanation/client
 the lines the debug console takes are under
 [the debug overlay](../explanation/client.md#the-debug-overlay).
 
+The player sees the playing table as the Controls panel of the pause and main menus. Its one
+table is `controlsTable` in `internal/game/client/menu/controls_table.go`, and a test fails
+when the first column of Playing below and the table differ, so change both.
+
 ## Playing
 
 | Input                    | Does                                                                                   | Read in                                                  |
@@ -49,6 +53,7 @@ Open with the backtick. It holds every key of the game while it is open.
 | mouse                | over an entry, selects it                | the same                                               |
 | left click           | on an entry, chooses it                  | the same                                               |
 | space                | in the pause menu, closes it             | `menu/menu_pause.go`                                   |
+| escape               | in the Controls panel, goes back         | `menu/menu_controls.go`                                |
 | typing, backspace, enter, escape | in the feedback box: write, delete, send, leave | `menu/menu_feedback.go`                         |
 
 ## The editor

@@ -99,7 +99,7 @@ func (m *Menu) Update(elapsedMs int64, hasFocus bool) {
 		m.delegate.Update(elapsedMs, hasFocus)
 	}
 
-	m.updateSelection()
+	m.updateSelection(hasFocus)
 
 	for i, entry := range m.entries {
 		entry.Update(elapsedMs, i == m.selected)
@@ -114,8 +114,14 @@ func (m *Menu) Update(elapsedMs int64, hasFocus bool) {
 //     so that the keys are not undone by a mouse the player is not using.
 //   - A click on an entry selects and chooses it. A click is not read while the menu is
 //     fading in: the one that opened it is still being made.
-func (m *Menu) updateSelection() {
-	if len(m.entries) == 0 {
+//   - A menu that another view covers (the Controls panel over the pause menu) reads
+//     nothing, so that a click on Back does not also choose what is beneath it.
+func (m *Menu) updateSelection(hasFocus bool) {
+	position := m.Mouse.Position()
+	moved := position != m.mouse
+	m.mouse = position
+
+	if len(m.entries) == 0 || !hasFocus {
 		return
 	}
 
@@ -132,10 +138,6 @@ func (m *Menu) updateSelection() {
 			m.selected = 0
 		}
 	}
-
-	position := m.Mouse.Position()
-	moved := position != m.mouse
-	m.mouse = position
 
 	over := rowAt(position.X, position.Y, len(m.entries))
 	if moved && over >= 0 {
