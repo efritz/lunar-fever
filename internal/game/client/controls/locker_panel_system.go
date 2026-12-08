@@ -9,20 +9,16 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// lockerPanelKey opens the panel of the slots of a locker or of the cargo of a rover, and shuts it
-// again.
-const lockerPanelKey = glfw.KeyR
-
-// lockerPanelSystem opens the panel of the slots of the locker in the player's reach when
-// lockerPanelKey is tapped, and works it: up and down, or a mouse that moves onto a row,
-// select a slot; left and right choose which carried object goes in; enter, or a click on a
-// slot, takes out of a filled slot and puts the chosen object in an empty one. It decides
-// nothing of what may happen: the action is world.InteractAtSlot, with its checks and its
-// cooldown, and a refusal is said in the panel.
+// lockerPanelSystem works the panel of the slots of a locker or of the cargo of a rover, which
+// the radial menu opens (`Open` at a locker, `Unload` at a rover: the interaction system shows
+// it). Up and down, or a mouse that moves onto a row, select a slot; left and right choose which
+// carried object goes in; enter, or a click on a slot, takes out of a filled slot and puts the
+// chosen object in an empty one. It decides nothing of what may happen: the action is
+// world.InteractAtSlot, with its checks and its cooldown, and a refusal is said in the panel.
 //
-// It closes the panel when the key is tapped again, on escape, and when the player falls or is
-// no longer in reach of the locker, which is when they walk away. The world goes on while it
-// is open. It runs after the interaction system, which looks for what is in reach.
+// It closes the panel on escape, and when the player falls or is no longer in reach of the
+// thing, which is when they walk away. The world goes on while it is open. It runs after the
+// interaction system, which looks for what is in reach.
 type lockerPanelSystem struct {
 	*client.GameContext
 }
@@ -39,17 +35,13 @@ func (s *lockerPanelSystem) Process(_ int64) {
 	}
 
 	player := players[0]
+	// The radial menu opens it (the interaction system), and nothing else does
 	if !s.SlotPanel.Open() {
-		if s.Keyboard.IsKeyNewlyDown(lockerPanelKey) && s.Reach.Found &&
-			(s.Reach.Target.Kind == world.InteractableLocker || s.Reach.Target.Kind == world.InteractableRover) && !s.InteractionMenu.Open() {
-			s.SlotPanel.Show(s.Reach.Target, len(client.CarriedBy(s.World, player)), s.Mouse.Position())
-		}
-
 		return
 	}
 
 	target, ok := s.inReach(player)
-	if !ok || s.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) || s.Keyboard.IsKeyNewlyDown(lockerPanelKey) {
+	if !ok || s.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
 		s.SlotPanel.Close()
 		return
 	}

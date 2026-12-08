@@ -42,6 +42,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	fallen := fallenCarrier(t, ctx, 1)
 
 	charge := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
+	carriedObject, _ := CreateCarriedObject(ctx, ObjectSuit, player)
 	rover := CreateRover(ctx, maps.TileCenter(5, 3))
 	require.NoError(t, ctx.AddSwitch(maps.Tile{Row: 4, Col: 5}))
 	breachEdge(t, ctx, wallAB)
@@ -60,6 +61,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 		InteractableSwitch:   {Kind: InteractableSwitch, Tile: ctx.Switches()[0].Tile},
 		InteractableLocker:   {Kind: InteractableLocker, Tile: lockerTile},
 		InteractableTerminal: {Kind: InteractableTerminal, Tile: terminalTile},
+		InteractableCarried:  {Kind: InteractableCarried, Entity: carriedObject},
 	}
 
 	lengths := func() map[InteractableKind][]int {

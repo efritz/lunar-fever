@@ -63,12 +63,20 @@ everything that does not need a window, so it is tested without one:
   ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take`, `Arm`, then `Load`. `Take` is disabled for a
   scientist whose inventory is full, for a charge that is armed, and for a crate, which is too big, and `Arm` for a charge
   that is armed already and for any object that is no charge (a case, a badge, a keycard), so an armed charge is still something to work at and offers
-  nothing that can be done ([world.md](./world.md#charges)). `Load` is enabled for a crate that lies within reach of the hull of a stopped rover with a slot free, and loads it into the nearest such rover (`nearestLoadableRover`), and is disabled for every other object. `Unload` is enabled for a rover that is stopped, carries a crate, and has a side clear to set it down on, and sets down the crate loaded last, and from the menu or the key `r` the client opens the panel of the cargo instead, so that the player chooses the slot (`UnloadAt`, `InteractAtSlot`); an npc told to `Unload` takes the last. The driver can do it from the seat ([world.md](./world.md#the-rover)). Setting one down is
+  nothing that can be done ([world.md](./world.md#charges)). `Load` is enabled for a crate that lies within reach of the hull of a stopped rover with a slot free, and loads it into the nearest such rover (`nearestLoadableRover`), and is disabled for every other object. `Unload` is enabled for a rover that is stopped, carries a crate, and has a side clear to set it down on, and sets down the crate loaded last, and from the menu the client opens the panel of the cargo instead, so that the player chooses the slot (`UnloadAt`, `InteractAtSlot`); an npc told to `Unload` takes the last. The driver can do it from the seat ([world.md](./world.md#the-rover)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is
   disabled for a scientist whose inventory is full. An infected scientist offers
   `Take control` alone, which moves the player into them (`world.Possess`), and is disabled
   when the player cannot move (`world.CanPossess`: at the wheel of the rover).
+- **An object that is carried is worked at from the inventory** (`InteractableCarried`, `carried.go`),
+  which is never found in reach: the client opens its menu on the object in a place of the inventory
+  (`world.CarriedInteractable`, at the scientist). Its ring is three places whatever the object:
+  the one use it has, which for a suit follows the state (`Put on`, then `Seal helmet`, then `Open
+  helmet`; `Use`, grey, for any other), `Take off` (a suit that is worn), and `Put down` (the
+  chosen object, and not the last picked up; grey for a suit that is worn, and where there is no
+  room, `world.DropObject`). `Interact` asks that the scientist carries the object and not that it is
+  in reach.
 - **A receiving locker and a terminal are set pieces**: each is placed as an item on a tile of
   free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`), as a
   switch is, and measured to the middle of its tile. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
@@ -89,7 +97,7 @@ everything that does not need a window, so it is tested without one:
   objects only, as the cargo area of a rover is one that takes large ones. An object in a slot has no body and is carried, so it is
   in exactly one place (`world.PlacesOf`, [world.md](./world.md#objects)): (`world.LockerSlots` says
   what is in each, `world.LockerHolds` lists the objects in the order of the slots, and the
-  console's `what` names them). A player chooses a slot in the panel that `Open` on the ring, or `r`, opens at a locker
+  console's `what` names them). A player chooses a slot in the panel that `Open` on the ring opens at a locker
   ([client.md](./client.md#drawing)), which calls `InteractAtSlot`. A terminal
   offers `Look up` alone, always possible for a scientist who is up. When the body the player
   holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how

@@ -19,6 +19,10 @@ const (
 	InteractableSwitch
 	InteractableLocker
 	InteractableTerminal
+
+	// InteractableCarried is an object that a scientist carries, which they work at from their
+	// inventory (CarriedInteractable). It is never found in reach.
+	InteractableCarried
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
@@ -72,6 +76,12 @@ const (
 	ActionOpenLocker
 	ActionLoad
 	ActionUnload
+	ActionUse
+	ActionPutOn
+	ActionSealHelmet
+	ActionOpenHelmet
+	ActionTakeOff
+	ActionPutDown
 )
 
 // Label returns the word for an action that a player is shown.
@@ -117,6 +127,18 @@ func (a Action) Label() string {
 		return "Load"
 	case ActionUnload:
 		return "Unload"
+	case ActionUse:
+		return "Use"
+	case ActionPutOn:
+		return "Put on"
+	case ActionSealHelmet:
+		return "Seal helmet"
+	case ActionOpenHelmet:
+		return "Open helmet"
+	case ActionTakeOff:
+		return "Take off"
+	case ActionPutDown:
+		return "Put down"
 	default:
 		return ""
 	}
@@ -240,6 +262,7 @@ var interactableKinds = [...]interactableEntry{
 	{kind: InteractableFallen, find: findFallen, choices: fallenChoices, act: actAtFallen},
 	{kind: InteractableRover, find: findRover, choices: roverChoices, act: actAtRover},
 	{kind: InteractableInfected, find: findInfected, choices: infectedChoices, act: actAtInfected},
+	{kind: InteractableCarried, find: findNothing, choices: carriedChoices, act: actAtCarried},
 }
 
 // interactableEntryOf returns the entry of a kind.
@@ -563,8 +586,12 @@ func interact(ctx *World, scientist entity.Entity, target Interactable, action A
 		return false
 	}
 
-	inReach, ok := InteractableInReachOf(ctx, scientist)
-	if !ok || !inReach.Same(target) {
+	if target.Kind == InteractableCarried {
+		// An object carried is worked at from the inventory, with nothing in reach to look for
+		if _, _, carried := ctx.carries(scientist, target.Entity); !carried {
+			return false
+		}
+	} else if inReach, ok := InteractableInReachOf(ctx, scientist); !ok || !inReach.Same(target) {
 		return false
 	}
 

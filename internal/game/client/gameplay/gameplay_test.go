@@ -277,7 +277,7 @@ func TestGameplayAKeyHeldOverTheConsoleClosingDoesNotActOnTheGame(t *testing.T) 
 	assert.False(t, g.console.Open(), "escape closed it, and did not also pause the game")
 }
 
-// The panel of a locker's slots opens in the game with r, and escape shuts it: the press that
+// The panel of a locker's slots opens from the radial menu, and escape shuts it: the press that
 // shuts it does not also open the pause menu (the game has no screens, so reaching it would
 // panic), and the next one does.
 func TestGameplayEscapeClosesTheLockerPanelAndNotThePauseMenu(t *testing.T) {
@@ -297,8 +297,8 @@ func TestGameplayEscapeClosesTheLockerPanelAndNotThePauseMenu(t *testing.T) {
 	}
 
 	step()
-	press(glfw.KeyR)
-	require.True(t, g.SlotPanel.Open(), "r opens the panel at the locker")
+	g.SlotPanel.Show(world.Interactable{Kind: world.InteractableLocker, Tile: maps.Tile{Row: 1, Col: 1}}, 0, math.Vector{})
+	require.True(t, g.SlotPanel.Open())
 
 	press(glfw.KeyEscape)
 	assert.False(t, g.SlotPanel.Open(), "escape shuts it, and did not open the pause menu")

@@ -263,7 +263,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - **A charge, case, badge, keycard, crate, or suit on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
-  is a square of that color with the first letter of its name. The inventory is a row of four slots above the player's health
+  is a square of that color with the first letter of its name, and the number of its place in the corner of the slot: the key (`1` to `4`) that, held, opens the radial menu on it (`controls/interaction_system.go`, `inventoryKeys`). The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
   picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own. A case
   and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
@@ -276,8 +276,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
-  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it), or `r` tapped while the locker is the
-  nearest thing in reach, opens it. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover, or `r` while it is nearest, opens it with the title *Rover cargo*, its slots, and no list of what is carried; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it lists the title, the eight slots (the kind of the object, or
+  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it) opens it, and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its slots, and no list of what is carried; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it lists the title, the eight slots (the kind of the object, or
   *Empty*) with one selected, and under them what the player carries with one chosen, in the order of the
   inventory (the last picked up is chosen at first, which is what `Put in` takes of an npc told to). It is an overlay
   of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
@@ -293,7 +292,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
     cooldown of half a second) and the cooldown are the world's, and a refusal is said at the foot of the
     panel (*No room to carry that.*, *That slot is full.*, *Nothing carried to put in.*, and *Not yet.* while
     the cooldown runs). The ring has no `Put in` or `Take out`: its one place, `Open`, is the panel.
-  - **It closes** by `r` again, by escape (which is not also the pause menu's: `Gameplay.Update` leaves the
+  - **It closes** by escape (which is not also the pause menu's: `Gameplay.Update` leaves the
     pause menu alone while it is open, and the panel's system shuts it in the same update), when the player
     falls, when the locker is no longer the nearest thing in reach (walking away, or something nearer), and when
     the game loses focus. It reads the arrow keys, so the camera controller reads nothing while it is open.

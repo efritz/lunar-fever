@@ -2,6 +2,7 @@ package render
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -20,7 +21,16 @@ const (
 	inventorySlotInset = float32(4)
 
 	inventoryLetterScale = float32(0.3)
+
+	// inventoryNumberScale is the size of the number of a place in the corner of its slot, which
+	// is the key that opens the menu of what is in it.
+	inventoryNumberScale = float32(0.2)
 )
+
+// slotNumber is the number of a place of the inventory as it is shown, counted from 1.
+func slotNumber(index int) string {
+	return strconv.Itoa(index + 1)
+}
 
 // inventoryLetterColor is the color of the letter on an object in a slot.
 var inventoryLetterColor = rendering.Color{0.1, 0.08, 0.02, 1}
@@ -93,6 +103,7 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 		for i := range capacity {
 			slot := s.slots[i]
 			fillRect(s.SpriteBatch, slot, healthBarBacking)
+			s.SpriteBatch.DrawText(s.Font, slot.Min.X+2, slot.Min.Y+9, slotNumber(i), rendering.WithTextScale(inventoryNumberScale))
 
 			if i >= len(inventoryComponent.Items) {
 				continue

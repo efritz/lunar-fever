@@ -77,7 +77,30 @@ func PickUp(ctx *World, scientist, object entity.Entity) bool {
 // (DropSpot).
 func Drop(ctx *World, scientist entity.Entity) bool {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || lastNotWorn(ctx, inventoryComponent) < 0 {
+	if !ok {
+		return false
+	}
+
+	last := lastNotWorn(ctx, inventoryComponent)
+	return last >= 0 && DropObject(ctx, scientist, inventoryComponent.Items[last])
+}
+
+// DropObject sets an object that a scientist carries down on the floor in front of them. It
+// returns false, and does nothing, if they do not carry it, it is a suit they wear, or they have
+// nowhere to put it (DropSpot).
+func DropObject(ctx *World, scientist, object entity.Entity) bool {
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return false
+	}
+
+	index := slices.Index(inventoryComponent.Items, object)
+	if index < 0 {
+		return false
+	}
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
+	if !ok || objectComponent.Worn {
 		return false
 	}
 
@@ -86,18 +109,7 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 		return false
 	}
 
-	last := lastNotWorn(ctx, inventoryComponent)
-	if last < 0 {
-		return false
-	}
-	object := inventoryComponent.Items[last]
-
-	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
-	if !ok {
-		return false
-	}
-
-	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, last, last+1)
+	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, index, index+1)
 	objectComponent.Carried = false
 	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 

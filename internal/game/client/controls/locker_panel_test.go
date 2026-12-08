@@ -1,6 +1,7 @@
 package controls
 
 import (
+	stdmath "math"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -42,6 +43,39 @@ func newPanelGame(t *testing.T) *panelGame {
 			NewLockerPanelSystem(ctx),
 		},
 	}
+}
+
+// openPanel opens the panel the way a player does: holds the radial menu key over what is in
+// reach, points at its Open or Unload place, and lets go. It does nothing where nothing is in
+// reach.
+func (g *panelGame) openPanel() {
+	g.step()
+	if !g.ctx.Reach.Found {
+		return
+	}
+
+	target := g.ctx.Reach.Target
+	choices := world.Choices(g.ctx.World, g.player, target)
+	wedge := -1
+	for i, choice := range choices {
+		if choice.Action == world.ActionOpenLocker || choice.Action == world.ActionUnload {
+			wedge = i
+		}
+	}
+	if wedge < 0 {
+		return
+	}
+
+	angle := client.WedgeAngle(wedge, len(choices))
+	toward := math.Vector{X: float32(stdmath.Cos(float64(angle))), Y: float32(stdmath.Sin(float64(angle)))}
+	point := target.Position.Add(toward.Muls(client.InteractionMenuDeadRadius + 30))
+
+	g.ctx.Keyboard.OnKeyChange(interactionKey, glfw.Press)
+	g.step()
+	g.ctx.Mouse.OnPositionChange(float64(point.X), float64(point.Y))
+	g.step()
+	g.ctx.Keyboard.OnKeyChange(interactionKey, glfw.Release)
+	g.step()
 }
 
 // step runs one update of the systems.
@@ -135,21 +169,21 @@ func TestLockerPanelOpensAtALockerAndNotElsewhere(t *testing.T) {
 	// A player with no locker in reach
 	ctx, _ := clienttest.GameContext(t)
 	g := &panelGame{t: t, ctx: ctx, systems: []system.System{newInteractionSystem(ctx), NewLockerPanelSystem(ctx)}}
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	assert.False(t, ctx.SlotPanel.Open(), "there is no locker")
 
 	g = newPanelGame(t)
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 	assert.Equal(t, world.InteractableLocker, g.ctx.SlotPanel.Target.Kind)
 	assert.Equal(t, lockerTile, g.ctx.SlotPanel.Target.Tile)
 
-	g.tap(lockerPanelKey)
-	assert.False(t, g.ctx.SlotPanel.Open(), "the key shuts it again")
+	g.tap(glfw.KeyEscape)
+	assert.False(t, g.ctx.SlotPanel.Open(), "escape shuts it again")
 
 	g.walkAway()
 	g.step()
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	assert.False(t, g.ctx.SlotPanel.Open(), "the locker is out of reach")
 }
 
@@ -160,7 +194,7 @@ func TestLockerPanelOpensOnlyAtALockerAndNotAtOtherThings(t *testing.T) {
 	require.True(t, g.ctx.Reach.Found)
 	require.Equal(t, world.InteractableObject, g.ctx.Reach.Target.Kind, "the charge underfoot is what is in reach")
 
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	assert.False(t, g.ctx.SlotPanel.Open())
 }
 
@@ -178,7 +212,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 	require.True(t, ok)
 	g.wait()
 
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 	assert.Equal(t, 1, g.ctx.SlotPanel.Carried, "the object picked up last is chosen")
 	slots, carried := len(g.slots()), len(g.carried())
@@ -242,7 +276,7 @@ func TestLockerPanelSaysWhyItWasRefused(t *testing.T) {
 	tile := lockerTile
 
 	require.True(t, g.ctx.StockAt(tile, world.ObjectCase, 0))
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 
 	g.tap(glfw.KeyDown)
@@ -263,7 +297,7 @@ func TestLockerPanelSaysWhyItWasRefused(t *testing.T) {
 
 func TestLockerPanelShutsWhenThePlayerWalksAwayOrFalls(t *testing.T) {
 	g := newPanelGame(t)
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 
 	g.walkAway()
@@ -271,7 +305,7 @@ func TestLockerPanelShutsWhenThePlayerWalksAwayOrFalls(t *testing.T) {
 	assert.False(t, g.ctx.SlotPanel.Open(), "walking out of reach shuts it")
 
 	g = newPanelGame(t)
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 
 	health, ok := g.ctx.HealthComponentManager.GetComponent(g.player)
@@ -283,7 +317,7 @@ func TestLockerPanelShutsWhenThePlayerWalksAwayOrFalls(t *testing.T) {
 
 func TestLockerPanelShutsOnEscape(t *testing.T) {
 	g := newPanelGame(t)
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 
 	g.tap(glfw.KeyEscape)
@@ -308,7 +342,7 @@ func TestLockerPanelHoldsTheArrowsFromTheCamera(t *testing.T) {
 
 	require.True(t, moved(), "the arrows pan the camera")
 
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 	assert.False(t, moved(), "and do not while the panel is open")
 }
@@ -346,7 +380,7 @@ func TestPlayerChoosesWhichCrateToUnloadFromTheRoversPanel(t *testing.T) {
 	first := world.Cargo(g.ctx.World, rover)[0]
 
 	g.wait()
-	g.tap(lockerPanelKey)
+	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
 	require.Equal(t, world.InteractableRover, g.ctx.SlotPanel.Target.Kind)
 

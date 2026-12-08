@@ -21,8 +21,8 @@ when the first column of Playing below and the table differ, so change both.
 | arrow keys, mouse wheel  | pan the camera; zoom                                                                   | `internal/engine/window/camera/controller.go`            |
 | space                    | ease the camera to the player                                                          | `internal/game/client/gameplay/gameplay.go`              |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
-| `r`                      | tapped at a locker, opens the panel of its slots, and shuts it; [its keys](#the-locker-panel) | `controls/locker_panel_system.go`                        |
 | `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
+| `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |
 | `h`                      | steps the suit of the body held: puts on the first it carries, then shuts the helmet (only where there is air) and opens it; not while the menu is open | `controls/suit_key_system.go`                            |
 | `f`                      | launches a spore the way the player faces, if infected and not in the cooldown; not while the menu is open | `controls/spore_key_system.go`                           |
 | `b`                      | takes 15 health from the player, while the `cheats` display is up                      | `controls/damage_key_system.go`                          |
@@ -36,7 +36,7 @@ when the first column of Playing below and the table differ, so change both.
 
 ## The locker panel
 
-Open with `r` at a receiving locker, or with `Open`, the one place of its ring (`e`). The game goes on while it is open, and walking out of reach
+Open with `Open`, the one place of the ring (`e`) of a receiving locker, or with `Unload` on the ring of a rover, which shows its cargo. The game goes on while it is open, and walking out of reach
 or falling shuts it.
 
 | Input                | Does                                                                          | Read in                                      |
@@ -46,7 +46,7 @@ or falling shuts it.
 | enter                | takes out what the selected slot holds, or puts the chosen object in an empty slot | the same                                |
 | mouse                | onto a slot, selects it; a mouse at rest does not take the selection from the keys | the same                                |
 | left click           | on a slot, does what enter does; on a carried object, chooses it              | the same                                     |
-| `r`, escape          | shut it; escape does not also open the pause menu                             | the same, `gameplay/gameplay.go`             |
+| escape               | shuts it; escape does not also open the pause menu                            | the same, `gameplay/gameplay.go`             |
 
 ## The debug console
 

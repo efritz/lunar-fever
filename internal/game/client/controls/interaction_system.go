@@ -18,7 +18,16 @@ type interactionSystem struct {
 	// choices is what an open menu offers as it is asked of the world on each update. It is
 	// kept so that asking allocates nothing.
 	choices []world.Choice
+
+	// held is the key that opened the menu, which is let go of to choose: the interaction key,
+	// or the key of an inventory place.
+	held glfw.Key
 }
+
+// inventoryKeys are the keys of the places of the inventory, in order: one opens the menu of the
+// object in its place, as the interaction key opens that of what is in reach. They are the
+// four places that the inventory has.
+var inventoryKeys = [...]glfw.Key{glfw.Key1, glfw.Key2, glfw.Key3, glfw.Key4}
 
 func NewInteractionSystem(ctx *client.GameContext) system.System {
 	return &interactionSystem{GameContext: ctx}
@@ -39,7 +48,10 @@ func (s *interactionSystem) Process(_ int64) {
 		if s.InteractionMenu.Open() {
 			s.updateMenu(player)
 		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && s.Reach.Found {
+			s.held = interactionKey
 			s.InteractionMenu.Show(s.Reach.Target, s.Reach.Choices)
+		} else {
+			s.openCarried(player)
 		}
 	}
 }
@@ -59,7 +71,7 @@ func (s *interactionSystem) updateMenu(player entity.Entity) {
 	s.InteractionMenu.Follow(target, s.choices)
 
 	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
-	if s.Keyboard.IsKeyDown(interactionKey) {
+	if s.Keyboard.IsKeyDown(s.held) {
 		return
 	}
 
@@ -85,6 +97,31 @@ func (s *interactionSystem) inReach(player entity.Entity) (world.Interactable, b
 		return world.Interactable{}, false
 	}
 
+	// An object that is carried is worked at wherever the player is, for as long as they carry it
+	if open := s.InteractionMenu.Target; open.Kind == world.InteractableCarried {
+		target, ok := world.CarriedInteractable(s.World, player, open.Entity)
+		return target, ok
+	}
+
 	target, ok := world.InteractableInReachOf(s.World, player)
 	return target, ok && target.Same(s.InteractionMenu.Target)
+}
+
+// openCarried opens the menu on the object in the place of the inventory whose key was pressed,
+// if there is one.
+func (s *interactionSystem) openCarried(player entity.Entity) {
+	carried := client.CarriedBy(s.World, player)
+
+	for i, key := range inventoryKeys {
+		if i >= len(carried) || !s.Keyboard.IsKeyNewlyDown(key) {
+			continue
+		}
+
+		if target, ok := world.CarriedInteractable(s.World, player, carried[i]); ok {
+			s.held = key
+			s.InteractionMenu.Show(target, world.Choices(s.World, player, target))
+		}
+
+		return
+	}
 }
