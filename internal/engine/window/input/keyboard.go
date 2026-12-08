@@ -71,6 +71,13 @@ func (s *KeyboardState) Update() {
 
 	if s.releasing {
 		s.capturing, s.releasing = false, false
+
+		// This keyboard said nothing while it was taken, so its previous state is empty and a
+		// key still held (a press lasts longer than an update) would be pressed again: what
+		// closed the console would be read by the game. What was held is what the capture last
+		// saw.
+		clear(s.prev)
+		maps.Copy(s.prev, s.taken.curr)
 	}
 	if s.capturing {
 		s.take()

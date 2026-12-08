@@ -190,3 +190,32 @@ func TestKeyboardCapture(t *testing.T) {
 	k.Update()
 	assert.False(t, k.IsKeyDown(glfw.KeyW))
 }
+
+// A key that ends a capture is still held for some updates after (a press lasts longer than
+// one), and is not pressed again by the keyboard that resumes: if it were, the key that closes
+// the console would open the pause menu, and the backtick that closes it would open it again.
+func TestKeyboardCaptureEndedByAKeyThatIsStillHeld(t *testing.T) {
+	k := NewKeyboardState()
+	k.Capture()
+
+	k.OnKeyChange(glfw.KeyEscape, glfw.Press)
+	k.Update()
+	assert.True(t, k.Captured().IsKeyNewlyDown(glfw.KeyEscape))
+
+	// The key is seen by the capture, which ends, and it goes on being held
+	k.Release()
+	k.Update()
+	assert.True(t, k.IsKeyDown(glfw.KeyEscape), "what is held is down again")
+	assert.False(t, k.IsKeyNewlyDown(glfw.KeyEscape), "and was not pressed again")
+
+	k.Update()
+	assert.True(t, k.IsKeyDown(glfw.KeyEscape))
+	assert.False(t, k.IsKeyNewlyDown(glfw.KeyEscape))
+
+	// A key pressed after the capture ended is pressed
+	k.OnKeyChange(glfw.KeyEscape, glfw.Release)
+	k.Update()
+	k.OnKeyChange(glfw.KeyEscape, glfw.Press)
+	k.Update()
+	assert.True(t, k.IsKeyNewlyDown(glfw.KeyEscape))
+}

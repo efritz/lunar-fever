@@ -242,6 +242,41 @@ func TestGameplayEscapeClosesTheConsole(t *testing.T) {
 	assert.False(t, g.console.Open())
 }
 
+// A real press lasts several updates (about a tenth of a second against steps of 8 ms), which
+// the helper above does not: the key that shuts the console is still held when the game has the
+// keyboard back, and must not be read again by it (escape opening the pause menu, which this game
+// has no screens for and would panic at, and the backtick opening the console again).
+func TestGameplayAKeyHeldOverTheConsoleClosingDoesNotActOnTheGame(t *testing.T) {
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(clienttest.BreachMap()))
+	g.updateSystemManager.Init()
+
+	step := func() {
+		g.Keyboard.Update()
+		g.Update(8, true)
+	}
+	hold := func(key glfw.Key, updates int) {
+		g.Keyboard.OnKeyChange(key, glfw.Press)
+		for range updates {
+			step()
+		}
+		g.Keyboard.OnKeyChange(key, glfw.Release)
+		step()
+		step()
+	}
+
+	hold(glfw.KeyGraveAccent, 12)
+	require.True(t, g.console.Open(), "the backtick that opens it does not close it")
+
+	hold(glfw.KeyGraveAccent, 12)
+	assert.False(t, g.console.Open(), "the backtick that closes it does not open it again")
+
+	hold(glfw.KeyGraveAccent, 12)
+	require.True(t, g.console.Open())
+
+	hold(glfw.KeyEscape, 12)
+	assert.False(t, g.console.Open(), "escape closed it, and did not also pause the game")
+}
+
 // The panel of a locker's slots opens in the game with r, and escape shuts it: the press that
 // shuts it does not also open the pause menu (the game has no screens, so reaching it would
 // panic), and the next one does.
