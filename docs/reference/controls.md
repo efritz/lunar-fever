@@ -21,7 +21,6 @@ when the first column of Playing below and the table differ, so change both.
 | arrow keys               | in the panel of a locker or of a rover's cargo, choose a slot and a carried object; they do not pan the camera | `controls/locker_panel_system.go`                        |
 | mouse wheel              | zooms; the camera follows the player, and does not pan                                 | `controls/camera_movement_system.go`, `controls/camera_follow_system.go` |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
-| `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
 | `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |
 | `f`                      | launches a spore the way the player faces, if infected and not in the cooldown; not while the menu is open | `controls/spore_key_system.go`                           |
 | `b`                      | takes 15 health from the player, while the `cheats` display is up                      | `controls/damage_key_system.go`                          |

@@ -143,7 +143,7 @@ The things, what makes each, and the components each carries are a table in
   is nowhere in the world, collides with nothing, and is not found by anything that walks
   the bodies. Its `ObjectComponent` says that it is carried and by whom. It is still in
   the object group.
-- `world.Drop` sets down the object picked up last, just ahead of the scientist the way
+- `world.DropObject` sets down an object a scientist carries, which the player chooses from the menu of the inventory (`Put down`, [interaction.md](./interaction.md)); there is no key that sets down the last one, and `world.Drop`, which does, is for npcs and tests. It puts it just ahead of the scientist the way
   they face, with a new body. It does nothing if anything that collides lies between the
   scientist and the far side of where the object would go (`DropSpot`), so nothing is set
   down through a wall or onto a body, and the scientist turns to find room. A driver sets

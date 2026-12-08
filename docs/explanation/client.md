@@ -153,7 +153,7 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (the wheel zooms, through `camera.Controller.Zoom`,
 [engine.md](./engine.md)), camera follow (keeps the camera on the player, and eases it to a body the player switches
-into first), interaction, the locker panel (below, under Drawing), the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
+into first), interaction, the locker panel (below, under Drawing), the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
 a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
 the npc command (the click that sends the npcs to a point, which, with the `cheats` display up, exists to try out how they move). The key each reads is listed in
 [controls](../reference/controls.md).
@@ -266,7 +266,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
   is a square of that color with the first letter of its name, and the number of its place in the corner of the slot: the key (`1` to `4`) that, held, opens the radial menu on it (`controls/interaction_system.go`, `inventoryKeys`). The inventory is a row of four slots above the player's health
   (`render/inventory_hud_render_system.go`), filled from the left in the order things were
-  picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own. A case
+  picked up, and a place is put down from its menu (`Put down`), which is the only way to set something down. A beacon has no art of its own. A case
   and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
   What a body carries is how the player reads a host: a badge is its role, a keycard where it
   may go. A crate is the sprite of its item at 40 units, and on the hull of a rover that carries it
