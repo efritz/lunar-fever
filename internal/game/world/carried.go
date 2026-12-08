@@ -1,8 +1,6 @@
 package world
 
 import (
-	"slices"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
@@ -80,7 +78,7 @@ func actAtCarried(ctx *World, scientist entity.Entity, target Interactable, acti
 // place to set it down (DropSpot).
 func canDropObject(ctx *World, scientist, object entity.Entity) bool {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || !slices.Contains(inventoryComponent.Items, object) {
+	if !ok || inventoryComponent.IndexOf(object) < 0 {
 		return false
 	}
 

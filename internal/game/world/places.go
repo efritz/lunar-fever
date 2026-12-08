@@ -74,7 +74,7 @@ func (w *World) PlacesOf(object entity.Entity) []Place {
 	}
 
 	for _, holder := range holders {
-		if inventoryComponent, ok := w.InventoryComponentManager.GetComponent(holder); ok && slices.Contains(inventoryComponent.Items, object) {
+		if inventoryComponent, ok := w.InventoryComponentManager.GetComponent(holder); ok && inventoryComponent.IndexOf(object) >= 0 {
 			places = append(places, Place{Kind: PlaceInventory, Holder: holder})
 		}
 	}

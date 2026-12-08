@@ -2,7 +2,6 @@ package world
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -158,7 +157,7 @@ func (w *World) carries(scientist, object entity.Entity) (*InventoryComponent, i
 		return nil, 0, false
 	}
 
-	i := slices.Index(inventoryComponent.Items, object)
+	i := inventoryComponent.IndexOf(object)
 	return inventoryComponent, i, i >= 0
 }
 
@@ -186,8 +185,8 @@ func StowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.E
 	}
 
 	locker, _ := ctx.lockerOn(tile)
-	inventoryComponent, i, _ := ctx.carries(scientist, object)
-	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, i, i+1)
+	inventoryComponent, _, _ := ctx.carries(scientist, object)
+	inventoryComponent.remove(object)
 	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
 		// A suit that is hung up is taken off, and open
 		objectComponent.Worn, objectComponent.Sealed = false, false
@@ -219,11 +218,12 @@ func stowFirst(ctx *World, scientist entity.Entity, tile maps.Tile) (entity.Enti
 	}
 
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || len(inventoryComponent.Items) == 0 {
+	carried := inventoryComponent.Carried()
+	if !ok || len(carried) == 0 {
 		return entity.Entity{}, 0, false
 	}
 
-	return inventoryComponent.Items[len(inventoryComponent.Items)-1], slot, true
+	return carried[len(carried)-1], slot, true
 }
 
 // Stow puts the object that a scientist picked up last in the first empty slot of the locker on
@@ -259,7 +259,7 @@ func RetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int)
 		return false
 	}
 
-	inventoryComponent.Items = append(inventoryComponent.Items, locker.store.Take(slot))
+	ctx.putInInventory(inventoryComponent, locker.store.Take(slot))
 
 	return true
 }

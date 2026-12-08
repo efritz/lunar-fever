@@ -300,7 +300,8 @@ func TestLootLeavesWhatDoesNotFit(t *testing.T) {
 
 	require.True(t, Loot(ctx, player, fallen))
 	assert.True(t, ctx.InventoryFull(inventory))
-	assert.Equal(t, []entity.Entity{last}, carried.Items, "the last of them stays")
+	assert.Equal(t, []entity.Entity{last}, carried.Carried(), "the last of them stays")
+	assert.Equal(t, 2, carried.IndexOf(last), "where it was")
 
 	// With no room there is still something to work at, which cannot be done
 	target, ok := InteractableFor(ctx, player)
@@ -334,4 +335,32 @@ func TestOnlyTheFallenAreLooted(t *testing.T) {
 	assert.True(t, CanLoot(ctx, player, fallen))
 	Damage(ctx, player, 1000)
 	assert.False(t, CanLoot(ctx, player, fallen))
+}
+
+// An inventory is places and not a stack: what is put down leaves the others where they are, and
+// what is picked up goes in the first place that is empty.
+func TestAnInventoryIsPlacesAndNotAStack(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	player, inventory := carrier(t, ctx)
+	first, _ := CreateCarriedObject(ctx, ObjectCase, player)
+	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
+	third, _ := CreateCarriedObject(ctx, ObjectBeacon, player)
+	assert.Equal(t, []entity.Entity{first, second, third}, inventory.Items)
+
+	require.True(t, DropObject(ctx, player, second))
+	assert.Equal(t, []entity.Entity{first, {}, third}, inventory.Items, "the others did not move")
+	assert.Equal(t, 2, inventory.Count())
+	assert.Equal(t, []entity.Entity{first, third}, inventory.Carried())
+
+	// The next that is picked up takes the place that was left
+	next := CreateObject(ctx, ObjectKeycard, maps.TileCenter(4, 4))
+	require.True(t, PickUp(ctx, player, next))
+	assert.Equal(t, []entity.Entity{first, next, third}, inventory.Items)
+
+	// The last place emptied is not kept, and a place past it is the first that is free
+	require.True(t, inventory.remove(third))
+	assert.Equal(t, []entity.Entity{first, next}, inventory.Items)
+	assert.Equal(t, -1, inventory.IndexOf(third))
+	assert.Equal(t, -1, inventory.IndexOf(entity.Entity{}), "an empty place is nothing carried")
 }

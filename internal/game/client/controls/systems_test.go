@@ -171,6 +171,14 @@ func TestInteractionSystemDoesNothingWhenNothingIsChosen(t *testing.T) {
 	interaction, ok := ctx.InteractionComponentManager.GetComponent(player)
 	require.True(t, ok)
 
+	// Let go off the ring, which backs out as the middle does
+	require.True(t, openMenu(ctx, s))
+	choose(ctx, s, 128, 96-client.InteractionMenuCancelRadius-6)
+	assert.False(t, ctx.InteractionMenu.Open())
+	assert.False(t, ctx.DoorLocked(door))
+	assert.False(t, interaction.Interacting)
+	interaction.CooldownTimer = 0
+
 	// Let go on the middle of the menu
 	require.True(t, openMenu(ctx, s))
 	choose(ctx, s, 130, 97)

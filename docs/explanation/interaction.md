@@ -160,7 +160,7 @@ the entry that offers it; to add a choice to a kind, add it to the entry's `choi
   and which the mouse points at. The first choice is at the top of the ring and the rest go
   clockwise (`WedgeAngle`). `WedgeAt` says which wedge an offset from the middle points
   into: only its direction matters, however far out it is, and nearer the middle than
-  `InteractionMenuDeadRadius` it points at none.
+  `InteractionMenuDeadRadius`, or farther than `InteractionMenuCancelRadius` (12 units past the ring), it points at none: **letting go in the middle or off the ring cancels**.
 - `controls/interaction_system.go` works it. `e` newly down opens it on
   `InteractableFor` the player. While the key is held the wedge toward the mouse is
   highlighted, and the menu is kept on what it was opened on, where that is now and with

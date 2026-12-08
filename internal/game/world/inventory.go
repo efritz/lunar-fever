@@ -13,16 +13,96 @@ import (
 // setting it down does not push either of them.
 const dropGap = float32(4)
 
-// InventoryComponent is the objects that a scientist is carrying, in the order they were
-// picked up.
+// InventoryComponent is the objects that a scientist is carrying, each in a place of its own.
+// It is not a stack: an object that is taken out leaves its place empty and every other object
+// where it was, and one that is picked up goes in the first place that is empty.
 type InventoryComponent struct {
+	// Items is what is in each place, from the first. An empty place is the zero entity (ids
+	// are counted from one), and the list ends at the last place that holds something.
 	Items []entity.Entity
 }
 
-// InventoryFull returns true if nothing more can be carried in an inventory, which is when it
-// holds Tuning.Body.InventoryCapacity objects.
+// InventoryFull returns true if nothing more can be carried in an inventory, which is when every
+// one of the Tuning.Body.InventoryCapacity places holds an object.
 func (w *World) InventoryFull(c *InventoryComponent) bool {
-	return len(c.Items) >= w.Tuning.Body.InventoryCapacity
+	_, free := c.firstFree(w.Tuning.Body.InventoryCapacity)
+	return !free
+}
+
+// firstFree returns the first empty place of an inventory of a number of places.
+func (c *InventoryComponent) firstFree(capacity int) (int, bool) {
+	for i := range capacity {
+		if i >= len(c.Items) || c.Items[i] == (entity.Entity{}) {
+			return i, true
+		}
+	}
+
+	return 0, false
+}
+
+// put puts an object in the first empty place, and returns false, and does nothing, if every
+// one of the places is taken.
+func (w *World) putInInventory(c *InventoryComponent, object entity.Entity) bool {
+	place, ok := c.firstFree(w.Tuning.Body.InventoryCapacity)
+	if !ok {
+		return false
+	}
+
+	for len(c.Items) <= place {
+		c.Items = append(c.Items, entity.Entity{})
+	}
+	c.Items[place] = object
+
+	return true
+}
+
+// remove empties the place an object is in, and leaves the others as they are. It returns false
+// if the object is in none.
+func (c *InventoryComponent) remove(object entity.Entity) bool {
+	place := c.IndexOf(object)
+	if place < 0 {
+		return false
+	}
+
+	c.Items[place] = entity.Entity{}
+	for len(c.Items) > 0 && c.Items[len(c.Items)-1] == (entity.Entity{}) {
+		c.Items = c.Items[:len(c.Items)-1]
+	}
+
+	return true
+}
+
+// IndexOf returns the place an object is in, or -1.
+func (c *InventoryComponent) IndexOf(object entity.Entity) int {
+	if object == (entity.Entity{}) {
+		return -1
+	}
+
+	return slices.Index(c.Items, object)
+}
+
+// Carried returns the objects in the places that hold one, in the order of the places.
+func (c *InventoryComponent) Carried() []entity.Entity {
+	var carried []entity.Entity
+	for _, item := range c.Items {
+		if item != (entity.Entity{}) {
+			carried = append(carried, item)
+		}
+	}
+
+	return carried
+}
+
+// Count returns how many places hold an object.
+func (c *InventoryComponent) Count() int {
+	count := 0
+	for _, item := range c.Items {
+		if item != (entity.Entity{}) {
+			count++
+		}
+	}
+
+	return count
 }
 
 type InventoryComponentType struct{}
@@ -65,14 +145,16 @@ func PickUp(ctx *World, scientist, object entity.Entity) bool {
 		return false
 	}
 
-	inventoryComponent.Items = append(inventoryComponent.Items, object)
+	if !ctx.putInInventory(inventoryComponent, object) {
+		return false
+	}
 	objectComponent.Carried = true
 	ctx.PhysicsComponentManager.RemoveComponent(object)
 
 	return true
 }
 
-// Drop sets the object that a scientist picked up last down on the floor in front of them.
+// Drop sets the object in the last place of the inventory that holds one and is not worn down on the floor in front of them.
 // It returns false, and does nothing, if they carry nothing or have nowhere to put it
 // (DropSpot).
 func Drop(ctx *World, scientist entity.Entity) bool {
@@ -94,8 +176,7 @@ func DropObject(ctx *World, scientist, object entity.Entity) bool {
 		return false
 	}
 
-	index := slices.Index(inventoryComponent.Items, object)
-	if index < 0 {
+	if inventoryComponent.IndexOf(object) < 0 {
 		return false
 	}
 
@@ -109,7 +190,7 @@ func DropObject(ctx *World, scientist, object entity.Entity) bool {
 		return false
 	}
 
-	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, index, index+1)
+	inventoryComponent.remove(object)
 	objectComponent.Carried = false
 	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 
@@ -179,7 +260,7 @@ func CanLoot(ctx *World, scientist, fallen entity.Entity) bool {
 	}
 
 	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
-	return ok && len(carried.Items) > 0
+	return ok && carried.Count() > 0
 }
 
 // Loot takes what a fallen scientist carried into the inventory of another, in the order
@@ -199,8 +280,7 @@ func Loot(ctx *World, scientist, fallen entity.Entity) bool {
 		return false
 	}
 
-	taken := 0
-	for _, object := range carried.Items {
+	for _, object := range carried.Carried() {
 		if ctx.InventoryFull(inventoryComponent) {
 			break
 		}
@@ -210,10 +290,9 @@ func Loot(ctx *World, scientist, fallen entity.Entity) bool {
 			objectComponent.Worn, objectComponent.Sealed = false, false
 		}
 
-		inventoryComponent.Items = append(inventoryComponent.Items, object)
-		taken++
+		ctx.putInInventory(inventoryComponent, object)
+		carried.remove(object)
 	}
-	carried.Items = carried.Items[taken:]
 
 	return true
 }

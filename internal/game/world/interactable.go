@@ -396,7 +396,7 @@ func findFallen(ctx *World, from math.Vector, within float32) (Interactable, flo
 		}
 
 		inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-		if !ok || len(inventoryComponent.Items) == 0 {
+		if !ok || inventoryComponent.Count() == 0 {
 			continue
 		}
 

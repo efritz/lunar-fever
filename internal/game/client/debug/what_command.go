@@ -114,12 +114,12 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 // carried names what a scientist carries, or says nothing.
 func carried(w *world.World, scientist entity.Entity) string {
 	inventory, ok := w.InventoryComponentManager.GetComponent(scientist)
-	if !ok || len(inventory.Items) == 0 {
+	if !ok || inventory.Count() == 0 {
 		return "nothing"
 	}
 
 	var names []string
-	for _, item := range inventory.Items {
+	for _, item := range inventory.Carried() {
 		if object, ok := w.ObjectComponentManager.GetComponent(item); ok {
 			names = append(names, strings.ToLower(object.Kind.Name()))
 		}

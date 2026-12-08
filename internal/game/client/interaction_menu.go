@@ -20,6 +20,10 @@ const (
 	InteractionMenuInnerRadius = float32(22)
 	InteractionMenuOuterRadius = float32(72)
 
+	// InteractionMenuCancelRadius is how far from the middle the mouse is off the ring: letting
+	// go beyond it, as in the middle of it, chooses nothing.
+	InteractionMenuCancelRadius = InteractionMenuOuterRadius + 12
+
 	// InteractionMenuSlowdown is how many times slower the world runs while the menu is
 	// open.
 	InteractionMenuSlowdown = 4
@@ -69,7 +73,13 @@ func (m *InteractionMenu) Close() {
 // Point highlights the choice that a point of the world lies toward from the middle of the
 // menu, which is where the mouse is.
 func (m *InteractionMenu) Point(at math.Vector) {
-	m.Highlighted = WedgeAt(at.Sub(m.Target.Position), len(m.Choices), InteractionMenuDeadRadius)
+	offset := at.Sub(m.Target.Position)
+	if offset.Len() > InteractionMenuCancelRadius {
+		m.Highlighted = -1
+		return
+	}
+
+	m.Highlighted = WedgeAt(offset, len(m.Choices), InteractionMenuDeadRadius)
 }
 
 // Chosen returns the action that is highlighted. The flag is false if none is, or if the

@@ -266,7 +266,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 	g.ctx.SlotPanel.Slot = 2
 	g.tap(glfw.KeyEnter)
 	assert.Equal(t, []string{"", "", "", "Beacon", "", "", "", ""}, g.slots())
-	assert.Equal(t, []string{"Keycard", "Case", "Charge"}, g.carried())
+	assert.Equal(t, []string{"Charge", "Keycard", "Case"}, g.carried(), "what is taken out goes in the first place that is empty, which the beacon left, and the others stay where they were")
 }
 
 // What the panel puts in a full slot, or takes out with no room to carry it, is refused by the

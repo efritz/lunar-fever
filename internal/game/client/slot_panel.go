@@ -113,7 +113,7 @@ func CarriedBy(w *world.World, scientist entity.Entity) []entity.Entity {
 		return nil
 	}
 
-	return inventory.Items
+	return inventory.Carried()
 }
 
 // objectName is the name of the kind of an object.

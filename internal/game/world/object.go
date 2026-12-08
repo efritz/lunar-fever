@@ -195,7 +195,7 @@ func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (en
 	object := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(object, constants.KindObject)
 	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind, Carried: true})
-	inventoryComponent.Items = append(inventoryComponent.Items, object)
+	ctx.putInInventory(inventoryComponent, object)
 	fitCanister(ctx, object)
 
 	return object, true

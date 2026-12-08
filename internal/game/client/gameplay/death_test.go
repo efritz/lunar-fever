@@ -96,10 +96,17 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Press)
 	update(2)
 	require.True(t, g.InteractionMenu.Open())
+
+	// the mouse on the ring, above the middle of the door, and not off it, which chooses nothing
+	view := g.Camera.Bounds()
+	doorAt := g.InteractionMenu.Target.Position
+	g.Mouse.OnPositionChange(float64(doorAt.X-view.Min.X), float64(doorAt.Y-view.Min.Y-40))
+	update(1)
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Release)
 	update(1)
 	require.True(t, interaction.Interacting)
 	require.True(t, g.DoorLocked(openRoomDoor))
+	g.Mouse.OnPositionChange(constants.DisplayWidth/2, 20)
 	update(120)
 
 	// Six hits hurt and the seventh kills, once the keys that hurt are let on

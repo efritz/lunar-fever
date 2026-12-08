@@ -1,8 +1,6 @@
 package world
 
 import (
-	"slices"
-
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
@@ -322,7 +320,7 @@ func InstallCanister(ctx *World, scientist, suit entity.Entity) bool {
 		return false
 	}
 
-	inventoryComponent.Items = slices.DeleteFunc(inventoryComponent.Items, func(item entity.Entity) bool { return item == canister })
+	inventoryComponent.remove(canister)
 	suitComponent.Canister, suitComponent.Fitted = canister, true
 
 	return true
@@ -353,7 +351,7 @@ func RemoveCanister(ctx *World, scientist, suit entity.Entity) bool {
 		return false
 	}
 
-	inventoryComponent.Items = append(inventoryComponent.Items, suitComponent.Canister)
+	ctx.putInInventory(inventoryComponent, suitComponent.Canister)
 	suitComponent.Canister, suitComponent.Fitted = entity.Entity{}, false
 
 	return true

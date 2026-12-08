@@ -110,14 +110,18 @@ func (s *interactionSystem) inReach(player entity.Entity) (world.Interactable, b
 // openCarried opens the menu on the object in the place of the inventory whose key was pressed,
 // if there is one.
 func (s *interactionSystem) openCarried(player entity.Entity) {
-	carried := client.CarriedBy(s.World, player)
+	inventory, ok := s.InventoryComponentManager.GetComponent(player)
+	if !ok {
+		return
+	}
 
+	// A key is a place of the inventory, empty or not: what is in the others does not move
 	for i, key := range inventoryKeys {
-		if i >= len(carried) || !s.Keyboard.IsKeyNewlyDown(key) {
+		if i >= len(inventory.Items) || !s.Keyboard.IsKeyNewlyDown(key) {
 			continue
 		}
 
-		if target, ok := world.CarriedInteractable(s.World, player, carried[i]); ok {
+		if target, ok := world.CarriedInteractable(s.World, player, inventory.Items[i]); ok {
 			s.held = key
 			s.InteractionMenu.Show(target, world.MenuChoices(s.World, player, target))
 		}
