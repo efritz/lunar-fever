@@ -77,10 +77,8 @@ func LockerView(w *world.World, target world.Interactable, scientist entity.Enti
 		view.Slots = append(view.Slots, row)
 	}
 
-	for _, object := range CarriedBy(w, scientist) {
-		view.Carried = append(view.Carried, objectName(w, object))
-	}
-
+	// What is carried is the inventory, which is where it is at the foot of the window and is not
+	// listed here
 	return view
 }
 

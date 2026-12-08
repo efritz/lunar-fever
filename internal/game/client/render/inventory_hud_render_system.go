@@ -85,6 +85,38 @@ func (s *inventoryHudRenderSystem) label(kind world.ObjectKind) inventoryLabel {
 	return label
 }
 
+// InventorySlotAt says which place of the inventory a point of the window is over, or -1 over
+// none, for an inventory of a number of places.
+func InventorySlotAt(point math.Vector, capacity int) int {
+	for i := range capacity {
+		if contains(inventorySlot(i), point) {
+			return i
+		}
+	}
+
+	return -1
+}
+
+// InventorySlotCenter returns the middle of a place of the inventory in the window.
+func InventorySlotCenter(index int) math.Vector {
+	return inventorySlot(index).Center()
+}
+
+// inventoryLitColor is the color the places of the inventory are framed in while objects can be
+// moved between them and a box, and inventoryTargetColor the one that an object held is over.
+var (
+	inventoryLitColor    = rendering.Color{R: 0.95, G: 0.75, B: 0.2, A: 0.9}
+	inventoryTargetColor = rendering.Color{R: 0.4, G: 1, B: 0.5, A: 1}
+)
+
+// frameRect draws the outline of a rectangle, a thickness wide, inside it.
+func frameRect(sb *rendering.SpriteBatch, r math.Rect, thickness float32, color rendering.Color) {
+	sb.FillRect(r.Min.X, r.Min.Y, r.Width(), thickness, color)
+	sb.FillRect(r.Min.X, r.Max.Y-thickness, r.Width(), thickness, color)
+	sb.FillRect(r.Min.X, r.Min.Y, thickness, r.Height(), color)
+	sb.FillRect(r.Max.X-thickness, r.Min.Y, thickness, r.Height(), color)
+}
+
 func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 	for _, entity := range s.PlayerCollection.Entities() {
 		inventoryComponent, ok := s.InventoryComponentManager.GetComponent(entity)
@@ -122,6 +154,20 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 			s.letters = append(s.letters, inventoryLetter{slot: slot, inventoryLabel: s.label(objectComponent.Kind)})
 		}
 
+		// While objects can be moved, the places are lit, and the one that a held object is over
+		// is lit more, and the object is drawn at the mouse. The places do not move.
+		if s.SlotPanel.Open() || s.Drag.Active {
+			over := InventorySlotAt(s.Mouse.Position(), capacity)
+			for i := range capacity {
+				switch {
+				case s.Drag.Active && i == over:
+					frameRect(s.SpriteBatch, s.slots[i], 3, inventoryTargetColor)
+				default:
+					frameRect(s.SpriteBatch, s.slots[i], 2, inventoryLitColor)
+				}
+			}
+		}
+
 		// The letters follow every square, so that nothing is drawn over one.
 		for _, l := range s.letters {
 			center := l.slot.Center()
@@ -132,10 +178,37 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 			)
 		}
 
+		s.drawHeld()
 		s.drawCargoCount(entity)
 		s.drawSuitState(entity)
 		s.SpriteBatch.End()
 	}
+}
+
+// drawHeld draws the object that the player holds with the mouse, at the mouse, in the look of a
+// place of the inventory.
+func (s *inventoryHudRenderSystem) drawHeld() {
+	if !s.Drag.Active || !s.Drag.Moved {
+		return
+	}
+
+	objectComponent, ok := s.ObjectComponentManager.GetComponent(s.Drag.Object)
+	if !ok {
+		return
+	}
+
+	half := inventorySlotSize / 2
+	held := math.Rect{
+		Min: s.Drag.Mouse.Sub(math.Vector{X: half, Y: half}),
+		Max: s.Drag.Mouse.Add(math.Vector{X: half, Y: half}),
+	}
+	fillRect(s.SpriteBatch, held, objectColor(objectComponent.Kind))
+
+	label := s.label(objectComponent.Kind)
+	s.SpriteBatch.DrawText(s.Font, held.Center().X-label.width/2, held.Center().Y+4, label.text,
+		rendering.WithTextScale(inventoryLetterScale),
+		rendering.WithTextColor(inventoryLetterColor),
+	)
 }
 
 // drawCargoCount says, above the slots of the inventory of a player who is driving a rover,

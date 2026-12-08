@@ -91,30 +91,20 @@ func (s *lockerPanelSystem) work(player entity.Entity) {
 		panel.Slot = (panel.Slot + 1) % slots
 	}
 
-	if len(carried) > 0 {
-		if s.Keyboard.IsKeyNewlyDown(glfw.KeyLeft) {
-			panel.Carried = (panel.Carried + len(carried) - 1) % len(carried)
-		}
-		if s.Keyboard.IsKeyNewlyDown(glfw.KeyRight) {
-			panel.Carried = (panel.Carried + 1) % len(carried)
-		}
-	}
-
 	position := s.Mouse.Position()
 	moved := position != panel.Mouse
 	panel.Mouse = position
 
-	overSlot, overCarried := render.LockerPanelRowAt(position, slots, len(carried))
+	overSlot, _ := render.LockerPanelRowAt(position, slots, 0)
 	if moved && overSlot >= 0 {
 		panel.Slot = overSlot
 	}
 
+	// A press on a slot selects it, and what it does is the drag of the inventory (a drag
+	// that ends where it began is a click, which acts)
 	if s.Mouse.LeftButtonNewlyDown() {
 		if overSlot >= 0 {
 			panel.Slot = overSlot
-			s.act(player, carried)
-		} else if overCarried >= 0 {
-			panel.Carried = overCarried
 		}
 
 		return
@@ -125,8 +115,8 @@ func (s *lockerPanelSystem) work(player entity.Entity) {
 	}
 }
 
-// act takes what the selected slot holds out of it, or if it is empty puts the selected carried
-// object in it.
+// act takes what the selected slot holds out of it, or if it is empty puts the last of the carried
+// objects in it.
 func (s *lockerPanelSystem) act(player entity.Entity, carried []entity.Entity) {
 	panel := s.SlotPanel
 	if panel.Target.Kind == world.InteractableRover {
@@ -153,7 +143,8 @@ func (s *lockerPanelSystem) act(player entity.Entity, carried []entity.Entity) {
 		return
 	}
 
-	object := carried[panel.Carried]
+	// The object picked up last, which is what the keys put in (what is dragged goes where it is let go)
+	object := carried[len(carried)-1]
 	if world.InteractAtSlot(s.World, player, panel.Target, world.ActionStow, panel.Slot, object) {
 		panel.Notice = ""
 	} else if !world.CanStowAt(s.World, player, tile, object, panel.Slot) {

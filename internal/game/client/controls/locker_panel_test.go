@@ -40,6 +40,7 @@ func newPanelGame(t *testing.T) *panelGame {
 		player: ctx.PlayerCollection.Entities()[0],
 		systems: []system.System{
 			newInteractionSystem(ctx),
+			NewInventoryDragSystem(ctx),
 			NewLockerPanelSystem(ctx),
 		},
 	}
@@ -214,25 +215,23 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
-	assert.Equal(t, 1, g.ctx.SlotPanel.Carried, "the object picked up last is chosen")
-	slots, carried := len(g.slots()), len(g.carried())
+	slots := len(g.slots())
 
 	// A click on the second slot takes the case out
 	cooldown, ok := g.ctx.InteractionComponentManager.GetComponent(g.player)
 	require.True(t, ok)
-	g.click(pointOnSlot(t, slots, carried, 1))
+	g.click(pointOnSlot(t, slots, 0, 1))
 	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
 	assert.Equal(t, []string{"Beacon", "Keycard", "Case"}, g.carried())
 	assert.Positive(t, cooldown.CooldownTimer, "choosing a slot is an interaction like any other")
 	assert.True(t, g.ctx.SlotPanel.Open(), "the panel stays up through the cooldown")
 
 	// Another before the cooldown is over is refused, and says so
-	g.click(pointOnSlot(t, slots, len(g.carried()), 2))
+	g.click(pointOnSlot(t, slots, 0, 2))
 	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
 	assert.NotEmpty(t, g.ctx.SlotPanel.Notice)
 
-	// The keys: down onto the empty fourth slot's neighbor, and enter puts the chosen object in.
-	// Left chooses the beacon, which is the first carried.
+	// The keys: down onto the empty fourth slot's neighbor, and enter puts the last carried in
 	g.wait()
 	g.ctx.SlotPanel.Slot = 0
 	g.tap(glfw.KeyDown)
@@ -240,17 +239,9 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 	g.tap(glfw.KeyDown)
 	assert.Equal(t, 3, g.ctx.SlotPanel.Slot)
 
-	g.tap(glfw.KeyLeft)
-	assert.Equal(t, 0, g.ctx.SlotPanel.Carried, "left moves it from the keycard to the beacon")
-	g.tap(glfw.KeyRight)
-	g.tap(glfw.KeyRight)
-	assert.Equal(t, 2, g.ctx.SlotPanel.Carried, "right wraps from the keycard on past the case")
-	g.tap(glfw.KeyRight)
-	assert.Equal(t, 0, g.ctx.SlotPanel.Carried)
-
 	g.tap(glfw.KeyEnter)
-	assert.Equal(t, []string{"", "", "Charge", "Beacon", "", "", "", ""}, g.slots(), "the beacon went in the fourth slot")
-	assert.Equal(t, []string{"Keycard", "Case"}, g.carried())
+	assert.Equal(t, []string{"", "", "Charge", "Case", "", "", "", ""}, g.slots(), "the last carried went in the fourth slot")
+	assert.Equal(t, []string{"Beacon", "Keycard"}, g.carried())
 	assert.Empty(t, g.ctx.SlotPanel.Notice)
 
 	// Enter on a filled slot takes it out
@@ -265,8 +256,8 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	g.ctx.SlotPanel.Slot = 2
 	g.tap(glfw.KeyEnter)
-	assert.Equal(t, []string{"", "", "", "Beacon", "", "", "", ""}, g.slots())
-	assert.Equal(t, []string{"Charge", "Keycard", "Case"}, g.carried(), "what is taken out goes in the first place that is empty, which the beacon left, and the others stay where they were")
+	assert.Equal(t, []string{"", "", "", "Case", "", "", "", ""}, g.slots())
+	assert.Equal(t, []string{"Beacon", "Keycard", "Charge"}, g.carried(), "what is taken out goes in the first place that is empty, and the others stay where they were")
 }
 
 // What the panel puts in a full slot, or takes out with no room to carry it, is refused by the

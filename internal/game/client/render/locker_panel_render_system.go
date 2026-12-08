@@ -39,8 +39,10 @@ const (
 // which it is drawn over while it is open, so that a change to the HUD moves the panel by
 // this function alone.
 func lockerPanelBounds(slots, carried int) math.Rect {
-	height := 2*lockerPanelPad + lockerPanelTitleHeight + float32(slots)*lockerPanelRow +
-		lockerPanelHeader + float32(max(carried, 1))*lockerPanelRow + lockerPanelFooter
+	height := 2*lockerPanelPad + lockerPanelTitleHeight + float32(slots)*lockerPanelRow + lockerPanelFooter
+	if carried > 0 {
+		height += lockerPanelHeader + float32(carried)*lockerPanelRow
+	}
 
 	return math.Rect{
 		Min: math.Vector{X: healthHudMargin, Y: healthHudMargin},
@@ -165,14 +167,10 @@ func drawSlotPanel(sb *rendering.SpriteBatch, font *rendering.Font, panel *clien
 			rendering.WithTextScale(lockerPanelTextScale), rendering.WithTextColor(color))
 	}
 
-	header := lockerPanelCarriedRow(bounds, len(view.Slots), 0).Min.Y - lockerPanelHeader*0.4
-	sb.DrawText(font, textX, header, "CARRYING",
-		rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(menu.DimTextColor(1)))
-
-	if len(view.Carried) == 0 {
-		row := lockerPanelCarriedRow(bounds, len(view.Slots), 0)
-		sb.DrawText(font, textX, row.Min.Y+lockerPanelRow*0.7, "Nothing",
-			rendering.WithTextScale(lockerPanelTextScale), rendering.WithTextColor(menu.DimTextColor(0.7)))
+	if len(view.Carried) > 0 {
+		header := lockerPanelCarriedRow(bounds, len(view.Slots), 0).Min.Y - lockerPanelHeader*0.4
+		sb.DrawText(font, textX, header, "CARRYING",
+			rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(menu.DimTextColor(1)))
 	}
 
 	for i, name := range view.Carried {
@@ -199,5 +197,6 @@ func drawSlotPanel(sb *rendering.SpriteBatch, font *rendering.Font, panel *clien
 	sb.End()
 }
 
-// slotPanelKeys is the line at the foot of a panel that says which keys work it.
-const slotPanelKeys = "Arrows pick, Enter acts, R shuts"
+// slotPanelKeys is the line at the foot of a panel that says what works it: what is carried is
+// the inventory at the foot of the window, which is lit while the panel is up.
+const slotPanelKeys = "Drag to move, Enter acts, Esc shuts"

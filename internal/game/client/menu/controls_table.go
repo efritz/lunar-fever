@@ -25,7 +25,7 @@ var controlsTable = []Control{
 	{Keys: "W A S D", Does: "Walk, facing the mouse", Doc: "`w` `a` `s` `d`", Reads: []string{"KeyW", "KeyA", "KeyS", "KeyD"}},
 	{Keys: "Shift", Does: "Hold to walk faster", Doc: "left shift", Reads: []string{"KeyLeftShift"}},
 	{Keys: "W S, A D", Does: "In the rover: throttle, steering", Doc: "`w` `s`, `a` `d`", Reads: []string{"KeyW", "KeyS", "KeyA", "KeyD"}},
-	{Keys: "Arrows", Does: "In a locker or rover panel, choose a slot and an object", Doc: "arrow keys", Reads: []string{"KeyLeft", "KeyRight", "KeyUp", "KeyDown"}},
+	{Keys: "Arrows", Does: "In a locker or rover panel, choose a slot", Doc: "arrow keys", Reads: []string{"KeyLeft", "KeyRight", "KeyUp", "KeyDown"}},
 	{Keys: "Wheel", Does: "Zoom; the camera follows the player", Doc: "mouse wheel", Reads: []string{}},
 	{Keys: "Hold E", Does: "Choose what to do; let go to do it", Doc: "`e`", Reads: []string{"KeyE"}},
 	{Keys: "Hold 1-4", Does: "Choose what to do with what is in that place of the inventory; let go to do it", Doc: "`1` to `4`", Reads: []string{"Key1", "Key2", "Key3", "Key4"}},

@@ -282,15 +282,23 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
   `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it) opens it, and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its slots, and no list of what is carried; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it lists the title, the eight slots (the kind of the object, or
-  *Empty*) with one selected, and under them what the player carries with one chosen, in the order of the
-  inventory (the last picked up is chosen at first, which is what `Put in` takes of an npc told to). It is an overlay
+  *Empty*) with one selected, and no list of what the player carries: that is the inventory at the foot of the window, which is lit
+  while the panel is up. It is an overlay
   of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
   terminal, and no backdrop covers the window. It is in the look of the menus (their palette and
   `menu.Fit`).
-  - **Choosing.** Up and down select a slot and wrap, left and right choose the carried object and wrap, and
-    enter acts: it takes out what a filled slot holds, and puts the chosen object in an empty one. A mouse that
+  - **Choosing.** Up and down select a slot and wrap, and
+    enter acts: it takes out what a filled slot holds, and puts the object carried last in an empty one. A mouse that
     moves onto a slot selects it (one at rest does not take the selection from the keys), and a click on a
-    slot selects it and acts; a click on a carried object chooses it. The press that opened it is not read
+    slot (a press and a release with no drag between) selects it and acts.
+  - **Moving objects is dragging** (`controls/inventory_drag_system.go`, `client.InventoryDrag`, `world.MoveItem`).
+    A press on a place that holds an object, in the inventory or in the open panel, takes hold of it; the
+    object is drawn at the mouse, and the places of the inventory are framed (lit) while the panel is up
+    or something is held, and the one it is over brighter. Letting go on another place moves it there, to
+    the place it is let go on and not the first free one, and on an object of the same box changes the two
+    places; the others do not move. An inventory and a locker trade objects, a cargo area only with itself, and a
+    place of the inventory can be dragged to another with the panel shut, which is how they are put in order.
+    Letting go on nothing, or escape, does nothing; a move that does not fit says so at the foot of the panel. The press that opened it is not read
     (the panel is opened on the update the key is, and reads input from the next). While the ring (`e`) is
     open the panel reads nothing, and a click on the panel is not the npc command's.
   - **The panel decides nothing.** An action is `world.InteractAtSlot`, so the checks (alive, in reach, the

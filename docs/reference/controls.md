@@ -18,7 +18,7 @@ when the first column of Playing below and the table differ, so change both.
 | `w` `a` `s` `d`          | walk; the player faces the mouse                                                       | `internal/game/client/controls/player_movement_system.go` |
 | left shift               | held, walks half again as fast (the direction is scaled by 1.5)                        | the same                                                 |
 | `w` `s`, `a` `d`         | in the rover: throttle, and steering of the tires                                      | `controls/rover_movement_system.go`                      |
-| arrow keys               | in the panel of a locker or of a rover's cargo, choose a slot and a carried object; they do not pan the camera | `controls/locker_panel_system.go`                        |
+| arrow keys               | in the panel of a locker or of a rover's cargo, choose a slot; they do not pan the camera | `controls/locker_panel_system.go`                        |
 | mouse wheel              | zooms; the camera follows the player, and does not pan                                 | `controls/camera_movement_system.go`, `controls/camera_follow_system.go` |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
 | `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |
@@ -40,10 +40,9 @@ or falling shuts it.
 | Input                | Does                                                                          | Read in                                      |
 | -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
 | up, down             | select a slot (wraps)                                                         | `controls/locker_panel_system.go`            |
-| left, right          | choose which carried object goes in (wraps)                                         | the same                                     |
-| enter                | takes out what the selected slot holds, or puts the chosen object in an empty slot | the same                                |
+| enter                | takes out what the selected slot holds, or puts the object carried last in an empty slot | the same                                |
 | mouse                | onto a slot, selects it; a mouse at rest does not take the selection from the keys | the same                                |
-| left click           | on a slot, does what enter does; on a carried object, chooses it              | the same                                     |
+| left click           | on a slot, selects it and does what enter does; held and dragged from a place of the inventory or of the panel to another, moves the object there | the same, `controls/inventory_drag_system.go` |
 | escape               | shuts it; escape does not also open the pause menu                            | the same, `gameplay/gameplay.go`             |
 
 ## The debug console
@@ -65,7 +64,7 @@ Open with the backtick. It holds every key of the game while it is open.
 | -------------------- | ---------------------------------------- | ------------------------------------------------------ |
 | up, down, enter      | move through the entries, choose one     | `internal/game/client/menu/menu.go`                    |
 | mouse                | over an entry, selects it                | the same                                               |
-| left click           | on an entry, chooses it                  | the same                                               |
+| left click           | on a slot, selects it and does what enter does; held and dragged from a place of the inventory or of the panel to another, moves the object there | the same, `controls/inventory_drag_system.go` |
 | space                | in the pause menu, closes it             | `menu/menu_pause.go`                                   |
 | escape               | in the Controls panel, goes back         | `menu/menu_controls.go`                                |
 | typing, backspace, enter, escape | in the feedback box: write, delete, send, leave | `menu/menu_feedback.go`                         |

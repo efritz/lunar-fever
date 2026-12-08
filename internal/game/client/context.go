@@ -51,6 +51,10 @@ type GameContext struct {
 	// SlotPanel is the panel of the slots of the locker the player is working at, opened by a
 	// key. The world runs at its own pace while it is open.
 	SlotPanel *SlotPanel
+
+	// Drag is the object that the player holds with the mouse to move it between the places of
+	// the inventory and of a locker or the cargo of a rover.
+	Drag *InventoryDrag
 }
 
 func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
@@ -76,5 +80,6 @@ func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navm
 
 		InteractionMenu: NewInteractionMenu(),
 		SlotPanel:       &SlotPanel{},
+		Drag:            &InventoryDrag{},
 	}
 }
