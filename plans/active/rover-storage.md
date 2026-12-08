@@ -209,7 +209,7 @@ stop that uses them.
    with the slots full is refused and goes on to its next thing (it must not stall, which
    the routines plan asks of every stop).
 7. **The player chooses a slot.** *Waits for the slot model and panel of the locker slots plan.*
-   `Unload` opens the panel that the locker's `Take out` opens, over the cargo, and takes the
+   `Unload` opens the panel that the locker's `Open` opens, over the cargo, and takes the
    slot the player points at, and not the last one in. Check: the panel test of that plan, run
    with a rover's store, and a client test that two crates loaded in order are taken out in
    the order the player chooses.

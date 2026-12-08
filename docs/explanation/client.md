@@ -273,10 +273,10 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
-  `controls/locker_panel_system.go`, `client.SlotPanel`): `r` tapped while a receiving locker is the
-  nearest thing in reach opens it, and it lists the title, the eight slots (the kind of the object, or
+  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it), or `r` tapped while the locker is the
+  nearest thing in reach, opens it, and it lists the title, the eight slots (the kind of the object, or
   *Empty*) with one selected, and under them what the player carries with one chosen, in the order of the
-  inventory (the last picked up is chosen at first, which is what the ring's `Put in` takes). It is an overlay
+  inventory (the last picked up is chosen at first, which is what `Put in` takes of an npc told to). It is an overlay
   of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
   terminal, and no backdrop covers the window. It is in the look of the menus (their palette and
   `menu.Fit`).
@@ -289,7 +289,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   - **The panel decides nothing.** An action is `world.InteractAtSlot`, so the checks (alive, in reach, the
     cooldown of half a second) and the cooldown are the world's, and a refusal is said at the foot of the
     panel (*No room to carry that.*, *That slot is full.*, *Nothing carried to put in.*, and *Not yet.* while
-    the cooldown runs). The ring beside it keeps `Put in` and `Take out` as the quick path.
+    the cooldown runs). The ring has no `Put in` or `Take out`: its one place, `Open`, is the panel.
   - **It closes** by `r` again, by escape (which is not also the pause menu's: `Gameplay.Update` leaves the
     pause menu alone while it is open, and the panel's system shuts it in the same update), when the player
     falls, when the locker is no longer the nearest thing in reach (walking away, or something nearer), and when

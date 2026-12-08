@@ -35,8 +35,8 @@ when the first column of Playing below and the table differ, so change both.
 
 ## The locker panel
 
-Open with `r` at a receiving locker. The game goes on while it is open, and walking out of reach
-or falling shuts it. The ring (`e`) still works beside it.
+Open with `r` at a receiving locker, or with `Open`, the one place of its ring (`e`). The game goes on while it is open, and walking out of reach
+or falling shuts it.
 
 | Input                | Does                                                                          | Read in                                      |
 | -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |

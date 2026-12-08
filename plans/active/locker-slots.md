@@ -150,11 +150,20 @@ still shows it.
   goes on, it shuts when the player walks away or falls, by `r`, and by escape. The menu style is
   exported (`menu.FeverColor` and the rest), and `client`, `controls`, and `gameplay` tests hold it.
   Seen in the game with `stock` and `give`: the slots, the carried objects, a take-out by keys.
-- [ ] The ring says so, once the panel has been played.
+- [x] 2026-12-07: The ring says so: the panel was played and the owner chose: a locker's ring is
+  `Open` alone, which shows the panel. `Put in` and `Take out` are not on the ring and are checked as one
+  (`lockerWork`); `npc.Tell`, `TellAtSlot`, and the panel use them.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
 
+- 2026-12-07: **The ring of a locker is `Open` alone** (the owner, after playing the panel). The
+  panel is the way to work at a locker, and a ring beside it of the two places it offered was a
+  second, worse way. `Open` is `ActionOpenLocker`, which the world does nothing for and the
+  interaction system answers by showing the panel. `Put in` and `Take out` stay actions of the
+  world, checked by `interact` with the ring (`lockerWork`) so that an npc told by `npc.Tell`, and
+  the panel through `InteractAtSlot`, are unchanged. Considered: dropping the two actions, which
+  would have left npcs and the panel nothing to ask.
 - 2026-12-07: **The number of slots is `LockerCapacity`, kept.** It is the number of
   independent places now, and its path (`fixtures.locker_capacity`) and default (8) do not
   change, so a tuning file that sets it keeps meaning what it did. Considered: a new

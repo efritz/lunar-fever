@@ -184,8 +184,8 @@ the locker as it is and are not on this list; they get chosen slots from `npc.Te
   at a locker open the panel and move the case from the body to slot 6 and back with the mouse and
   with the keys; the HUD shows each as its own sprite throughout. Switch to another body and back:
   nothing moves.
-- What must not change: the ring of any kind keeps its length; `Put in` and `Take out` of the
-  ring and `npc.Tell` go on working; `RoleOf`, `HasKeycard`, and `LockerHolds` keep their meaning.
+- What must not change: the ring of any kind keeps its length; `Put in` and `Take out` of
+  `npc.Tell` go on working; `RoleOf`, `HasKeycard`, and `LockerHolds` keep their meaning.
 
 ## Open questions for the owner
 

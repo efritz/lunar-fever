@@ -72,12 +72,14 @@ func TestACaseIsPutInALockerAndTakenOutAgain(t *testing.T) {
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
 	require.Equal(t, InteractableLocker, target.Kind)
-	assert.Equal(t, []Choice{{ActionStow, true}, {ActionRetrieve, false}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{ActionOpenLocker, true}}, Choices(ctx, player, target), "the ring is one place, the panel")
+	assert.Equal(t, []Choice{{ActionStow, true}, {ActionRetrieve, false}}, lockerWork(nil, ctx, player, target))
 
+	assert.False(t, Interact(ctx, player, target, ActionOpenLocker), "the world has nothing to do for Open: the client shows the panel")
 	require.True(t, Interact(ctx, player, target, ActionStow))
 	assert.Equal(t, []entity.Entity{floor}, ctx.LockerHolds(lockerTile))
 	assert.Equal(t, 1, casesAccountedFor(t, ctx, player, other), "one case, now in the locker")
-	assert.Equal(t, []Choice{{ActionStow, false}, {ActionRetrieve, true}}, Choices(ctx, player, target), "nothing is left to put in")
+	assert.Equal(t, []Choice{{ActionStow, false}, {ActionRetrieve, true}}, lockerWork(nil, ctx, player, target), "nothing is left to put in")
 
 	// Someone who did not do it can say where it went, and can take it
 	component, _ := ctx.ObjectComponentManager.GetComponent(floor)

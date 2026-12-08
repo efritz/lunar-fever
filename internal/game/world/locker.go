@@ -390,10 +390,18 @@ func findLocker(ctx *World, from math.Vector, within float32) (Interactable, flo
 	return Interactable{Kind: InteractableLocker, Position: nearest.Position, Tile: nearest.Tile}, within, true
 }
 
-// lockerChoices is the ring of a locker, which is two places however many slots it has: Put in
-// and Take out act on the first slot that fits (the first empty one, the first filled one).
-// Choosing a slot is InteractAtSlot.
+// lockerChoices is the ring of a locker, which is one place however many slots it has: Open,
+// which the world does nothing for, and the client answers with the panel of the slots. What
+// is done at a slot is Put in and Take out (lockerWork), through InteractAtSlot, or through
+// Interact for an npc that is told to act on the first slot that fits (the first empty one, the
+// first filled one).
 func lockerChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return append(choices, Choice{Action: ActionOpenLocker, Enabled: !ctx.Fallen(scientist)})
+}
+
+// lockerWork is what can be done at a locker and is not on its ring: Put in and Take out, which
+// Interact and InteractAtSlot check as they do the choices of a ring.
+func lockerWork(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	return append(choices,
 		Choice{Action: ActionStow, Enabled: CanStow(ctx, scientist, target.Tile)},
 		Choice{Action: ActionRetrieve, Enabled: CanRetrieve(ctx, scientist, target.Tile)},

@@ -69,6 +69,7 @@ const (
 	ActionRetrieve
 	ActionLookUp
 	ActionOverrideDoor
+	ActionOpenLocker
 )
 
 // Label returns the word for an action that a player is shown.
@@ -108,6 +109,8 @@ func (a Action) Label() string {
 		return "Look up"
 	case ActionOverrideDoor:
 		return "Override"
+	case ActionOpenLocker:
+		return "Open"
 	default:
 		return ""
 	}
@@ -547,7 +550,12 @@ func interact(ctx *World, scientist entity.Entity, target Interactable, action A
 		return false
 	}
 
-	for _, choice := range entry.choices(nil, ctx, scientist, target) {
+	choices := entry.choices(nil, ctx, scientist, target)
+	if target.Kind == InteractableLocker {
+		choices = lockerWork(choices, ctx, scientist, target)
+	}
+
+	for _, choice := range choices {
 		if choice.Action != action {
 			continue
 		}

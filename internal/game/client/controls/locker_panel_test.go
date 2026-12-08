@@ -312,3 +312,22 @@ func TestLockerPanelHoldsTheArrowsFromTheCamera(t *testing.T) {
 	require.True(t, g.ctx.SlotPanel.Open())
 	assert.False(t, moved(), "and do not while the panel is open")
 }
+
+// The ring of a locker is one place, Open, which shows the panel and does nothing to the world.
+func TestTheRingOfALockerHasOneChoiceThatOpensThePanel(t *testing.T) {
+	g := newPanelGame(t)
+	require.True(t, g.ctx.StockAt(lockerTile, world.ObjectCase, 1))
+	g.wait()
+
+	require.True(t, openMenu(g.ctx, g.systems[0]))
+	assert.Equal(t, []world.Choice{{Action: world.ActionOpenLocker, Enabled: true}}, g.ctx.InteractionMenu.Choices)
+	assert.False(t, g.ctx.SlotPanel.Open())
+
+	center := maps.TileCenter(lockerTile.Row, lockerTile.Col)
+	choose(g.ctx, g.systems[0], center.X, center.Y-40)
+	assert.False(t, g.ctx.InteractionMenu.Open())
+	g.step()
+	assert.True(t, g.ctx.SlotPanel.Open())
+	assert.Equal(t, lockerTile, g.ctx.SlotPanel.Target.Tile)
+	assert.Equal(t, []string{"", "Case", "", "", "", "", "", ""}, g.slots(), "nothing was done to the slots")
+}

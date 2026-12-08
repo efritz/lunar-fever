@@ -66,7 +66,12 @@ func (s *interactionSystem) updateMenu(player entity.Entity) {
 	// A choice that cannot be made is asked of the world as well: Interact does nothing for it,
 	// but a door of an air lock that refuses it says so, which is heard.
 	if action, ok := s.InteractionMenu.Pointed(); ok {
-		world.Interact(s.World, player, s.InteractionMenu.Target, action)
+		if action == world.ActionOpenLocker {
+			// The world has nothing to do for it: the slots are chosen in the panel
+			s.SlotPanel.Show(target, len(client.CarriedBy(s.World, player)), s.Mouse.Position())
+		} else {
+			world.Interact(s.World, player, s.InteractionMenu.Target, action)
+		}
 	}
 
 	s.InteractionMenu.Close()
