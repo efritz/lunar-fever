@@ -72,7 +72,7 @@ manager, and a render manager, and is the only place the systems of the game are
   space goes through the sprite batch, and the interface is drawn in window space.
 - **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
   no camera, so a point it draws at is a pixel of the window. Today it holds the player's
-  health and, above it, what they carry, and the objective in the top left corner with a legend of the controls under it. Something that should stay put on the screen goes there, and something that
+  health and, above it, what they carry, and the objective in the top left corner. The controls are not drawn over the game: they are a panel of the pause menu. Something that should stay put on the screen goes there, and something that
   should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
@@ -250,7 +250,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   number in the bottom left corner of the window (`render/health_hud_render_system.go`).
   Both are green, amber under six tenths, and red under three. The fallen have no bar.
 - **Text that does not change is laid out once** (`Font.Prepare`, [engine.md](./engine.md#drawing)):
-  the legend of the controls and the title of the objective in `Init`, and the health number
+  the title of the objective in `Init`, and the health number
   and the count of hosts again when it changes, so that a frame lays out no text for
   the interface.
 - **The objective is always shown** (`render/objective_hud_render_system.go`): what is
@@ -259,11 +259,6 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
-- **A legend of the controls is always shown under the objective**
-  (`render/controls_hud_render_system.go`): a line for each key a player plays with and
-  what it does. The lines are the list `controls` there, which says nothing to the
-  systems that read the keys, so **a key that is added or changed is added or changed in
-  that list too**. The keys of the debug overlay are left out.
 - **A charge, case, badge, or keycard on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
@@ -433,12 +428,24 @@ breaches.
 
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
-  | main      | Play, Tile editor, Exit, and Download update under them when there is one | starting the game          |
-  | pause     | Resume, Main menu, Feedback, Exit. Space resumes as well; escape does not | escape in the game         |
+  | main      | Play, Tile editor, Controls, Exit, and Download update under them when there is one | starting the game |
+  | pause     | Resume, Main menu, Feedback, Controls, Exit. Space resumes as well; escape does not | escape in the game |
+  | controls  | Back: the list of the controls beside it. Escape closes it                | Controls in the pause or main menu |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
   | end       | Play again, Main menu, Exit; says whether the fever spread or is gone     | the game being won or lost |
   | feedback  | none: a box to write in. Enter sends it, and escape closes it             | Feedback in the pause menu |
+- **A menu reads input only while it has the focus.** The Controls panel and the feedback box are
+  views over the menu that opened them, so a click on Back or an enter in the box is not also
+  read by the entries beneath. A view that is closing gives the focus back at once, so the
+  panel closes on the update after Back is chosen, and not in the one that the click is in.
+- **The controls are one table** (`controlsTable`, `menu/controls_table.go`): the keys and mouse
+  buttons a player uses and what each does, with the debug-only ones last, which the panel
+  (`menu/menu_controls.go`, `Screens.ControlsMenu`) draws apart in amber. The always-on legend
+  over the game is gone. **A key that is added or changed is added or changed in the table and in
+  [controls.md](../reference/controls.md)**: `menu_controls_test.go` fails when the Playing table of
+  the document and the table differ, and when a key that the controls systems, the camera, the
+  game's view, or the console read is in none of its rows.
 - **`menu.Load` replaces every view with a new one and builds it off the game's thread**, with
   a spinner turning meanwhile. What it builds may read files and compute. Whatever touches
   the window (a texture, a draw) belongs in the `Init` of the view it returns.

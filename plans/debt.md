@@ -71,6 +71,10 @@ says a release does not cover. Each waits on the owner or on a machine:
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
   leaves is an npc with the behavior `BehaviorReroute` whatever it was.
+- The test that holds the controls table to the keys the game reads sees `glfw.Key` names in
+  a fixed list of source files, and no mouse button or wheel: a new system file in another
+  package, or a new click, is not caught until it is added to the test and the table by hand.
+  [explanation/client.md](../docs/explanation/client.md#menus-and-screens)
 - The menus that list entries are one placeholder style of rectangles and the font, with no art
   ([explanation/client.md](../docs/explanation/client.md#menus-and-screens)); the feedback box and
   the objective panel are not in it, and the pause sprite `Icons.Pause` is drawn by nothing. The game

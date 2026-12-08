@@ -230,7 +230,6 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewHealthHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
-	manager.Add(render.NewControlsHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewTerminalHudRenderSystem(gameCtx), 0)
 	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 

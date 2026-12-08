@@ -42,6 +42,7 @@ Steps are `-do "TIME_MS VERB ARGS"`, in order, with a `shot` at each place you w
 | ------------------------------ | ------------------------------------------------------------------ |
 | the pause menu                 | `300 key escape`, `700 shot ...`                                   |
 | the feedback box with text     | escape, `key down` twice 200 ms apart, `key enter`, `type ...`     |
+| the controls panel             | escape, `key down` three times 200 ms apart, `key enter`, `shot`   |
 | the objective panel            | `100 press tab`, `600 shot ...`                                    |
 | a breach and the air going out | `breach X,Y` at a wall of the window, then shots 100 to 3000 ms on |
 | the debug overlay              | `debug pressure`, `debug decompression`, `debug all`               |
