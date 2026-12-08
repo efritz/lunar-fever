@@ -215,6 +215,64 @@ func runUnload(c *commandContext, _ []string) string {
 	return "unloaded"
 }
 
+// runSuit puts on, seals, opens, or takes off the suit of the body the player holds, and with no
+// word says what state it is in.
+func runSuit(c *commandContext, args []string) string {
+	holder, ok := c.World.Controlled()
+	if !ok {
+		return "you hold no body"
+	}
+
+	if len(args) == 0 {
+		return suitState(c.World, holder)
+	}
+
+	if len(args) > 1 {
+		return "suit takes put, seal, open, or off"
+	}
+
+	done := false
+	switch args[0] {
+	case "put":
+		if inventory, ok := c.World.InventoryComponentManager.GetComponent(holder); ok {
+			for _, item := range inventory.Items {
+				if world.PutOn(c.World, holder, item) {
+					done = true
+					break
+				}
+			}
+		}
+	case "seal":
+		done = world.SealHelmet(c.World, holder)
+	case "open":
+		done = world.OpenHelmet(c.World, holder)
+	case "off":
+		done = world.TakeOff(c.World, holder)
+	default:
+		return "suit takes put, seal, open, or off"
+	}
+
+	if !done {
+		return "cannot: " + suitState(c.World, holder)
+	}
+
+	return suitState(c.World, holder)
+}
+
+// suitState says whether a scientist wears a suit, and whether its helmet is shut.
+func suitState(w *world.World, scientist entity.Entity) string {
+	switch {
+	case world.Sealed(w, scientist):
+		return "a suit is on, helmet sealed"
+	default:
+		if _, worn := world.WearsSuit(w, scientist); worn {
+			return "a suit is on, helmet open"
+		}
+
+		return "no suit is on"
+	}
+}
+
 func runEmpty(c *commandContext, _ []string) string {
 	return setPressure(c, 0, "emptied")
 }

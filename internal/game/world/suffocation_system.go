@@ -38,12 +38,15 @@ func (s *suffocationSystem) Process(elapsedMs int64) {
 
 // SuffocationRate returns the health that a scientist is losing each second to the lack of
 // air where they are. It is zero for one who can breathe, for one who has died, and for the
-// driver of a rover, which carries its own air.
+// driver of a rover, which carries its own air, and for one in a suit with the helmet shut.
 func SuffocationRate(ctx *World, scientist entity.Entity) float32 {
 	if ctx.Fallen(scientist) {
 		return 0
 	}
 	if _, driving := Driving(ctx, scientist); driving {
+		return 0
+	}
+	if Sealed(ctx, scientist) {
 		return 0
 	}
 

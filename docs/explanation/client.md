@@ -355,6 +355,7 @@ a display or a set.
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |
 | `stock <kind> [slot]` | puts an object of a kind in a slot of the receiving locker at the mouse, the first empty one unless the slot (from 1) is named (cheats) |
+| `suit [put\|seal\|open\|off]` | puts on, seals, opens, or takes off the suit that the body you hold carries, or says its state (cheats) |
 | `load <kind>`      | puts a new crate in the cargo of the rover at the mouse (cheats) |
 | `unload`           | has the body you hold set down the crate loaded last in the rover at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |

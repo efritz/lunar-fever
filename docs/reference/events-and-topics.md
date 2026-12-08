@@ -31,6 +31,7 @@ knows nothing of its listeners: sound and the shockwave are subscribers in the c
 | `ChargeDetonated`  | `world.ChargeDetonatedEvent`            | `Position`                                                                         | `world/charge.go`                             | `client/sound/cue_system.go`                                                  |
 | `DoorOpened`       | `world.DoorOpenedEvent`                 | the `maps.EdgeRef`, `By` (the scientist it opened for); once for a door, not each body | `world/door_opener_system.go`            | `client/effects/dust_system.go`, `client/sound/cue_system.go`                 |
 | `DoorShut`         | `world.DoorShutEvent`                   | the `maps.EdgeRef`; once for a door, not each body                                 | `world/door_opener_system.go`                 | `client/effects/dust_system.go`, `client/sound/cue_system.go`                 |
+| `SuitChanged`      | `world.SuitChangedEvent`                | `Scientist`, `Suit`, and `Worn` and `Sealed` as they are after; once for each step | `world/suit.go`                               | none yet                                                                      |
 | `DoorRefused`      | `world.DoorRefusedEvent`                | the `maps.EdgeRef`, `By` (who asked); on every ask, an npc waiting asks on every update | `world/interactable.go`                  | `client/sound/cue_system.go`                                                  |
 
 ## The entity manager's topics

@@ -95,7 +95,7 @@ The things, what makes each, and the components each carries are a table in
 
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
   and that a scientist can carry, but for the crate. What sort it is, is its
-  `ObjectComponent.Kind`. There are six, of which the crate is large (below): the explosive charge (`ObjectCharge`), which breaches a wall
+  `ObjectComponent.Kind`. There are seven (the suit is [below](#the-rover)), of which the crate is large: the explosive charge (`ObjectCharge`), which breaches a wall
   ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
   hums louder and higher as the view nears it ([audio.md](./audio.md)). The beacon is
   placed in the default map and has no editor tool. The other three have a tool and are
@@ -252,6 +252,18 @@ in the bays of the garage ([the default level](#the-default-level)).
   has been sealed comes to have again, and the health that was lost stays lost.
   `world.SuffocationRate` is what one scientist is losing now. The pressure is that of
   the room the middle of their body is in ([rooms.md](./rooms.md)).
+- **A space suit with the helmet shut keeps its wearer's air** (`suit.go`). The suit is an object
+  (`ObjectSuit`) carried in the inventory, where `Worn` and `Sealed` on its `ObjectComponent` say
+  it is on and shut. A scientist puts one on open (`CanPutOn`, `PutOn`: up, carrying it, wearing no
+  other), shuts the helmet only where the room under them has breathable air (`CanSealHelmet`,
+  `SealHelmet`: a suit has air in it only if it was shut on some), and opens it or takes the suit
+  off anywhere (`OpenHelmet`, `TakeOff`); each is announced on `SuitChanged`. A worn suit takes its
+  place, so `Drop` sets down the last object that is not worn, and one that is looted or put in a
+  locker comes off, open. **A sealed scientist does not suffocate** (`SuffocationRate` is zero),
+  **is not reached by poison** (a mote stays where it is), **does not infect by being near** (a
+  sealed controlled body is no carrier) **and is not infected by a carrier near**. `CanInfect`
+  itself is unchanged, so the console's `infect` still works on one. An open suit protects from
+  nothing. The console's `suit [put|seal|open|off]` does each to the body the player holds.
 - **The driver of the rover breathes its air** and loses nothing, wherever it is. Getting
   out of it outside is what costs.
 - **A rover that runs into a scientist hurts it**, the player as much as an npc, by 100

@@ -1,6 +1,8 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -75,7 +77,7 @@ func PickUp(ctx *World, scientist, object entity.Entity) bool {
 // (DropSpot).
 func Drop(ctx *World, scientist entity.Entity) bool {
 	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
-	if !ok || len(inventoryComponent.Items) == 0 {
+	if !ok || lastNotWorn(ctx, inventoryComponent) < 0 {
 		return false
 	}
 
@@ -84,7 +86,10 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 		return false
 	}
 
-	last := len(inventoryComponent.Items) - 1
+	last := lastNotWorn(ctx, inventoryComponent)
+	if last < 0 {
+		return false
+	}
 	object := inventoryComponent.Items[last]
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
@@ -92,7 +97,7 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 		return false
 	}
 
-	inventoryComponent.Items = inventoryComponent.Items[:last]
+	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, last, last+1)
 	objectComponent.Carried = false
 	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 
@@ -100,6 +105,18 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 	ctx.BodyIndex.Refresh()
 
 	return true
+}
+
+// lastNotWorn returns the place in an inventory of the object that was picked up last and is
+// not a suit that is worn, or -1 if there is none: what Drop sets down.
+func lastNotWorn(ctx *World, inventoryComponent *InventoryComponent) int {
+	for i := len(inventoryComponent.Items) - 1; i >= 0; i-- {
+		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(inventoryComponent.Items[i]); ok && !objectComponent.Worn {
+			return i
+		}
+	}
+
+	return -1
 }
 
 // DropSpot returns where a scientist would set an object down: on the floor just ahead of
@@ -174,6 +191,11 @@ func Loot(ctx *World, scientist, fallen entity.Entity) bool {
 	for _, object := range carried.Items {
 		if ctx.InventoryFull(inventoryComponent) {
 			break
+		}
+
+		// A suit that is looted is taken off, and open
+		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok && objectComponent.Worn {
+			objectComponent.Worn, objectComponent.Sealed = false, false
 		}
 
 		inventoryComponent.Items = append(inventoryComponent.Items, object)

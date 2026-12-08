@@ -42,6 +42,7 @@ func commandTable() []command {
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
 		{Name: "give", Usage: "give <kind>", Help: "put an object of a kind in the inventory of the body you hold", Changes: true, Run: runGive},
 		{Name: "stock", Usage: "stock <kind> [slot]", Help: "put an object of a kind in a slot of the receiving locker at the mouse", Changes: true, Run: runStock},
+		{Name: "suit", Usage: "suit [put|seal|open|off]", Help: "put on, seal, open, or take off the suit the body you hold carries, or say its state", Changes: true, Run: runSuit},
 		{Name: "load", Usage: "load <kind>", Help: "put a new crate in the cargo of the rover at the mouse", Changes: true, Run: runLoad},
 		{Name: "unload", Usage: "unload", Help: "set the crate loaded last down beside the rover at the mouse", Changes: true, Run: runUnload},
 		{Name: "empty", Usage: "empty", Help: "take all the air from the room at the mouse", Changes: true, Run: runEmpty},

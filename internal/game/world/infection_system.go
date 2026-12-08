@@ -104,10 +104,10 @@ func (s *infectionSystem) Process(elapsedMs int64) {
 }
 
 // carrier returns the controlled body if it can infect: it is infected, it has not fallen,
-// and it is not at the wheel of the rover.
+// it is not sealed in a suit, and it is not at the wheel of the rover.
 func (s *infectionSystem) carrier() (entity.Entity, bool) {
 	source, ok := s.Controlled()
-	if !ok || !s.Infected(source) || s.Fallen(source) {
+	if !ok || !s.Infected(source) || s.Fallen(source) || Sealed(s.World, source) {
 		return entity.Entity{}, false
 	}
 
@@ -131,7 +131,7 @@ func (s *infectionSystem) nearest(source entity.Entity) (entity.Entity, bool) {
 	nearestDistance, found := InfectionReach, false
 
 	for _, candidate := range s.ScientistCollection.Entities() {
-		if candidate == source || !CanInfect(s.World, candidate) {
+		if candidate == source || !CanInfect(s.World, candidate) || Sealed(s.World, candidate) {
 			continue
 		}
 

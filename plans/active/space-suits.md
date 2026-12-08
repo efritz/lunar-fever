@@ -269,9 +269,9 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 ## Progress
 
-- [ ] A suit is an object that can be worn, and sealed while there is air.
-- [ ] A sealed body does not suffocate.
-- [ ] A sealed body is not poisoned and does not infect or get infected by being near.
+- [x] 2026-12-08: A suit is an object that can be worn, and sealed while there is air. The helmet functions are `CanSealHelmet` and `SealHelmet`, since `Seal` is the breach's. The world side is `suit.go`; the key is milestone 4.
+- [x] 2026-12-08: A sealed body does not suffocate.
+- [x] 2026-12-08: A sealed body is not poisoned and does not infect or get infected by being near. Tests are in `systems/suit_effects_test.go`; the simulator scenario is milestone 7's.
 - [ ] The suit lies by the air lock, and the helmet has a key.
 - [ ] The player can see whose helmet is sealed.
 - [ ] The rack holds suits.

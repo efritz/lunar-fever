@@ -142,6 +142,7 @@ type World struct {
 	DoorOpened       event.Topic[DoorOpenedEvent]
 	DoorShut         event.Topic[DoorShutEvent]
 	DoorRefused      event.Topic[DoorRefusedEvent]
+	SuitChanged      event.Topic[SuitChangedEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
 

@@ -117,7 +117,8 @@ func (s *motesSystem) infect() {
 	s.spent = s.spent[:0]
 
 	for _, entity := range s.ScientistCollection.Entities() {
-		if !CanInfect(s.World, entity) {
+		// A scientist with the helmet of a suit shut is not reached, and the mote stays
+		if !CanInfect(s.World, entity) || Sealed(s.World, entity) {
 			continue
 		}
 

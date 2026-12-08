@@ -36,6 +36,10 @@ const (
 	// ObjectCrate is a crate: freight too big for a body to carry, which a body pushes along the
 	// floor and a rover carries (SizeLarge).
 	ObjectCrate
+
+	// ObjectSuit is a space suit: worn by a scientist who carries it, and sealed where there is
+	// air (suit.go).
+	ObjectSuit
 )
 
 // ObjectSize is how big a kind of object is, which is the one thing that every place an object
@@ -90,6 +94,8 @@ func (k ObjectKind) Name() string {
 		return "Keycard"
 	case ObjectCrate:
 		return "Crate"
+	case ObjectSuit:
+		return "Suit"
 	default:
 		return ""
 	}
@@ -108,6 +114,12 @@ type ObjectComponent struct {
 	// left of it. The charge system counts it down and sets the charge off.
 	Armed  bool
 	FuseMs int64
+
+	// Worn is true for a suit that its carrier has on, and Sealed for one whose helmet is shut,
+	// which keeps its air in (suit.go). A worn suit is still in the inventory, and takes its
+	// place.
+	Worn   bool
+	Sealed bool
 
 	// Role is the role a badge names. It is the scientist's for any other object, which has
 	// none.

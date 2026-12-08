@@ -188,6 +188,10 @@ func StowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.E
 	locker, _ := ctx.lockerOn(tile)
 	inventoryComponent, i, _ := ctx.carries(scientist, object)
 	inventoryComponent.Items = slices.Delete(inventoryComponent.Items, i, i+1)
+	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
+		// A suit that is hung up is taken off, and open
+		objectComponent.Worn, objectComponent.Sealed = false, false
+	}
 	locker.store.Put(slot, object)
 
 	return true

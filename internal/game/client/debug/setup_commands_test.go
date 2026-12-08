@@ -209,3 +209,20 @@ func TestLoadAndUnloadPutACrateInTheRoverAtTheMouseAndSetItDown(t *testing.T) {
 	assert.Contains(t, say(t, c, "unload"), "carries nothing")
 	assert.Contains(t, say(t, c, "what"), "rover: carrying nothing in its cargo")
 }
+
+func TestSuitPutsOnSealsOpensAndTakesOffTheSuitOfTheBodyYouHold(t *testing.T) {
+	c := cheating(t, 40, 40)
+
+	assert.Equal(t, "no suit is on", say(t, c, "suit"))
+	assert.Contains(t, say(t, c, "suit put"), "cannot")
+
+	require.Equal(t, "gave suit", say(t, c, "give suit"))
+	assert.Equal(t, "a suit is on, helmet open", say(t, c, "suit put"))
+	assert.Equal(t, "a suit is on, helmet open", say(t, c, "suit"))
+	assert.Contains(t, say(t, c, "suit nonsense"), "suit takes")
+
+	c.World.SetRoomPressure(c.Mouse, 1)
+	assert.Equal(t, "a suit is on, helmet sealed", say(t, c, "suit seal"))
+	assert.Equal(t, "a suit is on, helmet open", say(t, c, "suit open"))
+	assert.Equal(t, "no suit is on", say(t, c, "suit off"))
+}
