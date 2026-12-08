@@ -159,6 +159,15 @@ func whyRover(ctx *World, scientist entity.Entity, target Interactable, action A
 		}
 
 		return "No room beside it"
+	case ActionLoad:
+		switch {
+		case moving:
+			return "It is still moving"
+		case roverComponent.Cargo.Count() >= ctx.Tuning.Rover.CargoSlots:
+			return "The cargo is full"
+		default:
+			return "No crate beside it"
+		}
 	case ActionUnload:
 		switch {
 		case roverComponent.Cargo.Count() == 0:

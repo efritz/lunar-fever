@@ -177,8 +177,8 @@ func TestTheMenuOffersLoadOnACrateAndUnloadOnARover(t *testing.T) {
 	require.Equal(t, InteractableRover, target.Kind)
 
 	choices := Choices(ctx, player, target)
-	require.Len(t, choices, 5)
-	assert.Equal(t, Choice{Action: ActionUnload, Enabled: true}, choices[4])
+	require.Len(t, choices, 6)
+	assert.Equal(t, Choice{Action: ActionUnload, Enabled: true}, choices[5])
 
 	require.True(t, Interact(ctx, player, target, ActionUnload))
 	assert.Empty(t, Cargo(ctx, rover))
@@ -201,4 +201,33 @@ func TestLoadIsGreyForAnObjectThatIsNotACrateAndForARoverThatMoves(t *testing.T)
 	roverPhysics.Body.LinearVelocity = math.Vector{Y: -1}
 	choices = Choices(ctx, player, Interactable{Kind: InteractableObject, Entity: crate})
 	assert.False(t, choices[2].Enabled, "the rover moves")
+}
+
+// The rover offers Load itself, for the crate that lies beside it, so that it does not matter whether
+// the crate or the rover is what is nearest.
+func TestARoverLoadsTheCrateBesideItFromItsOwnMenu(t *testing.T) {
+	ctx, scientist, rover, crate := cargoScene(t)
+	target := Interactable{Kind: InteractableRover, Entity: rover}
+
+	menu := MenuChoices(ctx, scientist, target)
+	assert.Contains(t, menu, Choice{Action: ActionLoad, Enabled: true})
+	assert.Contains(t, menu, Choice{Action: ActionUnload, Enabled: false}, "Unload shows too, grey, before anything is loaded")
+
+	// What the menu does (Interact asks that the rover is what is in reach, which is the scene's to set up)
+	require.True(t, actAtRover(ctx, scientist, target, ActionLoad))
+	assert.Equal(t, []entity.Entity{crate}, Cargo(ctx, rover))
+
+	// With none beside it, it says so
+	assert.Contains(t, MenuChoices(ctx, scientist, target), Choice{Action: ActionLoad, Enabled: false})
+	assert.Equal(t, "No crate beside it", Why(ctx, scientist, target, ActionLoad))
+}
+
+func TestWhatIsWorkedAtIsNamed(t *testing.T) {
+	ctx, _, rover, crate := cargoScene(t)
+
+	assert.Equal(t, "Rover", NameOf(ctx, Interactable{Kind: InteractableRover, Entity: rover}))
+	assert.Equal(t, "Crate", NameOf(ctx, Interactable{Kind: InteractableObject, Entity: crate}))
+	assert.Equal(t, "Receiving locker", NameOf(ctx, Interactable{Kind: InteractableLocker}))
+	assert.Equal(t, "Door", NameOf(ctx, Interactable{Kind: InteractableDoorway}))
+	assert.Equal(t, "Door switch", NameOf(ctx, Interactable{Kind: InteractableSwitch}))
 }

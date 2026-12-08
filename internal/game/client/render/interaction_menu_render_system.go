@@ -68,6 +68,10 @@ func (s *interactionMenuRenderSystem) Process(elapsedMs int64) {
 
 	center := menu.Target.Position
 	if len(menu.Choices) == 0 {
+		s.SpriteBatch.Begin()
+		s.drawName(menu)
+		s.SpriteBatch.End()
+
 		// A thing that offers nothing now says so, where its wedges would be
 		const nothing = "Nothing to do"
 		width := s.Font.Width(nothing, wedgeLabelScale)
@@ -109,12 +113,28 @@ func (s *interactionMenuRenderSystem) Process(elapsedMs int64) {
 	}
 
 	s.drawReason(menu)
+	s.drawName(menu)
 
 	s.SpriteBatch.End()
 }
 
 // reasonColor is the color of the reason that a grey choice that is pointed at gives.
 var reasonColor = rendering.Color{R: 1, G: 0.78, B: 0.45, A: 1}
+
+// drawName names what the menu is open on, over the ring.
+func (s *interactionMenuRenderSystem) drawName(menu *client.InteractionMenu) {
+	name := world.NameOf(s.World, menu.Target)
+	if name == "" {
+		return
+	}
+
+	width := s.Font.Width(name, wedgeLabelScale)
+	at := menu.Target.Position.Add(math.Vector{Y: -client.InteractionMenuOuterRadius - 8})
+	s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, name,
+		rendering.WithTextScale(wedgeLabelScale),
+		rendering.WithTextColor(targetColor),
+	)
+}
 
 // drawReason says, under the ring, why the choice that the mouse points at is grey, where the
 // world has a reason to give.

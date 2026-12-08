@@ -139,6 +139,7 @@ func TestTheDriverOpensAndShutsADoorFromTheSwitch(t *testing.T) {
 		{Action: ActionExitRover, Enabled: false},
 		{Action: ActionOpenDoor, Enabled: true},
 		{Action: ActionCloseDoor, Enabled: false},
+		{Action: ActionLoad, Enabled: false},
 		{Action: ActionUnload, Enabled: false},
 	}, withoutExit(Choices(ctx, player, target)))
 
@@ -171,7 +172,7 @@ func TestARoverWithNoSwitchInReachCannotOperateADoor(t *testing.T) {
 
 	target := Interactable{Kind: InteractableRover, Entity: rover}
 	choices := Choices(ctx, player, target)
-	require.Len(t, choices, 5)
+	require.Len(t, choices, 6)
 	assert.False(t, choices[2].Enabled)
 	assert.False(t, choices[3].Enabled)
 	assert.False(t, Interact(ctx, player, target, ActionOpenDoor))

@@ -265,7 +265,7 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	playerPhysics.Body.Position = math.Vector{X: 280, Y: 400}
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, rover, ctx.InteractionMenu.Target.Entity)
-	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionLoad, false}, {world.ActionUnload, false}}, ctx.InteractionMenu.Choices)
 
 	choose(ctx, s, 400, 360)
 	_, driving := world.Driving(ctx.World, player)
@@ -277,12 +277,12 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	interaction.CooldownTimer = 0
 	roverPhysics.Body.LinearVelocity = math.Vector{Y: -0.3}
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, []world.Choice{{world.ActionExitRover, false}}, ctx.InteractionMenu.Choices, "the driver sees Exit, grey while it rolls")
+	assert.Equal(t, []world.Choice{{world.ActionExitRover, false}, {world.ActionLoad, false}, {world.ActionUnload, false}}, ctx.InteractionMenu.Choices, "the driver sees Exit, grey while it rolls")
 
 	roverPhysics.Body.Position = math.Vector{X: 400, Y: 300}
 	roverPhysics.Body.LinearVelocity = math.Vector{}
 	rovers.Process(8)
-	clienttest.Point(ctx, 460, 300)
+	clienttest.Point(ctx, 400, 240)
 	ctx.Keyboard.Update()
 	s.Process(8)
 	require.True(t, ctx.InteractionMenu.Open())

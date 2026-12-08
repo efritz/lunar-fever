@@ -579,7 +579,8 @@ func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, actio
 		// The wheel: the driver sees how to get out, and anyone else how to get in
 		driving, _ := Driving(ctx, scientist)
 		atWheel := driving == target.Entity
-		return (action == ActionExitRover && atWheel) || (action == ActionEnterRover && !atWheel)
+		return (action == ActionExitRover && atWheel) || (action == ActionEnterRover && !atWheel) ||
+			action == ActionLoad || action == ActionUnload
 	case InteractableObject:
 		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
 		if !ok {
@@ -696,8 +697,15 @@ func roverChoices(choices []Choice, ctx *World, scientist entity.Entity, target 
 		Choice{Action: ActionExitRover, Enabled: canExit},
 		Choice{Action: ActionOpenDoor, Enabled: canOpen},
 		Choice{Action: ActionCloseDoor, Enabled: canClose},
+		Choice{Action: ActionLoad, Enabled: crateBeside(ctx, scientist, target.Entity)},
 		Choice{Action: ActionUnload, Enabled: CanUnload(ctx, scientist, target.Entity)},
 	)
+}
+
+// crateBeside returns true if there is a crate that a scientist could load into a rover.
+func crateBeside(ctx *World, scientist, rover entity.Entity) bool {
+	_, ok := crateToLoad(ctx, scientist, rover)
+	return ok
 }
 
 func infectedChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
@@ -908,6 +916,9 @@ func actAtRover(ctx *World, scientist entity.Entity, target Interactable, action
 			return false
 		}
 		return ExitRover(ctx, target.Entity)
+	case ActionLoad:
+		crate, ok := crateToLoad(ctx, scientist, target.Entity)
+		return ok && Load(ctx, scientist, crate, target.Entity)
 	case ActionUnload:
 		return Unload(ctx, scientist, target.Entity)
 	}

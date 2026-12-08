@@ -38,6 +38,12 @@ everything that does not need a window, so it is tested without one:
   the player's body and an npc alike (`npc.Create` gives it). It stays with its body when the
   player switches, and the cooldown of the body entered is cleared. An npc is drawn reaching
   only in the update after it has done something (`world.Interact`).
+- **What is worked at is named** (`world.NameOf`): *Rover*, *Crate* (an object is named for its kind),
+  *Rover door*, *Rover door switch*, *Air lock door*, *Door*, *Door switch*, *Receiving locker*, *Terminal*,
+  *Hole in the wall*, *Fallen scientist*, *Infected scientist*. While the key waits to be pressed the name is
+  drawn over the thing, with a line to it from the player (`drawTarget`), and the open menu has the name over its
+  ring, so that where a rover, its crate, and the switch of its door are all in reach it is clear which one
+  the menu is for.
 - **The rules of the menu.** What the player is shown is `MenuChoices`, and it is built from three
   things, so that the menu shows what is relevant and nothing else:
   1. **A total order of actions** (`actionOrder`), one for every thing there is, so that an action
@@ -92,7 +98,7 @@ everything that does not need a window, so it is tested without one:
   ([rooms.md](./rooms.md#sealing-a-breach)). An object offers `Take`, `Arm`, then `Load`. `Take` is disabled for a
   scientist whose inventory is full, for a charge that is armed, and for a crate, which is too big, and `Arm` for a charge
   that is armed already and for any object that is no charge (a case, a badge, a keycard), so an armed charge is still something to work at and offers
-  nothing that can be done ([world.md](./world.md#charges)). `Load` is enabled for a crate that lies within reach of the hull of a stopped rover with a slot free, and loads it into the nearest such rover (`nearestLoadableRover`), and is disabled for every other object. `Unload` is enabled for a rover that is stopped, carries a crate, and has a side clear to set it down on, and sets down the crate loaded last, and from the menu the client opens the panel of the cargo instead, so that the player chooses the slot (`UnloadAt`, `InteractAtSlot`); an npc told to `Unload` takes the last. The driver can do it from the seat ([world.md](./world.md#the-rover)). Setting one down is
+  nothing that can be done ([world.md](./world.md#charges)). `Load` is enabled for a crate that lies within reach of the hull of a stopped rover with a slot free, and loads it into the nearest such rover (`nearestLoadableRover`), and is disabled for every other object. A rover has its own `Load` too, enabled for the crate on the floor that is nearest its hull within `Tuning.Rover.LoadReach` while it is stopped and has a slot free (`crateToLoad`), so a crate is loaded from the rover's menu as well as its own. `Unload` is enabled for a rover that is stopped, carries a crate, and has a side clear to set it down on, and sets down the crate loaded last, and from the menu the client opens the panel of the cargo instead, so that the player chooses the slot (`UnloadAt`, `InteractAtSlot`); an npc told to `Unload` takes the last. The driver can do it from the seat ([world.md](./world.md#the-rover)). Setting one down is
   not an interaction: nothing is in reach to open the menu on. A fallen scientist offers
   `Loot` alone, which takes as much of what they carried as there is room for, and is
   disabled for a scientist whose inventory is full. An infected scientist offers
