@@ -84,18 +84,27 @@ func (s *lockerPanelSystem) work(player entity.Entity) {
 		return
 	}
 
-	if s.Keyboard.IsKeyNewlyDown(glfw.KeyUp) {
+	// The slots are boxes in rows: left and right step along a row and on to the next, and up and
+	// down step a row, and all of them wrap
+	columns := max(client.PanelView(s.World, panel.Target, player).Columns, 1)
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyLeft) {
 		panel.Slot = (panel.Slot + slots - 1) % slots
 	}
-	if s.Keyboard.IsKeyNewlyDown(glfw.KeyDown) {
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyRight) {
 		panel.Slot = (panel.Slot + 1) % slots
+	}
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyUp) {
+		panel.Slot = (panel.Slot + slots - columns%slots) % slots
+	}
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyDown) {
+		panel.Slot = (panel.Slot + columns) % slots
 	}
 
 	position := s.Mouse.Position()
 	moved := position != panel.Mouse
 	panel.Mouse = position
 
-	overSlot, _ := render.LockerPanelRowAt(position, slots, 0)
+	overSlot := render.PanelSlotAt(position, client.PanelView(s.World, panel.Target, player))
 	if moved && overSlot >= 0 {
 		panel.Slot = overSlot
 	}

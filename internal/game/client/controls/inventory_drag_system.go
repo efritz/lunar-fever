@@ -123,7 +123,7 @@ func (s *inventoryDragSystem) placeAt(player entity.Entity, at math.Vector) (wor
 	}
 
 	target := s.SlotPanel.Target
-	slot, _ := render.LockerPanelRowAt(at, len(client.PanelView(s.World, target, player).Slots), 0)
+	slot := render.PanelSlotAt(at, client.PanelView(s.World, target, player))
 	if slot < 0 {
 		return world.ItemPlace{}, false
 	}

@@ -54,50 +54,64 @@ func (p *SlotPanel) Close() {
 type SlotRow struct {
 	Label  string
 	Filled bool
+
+	// Kind is the kind of object in it, for the color and the letter of its box, when Filled.
+	Kind world.ObjectKind
 }
 
-// SlotView is what a panel draws: a title, the slots, and the names of what the player carries.
+// SlotView is what a panel draws: a title, and the slots as boxes laid out in rows of Columns, each
+// Box units across. What is carried is the inventory at the foot of the window, which is not listed
+// here.
 type SlotView struct {
 	Title   string
 	Slots   []SlotRow
-	Carried []string
+	Columns int
+	Box     float32
 }
 
-// LockerView returns what the panel shows for the locker on the tile of a target, and for what
-// a scientist carries.
-func LockerView(w *world.World, target world.Interactable, scientist entity.Entity) SlotView {
-	view := SlotView{Title: "Receiving locker"}
+// A locker is a grid of small boxes, like the inventory with more of them, and the cargo of a
+// rover a row of large ones, since what it holds is large.
+const (
+	lockerColumns = 4
+	lockerBox     = float32(30)
+	cargoColumns  = 3
+	cargoBox      = float32(52)
+)
 
-	for _, slot := range w.LockerSlots(target.Tile) {
-		row := SlotRow{Label: "Empty"}
-		if slot.Filled {
-			row = SlotRow{Label: objectName(w, slot.Object), Filled: true}
-		}
-
-		view.Slots = append(view.Slots, row)
+// rowOf is the slot of a store as a panel shows it.
+func rowOf(w *world.World, slot world.Slot) SlotRow {
+	if !slot.Filled {
+		return SlotRow{Label: "Empty"}
 	}
 
-	// What is carried is the inventory, which is where it is at the foot of the window and is not
-	// listed here
+	row := SlotRow{Label: objectName(w, slot.Object), Filled: true}
+	if component, ok := w.ObjectComponentManager.GetComponent(slot.Object); ok {
+		row.Kind = component.Kind
+	}
+
+	return row
+}
+
+// LockerView returns what the panel shows for the locker on the tile of a target.
+func LockerView(w *world.World, target world.Interactable, _ entity.Entity) SlotView {
+	view := SlotView{Title: "Receiving locker", Columns: lockerColumns, Box: lockerBox}
+	for _, slot := range w.LockerSlots(target.Tile) {
+		view.Slots = append(view.Slots, rowOf(w, slot))
+	}
+
 	return view
 }
 
-// PanelView returns what the panel shows for the thing it is open on: a locker's slots and what
-// a scientist carries, or the cargo area of a rover (which has nothing to put in from the
-// inventory, and no list of what is carried).
+// PanelView returns what the panel shows for the thing it is open on: a locker's slots, or the
+// cargo area of a rover.
 func PanelView(w *world.World, target world.Interactable, scientist entity.Entity) SlotView {
 	if target.Kind != world.InteractableRover {
 		return LockerView(w, target, scientist)
 	}
 
-	view := SlotView{Title: "Rover cargo"}
+	view := SlotView{Title: "Rover cargo", Columns: cargoColumns, Box: cargoBox}
 	for _, slot := range world.CargoSlots(w, target.Entity) {
-		row := SlotRow{Label: "Empty"}
-		if slot.Filled {
-			row = SlotRow{Label: objectName(w, slot.Object), Filled: true}
-		}
-
-		view.Slots = append(view.Slots, row)
+		view.Slots = append(view.Slots, rowOf(w, slot))
 	}
 
 	return view

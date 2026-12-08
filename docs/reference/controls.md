@@ -39,7 +39,8 @@ or falling shuts it.
 
 | Input                | Does                                                                          | Read in                                      |
 | -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
-| up, down             | select a slot (wraps)                                                         | `controls/locker_panel_system.go`            |
+| left, right          | select a box, along its row and on to the next (wraps)                        | `controls/locker_panel_system.go`            |
+| up, down             | select the box a row up or down (wraps)                                       | the same                                     |
 | enter                | takes out what the selected slot holds, or puts the object carried last in an empty slot | the same                                |
 | mouse                | onto a slot, selects it; a mouse at rest does not take the selection from the keys | the same                                |
 | left click           | on a slot, selects it and does what enter does; held and dragged from a place of the inventory or of the panel to another, moves the object there | the same, `controls/inventory_drag_system.go` |

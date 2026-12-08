@@ -12,93 +12,89 @@ import (
 )
 
 const (
-	// lockerPanelWidth is as wide as the plate of the objective, which it is drawn over.
-	lockerPanelWidth = objectiveHudWidth
-
-	// lockerPanelPad is the room inside the plate, lockerPanelTitleHeight the height of the
-	// title and its rule, lockerPanelRow the height of a row (a slot, or a carried object),
-	// lockerPanelHeader the height of the line that heads the carried objects, and
-	// lockerPanelFooter the height of the line of keys, or of the reason for a refusal, at the
-	// bottom.
+	// lockerPanelPad is the room inside the plate, lockerPanelTitleHeight the height of the title and
+	// its rule, lockerPanelFooter the height of the line at the bottom (the reason for a refusal, or
+	// what is selected), and lockerPanelGap the room between two boxes.
 	lockerPanelPad         = float32(10)
 	lockerPanelTitleHeight = float32(32)
-	lockerPanelRow         = float32(20)
-	lockerPanelHeader      = float32(26)
 	lockerPanelFooter      = float32(24)
+	lockerPanelGap         = float32(6)
 
-	lockerPanelTextScale   = float32(0.3)
-	lockerPanelTitleScale  = float32(0.34)
-	lockerPanelSmallScale  = float32(0.27)
-	lockerPanelIndexWidth  = float32(22)
-	lockerPanelSelectedBar = float32(3)
+	lockerPanelTitleScale = float32(0.34)
+	lockerPanelSmallScale = float32(0.27)
+	lockerPanelBoxScale   = float32(0.3)
+	lockerPanelNumber     = float32(0.2)
+	lockerPanelRule       = float32(2)
 )
 
-// lockerPanelBounds is where the panel of the slots stands, and the one place that says so:
-// the top left corner of the window, as wide as the objective plate, and as tall as it takes
-// for the title, the slots, and what the player carries. It reads nothing of the objective,
-// which it is drawn over while it is open, so that a change to the HUD moves the panel by
-// this function alone.
-func lockerPanelBounds(slots, carried int) math.Rect {
-	height := 2*lockerPanelPad + lockerPanelTitleHeight + float32(slots)*lockerPanelRow + lockerPanelFooter
-	if carried > 0 {
-		height += lockerPanelHeader + float32(carried)*lockerPanelRow
+// panelRows returns how many rows of boxes a view has.
+func panelRows(view client.SlotView) int {
+	if view.Columns <= 0 {
+		return 0
 	}
+
+	return (len(view.Slots) + view.Columns - 1) / view.Columns
+}
+
+// lockerPanelBounds is where the panel of a box stands, and the one place that says so: the top
+// left corner of the window, as wide as its row of boxes needs and no narrower than its title,
+// and as tall as the rows of boxes take. It reads nothing of the objective, which it is drawn over
+// while it is open, so that a change to the HUD moves the panel by this function alone.
+func lockerPanelBounds(view client.SlotView) math.Rect {
+	across := float32(view.Columns)*(view.Box+lockerPanelGap) - lockerPanelGap
+	down := float32(panelRows(view))*(view.Box+lockerPanelGap) - lockerPanelGap
+
+	width := max(across+2*lockerPanelPad, 190)
+	height := 2*lockerPanelPad + lockerPanelTitleHeight + max(down, 0) + lockerPanelFooter
 
 	return math.Rect{
 		Min: math.Vector{X: healthHudMargin, Y: healthHudMargin},
-		Max: math.Vector{X: healthHudMargin + lockerPanelWidth, Y: healthHudMargin + height},
+		Max: math.Vector{X: healthHudMargin + width, Y: healthHudMargin + height},
 	}
 }
 
-// lockerPanelSlotRow is the row of the slot at an index, which is where the mouse chooses it.
-func lockerPanelSlotRow(bounds math.Rect, slot int) math.Rect {
-	top := bounds.Min.Y + lockerPanelPad + lockerPanelTitleHeight + float32(slot)*lockerPanelRow
+// lockerPanelBox is the box of the slot at an index, which is where the mouse chooses it.
+func lockerPanelBox(bounds math.Rect, view client.SlotView, slot int) math.Rect {
+	column, row := slot%view.Columns, slot/view.Columns
+	left := bounds.Min.X + lockerPanelPad + float32(column)*(view.Box+lockerPanelGap)
+	top := bounds.Min.Y + lockerPanelPad + lockerPanelTitleHeight + float32(row)*(view.Box+lockerPanelGap)
 
 	return math.Rect{
-		Min: math.Vector{X: bounds.Min.X, Y: top},
-		Max: math.Vector{X: bounds.Max.X, Y: top + lockerPanelRow},
+		Min: math.Vector{X: left, Y: top},
+		Max: math.Vector{X: left + view.Box, Y: top + view.Box},
 	}
 }
 
-// lockerPanelCarriedRow is the row of the carried object at an index.
-func lockerPanelCarriedRow(bounds math.Rect, slots, carried int) math.Rect {
-	top := bounds.Min.Y + lockerPanelPad + lockerPanelTitleHeight + float32(slots)*lockerPanelRow +
-		lockerPanelHeader + float32(carried)*lockerPanelRow
-
-	return math.Rect{
-		Min: math.Vector{X: bounds.Min.X, Y: top},
-		Max: math.Vector{X: bounds.Max.X, Y: top + lockerPanelRow},
+// PanelSlotAt says which slot of a panel of a view a point of the window is over, or -1 over none,
+// which is the rest of the panel and outside it.
+func PanelSlotAt(point math.Vector, view client.SlotView) int {
+	if view.Columns <= 0 {
+		return -1
 	}
-}
 
-// LockerPanelRowAt says what a point of the window is over in a panel of that many slots over
-// that many carried objects: the index of a slot, or the index of a carried object. Neither
-// is set (-1) over the rest of the panel and outside it.
-func LockerPanelRowAt(point math.Vector, slots, carried int) (slot, object int) {
-	bounds := lockerPanelBounds(slots, carried)
+	bounds := lockerPanelBounds(view)
 	if !contains(bounds, point) {
-		return -1, -1
+		return -1
 	}
 
-	for i := range slots {
-		if contains(lockerPanelSlotRow(bounds, i), point) {
-			return i, -1
+	for i := range view.Slots {
+		if contains(lockerPanelBox(bounds, view, i), point) {
+			return i
 		}
 	}
 
-	for i := range carried {
-		if contains(lockerPanelCarriedRow(bounds, slots, i), point) {
-			return -1, i
-		}
-	}
-
-	return -1, -1
+	return -1
 }
 
-// LockerPanelContains returns true if a point of the window is on the panel, which is where a
-// click is the panel's and not the game's.
-func LockerPanelContains(point math.Vector, slots, carried int) bool {
-	return contains(lockerPanelBounds(slots, carried), point)
+// PanelSlotCenter returns the middle of the box of a slot of a panel in the window.
+func PanelSlotCenter(view client.SlotView, slot int) math.Vector {
+	return lockerPanelBox(lockerPanelBounds(view), view, slot).Center()
+}
+
+// PanelContains returns true if a point of the window is on the panel, which is where a click is
+// the panel's and not the game's.
+func PanelContains(point math.Vector, view client.SlotView) bool {
+	return contains(lockerPanelBounds(view), point)
 }
 
 func contains(r math.Rect, p math.Vector) bool {
@@ -123,14 +119,17 @@ func (s *lockerPanelRenderSystem) Process(elapsedMs int64) {
 	}
 
 	for _, player := range s.PlayerCollection.Entities() {
-		drawSlotPanel(s.SpriteBatch, s.Font, panel, client.PanelView(s.World, panel.Target, player))
+		s.drawSlotPanel(panel, client.PanelView(s.World, panel.Target, player))
 		return
 	}
 }
 
-// drawSlotPanel draws a panel over a list of slots and a title, whatever holds them.
-func drawSlotPanel(sb *rendering.SpriteBatch, font *rendering.Font, panel *client.SlotPanel, view client.SlotView) {
-	bounds := lockerPanelBounds(len(view.Slots), len(view.Carried))
+// drawSlotPanel draws a panel of boxes and a title, whatever holds them: the same boxes as the
+// inventory has, in the number, size, and layout of what holds them, a letter and the color of the
+// kind of what is in one, and the one that is selected framed.
+func (s *lockerPanelRenderSystem) drawSlotPanel(panel *client.SlotPanel, view client.SlotView) {
+	sb, font := s.SpriteBatch, s.Font
+	bounds := lockerPanelBounds(view)
 	width := bounds.Max.X - bounds.Min.X
 	textX := bounds.Min.X + lockerPanelPad
 
@@ -142,61 +141,62 @@ func drawSlotPanel(sb *rendering.SpriteBatch, font *rendering.Font, panel *clien
 	titleY := bounds.Min.Y + lockerPanelPad + 18
 	sb.DrawText(font, textX, titleY, title,
 		rendering.WithTextScale(lockerPanelTitleScale), rendering.WithTextColor(menu.TextColor(1)))
-	sb.FillRect(textX, titleY+6, font.Width(title, lockerPanelTitleScale), 2, menu.FeverColor(1))
+	sb.FillRect(textX, titleY+6, font.Width(title, lockerPanelTitleScale), lockerPanelRule, menu.FeverColor(1))
 
+	over := PanelSlotAt(s.Mouse.Position(), view)
 	for i, slot := range view.Slots {
-		row := lockerPanelSlotRow(bounds, i)
-		color := menu.DimTextColor(1)
+		box := lockerPanelBox(bounds, view, i)
+		fillRect(sb, box, healthBarBacking)
+
 		if slot.Filled {
-			color = menu.TextColor(1)
+			inner := math.Rect{
+				Min: box.Min.Add(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
+				Max: box.Max.Sub(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
+			}
+			fillRect(sb, inner, objectColor(slot.Kind))
+
+			letter := objectLetter(slot.Kind)
+			letterWidth := font.Width(letter, lockerPanelBoxScale)
+			sb.DrawText(font, box.Center().X-letterWidth/2, box.Center().Y+4, letter,
+				rendering.WithTextScale(lockerPanelBoxScale), rendering.WithTextColor(inventoryLetterColor))
 		}
 
-		x := textX
-		if i == panel.Slot {
-			color = menu.FeverColor(1)
-			x += 6
-			fillRect(sb, row, menu.HighlightColor(1))
-			sb.FillRect(row.Min.X, row.Min.Y, lockerPanelSelectedBar, lockerPanelRow, menu.FeverColor(1))
+		sb.DrawText(font, box.Min.X+2, box.Min.Y+9, strconv.Itoa(i+1),
+			rendering.WithTextScale(lockerPanelNumber), rendering.WithTextColor(menu.DimTextColor(1)))
+
+		switch {
+		case s.Drag.Active && s.Drag.Moved && i == over:
+			frameRect(sb, box, 3, inventoryTargetColor)
+		case i == panel.Slot:
+			frameRect(sb, box, 2, menu.FeverColor(1))
 		}
-
-		baseline := row.Min.Y + lockerPanelRow*0.7
-		sb.DrawText(font, x, baseline, strconv.Itoa(i+1),
-			rendering.WithTextScale(lockerPanelTextScale), rendering.WithTextColor(menu.DimTextColor(1)))
-		sb.DrawText(font, x+lockerPanelIndexWidth, baseline,
-			menu.Fit(font, slot.Label, lockerPanelTextScale, width-2*lockerPanelPad-lockerPanelIndexWidth),
-			rendering.WithTextScale(lockerPanelTextScale), rendering.WithTextColor(color))
-	}
-
-	if len(view.Carried) > 0 {
-		header := lockerPanelCarriedRow(bounds, len(view.Slots), 0).Min.Y - lockerPanelHeader*0.4
-		sb.DrawText(font, textX, header, "CARRYING",
-			rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(menu.DimTextColor(1)))
-	}
-
-	for i, name := range view.Carried {
-		row := lockerPanelCarriedRow(bounds, len(view.Slots), i)
-		color := menu.TextColor(1)
-		if i == panel.Carried {
-			color = menu.NoteColor(1)
-			sb.FillRect(row.Min.X, row.Min.Y+4, lockerPanelSelectedBar, lockerPanelRow-8, menu.NoteColor(1))
-		}
-
-		sb.DrawText(font, textX+6, row.Min.Y+lockerPanelRow*0.7, name,
-			rendering.WithTextScale(lockerPanelTextScale), rendering.WithTextColor(color))
 	}
 
 	footer := bounds.Max.Y - lockerPanelPad
+	text, color := panelFooter(panel, view), menu.DimTextColor(0.8)
 	if panel.Notice != "" {
-		sb.DrawText(font, textX, footer, menu.Fit(font, panel.Notice, lockerPanelSmallScale, width-2*lockerPanelPad),
-			rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(menu.ErrorColor(1)))
-	} else {
-		sb.DrawText(font, textX, footer, menu.Fit(font, slotPanelKeys, lockerPanelSmallScale, width-2*lockerPanelPad),
-			rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(menu.DimTextColor(0.8)))
+		color = menu.ErrorColor(1)
 	}
+	sb.DrawText(font, textX, footer, menu.Fit(font, text, lockerPanelSmallScale, width-2*lockerPanelPad),
+		rendering.WithTextScale(lockerPanelSmallScale), rendering.WithTextColor(color))
 
 	sb.End()
 }
 
-// slotPanelKeys is the line at the foot of a panel that says what works it: what is carried is
-// the inventory at the foot of the window, which is lit while the panel is up.
-const slotPanelKeys = "Drag to move, Enter acts, Esc shuts"
+// panelFooter is the line at the foot of a panel: why the last thing asked was refused, or else
+// what the selected box holds and how the panel is worked.
+func panelFooter(panel *client.SlotPanel, view client.SlotView) string {
+	if panel.Notice != "" {
+		return panel.Notice
+	}
+
+	if panel.Slot >= 0 && panel.Slot < len(view.Slots) {
+		return strconv.Itoa(panel.Slot+1) + ": " + view.Slots[panel.Slot].Label + ". " + slotPanelKeys
+	}
+
+	return slotPanelKeys
+}
+
+// slotPanelKeys is what works a panel: what is carried is the inventory at the foot of the window,
+// which is lit while the panel is up.
+const slotPanelKeys = "Drag to move, Esc shuts"

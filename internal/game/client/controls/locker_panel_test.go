@@ -150,20 +150,10 @@ func (g *panelGame) walkAway() {
 	physics.Body.Position = maps.TileCenter(0, 0)
 }
 
-// pointOnSlot returns a point of the window over a slot of the panel, which is found by
-// looking: where the rows are is the render package's to say.
-func pointOnSlot(t *testing.T, slots, carried, slot int) math.Vector {
-	t.Helper()
-
-	for y := float32(0); y < 500; y++ {
-		point := math.Vector{X: 40, Y: y}
-		if over, _ := render.LockerPanelRowAt(point, slots, carried); over == slot {
-			return point
-		}
-	}
-
-	require.Fail(t, "no point of the panel is over the slot")
-	return math.Vector{}
+// pointOnSlot returns a point of the window over a slot of the panel that is open, which is the
+// middle of its box.
+func (g *panelGame) pointOnSlot(slot int) math.Vector {
+	return render.PanelSlotCenter(client.PanelView(g.ctx.World, g.ctx.SlotPanel.Target, g.player), slot)
 }
 
 func TestLockerPanelOpensAtALockerAndNotElsewhere(t *testing.T) {
@@ -215,28 +205,27 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
-	slots := len(g.slots())
 
 	// A click on the second slot takes the case out
 	cooldown, ok := g.ctx.InteractionComponentManager.GetComponent(g.player)
 	require.True(t, ok)
-	g.click(pointOnSlot(t, slots, 0, 1))
+	g.click(g.pointOnSlot(1))
 	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
 	assert.Equal(t, []string{"Beacon", "Keycard", "Case"}, g.carried())
 	assert.Positive(t, cooldown.CooldownTimer, "choosing a slot is an interaction like any other")
 	assert.True(t, g.ctx.SlotPanel.Open(), "the panel stays up through the cooldown")
 
 	// Another before the cooldown is over is refused, and says so
-	g.click(pointOnSlot(t, slots, 0, 2))
+	g.click(g.pointOnSlot(2))
 	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
 	assert.NotEmpty(t, g.ctx.SlotPanel.Notice)
 
 	// The keys: down onto the empty fourth slot's neighbor, and enter puts the last carried in
 	g.wait()
 	g.ctx.SlotPanel.Slot = 0
-	g.tap(glfw.KeyDown)
-	g.tap(glfw.KeyDown)
-	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyRight)
+	g.tap(glfw.KeyRight)
+	g.tap(glfw.KeyRight)
 	assert.Equal(t, 3, g.ctx.SlotPanel.Slot)
 
 	g.tap(glfw.KeyEnter)
@@ -246,12 +235,12 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	// Enter on a filled slot takes it out
 	g.wait()
-	g.tap(glfw.KeyUp)
-	g.tap(glfw.KeyUp)
+	g.tap(glfw.KeyLeft)
+	g.tap(glfw.KeyLeft)
 	require.Equal(t, 1, g.ctx.SlotPanel.Slot)
-	g.tap(glfw.KeyUp)
+	g.tap(glfw.KeyLeft)
 	assert.Equal(t, 0, g.ctx.SlotPanel.Slot)
-	g.tap(glfw.KeyUp)
+	g.tap(glfw.KeyLeft)
 	assert.Equal(t, 7, g.ctx.SlotPanel.Slot, "the selection wraps")
 
 	g.ctx.SlotPanel.Slot = 2
@@ -355,7 +344,7 @@ func TestPlayerChoosesWhichCrateToUnloadFromTheRoversPanel(t *testing.T) {
 	view := client.PanelView(g.ctx.World, g.ctx.SlotPanel.Target, g.player)
 	assert.Equal(t, "Rover cargo", view.Title)
 	assert.Len(t, view.Slots, 2)
-	assert.Empty(t, view.Carried)
+	assert.Equal(t, 3, view.Columns, "the cargo is a row of large boxes")
 
 	// The second slot holds the crate loaded last: choose the first, and take that one out
 	g.tap(glfw.KeyDown)
@@ -372,4 +361,23 @@ func TestPlayerChoosesWhichCrateToUnloadFromTheRoversPanel(t *testing.T) {
 	g.wait()
 	g.tap(glfw.KeyEnter)
 	assert.Equal(t, "Nothing is in that slot.", g.ctx.SlotPanel.Notice)
+}
+
+// The slots of a locker are boxes in rows, and up and down step a row where left and right step a box.
+func TestLockerPanelStepsAlongRowsAndDownThem(t *testing.T) {
+	g := newPanelGame(t)
+	g.wait()
+	g.openPanel()
+	require.True(t, g.ctx.SlotPanel.Open())
+	columns := client.PanelView(g.ctx.World, g.ctx.SlotPanel.Target, g.player).Columns
+	require.Equal(t, 4, columns)
+
+	g.tap(glfw.KeyDown)
+	assert.Equal(t, 4, g.ctx.SlotPanel.Slot, "a row down")
+	g.tap(glfw.KeyDown)
+	assert.Equal(t, 0, g.ctx.SlotPanel.Slot, "wrapping")
+	g.tap(glfw.KeyRight)
+	assert.Equal(t, 1, g.ctx.SlotPanel.Slot)
+	g.tap(glfw.KeyUp)
+	assert.Equal(t, 5, g.ctx.SlotPanel.Slot)
 }

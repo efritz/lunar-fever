@@ -140,8 +140,28 @@ func (r *BaseRenderer) drawTiles(tileMap *maps.TileMap, visible maps.TileRange, 
 	}
 }
 
-// drawFixtures draws every fixture whose top left tile is in view.
+// fixtureScan returns the tiles to look for the anchors of fixtures in, to draw every fixture that
+// shows in a range of tiles: a fixture is kept at its top left tile and reaches right and down
+// from it, so one whose top left is off the top or the left of the view still shows, and the
+// range reaches back as far as the largest fixture does.
+func fixtureScan(visible maps.TileRange) maps.TileRange {
+	reachCols, reachRows := 0, 0
+	for _, fixture := range maps.Fixtures {
+		reachCols = max(reachCols, fixture.TileWidth-1)
+		reachRows = max(reachRows, fixture.TileHeight-1)
+	}
+
+	visible.StartCol = max(0, visible.StartCol-reachCols)
+	visible.StartRow = max(0, visible.StartRow-reachRows)
+
+	return visible
+}
+
+// drawFixtures draws every fixture that shows in the tiles in view, which includes one whose top
+// left tile is not (fixtureScan).
 func (r *BaseRenderer) drawFixtures(tileMap *maps.TileMap, visible maps.TileRange) {
+	visible = fixtureScan(visible)
+
 	for col := visible.StartCol; col < visible.EndCol; col++ {
 		for row := visible.StartRow; row < visible.EndRow; row++ {
 			if fixture, ok := tileMap.GetFixture(row, col); ok {

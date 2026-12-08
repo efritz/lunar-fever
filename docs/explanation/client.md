@@ -281,13 +281,15 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
-  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it) opens it, and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its slots, and no list of what is carried; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it lists the title, the eight slots (the kind of the object, or
-  *Empty*) with one selected, and no list of what the player carries: that is the inventory at the foot of the window, which is lit
+  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it) opens it, and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its boxes, large ones; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it shows the title and the slots as **boxes like those of the inventory** (`SlotView`: `Columns` and `Box` give the
+  layout, which is for a locker eight small boxes in two rows of four, and for the cargo of a rover a row of
+  large ones), each with the color and the letter of the kind it holds and its number in the corner, and the
+  selected one framed. What the player carries is the inventory at the foot of the window, not listed here, which is lit
   while the panel is up. It is an overlay
   of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
   terminal, and no backdrop covers the window. It is in the look of the menus (their palette and
   `menu.Fit`).
-  - **Choosing.** Up and down select a slot and wrap, and
+  - **Choosing.** Left and right select a box and wrap, up and down a row of boxes, and
     enter acts: it takes out what a filled slot holds, and puts the object carried last in an empty one. A mouse that
     moves onto a slot selects it (one at rest does not take the selection from the keys), and a click on a
     slot (a press and a release with no drag between) selects it and acts.

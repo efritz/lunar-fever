@@ -64,16 +64,15 @@ func TestObjectsAreDraggedBetweenTheInventoryAndALockerWhileItsPanelIsOpen(t *te
 	// With no panel up, a place of a locker is nothing
 	g.openPanel()
 	require.True(t, g.ctx.SlotPanel.Open())
-	slots := len(g.slots())
 
 	// Into the sixth slot of the locker, and not the first free one
-	g.drag(render.InventorySlotCenter(0), pointOnSlot(t, slots, 0, 5))
+	g.drag(render.InventorySlotCenter(0), g.pointOnSlot(5))
 	assert.Equal(t, []string{"", "", "", "", "", "Case", "", ""}, g.slots())
 	assert.Zero(t, inventory.Count())
 	assert.Empty(t, g.ctx.SlotPanel.Notice)
 
 	// And out of it, into the third place of the inventory
-	g.drag(pointOnSlot(t, slots, 0, 5), render.InventorySlotCenter(2))
+	g.drag(g.pointOnSlot(5), render.InventorySlotCenter(2))
 	assert.Equal(t, []string{"", "", "", "", "", "", "", ""}, g.slots())
 	assert.Equal(t, []string{"Case"}, g.carried())
 	assert.Equal(t, 2, inventory.IndexOf(inventory.Items[2]))
@@ -84,7 +83,7 @@ func TestObjectsAreDraggedBetweenTheInventoryAndALockerWhileItsPanelIsOpen(t *te
 
 	g.tap(glfw.KeyEscape)
 	require.False(t, g.ctx.SlotPanel.Open())
-	g.drag(render.InventorySlotCenter(2), pointOnSlot(t, slots, 0, 1))
+	g.drag(render.InventorySlotCenter(2), g.pointOnSlot(1))
 	assert.Equal(t, []string{"Case"}, g.carried())
 }
 
