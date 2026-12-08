@@ -370,6 +370,8 @@ type slotPick struct {
 // actAtLockerSlot does Put in or Take out at the slot that was chosen.
 func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, pick slotPick) bool {
 	switch action {
+	case ActionUnload:
+		return UnloadAt(ctx, scientist, target.Entity, pick.slot)
 	case ActionStow:
 		return StowAt(ctx, scientist, target.Tile, pick.object, pick.slot)
 	case ActionRetrieve:
@@ -380,13 +382,15 @@ func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, a
 }
 
 // InteractAtSlot is Interact at a receiving locker, for Put in or Take out at the slot a caller
-// chose: Put in puts the object they chose, which must be one the scientist carries, in the
+// chose (and at a rover, for Unload of a slot): Put in puts the object they chose, which must be one the scientist carries, in the
 // slot, and Take out takes out what the slot holds (object is not asked). It checks what
 // Interact does (the scientist is alive, over its cooldown, and in reach of the locker), and
 // that the locker offers the action (`lockerWork`), and then that the slot fits. It returns false, does nothing,
 // and costs no cooldown for any other action or kind of thing and for a slot that does not fit.
 func InteractAtSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, slot int, object entity.Entity) bool {
-	if target.Kind != InteractableLocker || (action != ActionStow && action != ActionRetrieve) {
+	atLocker := target.Kind == InteractableLocker && (action == ActionStow || action == ActionRetrieve)
+	atRover := target.Kind == InteractableRover && action == ActionUnload
+	if !atLocker && !atRover {
 		return false
 	}
 

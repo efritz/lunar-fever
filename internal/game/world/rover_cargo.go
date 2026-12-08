@@ -112,17 +112,40 @@ func Load(ctx *World, scientist, crate, rover entity.Entity) bool {
 }
 
 // CanUnload returns true if a scientist can unload a rover: they are up, the rover is stopped
-// and carries a crate, and some side of it is clear to set the crate down on.
+// and carries a crate, and some side of it is clear to set the crate loaded last down on.
 func CanUnload(ctx *World, scientist, rover entity.Entity) bool {
-	_, ok := unloadSpot(ctx, scientist, rover)
+	slot, ok := lastLoaded(ctx, rover)
+	return ok && CanUnloadAt(ctx, scientist, rover, slot)
+}
+
+// CanUnloadAt is CanUnload for the crate in a slot.
+func CanUnloadAt(ctx *World, scientist, rover entity.Entity, slot int) bool {
+	_, ok := unloadSpot(ctx, scientist, rover, slot)
 	return ok
+}
+
+// lastLoaded returns the last filled slot of the cargo area of a rover.
+func lastLoaded(ctx *World, rover entity.Entity) (int, bool) {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok {
+		return 0, false
+	}
+
+	return roverComponent.Cargo.LastFilled()
 }
 
 // Unload sets the crate that was loaded last down beside a rover, on the first side that is
 // clear (unloadSpot). It returns false, and does nothing, if the scientist cannot unload it
 // (CanUnload).
 func Unload(ctx *World, scientist, rover entity.Entity) bool {
-	spot, ok := unloadSpot(ctx, scientist, rover)
+	slot, ok := lastLoaded(ctx, rover)
+	return ok && UnloadAt(ctx, scientist, rover, slot)
+}
+
+// UnloadAt sets the crate in a slot of the cargo area of a rover down beside it. It returns
+// false, and does nothing, if the scientist cannot (CanUnloadAt).
+func UnloadAt(ctx *World, scientist, rover entity.Entity, slot int) bool {
+	spot, ok := unloadSpot(ctx, scientist, rover, slot)
 	if !ok {
 		return false
 	}
@@ -132,18 +155,13 @@ func Unload(ctx *World, scientist, rover entity.Entity) bool {
 		return false
 	}
 
-	last, ok := roverComponent.Cargo.LastFilled()
-	if !ok {
-		return false
-	}
-
-	loaded, _ := roverComponent.Cargo.At(last)
+	loaded, _ := roverComponent.Cargo.At(slot)
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(loaded)
 	if !ok {
 		return false
 	}
 
-	roverComponent.Cargo.Take(last)
+	roverComponent.Cargo.Take(slot)
 	objectComponent.Carried = false
 	ctx.PhysicsComponentManager.AddComponent(loaded, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
 
@@ -153,19 +171,14 @@ func Unload(ctx *World, scientist, rover entity.Entity) bool {
 	return true
 }
 
-// unloadSpot returns where the crate loaded last would be set down: beside the first of the
+// unloadSpot returns where the crate in a slot would be set down: beside the first of the
 // left, the right, the back, and the front of the rover that nothing is in the way of, in the
 // order that exitSpot tries them, so that the result is the same every time. The flag is false
 // if the rover carries nothing, is rolling, or every side is taken, or the scientist has
 // fallen.
-func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) {
+func unloadSpot(ctx *World, scientist, rover entity.Entity, slot int) (math.Vector, bool) {
 	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
 	if !ok || ctx.Fallen(scientist) {
-		return math.Vector{}, false
-	}
-
-	last, ok := roverComponent.Cargo.LastFilled()
-	if !ok {
 		return math.Vector{}, false
 	}
 
@@ -179,7 +192,11 @@ func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) 
 		return math.Vector{}, false
 	}
 
-	loaded, _ := roverComponent.Cargo.At(last)
+	loaded, filled := roverComponent.Cargo.At(slot)
+	if !filled {
+		return math.Vector{}, false
+	}
+
 	crate, ok := ctx.ObjectComponentManager.GetComponent(loaded)
 	if !ok {
 		return math.Vector{}, false

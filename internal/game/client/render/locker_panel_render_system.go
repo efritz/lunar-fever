@@ -121,7 +121,7 @@ func (s *lockerPanelRenderSystem) Process(elapsedMs int64) {
 	}
 
 	for _, player := range s.PlayerCollection.Entities() {
-		drawSlotPanel(s.SpriteBatch, s.Font, panel, client.LockerView(s.World, panel.Target, player))
+		drawSlotPanel(s.SpriteBatch, s.Font, panel, client.PanelView(s.World, panel.Target, player))
 		return
 	}
 }

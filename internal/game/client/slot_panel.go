@@ -17,7 +17,7 @@ import (
 type SlotPanel struct {
 	open bool
 
-	// Target is the thing it was opened on, a receiving locker.
+	// Target is the thing it was opened on, a receiving locker or a rover.
 	Target world.Interactable
 
 	// Slot is the selected slot, and Carried the index of the selected object among those the
@@ -79,6 +79,27 @@ func LockerView(w *world.World, target world.Interactable, scientist entity.Enti
 
 	for _, object := range CarriedBy(w, scientist) {
 		view.Carried = append(view.Carried, objectName(w, object))
+	}
+
+	return view
+}
+
+// PanelView returns what the panel shows for the thing it is open on: a locker's slots and what
+// a scientist carries, or the cargo area of a rover (which has nothing to put in from the
+// inventory, and no list of what is carried).
+func PanelView(w *world.World, target world.Interactable, scientist entity.Entity) SlotView {
+	if target.Kind != world.InteractableRover {
+		return LockerView(w, target, scientist)
+	}
+
+	view := SlotView{Title: "Rover cargo"}
+	for _, slot := range world.CargoSlots(w, target.Entity) {
+		row := SlotRow{Label: "Empty"}
+		if slot.Filled {
+			row = SlotRow{Label: objectName(w, slot.Object), Filled: true}
+		}
+
+		view.Slots = append(view.Slots, row)
 	}
 
 	return view

@@ -2,7 +2,7 @@
 
 For: the feature **Inventory** in [goals.md](../goals.md), *stated* by the owner on 2026-12-07
 ("Make an 'inventory' system a goal with its own locker/rover sub-plans"). It is the umbrella of
-a plan that exists, [rover-storage.md](./rover-storage.md), and the locker slots, which are built
+a plan that exists, rover storage ([world.md](../../docs/explanation/world.md#the-rover)), and the locker slots, which are built
 ([interaction.md](../../docs/explanation/interaction.md)),
 and it touches two more, [space-suits.md](./space-suits.md) and [npc-routines.md](./npc-routines.md).
 
@@ -14,7 +14,7 @@ on, and is deleted in the commit that finishes the work, after what it establish
 
 **This plan does not repeat its parts.** What a locker slot is, and the panel, are
 built ([interaction.md](../../docs/explanation/interaction.md), [client.md](../../docs/explanation/client.md)); what a crate and a cargo area are is
-[rover-storage.md](./rover-storage.md). This plan holds what the parts share, the body's own
+rover storage ([world.md](../../docs/explanation/world.md#the-rover)). This plan holds what the parts share, the body's own
 inventory, the HUD, and the order they land in.
 
 ## Goal
@@ -52,8 +52,9 @@ overlay and its console, the menus), and [conventions.md](../../docs/reference/c
   `World.LockerSlots`, `InteractAtSlot`, and `npc.TellAtSlot`
   ([interaction.md](../../docs/explanation/interaction.md)). The slots belong to a `Locker`
   record that is found by a tile.
-- **The rover** (`rover.go`, `rover_component.go`) has no storage. [rover-storage.md](./rover-storage.md)
-  is a draft that gives it a cargo area for large objects.
+- **The rover** (`rover.go`, `rover_component.go`, `rover_cargo.go`) carries large objects in a `SlotStore` of
+  `Tuning.Rover.CargoSlots` slots ([world.md](../../docs/explanation/world.md#the-rover)), and its panel
+  is the locker panel over it.
 - **The terminal** (`terminal.go`) is the one other fixture with a panel, and its reading is
   kept as `world.TerminalReading`; it holds nothing, so it is the precedent for a panel that
   belongs to a fixture and not for a store.
@@ -90,7 +91,7 @@ A plan that adds a place adds it to `PlacesOf` and its moves to the scripted run
 needs no change. The existing locker test is changed to call the helper, which it does not
 today, in milestone 1.
 
-**The store.** [rover-storage.md](./rover-storage.md) asks three things of the locker slots
+**The store.** The rover storage that is built asked three things of the locker slots
 (*what it needs of the locker slots*), and this plan makes them one interface, so that neither
 plan waits for the other to be designed:
 
@@ -124,9 +125,9 @@ only what is in none of them. **The parts and the order they should land in** ar
 | # | Part                                                       | State, 2026-12-07                                              | Waits for                                                  |
 | - | ---------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
 | 1 | The world side of locker slots                             | Done (built)                                                   | Nothing.                                                   |
-| 2 | **Umbrella milestone 1**: the store, size, and one-place test | Not started                                                 | Item size: rover-storage milestone 1, which can go now.    |
+| 2 | **Umbrella milestone 1**: the store, size, and one-place test | Done (built)                                                 | Nothing.                                                   |
 | 3 | The locker panel                                           | Done (built)                                                    | Written against a title and a list of slots; it takes a store (umbrella 1) late. |
-| 4 | Rover storage                                              | Drafted ([rover-storage.md](./rover-storage.md)); its first five milestones build on the inventory as it is | Its cargo uses the store (umbrella 1) and its slot choice the panel (3). |
+| 4 | Rover storage                                              | Done (built), with its panel                                   | Nothing.                                                   |
 | 5 | A rack for suits                                           | Drafted ([space-suits.md](./space-suits.md)), the rack the last of its milestones | The store (umbrella 1), and the panel (3), if it wants to show its slots. |
 | 6 | **Umbrella milestone 2**: the body's inventory joins       | Not started                                                    | The panel (3), and space-suits' worn suit, so that it is moved once. |
 | 7 | **Umbrella milestone 3**: sprites in the HUD               | Not started                                                    | Art, which is a placeholder to start with; nothing else.   |
@@ -139,7 +140,7 @@ the locker as it is and are not on this list; they get chosen slots from `npc.Te
    above, `Locker` holding one in place of its `[]LockerSlot` (behavior unchanged: the tests of
    the locker pass as they are), `World.PlacesOf`, and `assertEachObjectInOnePlace`, used by the
    locker's scripted run. The interface is written down in
-   [rover-storage.md](./rover-storage.md) by changing its
+   the plans that use it by changing their
    draft in the commit that lands it ([README.md](../README.md)): what each plan now calls
    it. Check: `slot_store_test.go` puts, takes, refuses by rule, and refuses a full or out of range
    slot, for a store of small only and a store of large only; a test that adds a fake third place
@@ -252,7 +253,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 - 2026-12-07: the locker's scripted test of the invariant names its three places by hand; a fourth
   place would have to be added in the test itself. That is what `PlacesOf` ends. Found by reading
   `locker_slots_test.go` and the *Where a thing is kept* paragraph of
-  [rover-storage.md](./rover-storage.md).
+  rover storage ([world.md](../../docs/explanation/world.md#the-rover)).
 
 ## Where it went in docs
 

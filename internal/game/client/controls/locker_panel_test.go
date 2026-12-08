@@ -331,3 +331,43 @@ func TestTheRingOfALockerHasOneChoiceThatOpensThePanel(t *testing.T) {
 	assert.Equal(t, lockerTile, g.ctx.SlotPanel.Target.Tile)
 	assert.Equal(t, []string{"", "Case", "", "", "", "", "", ""}, g.slots(), "nothing was done to the slots")
 }
+
+// The player opens the panel at a rover and takes out the crate of the slot they choose, and
+// not the one that was loaded last.
+func TestPlayerChoosesWhichCrateToUnloadFromTheRoversPanel(t *testing.T) {
+	g := newPanelGame(t)
+	playerBody, ok := g.ctx.PhysicsComponentManager.GetComponent(g.player)
+	require.True(t, ok)
+
+	rover := world.CreateRover(g.ctx.World, playerBody.Body.Position.Add(math.Vector{X: -140}))
+	g.ctx.BodyIndex.Refresh()
+	require.True(t, g.ctx.LoadNew(rover, world.ObjectCrate))
+	require.True(t, g.ctx.LoadNew(rover, world.ObjectCrate))
+	first := world.Cargo(g.ctx.World, rover)[0]
+
+	g.wait()
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+	require.Equal(t, world.InteractableRover, g.ctx.SlotPanel.Target.Kind)
+
+	view := client.PanelView(g.ctx.World, g.ctx.SlotPanel.Target, g.player)
+	assert.Equal(t, "Rover cargo", view.Title)
+	assert.Len(t, view.Slots, 2)
+	assert.Empty(t, view.Carried)
+
+	// The second slot holds the crate loaded last: choose the first, and take that one out
+	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyUp)
+	require.Equal(t, 0, g.ctx.SlotPanel.Slot)
+	g.tap(glfw.KeyEnter)
+
+	assert.Len(t, world.Cargo(g.ctx.World, rover), 1)
+	assert.NotContains(t, world.Cargo(g.ctx.World, rover), first, "the one chosen was taken")
+	assert.True(t, g.ctx.PhysicsComponentManager.HasComponent(first), "and lies on the floor")
+	assert.Empty(t, g.ctx.SlotPanel.Notice)
+
+	// Nothing is in the slot now
+	g.wait()
+	g.tap(glfw.KeyEnter)
+	assert.Equal(t, "Nothing is in that slot.", g.ctx.SlotPanel.Notice)
+}

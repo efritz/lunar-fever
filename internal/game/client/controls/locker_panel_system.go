@@ -9,7 +9,8 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 )
 
-// lockerPanelKey opens the panel of a locker's slots, and shuts it again.
+// lockerPanelKey opens the panel of the slots of a locker or of the cargo of a rover, and shuts it
+// again.
 const lockerPanelKey = glfw.KeyR
 
 // lockerPanelSystem opens the panel of the slots of the locker in the player's reach when
@@ -40,7 +41,7 @@ func (s *lockerPanelSystem) Process(_ int64) {
 	player := players[0]
 	if !s.SlotPanel.Open() {
 		if s.Keyboard.IsKeyNewlyDown(lockerPanelKey) && s.Reach.Found &&
-			s.Reach.Target.Kind == world.InteractableLocker && !s.InteractionMenu.Open() {
+			(s.Reach.Target.Kind == world.InteractableLocker || s.Reach.Target.Kind == world.InteractableRover) && !s.InteractionMenu.Open() {
 			s.SlotPanel.Show(s.Reach.Target, len(client.CarriedBy(s.World, player)), s.Mouse.Position())
 		}
 
@@ -76,8 +77,12 @@ func (s *lockerPanelSystem) inReach(player entity.Entity) (world.Interactable, b
 // work moves the selection by the keys and the mouse and does what enter or a click asks.
 func (s *lockerPanelSystem) work(player entity.Entity) {
 	panel := s.SlotPanel
-	slots := len(s.LockerSlots(panel.Target.Tile))
+	slots := len(client.PanelView(s.World, panel.Target, player).Slots)
 	carried := client.CarriedBy(s.World, player)
+	if panel.Target.Kind == world.InteractableRover {
+		// Nothing is put in a rover's cargo from the inventory, so no carried object is chosen
+		carried = nil
+	}
 
 	panel.Slot = min(panel.Slot, max(slots-1, 0))
 	panel.Carried = min(panel.Carried, max(len(carried)-1, 0))
@@ -132,6 +137,11 @@ func (s *lockerPanelSystem) work(player entity.Entity) {
 // object in it.
 func (s *lockerPanelSystem) act(player entity.Entity, carried []entity.Entity) {
 	panel := s.SlotPanel
+	if panel.Target.Kind == world.InteractableRover {
+		s.unload(player)
+		return
+	}
+
 	tile := panel.Target.Tile
 
 	if s.LockerSlots(tile)[panel.Slot].Filled {
@@ -157,6 +167,26 @@ func (s *lockerPanelSystem) act(player entity.Entity, carried []entity.Entity) {
 	} else if !world.CanStowAt(s.World, player, tile, object, panel.Slot) {
 		panel.Notice = "That slot is full."
 	} else {
+		panel.Notice = "Not yet."
+	}
+}
+
+// unload sets the crate of the selected slot of the rover down beside it.
+func (s *lockerPanelSystem) unload(player entity.Entity) {
+	panel := s.SlotPanel
+	rover := panel.Target.Entity
+
+	if !world.CargoSlots(s.World, rover)[panel.Slot].Filled {
+		panel.Notice = "Nothing is in that slot."
+		return
+	}
+
+	switch {
+	case world.InteractAtSlot(s.World, player, panel.Target, world.ActionUnload, panel.Slot, entity.Entity{}):
+		panel.Notice = ""
+	case !world.CanUnloadAt(s.World, player, rover, panel.Slot):
+		panel.Notice = "The rover must be stopped, with room beside it."
+	default:
 		panel.Notice = "Not yet."
 	}
 }

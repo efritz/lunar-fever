@@ -16,7 +16,7 @@ strike it. The `set-goals` skill is how a line gets here.
 ## What the game is
 
 A top-down game about a base on the moon, played alone. The player is the fever, in an infected
-scientist who walks the base and drives its rovers: it infects a scientist by standing near
+scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist by standing near
 them, launches spores that puff into poison the air carries, and takes control of an infected
 body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows ([interaction.md](../docs/explanation/interaction.md)). The
@@ -82,7 +82,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
 | Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for the store of the inventory plan (milestone 1).                                | [space-suits.md](./active/space-suits.md)                                           |
 | Inventory                                     | Nothing: its parts are below, and each waits for what its own row says.                                                                                                              | [inventory.md](./active/inventory.md) (a draft)                                     |
-| &nbsp;&nbsp;Part of the inventory: the rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Its cargo waits for the store of the inventory plan (milestone 1). | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -100,12 +99,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   then the body's own inventory as slots, then sprites in the HUD; the locker is built, the
   sub-feature below is its other first part, and its plan says in what order they land. A record of the items a player has
   seen (the owner's idea for the pause overlay) is not part of it unless the owner says so.
-
-  - **The rover has a storage area for bigger items** (part of the inventory). *Stated* (the
-    owner, 2026-12-07): the rover carries items bigger than a body's inventory or a locker holds.
-    MVP: one large kind, a crate, that a body cannot pick up and that can be loaded into a parked
-    rover, driven, and unloaded beside it; the choice of a slot follows the locker slots. Placed
-    in a map and in the editor with a placeholder asset.
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to

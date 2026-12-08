@@ -277,7 +277,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
   `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it), or `r` tapped while the locker is the
-  nearest thing in reach, opens it, and it lists the title, the eight slots (the kind of the object, or
+  nearest thing in reach, opens it. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover, or `r` while it is nearest, opens it with the title *Rover cargo*, its slots, and no list of what is carried; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it lists the title, the eight slots (the kind of the object, or
   *Empty*) with one selected, and under them what the player carries with one chosen, in the order of the
   inventory (the last picked up is chosen at first, which is what `Put in` takes of an npc told to). It is an overlay
   of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
