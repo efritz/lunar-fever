@@ -97,12 +97,15 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Performance
 
-- The rates line shows a frame of 10 to 46 ms every few seconds of the default level, beside a
-  median of 1.2 ms and a 99th percentile of 3 to 6 ms (`LUNAR_FEVER_START=gameplay`, 20 seconds).
-  It is not the garbage collector: the seconds with the long frames after the first have `gc 0`,
-  and collections come only while the game starts (the first second, with a frame of 79 ms). What
-  it is (the swap, a first use of a shader or texture, the machine) is not known; the next to
-  try is the `swap` and `poll` spans of `LUNAR_FEVER_TELEMETRY=1` against the frame maximum.
+- The rates line shows a frame of 10 to 55 ms every few seconds of the default level, beside a
+  median of 1.2 ms and a 99th percentile of 3 to 6 ms (`LUNAR_FEVER_START=gameplay`). It is not
+  the garbage collector (17 cycles pausing 1.4 ms in 32 seconds, and `gc 0` in the seconds with a
+  long frame) and not an update (the longest is 1.3 ms). The telemetry puts it in the window
+  system: `poll` (`glfw.PollEvents`) has a mean of 0.03 ms and a maximum of 53 ms, and `swap` a
+  mean of 1.0 ms and a maximum of 22 ms, over 20,543 frames. A rare wait there is usually the
+  operating system and not the game, which is not told apart yet: the next to try is the same run
+  with the window focused and the mouse still, with other work on the machine stopped, and on
+  another machine.
 
 Each item below is a row of a table in
 [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), which has
