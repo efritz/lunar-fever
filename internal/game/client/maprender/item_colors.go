@@ -24,6 +24,7 @@ var itemColors = [maps.ItemKinds]rendering.Color{
 	maps.ItemTerminal: {0.3, 0.85, 0.55, 1},
 
 	maps.ItemRoverDoor: {0.4, 0.7, 0.95, 1},
+	maps.ItemCrate:     {0.6, 0.42, 0.22, 1},
 }
 
 // itemFallbackColor is the color of a kind that has no row, which is not one of the kinds.

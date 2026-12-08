@@ -297,7 +297,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 - [x] 2026-12-07: The rover has a cargo area, and a crate rides in it.
 - [x] 2026-12-07: The menu offers it.
 - [x] 2026-12-07: The player can see it. Not yet looked at in a screenshot, which waits for milestone 5 (crates in the map); a floor crate is a brown square and the HUD line is for the driver only.
-- [ ] A crate can be placed in a map, and the default map has some.
+- [x] 2026-12-07: A crate can be placed in a map, and the default map has some. The crates lie at tile (39, 9) and (39, 23): `defaultBayCols-3` of the first bay, and -2 of the second, since the walk at (39, 22) is not on the mesh. The tool is named `Freight crate`, as the fixture crate has the name `Crate`. The art is a placeholder of 32 by 32 drawn by a program.
 - [ ] An npc can load and unload, and a scenario runs it.
 - [ ] The player chooses a slot.
 - [ ] Documentation: every page of docs that the work touches says what is now true.

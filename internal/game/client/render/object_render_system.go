@@ -27,6 +27,8 @@ func objectItem(kind world.ObjectKind) (maps.ItemKind, bool) {
 		return maps.ItemBadge, true
 	case world.ObjectKeycard:
 		return maps.ItemKeycard, true
+	case world.ObjectCrate:
+		return maps.ItemCrate, true
 	default:
 		return 0, false
 	}
@@ -42,8 +44,6 @@ func objectColor(kind world.ObjectKind) rendering.Color {
 	switch kind {
 	case world.ObjectBeacon:
 		return rendering.Color{0.2, 0.8, 0.8, 1}
-	case world.ObjectCrate:
-		return rendering.Color{0.6, 0.42, 0.22, 1}
 	default:
 		return rendering.Color{0.7, 0.7, 0.7, 1}
 	}
@@ -119,14 +119,15 @@ func (s *objectRenderSystem) Process(elapsedMs int64) {
 			if texture, ok := s.Sprites.Item(item); ok {
 				// The sprite has a rim of its own, and an armed charge shows its blink as
 				// a square of red behind it.
+				half := objectComponent.Kind.HalfSize()
 				if objectFill(objectComponent) == armedColor {
-					s.fillSquare(body.Position.X, body.Position.Y, world.ObjectHalfSize, body.Orient, armedColor)
+					s.fillSquare(body.Position.X, body.Position.Y, half, body.Orient, armedColor)
 				}
 				s.SpriteBatch.Draw(
 					texture,
-					body.Position.X-world.ObjectHalfSize, body.Position.Y-world.ObjectHalfSize,
-					2*world.ObjectHalfSize, 2*world.ObjectHalfSize,
-					rendering.WithOrigin(world.ObjectHalfSize, world.ObjectHalfSize),
+					body.Position.X-half, body.Position.Y-half,
+					2*half, 2*half,
+					rendering.WithOrigin(half, half),
 					rendering.WithRotation(body.Orient),
 				)
 

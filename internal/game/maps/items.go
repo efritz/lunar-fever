@@ -68,6 +68,10 @@ const (
 	// width of the doorway.
 	ItemRoverDoor
 
+	// ItemCrate is a crate that lies on the floor: freight too big for a body to carry, which is
+	// pushed along the floor and loaded into the cargo area of a rover.
+	ItemCrate
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -92,6 +96,7 @@ var kindNames = [ItemKinds]string{
 	ItemTerminal: "terminal",
 
 	ItemRoverDoor: "rover_door",
+	ItemCrate:     "crate",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

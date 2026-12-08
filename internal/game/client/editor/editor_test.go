@@ -698,7 +698,7 @@ func TestEditorPlacesCasesBadgesAndKeycards(t *testing.T) {
 	inMapDir(t)
 	e := openEditor(t)
 
-	for _, col := range []int{3, 4, 5} {
+	for _, col := range []int{3, 4, 5, 6} {
 		pointAt(e, 3, col)
 		click(e)
 	}
@@ -713,18 +713,19 @@ func TestEditorPlacesCasesBadgesAndKeycards(t *testing.T) {
 		3: {"Case", maps.ItemCase},
 		4: {"Badge", maps.ItemBadge},
 		5: {"Keycard", maps.ItemKeycard},
+		6: {"Freight crate", maps.ItemCrate},
 	} {
 		selectNamed(t, e, named.tool)
 		pointAt(e, 3, col)
 		click(e)
 		require.Contains(t, e.items.All(), at(named.kind, col))
 	}
-	require.Len(t, e.items.All(), 3)
+	require.Len(t, e.items.All(), 4)
 
 	command(e, glfw.KeyZ)
-	require.Len(t, e.items.All(), 2, "the last placing is undone")
+	require.Len(t, e.items.All(), 3, "the last placing is undone")
 	command(e, glfw.KeyY)
-	require.Len(t, e.items.All(), 3, "and done again")
+	require.Len(t, e.items.All(), 4, "and done again")
 
 	require.NoError(t, e.Save())
 	_, items, found, err := savedmap.Read()
@@ -735,7 +736,7 @@ func TestEditorPlacesCasesBadgesAndKeycards(t *testing.T) {
 	for _, item := range items.All() {
 		kinds = append(kinds, item.Kind)
 	}
-	assert.ElementsMatch(t, []maps.ItemKind{maps.ItemCase, maps.ItemBadge, maps.ItemKeycard}, kinds)
+	assert.ElementsMatch(t, []maps.ItemKind{maps.ItemCase, maps.ItemBadge, maps.ItemKeycard, maps.ItemCrate}, kinds)
 }
 
 // The receiving locker and the terminal are placed on floor with a tool each, which is undone

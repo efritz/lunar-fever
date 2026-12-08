@@ -323,6 +323,32 @@ func TestEditedLevelPlacesCasesBadgesAndKeycardsAsObjects(t *testing.T) {
 	assert.Len(t, w.ObjectCollection.Entities(), 3)
 }
 
+// A crate of a map lies on the floor of a game on it as a large object.
+func TestEditedLevelPlacesACrateAsALargeObject(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	level := edited(tileMap, maps.NewItems(maps.Item{Kind: maps.ItemCrate, Tile: maps.Tile{Row: 1, Col: 1}}))
+	assert.Equal(t, []ObjectSpawn{{Kind: world.ObjectCrate, Position: maps.TileCenter(1, 1)}}, level.Objects)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, PlaceBase(w, level))
+	require.Len(t, w.ObjectCollection.Entities(), 1)
+}
+
+// The default level has two crates, on the walk of the garage.
+func TestDefaultLevelHasTwoCratesByTheBays(t *testing.T) {
+	var crates []ObjectSpawn
+	for _, spawn := range Default().Objects {
+		if spawn.Kind == world.ObjectCrate {
+			crates = append(crates, spawn)
+		}
+	}
+
+	require.Len(t, crates, 2)
+	for _, crate := range crates {
+		assert.Less(t, crate.Position.Y, maps.TileCenter(defaultBayRow, 0).Y, "north of the rovers")
+	}
+}
+
 // A surface item makes its room start with no air, where the same room without one starts full
 // and empties through its hole, and one in a room with no hole is a problem that is told.
 func TestEditedLevelStartsTheRoomOfASurfaceWithNoAir(t *testing.T) {

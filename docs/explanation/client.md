@@ -260,7 +260,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
-- **A charge, case, badge, or keycard on the floor is the sprite of the item that the editor
+- **A charge, case, badge, keycard, or crate on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
   is a square of that color with the first letter of its name. The inventory is a row of four slots above the player's health
@@ -268,7 +268,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own. A case
   and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
   What a body carries is how the player reads a host: a badge is its role, a keycard where it
-  may go. A crate is a square of 40 units in brown, and on the hull of a rover that carries it
+  may go. A crate is the sprite of its item at 40 units, and on the hull of a rover that carries it
   (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
   inventory: how many of its cargo slots are full.

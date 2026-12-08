@@ -607,7 +607,7 @@ func DefaultNpcSpawns() []npc.Spawn {
 // across the room from the player, and one in a corner of the room above, of the room
 // below, and of the hangar, one in the mess hall, the workshop, the greenhouse, the reactor, and the
 // concourse, and a beacon in the west end of the gallery, which hums where the player can
-// hear it from the hub. Each lies clear of the doors and of where the npcs start.
+// hear it from the hub, and two crates on the walk of the garage. Each lies clear of the doors and of where the npcs start.
 func defaultObjectSpawns() []ObjectSpawn {
 	return []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
@@ -620,5 +620,10 @@ func defaultObjectSpawns() []ObjectSpawn {
 		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 40)},
 		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 47)},
 		{Kind: world.ObjectBeacon, Position: maps.TileCenter(2, 12)},
+
+		// Two crates on the walk of the garage, by the first two bays, which a body pushes to a
+		// rover and the rover loads
+		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[0]-3)},
+		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[1]-2)},
 	}
 }
