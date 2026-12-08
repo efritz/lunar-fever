@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -132,4 +133,72 @@ func TestRoverImpactHurtsOnceInAContact(t *testing.T) {
 	require.Contains(t, s.struckMs, player.ID)
 	ctx.EntityManager.Remove(player)
 	assert.Empty(t, s.struckMs)
+}
+
+// wallOf returns the first entity of the scene whose body is a wall.
+func wallOf(t *testing.T, ctx *World) entity.Entity {
+	t.Helper()
+
+	for _, e := range ctx.PhysicsCollection.Entities() {
+		if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(e); ok && physicsComponent.Body.Name == "wall" {
+			return e
+		}
+	}
+
+	require.FailNow(t, "the scene has no wall")
+	return entity.Entity{}
+}
+
+func TestARoverThatHitsAWallRaisesDustAtTheWallInProportionToTheBlow(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		speed float32
+		dust  int
+	}{
+		{"flat out", 0.33, 59},
+		{"half as hard", 0.165, 29},
+		{"a nudge", roverBumpDustMinSpeed / 2, 0},
+		{"far too hard is capped", 5, roverBumpDustMost},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scene := newTestScene()
+			ctx := scene.ctx
+			wall := wallOf(t, ctx)
+			wallBody, _ := ctx.PhysicsComponentManager.GetComponent(wall)
+			s := newRoverImpactSystem(ctx)
+
+			rover := CreateRover(ctx, wallBody.Body.Position.Add(v(-120, 0)))
+			s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: rover, Entity2: wall, Normal: v(1, 0), Velocity1: v(tc.speed, 0)})
+
+			assert.InDelta(t, tc.dust, ctx.Motes.Count(motes.Dust), 1)
+		})
+	}
+}
+
+func TestADustBumpHappensOnceInAContactAndNotForAScientist(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	wall := wallOf(t, ctx)
+	wallBody, _ := ctx.PhysicsComponentManager.GetComponent(wall)
+	s := newRoverImpactSystem(ctx)
+	rover := CreateRover(ctx, wallBody.Body.Position.Add(v(-120, 0)))
+
+	hit := physics.EntitiesCollidedEvent{Entity1: rover, Entity2: wall, Normal: v(1, 0), Velocity1: v(0.3, 0)}
+	s.onEntitiesCollided(hit)
+	first := ctx.Motes.Count(motes.Dust)
+	require.Positive(t, first)
+
+	// The rover pressed against it raises no more, until they have been apart a while
+	s.Process(100)
+	s.onEntitiesCollided(hit)
+	assert.Equal(t, first, ctx.Motes.Count(motes.Dust))
+	s.Process(roverImpactGapMs + 100)
+	s.onEntitiesCollided(hit)
+	assert.Greater(t, ctx.Motes.Count(motes.Dust), first, "a new contact raises more")
+
+	// A scientist is no wall: the blow hurts it and raises nothing
+	before := ctx.Motes.Count(motes.Dust)
+	scientist := createScientist(ctx, wallBody.Body.Position.Add(v(-60, 0)))
+	s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: rover, Entity2: scientist, Normal: v(1, 0), Velocity1: v(0.3, 0)})
+	assert.Equal(t, before, ctx.Motes.Count(motes.Dust))
 }

@@ -22,6 +22,14 @@ const (
 	// before it can hit them again. A scientist that is knocked on and caught up within it
 	// is still in the one collision.
 	roverImpactGapMs = int64(250)
+
+	// roverBumpDustMinSpeed is the slowest blow against something that does not move that raises
+	// dust, in world units per millisecond, and roverBumpDustPerSpeed how many motes each unit
+	// per millisecond of the blow raises, up to roverBumpDustMost. A rover driven flat out
+	// settles at a third of a unit, so such a blow raises about sixty.
+	roverBumpDustMinSpeed = float32(0.08)
+	roverBumpDustPerSpeed = float32(180)
+	roverBumpDustMost     = 90
 )
 
 // roverImpactSystem hurts a scientist that a moving rover runs into, once for each time it
@@ -34,9 +42,11 @@ type roverImpactSystem struct {
 	nowMs int64
 
 	// struckMs is when the rover last touched each scientist it has hit, by the id of the
-	// scientist. It is only ever asked about one scientist and never walked, so nothing
-	// depends on its order.
+	// scientist, and bumpedMs when it last touched each thing that does not move that it has
+	// raised dust from, by the id of the thing. They are only ever asked about one entity and
+	// never walked, so nothing depends on their order.
 	struckMs map[int64]int64
+	bumpedMs map[int64]int64
 }
 
 func NewRoverImpactSystem(ctx *World) system.System {
@@ -44,7 +54,7 @@ func NewRoverImpactSystem(ctx *World) system.System {
 }
 
 func newRoverImpactSystem(ctx *World) *roverImpactSystem {
-	return &roverImpactSystem{World: ctx, struckMs: map[int64]int64{}}
+	return &roverImpactSystem{World: ctx, struckMs: map[int64]int64{}, bumpedMs: map[int64]int64{}}
 }
 
 func (s *roverImpactSystem) Init() {
@@ -58,6 +68,7 @@ func (s *roverImpactSystem) Process(elapsedMs int64) {
 
 func (s *roverImpactSystem) onEntityRemoved(e entity.RemovedEvent) {
 	delete(s.struckMs, e.Entity.ID)
+	delete(s.bumpedMs, e.Entity.ID)
 }
 
 func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) {
@@ -65,10 +76,48 @@ func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) 
 	// points from the first body toward the second.
 	switch {
 	case s.GroupManager.HasGroup(e.Entity1, constants.GroupRover):
-		s.touch(e.Entity2, min(e.ClosingSpeed(), e.Velocity1.Dot(e.Normal)))
+		speed := min(e.ClosingSpeed(), e.Velocity1.Dot(e.Normal))
+		s.touch(e.Entity2, speed)
+		s.bump(e.Entity1, e.Entity2, speed)
 	case s.GroupManager.HasGroup(e.Entity2, constants.GroupRover):
-		s.touch(e.Entity1, min(e.ClosingSpeed(), -e.Velocity2.Dot(e.Normal)))
+		speed := min(e.ClosingSpeed(), -e.Velocity2.Dot(e.Normal))
+		s.touch(e.Entity1, speed)
+		s.bump(e.Entity2, e.Entity1, speed)
 	}
+}
+
+// bump raises dust where the rover has run into something that does not move, a wall, a door, a
+// bench, or the edge of the map: in proportion to the blow, at the nearest part of it to the
+// rover, and once for each contact, which lasts until the two have been apart for
+// roverImpactGapMs, as a blow to a scientist does.
+func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32) {
+	struckPhysics, ok := s.PhysicsComponentManager.GetComponent(struck)
+	if !ok || !struckPhysics.Body.Static() {
+		return
+	}
+
+	if at, ok := s.bumpedMs[struck.ID]; ok && s.nowMs-at <= roverImpactGapMs {
+		s.bumpedMs[struck.ID] = s.nowMs
+		return
+	}
+
+	if speed < roverBumpDustMinSpeed {
+		return
+	}
+
+	roverPhysics, ok := s.PhysicsComponentManager.GetComponent(rover)
+	if !ok {
+		return
+	}
+
+	// The part of the thing that is nearest the middle of the rover is where it was met
+	bounds := struckPhysics.Body.CoverBound()
+	at := roverPhysics.Body.Position
+	at.X = max(bounds.Min.X, min(at.X, bounds.Max.X))
+	at.Y = max(bounds.Min.Y, min(at.Y, bounds.Max.Y))
+
+	s.bumpedMs[struck.ID] = s.nowMs
+	EmitDust(s.World, at, min(int(speed*roverBumpDustPerSpeed), roverBumpDustMost))
 }
 
 // touch takes health from a scientist that the rover has run into, unless this is the same
