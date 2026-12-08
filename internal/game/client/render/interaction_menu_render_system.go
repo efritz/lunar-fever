@@ -123,21 +123,22 @@ func (s *interactionMenuRenderSystem) drawReason(menu *client.InteractionMenu) {
 		return
 	}
 
-	for _, player := range s.PlayerCollection.Entities() {
-		reason := world.Why(s.World, player, menu.Target, menu.Choices[menu.Highlighted].Action)
-		if reason == "" {
-			return
-		}
-
-		width := s.Font.Width(reason, wedgeLabelScale)
-		at := menu.Target.Position.Add(math.Vector{Y: client.InteractionMenuOuterRadius + 16})
-		s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, reason,
-			rendering.WithTextScale(wedgeLabelScale),
-			rendering.WithTextColor(reasonColor),
-		)
-
+	players := s.PlayerCollection.Entities()
+	if len(players) == 0 {
 		return
 	}
+
+	reason := world.Why(s.World, players[0], menu.Target, menu.Choices[menu.Highlighted].Action)
+	if reason == "" {
+		return
+	}
+
+	width := s.Font.Width(reason, wedgeLabelScale)
+	at := menu.Target.Position.Add(math.Vector{Y: client.InteractionMenuOuterRadius + 16})
+	s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, reason,
+		rendering.WithTextScale(wedgeLabelScale),
+		rendering.WithTextColor(reasonColor),
+	)
 }
 
 // fillWedge fills the part of the ring between two angles, as a fan of rectangles along its

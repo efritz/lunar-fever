@@ -98,9 +98,9 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	require.True(t, g.InteractionMenu.Open())
 
 	// the mouse on the ring, above the middle of the door, and not off it, which chooses nothing
-	view := g.Camera.Bounds()
+	menuView := g.Camera.Bounds()
 	doorAt := g.InteractionMenu.Target.Position
-	g.Mouse.OnPositionChange(float64(doorAt.X-view.Min.X), float64(doorAt.Y-view.Min.Y-40))
+	g.Mouse.OnPositionChange(float64(doorAt.X-menuView.Min.X), float64(doorAt.Y-menuView.Min.Y-40))
 	update(1)
 	g.Keyboard.OnKeyChange(glfw.KeyE, glfw.Release)
 	update(1)
