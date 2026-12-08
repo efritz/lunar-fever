@@ -47,7 +47,8 @@ func (k Kind) String() string {
 type Tuning struct {
 	// DustDensity is how many motes of dust hang over each floor tile in a room that is full
 	// of air, and DustLifeSec how long one lasts. The rate that they come at is the first
-	// over the second for every tile of the map.
+	// over the second for every tile of the map. It is none by default: the air of a base is
+	// clean, and dust is only what something messy leaves (Emit), which lasts DustLifeSec.
 	DustDensity float32
 	DustLifeSec float32
 
@@ -135,7 +136,7 @@ type Tuning struct {
 // DefaultTuning returns the numbers that the motes were tuned to by hand.
 func DefaultTuning() Tuning {
 	return Tuning{
-		DustDensity:   2.2,
+		DustDensity:   0,
 		DustLifeSec:   14,
 		PoisonLifeSec: 24,
 		LifeSpread:    0.3,

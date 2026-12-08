@@ -427,9 +427,8 @@ is never filled again, [above](#decompression)).
 With or without the overlay, the air is seen going: a breach sends a ring through the picture
 of the base, and while a burst is under way streaks of wind run along the way the air goes
 toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
-what the wind is made from, and the scenario for it is a breach in the game. Dust hangs over
-every room, thinner as the room's pressure falls and gone when it is empty, so a room
-is seen to lose its air and to gain it again.
+what the wind is made from, and the scenario for it is a breach in the game. Dust is what a charge or a
+destroyed wall leaves, and hangs thinner as the room's pressure falls, and is gone when it is empty.
 
 With the debug overlay on (`p` in gameplay):
 

@@ -88,6 +88,7 @@ func Detonate(ctx *World, object entity.Entity) bool {
 
 	ctx.EntityManager.Remove(object)
 	ctx.ChargeDetonated.Publish(ChargeDetonatedEvent{Position: position})
+	EmitDust(ctx, position, dustPerCharge)
 
 	if edge, ok := ChargeTarget(ctx, position); ok {
 		Breach(ctx, edge.Row, edge.Col, edge.Edge)

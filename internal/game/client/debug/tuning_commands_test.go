@@ -14,7 +14,7 @@ func TestTuningCommandsReadAndChangeTheNumbers(t *testing.T) {
 
 	reply, ok := tuningCommand(&numbers, "get motes.dust_density")
 	require.True(t, ok)
-	assert.Equal(t, "motes.dust_density = 2.2", reply)
+	assert.Equal(t, "motes.dust_density = 0", reply)
 
 	reply, ok = tuningCommand(&numbers, "set motes.wind_speed 260")
 	require.True(t, ok)
@@ -37,7 +37,7 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 
 	lines := strings.Split(reply, "\n")
 	assert.Len(t, lines, 105, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, of the boundary, and of the suit")
-	assert.Equal(t, "motes.dust_density = 2.2", lines[0])
+	assert.Equal(t, "motes.dust_density = 0", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[27])
 	assert.Equal(t, "rover.straighten_rate = 3", lines[39])

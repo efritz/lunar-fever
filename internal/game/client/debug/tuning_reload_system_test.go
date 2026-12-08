@@ -40,7 +40,7 @@ func TestTheFileOfTuningIsLaidOverTheDefaultsWhenItChanges(t *testing.T) {
 
 	write(t, path, `{"motes": {"dust_density": 5, "wind_max": 100}}`, 1)
 	s.Process(500)
-	assert.Equal(t, float32(2.2), ctx.World.Tuning.Motes.DustDensity, "it is not looked at again for a second")
+	assert.Equal(t, float32(0), ctx.World.Tuning.Motes.DustDensity, "it is not looked at again for a second")
 
 	s.Process(500)
 	assert.Equal(t, float32(5), ctx.World.Tuning.Motes.DustDensity)

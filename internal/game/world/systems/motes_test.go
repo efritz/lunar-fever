@@ -28,8 +28,25 @@ func motesIn(ctx *world.World, kind motes.Kind, row, col int) int {
 	return n
 }
 
-func TestTheWorldHasDustInItsRoomsFromTheFirstUpdate(t *testing.T) {
+// dustyScene is the test map in a world whose rooms have dust hanging in them, which the game
+// leaves out by default.
+func dustyScene() *worldtest.Scene {
+	tuning := world.DefaultTuning()
+	tuning.Motes.DustDensity = 2.2
+
+	return worldtest.NewScene(maps.NewTestMap(), world.WithTuning(tuning))
+}
+
+func TestTheWorldHasNoDustInItsRoomsUntilSomethingMakesSome(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	scene.Run(2000)
+	assert.Empty(t, ctx.Motes.All(), "the air of a base is clean")
+}
+
+func TestRoomsHaveDustWhereTheTuningGivesItFromTheFirstUpdate(t *testing.T) {
+	scene := dustyScene()
 	ctx := scene.World
 	require.Empty(t, ctx.Motes.All())
 
@@ -41,7 +58,7 @@ func TestTheWorldHasDustInItsRoomsFromTheFirstUpdate(t *testing.T) {
 }
 
 func TestDustGoesOutThroughAHoleWithTheAir(t *testing.T) {
-	scene := worldtest.NewTestMapScene()
+	scene := dustyScene()
 	ctx := scene.World
 	scene.Run(100)
 
@@ -56,6 +73,47 @@ func TestDustGoesOutThroughAHoleWithTheAir(t *testing.T) {
 	assert.Zero(t, ctx.RoomState(room).Pressure)
 	assert.Zero(t, motesIn(ctx, motes.Dust, 1, 1), "the room has no air, so no dust")
 	assert.Greater(t, motesIn(ctx, motes.Dust, 10, 5), 20, "and the rest of the base still has it")
+}
+
+// A wall that is destroyed leaves dust along it, from all its parts, in the room on each side, and
+// it hangs for a while and goes.
+func TestAWallThatIsDestroyedLeavesDustAlongIt(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	scene.Run(100)
+	require.Empty(t, ctx.Motes.All())
+
+	// The wall between rooms A and B runs along the east side of a column of tiles
+	require.True(t, world.Breach(ctx, 3, 5, maps.EastEdge))
+	scene.Run(200)
+
+	dust := ctx.Motes.Count(motes.Dust)
+	assert.Greater(t, dust, 30, "a wall of a tile is dust all along it")
+
+	from, to := maps.EdgeRef{Row: 3, Col: 5, Edge: maps.EastEdge}.Ends()
+	near := 0
+	for _, mote := range ctx.Motes.All() {
+		if mote.Pos.Y > from.Y-48 && mote.Pos.Y < to.Y+48 && mote.Pos.X > from.X-96 && mote.Pos.X < from.X+96 {
+			near++
+		}
+	}
+	assert.Greater(t, near, dust/2, "most of it is about the wall")
+
+	scene.Run(30000)
+	assert.Zero(t, ctx.Motes.Count(motes.Dust), "and it settles")
+}
+
+// A charge that goes off leaves a puff of dust where it was, whether or not there is a wall to breach.
+func TestAChargeLeavesDustWhereItGoesOff(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+	scene.Run(100)
+
+	charge := world.CreateObject(ctx, world.ObjectCharge, maps.TileCenter(8, 8))
+	ctx.BodyIndex.Refresh()
+	require.True(t, world.Detonate(ctx, charge))
+
+	assert.GreaterOrEqual(t, ctx.Motes.Count(motes.Dust), 40)
 }
 
 func TestPoisonThatIsReleasedInARoomIsCarriedOutThroughAHole(t *testing.T) {
@@ -153,8 +211,8 @@ func TestADoorMovingPuffsTheMotesBesideIt(t *testing.T) {
 // A world made with a tuning runs on it, on a copy of its own, and one made with none runs on the
 // defaults.
 func TestTheWorldRunsOnTheTuningItWasMadeWith(t *testing.T) {
-	plain := worldtest.NewTestMapScene()
-	assert.Equal(t, world.DefaultTuning(), plain.World.Tuning)
+	plain := dustyScene()
+	assert.Equal(t, plain.World.Tuning.Motes.DustDensity, float32(2.2))
 
 	tuning := world.DefaultTuning()
 	tuning.Motes.DustDensity = 0

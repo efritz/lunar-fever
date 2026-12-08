@@ -11,12 +11,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// defaults are the numbers the tests of the motes were written for.
-var defaults = DefaultTuning()
+// defaults are the numbers the tests of the motes were written for: the default tuning with
+// the dust that hung in the air of a room, which the game no longer has by default.
+var defaults = dusty(DefaultTuning())
+
+// dusty returns a tuning with the density of dust that most tests of the motes were written for.
+func dusty(tuning Tuning) Tuning {
+	tuning.DustDensity = 2.2
+	return tuning
+}
 
 // tuned returns a tuning of its own, at the defaults, for the motes of one test.
 func tuned() *Tuning {
-	tuning := DefaultTuning()
+	tuning := dusty(DefaultTuning())
 	return &tuning
 }
 
@@ -596,8 +603,9 @@ func TestMotesRunOnTheTuningTheyWereGiven(t *testing.T) {
 func TestDefaultTuningIsWhatTheMotesWereTunedTo(t *testing.T) {
 	tuning := DefaultTuning()
 
+	// There is no dust in the air of a room: only what is made (Emit)
 	assert.Equal(t, Tuning{
-		DustDensity: 2.2, DustLifeSec: 14, PoisonLifeSec: 24, LifeSpread: 0.3,
+		DustDensity: 0, DustLifeSec: 14, PoisonLifeSec: 24, LifeSpread: 0.3,
 		DustCap: 8192, PoisonCap: 4096, ThinAir: 0.02, GoneRate: 8,
 		Drift: 14, Damping: 1.2, WindSpeed: 130, WindMax: 320, WindRelax: 5, Bounce: 0.4,
 		WakeReach: 34, WakeDrag: 0.7, WakeSpread: 0.35, WakeRelax: 8, WakeSpeed: 20,

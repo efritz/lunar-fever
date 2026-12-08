@@ -400,14 +400,17 @@ in the bays of the garage ([the default level](#the-default-level)).
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.
-- **Dust comes of air.** There are 2.2 motes over each floor tile of a room full of air, and
-  each lasts about 14 seconds. A floor tile takes a new mote with probability of the square
-  of its pressure, so a room that is half full has a quarter of the dust, and a mote in air
-  under 0.02 ages eight times as fast and is gone in a moment, as one is that a hole in the
-  hull has taken. No room records its dust: a room that merges or splits keeps the motes in
-  it. The first update fills every tile with what it would have had, so that there is dust
-  from the first frame, in every room, whether or not anyone is looking. Poison is never
-  made of the air: it lasts about 24 seconds, and is gone in thin air as dust is.
+- **Dust is what something messy leaves, and it hangs in air.** There is none in the air of a room
+  to begin with (`DustDensity` is 0 by default, and a tuning that gives it a density fills the
+  rooms and has them make more, as before). What makes it is made by `world.EmitDust` and
+  `EmitDustAlong`: **a charge that goes off leaves a puff of 60 motes where it was**
+  (`Detonate`), and **a wall or door that is destroyed leaves dust along its whole length,
+  about nine motes for ten units, in a spot every eight units pushed to one side or the other of
+  it** (`motesSystem.onWallBreached`, so any breach does it: a charge's, the debug key's). Each
+  mote lasts about 14 seconds, is blown by what blows in the room, and under 0.02 of pressure ages
+  eight times as fast and is gone in a moment, as one is that a hole in the hull has taken. No room
+  records its dust: a room that merges or splits keeps the motes in it. Poison is never made of
+  the air: it lasts about 24 seconds, and is gone in thin air as dust is.
 - **What carries a mote is the air** ([rooms.md](./rooms.md#what-carries-a-mote)). It asks the
   world through an `Atmosphere` of functions: the room a point is in and the pressure of a
   room, the force of the bursts at a point, and whether a mote may cross a side of a tile.

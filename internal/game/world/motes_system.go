@@ -33,6 +33,45 @@ func Emit(ctx *World, kind motes.Kind, point math.Vector, count int) int {
 	return ctx.Motes.Emit(kind, point, count)
 }
 
+// dustPerWallUnit is how many motes of dust a wall that is destroyed gives for each unit of its
+// length, and dustPerCharge how many a charge gives where it goes off.
+const (
+	dustPerWallUnit = float32(0.9)
+	dustPerCharge   = 60
+)
+
+// EmitDust leaves dust at a point of the world, which spreads from it and hangs for a while: what
+// something messy leaves when it goes off or breaks, such as a charge. It returns how many motes it
+// made, which is fewer than asked at the most the world holds of them.
+func EmitDust(ctx *World, point math.Vector, count int) int {
+	return ctx.Motes.Emit(motes.Dust, point, count)
+}
+
+// EmitDustAlong leaves dust along a line from one point of the world to another, so many motes
+// for each unit of its length, in a spot every eight units, each pushed a little to one side or the
+// other of the line, which is what a wall that is destroyed gives from all its parts.
+func EmitDustAlong(ctx *World, from, to math.Vector, perUnit float32) int {
+	const spacing = float32(8)
+
+	length := to.Sub(from).Len()
+	spots := max(1, int(length/spacing))
+	perSpot := max(1, int(perUnit*length/float32(spots)+0.5))
+	across := to.Sub(from).Orthogonalize().Normalize().Muls(spacing)
+
+	made := 0
+	for i := range spots {
+		at := from.Add(to.Sub(from).Muls((float32(i) + 0.5) / float32(spots)))
+		side := across
+		if i%2 == 1 {
+			side = across.Neg()
+		}
+
+		made += ctx.Motes.Emit(motes.Dust, at.Add(side), perSpot)
+	}
+
+	return made
+}
+
 // motesSystem steps the motes of the world, stirs them round the bodies that move, takes some
 // through the vents, throws
 // them out through a wall that is breached, and infects the scientists that poison reaches.
@@ -69,6 +108,9 @@ func (s *motesSystem) puff(edge maps.EdgeRef) {
 func (s *motesSystem) onWallBreached(e WallBreachedEvent) {
 	from, to := e.Ends()
 	s.Motes.Blast(from.Add(to).Divs(2), moteBlastReach, moteBlastSpeed)
+
+	// What was the wall comes off it as dust, along its whole length and on both sides
+	EmitDustAlong(s.World, from, to, dustPerWallUnit)
 }
 
 // findBodies lists every body that is moving, with how far from it motes are stirred.
