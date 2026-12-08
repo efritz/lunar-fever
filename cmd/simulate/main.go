@@ -126,6 +126,9 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 
 		played = level.Edited(tileMap, items)
+
+		// The simulator has actors of its own, and no player to place
+		played.PlayerUnplaced = false
 	}
 	tileMap := played.TileMap
 

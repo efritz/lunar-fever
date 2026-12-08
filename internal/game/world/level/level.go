@@ -15,9 +15,13 @@ import (
 type Level struct {
 	TileMap *maps.TileMap
 	Player  math.Vector
-	Rovers  []math.Vector
-	Npcs    []npc.Spawn
-	Objects []ObjectSpawn
+
+	// PlayerUnplaced is true for a level whose map placed no player, so that Player is where
+	// they start on the default map, floor or not, and Populate says so.
+	PlayerUnplaced bool
+	Rovers         []math.Vector
+	Npcs           []npc.Spawn
+	Objects        []ObjectSpawn
 
 	// AirLocks are the tiles that air locks were placed on. A tile whose room is not a place
 	// with two doorways is not one, and Populate says so.
@@ -62,7 +66,7 @@ type ObjectSpawn struct {
 // so on a map without one the player starts where they do on the default map, wherever
 // that turns out to be on the map that was drawn.
 func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
-	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn}
+	level := Level{TileMap: tileMap, Player: defaultPlayerSpawn, PlayerUnplaced: true}
 
 	joined := map[maps.Tile]bool{}
 
@@ -71,7 +75,7 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 
 		switch item.Kind {
 		case maps.ItemPlayer:
-			level.Player = position
+			level.Player, level.PlayerUnplaced = position, false
 		case maps.ItemRover:
 			level.Rovers = append(level.Rovers, position)
 		case maps.ItemNpc:
@@ -171,6 +175,11 @@ func Problems(level Level) []error {
 // bodies are made, and returns each one that breaks its rule.
 func placeFeatures(w *world.World, level Level) []error {
 	var problems []error
+
+	if level.PlayerUnplaced {
+		start := maps.TileAt(level.Player)
+		problems = append(problems, fmt.Errorf("no player is placed: the player would start at row %d and column %d, as on the default map", start.Row, start.Col))
+	}
 
 	// A rover that does not fit is still parked, and its map is still played: it is told of
 	roverTiles := make([]maps.Tile, len(level.Rovers))

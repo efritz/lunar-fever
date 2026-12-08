@@ -165,7 +165,7 @@ func TestDefaultLevelCanBeWalkedAcrossWithItsFurniture(t *testing.T) {
 // nobody and nothing else.
 func TestEditedLevel(t *testing.T) {
 	tileMap := maps.NewTileMap(4, 4)
-	level := Edited(tileMap, nil)
+	level := edited(tileMap, nil)
 
 	assert.Same(t, tileMap, level.TileMap)
 	assert.Equal(t, Default().Player, level.Player)
@@ -193,7 +193,7 @@ func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
 	at := func(kind maps.ItemKind, row, col int) maps.Item {
 		return maps.Item{Kind: kind, Tile: maps.Tile{Row: row, Col: col}}
 	}
-	level := Edited(tileMap, maps.NewItems(
+	level := edited(tileMap, maps.NewItems(
 		at(maps.ItemNpc, 1, 5),
 		at(maps.ItemPlayer, 2, 2),
 		at(maps.ItemRover, 3, 5),
@@ -226,7 +226,7 @@ func TestEditedLevelHasTheItemsOfItsMap(t *testing.T) {
 		tileMap.AddFloor(1, col)
 	}
 
-	level := Edited(tileMap, maps.NewItems(
+	level := edited(tileMap, maps.NewItems(
 		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 3}},
 		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 4, Col: 4}},
 		maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 1}},
@@ -250,7 +250,7 @@ func TestEditedLevelMakesTheAirLocksOfItsMap(t *testing.T) {
 		return maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: row, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(2, 4), at(2, 1), at(0, 0)))
+	level := edited(tileMap, maps.NewItems(at(2, 4), at(2, 1), at(0, 0)))
 	assert.Equal(t, []maps.Tile{{Row: 2, Col: 4}, {Row: 2, Col: 1}}, level.AirLocks, "without the one that is not on floor")
 
 	w := world.New(tileMap, navmesh.Construct(tileMap))
@@ -263,7 +263,7 @@ func TestEditedLevelMakesTheAirLocksOfItsMap(t *testing.T) {
 
 	// An air lock has no body, and no entity is made for it
 	plain := world.New(maps.NewAirLockTestMap(), navmesh.Construct(tileMap))
-	Populate(plain, Edited(maps.NewAirLockTestMap(), nil))
+	Populate(plain, edited(maps.NewAirLockTestMap(), nil))
 	assert.Len(t, w.PhysicsCollection.Entities(), len(plain.PhysicsCollection.Entities()))
 }
 
@@ -275,7 +275,7 @@ func TestEditedLevelMakesTheSwitchesOfItsMap(t *testing.T) {
 		return maps.Item{Kind: maps.ItemSwitch, Tile: maps.Tile{Row: row, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(1, 3), at(0, 0), at(1, 6)))
+	level := edited(tileMap, maps.NewItems(at(1, 3), at(0, 0), at(1, 6)))
 	assert.Equal(t, []maps.Tile{{Row: 1, Col: 3}, {Row: 1, Col: 6}}, level.Switches, "without the one that is not on floor")
 
 	w := world.New(tileMap, navmesh.Construct(tileMap))
@@ -291,7 +291,7 @@ func TestEditedLevelMakesTheRoverDoorsOfItsMap(t *testing.T) {
 		return maps.Item{Kind: maps.ItemRoverDoor, Tile: maps.Tile{Row: row, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(2, 3), at(1, 1)))
+	level := edited(tileMap, maps.NewItems(at(2, 3), at(1, 1)))
 	assert.Equal(t, []maps.Tile{{Row: 2, Col: 3}, {Row: 1, Col: 1}}, level.RoverDoors)
 
 	w := world.New(tileMap, navmesh.Construct(tileMap))
@@ -311,7 +311,7 @@ func TestEditedLevelPlacesCasesBadgesAndKeycardsAsObjects(t *testing.T) {
 		return maps.Item{Kind: kind, Tile: maps.Tile{Row: 1, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(maps.ItemKeycard, 1), at(maps.ItemCase, 2), at(maps.ItemBadge, 3)))
+	level := edited(tileMap, maps.NewItems(at(maps.ItemKeycard, 1), at(maps.ItemCase, 2), at(maps.ItemBadge, 3)))
 	assert.Equal(t, []ObjectSpawn{
 		{Kind: world.ObjectKeycard, Position: maps.TileCenter(1, 1)},
 		{Kind: world.ObjectCase, Position: maps.TileCenter(1, 2)},
@@ -333,20 +333,20 @@ func TestEditedLevelStartsTheRoomOfASurfaceWithNoAir(t *testing.T) {
 	}
 	pressure := func(w *world.World) float64 { return float64(w.RoomState(w.Rooms.At(1, 1)).Pressure) }
 
-	without := Edited(holed, maps.NewItems())
+	without := edited(holed, maps.NewItems())
 	assert.Empty(t, without.Outdoors)
 	w := world.New(holed, navmesh.Construct(holed))
 	assert.Empty(t, PlaceBase(w, without))
 	assert.InDelta(t, 1, pressure(w), 0.001, "a room with a hole starts full without the item")
 
-	with := Edited(holed, maps.NewItems(surface(1, 1), surface(0, 0)))
+	with := edited(holed, maps.NewItems(surface(1, 1), surface(0, 0)))
 	assert.Equal(t, []maps.Tile{{Row: 1, Col: 1}}, with.Outdoors, "without the one that is not on floor")
 	w = world.New(holed, navmesh.Construct(holed))
 	assert.Empty(t, PlaceBase(w, with))
 	assert.Zero(t, pressure(w))
 
 	sealed := maps.NewTestMap()
-	problems := PlaceBase(world.New(sealed, navmesh.Construct(sealed)), Edited(sealed, maps.NewItems(surface(1, 1))))
+	problems := PlaceBase(world.New(sealed, navmesh.Construct(sealed)), edited(sealed, maps.NewItems(surface(1, 1))))
 	require.Len(t, problems, 1)
 	assert.ErrorAs(t, problems[0], &world.OutdoorsProblem{})
 }
@@ -363,7 +363,7 @@ func TestEditedLevelJoinsTheVentEndsByTheirLinks(t *testing.T) {
 	require.True(t, items.Join(maps.Tile{Row: 2, Col: 1}, maps.Tile{Row: 2, Col: 5}))
 	require.True(t, items.Join(maps.Tile{Row: 2, Col: 4}, maps.Tile{Row: 2, Col: 2}))
 
-	level := Edited(tileMap, items)
+	level := edited(tileMap, items)
 	assert.Equal(t, [][2]maps.Tile{
 		{{Row: 2, Col: 1}, {Row: 2, Col: 5}},
 		{{Row: 2, Col: 4}, {Row: 2, Col: 2}},
@@ -374,7 +374,7 @@ func TestEditedLevelJoinsTheVentEndsByTheirLinks(t *testing.T) {
 	require.Len(t, problems, 1)
 	assert.ErrorContains(t, problems[0], "row 2 and column 3")
 
-	apart := Edited(tileMap, maps.NewItems(at(2, 1), at(2, 4)))
+	apart := edited(tileMap, maps.NewItems(at(2, 1), at(2, 4)))
 	assert.Empty(t, apart.Vents)
 	assert.Equal(t, []maps.Tile{{Row: 2, Col: 1}, {Row: 2, Col: 4}}, apart.LooseVents, "ends that are not joined are not joined by being placed")
 }
@@ -387,7 +387,7 @@ func TestEditedLevelPlacesLockersAndTerminals(t *testing.T) {
 		return maps.Item{Kind: kind, Tile: maps.Tile{Row: 1, Col: col}}
 	}
 
-	level := Edited(tileMap, maps.NewItems(at(maps.ItemTerminal, 1), at(maps.ItemLocker, 2), at(maps.ItemLocker, 3)))
+	level := edited(tileMap, maps.NewItems(at(maps.ItemTerminal, 1), at(maps.ItemLocker, 2), at(maps.ItemLocker, 3)))
 	assert.Equal(t, []maps.Tile{{Row: 1, Col: 2}, {Row: 1, Col: 3}}, level.Lockers)
 	assert.Equal(t, []maps.Tile{{Row: 1, Col: 1}}, level.Terminals)
 	assert.Empty(t, level.Objects)
@@ -398,4 +398,27 @@ func TestEditedLevelPlacesLockersAndTerminals(t *testing.T) {
 	assert.Len(t, w.Terminals(), 1)
 	assert.Empty(t, w.ObjectCollection.Entities())
 	assert.Empty(t, Problems(level), "and the editor's check of the map is as clean")
+}
+
+// edited is Edited for a test of what the map places other than the player: it leaves the player
+// as if one were placed, which a map from the editor says if none is.
+func edited(tileMap *maps.TileMap, items *maps.Items) Level {
+	level := Edited(tileMap, items)
+	level.PlayerUnplaced = false
+
+	return level
+}
+
+func TestEditedLevelSaysWhenNoPlayerIsPlaced(t *testing.T) {
+	tileMap := maps.NewAirLockTestMap()
+
+	level := Edited(tileMap, maps.NewItems())
+	assert.True(t, level.PlayerUnplaced)
+	require.Len(t, Problems(level), 1)
+	assert.ErrorContains(t, Problems(level)[0], "no player is placed")
+
+	placed := Edited(tileMap, maps.NewItems(maps.Item{Kind: maps.ItemPlayer, Tile: maps.Tile{Row: 1, Col: 1}}))
+	assert.False(t, placed.PlayerUnplaced)
+	assert.Equal(t, maps.TileCenter(1, 1), placed.Player)
+	assert.Empty(t, Problems(placed))
 }

@@ -37,7 +37,7 @@ func TestProblemsAreThoseOfPlaceBase(t *testing.T) {
 		at(maps.ItemSurface, 1, 1),
 		at(maps.ItemVent, 2, 2),
 	)
-	level := Edited(tileMap, items)
+	level := edited(tileMap, items)
 
 	problems := Problems(level)
 	require.NotEmpty(t, problems)
@@ -48,18 +48,18 @@ func TestProblemsAreThoseOfPlaceBase(t *testing.T) {
 
 func TestProblemsNameEachKindOfPlacement(t *testing.T) {
 	sealed := maps.NewTestMap()
-	surface := Edited(sealed, maps.NewItems(maps.Item{Kind: maps.ItemSurface, Tile: maps.Tile{Row: 1, Col: 1}}))
+	surface := edited(sealed, maps.NewItems(maps.Item{Kind: maps.ItemSurface, Tile: maps.Tile{Row: 1, Col: 1}}))
 
 	problems := Problems(surface)
 	require.Len(t, problems, 1)
 	assert.ErrorAs(t, problems[0], &world.OutdoorsProblem{})
 
-	loose := Edited(sealed, maps.NewItems(maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: 1, Col: 1}}))
+	loose := edited(sealed, maps.NewItems(maps.Item{Kind: maps.ItemVent, Tile: maps.Tile{Row: 1, Col: 1}}))
 	problems = Problems(loose)
 	require.Len(t, problems, 1)
 	assert.ErrorContains(t, problems[0], "row 1 and column 1")
 
-	assert.Empty(t, Problems(Edited(sealed, maps.NewItems())))
+	assert.Empty(t, Problems(edited(sealed, maps.NewItems())))
 }
 
 // Asking changes nothing of the map, so it can be asked of the map being drawn as often as wanted.
@@ -73,7 +73,7 @@ func TestProblemsLeaveTheMapAsItWas(t *testing.T) {
 		}
 	}
 
-	level := Edited(tileMap, maps.NewItems(maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: 2, Col: 4}}))
+	level := edited(tileMap, maps.NewItems(maps.Item{Kind: maps.ItemAirLock, Tile: maps.Tile{Row: 2, Col: 4}}))
 	first := messages(Problems(level))
 	assert.Equal(t, first, messages(Problems(level)))
 

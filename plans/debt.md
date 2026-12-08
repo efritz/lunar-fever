@@ -26,8 +26,6 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Objects
 
-- A map from the editor with no player placed on it starts the player where the default
-  map does, floor or not. `internal/game/world/level/level.go`
 - Nothing asks that an npc placed in the editor has any way of dealing with the bodies in its
   way but the first. `internal/game/client/editor/tools.go`
 - The surface is drawn as the floor of the base, and the giant thing, which the default map

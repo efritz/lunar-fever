@@ -462,7 +462,8 @@ thirty-three npcs and an infected npc beside the player (a patient).
 such a map who was not placed on it**, so one without a rover has none (`Level.Rovers` is empty, and a level has as many as it parks),
 and one without an npc has no one to infect but the player. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
-floor or not.
+floor or not, and `Level.PlayerUnplaced` says so: the check of the level reports it as a problem
+(`no player is placed`), which the editor shows. The simulator, which has actors of its own, clears it.
 
 - **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
   order every collection ([engine.md](./engine.md)), so a change to the order changes what

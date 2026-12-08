@@ -10,6 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// placePlayer puts the player on a tile directly, as a map that was opened with one has it.
+func placePlayer(e *Editor, row, col int) {
+	e.items.Place(maps.Item{Kind: maps.ItemPlayer, Tile: maps.Tile{Row: row, Col: col}})
+}
+
 // paintFloor draws a block of floor, with the floor tool.
 func paintFloor(e *Editor, fromRow, toRow, fromCol, toCol int) {
 	for row := fromRow; row <= toRow; row++ {
@@ -32,7 +37,8 @@ func idle(e *Editor, ms int64) {
 func TestEditorChecksTheMapOnceEditsPause(t *testing.T) {
 	inMapDir(t)
 	e := openEditor(t)
-	assert.Empty(t, e.Problems(), "a map with nothing on it has no problems")
+	require.Len(t, e.Problems(), 1, "a map with nothing on it has no player")
+	assert.Contains(t, e.Problems()[0], "no player is placed")
 
 	// Floor with walls round it is a room with no hole in its hull
 	paintFloor(e, 3, 5, 3, 5)
@@ -43,16 +49,18 @@ func TestEditorChecksTheMapOnceEditsPause(t *testing.T) {
 		e.tileMap.SetEdge(i, 5, maps.EastEdge, maps.EdgeWall)
 	}
 
+	placePlayer(e, 3, 3)
+
 	selectNamed(t, e, "Surface")
 	pointAt(e, 4, 4)
 	click(e)
-	require.Len(t, e.items.All(), 1)
+	require.Len(t, e.items.All(), 2)
 
 	require.True(t, e.checkPending)
-	assert.Empty(t, e.Problems(), "the check does not run with the edit")
+	assert.Len(t, e.Problems(), 1, "the check does not run with the edit: it is the one of the map as it was")
 
 	idle(e, checkDelayMs/2)
-	assert.Empty(t, e.Problems(), "nor before the edits have paused")
+	assert.Contains(t, e.Problems()[0], "no player is placed", "nor before the edits have paused")
 
 	idle(e, checkDelayMs)
 	require.False(t, e.checkPending)
@@ -63,7 +71,7 @@ func TestEditorChecksTheMapOnceEditsPause(t *testing.T) {
 	// Taking the surface away takes the problem with it, once the edits pause again
 	pointAt(e, 4, 4)
 	click(e)
-	assert.Empty(t, e.items.All())
+	assert.Len(t, e.items.All(), 1)
 	idle(e, 2*checkDelayMs)
 	assert.Empty(t, e.Problems())
 	assert.Empty(t, e.problemNotice())
@@ -75,6 +83,7 @@ func TestEditorListsTheProblemsOnRequest(t *testing.T) {
 	e := openEditor(t)
 
 	paintFloor(e, 3, 3, 3, 4)
+	placePlayer(e, 3, 4)
 	selectNamed(t, e, "Vent")
 	pointAt(e, 3, 3)
 	click(e)
@@ -118,6 +127,7 @@ func TestEditorSavesAMapWithProblems(t *testing.T) {
 	e := openEditor(t)
 
 	paintFloor(e, 3, 3, 3, 4)
+	placePlayer(e, 3, 4)
 	selectNamed(t, e, "Vent")
 	pointAt(e, 3, 3)
 	click(e)
@@ -132,7 +142,7 @@ func TestEditorSavesAMapWithProblems(t *testing.T) {
 	_, items, found, err := savedmap.Read()
 	require.NoError(t, err)
 	require.True(t, found)
-	assert.Len(t, items.All(), 1)
+	assert.Len(t, items.All(), 2)
 }
 
 // A map that is opened is checked, so that the problems of one drawn before are there to see.
@@ -141,6 +151,7 @@ func TestEditorChecksTheMapItOpens(t *testing.T) {
 	e := openEditor(t)
 
 	paintFloor(e, 3, 3, 3, 4)
+	placePlayer(e, 3, 4)
 	selectNamed(t, e, "Vent")
 	pointAt(e, 3, 3)
 	click(e)
@@ -189,6 +200,7 @@ func TestEditorRefusesARoverWithNoRoomForItAndSaysWhy(t *testing.T) {
 
 	// The check of the level says the same of a rover that is in a map anyway
 	e.items.Place(maps.Item{Kind: maps.ItemRover, Tile: maps.Tile{Row: 6, Col: 6}})
+	placePlayer(e, 3, 3)
 	e.Check()
 	require.Len(t, e.Problems(), 1)
 	assert.Contains(t, e.Problems()[0], "the rover at row 6 and column 6 is cramped")
