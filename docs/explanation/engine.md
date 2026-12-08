@@ -287,7 +287,7 @@ an orientation, and velocities. There are no circles: round things are octagons
   `SpriteBatch.DrawPrepared` adds them to the batch as they are between `Begin` and `End`.
   The vertices are in the space the batch draws in, so text prepared for the window is drawn
   with the window's matrix. A 20 character line is 24 ns to replay and 302 ns to lay out. It
-  is for the legend of the controls, the title of the objective, and a number or a count that
+  is for the title of the objective, and a number or a count that
   changes once in a while and is prepared again when it does. The glyphs of the font have
   their part of the atlas worked out once, when the atlas is made, and not for each letter.
 - Sprites are sampled to the nearest pixel and text is smoothed. That is `Texture.SetFilter`
