@@ -31,6 +31,8 @@ func objectItem(kind world.ObjectKind) (maps.ItemKind, bool) {
 		return maps.ItemCrate, true
 	case world.ObjectSuit:
 		return maps.ItemSuit, true
+	case world.ObjectCanister:
+		return maps.ItemCanister, true
 	default:
 		return 0, false
 	}

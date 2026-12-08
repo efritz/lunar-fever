@@ -98,7 +98,7 @@ func TestDropLeavesAWornSuitOn(t *testing.T) {
 	_, wearing := WearsSuit(ctx, player)
 	assert.True(t, wearing, "and the suit stays on")
 	assert.False(t, Drop(ctx, player), "nothing else is left to set down")
-	assert.Equal(t, 2, everyObjectInOnePlace(t, ctx), "the suit in the inventory, and the case on the floor")
+	assert.Equal(t, 3, everyObjectInOnePlace(t, ctx), "the suit and its canister, and the case on the floor")
 }
 
 func TestASuitThatIsLootedIsTakenOffAndOpen(t *testing.T) {
@@ -146,16 +146,20 @@ func TestSuitChangedIsAnnouncedForEachStep(t *testing.T) {
 	}, seen)
 }
 
-func TestTheAirOfASuitIsUsedWhileTheHelmetIsShutAndFilledWhileItIsOpenInAir(t *testing.T) {
+func TestTheAirOfASuitIsUsedWhileTheHelmetIsShutAndNotWhileItIsOpen(t *testing.T) {
 	ctx, player, suit := suited(t)
-	ctx.Tuning.Suit = SuitTuning{OxygenMs: 10000, RefillRate: 4}
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 10000}
 
 	_, wearing := SuitOxygen(ctx, player)
 	assert.False(t, wearing, "no suit is on")
 
 	require.True(t, PutOn(ctx, player, suit))
 	left, _ := SuitOxygen(ctx, player)
-	assert.Equal(t, float32(1), left, "a suit is full")
+	assert.Equal(t, float32(1), left, "a suit is fitted with a full canister")
+
+	breathSuit(ctx, player, 3000)
+	left, _ = SuitOxygen(ctx, player)
+	assert.Equal(t, float32(1), left, "with the helmet open the wearer breathes the room")
 
 	require.True(t, SealHelmet(ctx, player))
 	breathSuit(ctx, player, 4000)
@@ -165,23 +169,53 @@ func TestTheAirOfASuitIsUsedWhileTheHelmetIsShutAndFilledWhileItIsOpenInAir(t *t
 	left, _ = SuitOxygen(ctx, player)
 	assert.Zero(t, left, "it is empty and no less")
 
-	// Open in air, it fills four times as fast as it was used
+	// Opening the helmet does not fill it again
 	require.True(t, OpenHelmet(ctx, player))
-	breathSuit(ctx, player, 1000)
+	breathSuit(ctx, player, 5000)
 	left, _ = SuitOxygen(ctx, player)
-	assert.InDelta(t, 0.4, left, 1e-6)
+	assert.Zero(t, left)
+}
 
-	// Open where there is no air, it does not
+func TestACanisterIsChangedWithTheHelmetOpenAndMovesBetweenSuitAndInventory(t *testing.T) {
+	ctx, player, suit := suited(t)
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 10000}
 	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
-	require.True(t, ctx.SetRoomPressure(body.Body.Position, 0))
-	breathSuit(ctx, player, 1000)
-	again, _ := SuitOxygen(ctx, player)
-	assert.Equal(t, left, again)
+	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
+	require.True(t, PutOn(ctx, player, suit))
+
+	component, _ := ctx.ObjectComponentManager.GetComponent(suit)
+	fitted := component.Canister
+	assert.Equal(t, []Place{{Kind: PlaceSuit, Holder: suit}}, ctx.PlacesOf(fitted))
+
+	require.True(t, SealHelmet(ctx, player))
+	breathSuit(ctx, player, 10000)
+	assert.False(t, CanRemoveCanister(ctx, player, suit), "not with the helmet shut")
+	require.True(t, OpenHelmet(ctx, player))
+
+	require.True(t, RemoveCanister(ctx, player, suit))
+	assert.False(t, component.Fitted)
+	assert.Equal(t, []Place{{Kind: PlaceInventory, Holder: player}}, ctx.PlacesOf(fitted))
+	left, _ := SuitOxygen(ctx, player)
+	assert.Zero(t, left, "a suit with none has no air")
+
+	// The one with the most air goes in, which is the spare and not the one that was used up
+	spare, ok := CreateCarriedObject(ctx, ObjectCanister, player)
+	require.True(t, ok)
+	require.True(t, InstallCanister(ctx, player, suit))
+	assert.True(t, component.Fitted)
+	assert.Equal(t, spare, component.Canister)
+	assert.Equal(t, []Place{{Kind: PlaceSuit, Holder: suit}}, ctx.PlacesOf(spare))
+	assert.Equal(t, []Place{{Kind: PlaceInventory, Holder: player}}, ctx.PlacesOf(fitted))
+	left, _ = SuitOxygen(ctx, player)
+	assert.Equal(t, float32(1), left)
+
+	assert.False(t, InstallCanister(ctx, player, suit), "one is fitted already")
+	assert.Equal(t, 3, everyObjectInOnePlace(t, ctx), "the suit and two canisters")
 }
 
 func TestASealedScientistWhoseSuitIsEmptyLosesHealthWhereverTheyAre(t *testing.T) {
 	ctx, player, suit := suited(t)
-	ctx.Tuning.Suit = SuitTuning{OxygenMs: 1000, RefillRate: 4}
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 1000}
 	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
 	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
 	require.True(t, PutOn(ctx, player, suit))

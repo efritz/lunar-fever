@@ -40,6 +40,10 @@ const (
 	// ObjectSuit is a space suit: worn by a scientist who carries it, and sealed where there is
 	// air (suit.go).
 	ObjectSuit
+
+	// ObjectCanister is a canister of air that fits a suit: it is what the suit is breathed from
+	// (suit.go), and is changed for another when it is used up.
+	ObjectCanister
 )
 
 // ObjectSize is how big a kind of object is, which is the one thing that every place an object
@@ -96,6 +100,8 @@ func (k ObjectKind) Name() string {
 		return "Crate"
 	case ObjectSuit:
 		return "Suit"
+	case ObjectCanister:
+		return "Canister"
 	default:
 		return ""
 	}
@@ -121,10 +127,16 @@ type ObjectComponent struct {
 	Worn   bool
 	Sealed bool
 
-	// OxygenSpentMs is how much of the air of a suit has been breathed, in milliseconds of
-	// breathing: nothing for a suit that is full, and Tuning.Suit.OxygenMs for one that is
-	// empty. It rises while the helmet is shut, and falls while it is open in air.
+	// OxygenSpentMs is, for a canister, how much of its air has been breathed, in milliseconds of
+	// breathing: nothing for a canister that is full, and Tuning.Suit.OxygenMs for one that is
+	// empty. It rises while a suit that it is fitted to has its helmet shut.
 	OxygenSpentMs int64
+
+	// Canister is the canister fitted to a suit, and Fitted is true while there is one: the air
+	// that the wearer breathes with the helmet shut. A new suit is fitted with a full one, and
+	// a canister that is fitted is in no inventory, and on no floor (PlacesOf).
+	Canister entity.Entity
+	Fitted   bool
 
 	// Role is the role a badge names. It is the scientist's for any other object, which has
 	// none.
@@ -145,6 +157,7 @@ func CreateObject(ctx *World, kind ObjectKind, position math.Vector) entity.Enti
 	ctx.GroupManager.AddGroup(object, constants.KindObject)
 	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind})
 	ctx.PhysicsComponentManager.AddComponent(object, &physics.PhysicsComponent{Body: newObjectBody(kind, position)})
+	fitCanister(ctx, object)
 
 	return object
 }
@@ -183,6 +196,7 @@ func CreateCarriedObject(ctx *World, kind ObjectKind, carrier entity.Entity) (en
 	ctx.GroupManager.AddGroup(object, constants.KindObject)
 	ctx.ObjectComponentManager.AddComponent(object, &ObjectComponent{Kind: kind, Carried: true})
 	inventoryComponent.Items = append(inventoryComponent.Items, object)
+	fitCanister(ctx, object)
 
 	return object, true
 }

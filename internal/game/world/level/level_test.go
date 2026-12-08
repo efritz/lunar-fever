@@ -2,6 +2,7 @@ package level
 
 import (
 	"fmt"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -89,7 +90,13 @@ func TestPopulate(t *testing.T) {
 	assert.NotEmpty(t, walls)
 
 	require.NotEmpty(t, level.Objects)
-	lying := ctx.ObjectCollection.Entities()[carried:]
+	// The canisters that suits are fitted with are made with them, and are on no floor
+	var lying []entity.Entity
+	for _, object := range ctx.ObjectCollection.Entities()[carried:] {
+		if ctx.PhysicsComponentManager.HasComponent(object) {
+			lying = append(lying, object)
+		}
+	}
 	assert.Equal(t, bodies[len(walls):], lying, "the objects made last are the ones on the floor")
 	for i, spawn := range level.Objects {
 		assert.Equal(t, spawn.Position, position(1+len(level.Npcs)+len(level.Rovers)+len(walls)+i), "object %d", i)

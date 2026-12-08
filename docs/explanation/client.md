@@ -253,8 +253,8 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   Both are green, amber under six tenths, and red under three. The fallen have no bar. **Beside the
   player's bar is an air monitor** (`drawMonitor`): the pressure of the room the body is in and the
   oxygen in it (`P 1.00  O2 100%`, the pressure as a percent of a full atmosphere), red under the
-  pressure that can be breathed, and for a body in a suit a second line with the air left in it (`SUIT O2 87%`,
-  rounded up, red under a fifth). It is laid out again only when a number changes.
+  pressure that can be breathed, and for a body in a suit a second line with the air left in its canister (`SUIT O2 87%`,
+  rounded up, red under a fifth; none for a suit with no canister), which is what the wearer breathes while the helmet is shut. It is laid out again only when a number changes.
 - **Text that does not change is laid out once** (`Font.Prepare`, [engine.md](./engine.md#drawing)):
   the title of the objective in `Init`, and the health number
   and the count of hosts again when it changes, so that a frame lays out no text for
@@ -265,7 +265,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
-- **A charge, case, badge, keycard, crate, or suit on the floor is the sprite of the item that the editor
+- **A charge, case, badge, keycard, crate, suit, or canister on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
   is a square of that color with the first letter of its name, and the number of its place in the corner of the slot: the key (`1` to `4`) that, held, opens the radial menu on it (`controls/interaction_system.go`, `inventoryKeys`). The inventory is a row of four slots above the player's health

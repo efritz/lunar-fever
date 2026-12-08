@@ -23,6 +23,9 @@ const (
 	// PlaceCargo is a slot of the cargo area of the rover that Holder is.
 	PlaceCargo
 
+	// PlaceSuit is the canister fitted to the suit that Holder is.
+	PlaceSuit
+
 	// PlaceStore is a slot of a store that was added to the world on its own (AddStore).
 	PlaceStore
 )
@@ -94,6 +97,12 @@ func (w *World) PlacesOf(object entity.Entity) []Place {
 			if held.Filled && held.Object == object {
 				places = append(places, Place{Kind: PlaceCargo, Holder: rover, Slot: slot})
 			}
+		}
+	}
+
+	for _, suit := range w.ObjectCollection.Entities() {
+		if suitComponent, ok := w.ObjectComponentManager.GetComponent(suit); ok && suitComponent.Fitted && suitComponent.Canister == object {
+			places = append(places, Place{Kind: PlaceSuit, Holder: suit})
 		}
 	}
 

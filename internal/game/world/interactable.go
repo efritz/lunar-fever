@@ -81,6 +81,8 @@ const (
 	ActionOpenHelmet
 	ActionTakeOff
 	ActionPutDown
+	ActionInstallCanister
+	ActionRemoveCanister
 )
 
 // Label returns the word for an action that a player is shown.
@@ -136,6 +138,10 @@ func (a Action) Label() string {
 		return "Take off"
 	case ActionPutDown:
 		return "Put down"
+	case ActionInstallCanister:
+		return "Install canister"
+	case ActionRemoveCanister:
+		return "Remove canister"
 	default:
 		return ""
 	}
@@ -500,6 +506,7 @@ var actionOrder = [...]Action{
 	ActionArm,
 	ActionPutOn, ActionTakeOff,
 	ActionSealHelmet, ActionOpenHelmet,
+	ActionInstallCanister, ActionRemoveCanister,
 	ActionPutDown,
 
 	// Doors and breaches
@@ -550,7 +557,20 @@ func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, actio
 		// The visor of a suit that is worn: the end that it is not at, which is grey where it
 		// cannot be done, such as sealing where there is no air
 		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
-		if !ok || objectComponent.Kind != ObjectSuit || !objectComponent.Worn {
+		if !ok || objectComponent.Kind != ObjectSuit {
+			return false
+		}
+
+		// The canister of a suit: Remove while there is one and Install while there is none, grey
+		// where it cannot be done (the helmet is shut, or no canister is carried)
+		if action == ActionRemoveCanister {
+			return objectComponent.Fitted
+		}
+		if action == ActionInstallCanister {
+			return !objectComponent.Fitted
+		}
+
+		if !objectComponent.Worn {
 			return false
 		}
 

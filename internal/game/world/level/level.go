@@ -90,6 +90,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectBadge, Position: position})
 		case maps.ItemKeycard:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectKeycard, Position: position})
+		case maps.ItemCanister:
+			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCanister, Position: position})
 		case maps.ItemSuit:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectSuit, Position: position})
 		case maps.ItemCrate:

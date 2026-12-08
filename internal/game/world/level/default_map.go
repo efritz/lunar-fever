@@ -627,9 +627,12 @@ func defaultObjectSpawns() []ObjectSpawn {
 		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[1]-2)},
 	}
 
-	// A suit lies on the side of the base of each air lock, to be taken before going out
+	// A suit lies on the side of the base of each air lock, with a spare canister of air beside it
 	for _, lock := range defaultAirLocks {
-		spawns = append(spawns, ObjectSpawn{Kind: world.ObjectSuit, Position: maps.TileCenter(lock.Row-3, lock.Col-2)})
+		spawns = append(spawns,
+			ObjectSpawn{Kind: world.ObjectSuit, Position: maps.TileCenter(lock.Row-3, lock.Col-2)},
+			ObjectSpawn{Kind: world.ObjectCanister, Position: maps.TileCenter(lock.Row-3, lock.Col-1)},
+		)
 	}
 
 	return spawns

@@ -117,6 +117,7 @@ var tools = []*tool{
 	itemTool(maps.ItemBadge, "Badge", "Click floor to place a badge, which names the role of whoever carries it, or a badge to remove it"),
 	itemTool(maps.ItemKeycard, "Keycard", "Click floor to place a keycard, which opens any air lock door for whoever carries it, or a keycard to remove it"),
 	itemTool(maps.ItemSuit, "Suit", "Click floor to place a space suit, which a body takes, puts on, and seals, or a suit to remove it"),
+	itemTool(maps.ItemCanister, "Canister", "Click floor to place a canister of air for a suit, or a canister to remove it"),
 	itemTool(maps.ItemCrate, "Freight crate", "Click floor to place a crate, which is pushed along the floor and loaded into a rover, or a crate to remove it"),
 	itemTool(maps.ItemLocker, "Receiving locker", "Click floor to place a receiving locker, which holds what is put in it, or a receiving locker to remove it"),
 	itemTool(maps.ItemTerminal, "Terminal", "Click floor to place a terminal, which lists the roles of the base and where each goes, or a terminal to remove it"),

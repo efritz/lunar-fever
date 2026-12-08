@@ -18,15 +18,15 @@ func TestASuitInTheInventoryOffersItsStatesAndPutDown(t *testing.T) {
 	assert.Equal(t, body.Body.Position, target.Position)
 
 	ring := func() []Choice { return Choices(ctx, player, target) }
-	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionTakeOff, false}, {ActionSealHelmet, false}, {ActionOpenHelmet, false}, {ActionPutDown, true}}, ring())
+	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionTakeOff, false}, {ActionSealHelmet, false}, {ActionOpenHelmet, false}, {ActionInstallCanister, false}, {ActionRemoveCanister, true}, {ActionPutDown, true}}, ring())
 
 	require.True(t, Interact(ctx, player, target, ActionPutOn))
 	rest(ctx, player)
-	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, true}, {ActionOpenHelmet, false}, {ActionPutDown, false}}, ring(), "a worn suit is not put down")
+	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, true}, {ActionOpenHelmet, false}, {ActionInstallCanister, false}, {ActionRemoveCanister, true}, {ActionPutDown, false}}, ring(), "a worn suit is not put down")
 
 	require.True(t, Interact(ctx, player, target, ActionSealHelmet))
 	rest(ctx, player)
-	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionOpenHelmet, true}, {ActionPutDown, false}}, ring())
+	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionOpenHelmet, true}, {ActionInstallCanister, false}, {ActionRemoveCanister, false}, {ActionPutDown, false}}, ring())
 
 	require.True(t, Interact(ctx, player, target, ActionOpenHelmet))
 	rest(ctx, player)
@@ -36,7 +36,7 @@ func TestASuitInTheInventoryOffersItsStatesAndPutDown(t *testing.T) {
 	assert.True(t, ctx.PhysicsComponentManager.HasComponent(suit), "it lies on the floor")
 	_, ok = CarriedInteractable(ctx, player, suit)
 	assert.False(t, ok, "and is no longer carried")
-	assert.Equal(t, 1, everyObjectInOnePlace(t, ctx))
+	assert.Equal(t, 2, everyObjectInOnePlace(t, ctx), "the suit and its canister")
 }
 
 func TestACarriedObjectOffersOnlyPutDown(t *testing.T) {

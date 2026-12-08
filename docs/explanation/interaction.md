@@ -53,7 +53,7 @@ everything that does not need a window, so it is tested without one:
      `Open`, a terminal's `Look up`, a breach's `Seal`, `Loot`, `Take control`, a rover's `Enter` or, for its driver,
      `Exit`, an object's `Take`, a crate's `Load`), for `Put down`, which is grey while the object
      is worn or otherwise active, and for the visor of a suit that is worn: `Seal helmet` while it is
-     up and `Open helmet` while it is down, grey where it cannot be done (no air to seal on).
+     up and `Open helmet` while it is down, grey where it cannot be done (no air to seal on), and for the canister of a suit: `Remove canister` while one is fitted and `Install canister` while none is, grey with the helmet shut or with no canister carried.
   The menu is the choices that are enabled or always shown, in that order, and the wedges close up
   into equal ones: there is no gap where one is missing. A state with two ends (a suit on or off, its
   visor up or down, a door locked or not) is two actions side by side in the order of which one is

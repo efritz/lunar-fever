@@ -1,23 +1,37 @@
 package world
 
 import (
+	"slices"
+
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
 
 // SuitTuning is the air in a space suit, as a group of the world's Tuning.
 type SuitTuning struct {
-	// OxygenMs is how long the air of a full suit lasts with the helmet shut, in milliseconds.
+	// OxygenMs is how long the air of a full canister lasts with the helmet of the suit it is
+	// fitted to shut, in milliseconds.
 	OxygenMs int64
-
-	// RefillRate is how many times faster the air of a suit fills, with the helmet open in air
-	// that can be breathed, than a shut helmet breathes it.
-	RefillRate float32
 }
 
-// DefaultSuitTuning returns the air of a suit as it was tuned by hand: two minutes, and filled
-// in a fifteenth of that.
+// DefaultSuitTuning returns the air of a canister as it was tuned by hand: two minutes.
 func DefaultSuitTuning() SuitTuning {
-	return SuitTuning{OxygenMs: 120000, RefillRate: 15}
+	return SuitTuning{OxygenMs: 120000}
+}
+
+// fitCanister fits a new, full canister to an object if it is a suit, and does nothing for any
+// other. A canister is an object that is carried and has no body, and is held by the suit.
+func fitCanister(ctx *World, object entity.Entity) {
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
+	if !ok || objectComponent.Kind != ObjectSuit {
+		return
+	}
+
+	canister := ctx.EntityManager.Create()
+	ctx.GroupManager.AddGroup(canister, constants.KindObject)
+	ctx.ObjectComponentManager.AddComponent(canister, &ObjectComponent{Kind: ObjectCanister, Carried: true})
+
+	objectComponent.Canister, objectComponent.Fitted = canister, true
 }
 
 // SuitChangedEvent says that a scientist put a suit on, sealed it, opened its helmet, or took it
@@ -191,21 +205,36 @@ func announceSuit(ctx *World, scientist, suit entity.Entity, objectComponent *Ob
 	ctx.SuitChanged.Publish(SuitChangedEvent{Scientist: scientist, Suit: suit, Worn: objectComponent.Worn, Sealed: objectComponent.Sealed})
 }
 
-// SuitOxygen returns how much of the air of the suit a scientist wears is left, from 0 to 1, and
-// false if they wear none.
+// SuitOxygen returns how much of the air of the canister in the suit a scientist wears is left,
+// from 0 to 1, and false if they wear no suit. A suit with no canister has none.
 func SuitOxygen(ctx *World, scientist entity.Entity) (float32, bool) {
 	suit, ok := WearsSuit(ctx, scientist)
 	if !ok {
 		return 0, false
 	}
 
-	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
-	if !ok || ctx.Tuning.Suit.OxygenMs <= 0 {
-		return 0, false
+	return suitAir(ctx, suit), true
+}
+
+// suitAir returns how much air the canister fitted to a suit has left, from 0 to 1.
+func suitAir(ctx *World, suit entity.Entity) float32 {
+	suitComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok || !suitComponent.Fitted || ctx.Tuning.Suit.OxygenMs <= 0 {
+		return 0
 	}
 
-	left := 1 - float32(objectComponent.OxygenSpentMs)/float32(ctx.Tuning.Suit.OxygenMs)
-	return max(0, min(1, left)), true
+	return canisterAir(ctx, suitComponent.Canister)
+}
+
+// canisterAir returns how much air a canister has left, from 0 to 1.
+func canisterAir(ctx *World, canister entity.Entity) float32 {
+	canisterComponent, ok := ctx.ObjectComponentManager.GetComponent(canister)
+	if !ok || ctx.Tuning.Suit.OxygenMs <= 0 {
+		return 0
+	}
+
+	left := 1 - float32(canisterComponent.OxygenSpentMs)/float32(ctx.Tuning.Suit.OxygenMs)
+	return max(0, min(1, left))
 }
 
 // AirAround returns the pressure of the room the middle of a scientist's body is in, from none
@@ -219,23 +248,113 @@ func AirAround(ctx *World, scientist entity.Entity) float32 {
 	return ctx.RoomState(ctx.Rooms.AtPoint(physicsComponent.Body.Position)).Pressure
 }
 
-// breathSuit has a scientist breathe the air of their suit for a length of time: it is used up
-// while the helmet is shut, and filled again, faster, while it is open in air that can be breathed.
+// breathSuit has a scientist breathe the air of the canister of their suit for a length of time,
+// which is used up while the helmet is shut, and not otherwise: with it open they breathe the
+// room.
 func breathSuit(ctx *World, scientist entity.Entity, elapsedMs int64) {
 	suit, ok := WearsSuit(ctx, scientist)
 	if !ok {
 		return
 	}
 
-	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
-	if !ok {
+	suitComponent, ok := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok || !suitComponent.Sealed || !suitComponent.Fitted {
 		return
 	}
 
-	switch {
-	case objectComponent.Sealed:
-		objectComponent.OxygenSpentMs = min(objectComponent.OxygenSpentMs+elapsedMs, ctx.Tuning.Suit.OxygenMs)
-	case objectComponent.OxygenSpentMs > 0 && breathableAt(ctx, scientist):
-		objectComponent.OxygenSpentMs = max(0, objectComponent.OxygenSpentMs-int64(float32(elapsedMs)*ctx.Tuning.Suit.RefillRate))
+	if canisterComponent, ok := ctx.ObjectComponentManager.GetComponent(suitComponent.Canister); ok {
+		canisterComponent.OxygenSpentMs = min(canisterComponent.OxygenSpentMs+elapsedMs, ctx.Tuning.Suit.OxygenMs)
 	}
+}
+
+// CanInstallCanister returns true if a scientist can fit a canister that they carry to a suit
+// that they carry: the suit has none fitted and is not shut, since the canister is changed with
+// the helmet open.
+func CanInstallCanister(ctx *World, scientist, suit, canister entity.Entity) bool {
+	suitComponent, ok := carriedSuit(ctx, scientist, suit)
+	if !ok || suitComponent.Fitted || suitComponent.Sealed || ctx.Fallen(scientist) {
+		return false
+	}
+
+	_, _, carried := ctx.carries(scientist, canister)
+	canisterComponent, ok := ctx.ObjectComponentManager.GetComponent(canister)
+
+	return carried && ok && canisterComponent.Kind == ObjectCanister
+}
+
+// BestCanister returns the canister a scientist carries that has the most air, the first of two
+// that have as much, which is the one that a suit is fitted with.
+func BestCanister(ctx *World, scientist entity.Entity) (entity.Entity, bool) {
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	if !ok {
+		return entity.Entity{}, false
+	}
+
+	var (
+		best  entity.Entity
+		most  float32
+		found bool
+	)
+
+	for _, item := range inventoryComponent.Items {
+		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectCanister {
+			if air := canisterAir(ctx, item); !found || air > most {
+				best, most, found = item, air, true
+			}
+		}
+	}
+
+	return best, found
+}
+
+// InstallCanister fits the canister with the most air that a scientist carries to a suit that they carry. The
+// canister leaves their inventory. It returns false, and does nothing, if they cannot
+// (CanInstallCanister).
+func InstallCanister(ctx *World, scientist, suit entity.Entity) bool {
+	canister, ok := BestCanister(ctx, scientist)
+	if !ok || !CanInstallCanister(ctx, scientist, suit, canister) {
+		return false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	suitComponent, suitOK := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok || !suitOK {
+		return false
+	}
+
+	inventoryComponent.Items = slices.DeleteFunc(inventoryComponent.Items, func(item entity.Entity) bool { return item == canister })
+	suitComponent.Canister, suitComponent.Fitted = canister, true
+
+	return true
+}
+
+// CanRemoveCanister returns true if a scientist can take the canister out of a suit that they
+// carry: it has one fitted and is not shut, and they have room to carry the canister.
+func CanRemoveCanister(ctx *World, scientist, suit entity.Entity) bool {
+	suitComponent, ok := carriedSuit(ctx, scientist, suit)
+	if !ok || !suitComponent.Fitted || suitComponent.Sealed || ctx.Fallen(scientist) {
+		return false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	return ok && !ctx.InventoryFull(inventoryComponent)
+}
+
+// RemoveCanister takes the canister out of a suit that a scientist carries, into their
+// inventory. It returns false, and does nothing, if they cannot (CanRemoveCanister).
+func RemoveCanister(ctx *World, scientist, suit entity.Entity) bool {
+	if !CanRemoveCanister(ctx, scientist, suit) {
+		return false
+	}
+
+	inventoryComponent, ok := ctx.InventoryComponentManager.GetComponent(scientist)
+	suitComponent, suitOK := ctx.ObjectComponentManager.GetComponent(suit)
+	if !ok || !suitOK {
+		return false
+	}
+
+	inventoryComponent.Items = append(inventoryComponent.Items, suitComponent.Canister)
+	suitComponent.Canister, suitComponent.Fitted = entity.Entity{}, false
+
+	return true
 }

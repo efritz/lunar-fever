@@ -46,6 +46,8 @@ func carriedChoices(choices []Choice, ctx *World, scientist entity.Entity, targe
 			Choice{Action: ActionTakeOff, Enabled: objectComponent.Worn && up},
 			Choice{Action: ActionSealHelmet, Enabled: objectComponent.Worn && !objectComponent.Sealed && CanSealHelmet(ctx, scientist)},
 			Choice{Action: ActionOpenHelmet, Enabled: objectComponent.Worn && objectComponent.Sealed && up},
+			Choice{Action: ActionInstallCanister, Enabled: installable(ctx, scientist, target.Entity)},
+			Choice{Action: ActionRemoveCanister, Enabled: CanRemoveCanister(ctx, scientist, target.Entity)},
 		)
 	}
 
@@ -63,6 +65,10 @@ func actAtCarried(ctx *World, scientist entity.Entity, target Interactable, acti
 		return OpenHelmet(ctx, scientist)
 	case ActionTakeOff:
 		return TakeOff(ctx, scientist)
+	case ActionInstallCanister:
+		return InstallCanister(ctx, scientist, target.Entity)
+	case ActionRemoveCanister:
+		return RemoveCanister(ctx, scientist, target.Entity)
 	case ActionPutDown:
 		return DropObject(ctx, scientist, target.Entity)
 	}
@@ -80,4 +86,10 @@ func canDropObject(ctx *World, scientist, object entity.Entity) bool {
 
 	_, ok = DropSpot(ctx, scientist)
 	return ok
+}
+
+// installable returns true if a scientist carries a canister that they could fit to a suit.
+func installable(ctx *World, scientist, suit entity.Entity) bool {
+	canister, ok := BestCanister(ctx, scientist)
+	return ok && CanInstallCanister(ctx, scientist, suit, canister)
 }

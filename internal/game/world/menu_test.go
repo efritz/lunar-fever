@@ -61,14 +61,16 @@ func TestTheSuitHasOnePlaceForPuttingOnAndTakingOffAndOneForTheVisor(t *testing.
 		return actions
 	}
 
-	assert.Equal(t, []Action{ActionPutOn, ActionPutDown}, actions(), "no visor while the suit is off")
+	assert.Equal(t, []Action{ActionPutOn, ActionRemoveCanister, ActionPutDown}, actions(), "no visor while the suit is off")
 
 	require.True(t, PutOn(ctx, player, suit))
-	assert.Equal(t, []Action{ActionTakeOff, ActionSealHelmet, ActionPutDown}, actions())
+	assert.Equal(t, []Action{ActionTakeOff, ActionSealHelmet, ActionRemoveCanister, ActionPutDown}, actions())
 
 	require.True(t, SealHelmet(ctx, player))
-	assert.Equal(t, []Action{ActionTakeOff, ActionOpenHelmet, ActionPutDown}, actions())
-	assert.Equal(t, Choice{Action: ActionPutDown, Enabled: false}, MenuChoices(ctx, player, target)[2], "Put down is there, and grey, while it is worn")
+	assert.Equal(t, []Action{ActionTakeOff, ActionOpenHelmet, ActionRemoveCanister, ActionPutDown}, actions())
+	menu := MenuChoices(ctx, player, target)
+	assert.Equal(t, Choice{Action: ActionPutDown, Enabled: false}, menu[len(menu)-1], "Put down is there, and grey, while it is worn")
+	assert.Equal(t, Choice{Action: ActionRemoveCanister, Enabled: false}, menu[len(menu)-2], "and so is Remove canister, with the helmet shut")
 }
 
 func TestTheVisorIsShownGreyWhereThereIsNoAirAndOnlyWhileTheSuitIsWorn(t *testing.T) {
@@ -78,10 +80,10 @@ func TestTheVisorIsShownGreyWhereThereIsNoAirAndOnlyWhileTheSuitIsWorn(t *testin
 	require.True(t, ok)
 
 	require.True(t, ctx.SetRoomPressure(body.Body.Position, 0))
-	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionPutDown, true}}, MenuChoices(ctx, player, target), "no visor while the suit is off")
+	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionRemoveCanister, true}, {ActionPutDown, true}}, MenuChoices(ctx, player, target), "no visor while the suit is off")
 
 	require.True(t, PutOn(ctx, player, suit))
-	assert.Equal(t, []Choice{{ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionPutDown, false}}, MenuChoices(ctx, player, target), "Seal helmet is there, grey, where there is no air")
+	assert.Equal(t, []Choice{{ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionRemoveCanister, true}, {ActionPutDown, false}}, MenuChoices(ctx, player, target), "Seal helmet is there, grey, where there is no air")
 
 	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
 	assert.Equal(t, Choice{Action: ActionSealHelmet, Enabled: true}, MenuChoices(ctx, player, target)[1])
