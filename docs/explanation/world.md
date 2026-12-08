@@ -198,6 +198,14 @@ in the bays of the garage ([the default level](#the-default-level)).
   and where they would stand, so nobody is put out through a wall. It refuses while the
   rover is faster than `StandingSpeed` or has no such side. Both are done from the radial
   menu ([interaction.md](./interaction.md)).
+- **A rover carries crates.** `RoverComponent.Cargo` is the crates it holds, at most
+  `Tuning.Rover.CargoSlots` (2), in the order they were loaded (`rover_cargo.go`). `Load` takes
+  a crate that lies on the floor within `Tuning.Rover.LoadReach` (40 units) of the hull, while the rover is
+  stopped (below `StandingSpeed`) and a slot is free; the crate then has no body and is `Carried`, as an
+  object in an inventory is, so it is where the rover is with no work of the rover system, and is in
+  exactly one of the floor, an inventory, a locker, and a cargo area. `Unload` sets the crate loaded
+  last down on the first of the rover's left, right, back, and front where its size is clear (the
+  order `ExitRover` tries), while the rover is stopped. Neither is in the radial menu yet.
 - Whoever drives writes `Throttle`, `Steer`, and `Brake` on the `RoverComponent`, and the
   rover system turns them into where it goes. In the game that is the client's rover
   control. A rover that nobody drives is braked.

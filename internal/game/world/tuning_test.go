@@ -19,10 +19,10 @@ func TestParseTuningTakesTheNumbersOfTheBody(t *testing.T) {
 }
 
 func TestParseTuningTakesTheNumbersOfTheRover(t *testing.T) {
-	parsed, err := ParseTuning([]byte(`{"rover": {"speed": 2, "reverse_speed": 1, "max_steering": 0.5, "throttle_gain": 3, "brake_gain": 4, "grip": 5, "steer_rate": 6, "straighten_rate": 7}}`))
+	parsed, err := ParseTuning([]byte(`{"rover": {"speed": 2, "reverse_speed": 1, "max_steering": 0.5, "throttle_gain": 3, "brake_gain": 4, "grip": 5, "steer_rate": 6, "straighten_rate": 7, "cargo_slots": 3, "load_reach": 50}}`))
 	require.NoError(t, err)
 
-	assert.Equal(t, RoverTuning{Speed: 2, ReverseSpeed: 1, MaxSteering: 0.5, ThrottleGain: 3, BrakeGain: 4, Grip: 5, SteerRate: 6, StraightenRate: 7}, parsed.Rover)
+	assert.Equal(t, RoverTuning{Speed: 2, ReverseSpeed: 1, MaxSteering: 0.5, ThrottleGain: 3, BrakeGain: 4, Grip: 5, SteerRate: 6, StraightenRate: 7, CargoSlots: 3, LoadReach: 50}, parsed.Rover)
 	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
 
 	_, err = ParseTuning([]byte(`{"rover": {"wheelbase": 1}}`))

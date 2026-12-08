@@ -21,6 +21,11 @@ type RoverComponent struct {
 	// Steering is how far the front tires are turned, in radians. A positive angle is to
 	// the right of the way the rover faces.
 	Steering float32
+
+	// Cargo is the crates the rover carries, in the order they were loaded (rover_cargo.go).
+	// A loaded crate is Carried and has no body, so it is where the rover is with no work of
+	// the rover system.
+	Cargo []entity.Entity
 }
 
 type RoverComponentType struct{}

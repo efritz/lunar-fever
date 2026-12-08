@@ -97,6 +97,11 @@ type RoverTuning struct {
 	// fast they come back once it is not, in radians per second.
 	SteerRate      float32
 	StraightenRate float32
+
+	// CargoSlots is how many crates the rover carries, and LoadReach how near to its hull, in
+	// world units, a crate has to lie to be loaded (rover_cargo.go).
+	CargoSlots int
+	LoadReach  float32
 }
 
 // DefaultRoverTuning returns the handling that the rover was tuned to by hand.
@@ -110,6 +115,8 @@ func DefaultRoverTuning() RoverTuning {
 		Grip:           4,
 		SteerRate:      3.5,
 		StraightenRate: 3,
+		CargoSlots:     2,
+		LoadReach:      40,
 	}
 }
 
@@ -188,6 +195,18 @@ func ExitRover(ctx *World, rover entity.Entity) bool {
 	return true
 }
 
+// roverSides are the sides of the rover as the way out of it in its own frame, in the order
+// that a scientist or a crate is set down in, and how far its collider reaches that way.
+var roverSides = []struct {
+	out   math.Vector
+	reach float32
+}{
+	{math.Vector{X: -1}, roverHalfWidth},
+	{math.Vector{X: 1}, roverHalfWidth},
+	{math.Vector{Y: 1}, roverHalfLength},
+	{math.Vector{Y: -1}, roverHalfLength},
+}
+
 // exitSpot returns where the driver of a rover would stand if they got out of it now: the
 // first of its left, its right, its back, and its front that nothing is in the way of. The
 // flag is false if nobody is driving it, if it is rolling, or if every side is taken.
@@ -207,19 +226,7 @@ func exitSpot(ctx *World, rover entity.Entity) (math.Vector, bool) {
 		return math.Vector{}, false
 	}
 
-	// Each side as the way out of the rover in its own frame, and how far its collider
-	// reaches that way
-	sides := []struct {
-		out   math.Vector
-		reach float32
-	}{
-		{math.Vector{X: -1}, roverHalfWidth},
-		{math.Vector{X: 1}, roverHalfWidth},
-		{math.Vector{Y: 1}, roverHalfLength},
-		{math.Vector{Y: -1}, roverHalfLength},
-	}
-
-	for _, side := range sides {
+	for _, side := range roverSides {
 		out := body.Rotation.Mul(side.out)
 		along := out.Orthogonalize().Muls(constants.AgentRadius)
 		spot := body.Position.Add(out.Muls(side.reach + roverExitGap + constants.AgentRadius))

@@ -1,0 +1,178 @@
+package world
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+)
+
+// Cargo returns the crates a rover carries, in the order they were loaded.
+func Cargo(ctx *World, rover entity.Entity) []entity.Entity {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok {
+		return nil
+	}
+
+	return roverComponent.Cargo
+}
+
+// CanLoad returns true if a scientist can load a crate into the cargo area of a rover: they
+// are up, the rover is stopped and has a slot free, and the crate is a large object that lies
+// on the floor within Tuning.Rover.LoadReach of its hull. How near the scientist is to the
+// crate is not asked here (InteractableFor finds what is in their reach).
+func CanLoad(ctx *World, scientist, crate, rover entity.Entity) bool {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok || len(roverComponent.Cargo) >= ctx.Tuning.Rover.CargoSlots || ctx.Fallen(scientist) {
+		return false
+	}
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(crate)
+	if !ok || objectComponent.Carried || objectComponent.Kind.Size() != SizeLarge {
+		return false
+	}
+
+	roverPhysics, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	if !ok || roverPhysics.Body.LinearVelocity.Len() >= StandingSpeed {
+		return false
+	}
+
+	cratePhysics, ok := ctx.PhysicsComponentManager.GetComponent(crate)
+	if !ok {
+		return false
+	}
+
+	return distanceToHull(roverPhysics.Body, cratePhysics.Body.Position) <= ctx.Tuning.Rover.LoadReach
+}
+
+// distanceToHull returns how far a point is from the box of the hull of a rover, which is
+// zero inside it.
+func distanceToHull(rover *physics.Body, point math.Vector) float32 {
+	// The point in the frame of the rover: x across it, and y along it
+	offset := point.Sub(rover.Position)
+	local := math.Vector{
+		X: offset.Dot(rover.Rotation.Mul(math.Vector{X: 1})),
+		Y: offset.Dot(rover.Rotation.Mul(math.Vector{Y: 1})),
+	}
+
+	beyond := math.Vector{
+		X: max(abs(local.X)-roverHalfWidth, 0),
+		Y: max(abs(local.Y)-roverHalfLength, 0),
+	}
+
+	return beyond.Len()
+}
+
+func abs(x float32) float32 {
+	if x < 0 {
+		return -x
+	}
+
+	return x
+}
+
+// Load puts a crate in the cargo area of a rover. The crate has no body from then on, and is
+// where the rover is: it is in exactly one of the floor, an inventory, a locker, and a cargo
+// area. It returns false, and does nothing, if the scientist cannot load it (CanLoad).
+func Load(ctx *World, scientist, crate, rover entity.Entity) bool {
+	if !CanLoad(ctx, scientist, crate, rover) {
+		return false
+	}
+
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok {
+		return false
+	}
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(crate)
+	if !ok {
+		return false
+	}
+
+	roverComponent.Cargo = append(roverComponent.Cargo, crate)
+	objectComponent.Carried = true
+	ctx.PhysicsComponentManager.RemoveComponent(crate)
+
+	return true
+}
+
+// CanUnload returns true if a scientist can unload a rover: they are up, the rover is stopped
+// and carries a crate, and some side of it is clear to set the crate down on.
+func CanUnload(ctx *World, scientist, rover entity.Entity) bool {
+	_, ok := unloadSpot(ctx, scientist, rover)
+	return ok
+}
+
+// Unload sets the crate that was loaded last down beside a rover, on the first side that is
+// clear (unloadSpot). It returns false, and does nothing, if the scientist cannot unload it
+// (CanUnload).
+func Unload(ctx *World, scientist, rover entity.Entity) bool {
+	spot, ok := unloadSpot(ctx, scientist, rover)
+	if !ok {
+		return false
+	}
+
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok {
+		return false
+	}
+	last := len(roverComponent.Cargo) - 1
+	crate := roverComponent.Cargo[last]
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(crate)
+	if !ok {
+		return false
+	}
+
+	roverComponent.Cargo = roverComponent.Cargo[:last]
+	objectComponent.Carried = false
+	ctx.PhysicsComponentManager.AddComponent(crate, &physics.PhysicsComponent{Body: newObjectBody(objectComponent.Kind, spot)})
+
+	// What is asked next, in this update, finds the crate where it was put.
+	ctx.BodyIndex.Refresh()
+
+	return true
+}
+
+// unloadSpot returns where the crate loaded last would be set down: beside the first of the
+// left, the right, the back, and the front of the rover that nothing is in the way of, in the
+// order that exitSpot tries them, so that the result is the same every time. The flag is false
+// if the rover carries nothing, is rolling, or every side is taken, or the scientist has
+// fallen.
+func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) {
+	roverComponent, ok := ctx.RoverComponentManager.GetComponent(rover)
+	if !ok || len(roverComponent.Cargo) == 0 || ctx.Fallen(scientist) {
+		return math.Vector{}, false
+	}
+
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	if !ok {
+		return math.Vector{}, false
+	}
+	body := physicsComponent.Body
+
+	if body.LinearVelocity.Len() >= StandingSpeed {
+		return math.Vector{}, false
+	}
+
+	crate, ok := ctx.ObjectComponentManager.GetComponent(roverComponent.Cargo[len(roverComponent.Cargo)-1])
+	if !ok {
+		return math.Vector{}, false
+	}
+	half := crate.Kind.HalfSize()
+
+	for _, side := range roverSides {
+		out := body.Rotation.Mul(side.out)
+		along := out.Orthogonalize().Muls(half)
+		spot := body.Position.Add(out.Muls(side.reach + roverExitGap + half))
+
+		near := body.Position.Add(out.Muls(side.reach))
+		far := spot.Add(out.Muls(half))
+		area := math.BoundsOf(near.Add(along), near.Sub(along), far.Add(along), far.Sub(along))
+
+		// The driver of the rover does not stand in the way: they are at the wheel
+		if clear(ctx, area, rover, roverComponent.Driver) {
+			return spot, true
+		}
+	}
+
+	return math.Vector{}, false
+}
