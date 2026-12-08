@@ -80,8 +80,10 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| Space suits                                   | Nothing: the receiving locker is a fixture that holds things.                                                                            | [space-suits.md](./active/space-suits.md)                                           |
-| The rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Choosing a slot waits for the slot model of the locker plan (locker-slots, drafted at the same time). | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
+| Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for the store of the inventory plan (milestone 1).                                | [space-suits.md](./active/space-suits.md)                                           |
+| Inventory                                     | Nothing: its parts are below, and each waits for what its own row says.                                                                                                              | [inventory.md](./active/inventory.md) (a draft)                                     |
+| &nbsp;&nbsp;Part of the inventory: lockers hold objects in slots | The world side: nothing (built). Its panel: the menu overhaul in flight (mouse choosing and the shared style of `menu/`, which a panel takes the rules and the palette of).   | [locker-slots.md](./active/locker-slots.md)                                         |
+| &nbsp;&nbsp;Part of the inventory: the rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Its cargo waits for the store of the inventory plan (milestone 1), and choosing a slot for the locker panel. | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -90,15 +92,29 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
-| Lockers hold objects in slots                 | The world side: nothing. Its panel: the menu overhaul in flight (mouse choosing and the shared style of `menu/`, which a panel takes the rules and the palette of).                  | [locker-slots.md](./active/locker-slots.md)                                         |
 
-- **Lockers hold objects in slots.** *Stated* (the owner, 2026-12-07): a receiving locker holds
-  several objects as independent slots, each one object or empty, and a body puts a chosen
-  carried object in a chosen slot and takes a chosen slot's object out. The ring around a
-  fixture keeps its length, so a slot is chosen in a panel that opens at the locker, with the
-  mouse and the keys; the owner suggested the screen space of the objective, when the HUD
-  does not need it ("an interesting use for the Objective menu"), which the plan places by one
-  function and does not decide, since the HUD and the objective are being rethought.
+- **Inventory.** *Stated* (the owner, 2026-12-07: "Make an 'inventory' system a goal with its own
+  locker/rover sub-plans"): one idea of where an item can be kept, shared by a body, a locker, a
+  rover, and a suit rack. An item has a size, and a place accepts what fits it; every object is in
+  exactly one place, held by a test; one panel at the locker, the rover, and the rack shows its
+  slots, and the HUD shows what a body carries as sprites. MVP: the shared store and the test,
+  then the body's own inventory as slots, then sprites in the HUD; the two sub-features below are
+  its first parts, and its plan says in what order they land. A record of the items a player has
+  seen (the owner's idea for the pause overlay) is not part of it unless the owner says so.
+
+  - **Lockers hold objects in slots** (part of the inventory). *Stated* (the owner, 2026-12-07):
+    a receiving locker holds several objects as independent slots, each one object or empty, and
+    a body puts a chosen carried object in a chosen slot and takes a chosen slot's object out. The
+    ring around a fixture keeps its length, so a slot is chosen in a panel that opens at the
+    locker, with the mouse and the keys; the owner suggested the screen space of the objective,
+    when the HUD does not need it ("an interesting use for the Objective menu"), which the plan
+    places by one function and does not decide, since the HUD and the objective are being
+    rethought.
+  - **The rover has a storage area for bigger items** (part of the inventory). *Stated* (the
+    owner, 2026-12-07): the rover carries items bigger than a body's inventory or a locker holds.
+    MVP: one large kind, a crate, that a body cannot pick up and that can be loaded into a parked
+    rover, driven, and unloaded beside it; the choice of a slot follows the locker slots. Placed
+    in a map and in the editor with a placeholder asset.
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -112,12 +128,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
-
-- **The rover has a storage area for bigger items.** *Stated* (the owner, 2026-12-07): the rover
-  carries items bigger than a body's inventory or a locker holds. MVP: one large kind, a
-  crate, that a body cannot pick up and that can be loaded into a parked rover, driven, and
-  unloaded beside it; the choice of a slot follows the locker slots. Placed in a map and in the
-  editor with a placeholder asset.
 
 ### Space suits
 

@@ -1,5 +1,7 @@
 # Rover storage: a rover carries crates that a body cannot
 
+**A part of the [inventory plan](./inventory.md)**, which holds what this plan shares with the locker and the rack.
+
 For: the feature **The rover has a storage area for bigger items** in [goals.md](../goals.md),
 *stated* by the owner on 2026-12-07 ("The rover should also have a storage area for (even
 bigger) items"), who asked for this plan ahead of the work.
