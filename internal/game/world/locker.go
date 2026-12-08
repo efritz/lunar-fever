@@ -254,13 +254,13 @@ func StowAt(ctx *World, scientist entity.Entity, tile maps.Tile, object entity.E
 
 // CanStow returns true if a scientist can put what they carried last in the locker on a tile,
 // in the first slot that is empty: they are up and carry something, and the locker has a slot
-// free. It is what Put in on the ring asks.
+// free. It is what Put in asks of an npc that is told no slot (`lockerWork`).
 func CanStow(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	_, _, ok := stowFirst(ctx, scientist, tile)
 	return ok
 }
 
-// stowFirst returns what Put in on the ring would do: the object that a scientist picked up
+// stowFirst returns what Put in with no slot chosen would do: the object that a scientist picked up
 // last, and the first empty slot of the locker on a tile.
 func stowFirst(ctx *World, scientist entity.Entity, tile maps.Tile) (entity.Entity, int, bool) {
 	locker, ok := ctx.lockerOn(tile)
@@ -320,7 +320,7 @@ func RetrieveFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int)
 }
 
 // CanRetrieve returns true if a scientist can take out what the first filled slot of the
-// locker on a tile holds. It is what Take out on the ring asks.
+// locker on a tile holds. It is what Take out asks of an npc that is told no slot (`lockerWork`).
 func CanRetrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	slot, ok := firstFilledOn(ctx, tile)
 	return ok && CanRetrieveFrom(ctx, scientist, tile, slot)
@@ -442,7 +442,7 @@ func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, a
 // chose: Put in puts the object they chose, which must be one the scientist carries, in the
 // slot, and Take out takes out what the slot holds (object is not asked). It checks what
 // Interact does (the scientist is alive, over its cooldown, and in reach of the locker), and
-// that the ring offers the action, and then that the slot fits. It returns false, does nothing,
+// that the locker offers the action (`lockerWork`), and then that the slot fits. It returns false, does nothing,
 // and costs no cooldown for any other action or kind of thing and for a slot that does not fit.
 func InteractAtSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, slot int, object entity.Entity) bool {
 	if target.Kind != InteractableLocker || (action != ActionStow && action != ActionRetrieve) {

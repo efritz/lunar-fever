@@ -109,7 +109,7 @@ func TestTheSlotsOfALockerHoldOneObjectEachAndAreChosen(t *testing.T) {
 	assert.Equal(t, []entity.Entity{first, {}, second, third}, slotted(ctx, lockerTile))
 }
 
-func TestPutInAndTakeOutOfTheRingActOnTheFirstSlotThatFits(t *testing.T) {
+func TestPutInAndTakeOutWithNoSlotChosenActOnTheFirstSlotThatFits(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
 	require.NoError(t, ctx.AddLocker(lockerTile))
@@ -139,7 +139,7 @@ func TestPutInAndTakeOutOfTheRingActOnTheFirstSlotThatFits(t *testing.T) {
 	assert.False(t, Retrieve(ctx, player, lockerTile), "nothing is left")
 }
 
-func TestAChosenSlotIsAnInteractionLikeTheRing(t *testing.T) {
+func TestAChosenSlotIsAnInteractionLikeAnyOther(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx
 	require.NoError(t, ctx.AddLocker(lockerTile))

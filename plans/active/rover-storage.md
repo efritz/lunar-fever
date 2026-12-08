@@ -13,8 +13,8 @@ on. Progress, decisions, and discoveries are written here in the commit they bel
 is deleted in the commit that finishes the work, after what it established is in
 [docs](../../docs/README.md).
 
-Other plans are drafted at the same time and are not repeated here: plans/active/locker-slots.md
-(the receiving locker becomes independent slots, with a model of a slot that this plan reuses,
+Other plans are drafted at the same time and are not repeated here: the locker slots
+(built: the receiving locker is independent slots, with a model of a slot that this plan reuses,
 under [what it needs of the locker slots](#what-it-needs-of-the-locker-slots-drafted-at-the-same-time)),
 [space-suits.md](./space-suits.md) (a suit is another kind of object, and a size class must leave
 it small), and [npc-routines.md](./npc-routines.md) (the freight handler, under
@@ -78,10 +78,10 @@ object is every kind there is today.
 
 ### What it needs of the locker slots (drafted at the same time)
 
-plans/active/locker-slots.md makes a receiving locker independent slots. This plan does not
+The receiving locker is independent slots (`locker.go`, built). This plan does not
 build a slot model of its own and does not repeat that one. It **reuses** the model of a
-slot (what is in it, put in and take out of a given one, a count of free ones), and it needs the
-plan to expose three things so that the cargo is a second user of it and not a copy:
+slot (what is in it, put in and take out of a given one, a count of free ones), and it needs
+three things of that model so that the cargo is a second user of it and not a copy:
 
 1. **The store is a value that does not know it is a locker's**: a type holding the slots, with
    `Put`, `Take(slot)`, `Free`, and the order of what is in them, that a locker holds and that
@@ -208,7 +208,7 @@ stop that uses them.
    runs it twice and compares the text (determinism), and that a handler told to load a crate
    with the slots full is refused and goes on to its next thing (it must not stall, which
    the routines plan asks of every stop).
-7. **The player chooses a slot.** *Waits for the slot model and panel of the locker slots plan.*
+7. **The player chooses a slot.** *Waits for the store of the inventory plan; the panel is built.*
    `Unload` opens the panel that the locker's `Open` opens, over the cargo, and takes the
    slot the player points at, and not the last one in. Check: the panel test of that plan, run
    with a rover's store, and a client test that two crates loaded in order are taken out in
@@ -308,7 +308,7 @@ Each has the answer this plan was written to, which stands unless the owner says
   a locker.** Chosen over a cargo that takes anything, which would make the rover a second
   inventory, and over a weight that an inventory sums, which changes four slots for every
   kind. The cost is that `CanPickUp`, `CreateCarriedObject`, and `Stock` each say no to a kind,
-  which is one question (`Size`) asked in three places, and that locker-slots has to ask it
+  which is one question (`Size`) asked in three places, and that the locker has to ask it
   too.
 - 2026-12-07: **`Load` is on the crate's ring and `Unload` on the rover's.** Chosen over both on
   the rover's, since the crate is what is nearest when it lies against the hull, and an object is

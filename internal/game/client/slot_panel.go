@@ -39,7 +39,7 @@ func (p *SlotPanel) Open() bool {
 }
 
 // Show opens the panel on a locker, with the first slot selected and the object the player
-// picked up last (the last of carried), which is the one Put in of the ring takes. The mouse
+// picked up last (the last of carried), which is the one Put in with no slot chosen takes. The mouse
 // is where it is now, so that a mouse at rest does not take the selection from the keys.
 func (p *SlotPanel) Show(target world.Interactable, carried int, mouse math.Vector) {
 	*p = SlotPanel{open: true, Target: target, Carried: max(carried-1, 0), Mouse: mouse}

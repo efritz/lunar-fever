@@ -2,7 +2,8 @@
 
 For: the feature **Inventory** in [goals.md](../goals.md), *stated* by the owner on 2026-12-07
 ("Make an 'inventory' system a goal with its own locker/rover sub-plans"). It is the umbrella of
-two plans that exist, [locker-slots.md](./locker-slots.md) and [rover-storage.md](./rover-storage.md),
+a plan that exists, [rover-storage.md](./rover-storage.md), and the locker slots, which are built
+([interaction.md](../../docs/explanation/interaction.md)),
 and it touches two more, [space-suits.md](./space-suits.md) and [npc-routines.md](./npc-routines.md).
 
 **This is a draft, written ahead of the work** ([README.md](../README.md)), against `main` as of
@@ -12,7 +13,7 @@ on, and is deleted in the commit that finishes the work, after what it establish
 [docs](../../docs/README.md), which is also when the sub-plans are deleted or finished.
 
 **This plan does not repeat its parts.** What a locker slot is, and the panel, are
-[locker-slots.md](./locker-slots.md); what a crate and a cargo area are is
+built ([interaction.md](../../docs/explanation/interaction.md), [client.md](../../docs/explanation/client.md)); what a crate and a cargo area are is
 [rover-storage.md](./rover-storage.md). This plan holds what the parts share, the body's own
 inventory, the HUD, and the order they land in.
 
@@ -49,7 +50,7 @@ overlay and its console, the menus), and [conventions.md](../../docs/reference/c
 - **The receiving locker** (`locker.go`) has independent slots, each `LockerSlot{Object,
   Filled}`, as many as `Tuning.Fixtures.LockerCapacity` (8), with `StowAt`, `RetrieveFrom`,
   `World.LockerSlots`, `InteractAtSlot`, and `npc.TellAtSlot`
-  ([locker-slots.md](./locker-slots.md), milestone 1, done). The slots belong to a `Locker`
+  ([interaction.md](../../docs/explanation/interaction.md)). The slots belong to a `Locker`
   record that is found by a tile.
 - **The rover** (`rover.go`, `rover_component.go`) has no storage. [rover-storage.md](./rover-storage.md)
   is a draft that gives it a cargo area for large objects.
@@ -72,13 +73,13 @@ each shared thing is named, so that the others call it and do not copy it.
 | Shared thing                                | Owned by                                    | Called by                                              |
 | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------ |
 | An item's size (`ObjectSize`, `Size()`)     | rover-storage, milestone 1                  | the body, a locker, a cargo, a rack: "does it fit here" |
-| The store: slots, a rule, put and take      | this plan, milestone 1                      | locker-slots, rover-storage, the rack of space-suits    |
+| The store: slots, a rule, put and take      | this plan, milestone 1                      | the locker, rover-storage, the rack of space-suits      |
 | The place an object is in, exactly one      | this plan, milestone 1 (the test)           | every plan that adds a place                            |
-| The panel, over a store                     | locker-slots, milestone 2                   | the rover's `Unload`, the rack, the body (milestone 2 here) |
+| The panel, over a store                     | the locker panel (built)                    | the rover's `Unload`, the rack, the body (milestone 2 here) |
 | The console words and the HUD               | this plan, milestones 2 and 3               | every plan that adds a place                            |
 
 **The invariant: every object is in exactly one place.** Today the places are the floor, a body's
-inventory, and a locker's slot. [locker-slots.md](./locker-slots.md) already holds it in a test
+inventory, and a locker's slot. The locker already holds it in a test
 (`locker_slots_test.go`: 300 scripted steps over two lockers, asking after each that every object is
 in exactly one of the three, twice, for the same slots). Rover-storage adds cargo to the list and
 space-suits adds a rack. **It generalizes by asking the world for the places and not by naming
@@ -89,7 +90,7 @@ A plan that adds a place adds it to `PlacesOf` and its moves to the scripted run
 needs no change. The existing locker test is changed to call the helper, which it does not
 today, in milestone 1.
 
-**The store.** [rover-storage.md](./rover-storage.md) asks three things of locker-slots
+**The store.** [rover-storage.md](./rover-storage.md) asks three things of the locker slots
 (*what it needs of the locker slots*), and this plan makes them one interface, so that neither
 plan waits for the other to be designed:
 
@@ -100,7 +101,7 @@ plan waits for the other to be designed:
 2. **A slot has an accepted size or kind.** The store has a rule, `Accepts(kind) bool`, given at
    construction: small only for a locker, large only for a cargo, a single kind for a suit rack.
    A refusal returns a reason the panel can say.
-3. **The panel takes a store, not a tile.** The panel of locker-slots, milestone 2, is written
+3. **The panel takes a store, not a tile.** The panel of the locker (`SlotView`, built) is written
    against a title and a `SlotStore` (and the acting body), so that the rover's `Unload` and a rack
    open the same panel.
 
@@ -113,8 +114,7 @@ handler's inventory) read an inventory by its list. Both read it through `RoleOf
 and `LockerHolds`, which are the functions to keep stable.
 
 **What a plan of this one may not do.** Rewrite `locker.go`, `inventory.go`, or `rover.go`
-outside its own milestone: another agent is building the locker panel (milestone 2 of
-locker-slots) now, and the body's inventory is read by two more plans.
+outside its own milestone: the locker panel is built, and the body's inventory is read by two more plans.
 
 ## Plan of work
 
@@ -123,9 +123,9 @@ only what is in none of them. **The parts and the order they should land in** ar
 
 | # | Part                                                       | State, 2026-12-07                                              | Waits for                                                  |
 | - | ---------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| 1 | The world side of locker slots                             | Done ([locker-slots.md](./locker-slots.md), milestone 1)       | Nothing.                                                   |
+| 1 | The world side of locker slots                             | Done (built)                                                   | Nothing.                                                   |
 | 2 | **Umbrella milestone 1**: the store, size, and one-place test | Not started                                                 | Item size: rover-storage milestone 1, which can go now.    |
-| 3 | The locker panel                                           | In progress ([locker-slots.md](./locker-slots.md), milestone 2) | The menu overhaul; written against a store (umbrella 1), which it can take late. |
+| 3 | The locker panel                                           | Done (built)                                                    | Written against a title and a list of slots; it takes a store (umbrella 1) late. |
 | 4 | Rover storage                                              | Drafted ([rover-storage.md](./rover-storage.md)); its first five milestones build on the inventory as it is | Its cargo uses the store (umbrella 1) and its slot choice the panel (3). |
 | 5 | A rack for suits                                           | Drafted ([space-suits.md](./space-suits.md)), the rack the last of its milestones | The store (umbrella 1), and the panel (3), if it wants to show its slots. |
 | 6 | **Umbrella milestone 2**: the body's inventory joins       | Not started                                                    | The panel (3), and space-suits' worn suit, so that it is moved once. |
@@ -137,10 +137,10 @@ the locker as it is and are not on this list; they get chosen slots from `npc.Te
 
 1. **The shared interface is agreed and held by a test.** `SlotStore` and the `Accepts` rule
    above, `Locker` holding one in place of its `[]LockerSlot` (behavior unchanged: the tests of
-   locker-slots pass as they are), `World.PlacesOf`, and `assertEachObjectInOnePlace`, used by the
+   the locker pass as they are), `World.PlacesOf`, and `assertEachObjectInOnePlace`, used by the
    locker's scripted run. The interface is written down in
-   [locker-slots.md](./locker-slots.md) and [rover-storage.md](./rover-storage.md) by changing their
-   drafts in the commit that lands it ([README.md](../README.md)): what each plan now calls
+   [rover-storage.md](./rover-storage.md) by changing its
+   draft in the commit that lands it ([README.md](../README.md)): what each plan now calls
    it. Check: `slot_store_test.go` puts, takes, refuses by rule, and refuses a full or out of range
    slot, for a store of small only and a store of large only; a test that adds a fake third place
    (a store held outside any locker) and shows `PlacesOf` finds an object in it, and that the helper
@@ -149,7 +149,7 @@ the locker as it is and are not on this list; they get chosen slots from `npc.Te
 2. **The body's inventory joins the slot model, and the panel shows it.** `InventoryComponent`
    holds a `SlotStore` of `Tuning.Body.InventoryCapacity` places with a rule of "small", `Drop`
    puts down the object of the chosen place (the last put in, without a choice), `PickUp` puts in
-   the first free, and `Loot` the first free for each. The panel of locker-slots shows the body's
+   the first free, and `Loot` the first free for each. The panel of the locker shows the body's
    places beside a store's, and the choosing of what to put in a locker is a choice between places
    and not a left and right on a list. The console's `what` names the body's places as a locker's.
    Check: the inventory tests pass as they are (the order of `Items` is the order of places while
@@ -209,7 +209,7 @@ Each has the answer this plan was written to, which stands unless the owner says
    first reader of the kind table that is not the world.
 4. **Is a rack the same store as a locker?** Recommended: **the same type and a different
    rule**: a rack accepts one kind (a suit) and has its own capacity, and it shows in the same
-   panel. [locker-slots.md](./locker-slots.md) recommends not sharing the type; the store makes the
+   panel. The locker panel's plan recommended not sharing the type; the store makes the
    two recommendations agree, since only the rule differs, and that is the change this plan asks
    of its question 5.
 5. **Does "too big" stay a size class?** Recommended: **yes, small and large, as rover-storage
@@ -230,7 +230,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 ## Decisions
 
-- 2026-12-07: **The umbrella is a plan of its own and not a section of locker-slots.** The store, its
+- 2026-12-07: **The umbrella is a plan of its own and not a section of the locker slots plan.** The store, its
   rule, and the one-place test are used by three other plans, and a section in one of them would
   make the others wait for it by name. Chosen over putting them in rover-storage (the later
   user) and over leaving each plan to build its own, which is the copy the table above ends.

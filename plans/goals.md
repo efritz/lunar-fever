@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers: it infects a scientist by standing near
 them, launches spores that puff into poison the air carries, and takes control of an infected
 body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
-the player can seal; doors that lock; air locks; vents; and doorways worked from a switch. The
+the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows ([interaction.md](../docs/explanation/interaction.md)). The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
@@ -82,8 +82,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
 | Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for the store of the inventory plan (milestone 1).                                | [space-suits.md](./active/space-suits.md)                                           |
 | Inventory                                     | Nothing: its parts are below, and each waits for what its own row says.                                                                                                              | [inventory.md](./active/inventory.md) (a draft)                                     |
-| &nbsp;&nbsp;Part of the inventory: lockers hold objects in slots | The world side: nothing (built). Its panel: the menu overhaul in flight (mouse choosing and the shared style of `menu/`, which a panel takes the rules and the palette of).   | [locker-slots.md](./active/locker-slots.md)                                         |
-| &nbsp;&nbsp;Part of the inventory: the rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Its cargo waits for the store of the inventory plan (milestone 1), and choosing a slot for the locker panel. | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
+| &nbsp;&nbsp;Part of the inventory: the rover has a storage area for bigger items | Nothing to start: the first five milestones build on the inventory as it is. Its cargo waits for the store of the inventory plan (milestone 1). | [rover-storage.md](./active/rover-storage.md) (a draft)                             |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -98,18 +97,10 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   rover, and a suit rack. An item has a size, and a place accepts what fits it; every object is in
   exactly one place, held by a test; one panel at the locker, the rover, and the rack shows its
   slots, and the HUD shows what a body carries as sprites. MVP: the shared store and the test,
-  then the body's own inventory as slots, then sprites in the HUD; the two sub-features below are
-  its first parts, and its plan says in what order they land. A record of the items a player has
+  then the body's own inventory as slots, then sprites in the HUD; the locker is built, the
+  sub-feature below is its other first part, and its plan says in what order they land. A record of the items a player has
   seen (the owner's idea for the pause overlay) is not part of it unless the owner says so.
 
-  - **Lockers hold objects in slots** (part of the inventory). *Stated* (the owner, 2026-12-07):
-    a receiving locker holds several objects as independent slots, each one object or empty, and
-    a body puts a chosen carried object in a chosen slot and takes a chosen slot's object out. The
-    ring around a fixture keeps its length, so a slot is chosen in a panel that opens at the
-    locker, with the mouse and the keys; the owner suggested the screen space of the objective,
-    when the HUD does not need it ("an interesting use for the Objective menu"), which the plan
-    places by one function and does not decide, since the HUD and the objective are being
-    rethought.
   - **The rover has a storage area for bigger items** (part of the inventory). *Stated* (the
     owner, 2026-12-07): the rover carries items bigger than a body's inventory or a locker holds.
     MVP: one large kind, a crate, that a body cannot pick up and that can be loaded into a parked
