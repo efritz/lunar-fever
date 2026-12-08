@@ -406,7 +406,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   `EmitDustAlong`: **a charge that goes off leaves a puff of 60 motes where it was**
   (`Detonate`), and **a wall or door that is destroyed leaves dust along its whole length,
   about nine motes for ten units, in a spot every eight units pushed to one side or the other of
-  it** (`motesSystem.onWallBreached`, so any breach does it: a charge's, the debug key's), and **a rover that runs into something that does not move leaves dust where it met it**, sixty motes for a blow at full speed, up to ninety, and none under a fifth of that, once for each contact (`roverImpactSystem.bump`). Each
+  it** (`motesSystem.onWallBreached`, so any breach does it: a charge's, the debug key's), and **a rover that runs into something that does not move leaves dust where it met it**, sixty motes for a blow at full speed, up to ninety, and none under a fifth of that, once for each contact (`roverImpactSystem.bump`), which also announces it (`RoverBumped`) for the sparks of the interface. Each
   mote lasts about 14 seconds, is blown by what blows in the room, and under 0.02 of pressure ages
   eight times as fast and is gone in a moment, as one is that a hole in the hull has taken. No room
   records its dust: a room that merges or splits keeps the motes in it. Poison is never made of

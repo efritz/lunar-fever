@@ -1,6 +1,7 @@
 package world
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
@@ -31,6 +32,16 @@ const (
 	roverBumpDustPerSpeed = float32(180)
 	roverBumpDustMost     = 90
 )
+
+// RoverBumpedEvent says that a rover has run into something that does not move, where it met
+// it, as hard as Speed (in world units per millisecond), and Away is the direction from the
+// thing to the rover, which the sparks of it fly along. It is published once for each contact, with the
+// dust that it raises.
+type RoverBumpedEvent struct {
+	Position math.Vector
+	Away     math.Vector
+	Speed    float32
+}
 
 // roverImpactSystem hurts a scientist that a moving rover runs into, once for each time it
 // does. It acts when the collision system announces that two bodies met, and from one
@@ -78,11 +89,11 @@ func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) 
 	case s.GroupManager.HasGroup(e.Entity1, constants.GroupRover):
 		speed := min(e.ClosingSpeed(), e.Velocity1.Dot(e.Normal))
 		s.touch(e.Entity2, speed)
-		s.bump(e.Entity1, e.Entity2, speed)
+		s.bump(e.Entity1, e.Entity2, speed, e.Normal.Neg())
 	case s.GroupManager.HasGroup(e.Entity2, constants.GroupRover):
 		speed := min(e.ClosingSpeed(), -e.Velocity2.Dot(e.Normal))
 		s.touch(e.Entity1, speed)
-		s.bump(e.Entity2, e.Entity1, speed)
+		s.bump(e.Entity2, e.Entity1, speed, e.Normal)
 	}
 }
 
@@ -90,7 +101,7 @@ func (s *roverImpactSystem) onEntitiesCollided(e physics.EntitiesCollidedEvent) 
 // bench, or the edge of the map: in proportion to the blow, at the nearest part of it to the
 // rover, and once for each contact, which lasts until the two have been apart for
 // roverImpactGapMs, as a blow to a scientist does.
-func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32) {
+func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32, away math.Vector) {
 	struckPhysics, ok := s.PhysicsComponentManager.GetComponent(struck)
 	if !ok || !struckPhysics.Body.Static() {
 		return
@@ -118,6 +129,7 @@ func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32) {
 
 	s.bumpedMs[struck.ID] = s.nowMs
 	EmitDust(s.World, at, min(int(speed*roverBumpDustPerSpeed), roverBumpDustMost))
+	s.RoverBumped.Publish(RoverBumpedEvent{Position: at, Away: away, Speed: speed})
 }
 
 // touch takes health from a scientist that the rover has run into, unless this is the same

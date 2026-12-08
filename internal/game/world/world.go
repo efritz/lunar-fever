@@ -145,6 +145,7 @@ type World struct {
 	SuitChanged      event.Topic[SuitChangedEvent]
 	ChargeFuseTicked event.Topic[ChargeFuseTickedEvent]
 	ChargeDetonated  event.Topic[ChargeDetonatedEvent]
+	RoverBumped      event.Topic[RoverBumpedEvent]
 
 	// GameWon and GameLost are each announced at most once for a world, by the outcome
 	// system, on the update that the outcome stops being Playing.

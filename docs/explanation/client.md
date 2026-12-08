@@ -277,6 +277,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
   inventory: how many of its cargo slots are full.
+- **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
 - **A receiving locker and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).

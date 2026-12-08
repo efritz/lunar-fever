@@ -202,3 +202,32 @@ func TestADustBumpHappensOnceInAContactAndNotForAScientist(t *testing.T) {
 	s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: rover, Entity2: scientist, Normal: v(1, 0), Velocity1: v(0.3, 0)})
 	assert.Equal(t, before, ctx.Motes.Count(motes.Dust))
 }
+
+func TestABumpIsAnnouncedWithWhereItWasAndWhichWayAwayFromTheWall(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	wall := wallOf(t, ctx)
+	wallBody, _ := ctx.PhysicsComponentManager.GetComponent(wall)
+	s := newRoverImpactSystem(ctx)
+
+	var bumps []RoverBumpedEvent
+	ctx.RoverBumped.Subscribe(func(e RoverBumpedEvent) { bumps = append(bumps, e) })
+
+	// The rover is named first and is to the left of the wall, which it drives into
+	rover := CreateRover(ctx, wallBody.Body.Position.Add(v(-120, 0)))
+	s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: rover, Entity2: wall, Normal: v(1, 0), Velocity1: v(0.3, 0)})
+	require.Len(t, bumps, 1)
+	assert.Equal(t, v(-1, 0), bumps[0].Away, "away from the wall is to the left")
+	assert.InDelta(t, 0.3, bumps[0].Speed, 1e-6)
+
+	// Named second, the normal points the other way and away is still to the left
+	s.Process(roverImpactGapMs * 3)
+	s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: wall, Entity2: rover, Normal: v(-1, 0), Velocity2: v(0.3, 0)})
+	require.Len(t, bumps, 2)
+	assert.Equal(t, v(-1, 0), bumps[1].Away)
+
+	// A nudge announces nothing
+	s.Process(roverImpactGapMs * 3)
+	s.onEntitiesCollided(physics.EntitiesCollidedEvent{Entity1: rover, Entity2: wall, Normal: v(1, 0), Velocity1: v(roverBumpDustMinSpeed/2, 0)})
+	assert.Len(t, bumps, 2)
+}
