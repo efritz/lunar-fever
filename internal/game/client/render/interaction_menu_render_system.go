@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 // interactionMenuRenderSystem draws the interaction menu while it is open: a ring around
@@ -107,7 +108,36 @@ func (s *interactionMenuRenderSystem) Process(elapsedMs int64) {
 		)
 	}
 
+	s.drawReason(menu)
+
 	s.SpriteBatch.End()
+}
+
+// reasonColor is the color of the reason that a grey choice that is pointed at gives.
+var reasonColor = rendering.Color{R: 1, G: 0.78, B: 0.45, A: 1}
+
+// drawReason says, under the ring, why the choice that the mouse points at is grey, where the
+// world has a reason to give.
+func (s *interactionMenuRenderSystem) drawReason(menu *client.InteractionMenu) {
+	if menu.Highlighted < 0 || menu.Highlighted >= len(menu.Choices) || menu.Choices[menu.Highlighted].Enabled {
+		return
+	}
+
+	for _, player := range s.PlayerCollection.Entities() {
+		reason := world.Why(s.World, player, menu.Target, menu.Choices[menu.Highlighted].Action)
+		if reason == "" {
+			return
+		}
+
+		width := s.Font.Width(reason, wedgeLabelScale)
+		at := menu.Target.Position.Add(math.Vector{Y: client.InteractionMenuOuterRadius + 16})
+		s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, reason,
+			rendering.WithTextScale(wedgeLabelScale),
+			rendering.WithTextColor(reasonColor),
+		)
+
+		return
+	}
 }
 
 // fillWedge fills the part of the ring between two angles, as a fan of rectangles along its

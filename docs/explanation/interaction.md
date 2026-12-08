@@ -60,6 +60,11 @@ everything that does not need a window, so it is tested without one:
   enabled at a time, so it takes one place and reads as a toggle. **A thing that offers nothing now has
   an empty menu, which says *Nothing to do* where the wedges would be.** What `Interact` accepts is
   every choice that is enabled, shown or not, so a wedge that is not shown is not a way to do it.
+  **A grey wedge that is pointed at says why**, where the reason is clear (`world.Why`, drawn under the
+  ring): *Inventory full*, *Armed already*, *The other door is open*, *This door is open*, *The door is
+  locked*, *The air is still changing*, *A door of the air lock is gone*, *It is still moving*, *No room beside
+  it*, *Take it off first*, *Open the helmet first*, and the like. It is empty where there is none, and for a
+  choice that can be made.
   A thing never shows what does not apply to it (`Arm` at a case, `Load` at anything but a crate), and
   never gets a wedge to say so.
 - `Choices(ctx, scientist, target)` is every action a thing offers, each with whether that
