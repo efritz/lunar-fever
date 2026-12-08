@@ -37,3 +37,17 @@ func TestObjectLetterAndColor(t *testing.T) {
 	assert.Equal(t, float32(1), objectColor(world.ObjectCharge).A)
 	assert.NotEqual(t, objectColor(world.ObjectCharge), objectColor(world.ObjectKind(42)))
 }
+
+func TestTheCargoLineSaysHowManySlotsAreFull(t *testing.T) {
+	assert.Equal(t, "Cargo 1/2", cargoLine(1, 2))
+	assert.Equal(t, "Cargo 0/2", cargoLine(0, 2))
+}
+
+func TestTheCrateOfACargoAreaAreARowDownTheRoverCenteredOnIt(t *testing.T) {
+	assert.Equal(t, float32(0), cargoOffset(0, 1))
+
+	front, back := cargoOffset(0, 2), cargoOffset(1, 2)
+	assert.Less(t, front, float32(0), "the first is at the front, which is up for a rover facing up")
+	assert.Equal(t, -front, back)
+	assert.Greater(t, back-front, 2*world.CrateHalfSize, "two crates do not overlap")
+}

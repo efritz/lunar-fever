@@ -1,7 +1,10 @@
 package render
 
 import (
+	"fmt"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
@@ -118,8 +121,30 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 			)
 		}
 
+		s.drawCargoCount(entity)
 		s.SpriteBatch.End()
 	}
+}
+
+// drawCargoCount says, above the slots of the inventory of a player who is driving a rover,
+// how many slots of its cargo area are full.
+func (s *inventoryHudRenderSystem) drawCargoCount(driver entity.Entity) {
+	rover, ok := world.Driving(s.World, driver)
+	if !ok {
+		return
+	}
+
+	slot := inventorySlot(0)
+	s.SpriteBatch.DrawText(
+		s.Font, slot.Min.X, slot.Min.Y-inventorySlotGap, cargoLine(len(world.Cargo(s.World, rover)), s.Tuning.Rover.CargoSlots),
+		rendering.WithTextScale(inventoryLetterScale),
+	)
+}
+
+// cargoLine is what is said of the cargo of a rover with a number of crates in it, of the
+// slots it has.
+func cargoLine(crates, slots int) string {
+	return fmt.Sprintf("Cargo %d/%d", crates, slots)
 }
 
 // inventorySlot returns where a slot of the inventory is drawn in the window. The first is

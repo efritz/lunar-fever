@@ -296,7 +296,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 - [x] 2026-12-07: A size class, and a crate that is large.
 - [x] 2026-12-07: The rover has a cargo area, and a crate rides in it.
 - [x] 2026-12-07: The menu offers it.
-- [ ] The player can see it.
+- [x] 2026-12-07: The player can see it. Not yet looked at in a screenshot, which waits for milestone 5 (crates in the map); a floor crate is a brown square and the HUD line is for the driver only.
 - [ ] A crate can be placed in a map, and the default map has some.
 - [ ] An npc can load and unload, and a scenario runs it.
 - [ ] The player chooses a slot.
@@ -318,6 +318,10 @@ Each has the answer this plan was written to, which stands unless the owner says
 - 2026-12-07: **A loaded crate is the same state as an object in a locker** (`Carried`, no
   body, held by its holder), chosen over a body that rides on the rover, so that it needs no
   work in `roverSystem`, is in one place by construction, and costs nothing to move.
+
+- 2026-12-07: **The cargo count in the HUD is shown to the driver alone**, not to a body that stands
+  at a rover. Chosen over asking `InteractableFor` on every frame for it; a body at the rover sees
+  its cargo with `what`, and a crate on the hull. Fix forward if play wants it.
 
 ## Discoveries
 

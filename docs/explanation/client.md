@@ -268,7 +268,10 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   picked up, so the last one filled holds what `q` sets down next. A beacon has no art of its own. A case
   and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
   What a body carries is how the player reads a host: a badge is its role, a keycard where it
-  may go.
+  may go. A crate is a square of 40 units in brown, and on the hull of a rover that carries it
+  (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,
+  turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
+  inventory: how many of its cargo slots are full.
 - **A receiving locker and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
