@@ -448,3 +448,21 @@ func TestEditedLevelSaysWhenNoPlayerIsPlaced(t *testing.T) {
 	assert.Equal(t, maps.TileCenter(1, 1), placed.Player)
 	assert.Empty(t, Problems(placed))
 }
+
+// The default level has a suit by each of its air locks, on the side of the base, and none of
+// them lies on the surface.
+func TestDefaultLevelHasASuitByEachAirLock(t *testing.T) {
+	var suits []ObjectSpawn
+	for _, spawn := range Default().Objects {
+		if spawn.Kind == world.ObjectSuit {
+			suits = append(suits, spawn)
+		}
+	}
+
+	require.Len(t, suits, len(defaultAirLocks))
+	for i, suit := range suits {
+		lock := maps.TileCenter(defaultAirLocks[i].Row, defaultAirLocks[i].Col)
+		assert.Less(t, suit.Position.Y, lock.Y, "north of the air lock, on the side of the base")
+		assert.Less(t, lock.Sub(suit.Position).Len(), float32(4*64), "and near it")
+	}
+}

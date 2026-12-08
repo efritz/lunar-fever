@@ -1,0 +1,59 @@
+package controls
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTheSuitKeyPutsOnSealsAndOpensTheSuitOfThePlayer(t *testing.T) {
+	ctx := clienttest.BreachGameContext(t)
+	suit := NewSuitKeySystem(ctx)
+	player := ctx.PlayerCollection.Entities()[0]
+
+	press := func() {
+		clienttest.Press(ctx, suitKey)
+		suit.Process(8)
+		clienttest.Release(ctx, suitKey)
+	}
+
+	press()
+	_, wearing := world.WearsSuit(ctx.World, player)
+	assert.False(t, wearing, "there is no suit to put on")
+
+	_, ok := world.CreateCarriedObject(ctx.World, world.ObjectSuit, player)
+	require.True(t, ok)
+	require.True(t, ctx.SetRoomPressure(playerPosition(ctx, player), 1))
+
+	press()
+	_, wearing = world.WearsSuit(ctx.World, player)
+	assert.True(t, wearing)
+	assert.False(t, world.Sealed(ctx.World, player), "it goes on open")
+
+	press()
+	assert.True(t, world.Sealed(ctx.World, player))
+
+	press()
+	assert.False(t, world.Sealed(ctx.World, player))
+
+	// Where there is no air the helmet does not shut
+	require.True(t, ctx.SetRoomPressure(playerPosition(ctx, player), 0))
+	press()
+	assert.False(t, world.Sealed(ctx.World, player))
+}
+
+// playerPosition is where the body of an entity is.
+func playerPosition(ctx *client.GameContext, e entity.Entity) math.Vector {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(e)
+	if !ok {
+		return math.Vector{}
+	}
+
+	return physicsComponent.Body.Position
+}

@@ -72,6 +72,9 @@ const (
 	// pushed along the floor and loaded into the cargo area of a rover.
 	ItemCrate
 
+	// ItemSuit is a space suit that lies on the floor to be taken, worn, and sealed.
+	ItemSuit
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -97,6 +100,7 @@ var kindNames = [ItemKinds]string{
 
 	ItemRoverDoor: "rover_door",
 	ItemCrate:     "crate",
+	ItemSuit:      "suit",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

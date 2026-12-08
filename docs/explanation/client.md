@@ -260,7 +260,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   window (`menu/menu_objectives.go`). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
-- **A charge, case, badge, keycard, or crate on the floor is the sprite of the item that the editor
+- **A charge, case, badge, keycard, crate, or suit on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
   square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
   is a square of that color with the first letter of its name. The inventory is a row of four slots above the player's health

@@ -558,7 +558,7 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   air locks (row 39) and four **bays** below it (rows 40 to 44), each 13 tiles wide, divided by
   walls and open on its north to the walk. It has a hole in its hull at the west end, and starts
   with no air ([rooms.md](./rooms.md#the-surface)). **One rover is parked in the middle of each
-  bay**, 3.4 tiles across and 3.8 long in 13 by 5, and nowhere else. **Two crates lie on the walk**, three columns west of the middle of the first bay and two west of the second's (`defaultObjectSpawns`), which a body pushes to a rover and the rover loads. The south wall of the bays has
+  bay**, 3.4 tiles across and 3.8 long in 13 by 5, and nowhere else. **A suit lies on the side of the base of each air lock** (`defaultObjectSpawns`), to be taken before going out. **Two crates lie on the walk**, three columns west of the middle of the first bay and two west of the second's (`defaultObjectSpawns`), which a body pushes to a rover and the rover loads. The south wall of the bays has
   **a rover door of five doors** in the middle of each (`level.defaultBayCols`), with **two
   switches** for it, one inside on the tile at the west end of the doors and one outside, so that
   the one in reach is the one at the end of the rover that is nearer the doors, and each pairs with
@@ -629,7 +629,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 `internal/game/maps/items.go` and `internal/game/maps/saved_map.go`.
 
 - **An item is something that is on a map when a game on it starts, placed on a tile and
-  not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, a keycard, or a crate (`ItemCase`, `ItemBadge`, `ItemKeycard`, `ItemCrate`, each an object on the floor, in the order placed), where the
+  not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, a keycard, a crate, or a suit (`ItemCase`, `ItemBadge`, `ItemKeycard`, `ItemCrate`, `ItemSuit`, each an object on the floor, in the order placed), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
   ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker or a terminal (`ItemLocker`, `ItemTerminal`, which `level.Edited` lists in `Level.Lockers` and `Level.Terminals`, and `Populate` makes with `AddLocker` and `AddTerminal`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each

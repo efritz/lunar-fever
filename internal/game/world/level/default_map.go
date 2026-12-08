@@ -607,9 +607,9 @@ func DefaultNpcSpawns() []npc.Spawn {
 // across the room from the player, and one in a corner of the room above, of the room
 // below, and of the hangar, one in the mess hall, the workshop, the greenhouse, the reactor, and the
 // concourse, and a beacon in the west end of the gallery, which hums where the player can
-// hear it from the hub, and two crates on the walk of the garage. Each lies clear of the doors and of where the npcs start.
+// hear it from the hub, two crates on the walk of the garage, and a suit by each air lock. Each lies clear of the doors and of where the npcs start.
 func defaultObjectSpawns() []ObjectSpawn {
-	return []ObjectSpawn{
+	spawns := []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 1568, Y: 96}},
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 544, Y: 1312}},
@@ -626,4 +626,11 @@ func defaultObjectSpawns() []ObjectSpawn {
 		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[0]-3)},
 		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[1]-2)},
 	}
+
+	// A suit lies on the side of the base of each air lock, to be taken before going out
+	for _, lock := range defaultAirLocks {
+		spawns = append(spawns, ObjectSpawn{Kind: world.ObjectSuit, Position: maps.TileCenter(lock.Row-3, lock.Col-2)})
+	}
+
+	return spawns
 }
