@@ -2,6 +2,7 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
@@ -44,8 +45,8 @@ func CanLoad(ctx *World, scientist, crate, rover entity.Entity) bool {
 	return distanceToHull(roverPhysics.Body, cratePhysics.Body.Position) <= ctx.Tuning.Rover.LoadReach
 }
 
-// distanceToHull returns how far a point is from the box of the hull of a rover, which is
-// zero inside it.
+// distanceToHull returns how far a point is from the box that the collider of a rover fills,
+// tires included (roverHalfTrack across, roverHalfLength along), which is zero inside it.
 func distanceToHull(rover *physics.Body, point math.Vector) float32 {
 	// The point in the frame of the rover: x across it, and y along it
 	offset := point.Sub(rover.Position)
@@ -55,7 +56,7 @@ func distanceToHull(rover *physics.Body, point math.Vector) float32 {
 	}
 
 	beyond := math.Vector{
-		X: max(abs(local.X)-roverHalfWidth, 0),
+		X: max(abs(local.X)-roverHalfTrack, 0),
 		Y: max(abs(local.Y)-roverHalfLength, 0),
 	}
 
@@ -160,11 +161,17 @@ func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) 
 	half := crate.Kind.HalfSize()
 
 	for _, side := range roverSides {
+		// A crate is set down beyond the tires, which stand out from the hull at each side
+		reach := side.reach
+		if side.out.X != 0 {
+			reach = roverHalfTrack
+		}
+
 		out := body.Rotation.Mul(side.out)
 		along := out.Orthogonalize().Muls(half)
-		spot := body.Position.Add(out.Muls(side.reach + roverExitGap + half))
+		spot := body.Position.Add(out.Muls(reach + roverExitGap + half))
 
-		near := body.Position.Add(out.Muls(side.reach))
+		near := body.Position.Add(out.Muls(reach))
 		far := spot.Add(out.Muls(half))
 		area := math.BoundsOf(near.Add(along), near.Sub(along), far.Add(along), far.Sub(along))
 
@@ -175,4 +182,24 @@ func unloadSpot(ctx *World, scientist, rover entity.Entity) (math.Vector, bool) 
 	}
 
 	return math.Vector{}, false
+}
+
+// RoverWorkingSpot returns where a scientist stands to work at a rover that they come to from a
+// point: beside it, beyond the tires, on the side of it (left or right) that is nearer the
+// point, so that they do not push against its hull on the way to its middle. It is the middle
+// of the rover when there is none.
+func RoverWorkingSpot(ctx *World, rover entity.Entity, from math.Vector) math.Vector {
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+	if !ok {
+		return math.Vector{}
+	}
+	body := physicsComponent.Body
+
+	left, right := body.Rotation.Mul(math.Vector{X: -1}), body.Rotation.Mul(math.Vector{X: 1})
+	out := left
+	if from.Sub(body.Position).Dot(right) > 0 {
+		out = right
+	}
+
+	return body.Position.Add(out.Muls(roverHalfTrack + constants.AgentRadius + roverExitGap))
 }

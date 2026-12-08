@@ -16,7 +16,7 @@ func cargoScene(t *testing.T) (ctx *World, scientist, rover, crate entity.Entity
 
 	ctx, scientist = testWorld(t)
 	rover = CreateRover(ctx, v(400, 400))
-	crate = CreateObject(ctx, ObjectCrate, v(400-roverHalfWidth-CrateHalfSize-2, 400))
+	crate = CreateObject(ctx, ObjectCrate, v(400-roverHalfTrack-CrateHalfSize-2, 400))
 	ctx.BodyIndex.Refresh()
 
 	return ctx, scientist, rover, crate
@@ -77,10 +77,10 @@ func TestACrateIsRefusedWhenItCannotBeLoaded(t *testing.T) {
 	assert.False(t, Load(ctx, scientist, crate, rover), "the rover moves")
 	roverPhysics.Body.LinearVelocity = math.Vector{}
 
-	small := CreateObject(ctx, ObjectCase, v(400-roverHalfWidth-ObjectHalfSize-2, 400))
+	small := CreateObject(ctx, ObjectCase, v(400-roverHalfTrack-ObjectHalfSize-2, 400))
 	assert.False(t, Load(ctx, scientist, small, rover), "a case is small")
 
-	far := CreateObject(ctx, ObjectCrate, v(400-roverHalfWidth-CrateHalfSize-ctx.Tuning.Rover.LoadReach-10, 400))
+	far := CreateObject(ctx, ObjectCrate, v(400-roverHalfTrack-CrateHalfSize-ctx.Tuning.Rover.LoadReach-10, 400))
 	assert.False(t, Load(ctx, scientist, far, rover), "too far from the hull")
 
 	Damage(ctx, scientist, 1000)
@@ -95,7 +95,7 @@ func TestTheCargoAreaFills(t *testing.T) {
 	ctx.Tuning.Rover.CargoSlots = 1
 
 	require.True(t, Load(ctx, scientist, crate, rover))
-	second := CreateObject(ctx, ObjectCrate, v(400+roverHalfWidth+CrateHalfSize+2, 400))
+	second := CreateObject(ctx, ObjectCrate, v(400+roverHalfTrack+CrateHalfSize+2, 400))
 	assert.False(t, Load(ctx, scientist, second, rover), "the slots are full")
 	assert.False(t, Load(ctx, scientist, crate, rover), "it is loaded already")
 }
@@ -120,7 +120,7 @@ func TestACrateIsUnloadedBesideTheRoverWhereItHasMoved(t *testing.T) {
 	assert.Equal(t, 1, placesOf(ctx, crate))
 	cratePhysics, ok := ctx.PhysicsComponentManager.GetComponent(crate)
 	require.True(t, ok)
-	assert.InDelta(t, roverPhysics.Body.Position.X-roverHalfWidth-roverExitGap-CrateHalfSize, cratePhysics.Body.Position.X, 0.01, "on its left")
+	assert.InDelta(t, roverPhysics.Body.Position.X-roverHalfTrack-roverExitGap-CrateHalfSize, cratePhysics.Body.Position.X, 0.01, "on its left")
 	assert.InDelta(t, roverPhysics.Body.Position.Y, cratePhysics.Body.Position.Y, 0.01)
 
 	assert.False(t, Unload(ctx, scientist, rover), "nothing is left")
@@ -128,7 +128,7 @@ func TestACrateIsUnloadedBesideTheRoverWhereItHasMoved(t *testing.T) {
 
 func TestUnloadTakesTheLastCrateLoaded(t *testing.T) {
 	ctx, scientist, rover, first := cargoScene(t)
-	second := CreateObject(ctx, ObjectCrate, v(400+roverHalfWidth+CrateHalfSize+2, 400))
+	second := CreateObject(ctx, ObjectCrate, v(400+roverHalfTrack+CrateHalfSize+2, 400))
 	require.True(t, Load(ctx, scientist, first, rover))
 	require.True(t, Load(ctx, scientist, second, rover))
 
@@ -142,13 +142,13 @@ func TestACrateIsUnloadedOnAnotherSideWhenOneIsTaken(t *testing.T) {
 	require.True(t, Load(ctx, scientist, crate, rover))
 
 	// A scientist stands where the left side is
-	blocker := createScientist(ctx, v(400-roverHalfWidth-roverExitGap-CrateHalfSize, 400))
+	blocker := createScientist(ctx, v(400-roverHalfTrack-roverExitGap-CrateHalfSize, 400))
 	ctx.BodyIndex.Refresh()
 	require.True(t, Unload(ctx, scientist, rover))
 
 	cratePhysics, _ := ctx.PhysicsComponentManager.GetComponent(crate)
 	blockerPhysics, _ := ctx.PhysicsComponentManager.GetComponent(blocker)
-	assert.Greater(t, cratePhysics.Body.Position.X, 400.0-roverHalfWidth, "not on the left")
+	assert.Greater(t, cratePhysics.Body.Position.X, 400.0-roverHalfTrack, "not on the left")
 	assert.False(t, cratePhysics.Body.CoverBound().Intersects(blockerPhysics.Body.CoverBound()))
 }
 
@@ -180,8 +180,8 @@ func TestCargoIsLoadedTheSameEveryTime(t *testing.T) {
 
 func TestTheMenuOffersLoadOnACrateAndUnloadOnARover(t *testing.T) {
 	ctx, player := testWorld(t)
-	crate := CreateObject(ctx, ObjectCrate, v(150, 100))
-	rover := CreateRover(ctx, v(150+CrateHalfSize+2+roverHalfWidth, 100))
+	crate := CreateObject(ctx, ObjectCrate, v(135, 100))
+	rover := CreateRover(ctx, v(135+CrateHalfSize+2+roverHalfTrack, 100))
 	ctx.BodyIndex.Refresh()
 
 	target, ok := InteractableInReachOf(ctx, player)
@@ -216,8 +216,8 @@ func TestTheMenuOffersLoadOnACrateAndUnloadOnARover(t *testing.T) {
 
 func TestLoadIsGreyForAnObjectThatIsNotACrateAndForARoverThatMoves(t *testing.T) {
 	ctx, player := testWorld(t)
-	small := CreateObject(ctx, ObjectCase, v(150, 100))
-	rover := CreateRover(ctx, v(150+ObjectHalfSize+2+roverHalfWidth, 100))
+	small := CreateObject(ctx, ObjectCase, v(135, 100))
+	rover := CreateRover(ctx, v(135+ObjectHalfSize+2+roverHalfTrack, 100))
 	ctx.BodyIndex.Refresh()
 
 	choices := Choices(ctx, player, Interactable{Kind: InteractableObject, Entity: small})
@@ -225,7 +225,7 @@ func TestLoadIsGreyForAnObjectThatIsNotACrateAndForARoverThatMoves(t *testing.T)
 
 	crate := CreateObject(ctx, ObjectCrate, v(150, 200))
 	roverPhysics, _ := ctx.PhysicsComponentManager.GetComponent(rover)
-	roverPhysics.Body.Position = v(150+CrateHalfSize+2+roverHalfWidth, 200)
+	roverPhysics.Body.Position = v(150+CrateHalfSize+2+roverHalfTrack, 200)
 	roverPhysics.Body.LinearVelocity = math.Vector{Y: -1}
 	choices = Choices(ctx, player, Interactable{Kind: InteractableObject, Entity: crate})
 	assert.False(t, choices[2].Enabled, "the rover moves")

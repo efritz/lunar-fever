@@ -298,7 +298,7 @@ Each has the answer this plan was written to, which stands unless the owner says
 - [x] 2026-12-07: The menu offers it.
 - [x] 2026-12-07: The player can see it. Not yet looked at in a screenshot, which waits for milestone 5 (crates in the map); a floor crate is a brown square and the HUD line is for the driver only.
 - [x] 2026-12-07: A crate can be placed in a map, and the default map has some. The crates lie at tile (39, 9) and (39, 23): `defaultBayCols-3` of the first bay, and -2 of the second, since the walk at (39, 22) is not on the mesh. The tool is named `Freight crate`, as the fixture crate has the name `Crate`. The art is a placeholder of 32 by 32 drawn by a program.
-- [ ] An npc can load and unload, and a scenario runs it.
+- [x] 2026-12-07: An npc can load and unload, and a scenario runs it. The scenario is a test over `simulation.Scenario.Each` (`simulation/rover_cargo_test.go`) and not a line of `cmd/simulate`, see the decisions.
 - [ ] The player chooses a slot.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -323,6 +323,16 @@ Each has the answer this plan was written to, which stands unless the owner says
   at a rover. Chosen over asking `InteractableFor` on every frame for it; a body at the rover sees
   its cargo with `what`, and a crate on the hull. Fix forward if play wants it.
 
+- 2026-12-07: **The scenario of `Load` and `Unload` is a test, not an `Actor` of the table of
+  `cmd/simulate`.** The table has no way to tell an npc to work at a thing or to move a rover, and
+  adding both is a feature of the simulator of its own. Chosen over it: a test that drives
+  `npc.Tell` from `Scenario.Each` and runs twice for the determinism. Fix forward if the
+  routines plan wants it in the table.
+- 2026-12-07: **Where an npc stands is not the middle of the thing for a crate and a rover**
+  (`npc.standingPlace`). Walking to the middle pushes a crate away along the floor, and presses an
+  npc against the tires of a rover it can never reach the middle of, so neither order was ever
+  answered.
+
 ## Discoveries
 
 - 2026-12-07: `Cargo` is `[]entity.Entity` on `RoverComponent` until the inventory plan's store
@@ -331,6 +341,10 @@ Each has the answer this plan was written to, which stands unless the owner says
 - 2026-12-07: a ring of three puts the wedges at the top, the lower right, and the lower left, so
   the client test that armed a charge by clicking below it now clicks to its lower right.
   `what` described nothing of a rover, and now says what its cargo holds.
+- 2026-12-07: **the collider of a rover reaches 109.5 units to each side** (`roverHalfTrack`,
+  the tires), and not the hull's 68, so a crate that lies against the tires has its middle
+  129.5 units out. Cargo reach and the side a crate is set down on are measured from the tires.
+  A garage hole carries a crate away with its wind (`air.burst_force`), which the tests turn off.
 - 2026-12-07: nothing in `internal/`, `docs/`, or `plans/` mentions a crate or cargo, so every
   name here is new. `CreateRover` gives the rover no health, so it cannot be destroyed, and
   `ExitRover` and `exitSpot` already hold the shape of a side that is clear to stand on.

@@ -2,6 +2,7 @@ package npc
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
@@ -51,7 +52,7 @@ type Work struct {
 // Tell tells an npc to walk to a thing, stand still, and ask the world once to have it do an
 // action there, replacing whatever it was doing. What it can be told is limited to Open and
 // Close at the switch of a doorway, Put in and Take out at a receiving locker (at the first
-// slot that fits, or at the one that TellAtSlot names), and Look up at a terminal. It returns false, and changes nothing, for any other, and for an entity that is
+// slot that fits, or at the one that TellAtSlot names), Look up at a terminal, Load at a crate, and Unload at a rover. It returns false, and changes nothing, for any other, and for an entity that is
 // no npc. If the thing is out of reach of every place the npc can walk to, the order is
 // refused without a walk.
 func Tell(ctx *world.World, npc entity.Entity, target world.Interactable, action world.Action) bool {
@@ -85,8 +86,9 @@ func tell(ctx *world.World, npc entity.Entity, target world.Interactable, order 
 	order.State = WorkWalking
 	path.Work = order
 
-	anchor, ok := ctx.Mesh().ClosestPoint(target.Position)
-	if !ok || anchor.Sub(target.Position).Len() >= ctx.Tuning.Body.InteractionReach {
+	place := standingPlace(ctx, npc, target)
+	anchor, ok := ctx.Mesh().ClosestPoint(place)
+	if !ok || anchor.Sub(place).Len() >= ctx.Tuning.Body.InteractionReach {
 		path.Work.State = WorkRefused
 		path.Target = nil
 		return true
@@ -98,6 +100,70 @@ func tell(ctx *world.World, npc entity.Entity, target world.Interactable, order 
 	return true
 }
 
+// standingPlace returns the point an npc walks to, to work at a thing: the middle of it, but for
+// a rover, which it stands beside (world.RoverWorkingSpot), and for a crate, which an npc would push along the floor in front of it on its way to the middle, and
+// which it would not be the nearest thing to if it stood between the crate and a rover. The npc
+// stands off a crate, on the side of it that is away from the nearest rover, or from where the
+// npc is when there is none.
+func standingPlace(ctx *world.World, npc entity.Entity, target world.Interactable) math.Vector {
+	if target.Kind == world.InteractableRover {
+		if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(npc); ok {
+			return world.RoverWorkingSpot(ctx, target.Entity, physicsComponent.Body.Position)
+		}
+	}
+
+	if target.Kind != world.InteractableObject {
+		return target.Position
+	}
+
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
+	if !ok || objectComponent.Kind.Size() != world.SizeLarge {
+		return target.Position
+	}
+
+	from, ok := nearestRoverPosition(ctx, target.Position)
+	if !ok {
+		physicsComponent, bodied := ctx.PhysicsComponentManager.GetComponent(npc)
+		if !bodied {
+			return target.Position
+		}
+		from = physicsComponent.Body.Position
+	}
+
+	away := target.Position.Sub(from)
+	if away.Len() == 0 {
+		away = math.Vector{X: -1}
+	}
+
+	return target.Position.Add(away.Normalize().Muls(objectComponent.Kind.HalfSize() + constants.AgentRadius + standOff))
+}
+
+// nearestRoverPosition returns where the rover nearest a point is, the first of the collection
+// when two are as near.
+func nearestRoverPosition(ctx *world.World, point math.Vector) (math.Vector, bool) {
+	var (
+		nearest math.Vector
+		best    float32
+		found   bool
+	)
+
+	for _, rover := range ctx.RoverCollection.Entities() {
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.Position.Sub(point).Len(); !found || distance < best {
+			nearest, best, found = physicsComponent.Body.Position, distance, true
+		}
+	}
+
+	return nearest, found
+}
+
+// standOff is the room an npc leaves between itself and a crate it stands at.
+const standOff = float32(6)
+
 // tellable returns true if an npc can be told to do an action at a kind of thing.
 func tellable(kind world.InteractableKind, action world.Action) bool {
 	switch kind {
@@ -107,6 +173,10 @@ func tellable(kind world.InteractableKind, action world.Action) bool {
 		return action == world.ActionStow || action == world.ActionRetrieve
 	case world.InteractableTerminal:
 		return action == world.ActionLookUp
+	case world.InteractableObject:
+		return action == world.ActionLoad
+	case world.InteractableRover:
+		return action == world.ActionUnload
 	default:
 		return false
 	}

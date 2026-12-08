@@ -173,6 +173,21 @@ func InteractableInReachOf(ctx *World, scientist entity.Entity) (Interactable, b
 	return InteractableInReach(ctx, physicsComponent.Body.Position)
 }
 
+// InteractableOf returns a rover or an object that lies on the floor as something to work at,
+// found where it is now: what a script tells an npc to work at when it knows the thing and not
+// where it is. The flag is false for anything else, and for an object that is carried.
+func InteractableOf(ctx *World, e entity.Entity) (Interactable, bool) {
+	if ctx.RoverComponentManager.HasComponent(e) {
+		return roverInteractable(ctx, e)
+	}
+
+	if ctx.ObjectComponentManager.HasComponent(e) {
+		return bodyInteractable(ctx, InteractableObject, e)
+	}
+
+	return Interactable{}, false
+}
+
 // roverInteractable returns a rover as something to work at.
 func roverInteractable(ctx *World, rover entity.Entity) (Interactable, bool) {
 	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(rover)
