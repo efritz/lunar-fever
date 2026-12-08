@@ -144,6 +144,7 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tunin
 		controls.NewCameraMovementSystem(gameCtx),
 		controls.NewCameraFollowSystem(gameCtx),
 		controls.NewInteractionSystem(gameCtx),
+		controls.NewLockerPanelSystem(gameCtx),
 		controls.NewDropKeySystem(gameCtx),
 		controls.NewSporeKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
@@ -231,6 +232,7 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewInventoryHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewTerminalHudRenderSystem(gameCtx), 0)
+	manager.Add(render.NewLockerPanelRenderSystem(gameCtx), 0)
 	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 
 	return manager
@@ -261,13 +263,16 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		// which is not a choice from it.
 		if g.GameContext != nil {
 			g.InteractionMenu.Close()
+			g.SlotPanel.Close()
 		}
 
 		return
 	}
 
 	// Menu management
-	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+	// Escape shuts the panel of a locker's slots when one is open, and is not also the pause
+	// menu's: the panel's system reads it later in this update.
+	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) && !g.SlotPanel.Open() {
 		g.ViewManager.Add(g.screens.PauseMenu())
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {

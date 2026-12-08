@@ -47,6 +47,10 @@ type GameContext struct {
 	// InteractionMenu is the radial menu of what the player can do to the thing in their
 	// reach. The world runs slowly while it is open.
 	InteractionMenu *InteractionMenu
+
+	// SlotPanel is the panel of the slots of the locker the player is working at, opened by a
+	// key. The world runs at its own pace while it is open.
+	SlotPanel *SlotPanel
 }
 
 func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navmesh.Base) *GameContext {
@@ -71,5 +75,6 @@ func NewGameContext(engineCtx *window.Context, tileMap *maps.TileMap, base *navm
 		CameraDirector: NewCameraDirector(camera),
 
 		InteractionMenu: NewInteractionMenu(),
+		SlotPanel:       &SlotPanel{},
 	}
 }

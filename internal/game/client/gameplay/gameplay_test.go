@@ -242,6 +242,35 @@ func TestGameplayEscapeClosesTheConsole(t *testing.T) {
 	assert.False(t, g.console.Open())
 }
 
+// The panel of a locker's slots opens in the game with r, and escape shuts it: the press that
+// shuts it does not also open the pause menu (the game has no screens, so reaching it would
+// panic), and the next one does.
+func TestGameplayEscapeClosesTheLockerPanelAndNotThePauseMenu(t *testing.T) {
+	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(clienttest.BreachMap()))
+	g.updateSystemManager.Init()
+	require.NoError(t, g.AddLocker(maps.Tile{Row: 1, Col: 1}))
+
+	step := func() {
+		g.Keyboard.Update()
+		g.Update(8, true)
+	}
+	press := func(key glfw.Key) {
+		g.Keyboard.OnKeyChange(key, glfw.Press)
+		step()
+		g.Keyboard.OnKeyChange(key, glfw.Release)
+		step()
+	}
+
+	step()
+	press(glfw.KeyR)
+	require.True(t, g.SlotPanel.Open(), "r opens the panel at the locker")
+
+	press(glfw.KeyEscape)
+	assert.False(t, g.SlotPanel.Open(), "escape shuts it, and did not open the pause menu")
+
+	assert.Panics(t, func() { press(glfw.KeyEscape) }, "with it shut, escape opens the pause menu")
+}
+
 func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {
 	t.Chdir(t.TempDir())
 

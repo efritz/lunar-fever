@@ -18,7 +18,8 @@ func NewNpcCommandSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *npcCommandSystem) Process(elapsedMs int64) {
-	if !s.Debug.Shows(client.DebugCheats) || !s.Mouse.LeftButtonNewlyDown() {
+	// A click while the panel of a locker's slots is open is the panel's
+	if !s.Debug.Shows(client.DebugCheats) || !s.Mouse.LeftButtonNewlyDown() || s.SlotPanel.Open() {
 		return
 	}
 

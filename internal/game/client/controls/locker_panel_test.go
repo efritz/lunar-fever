@@ -1,0 +1,314 @@
+package controls
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
+	"github.com/efritz/lunar-fever/internal/game/client/render"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/go-gl/glfw/v3.3/glfw"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// lockerTile is where the locker of these tests is on the breach map. The player starts on
+// the tile beside it, 64 units away, which is in reach.
+var lockerTile = maps.Tile{Row: 1, Col: 1}
+
+// panelGame is a game with a locker, a player beside it, and the systems that open and work the
+// panel as the game runs them.
+type panelGame struct {
+	t       *testing.T
+	ctx     *client.GameContext
+	player  entity.Entity
+	systems []system.System
+}
+
+func newPanelGame(t *testing.T) *panelGame {
+	ctx := clienttest.BreachGameContext(t)
+	require.NoError(t, ctx.AddLocker(lockerTile))
+
+	return &panelGame{
+		t:      t,
+		ctx:    ctx,
+		player: ctx.PlayerCollection.Entities()[0],
+		systems: []system.System{
+			newInteractionSystem(ctx),
+			NewLockerPanelSystem(ctx),
+		},
+	}
+}
+
+// step runs one update of the systems.
+func (g *panelGame) step() {
+	g.ctx.Keyboard.Update()
+	g.ctx.Mouse.Update()
+
+	for _, s := range g.systems {
+		s.Process(8)
+	}
+}
+
+// wait runs updates for as long as it takes to get over an interaction.
+func (g *panelGame) wait() {
+	for range 70 {
+		g.step()
+	}
+}
+
+// tap presses a key and lets it go, over two updates.
+func (g *panelGame) tap(key glfw.Key) {
+	g.ctx.Keyboard.OnKeyChange(key, glfw.Press)
+	g.step()
+	g.ctx.Keyboard.OnKeyChange(key, glfw.Release)
+	g.step()
+}
+
+// click presses the left button over a point of the window and lets it go.
+func (g *panelGame) click(at math.Vector) {
+	g.ctx.Mouse.OnPositionChange(float64(at.X), float64(at.Y))
+	g.step()
+	g.ctx.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press)
+	g.step()
+	g.ctx.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release)
+	g.step()
+}
+
+// slots returns what the locker holds in each slot, as the names of their kinds.
+func (g *panelGame) slots() []string {
+	var names []string
+	for _, slot := range g.ctx.LockerSlots(lockerTile) {
+		name := ""
+		if slot.Filled {
+			component, ok := g.ctx.ObjectComponentManager.GetComponent(slot.Object)
+			require.True(g.t, ok)
+			name = component.Kind.Name()
+		}
+
+		names = append(names, name)
+	}
+
+	return names
+}
+
+// carried returns what the player carries, as the names of their kinds.
+func (g *panelGame) carried() []string {
+	var names []string
+	for _, object := range client.CarriedBy(g.ctx.World, g.player) {
+		component, ok := g.ctx.ObjectComponentManager.GetComponent(object)
+		require.True(g.t, ok)
+		names = append(names, component.Kind.Name())
+	}
+
+	return names
+}
+
+// walkAway moves the player out of reach of the locker.
+func (g *panelGame) walkAway() {
+	physics, ok := g.ctx.PhysicsComponentManager.GetComponent(g.player)
+	require.True(g.t, ok)
+	physics.Body.Position = maps.TileCenter(0, 0)
+}
+
+// pointOnSlot returns a point of the window over a slot of the panel, which is found by
+// looking: where the rows are is the render package's to say.
+func pointOnSlot(t *testing.T, slots, carried, slot int) math.Vector {
+	t.Helper()
+
+	for y := float32(0); y < 500; y++ {
+		point := math.Vector{X: 40, Y: y}
+		if over, _ := render.LockerPanelRowAt(point, slots, carried); over == slot {
+			return point
+		}
+	}
+
+	require.Fail(t, "no point of the panel is over the slot")
+	return math.Vector{}
+}
+
+func TestLockerPanelOpensAtALockerAndNotElsewhere(t *testing.T) {
+	// A player with no locker in reach
+	ctx, _ := clienttest.GameContext(t)
+	g := &panelGame{t: t, ctx: ctx, systems: []system.System{newInteractionSystem(ctx), NewLockerPanelSystem(ctx)}}
+	g.tap(lockerPanelKey)
+	assert.False(t, ctx.SlotPanel.Open(), "there is no locker")
+
+	g = newPanelGame(t)
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+	assert.Equal(t, world.InteractableLocker, g.ctx.SlotPanel.Target.Kind)
+	assert.Equal(t, lockerTile, g.ctx.SlotPanel.Target.Tile)
+
+	g.tap(lockerPanelKey)
+	assert.False(t, g.ctx.SlotPanel.Open(), "the key shuts it again")
+
+	g.walkAway()
+	g.step()
+	g.tap(lockerPanelKey)
+	assert.False(t, g.ctx.SlotPanel.Open(), "the locker is out of reach")
+}
+
+func TestLockerPanelOpensOnlyAtALockerAndNotAtOtherThings(t *testing.T) {
+	g := newPanelGame(t)
+	world.CreateObject(g.ctx.World, world.ObjectCharge, maps.TileCenter(1, 0))
+	g.step()
+	require.True(t, g.ctx.Reach.Found)
+	require.Equal(t, world.InteractableObject, g.ctx.Reach.Target.Kind, "the charge underfoot is what is in reach")
+
+	g.tap(lockerPanelKey)
+	assert.False(t, g.ctx.SlotPanel.Open())
+}
+
+// The panel stows and retrieves with the mouse and with the keys, each through the checks and
+// the cooldown of the world.
+func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
+	g := newPanelGame(t)
+	tile := lockerTile
+
+	require.True(t, g.ctx.StockAt(tile, world.ObjectCase, 1))
+	require.True(t, g.ctx.StockAt(tile, world.ObjectCharge, 2))
+	_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectBeacon, g.player)
+	require.True(t, ok)
+	_, ok = world.CreateCarriedObject(g.ctx.World, world.ObjectKeycard, g.player)
+	require.True(t, ok)
+	g.wait()
+
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+	assert.Equal(t, 1, g.ctx.SlotPanel.Carried, "the object picked up last is chosen")
+	slots, carried := len(g.slots()), len(g.carried())
+
+	// A click on the second slot takes the case out
+	cooldown, ok := g.ctx.InteractionComponentManager.GetComponent(g.player)
+	require.True(t, ok)
+	g.click(pointOnSlot(t, slots, carried, 1))
+	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
+	assert.Equal(t, []string{"Beacon", "Keycard", "Case"}, g.carried())
+	assert.Positive(t, cooldown.CooldownTimer, "choosing a slot is an interaction like any other")
+	assert.True(t, g.ctx.SlotPanel.Open(), "the panel stays up through the cooldown")
+
+	// Another before the cooldown is over is refused, and says so
+	g.click(pointOnSlot(t, slots, len(g.carried()), 2))
+	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
+	assert.NotEmpty(t, g.ctx.SlotPanel.Notice)
+
+	// The keys: down onto the empty fourth slot's neighbor, and enter puts the chosen object in.
+	// Left chooses the beacon, which is the first carried.
+	g.wait()
+	g.ctx.SlotPanel.Slot = 0
+	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyDown)
+	assert.Equal(t, 3, g.ctx.SlotPanel.Slot)
+
+	g.tap(glfw.KeyLeft)
+	assert.Equal(t, 0, g.ctx.SlotPanel.Carried, "left moves it from the keycard to the beacon")
+	g.tap(glfw.KeyRight)
+	g.tap(glfw.KeyRight)
+	assert.Equal(t, 2, g.ctx.SlotPanel.Carried, "right wraps from the keycard on past the case")
+	g.tap(glfw.KeyRight)
+	assert.Equal(t, 0, g.ctx.SlotPanel.Carried)
+
+	g.tap(glfw.KeyEnter)
+	assert.Equal(t, []string{"", "", "Charge", "Beacon", "", "", "", ""}, g.slots(), "the beacon went in the fourth slot")
+	assert.Equal(t, []string{"Keycard", "Case"}, g.carried())
+	assert.Empty(t, g.ctx.SlotPanel.Notice)
+
+	// Enter on a filled slot takes it out
+	g.wait()
+	g.tap(glfw.KeyUp)
+	g.tap(glfw.KeyUp)
+	require.Equal(t, 1, g.ctx.SlotPanel.Slot)
+	g.tap(glfw.KeyUp)
+	assert.Equal(t, 0, g.ctx.SlotPanel.Slot)
+	g.tap(glfw.KeyUp)
+	assert.Equal(t, 7, g.ctx.SlotPanel.Slot, "the selection wraps")
+
+	g.ctx.SlotPanel.Slot = 2
+	g.tap(glfw.KeyEnter)
+	assert.Equal(t, []string{"", "", "", "Beacon", "", "", "", ""}, g.slots())
+	assert.Equal(t, []string{"Keycard", "Case", "Charge"}, g.carried())
+}
+
+// What the panel puts in a full slot, or takes out with no room to carry it, is refused by the
+// world and said by the panel.
+func TestLockerPanelSaysWhyItWasRefused(t *testing.T) {
+	g := newPanelGame(t)
+	tile := lockerTile
+
+	require.True(t, g.ctx.StockAt(tile, world.ObjectCase, 0))
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+
+	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyEnter)
+	assert.Equal(t, "Nothing carried to put in.", g.ctx.SlotPanel.Notice, "slot 2 is empty and nothing is carried")
+
+	for range g.ctx.Tuning.Body.InventoryCapacity {
+		_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectBeacon, g.player)
+		require.True(t, ok)
+	}
+
+	g.wait()
+	g.ctx.SlotPanel.Slot = 0
+	g.tap(glfw.KeyEnter)
+	assert.Equal(t, "No room to carry that.", g.ctx.SlotPanel.Notice)
+	assert.Equal(t, "Case", g.slots()[0])
+}
+
+func TestLockerPanelShutsWhenThePlayerWalksAwayOrFalls(t *testing.T) {
+	g := newPanelGame(t)
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+
+	g.walkAway()
+	g.step()
+	assert.False(t, g.ctx.SlotPanel.Open(), "walking out of reach shuts it")
+
+	g = newPanelGame(t)
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+
+	health, ok := g.ctx.HealthComponentManager.GetComponent(g.player)
+	require.True(t, ok)
+	health.Health = 0
+	g.step()
+	assert.False(t, g.ctx.SlotPanel.Open(), "falling shuts it")
+}
+
+func TestLockerPanelShutsOnEscape(t *testing.T) {
+	g := newPanelGame(t)
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+
+	g.tap(glfw.KeyEscape)
+	assert.False(t, g.ctx.SlotPanel.Open())
+}
+
+// The arrows choose in the panel and do not also pan the camera while it is up.
+func TestLockerPanelHoldsTheArrowsFromTheCamera(t *testing.T) {
+	g := newPanelGame(t)
+	g.systems = append([]system.System{NewCameraMovementSystem(g.ctx)}, g.systems...)
+
+	moved := func() bool {
+		before := g.ctx.Camera.Bounds().Center()
+		g.ctx.Keyboard.OnKeyChange(glfw.KeyRight, glfw.Press)
+		g.step()
+		g.step()
+		g.ctx.Keyboard.OnKeyChange(glfw.KeyRight, glfw.Release)
+		g.step()
+
+		return g.ctx.Camera.Bounds().Center() != before
+	}
+
+	require.True(t, moved(), "the arrows pan the camera")
+
+	g.tap(lockerPanelKey)
+	require.True(t, g.ctx.SlotPanel.Open())
+	assert.False(t, moved(), "and do not while the panel is open")
+}
