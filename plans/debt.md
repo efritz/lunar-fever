@@ -13,14 +13,6 @@ already known about it, and add to it when a plan finishes with something left.
 - An item large enough to need a plan links to it ([README.md](./README.md)), and the plan says
   how it is fixed.
 
-## Releases and updates
-
-What [explanation/releases.md](../docs/explanation/releases.md#what-a-release-does-not-cover)
-says a release does not cover. Each waits on the owner or on a machine:
-
-- The self-update has not been run on Windows (swapping the running `.exe` and restarting).
-  Wanted: one run of an update on a Windows machine.
-
 ## Rooms and the mesh
 
 - A breach beside a large room of the mesh builds all of that room again: 20 ms for the wall
@@ -52,8 +44,6 @@ says a release does not cover. Each waits on the owner or on a machine:
   of the entities after it and the golden hashes with them; the editor places a keycard on the
   floor only, so no npc starts with one but by `Spawn.Carries`.
   `internal/game/world/level/default_map.go`
-- Two npcs sent to the same locker share a mesh point, so the second gives up until the first
-  is sent away. `internal/game/world/npc/work.go`
 - A keycard names no place and a role goes anywhere, until roles exist: it overrides any door of
   an air lock. [explanation/rooms.md](../docs/explanation/rooms.md#air-locks)
 
@@ -61,9 +51,6 @@ says a release does not cover. Each waits on the owner or on a machine:
 
 - The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
-- An npc told to work at a thing (`npc.Tell`) stays in `WorkWalking` until it comes to rest,
-  and nothing times the order out, so one that is swept by a burst of air and never settles
-  holds it for good (`internal/game/world/npc/work.go`).
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
@@ -82,9 +69,10 @@ says a release does not cover. Each waits on the owner or on a machine:
   are not counted for a game that is not yet lost
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.
-- Most npcs of the random scenarios of `-map default` never arrive, in a run of ten and of forty:
-  some stand behind an idle body or deadlock, and it has not been looked into
-  (`-map default -fixed=false -random 6 -mixed`, and with `-crowd 39`).
+- Some npcs of the random scenarios of `-map default` with a crowd never arrive: 62 of 400 with
+  `-random 10 -crowd 39`, and 81 of 240 with `-random 6 -mixed -crowd 39`, which stand behind an
+  idle body or deadlock (a `Wait` or `Hold` npc does not give way, by design), and it has not been
+  looked into. A lone npc arrives in all of 20 (`-random 20`).
 - The simulator has no way to drive a rover, so there is no rover-door scenario: a driven rover
   through a bay door is a test of the world over the default map
   (`internal/game/world/systems/garage_test.go`).
@@ -92,10 +80,7 @@ says a release does not cover. Each waits on the owner or on a machine:
   switch is the sprite of its item, and a rover door has no sprites of its own for its states
   ([explanation/client.md](../docs/explanation/client.md#drawing)).
 - A scenario of the simulator that does not fork leaves the charges and rovers where the npcs
-  shoved them, and something that `PathfindingComponent.Reset` does not clear carries over: on
-  the default map a scenario in which the npc replanned is followed by scenarios that never move
-  (`traveled 0, planned 0`) and that arrive when run alone with `-scenario`
-  (`-map default -fixed=false -random 20`, from `random-20`).
+  shoved them.
 - The margin, the steadiness, and the cycle time of an air lock (`air.Tuning`) are chosen and
   not tuned by playing. [explanation/rooms.md](../docs/explanation/rooms.md#the-air-of-the-chamber)
 - The cost of `Motes.Carry` is not measured with `cmd/scale`.

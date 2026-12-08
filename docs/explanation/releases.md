@@ -315,11 +315,10 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 - **A binary is not notarized or code signed, on either platform**, by a decision (below).
   The manifest is signed and the binary is verified by it, but a browser saves the macOS
   binary quarantined.
-- **The self-update has not been verified on Windows.** The Windows binary is built by the
-  workflow, a Windows player has sent feedback, and a friend of the owner confirmed that it
-  boots. What has not been run there is the update itself: swapping the running `.exe` and
-  restarting into the new one. What is checked is that the updater and the server compile for Windows, Linux, and macOS (`./scripts/check.sh`, step `cross`),
-  and the exchange of the binaries is tested on every platform.
+- **The self-update has been run on Windows**: swapping the running `.exe` and restarting
+  into the new one, by the owner. The updater and the server are also compiled for Windows,
+  Linux, and macOS (`./scripts/check.sh`, step `cross`), and the exchange of the binaries is
+  tested on every platform.
 
 ## Decisions
 
