@@ -1,5 +1,7 @@
 # Lockers hold objects in slots that a body chooses
 
+**A part of the [inventory plan](./inventory.md)**, which holds what this plan shares with the rover and the rack.
+
 For: the feature **Lockers hold objects in slots** in [goals.md](../goals.md), *stated* by the
 owner on 2026-12-07: "expand the lockers to be things where multiple items can be stored (as
 independent slots). This could also be an interesting use for the Objective menu if we don't
