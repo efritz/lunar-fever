@@ -42,6 +42,10 @@ type Work struct {
 	// anchor is the place the npc walks to, so that it can tell that it has been sent
 	// elsewhere since.
 	anchor math.Vector
+
+	// waitedMs is how long the order has been WorkWalking, which ends at the work timeout of
+	// the tuning.
+	waitedMs int64
 }
 
 // Tell tells an npc to walk to a thing, stand still, and ask the world once to have it do an
@@ -109,17 +113,26 @@ func tellable(kind world.InteractableKind, action world.Action) bool {
 }
 
 // work carries an npc's order a step further, once the npc has moved in an update. An npc
-// that has stopped where it was sent, and is standing, asks the world to do the action,
-// once, and keeps the answer.
-func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent) {
+// that has stopped where it was sent, and is standing within reach of the thing, asks the world
+// to do the action, once, and keeps the answer. One that has stopped out of reach, since
+// another npc stands where it was to go, walks to the place again, and so waits its turn. An
+// order that has not been answered within the work timeout of the tuning is refused.
+func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent, elapsedMs int64) {
 	if path.Work.State != WorkWalking {
 		return
 	}
 
+	path.Work.waitedMs += elapsedMs
+	timedOut := path.Work.waitedMs >= s.Tuning.Patience.WorkTimeoutMs
+
 	// Sent somewhere else since: the order is no longer the npc's
 	if path.Target != nil {
-		if *path.Target != path.Work.anchor {
+		switch {
+		case *path.Target != path.Work.anchor:
 			path.Work = Work{}
+		case timedOut:
+			path.Work.State = WorkRefused
+			path.Target = nil
 		}
 		return
 	}
@@ -136,6 +149,14 @@ func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent) 
 
 	// Still coming to rest after the last step of the walk
 	if physicsComponent.Body.LinearVelocity.Len() >= world.StandingSpeed {
+		return
+	}
+
+	// Stopped short of the thing, by another npc at the place it was to stand at: it goes to
+	// the place again, which is a different one once the other has left
+	if reach, ok := world.InteractableInReachOf(s.World, npc); !timedOut && (!ok || !reach.Same(path.Work.Target)) {
+		target := path.Work.anchor
+		path.Target = &target
 		return
 	}
 

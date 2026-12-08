@@ -226,3 +226,63 @@ func TestAnNpcLooksUpATerminalAndIsToldOnlyWhatItCanDoThere(t *testing.T) {
 	settle(t, scene, actor)
 	assert.Equal(t, npc.WorkDone, actor.Path.Work.State)
 }
+
+// Two npcs are told to work at one locker at the same time. Both walk to the mesh point of it,
+// and only one can stand there: the other waits beside, out of reach, until the first has
+// worked and left, and then works too.
+func TestTwoNpcsToldToWorkAtOneLockerBothGetToWork(t *testing.T) {
+	scene, lockerTile, target := lockerScene(t)
+
+	first := scene.AddNpc(maps.TileCenter(3, 6))
+	second := scene.AddNpc(maps.TileCenter(2, 6))
+	for _, actor := range []*worldtest.Actor{first, second} {
+		_, ok := world.CreateCarriedObject(scene.World, world.ObjectCase, actor.Entity)
+		require.True(t, ok)
+		require.True(t, npc.Tell(scene.World, actor.Entity, target, world.ActionStow))
+	}
+
+	settle(t, scene, first)
+	assert.Equal(t, npc.WorkDone, first.Path.Work.State)
+	assert.Equal(t, npc.WorkWalking, second.Path.Work.State, "the second waits for the place of the first")
+
+	away := maps.TileCenter(3, 5)
+	first.Path.Target = &away
+	settle(t, scene, second)
+	assert.Equal(t, npc.WorkDone, second.Path.Work.State)
+	assert.Len(t, scene.World.LockerHolds(lockerTile), 2)
+}
+
+// An order that is not answered within the work timeout is refused, whatever kept the npc: here
+// a walk that takes longer than that.
+func TestAnOrderThatIsNotAnsweredInTimeIsRefused(t *testing.T) {
+	scene, lockerTile, target := lockerScene(t)
+	scene.World.Tuning.Patience.WorkTimeoutMs = 300
+
+	actor := scene.AddNpc(maps.TileCenter(3, 6))
+	_, ok := world.CreateCarriedObject(scene.World, world.ObjectCase, actor.Entity)
+	require.True(t, ok)
+	require.True(t, npc.Tell(scene.World, actor.Entity, target, world.ActionStow))
+
+	scene.Run(200)
+	assert.Equal(t, npc.WorkWalking, actor.Path.Work.State)
+
+	settle(t, scene, actor)
+	assert.Equal(t, npc.WorkRefused, actor.Path.Work.State)
+	assert.Nil(t, actor.Path.Target, "and it stops where it is")
+	assert.Empty(t, scene.World.LockerHolds(lockerTile))
+}
+
+// lockerScene is the air lock test map with a receiving locker, and the interactable it is.
+func lockerScene(t *testing.T) (*worldtest.Scene, maps.Tile, world.Interactable) {
+	t.Helper()
+
+	scene := worldtest.NewScene(maps.NewAirLockTestMap())
+	lockerTile := maps.Tile{Row: 3, Col: 8}
+	require.NoError(t, scene.World.AddLocker(lockerTile))
+
+	target, ok := world.InteractableInReach(scene.World, maps.TileCenter(lockerTile.Row, lockerTile.Col))
+	require.True(t, ok)
+	require.Equal(t, world.InteractableLocker, target.Kind)
+
+	return scene, lockerTile, target
+}

@@ -166,6 +166,11 @@ type PatienceTuning struct {
 	// body at it. Without this an npc on its way around would turn back the moment the body
 	// shifted, and then find it still in the way.
 	SpotGraceMs int64
+
+	// WorkTimeoutMs is how long an npc told to work at a thing (npc.Tell) may take, from the
+	// order to the answer of the world, before the order is refused. It is how long one waits
+	// for a place beside the thing that another npc stands at, or for a walk that never ends.
+	WorkTimeoutMs int64
 }
 
 // DefaultPatienceTuning returns the patience that the npcs were tuned to by hand.
@@ -180,6 +185,7 @@ func DefaultPatienceTuning() PatienceTuning {
 		SpotMaxReach:    192,
 		SpotRadius:      32,
 		SpotGraceMs:     2000,
+		WorkTimeoutMs:   60000,
 	}
 }
 

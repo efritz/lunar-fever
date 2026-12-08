@@ -113,7 +113,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		}
 
 		s.move(entity, physicsComponent.Body, pathfindingComponent, askers, elapsedMs)
-		s.work(entity, pathfindingComponent)
+		s.work(entity, pathfindingComponent, elapsedMs)
 		s.door(entity, pathfindingComponent)
 
 		// The npcs moved after this one may meet it at the speed it now has.
