@@ -77,16 +77,16 @@ func (e *MenuEntry) Render(elapsedMs int64, index int, selected bool, alpha floa
 	}
 
 	top := rowTop(index)
-	color := dimTextColor(alpha)
+	color := DimTextColor(alpha)
 	x := float32(menuLeft)
 
 	e.SpriteBatch.Begin()
 	if selected {
-		color = feverColor(alpha)
+		color = FeverColor(alpha)
 		x += 12
 
-		e.SpriteBatch.FillRect(menuLeft-16, top, entryWidth, entryHeight, highlightColor(alpha))
-		e.SpriteBatch.FillRect(menuLeft-16, top, 4, entryHeight, feverColor(alpha))
+		e.SpriteBatch.FillRect(menuLeft-16, top, entryWidth, entryHeight, HighlightColor(alpha))
+		e.SpriteBatch.FillRect(menuLeft-16, top, 4, entryHeight, FeverColor(alpha))
 	}
 
 	e.SpriteBatch.DrawText(

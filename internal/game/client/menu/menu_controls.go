@@ -79,18 +79,18 @@ func (d *controlsDelegate) Render(elapsedMs int64) {
 			y += controlsGap
 
 			d.SpriteBatch.DrawText(d.Font, controlsKeysX, y, controlsDebugHeading,
-				rendering.WithTextScale(controlsScale), rendering.WithTextColor(noteColor(alpha)))
+				rendering.WithTextScale(controlsScale), rendering.WithTextColor(NoteColor(alpha)))
 			y += controlsStep
 		}
 
-		keys, does := feverColor(alpha), textColor(alpha)
+		keys, does := FeverColor(alpha), TextColor(alpha)
 		if control.Debug {
-			keys, does = noteColor(alpha), dimTextColor(alpha)
+			keys, does = NoteColor(alpha), DimTextColor(alpha)
 		}
 
 		d.SpriteBatch.DrawText(d.Font, controlsKeysX, y, control.Keys, rendering.WithTextScale(controlsScale), rendering.WithTextColor(keys))
 		d.SpriteBatch.DrawText(d.Font, controlsDoesX, y,
-			fit(d.Font, control.Does, controlsScale, constants.DisplayWidth-controlsDoesX-32),
+			Fit(d.Font, control.Does, controlsScale, constants.DisplayWidth-controlsDoesX-32),
 			rendering.WithTextScale(controlsScale), rendering.WithTextColor(does))
 		y += controlsStep
 	}

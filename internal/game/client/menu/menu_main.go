@@ -230,8 +230,8 @@ func (u *updateInstall) Render(elapsedMs int64) {
 
 	u.SpriteBatch.Begin()
 	u.SpriteBatch.DrawText(
-		u.Font, menuLeft, entriesTop+entryStep*5, fit(u.Font, u.status, 0.3, 800),
-		rendering.WithTextScale(0.3), rendering.WithTextColor(noteColor(1)),
+		u.Font, menuLeft, entriesTop+entryStep*5, Fit(u.Font, u.status, 0.3, 800),
+		rendering.WithTextScale(0.3), rendering.WithTextColor(NoteColor(1)),
 	)
 	u.SpriteBatch.End()
 }

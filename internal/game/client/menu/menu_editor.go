@@ -45,11 +45,11 @@ func (m *EditorMenu) Update(elapsedMs int64, hasFocus bool) {
 func (m *EditorMenu) Render(elapsedMs int64) {
 	alpha := m.transition.Alpha()
 
-	status, color := "All changes saved", dimTextColor(alpha)
+	status, color := "All changes saved", DimTextColor(alpha)
 	if m.saveErr != nil {
-		status, color = "Save failed: "+m.saveErr.Error(), errorColor(alpha)
+		status, color = "Save failed: "+m.saveErr.Error(), ErrorColor(alpha)
 	} else if m.editor.HasUnsavedChanges() {
-		status, color = "Unsaved changes", noteColor(alpha)
+		status, color = "Unsaved changes", NoteColor(alpha)
 	}
 
 	m.SpriteBatch.Begin()
@@ -57,7 +57,7 @@ func (m *EditorMenu) Render(elapsedMs int64) {
 		m.Font,
 		menuLeft,
 		subtitleBaseline,
-		fit(m.Font, status, subtitleScale, 800),
+		Fit(m.Font, status, subtitleScale, 800),
 		rendering.WithTextScale(subtitleScale),
 		rendering.WithTextColor(color),
 	)

@@ -49,13 +49,13 @@ const (
 
 // The palette. The game is a dark station and the fever is green, so the screens are a cold
 // near-black with the fever as the one bright color.
-func backdropColor(alpha float32) rendering.Color { return rendering.Color{0.03, 0.04, 0.06, alpha} }
-func feverColor(alpha float32) rendering.Color    { return rendering.Color{0.45, 0.9, 0.5, alpha} }
-func textColor(alpha float32) rendering.Color     { return rendering.Color{0.86, 0.9, 0.88, alpha} }
-func dimTextColor(alpha float32) rendering.Color  { return rendering.Color{0.55, 0.6, 0.58, alpha} }
-func noteColor(alpha float32) rendering.Color     { return rendering.Color{0.95, 0.75, 0.35, alpha} }
-func errorColor(alpha float32) rendering.Color    { return rendering.Color{1, 0.45, 0.4, alpha} }
-func highlightColor(alpha float32) rendering.Color {
+func BackdropColor(alpha float32) rendering.Color { return rendering.Color{0.03, 0.04, 0.06, alpha} }
+func FeverColor(alpha float32) rendering.Color    { return rendering.Color{0.45, 0.9, 0.5, alpha} }
+func TextColor(alpha float32) rendering.Color     { return rendering.Color{0.86, 0.9, 0.88, alpha} }
+func DimTextColor(alpha float32) rendering.Color  { return rendering.Color{0.55, 0.6, 0.58, alpha} }
+func NoteColor(alpha float32) rendering.Color     { return rendering.Color{0.95, 0.75, 0.35, alpha} }
+func ErrorColor(alpha float32) rendering.Color    { return rendering.Color{1, 0.45, 0.4, alpha} }
+func HighlightColor(alpha float32) rendering.Color {
 	return rendering.Color{0.45, 0.9, 0.5, 0.12 * alpha}
 }
 
@@ -63,14 +63,14 @@ func highlightColor(alpha float32) rendering.Color {
 // a faint glow rising from the bottom, and a rule down the left that the column hangs from.
 // It is for between Begin and End.
 func drawBackdrop(sb *rendering.SpriteBatch, alpha float32) {
-	sb.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, backdropColor(alpha))
+	sb.FillRect(0, 0, constants.DisplayWidth, constants.DisplayHeight, BackdropColor(alpha))
 
 	// The glow is bands that get fainter upward.
 	const bands = 12
 	for i := 0; i < bands; i++ {
 		h := float32(constants.DisplayHeight) / 2 / bands
 		y := float32(constants.DisplayHeight) - h*float32(i+1)
-		glow := feverColor(0.035 * alpha * float32(bands-i) / bands)
+		glow := FeverColor(0.035 * alpha * float32(bands-i) / bands)
 		sb.FillRect(0, y, constants.DisplayWidth, h, glow)
 	}
 
@@ -79,7 +79,7 @@ func drawBackdrop(sb *rendering.SpriteBatch, alpha float32) {
 		sb.FillRect(0, y, constants.DisplayWidth, 1, scanline)
 	}
 
-	sb.FillRect(menuLeft-32, 72, 2, constants.DisplayHeight-144, feverColor(0.5*alpha))
+	sb.FillRect(menuLeft-32, 72, 2, constants.DisplayHeight-144, FeverColor(0.5*alpha))
 }
 
 // drawTitle draws a title with a darker copy of it under and to the side, as if it were
@@ -90,15 +90,15 @@ func drawTitle(sb *rendering.SpriteBatch, font *rendering.Font, title, subtitle 
 		sb.DrawText(font, menuLeft+3, titleBaseline+3, title,
 			rendering.WithTextScale(titleScale), rendering.WithTextColor(rendering.Color{0.1, 0.35, 0.15, alpha}))
 		sb.DrawText(font, menuLeft, titleBaseline, title,
-			rendering.WithTextScale(titleScale), rendering.WithTextColor(textColor(alpha)))
+			rendering.WithTextScale(titleScale), rendering.WithTextColor(TextColor(alpha)))
 
 		// A rule under the title as long as the title is.
-		sb.FillRect(menuLeft, titleBaseline+14, font.Width(title, titleScale), 3, feverColor(alpha))
+		sb.FillRect(menuLeft, titleBaseline+14, font.Width(title, titleScale), 3, FeverColor(alpha))
 	}
 
 	if subtitle != "" {
 		sb.DrawText(font, menuLeft, subtitleBaseline, subtitle,
-			rendering.WithTextScale(subtitleScale), rendering.WithTextColor(dimTextColor(alpha)))
+			rendering.WithTextScale(subtitleScale), rendering.WithTextColor(DimTextColor(alpha)))
 	}
 }
 
@@ -110,20 +110,20 @@ func drawNotices(sb *rendering.SpriteBatch, font *rendering.Font, notices []Noti
 	}
 
 	for i, notice := range notices {
-		color := noteColor(alpha)
+		color := NoteColor(alpha)
 		if notice.Error {
-			color = errorColor(alpha)
+			color = ErrorColor(alpha)
 		}
 
 		y := float32(noticeBottom - noticeStep*(len(notices)-1-i))
-		sb.DrawText(font, menuLeft, y, fit(font, notice.Text, noticeScale, constants.DisplayWidth-2*menuLeft),
+		sb.DrawText(font, menuLeft, y, Fit(font, notice.Text, noticeScale, constants.DisplayWidth-2*menuLeft),
 			rendering.WithTextScale(noticeScale), rendering.WithTextColor(color))
 	}
 }
 
 // fit returns text cut short, with an ellipsis in ASCII, so that it is no wider than the
 // given width when drawn at the scale.
-func fit(font *rendering.Font, text string, scale, width float32) string {
+func Fit(font *rendering.Font, text string, scale, width float32) string {
 	if font.Width(text, scale) <= width {
 		return text
 	}
