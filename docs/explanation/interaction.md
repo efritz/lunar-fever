@@ -85,7 +85,8 @@ everything that does not need a window, so it is tested without one:
   be taken out and not filled again. An object in a slot has no body and is carried, so it is
   in exactly one of the floor, an inventory, and a slot of a locker (`world.LockerSlots` says
   what is in each, `world.LockerHolds` lists the objects in the order of the slots, and the
-  console's `what` names them). A terminal
+  console's `what` names them). A player chooses a slot in the panel that `r` opens at a locker
+  ([client.md](./client.md#drawing)), which calls `InteractAtSlot`; the ring stays beside it. A terminal
   offers `Look up` alone, always possible for a scientist who is up. When the body the player
   holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how
   many scientists alive carry a badge that names it, and where it goes) over the window, in the

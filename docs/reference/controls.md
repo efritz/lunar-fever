@@ -21,6 +21,7 @@ when the first column of Playing below and the table differ, so change both.
 | arrow keys, mouse wheel  | pan the camera; zoom                                                                   | `internal/engine/window/camera/controller.go`            |
 | space                    | ease the camera to the player                                                          | `internal/game/client/gameplay/gameplay.go`              |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
+| `r`                      | tapped at a locker, opens the panel of its slots, and shuts it; [its keys](#the-locker-panel) | `controls/locker_panel_system.go`                        |
 | `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
 | `f`                      | launches a spore the way the player faces, if infected and not in the cooldown; not while the menu is open | `controls/spore_key_system.go`                           |
 | `b`                      | takes 15 health from the player, while the `cheats` display is up                      | `controls/damage_key_system.go`                          |
@@ -30,7 +31,21 @@ when the first column of Playing below and the table differ, so change both.
 | `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |
 | backtick                 | opens the debug console, and closes it; escape closes it too, and does not also open the pause menu | `internal/game/client/debug/console_system.go`              |
 | tab                      | held, shows the objective                                                              | `gameplay/gameplay.go`, `menu/menu_objectives.go`        |
-| escape                   | opens the pause menu                                                                   | `gameplay/gameplay.go`                                   |
+| escape                   | opens the pause menu; shuts the locker panel instead, while it is open                 | `gameplay/gameplay.go`                                   |
+
+## The locker panel
+
+Open with `r` at a receiving locker. The game goes on while it is open, and walking out of reach
+or falling shuts it. The ring (`e`) still works beside it.
+
+| Input                | Does                                                                          | Read in                                      |
+| -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| up, down             | select a slot (wraps)                                                         | `controls/locker_panel_system.go`            |
+| left, right          | choose which carried object goes in (wraps); the arrows do not pan the camera | the same                                     |
+| enter                | takes out what the selected slot holds, or puts the chosen object in an empty slot | the same                                |
+| mouse                | onto a slot, selects it; a mouse at rest does not take the selection from the keys | the same                                |
+| left click           | on a slot, does what enter does; on a carried object, chooses it              | the same                                     |
+| `r`, escape          | shut it; escape does not also open the pause menu                             | the same, `gameplay/gameplay.go`             |
 
 ## The debug console
 

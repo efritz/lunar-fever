@@ -146,7 +146,10 @@ still shows it.
 
 - [x] 2026-12-07: The world has slots: chosen put and take, `InteractAtSlot`, `npc.TellAtSlot`,
   the console's `stock` and `what`, and the tests.
-- [ ] A panel at the locker, with the mouse and the keys. Waits for the menu overhaul.
+- [x] 2026-12-07: A panel at the locker, with the mouse and the keys: `r` opens it, the world
+  goes on, it shuts when the player walks away or falls, by `r`, and by escape. The menu style is
+  exported (`menu.FeverColor` and the rest), and `client`, `controls`, and `gameplay` tests hold it.
+  Seen in the game with `stock` and `give`: the slots, the carried objects, a take-out by keys.
 - [ ] The ring says so, once the panel has been played.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -180,6 +183,19 @@ still shows it.
   menus (above).
 - 2026-12-07: **The panel does not decide what happens to the objective HUD.** It is placed by
   one function and drawn over the HUD while it is open.
+- 2026-12-07: **Milestone 2 kept the recommendations of the open questions** (`r` taps it, the
+  ring keeps `Put in` and `Take out`, the world goes on, it stands over the objective plate by
+  `lockerPanelBounds`, written against `client.SlotView`). Departures and details the code
+  settled: the always-on legend of the controls that the plan names is gone from `main`, so
+  `r` is a row of `menu/controls_table.go` and of `controls.md`, not of a legend; the panel
+  stays up while the cooldown of the last action runs (it asks `InteractableInReachOf`, not
+  `InteractableFor`, which is silent during the cooldown), and closes when the locker is no
+  longer *the* nearest thing in reach, as the ring does, which is the check `InteractAtSlot`
+  makes; the style is shared by exporting the palette and `Fit` from `menu/style.go` (render
+  imports `menu`), not by copying it; hit testing and layout are in `render` (exported
+  `LockerPanelRowAt`) and `controls` imports it, so the one layout serves both; a click on the
+  panel is not the cheats npc command's while it is open, and the camera controller reads
+  nothing while it is open (it takes the arrow keys, and the wheel with them).
 
 ## Open questions
 
@@ -222,7 +238,7 @@ Each is answered with a recommendation, for the owner to keep or change.
 - [x] `docs/explanation/interaction.md`: the locker's slots, the ring's first fit, the chosen
   slot (`InteractAtSlot`), and why the ring does not grow.
 - [x] `docs/explanation/navigation.md`: `npc.TellAtSlot`.
-- [ ] `docs/explanation/client.md`: the console's `stock <kind> [slot]` and `what`, and the
+- [x] `docs/explanation/client.md`: the console's `stock <kind> [slot]` and `what`, and the
   panel (milestone 2).
-- [ ] `docs/reference/controls.md`: the key that opens the panel and the panel's keys
+- [x] `docs/reference/controls.md`: the key that opens the panel and the panel's keys
   (milestone 2).

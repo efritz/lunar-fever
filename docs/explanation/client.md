@@ -13,7 +13,7 @@ editor in [editor.md](./editor.md), and the update check in [releases.md](./rele
 
 `internal/game/client/context.go`. It embeds the `World` and the engine's `window.Context`,
 and adds what only the running game has: the camera and its director, which displays of the
-debug overlay are up, the open radial menu, and the manager of the npcs' pathfinding
+debug overlay are up, the open radial menu, the open panel of a locker's slots, and the manager of the npcs' pathfinding
 components. Whether the player is driving the rover is the world's to say (`world.Driving`).
 
 - A system of the client takes the `GameContext`. Anything that could be decided without a
@@ -72,7 +72,7 @@ manager, and a render manager, and is the only place the systems of the game are
   space goes through the sprite batch, and the interface is drawn in window space.
 - **The interface is a second manager** (`newInterfaceSystems`), drawn after the first with
   no camera, so a point it draws at is a pixel of the window. Today it holds the player's
-  health and, above it, what they carry, and the objective in the top left corner. The controls are not drawn over the game: they are a panel of the pause menu. Something that should stay put on the screen goes there, and something that
+  health and, above it, what they carry, and the objective in the top left corner, over which the panel of a locker's slots is drawn while it is open. The controls are not drawn over the game: they are a panel of the pause menu. Something that should stay put on the screen goes there, and something that
   should stay on a body goes in a layer above.
 - A view without focus closes the radial menu and does nothing else, so the game is paused
   by not being updated. The pause menu takes the focus. The objective, shown while tab is
@@ -82,7 +82,8 @@ manager, and a render manager, and is the only place the systems of the game are
   missed. The time is divided by `client.InteractionMenuSlowdown` and the remainder is
   carried, so most updates of a millisecond are then told of no time and none of it is
   lost.
-- The keys the view itself reads: escape for the pause menu, tab for the objective, space to
+- The keys the view itself reads: escape for the pause menu (not while the locker panel is up, which
+  escape shuts), tab for the objective, space to
   bring the camera to the player, `p` for the debug overlay.
 
 ## Effects
@@ -153,7 +154,7 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (`camera.Controller`,
 [engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
-into), interaction, the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
+into), interaction, the locker panel (below, under Drawing), the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
 a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
 the npc command (the click that sends the npcs to a point, which, with the `cheats` display up, exists to try out how they move). The key each reads is listed in
 [controls](../reference/controls.md).
@@ -271,6 +272,35 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - **A receiving locker and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
+- **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
+  `controls/locker_panel_system.go`, `client.SlotPanel`): `r` tapped while a receiving locker is the
+  nearest thing in reach opens it, and it lists the title, the eight slots (the kind of the object, or
+  *Empty*) with one selected, and under them what the player carries with one chosen, in the order of the
+  inventory (the last picked up is chosen at first, which is what the ring's `Put in` takes). It is an overlay
+  of the interface and not a `menu.Menu` view: the world goes on at its own pace while it is up, as at a
+  terminal, and no backdrop covers the window. It is in the look of the menus (their palette and
+  `menu.Fit`).
+  - **Choosing.** Up and down select a slot and wrap, left and right choose the carried object and wrap, and
+    enter acts: it takes out what a filled slot holds, and puts the chosen object in an empty one. A mouse that
+    moves onto a slot selects it (one at rest does not take the selection from the keys), and a click on a
+    slot selects it and acts; a click on a carried object chooses it. The press that opened it is not read
+    (the panel is opened on the update the key is, and reads input from the next). While the ring (`e`) is
+    open the panel reads nothing, and a click on the panel is not the npc command's.
+  - **The panel decides nothing.** An action is `world.InteractAtSlot`, so the checks (alive, in reach, the
+    cooldown of half a second) and the cooldown are the world's, and a refusal is said at the foot of the
+    panel (*No room to carry that.*, *That slot is full.*, *Nothing carried to put in.*, and *Not yet.* while
+    the cooldown runs). The ring beside it keeps `Put in` and `Take out` as the quick path.
+  - **It closes** by `r` again, by escape (which is not also the pause menu's: `Gameplay.Update` leaves the
+    pause menu alone while it is open, and the panel's system shuts it in the same update), when the player
+    falls, when the locker is no longer the nearest thing in reach (walking away, or something nearer), and when
+    the game loses focus. It reads the arrow keys, so the camera controller reads nothing while it is open.
+  - **Where it stands is `lockerPanelBounds`** (top left, from `healthHudMargin`, as wide as the objective
+    plate and as tall as its rows), and nothing else says: it reads nothing of the objective HUD, and is drawn
+    over it while open, so a rethought HUD moves the panel by that one function. `LockerPanelRowAt` is the
+    hit test of the mouse over the same layout.
+  - **It is written against a list of slots and a title** (`client.SlotView`: a title, `SlotRow`s, and the
+    names of what is carried), so that a rack or the cargo of the rover shows its slots in it: only
+    `client.LockerView` and the action in `lockerPanelSystem` know that the slots are a locker's.
 - **An armed charge blinks red** (`armedLit`, `render/object_render_system.go`): twice a
   second, and eight times a second in the last second of its fuse. The blink is worked
   out from the fuse that is left and not from the time as it passed, so it slows with the
@@ -419,7 +449,10 @@ breaches.
     rule and a line under it (`SetTitle`), the entries, and the notices at the bottom. The
     selected entry is green on a highlight with a bar, the others are dimmed, and an entry
     added to a menu that is up fades in over `entryFadeMs`. A menu draws no art: a new menu
-    is a `Menu` and gets the look, and a color or a size is changed in `style.go` only.
+    is a `Menu` and gets the look, and a color or a size is changed in `style.go` only. What is
+    drawn over the game in the same look (the locker panel) takes its palette and `Fit` from
+    there, which are exported (`menu.FeverColor`, `TextColor`, `DimTextColor`, `HighlightColor`,
+    `NoteColor`, `ErrorColor`, `BackdropColor`) and not repeated.
   - **Notices** are the lines a screen has at its bottom left for what went wrong or what to
     know (`Screens.Report` for an error, red; `Screens.Note` for a line to know, amber; both
     from any thread, each said once). The main menu shows them, so that a failed check for an
