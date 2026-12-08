@@ -129,7 +129,7 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 	// The menu comes up on the door with the key, and stays up while it is held
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, world.Interactable{Position: math.Vector{X: 128, Y: 96}, Edge: door}, ctx.InteractionMenu.Target)
-	assert.Equal(t, []world.Choice{{world.ActionLockDoor, true}, {world.ActionUnlockDoor, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionOverrideDoor, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionLockDoor, true}}, ctx.InteractionMenu.Choices, "a door that is no air lock's shows what it can do and nothing else")
 	assert.Equal(t, -1, ctx.InteractionMenu.Highlighted)
 
 	clienttest.Point(ctx, 128, 56)
@@ -155,9 +155,9 @@ func TestInteractionSystemLocksTheDoorChosenFromTheMenu(t *testing.T) {
 	clienttest.Release(ctx, glfw.KeyE)
 	s.Process(ctx.Tuning.Body.InteractionCooldownMs)
 
-	// The door now offers to be unlocked, in the same place as before
+	// The door now offers to be unlocked, in the place of Lock
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, []world.Choice{{world.ActionLockDoor, false}, {world.ActionUnlockDoor, true}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionOverrideDoor, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionUnlockDoor, true}}, ctx.InteractionMenu.Choices)
 	choose(ctx, s, 168, 96)
 	assert.False(t, ctx.DoorLocked(door))
 	assert.True(t, interaction.Interacting)
@@ -178,13 +178,6 @@ func TestInteractionSystemDoesNothingWhenNothingIsChosen(t *testing.T) {
 	assert.False(t, ctx.DoorLocked(door))
 	assert.False(t, interaction.Interacting)
 	assert.LessOrEqual(t, interaction.CooldownTimer, int64(0), "nothing to get over")
-
-	// Let go on a choice that cannot be made: the door is not locked
-	require.True(t, openMenu(ctx, s))
-	choose(ctx, s, 168, 96)
-	assert.False(t, ctx.InteractionMenu.Open())
-	assert.False(t, ctx.DoorLocked(door))
-	assert.False(t, interaction.Interacting)
 }
 
 func TestInteractionMenuNeedsSomethingInReach(t *testing.T) {
@@ -260,20 +253,14 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	assert.False(t, openMenu(ctx, s), "the rover is out of reach")
 	clienttest.Release(ctx, glfw.KeyE)
 
-	// Enter is the first choice, at the top of the ring, and Exit is the second, at its right
+	// On foot the rover offers Enter alone
 	playerPhysics.Body.Position = math.Vector{X: 280, Y: 400}
 	require.True(t, openMenu(ctx, s))
 	assert.Equal(t, rover, ctx.InteractionMenu.Target.Entity)
-	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}, {world.ActionExitRover, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionUnload, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionEnterRover, true}}, ctx.InteractionMenu.Choices)
 
-	choose(ctx, s, 440, 400)
-	_, driving := world.Driving(ctx.World, player)
-	assert.False(t, driving, "Exit does nothing for a player on foot")
-
-	interaction.CooldownTimer = 0
-	require.True(t, openMenu(ctx, s))
 	choose(ctx, s, 400, 360)
-	_, driving = world.Driving(ctx.World, player)
+	_, driving := world.Driving(ctx.World, player)
 	require.True(t, driving)
 	assert.True(t, interaction.Interacting)
 
@@ -282,7 +269,7 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	interaction.CooldownTimer = 0
 	roverPhysics.Body.LinearVelocity = math.Vector{Y: -0.3}
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, []world.Choice{{world.ActionEnterRover, false}, {world.ActionExitRover, false}, {world.ActionOpenDoor, false}, {world.ActionCloseDoor, false}, {world.ActionUnload, false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{world.ActionExitRover, false}}, ctx.InteractionMenu.Choices, "the driver sees Exit, grey while it rolls")
 
 	roverPhysics.Body.Position = math.Vector{X: 400, Y: 300}
 	roverPhysics.Body.LinearVelocity = math.Vector{}
@@ -292,8 +279,8 @@ func TestPlayerEntersAndExitsTheRoverFromTheMenu(t *testing.T) {
 	s.Process(8)
 	require.True(t, ctx.InteractionMenu.Open())
 	assert.Equal(t, math.Vector{X: 400, Y: 300}, ctx.InteractionMenu.Target.Position)
-	assert.Equal(t, 1, ctx.InteractionMenu.Highlighted)
-	assert.True(t, ctx.InteractionMenu.Choices[1].Enabled, "it has stopped")
+	assert.Equal(t, 0, ctx.InteractionMenu.Highlighted)
+	assert.True(t, ctx.InteractionMenu.Choices[0].Enabled, "it has stopped")
 
 	clienttest.Release(ctx, glfw.KeyE)
 	s.Process(8)

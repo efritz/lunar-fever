@@ -28,32 +28,28 @@ func findNothing(*World, math.Vector, float32) (Interactable, float32, bool) {
 	return Interactable{}, 0, false
 }
 
-// carriedChoices is the ring of an object that is carried, which is three places whatever the
-// object: the one use it has (a suit's follows its state: Put on, Seal helmet, then Open helmet),
-// Take off, which only a suit that is worn has, and Put down.
+// carriedChoices is what an object that is carried offers. A suit offers the two ends of each of
+// its states, of which one is enabled at a time (Put on or Take off, and when it is on, Seal
+// helmet or Open helmet), and they are side by side in the order of the actions, so each pair is
+// one place of the menu. Every object offers Put down, which a suit that is worn refuses until it
+// is taken off, as anything that has an active state that locks it in the inventory does.
 func carriedChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
-	use := Choice{Action: ActionUse}
-	takeOff := Choice{Action: ActionTakeOff}
-	putDown := Choice{Action: ActionPutDown}
-
-	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity); ok {
-		if objectComponent.Kind == ObjectSuit {
-			switch {
-			case !objectComponent.Worn:
-				use = Choice{Action: ActionPutOn, Enabled: CanPutOn(ctx, scientist, target.Entity)}
-			case !objectComponent.Sealed:
-				use = Choice{Action: ActionSealHelmet, Enabled: CanSealHelmet(ctx, scientist)}
-			default:
-				use = Choice{Action: ActionOpenHelmet, Enabled: !ctx.Fallen(scientist)}
-			}
-
-			takeOff.Enabled = objectComponent.Worn && !ctx.Fallen(scientist)
-		}
-
-		putDown.Enabled = !objectComponent.Worn && objectComponent.Kind.Size() == SizeSmall && canDropObject(ctx, scientist, target.Entity)
+	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
+	if !ok {
+		return choices
 	}
 
-	return append(choices, use, takeOff, putDown)
+	if objectComponent.Kind == ObjectSuit {
+		up := !ctx.Fallen(scientist)
+		choices = append(choices,
+			Choice{Action: ActionPutOn, Enabled: !objectComponent.Worn && CanPutOn(ctx, scientist, target.Entity)},
+			Choice{Action: ActionTakeOff, Enabled: objectComponent.Worn && up},
+			Choice{Action: ActionSealHelmet, Enabled: objectComponent.Worn && !objectComponent.Sealed && CanSealHelmet(ctx, scientist)},
+			Choice{Action: ActionOpenHelmet, Enabled: objectComponent.Worn && objectComponent.Sealed && up},
+		)
+	}
+
+	return append(choices, Choice{Action: ActionPutDown, Enabled: !objectComponent.Worn && objectComponent.Kind.Size() == SizeSmall && canDropObject(ctx, scientist, target.Entity)})
 }
 
 // actAtCarried does an action of the ring of an object that is carried.

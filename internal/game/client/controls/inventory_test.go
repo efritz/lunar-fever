@@ -27,7 +27,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndPutsItDownFromTheInventory(t *testing.
 
 	require.True(t, openMenu(ctx, interaction))
 	assert.Equal(t, object, ctx.InteractionMenu.Target.Entity)
-	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}, {Action: world.ActionLoad, Enabled: false}}, ctx.InteractionMenu.Choices)
+	assert.Equal(t, []world.Choice{{Action: world.ActionPickUp, Enabled: true}, {Action: world.ActionArm, Enabled: true}}, ctx.InteractionMenu.Choices)
 
 	// Take is the top half of the ring
 	choose(ctx, interaction, 150, 40)
@@ -37,14 +37,14 @@ func TestPlayerTakesAnObjectFromTheMenuAndPutsItDownFromTheInventory(t *testing.
 	assert.Positive(t, cooldown.CooldownTimer, "taking something is an interaction like any other")
 	cooldown.CooldownTimer = 0
 
-	// Put down is the third place of the ring of what is carried, which is to the lower left
+	// Put down is the one place of the menu of a charge that is carried
 	clienttest.Press(ctx, glfw.Key1)
 	interaction.Process(8)
 	require.True(t, ctx.InteractionMenu.Open())
-	assert.Equal(t, world.ActionPutDown, ctx.InteractionMenu.Choices[2].Action)
+	assert.Equal(t, world.ActionPutDown, ctx.InteractionMenu.Choices[0].Action)
 
 	here := ctx.InteractionMenu.Target.Position
-	clienttest.Point(ctx, here.X-50, here.Y+30)
+	clienttest.Point(ctx, here.X, here.Y-50)
 	ctx.Keyboard.Update()
 	interaction.Process(8)
 	clienttest.Release(ctx, glfw.Key1)

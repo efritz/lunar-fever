@@ -35,7 +35,7 @@ func (r *Reach) Update(w *world.World, player entity.Entity) {
 	}
 
 	r.Target = target
-	r.Choices = world.AppendChoices(r.Choices, w, player, target)
+	r.Choices = world.AppendMenuChoices(r.Choices, w, player, target)
 
 	for _, choice := range r.Choices {
 		if choice.Enabled {

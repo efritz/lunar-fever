@@ -76,7 +76,6 @@ const (
 	ActionOpenLocker
 	ActionLoad
 	ActionUnload
-	ActionUse
 	ActionPutOn
 	ActionSealHelmet
 	ActionOpenHelmet
@@ -127,8 +126,6 @@ func (a Action) Label() string {
 		return "Load"
 	case ActionUnload:
 		return "Unload"
-	case ActionUse:
-		return "Use"
 	case ActionPutOn:
 		return "Put on"
 	case ActionSealHelmet:
@@ -485,6 +482,120 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 	}
 
 	return entry.choices(choices, ctx, scientist, target)
+}
+
+// actionOrder is the one order of every action there is, which is the order of the wedges of
+// any menu: what a menu offers is sorted by it, so that the same action is in the same place
+// among the others whatever it is offered at, and actions that go together are side by side. An
+// action that is not listed is last. A new action is added here, in its group.
+var actionOrder = [...]Action{
+	// Getting in and out, and taking over
+	ActionEnterRover, ActionExitRover, ActionTakeControl,
+
+	// Taking and giving
+	ActionPickUp, ActionLoot, ActionLoad, ActionUnload, ActionStow, ActionRetrieve, ActionOpenLocker, ActionLookUp,
+
+	// An object's own state: a charge is armed, and a suit is put on and its visor lowered. The
+	// two of a pair are side by side, and only one is enabled at a time, so they are one place.
+	ActionArm,
+	ActionPutOn, ActionTakeOff,
+	ActionSealHelmet, ActionOpenHelmet,
+	ActionPutDown,
+
+	// Doors and breaches
+	ActionLockDoor, ActionUnlockDoor,
+	ActionOpenDoor, ActionPressurizeDoor, ActionDepressurizeDoor, ActionCloseDoor, ActionOverrideDoor,
+	ActionSealBreach,
+}
+
+// actionRank returns where an action is in actionOrder.
+func actionRank(action Action) int {
+	for i, ranked := range actionOrder {
+		if ranked == action {
+			return i
+		}
+	}
+
+	return len(actionOrder)
+}
+
+// alwaysShown returns true if a menu shows an action of a thing whether or not it can be done
+// now. It is decided by what the thing is and not by whether the action works at the moment, so
+// that the same thing always has the same wedges to read: a state that is read from a wedge being
+// grey (an air lock door's air, a charge that is armed already), the main thing a thing is for
+// (a door's switch, a locker, a rover's wheel), and putting something down. Anything else shows
+// only while it can be done, so that nothing irrelevant is on the menu.
+func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	switch target.Kind {
+	case InteractableDoorway:
+		_, _, airLock := ctx.AirLockOf(target.Edge)
+		return airLock && (action == ActionOpenDoor || action == ActionPressurizeDoor || action == ActionDepressurizeDoor)
+	case InteractableSwitch:
+		return action == ActionOpenDoor || action == ActionCloseDoor
+	case InteractableLocker:
+		return action == ActionOpenLocker
+	case InteractableTerminal:
+		return action == ActionLookUp
+	case InteractableBreach:
+		return action == ActionSealBreach
+	case InteractableFallen:
+		return action == ActionLoot
+	case InteractableInfected:
+		return action == ActionTakeControl
+	case InteractableCarried:
+		return action == ActionPutDown
+	case InteractableRover:
+		// The wheel: the driver sees how to get out, and anyone else how to get in
+		driving, _ := Driving(ctx, scientist)
+		atWheel := driving == target.Entity
+		return (action == ActionExitRover && atWheel) || (action == ActionEnterRover && !atWheel)
+	case InteractableObject:
+		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(target.Entity)
+		if !ok {
+			return false
+		}
+
+		switch action {
+		case ActionPickUp:
+			return objectComponent.Kind.Size() == SizeSmall
+		case ActionArm:
+			return objectComponent.Kind == ObjectCharge
+		case ActionLoad:
+			return objectComponent.Kind == ObjectCrate
+		}
+	}
+
+	return false
+}
+
+// MenuChoices returns what the menu of a thing shows to a scientist: the choices that it offers
+// that are enabled or always shown (alwaysShown), in the order of actionOrder. A thing that
+// offers nothing now has none, and the menu says so. What Interact accepts is every choice that
+// is enabled, shown or not (Choices).
+func MenuChoices(ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return AppendMenuChoices(nil, ctx, scientist, target)
+}
+
+// AppendMenuChoices is MenuChoices, written to the end of a list that the caller keeps and
+// reuses where it asks on every update or frame, so that asking allocates nothing.
+func AppendMenuChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	start := len(choices)
+	choices = AppendChoices(choices, ctx, scientist, target)
+
+	// Keep what is shown, and order it by insertion, which is as cheap as a few wedges need
+	shown := choices[:start]
+	for _, choice := range choices[start:] {
+		if !choice.Enabled && !alwaysShown(ctx, scientist, target, choice.Action) {
+			continue
+		}
+
+		shown = append(shown, choice)
+		for i := len(shown) - 1; i > start && actionRank(shown[i-1].Action) > actionRank(shown[i].Action); i-- {
+			shown[i-1], shown[i] = shown[i], shown[i-1]
+		}
+	}
+
+	return shown
 }
 
 func doorwayChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {

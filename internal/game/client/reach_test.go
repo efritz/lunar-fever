@@ -24,7 +24,7 @@ func TestReachIsWhatThePlayerCouldWorkAtAndWhatItOffers(t *testing.T) {
 	reach.Update(ctx.World, player)
 	require.True(t, reach.Found)
 	assert.Equal(t, charge, reach.Target.Entity)
-	assert.Equal(t, world.Choices(ctx.World, player, reach.Target), reach.Choices, "what it offers is what Choices says")
+	assert.Equal(t, world.MenuChoices(ctx.World, player, reach.Target), reach.Choices, "what it offers is what the menu shows")
 	assert.True(t, reach.Offers, "a charge can be picked up")
 
 	ctx.EntityManager.Remove(charge)

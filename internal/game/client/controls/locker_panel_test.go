@@ -55,7 +55,7 @@ func (g *panelGame) openPanel() {
 	}
 
 	target := g.ctx.Reach.Target
-	choices := world.Choices(g.ctx.World, g.player, target)
+	choices := world.MenuChoices(g.ctx.World, g.player, target)
 	wedge := -1
 	for i, choice := range choices {
 		if choice.Action == world.ActionOpenLocker || choice.Action == world.ActionUnload {

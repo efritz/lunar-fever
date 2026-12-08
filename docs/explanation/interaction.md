@@ -38,9 +38,33 @@ everything that does not need a window, so it is tested without one:
   the player's body and an npc alike (`npc.Create` gives it). It stays with its body when the
   player switches, and the cooldown of the body entered is cleared. An npc is drawn reaching
   only in the update after it has done something (`world.Interact`).
-- `Choices(ctx, scientist, target)` is the actions it offers, each with whether that
-  scientist can do it as things stand. **How many a thing offers does not change with its state
-  or with who asks**: a door always offers `Lock`, `Unlock`, `Open`, `Close`, then `Override`, and the ones that do not apply
+- **The rules of the menu.** What the player is shown is `MenuChoices`, and it is built from three
+  things, so that the menu shows what is relevant and nothing else:
+  1. **A total order of actions** (`actionOrder`), one for every thing there is, so that an action
+     is in the same place among the others wherever it is offered, and actions that go together
+     (taking and giving, putting a suit on and taking it off, its visor) are side by side. An action
+     that is missing from it is last, and a test holds that every action is in it.
+  2. **Whether an action can be done now** (`Choice.Enabled`), decided by the thing and the one who
+     asks.
+  3. **Whether it is always shown** (`alwaysShown`), which is decided by what the thing is and never
+     by whether the action works now: an action is always shown where its being grey is something
+     to read (an air lock door's `Open`, `Pressurize`, or `Depressurize`, which shows the air; a charge's
+     `Arm`, grey when it is armed), where it is what the thing is for (a switch's two, a locker's
+     `Open`, a terminal's `Look up`, a breach's `Seal`, `Loot`, `Take control`, a rover's `Enter` or, for its driver,
+     `Exit`, an object's `Take`, a crate's `Load`), and for `Put down`, which is grey while the object
+     is worn or otherwise active.
+  The menu is the choices that are enabled or always shown, in that order, and the wedges close up
+  into equal ones: there is no gap where one is missing. A state with two ends (a suit on or off, its
+  visor up or down, a door locked or not) is two actions side by side in the order of which one is
+  enabled at a time, so it takes one place and reads as a toggle. **A thing that offers nothing now has
+  an empty menu, which says *Nothing to do* where the wedges would be.** What `Interact` accepts is
+  every choice that is enabled, shown or not, so a wedge that is not shown is not a way to do it.
+  A thing never shows what does not apply to it (`Arm` at a case, `Load` at anything but a crate), and
+  never gets a wedge to say so.
+- `Choices(ctx, scientist, target)` is every action a thing offers, each with whether that
+  scientist can do it as things stand, in the order its entry writes them, which is not the order
+  of the menu. **How many a thing offers does not change with its state or with who asks** (but for
+  what is carried): a door always offers `Lock`, `Unlock`, `Open`, `Close`, then `Override`, and the ones that do not apply
   are disabled. `Open` and `Close` are a door of an air lock's ([rooms.md](./rooms.md#air-locks)):
   they ask for the doorway to be held open or let go (`SetDoorHeld`), `Open` is disabled while the
   rules of the chamber refuse it, and `Close` while someone is in the doorway, and both are
@@ -51,8 +75,7 @@ everything that does not need a window, so it is tested without one:
   chamber is below it, and `Depressurize` while it is above it ([rooms.md](./rooms.md#the-air-of-the-chamber)).
   `Pressurize` and `Depressurize` are enabled while both doorways are shut, and `Open` as the rules
   allow; the place is grey while the air of either cannot be read. It keeps its place, and
-  `Interact` takes the action that the place reads now. A choice is then always in the same place on the menu. A test over the table
-  holds the length of each kind's ring, and not which action is in a place, which may follow the
+  `Interact` takes the action that the place reads now. A test over the table holds the length of what each kind offers, and not which action is in a place, which may follow the
   state. The rover offers `Enter`, `Exit`, `Open`, `Close`, then `Unload`. `Exit`
   is disabled until the rover has stopped where there is room to stand beside it
   ([world.md](./world.md#the-rover)). `Open` and `Close` work the switch of an operated

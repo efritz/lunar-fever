@@ -32,8 +32,9 @@ func TestInteractableInReachIsTheNearestDoorway(t *testing.T) {
 }
 
 // TestAKindsRingKeepsItsLength holds, for each entry of the table of kinds, that it offers the
-// same number of choices whatever its state and whoever asks, so that a choice keeps its place
-// on the menu. It does not hold which action is in a place: that may follow the state.
+// same number of choices (Choices) whatever its state and whoever asks. It does not hold which
+// action is in a place: that may follow the state. What the menu shows of them is MenuChoices,
+// which is shorter, and is tested in menu_test.go.
 func TestAKindsRingKeepsItsLength(t *testing.T) {
 	scene := newTestScene()
 	ctx := scene.ctx

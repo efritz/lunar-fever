@@ -67,7 +67,7 @@ func (s *interactionSystem) updateMenu(player entity.Entity) {
 
 	// The rover rolls on under an open menu, and getting out of it becomes possible once
 	// it has stopped
-	s.choices = world.AppendChoices(s.choices[:0], s.World, player, target)
+	s.choices = world.AppendMenuChoices(s.choices[:0], s.World, player, target)
 	s.InteractionMenu.Follow(target, s.choices)
 
 	s.InteractionMenu.Point(s.Camera.Unproject(s.Mouse.Position()))
@@ -119,7 +119,7 @@ func (s *interactionSystem) openCarried(player entity.Entity) {
 
 		if target, ok := world.CarriedInteractable(s.World, player, carried[i]); ok {
 			s.held = key
-			s.InteractionMenu.Show(target, world.Choices(s.World, player, target))
+			s.InteractionMenu.Show(target, world.MenuChoices(s.World, player, target))
 		}
 
 		return

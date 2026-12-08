@@ -32,24 +32,25 @@ func TestInteractionSystemOpensAndClosesTheDoorOfAnAirLockFromTheMenu(t *testing
 	assert.Equal(t, world.InteractableDoorway, ctx.InteractionMenu.Target.Kind)
 	assert.Equal(t, []world.Choice{
 		{Action: world.ActionLockDoor, Enabled: true},
-		{Action: world.ActionUnlockDoor, Enabled: false},
 		{Action: world.ActionOpenDoor, Enabled: true},
-		{Action: world.ActionCloseDoor, Enabled: false},
-		{Action: world.ActionOverrideDoor, Enabled: false},
-	}, ctx.InteractionMenu.Choices)
+	}, ctx.InteractionMenu.Choices, "Unlock, Close, and Override are not shown while they cannot be done")
 
-	// Open is below and to the right of the middle of the doorway: a ring of five has its places
-	// at 72 degrees from one another, clockwise from the top
+	// Open is the lower half of a ring of two, whose places are at 180 degrees from one another,
+	// clockwise from the top
 	center := ctx.InteractionMenu.Target.Position
-	choose(ctx, s, center.X+24, center.Y+32)
+	choose(ctx, s, center.X, center.Y+40)
 	assert.True(t, ctx.World.DoorHeld(door))
 
 	s.Process(ctx.Tuning.Body.InteractionCooldownMs)
 	require.True(t, openMenu(ctx, s))
-	assert.Equal(t, world.Choice{Action: world.ActionCloseDoor, Enabled: true}, ctx.InteractionMenu.Choices[3])
+	assert.Equal(t, []world.Choice{
+		{Action: world.ActionLockDoor, Enabled: true},
+		{Action: world.ActionOpenDoor, Enabled: false},
+		{Action: world.ActionCloseDoor, Enabled: true},
+	}, ctx.InteractionMenu.Choices, "Open stays, grey, to say the door is open")
 
-	// Close is below and to the left of it
-	choose(ctx, s, center.X-24, center.Y+32)
+	// Close is the third of a ring of three, below and to the left of the middle
+	choose(ctx, s, center.X-35, center.Y+20)
 	assert.False(t, ctx.World.DoorHeld(door))
 }
 
@@ -73,10 +74,10 @@ func TestInteractionSystemAnnouncesAnAirLockDoorRefusingAGreyChoice(t *testing.T
 
 	s := newInteractionSystem(ctx)
 	require.True(t, openMenu(ctx, s))
-	require.False(t, ctx.InteractionMenu.Choices[2].Enabled, "Open is grey while the other doorway is asked for")
+	require.False(t, ctx.InteractionMenu.Choices[1].Enabled, "Open is grey while the other doorway is asked for")
 
 	center := ctx.InteractionMenu.Target.Position
-	choose(ctx, s, center.X+24, center.Y+32)
+	choose(ctx, s, center.X, center.Y+40)
 
 	assert.Equal(t, []world.DoorRefusedEvent{{EdgeRef: inner, By: ctx.PlayerCollection.Entities()[0]}}, refused)
 	assert.False(t, ctx.World.DoorHeld(inner))

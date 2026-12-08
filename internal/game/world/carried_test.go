@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestASuitInTheInventoryOffersItsNextStepAndTakeOffAndPutDown(t *testing.T) {
+func TestASuitInTheInventoryOffersItsStatesAndPutDown(t *testing.T) {
 	ctx, player, suit := suited(t)
 	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
 	require.True(t, ctx.SetRoomPressure(body.Body.Position, 1))
@@ -18,22 +18,20 @@ func TestASuitInTheInventoryOffersItsNextStepAndTakeOffAndPutDown(t *testing.T) 
 	assert.Equal(t, body.Body.Position, target.Position)
 
 	ring := func() []Choice { return Choices(ctx, player, target) }
-	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionTakeOff, false}, {ActionPutDown, true}}, ring())
+	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionTakeOff, false}, {ActionSealHelmet, false}, {ActionOpenHelmet, false}, {ActionPutDown, true}}, ring())
 
 	require.True(t, Interact(ctx, player, target, ActionPutOn))
 	rest(ctx, player)
-	assert.Equal(t, []Choice{{ActionSealHelmet, true}, {ActionTakeOff, true}, {ActionPutDown, false}}, ring(), "a worn suit is not put down")
+	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, true}, {ActionOpenHelmet, false}, {ActionPutDown, false}}, ring(), "a worn suit is not put down")
 
 	require.True(t, Interact(ctx, player, target, ActionSealHelmet))
 	rest(ctx, player)
-	assert.Equal(t, []Choice{{ActionOpenHelmet, true}, {ActionTakeOff, true}, {ActionPutDown, false}}, ring())
+	assert.Equal(t, []Choice{{ActionPutOn, false}, {ActionTakeOff, true}, {ActionSealHelmet, false}, {ActionOpenHelmet, true}, {ActionPutDown, false}}, ring())
 
 	require.True(t, Interact(ctx, player, target, ActionOpenHelmet))
 	rest(ctx, player)
 	require.True(t, Interact(ctx, player, target, ActionTakeOff))
 	rest(ctx, player)
-	assert.Equal(t, []Choice{{ActionPutOn, true}, {ActionTakeOff, false}, {ActionPutDown, true}}, ring())
-
 	require.True(t, Interact(ctx, player, target, ActionPutDown))
 	assert.True(t, ctx.PhysicsComponentManager.HasComponent(suit), "it lies on the floor")
 	_, ok = CarriedInteractable(ctx, player, suit)
@@ -48,7 +46,7 @@ func TestACarriedObjectOffersOnlyPutDown(t *testing.T) {
 
 	target, ok := CarriedInteractable(ctx, player, other)
 	require.True(t, ok)
-	assert.Equal(t, []Choice{{ActionUse, false}, {ActionTakeOff, false}, {ActionPutDown, true}}, Choices(ctx, player, target))
+	assert.Equal(t, []Choice{{ActionPutDown, true}}, Choices(ctx, player, target))
 
 	// The object chosen is the one set down, and not the one picked up last
 	require.True(t, Interact(ctx, player, target, ActionPutDown))

@@ -61,11 +61,25 @@ func wedgeColors(enabled, highlighted bool) (wedge, label rendering.Color) {
 
 func (s *interactionMenuRenderSystem) Process(elapsedMs int64) {
 	menu := s.InteractionMenu
-	if !menu.Open() || len(menu.Choices) == 0 {
+	if !menu.Open() {
 		return
 	}
 
 	center := menu.Target.Position
+	if len(menu.Choices) == 0 {
+		// A thing that offers nothing now says so, where its wedges would be
+		const nothing = "Nothing to do"
+		width := s.Font.Width(nothing, wedgeLabelScale)
+		s.SpriteBatch.Begin()
+		s.SpriteBatch.DrawText(s.Font, center.X-width/2, center.Y-client.InteractionMenuInnerRadius, nothing,
+			rendering.WithTextScale(wedgeLabelScale),
+			rendering.WithTextColor(wedgeDisabledLabelColor),
+		)
+		s.SpriteBatch.End()
+
+		return
+	}
+
 	wedges := len(menu.Choices)
 	sweep := client.WedgeSweep(wedges)
 
