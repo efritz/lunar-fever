@@ -422,7 +422,7 @@ directory to write to:
 - The window cannot be resized. Its size is both what is drawn to and what a camera shows
   of the world at a zoom of one, so a world unit is a pixel there.
 - `camera.Controller` pans with the arrow keys, a unit for each millisecond, and zooms with
-  the wheel. The game and the editor each update one.
+  the wheel. The editor updates one. The game's camera follows the player and uses only its `Zoom`.
 - The engine context holds no camera. A view that looks around a world makes its own, and
   what shakes or steers it belongs to the game.
 

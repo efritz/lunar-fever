@@ -166,18 +166,33 @@ func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	assert.Nil(t, path.Target)
 }
 
-func TestCameraMovementSystem(t *testing.T) {
+func TestCameraMovementSystemOnlyZooms(t *testing.T) {
 	ctx, _ := clienttest.GameContext(t)
 	s := NewCameraMovementSystem(ctx)
 
 	x1, y1 := ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
-	s.Process(8)
-	x, y := ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
-	assert.Equal(t, [2]float32{x1, y1}, [2]float32{x, y}, "no keys")
-
 	clienttest.Press(ctx, glfw.KeyRight)
 	s.Process(8)
-	x, y = ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
-	assert.NotEqual(t, x1, x, "the view moves sideways")
-	assert.Equal(t, y1, y)
+	x, y := ctx.Camera.Bounds().Min.X, ctx.Camera.Bounds().Min.Y
+	assert.Equal(t, [2]float32{x1, y1}, [2]float32{x, y}, "the arrows do not pan the camera")
+}
+
+// The camera is on the player on every update, and eases to the body they move into before it
+// follows that one.
+func TestCameraFollowSystemKeepsTheCameraOnThePlayer(t *testing.T) {
+	ctx, player := clienttest.GameContext(t)
+	s := NewCameraFollowSystem(ctx)
+	s.(interface{ Init() }).Init()
+
+	body, ok := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
+
+	body.Body.Position = math.Vector{X: 300, Y: 200}
+	s.Process(8)
+	assert.InDelta(t, 300, ctx.Camera.Bounds().Center().X, 1e-3)
+	assert.InDelta(t, 200, ctx.Camera.Bounds().Center().Y, 1e-3)
+
+	body.Body.Position = math.Vector{X: 340, Y: 260}
+	s.Process(8)
+	assert.InDelta(t, 340, ctx.Camera.Bounds().Center().X, 1e-3, "it moves with them")
 }

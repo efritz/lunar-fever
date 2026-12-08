@@ -279,19 +279,6 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts))
 	}
 
-	// Center on player
-	if g.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
-		for _, entity := range g.PlayerCollection.Entities() {
-			component, ok := g.GameContext.PhysicsComponentManager.GetComponent(entity)
-			if !ok {
-				continue
-			}
-
-			center := component.Body.CoverBound().Center()
-			g.GameContext.CameraDirector.LookAt(center.X, center.Y, 1000)
-		}
-	}
-
 	// Hide the debug overlay, or show what of it was last up
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyP) {
 		g.Debug.Toggle()

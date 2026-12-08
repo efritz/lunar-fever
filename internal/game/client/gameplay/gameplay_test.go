@@ -59,8 +59,13 @@ func TestGameplayBreachesWithTheKey(t *testing.T) {
 	g := newGameplay(clienttest.EngineContext(), nil, clienttest.BreachLevel(tileMap))
 	g.updateSystemManager.Init()
 
+	// The camera follows the player, so the point to breach is found in the window once it has
+	// settled on them
+	g.Update(8, true)
+	view := g.Camera.Bounds()
+
 	g.Debug.Show(client.DebugBreach)
-	g.Mouse.OnPositionChange(61, 32)
+	g.Mouse.OnPositionChange(float64(61-view.Min.X), float64(32-view.Min.Y))
 	g.Mouse.Update()
 	g.Keyboard.OnKeyChange(glfw.KeyX, glfw.Press)
 	g.Keyboard.Update()

@@ -324,29 +324,6 @@ func TestLockerPanelShutsOnEscape(t *testing.T) {
 	assert.False(t, g.ctx.SlotPanel.Open())
 }
 
-// The arrows choose in the panel and do not also pan the camera while it is up.
-func TestLockerPanelHoldsTheArrowsFromTheCamera(t *testing.T) {
-	g := newPanelGame(t)
-	g.systems = append([]system.System{NewCameraMovementSystem(g.ctx)}, g.systems...)
-
-	moved := func() bool {
-		before := g.ctx.Camera.Bounds().Center()
-		g.ctx.Keyboard.OnKeyChange(glfw.KeyRight, glfw.Press)
-		g.step()
-		g.step()
-		g.ctx.Keyboard.OnKeyChange(glfw.KeyRight, glfw.Release)
-		g.step()
-
-		return g.ctx.Camera.Bounds().Center() != before
-	}
-
-	require.True(t, moved(), "the arrows pan the camera")
-
-	g.openPanel()
-	require.True(t, g.ctx.SlotPanel.Open())
-	assert.False(t, moved(), "and do not while the panel is open")
-}
-
 // The ring of a locker is one place, Open, which shows the panel and does nothing to the world.
 func TestTheRingOfALockerHasOneChoiceThatOpensThePanel(t *testing.T) {
 	g := newPanelGame(t)

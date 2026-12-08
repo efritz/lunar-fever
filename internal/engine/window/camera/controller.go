@@ -28,5 +28,10 @@ func (c *Controller) Update(elapsedMs int64) {
 	yDir := -int64(c.Keyboard.Axis(glfw.KeyUp, glfw.KeyDown))
 
 	c.Camera.Translate(float32(xDir*elapsedMs), float32(yDir*elapsedMs))
+	c.Zoom()
+}
+
+// Zoom zooms by what the scroll wheel has turned since the last update, and does not pan.
+func (c *Controller) Zoom() {
 	c.Camera.Zoom(float32(c.Mouse.ScrollDelta()) * zoomPerScroll)
 }

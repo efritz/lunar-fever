@@ -81,7 +81,8 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	}
 
 	// Alive, the player faces the mouse, walks with the keys, and works with its hands
-	g.Mouse.OnPositionChange(400, 20)
+	// The camera follows the player, who is in the middle of the window
+	g.Mouse.OnPositionChange(constants.DisplayWidth/2, 20)
 	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Press)
 	update(30)
 	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Release)
@@ -131,7 +132,7 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	assert.Equal(t, lying, indexed, "the physics looks for collisions against the body lying down")
 
 	// The keys do nothing for it now
-	g.Mouse.OnPositionChange(900, 250)
+	g.Mouse.OnPositionChange(900, constants.DisplayHeight/2)
 	g.Keyboard.OnKeyChange(glfw.KeyW, glfw.Press)
 	g.Keyboard.OnKeyChange(glfw.KeyLeftShift, glfw.Press)
 	update(60)
@@ -154,7 +155,9 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	// A click sends the npc to the far side of the room, and the body is in its way
 	target := math.Vector{X: 650, Y: lying.Center().Y}
 	npcPhysics.Body.Position.Y = target.Y
-	g.Mouse.OnPositionChange(float64(target.X), float64(target.Y))
+	// in the window, where the camera that follows the body shows it
+	view := g.Camera.Bounds()
+	g.Mouse.OnPositionChange(float64(target.X-view.Min.X), float64(target.Y-view.Min.Y))
 	g.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press)
 	update(1)
 	g.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release)

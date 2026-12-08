@@ -18,8 +18,8 @@ when the first column of Playing below and the table differ, so change both.
 | `w` `a` `s` `d`          | walk; the player faces the mouse                                                       | `internal/game/client/controls/player_movement_system.go` |
 | left shift               | held, walks half again as fast (the direction is scaled by 1.5)                        | the same                                                 |
 | `w` `s`, `a` `d`         | in the rover: throttle, and steering of the tires                                      | `controls/rover_movement_system.go`                      |
-| arrow keys, mouse wheel  | pan the camera; zoom                                                                   | `internal/engine/window/camera/controller.go`            |
-| space                    | ease the camera to the player                                                          | `internal/game/client/gameplay/gameplay.go`              |
+| arrow keys               | in the panel of a locker or of a rover's cargo, choose a slot and a carried object; they do not pan the camera | `controls/locker_panel_system.go`                        |
+| mouse wheel              | zooms; the camera follows the player, and does not pan                                 | `controls/camera_movement_system.go`, `controls/camera_follow_system.go` |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
 | `q`                      | sets down the object picked up last, ahead of the player; not while the menu is open   | `controls/drop_key_system.go`                            |
 | `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |
@@ -41,7 +41,7 @@ or falling shuts it.
 | Input                | Does                                                                          | Read in                                      |
 | -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
 | up, down             | select a slot (wraps)                                                         | `controls/locker_panel_system.go`            |
-| left, right          | choose which carried object goes in (wraps); the arrows do not pan the camera | the same                                     |
+| left, right          | choose which carried object goes in (wraps)                                         | the same                                     |
 | enter                | takes out what the selected slot holds, or puts the chosen object in an empty slot | the same                                |
 | mouse                | onto a slot, selects it; a mouse at rest does not take the selection from the keys | the same                                |
 | left click           | on a slot, does what enter does; on a carried object, chooses it              | the same                                     |

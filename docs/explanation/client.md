@@ -83,8 +83,7 @@ manager, and a render manager, and is the only place the systems of the game are
   carried, so most updates of a millisecond are then told of no time and none of it is
   lost.
 - The keys the view itself reads: escape for the pause menu (not while the locker panel is up, which
-  escape shuts), tab for the objective, space to
-  bring the camera to the player, `p` for the debug overlay.
+  escape shuts), tab for the objective, `p` for the debug overlay.
 
 ## Effects
 
@@ -152,9 +151,9 @@ network turned off, and a view that puts itself above the others takes the pictu
 `internal/game/client/controls`. Each is a system that reads input and calls into the
 world, and runs as a controller ([world.md](./world.md)).
 
-The systems are player movement, rover movement, camera movement (`camera.Controller`,
-[engine.md](./engine.md)), camera follow (eases the camera to a body the player switches
-into), interaction, the locker panel (below, under Drawing), the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
+The systems are player movement, rover movement, camera movement (the wheel zooms, through `camera.Controller.Zoom`,
+[engine.md](./engine.md)), camera follow (keeps the camera on the player, and eases it to a body the player switches
+into first), interaction, the locker panel (below, under Drawing), the drop key, the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
 a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
 the npc command (the click that sends the npcs to a point, which, with the `cheats` display up, exists to try out how they move). The key each reads is listed in
 [controls](../reference/controls.md).
@@ -175,10 +174,12 @@ the world's ([world.md](./world.md#the-rover)).
 
 `internal/game/client/camera_director.go`.
 
-- **The camera does not follow the player.** It is panned by hand, and space eases it to
-  the player. The one thing that moves it is a switch of bodies: the camera follow system
-  (`controls/camera_follow_system.go`) hears `EntityPossessed` and eases the camera to the
-  body that was entered over 600 milliseconds.
+- **The camera follows the player.** On every update the camera follow system
+  (`controls/camera_follow_system.go`) centers the camera on the body the player holds, and
+  nothing pans it: the arrow keys and the space bar do nothing to it, and only the wheel
+  zooms. When the player moves into another body it hears `EntityPossessed` and has the
+  director ease the camera to that body over 600 milliseconds, and does not follow until the
+  ease is over.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
   Today only a breach shakes it.
@@ -295,7 +296,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   - **It closes** by escape (which is not also the pause menu's: `Gameplay.Update` leaves the
     pause menu alone while it is open, and the panel's system shuts it in the same update), when the player
     falls, when the locker is no longer the nearest thing in reach (walking away, or something nearer), and when
-    the game loses focus. It reads the arrow keys, so the camera controller reads nothing while it is open.
+    the game loses focus. It reads the arrow keys, which pan nothing.
   - **Where it stands is `lockerPanelBounds`** (top left, from `healthHudMargin`, as wide as the objective
     plate and as tall as its rows), and nothing else says: it reads nothing of the objective HUD, and is drawn
     over it while open, so a rethought HUD moves the panel by that one function. `LockerPanelRowAt` is the
