@@ -58,7 +58,7 @@ what was found and fixed before is in the history of this file.
 
   | Run | Command                                                                                                             | Workload                                                                  |
   | --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 33,508 updates |
+  | A   | `bash .agents/skills/profile-game/scripts/collect-headless.sh <out-dir>`                                            | default map, 6 random scenarios of 10 npcs, mixed, seed 1: 32,158 updates |
   | C   | A with `CROWD=39` in the environment                                                                                | 40 npcs: 45,000 updates                                                   |
   | D   | `./scripts/go.sh test -run NONE -bench . -benchmem -count 3 ./internal/game/maps/navmesh ./internal/game/world/level` | the benchmarks of the mesh, the lanes, planning, and a breach             |
   | W   | `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh`      | the default map with its thirty-four npcs, in a window, for 30 seconds            |

@@ -50,6 +50,29 @@ func TestSimulationLoneNpcArrives(t *testing.T) {
 	}
 }
 
+// The npc of a simulation persists between scenarios, so one that ran out of health in a
+// scenario (it was put where there is no air) is whole at the start of the next.
+func TestSimulationNpcThatFellStartsTheNextScenarioWhole(t *testing.T) {
+	sim := OnMap(maps.NewTestMap())
+	scenario := Scenario{Name: "across-the-base", Start: maps.TileCenter(1, 1), Inputs: []Input{click(0, 12, 10)}, DurationMs: 30000}
+
+	world.Damage(sim.ctx, sim.npc.entity, 1000)
+	require.True(t, sim.ctx.Fallen(sim.npc.entity))
+
+	result := sim.Run(scenario)
+	assertArrived(t, result.Tracks[0], scenario.DurationMs-5000)
+	assert.False(t, sim.ctx.Fallen(sim.npc.entity))
+}
+
+func TestRandomScenariosStartAndEndWhereAScientistCanBreathe(t *testing.T) {
+	sim := New(level.Default())
+
+	for _, scenario := range RandomScenarios(sim, 40, 1, 0, false) {
+		assert.True(t, sim.breathable(scenario.Start), "%s starts in air", scenario.Name)
+		assert.True(t, sim.breathable(scenario.Inputs[0].Target), "%s ends in air", scenario.Name)
+	}
+}
+
 func TestSimulationUnreachableTarget(t *testing.T) {
 	sim := OnMap(maps.NewTestMap())
 

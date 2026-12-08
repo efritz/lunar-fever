@@ -5,6 +5,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
@@ -18,7 +19,11 @@ type actorState struct {
 	destination *math.Vector              // where a scripted body is currently walking to
 }
 
-func (a *actorState) reset() {
+func (a *actorState) reset(ctx *world.World) {
+	// A body that ran out of health in the last scenario (it was put where there is no air) is
+	// whole again, and standing, or it would lie where it is put for every scenario after
+	world.Revive(ctx, a.entity)
+
 	body := a.component.Body
 	body.Position = a.spec.Start
 	body.LinearVelocity = math.Vector{}

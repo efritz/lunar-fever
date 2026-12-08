@@ -176,6 +176,11 @@ func (s *Simulation) IsClear(position math.Vector) bool {
 	return len(s.snapshot(s.npc, nil, 0).Touching) == 0
 }
 
+// breathable returns true if a scientist at the given position has air to breathe.
+func (s *Simulation) breathable(position math.Vector) bool {
+	return s.ctx.RoomState(s.ctx.Rooms.AtPoint(position)).Pressure >= world.BreathablePressure
+}
+
 // ObstacleOutlines returns the world-space collider outline of every static body.
 func (s *Simulation) ObstacleOutlines() (outlines [][]math.Vector, names []string) {
 	for _, obstacle := range s.obstacles {
@@ -233,7 +238,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	arrivals := newVentWatch(s.ctx)
 
 	for _, actor := range actors {
-		actor.reset()
+		actor.reset(s.ctx)
 		result.Tracks = append(result.Tracks, Track{Actor: actor.spec})
 	}
 

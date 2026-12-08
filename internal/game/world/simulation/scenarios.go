@@ -228,10 +228,11 @@ func FixedScenarios() []Scenario {
 // with and without one shows what the crowd cost it.
 func RandomScenarios(sim *Simulation, count int, seed int64, crowd int, mixed bool) []Scenario {
 	// Only walk between points the collider fits at; slivers of mesh can be closer to a wall
-	// at their center than the collider is wide.
+	// at their center than the collider is wide. And none where a scientist has no air to
+	// breathe (the surface, a room that is open to it), since it falls before it arrives.
 	var centroids []math.Vector
 	for _, centroid := range sim.MeshCentroids() {
-		if sim.IsClear(centroid) {
+		if sim.IsClear(centroid) && sim.breathable(centroid) {
 			centroids = append(centroids, centroid)
 		}
 	}

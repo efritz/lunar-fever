@@ -64,3 +64,24 @@ func Damage(ctx *World, entity entity.Entity, amount float32) {
 	healthComponent.Health -= amount
 	ctx.EntityDamaged.Publish(EntityDamagedEvent{entity})
 }
+
+// Revive gives an entity all its health back, as if it had not run out of it, and stands up a
+// scientist that was laid down where it died, so that its death is announced again if it runs
+// out once more. It is for a body that is put back as it was, as the simulator does between
+// scenarios. An entity without health is left alone.
+func Revive(ctx *World, entity entity.Entity) {
+	healthComponent, ok := ctx.HealthComponentManager.GetComponent(entity)
+	if !ok {
+		return
+	}
+
+	healthComponent.Health = healthComponent.MaxHealth
+	healthComponent.dead = false
+
+	if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(entity); ok && physicsComponent.Body.Name == constants.BodyFallenScientist {
+		standing := NewScientistBody()
+		standing.Position = physicsComponent.Body.Position
+		standing.SetOrient(physicsComponent.Body.Orient)
+		physicsComponent.Body = standing
+	}
+}
