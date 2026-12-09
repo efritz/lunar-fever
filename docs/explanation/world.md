@@ -441,7 +441,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   from `world.DefaultTuning()` or the `world.WithTuning` option of `world.New`, which copies it).
   The motes read it through a pointer on every step and never copy it, so a number changed
   between updates is seen by the next. The numbers in this section are its defaults, those of
-  the spores and the vents among them.
+  the vents among them.
   `world.Tuning` has a second group, `Body` (`world.BodyTuning`), of how far a scientist
   reaches (`InteractionReach`, 72), how long the infection of a scientist takes
   (`InfectionMs`, 3000), how many objects one carries (`InventoryCapacity`, 4), and how long it waits between one thing it works at and the next (`InteractionCooldownMs`, 500); the
@@ -486,16 +486,6 @@ in the bays of the garage ([the default level](#the-default-level)).
   nobody. Poison is carried, held, and let out as dust is, and a hole in the hull takes it
   with the air. Nothing is placed in a map: in the game the `v` key releases 40 motes of
   poison at the mouse while the `cheats` display is up ([controls](../reference/controls.md)).
-- **A spore is not a mote** but a speck in flight kept beside them (`Motes.Spores`, `Motes.Launch`):
-  it begins `motes.SporeReach` (28 units) ahead of the point it is launched from, if no wall is in the
-  way of that, going 480 units a second (`motes.spore_speed`) the way it was sent, loses speed at a
-  drag of 0.8 a second (`motes.spore_drag`), and is carried by no air and infects nobody. It ends
-  where it meets a wall or after 1.2 seconds (`motes.spore_flight_sec`), which is some six tiles, and becomes a puff of `motes.SporePuffCount` (30) motes of poison made by
-  `Emit` at the last point it was. A world with no spore does no work of them.
-- **`world.Launch(ctx, scientist)` launches a spore** from the middle of the body of a scientist the way
-  they face. It is refused for one who is not infected, has fallen, or is at the wheel of a rover
-  (`CanLaunch`), and while the world waits out `SporeCooldownMs` (1.5 seconds, `SporeCooldown`), which is
-  one wait for the whole world and is counted down by the motes system. Nothing is carried or used up.
 - **A vent carries motes** ([rooms.md](./rooms.md#vents)). `Motes.Carry` runs before the step: each
   mote within `motes.vent_reach` (24 units, under half a tile, so in the tile of the end) of a vent
   end has a chance of 1.2 a second (`vent_draw_per_sec`), plus 8 times (`vent_suction`) the
@@ -536,9 +526,9 @@ in the bays of the garage ([the default level](#the-default-level)).
   uninfected and the player controls a body that is infected and up. It is **lost** when no
   scientist that is up is infected: the player can only move into an infected body, so
   they have none. A game is **playing** otherwise, which includes one whose player has
-  fallen while another infected scientist is up, since they can move into it. Poison and
-  spores that are still in the air when the last infected body falls are not counted: nothing
-  can be switched to them. A world with no scientist at all has no host to infect and is won
+  fallen while another infected scientist is up, since they can move into it. Poison
+  that is still in the air when the last infected body falls is not counted: nothing
+  can be switched to it. A world with no scientist at all has no host to infect and is won
   as soon as it is asked; a world with no player is never won, since nobody controls a body.
 - **The outcome system announces the end** (`outcome_system.go`): `GameWon` or `GameLost`,
   on the update that `Outcome` first stops being `Playing`, and never again for that world
@@ -851,18 +841,11 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   The store is unexported on the component and read through methods, so that nothing writes a
   place around the rule.
 
-- **A spore is a speck of its own, kept beside the motes, and puffs where it ends.** Chosen
-  over a third kind of mote in their list, which the counting, the caps, the grid, the wind, the wake,
-  and the vents would each have had to leave alone, and over a spore that infects what it touches, which
-  makes it a projectile where the goal is poison. It costs a second list in the model.
-- **The cooldown of a launch is one for the world.** Chosen over one for each scientist, since there is
-  one player and a switch of bodies would otherwise give a second launch at once. It costs that an npc
-  that launched (nothing makes one) would hold the player's launch up.
 - **The game is lost when no living scientist is infected, and not when the player's body
   falls.** Chosen over losing with the controlled body, since a player who has died can
   move into another infected body (`Possess` allows a fallen `from`), and the game is
-  the fever and not one scientist. It costs that poison and spores still in the air when the
-  last infected body falls are not counted, since nothing can be switched to them.
+  the fever and not one scientist. It costs that poison still in the air when the
+  last infected body falls is not counted, since nothing can be switched to it.
 - **Every living scientist is a viable host.** Chosen over working out which can be reached,
   since "viable" has no rule yet. It costs that a scientist sealed away, or in the rover,
   counts against a win.
@@ -913,7 +896,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   given one when it is left, by the movement system, because `world` cannot make it.
 - **Only an infected scientist can be switched to, and `Possess` does not ask how far.** A
   switch to anyone would be a second way to infect; and reach is the offer's rule
-  (`InteractableInReach`), so that a player who has died or a spore can move the player
+  (`InteractableInReach`), so that the console's `control` can move the player
   without it. A switch from the wheel of the rover is refused, so that the rover is never
   left with an npc driving it.
 - **A dead scientist is laid down by the health system, not by what draws it**, so that

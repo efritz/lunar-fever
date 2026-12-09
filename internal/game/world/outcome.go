@@ -32,8 +32,8 @@ func (o Outcome) String() string {
 //   - A world with no scientist at all is won: there is no host to infect. Nobody is in the
 //     world of a test or a map that places none, and the game asks for a player.
 //   - A world with no living infected scientist is lost. The player cannot be switched to a
-//     body that is not infected, so nothing is left of theirs. Poison or spores still in the
-//     air are not counted.
+//     body that is not infected, so nothing is left of theirs. Poison still in the
+//     air is not counted.
 //   - A world with no living scientist that is not infected, and with a living infected body
 //     that is the player's, is won. If the player's body has fallen but another infected
 //     scientist is up, the game goes on: the player can move into it (Possess).

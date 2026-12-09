@@ -296,7 +296,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 		// An infection under way is not over either
 		_, infecting := s.ctx.Infecting()
 		// Nor is one in which an npc is still suspicious: it falls in time
-		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && len(s.ctx.Motes.Spores()) == 0 && !infecting && !suspicious
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && !infecting && !suspicious
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.

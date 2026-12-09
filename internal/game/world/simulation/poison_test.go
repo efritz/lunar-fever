@@ -153,21 +153,3 @@ func TestPoisonGoesThroughAVentToTheRoomAtItsOtherEnd(t *testing.T) {
 	assert.Equal(t, result.VentArrivals, again.VentArrivals)
 	assert.Equal(t, result.Infections, again.Infections)
 }
-
-func TestASporeLaunchedIntoARoomPuffsAtTheWallAndInfectsTheScientistsThere(t *testing.T) {
-	result := OnMap(maps.NewTestMap()).Run(poisonScenario(t, "poison-spore"))
-
-	require.True(t, result.Poisoned())
-	require.Len(t, result.Releases, 1)
-	assert.True(t, result.Releases[0].Spore())
-
-	names := infectedNames(result)
-	assert.Contains(t, names, "npc-2")
-	assert.Contains(t, names, "npc-3")
-	assert.NotContains(t, names, "far")
-	assert.NotContains(t, names, "neighbor")
-
-	for _, infection := range result.Infections {
-		assert.Greater(t, infection.TimeMs, result.Releases[0].TimeMs+500, "the spore is in flight first")
-	}
-}

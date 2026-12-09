@@ -23,7 +23,6 @@ when the first column of Playing below and the table differ, so change both.
 | mouse wheel              | zooms; the camera follows the player, and does not pan                                 | `controls/camera_movement_system.go`, `controls/camera_follow_system.go` |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
 | `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |
-| `f`                      | launches a spore the way the player faces, if infected and not in the cooldown; not while the menu is open | `controls/spore_key_system.go`                           |
 | `b`                      | takes 15 health from the player, while the `cheats` display is up                      | `controls/damage_key_system.go`                          |
 | `v`                      | releases a puff of poison (40 motes) at the mouse, while the `cheats` display is up    | `controls/poison_key_system.go`                          |
 | left click               | sends the npcs to that point, while the `cheats` display is up; otherwise does nothing in the game | `controls/npc_command_system.go`              |

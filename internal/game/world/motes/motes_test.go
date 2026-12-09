@@ -610,7 +610,6 @@ func TestDefaultTuningIsWhatTheMotesWereTunedTo(t *testing.T) {
 		Drift: 14, Damping: 1.2, WindSpeed: 130, WindMax: 320, WindRelax: 5, Bounce: 0.4,
 		WakeReach: 34, WakeDrag: 0.7, WakeSpread: 0.35, WakeRelax: 8, WakeSpeed: 20,
 		EmitSpeed: 100, MaxStepSec: 0.05,
-		SporeSpeed: 480, SporeDrag: 0.8, SporeFlightSec: 1.2,
 		VentReach: 24, VentDrawPerSec: 1.2, VentSuction: 8, VentExitSpeed: 50,
 	}, tuning)
 }

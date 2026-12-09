@@ -80,6 +80,8 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 
 ## Mechanics
 
+- Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.
+
 - The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.
 - The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
@@ -97,7 +99,7 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
   ends the moment the outcome is decided, so the player does not see the last infection or death
   play out, and a map from the editor with no npc is won in its first update.
 - Every living scientist is a viable host, so one sealed behind a locked door or in the rover
-  still counts against a win, and poison or spores in the air when the last infected body dies
+  still counts against a win, and poison in the air when the last infected body dies
   are not counted for a game that is not yet lost
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.

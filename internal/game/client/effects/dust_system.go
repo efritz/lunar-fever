@@ -42,16 +42,5 @@ func (s *Dust) Process(elapsedMs int64) {
 
 		s.SpriteBatch.FillRect(m.Pos.X-m.Size/2, m.Pos.Y-m.Size/2, m.Size, m.Size, color)
 	}
-
-	for _, spore := range s.Motes.Spores() {
-		if !view.Contains(spore.Pos) {
-			continue
-		}
-
-		trail := sporeColor
-		trail.A = 0.5
-		s.SpriteBatch.DrawLine(spore.Pos, spore.Pos.Sub(spore.Vel.Muls(sporeTrailSec)), sporeSize*0.6, trail)
-		s.SpriteBatch.FillRect(spore.Pos.X-sporeSize/2, spore.Pos.Y-sporeSize/2, sporeSize, sporeSize, sporeColor)
-	}
 	s.SpriteBatch.End()
 }

@@ -98,10 +98,6 @@ type World struct {
 	// that the world owns, seeded when it is made (WithSeed).
 	Motes *motes.Motes
 
-	// sporeCooldownMs is how much of the wait for the next spore is left, which the motes
-	// system counts down.
-	sporeCooldownMs int64
-
 	// edgeBodies holds the entities of the wall or door on each edge of the map, which is
 	// two where both of the tiles it stands between are floor.
 	edgeBodies map[maps.EdgeRef][]entity.Entity

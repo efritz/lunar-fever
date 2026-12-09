@@ -397,10 +397,10 @@ func TestRunWithATuningFile(t *testing.T) {
 	args := []string{"-fixed=false", "-poison", "-closeups", "0"}
 	plain, _ := simulate(t, args...)
 	require.Contains(t, plain, "bodies infected")
-	assert.NotContains(t, plain, "5 releases of poison, 0 bodies infected", "poison infects someone by default")
+	assert.NotContains(t, plain, "4 releases of poison, 0 bodies infected", "poison infects someone by default")
 
 	short, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 0.001}}`)}, args...)...)
-	assert.Contains(t, short, "5 releases of poison, 0 bodies infected", "poison that is gone in a moment infects nobody")
+	assert.Contains(t, short, "4 releases of poison, 0 bodies infected", "poison that is gone in a moment infects nobody")
 
 	same, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 24}}`)}, args...)...)
 	assert.Equal(t, plain, same, "the default number is the default")
@@ -419,11 +419,11 @@ func TestRunWithATuningFile(t *testing.T) {
 	slowVent, _ := simulate(t, append([]string{"-tuning", file(`{"air": {"vent_ms_per_tile": 600}}`)}, breach...)...)
 	assert.NotEqual(t, plainBreach, slowVent, "a number of the air is taken")
 
-	sameSpore, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"spore_speed": 480}}`)}, args...)...)
-	assert.Equal(t, plain, sameSpore, "the default number is the default")
+	samePoison, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 24}}`)}, args...)...)
+	assert.Equal(t, plain, samePoison, "the default number is the default")
 
-	slowSpore, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"spore_speed": 1, "spore_flight_sec": 0.01}}`)}, args...)...)
-	assert.NotEqual(t, plain, slowSpore, "numbers of the spores are taken")
+	shortPoison, _ := simulate(t, append([]string{"-tuning", file(`{"motes": {"poison_life_sec": 0.01}}`)}, args...)...)
+	assert.NotEqual(t, plain, shortPoison, "numbers of the motes are taken")
 
 	var stdout bytes.Buffer
 	err := run(append([]string{"-out", t.TempDir(), "-tuning", file(`{"motes": {"poison_lfe_sec": 1}}`)}, args...), &stdout)

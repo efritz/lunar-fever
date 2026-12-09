@@ -55,12 +55,12 @@ func TestParseTuningTakesTheNumbersOfTheAir(t *testing.T) {
 	assert.Equal(t, DefaultTuning().Body, parsed.Body, "what is left out is the default")
 }
 
-func TestParseTuningTakesTheSporesAndVentsOfTheMotes(t *testing.T) {
-	parsed, err := ParseTuning([]byte(`{"motes": {"spore_speed": 100, "vent_reach": 10}}`))
+func TestParseTuningTakesTheDustAndVentsOfTheMotes(t *testing.T) {
+	parsed, err := ParseTuning([]byte(`{"motes": {"emit_speed": 100, "vent_reach": 10}}`))
 	require.NoError(t, err)
 
 	want := DefaultTuning().Motes
-	want.SporeSpeed, want.VentReach = 100, 10
+	want.EmitSpeed, want.VentReach = 100, 10
 	assert.Equal(t, want, parsed.Motes)
 	assert.Equal(t, DefaultTuning().Air, parsed.Air, "what is left out is the default")
 }

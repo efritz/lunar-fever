@@ -123,9 +123,6 @@ world, after it is drawn.
   and thinner as the air it hangs in is, so a room is seen to lose its dust as it loses its
   air. The darkest mote in full air has 0.85 of its color (`dustAlpha`). Poison is
   drawn stronger than dust of the same shade (a shade of 0.6 to 1).
-  A spore in flight (`Motes.Spores`) is drawn by the same system as a pale green square of 7 units
-  (`sporeColor`, `sporeSize`) with a half-clear trail of the distance it goes in 0.08 seconds; the
-  puff it becomes is poison, drawn as above.
 - Motes go as the world does, so while the radial menu slows the world they are slowed with
   it. The game gives its world a seed from the shared random source
   (`world.WithSeed(rand.Int63())` in `NewGameContext`), as the camera shake draws on it, so
@@ -153,7 +150,7 @@ world, and runs as a controller ([world.md](./world.md)).
 
 The systems are player movement, rover movement, camera movement (the wheel zooms, through `camera.Controller.Zoom`,
 [engine.md](./engine.md)), camera follow (keeps the camera on the player, and eases it to a body the player switches
-into first), interaction, the locker panel (below, under Drawing), the spore key (which launches a spore, `world.Launch`), the damage key (which, while the `cheats` display is up, exists to try out
+into first), interaction, the locker panel (below, under Drawing), the damage key (which, while the `cheats` display is up, exists to try out
 a wound without finding a hazard), the poison key (which, with the same display up, releases poison at the mouse), and
 the npc command (the click that sends the npcs to a point, which, with the `cheats` display up, exists to try out how they move). The key each reads is listed in
 [controls](../reference/controls.md).

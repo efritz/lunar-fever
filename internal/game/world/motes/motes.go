@@ -106,14 +106,6 @@ type Tuning struct {
 	// longer, after a pause, would move motes through walls.
 	MaxStepSec float32
 
-	// SporeSpeed is how fast a spore is going as it is launched, in units a second, and
-	// SporeDrag how fast it loses it, for each second. With the defaults it goes some six
-	// tiles in the time it flies and has slowed to a walk. SporeFlightSec is the longest a
-	// spore flies: it puffs at the end of that, or where it meets a wall.
-	SporeSpeed     float32
-	SporeDrag      float32
-	SporeFlightSec float32
-
 	// VentReach is how near the middle of a vent end a mote has to be to be drawn into it, in
 	// units. By default it is under half a tile, so a mote within it is in the tile of the
 	// end, and what is drawn in has no wall between it and the grate.
@@ -157,10 +149,6 @@ func DefaultTuning() Tuning {
 		WakeSpeed:     20,
 		EmitSpeed:     100,
 		MaxStepSec:    0.05,
-
-		SporeSpeed:     480,
-		SporeDrag:      0.8,
-		SporeFlightSec: 1.2,
 
 		VentReach:      24,
 		VentDrawPerSec: 1.2,
@@ -217,10 +205,6 @@ type Motes struct {
 	tuning *Tuning
 
 	list []Mote
-
-	// spores are the spores in flight, which are not motes: they are kept apart so that a
-	// world with none does no work of them.
-	spores []Spore
 
 	// dust and poison count the motes of each kind, to hold them to their caps.
 	dust, poison int
@@ -294,7 +278,6 @@ func (m *Motes) Step(dtSec float32) {
 
 	m.spawn(dtSec)
 	m.move(dtSec)
-	m.flySpores(dtSec)
 }
 
 // Emit makes motes of a kind at a point, each with a small random velocity (EmitSpeed) that

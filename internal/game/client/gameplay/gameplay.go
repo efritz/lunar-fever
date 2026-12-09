@@ -146,7 +146,6 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tunin
 		controls.NewInteractionSystem(gameCtx),
 		controls.NewInventoryDragSystem(gameCtx),
 		controls.NewLockerPanelSystem(gameCtx),
-		controls.NewSporeKeySystem(gameCtx),
 		controls.NewDamageKeySystem(gameCtx),
 		controls.NewPoisonKeySystem(gameCtx),
 		controls.NewNpcCommandSystem(gameCtx),

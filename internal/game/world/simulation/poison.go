@@ -10,27 +10,18 @@ import (
 
 // Release lets a puff of poison go at a point part way through a run. It goes between two
 // updates: before the first update that begins at or after AtMs.
-//
-// A release with a Direction is a spore and not a puff: it is launched from the point the way
-// the direction points ([motes.Motes.Launch]), and becomes its puff where it ends.
 type Release struct {
 	AtMs  int64
 	Point math.Vector
 	Count int
-
-	// Direction is the way a spore goes, or zero for a puff of Count motes.
-	Direction math.Vector
 }
-
-// Spore returns true if the release launches a spore.
-func (r Release) Spore() bool { return r.Direction != (math.Vector{}) }
 
 // ReleaseRecord is what became of one release of a scenario.
 type ReleaseRecord struct {
 	Release
 
 	// TimeMs is when it was let go, which is the start of an update, and Made how many
-	// motes the world made of the Count it was asked for, or one for a spore.
+	// motes the world made of the Count it was asked for.
 	TimeMs int64
 	Made   int
 }
@@ -100,11 +91,6 @@ func (r Result) Poisoned() bool {
 
 // release lets one release of a scenario go and says what came of it.
 func (s *Simulation) release(release Release, timeMs int64) ReleaseRecord {
-	if release.Spore() {
-		s.ctx.Motes.Launch(release.Point, release.Direction)
-		return ReleaseRecord{Release: release, TimeMs: timeMs, Made: 1}
-	}
-
 	return ReleaseRecord{
 		Release: release,
 		TimeMs:  timeMs,
@@ -141,10 +127,6 @@ func PoisonScenarios() []Scenario {
 
 	puff := func(atMs int64, row, col, count int) Release {
 		return Release{AtMs: atMs, Point: maps.TileCenter(row, col), Count: count}
-	}
-
-	spore := func(atMs int64, row, col int, direction math.Vector) Release {
-		return Release{AtMs: atMs, Point: maps.TileCenter(row, col), Count: 1, Direction: direction}
 	}
 
 	hullA := Breach{AtMs: 0, EdgeRef: maps.EdgeRef{Row: 0, Col: 1, Edge: maps.SouthEdge}} // the hull above the top left tile of room A
@@ -194,20 +176,6 @@ func PoisonScenarios() []Scenario {
 		{
 			Name: "poison-walker", Start: maps.TileCenter(5, 1), Inputs: []Input{click(0, 1, 5)}, DurationMs: 30000, Seed: 1,
 			Releases: []Release{puff(0, 3, 3, 80)},
-		},
-
-		// A spore launched east along room A from its west side: it meets the shut door of the
-		// east wall of the room, and puffs there, and infects the scientists near that and not
-		// those who are out of its reach
-		{
-			Name: "poison-spore", Start: maps.TileCenter(3, 1), DurationMs: 30000, Seed: 1,
-			Others: []Actor{
-				npc("npc-2", 3, 5),
-				npc("npc-3", 4, 5),
-				npc("far", 5, 1),
-				npc("neighbor", 3, 8),
-			},
-			Releases: []Release{spore(500, 3, 1, math.Vector{X: 1})},
 		},
 
 		// Dust and no poison: a release of nothing leaves the run what it was, and prints

@@ -37,8 +37,3 @@ func TestPoisonIsFainterNowhereThanDustOfTheSameShade(t *testing.T) {
 	assert.LessOrEqual(t, moteAlpha(poison), float32(1))
 	assert.NotEqual(t, colorOf(motes.Dust), colorOf(motes.Poison), "and is a color of its own")
 }
-
-func TestASporeIsBrighterThanThePoisonItBecomes(t *testing.T) {
-	assert.Greater(t, sporeColor.G+sporeColor.R, colorOf(motes.Poison).G+colorOf(motes.Poison).R)
-	assert.Equal(t, float32(1), sporeColor.A, "and is not faded")
-}

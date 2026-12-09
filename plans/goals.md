@@ -17,8 +17,7 @@ strike it. The `set-goals` skill is how a line gets here.
 
 A top-down game about a base on the moon, played alone. The player is the fever, in an infected
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist by standing near
-them, launches spores that puff into poison the air carries, and takes control of an infected
-body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
+them, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
@@ -167,7 +166,7 @@ the fever, and a delivery made wins nothing.
 | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
 | Pass as crew     | Takes control of the handler and makes the delivery on time.       | The receiver comes near enough to infect while checking what was handed over. |
 | Use two hosts    | Leaves one host at receiving and sends the other for the delivery. | The player chooses who is in reach when the receiver turns to the handler.    |
-| Spread it openly | Launches a spore at the handoff.                                   | A witness who sees it backs away; one out of sight works on until warned.     |
+| Spread it openly | Infects the receiver at the handoff, in view of others.            | A witness who sees it backs away; one out of sight works on until warned.     |
 
 The plain delivery is built first, and the witness once routines and suspicion are in. One run
 is played with the handoff missed: can the player tell who expected whom, what the witness saw,

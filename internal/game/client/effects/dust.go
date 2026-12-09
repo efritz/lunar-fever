@@ -29,17 +29,6 @@ var (
 	// poisonColor is the color of a mote of poison: a sickly green that is plain against
 	// the floor.
 	poisonColor = rendering.Color{R: 0.35, G: 0.85, B: 0.2}
-
-	// sporeColor is the color of a spore in flight: a pale green, brighter than the poison it
-	// becomes, so that the one thing that flies is the one thing that is bright.
-	sporeColor = rendering.Color{R: 0.75, G: 1, B: 0.55, A: 1}
-)
-
-const (
-	// sporeSize is the width of the speck of a spore in units of the world, and sporeTrailSec
-	// how long a trail it leaves: the distance it goes in that time. Both are a placeholder.
-	sporeSize     = float32(7)
-	sporeTrailSec = float32(0.08)
 )
 
 // colorOf returns the color that a kind of mote is drawn in.
