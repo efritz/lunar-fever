@@ -115,7 +115,7 @@ func New(lvl level.Level, options ...world.Option) *Simulation {
 // addActor creates a body with the same collider as every other scientist. A scripted body
 // is a scientist that the npc movement system does not steer.
 func (s *Simulation) addActor(spec Actor) *actorState {
-	entity := npc.Create(s.ctx, npc.Spawn{})
+	entity := npc.Create(s.ctx, npc.Spawn{Role: spec.Role, StartStep: spec.StartStep})
 
 	actor := &actorState{spec: spec, entity: entity}
 	actor.component, _ = s.ctx.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // npc.Create adds it on the line above
@@ -206,6 +206,9 @@ func (s *Simulation) Run(scenario Scenario) Result {
 		}
 
 		fork := New(scenario.laidOver(s.level, s.level.TileMap.Clone()), options...)
+		if scenario.Tune != nil {
+			scenario.Tune(&fork.ctx.Tuning)
+		}
 		result := fork.run(scenario)
 		result.Problems = fork.Problems()
 		result.world = fork
@@ -237,6 +240,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	result := Result{}
 	arrivals := newVentWatch(s.ctx)
 	suspicions := newSuspicionWatch(s.ctx, actors)
+	routines := newRoutineWatch(s.ctx, actors)
 
 	for _, actor := range actors {
 		actor.reset(s.ctx)
@@ -281,6 +285,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		result.VentArrivals = arrivals.watch(result.VentArrivals, timeMs+constants.StepMs)
 		suspicious := suspicions.watch(timeMs + constants.StepMs)
+		routines.watch(timeMs + constants.StepMs)
 
 		if scenario.Each != nil {
 			scenario.Each(s.ctx, timeMs+constants.StepMs)
@@ -341,6 +346,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	result.Hosts = s.ctx.Hosts()
 	_, result.HasPlayer = s.ctx.Controlled()
 	result.Suspicions = suspicions.records()
+	result.Routines = routines.recordsOf()
 
 	return result
 }

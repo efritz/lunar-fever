@@ -67,7 +67,8 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-poison`           | false                                | runs the scenarios in which poison is released in the test map; not with `-map`   |
 | `-infect`           | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, infects the actor it is told to (`Actor.Infects`), in the test map; not with `-map` |
 | `-suspicion`        | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, walks, runs, or carries a charge in front of npcs that watch it, in the test map, and prints each npc's peak suspicion and when it began to watch; not with `-map` |
-| `-air-lock`         | false                                | runs `simulation.AirLockScenarios` on `maps.NewAirLockTestMap` in place of the fixed scenarios; not with `-map`, `-breach`, `-poison`, `-infect`, or `-suspicion` |
+| `-routine`          | false                                | runs the scenarios in which npcs of the freight handler's role keep a routine of stops in the test map (`simulation.RoutineScenarios`), and prints for each the stops it took and when it began each; not with `-map` or `-air-lock` |
+| `-air-lock`         | false                                | runs `simulation.AirLockScenarios` on `maps.NewAirLockTestMap` in place of the fixed scenarios; not with `-map`, `-breach`, `-poison`, `-infect`, `-suspicion`, or `-routine` |
 | `-walk`             | none                                 | one walk between two world positions, `x1,y1:x2,y2`                               |
 | `-trace`            | 0                                    | prints where every body is every this many milliseconds                              |
 | `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |

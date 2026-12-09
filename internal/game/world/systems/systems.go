@@ -50,6 +50,8 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// After the infection system, and before the npcs, so that what an npc suspects of what the
 	// player did is what it acts on in the same update.
 	manager.Add(world.NewSuspicionSystem(ctx), 0)
+	// Before the npcs move, so that where a routine sends one is walked to in the update
+	manager.Add(npc.NewRoutineSystem(ctx), 0)
 	manager.Add(npc.NewMovementSystem(ctx), 0)
 
 	// After everything that says where a scientist is, and whether they are in the rover.

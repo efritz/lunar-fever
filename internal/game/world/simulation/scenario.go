@@ -69,6 +69,12 @@ type Actor struct {
 	// Facing is the way the body is turned when a run starts, and zero is up, as a body faces
 	// at zero rotation. An npc sees what is in front of it (Tuning.Suspicion.SightHalfAngle).
 	Facing math.Vector
+
+	// Role is the role of the body, and StartStep the step of its routine that it begins at
+	// (npc.Spawn). A body of a role that keeps a routine (Scenario.Base.Routines) walks it
+	// until the run is over, and a scenario with one runs for all of its DurationMs.
+	Role      world.Role
+	StartStep int
 }
 
 type Scenario struct {
@@ -99,6 +105,10 @@ type Scenario struct {
 	Releases []Release
 	Seed     int64
 
+	// Tune is called with the tuning of the world a scenario is run on, to change what it needs
+	// to, which puts the scenario on a world of its own.
+	Tune func(tuning *world.Tuning)
+
 	// Each is called with the world after every update, for a test to measure what a run does
 	// not. It has no effect on the run, and the scenarios of the simulator have none.
 	Each func(ctx *world.World, timeMs int64)
@@ -113,7 +123,8 @@ type Scenario struct {
 func (s Scenario) placesBase() bool {
 	b := s.Base
 	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.RoverDoors) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
-		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0
+		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0 ||
+		len(b.Routines) > 0 || len(b.Lockers) > 0 || len(b.Terminals) > 0 || s.Tune != nil
 }
 
 // laidOver returns the level with what the scenario places added to it, on the tile map given.
@@ -129,6 +140,9 @@ func (s Scenario) laidOver(lvl level.Level, tileMap *maps.TileMap) level.Level {
 	lvl.Outdoors = append(slices.Clone(lvl.Outdoors), b.Outdoors...)
 	lvl.Vents = append(slices.Clone(lvl.Vents), b.Vents...)
 	lvl.LooseVents = append(slices.Clone(lvl.LooseVents), b.LooseVents...)
+	lvl.Lockers = append(slices.Clone(lvl.Lockers), b.Lockers...)
+	lvl.Terminals = append(slices.Clone(lvl.Terminals), b.Terminals...)
+	lvl.Routines = append(slices.Clone(lvl.Routines), b.Routines...)
 
 	return lvl
 }

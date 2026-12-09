@@ -70,6 +70,10 @@ type Result struct {
 	// began to watch.
 	Suspicions []SuspicionRecord
 
+	// Routines says, for each body of a run that keeps a routine, the steps it took and when each
+	// was begun.
+	Routines []RoutineRecord
+
 	// Hosts is how many scientists were infected, uninfected, and dead when the run ended.
 	// HasPlayer says that the world had a body that the player controls (a carrier), which
 	// is what a game is won with, and Outcome and OutcomeAtMs say how the game stood: Playing

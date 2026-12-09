@@ -194,6 +194,16 @@ func Summary(s simulation.Summary) string {
 	return b.String()
 }
 
+// Routine says which steps a body that keeps a routine took, and when it began each.
+func Routine(r simulation.RoutineRecord) string {
+	var steps []string
+	for _, step := range r.Steps {
+		steps = append(steps, fmt.Sprintf("%s %dms", step.Stop, step.BeganMs))
+	}
+
+	return fmt.Sprintf("%s: %s", r.Actor, strings.Join(steps, ", "))
+}
+
 // Suspicion says how suspicious an npc got of the body the player controlled, and when it began to
 // watch it, if it did.
 func Suspicion(r simulation.SuspicionRecord) string {

@@ -364,7 +364,7 @@ the plan to change shape:
 
 - [x] 2026-12-09: The world has a clock, and the console reads and sets it.
 - [x] 2026-12-09: A routine is data: roles, steps, `Expectation`, and the level places them.
-- [ ] One role, two standing stops, and the simulator's `-routine` scenarios.
+- [x] 2026-12-09: One role, two standing stops, and the simulator's `-routine` scenarios.
 - [ ] A stop can be worked at (the locker, by `npc.Tell`).
 - [ ] A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
 - [ ] Routines nest into phases by the clock, and a body that is left has an auto-pilot.
@@ -374,6 +374,15 @@ the plan to change shape:
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-09: **The routine system leaves infected npcs alone** (and fallen and watching ones). An
+  infected npc is one the fever commands, which the click orders, and the auto-pilot of milestone
+  6 is what it does with no order, so a human's loop is not run by a body that the player has
+  taken or left. Chosen with question 7 left open: when the owner decides what a left body does,
+  this is the one condition to change.
+- 2026-12-09: A scenario of the simulator may set the tuning of the world it runs on
+  (`Scenario.Tune`), which puts it on a world of its own, so that the unreachable-stop scenario
+  gives a step up after six seconds and not two minutes.
 
 What was decided that the plan did not already say, and why, newest last.
 
@@ -401,6 +410,11 @@ What was decided that the plan did not already say, and why, newest last.
   left off, so that one rule serves a click, a fall, a suspicion, and an alarm.
 
 ## Discoveries
+
+- 2026-12-09: The movement system clears a `Target` only when it ends a walk, so an npc that is
+  given a target under its feet keeps it for good. The routine system does not send an npc that is
+  within `Steering.ArrivalRadius` of the middle of its stop (`routineSystem.send`), and the
+  scenario `routine-loop` begins its handler on its stop to hold that.
 
 - 2026-12-09: Npcs are made (`PlaceOccupants`) before the routines of a level are placed
   (`PlaceBase`), so `npc.Create` cannot look a routine up: an npc of a role other than the

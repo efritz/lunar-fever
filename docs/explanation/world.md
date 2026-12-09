@@ -749,6 +749,13 @@ the stop after it in the same loop, and how far the body is from the middle of t
 asked of the body the player holds as of an npc. The terminal lists the stops of each role
 (`World.Where`).
 
+`npc.NewRoutineSystem` keeps the routines: it sends each uninfected npc that holds the component to
+the stop of its step, stands it there for the dwell, and moves its cursor on, a step that cannot be
+taken being tried again and then given up ([navigation.md](./navigation.md)). It is added after the
+suspicion system and before the npcs move. `Tuning.Routines` holds `AtStopRadius` (48 units), `RetryMs`
+(1 second), and `GiveUpMs` (2 minutes). An npc is never late: nothing but its own steps moves its
+cursor.
+
 ## The clock
 
 `World.Clock` is the game milliseconds the update systems have been told, added up from the start

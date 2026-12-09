@@ -52,8 +52,10 @@ func (a *actorState) target() *math.Vector {
 	return a.destination
 }
 
+// idle returns true for a body that has nothing left to do. One that keeps a routine never has: it
+// goes on round its loop until the run is over.
 func (a *actorState) idle() bool {
-	return len(a.inputs) == 0 && a.target() == nil
+	return len(a.inputs) == 0 && a.target() == nil && a.spec.Role == world.RoleScientist
 }
 
 // scriptedArrivalRadius is how close a scripted body gets to a position before moving on.

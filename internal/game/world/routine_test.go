@@ -127,3 +127,23 @@ func TestTheTerminalListsWhereARoleGoes(t *testing.T) {
 	assert.Contains(t, RoleListing(ctx), "Freight handler: 0 in the base, goes stores, the bay")
 	assert.Contains(t, RoleListing(ctx)[0], "Scientist")
 }
+
+func TestNextGoesOnRoundTheInnermostLoopAndStartsTheStepAfresh(t *testing.T) {
+	day := &Routine{Steps: []Step{{Stop: stopA}, {Stop: stopB}}}
+	night := &Routine{Steps: []Step{{Stop: stopC}}}
+	schedule := &Routine{Role: RoleFreightHandler, Steps: []Step{{Routine: day, SpanMs: 100}, {Routine: night, SpanMs: 100}}}
+
+	component := &RoutineComponent{ElapsedMs: 5, StepMs: 9, RetryMs: 3, Begun: true}
+
+	// No cursor is the first step of the first phase
+	component.Next(schedule)
+	assert.Equal(t, []int{0, 1}, component.Cursor)
+	assert.Equal(t, stopB, schedule.StopAt(component.Cursor))
+	assert.Zero(t, component.ElapsedMs+component.StepMs+component.RetryMs)
+	assert.False(t, component.Begun)
+	assert.Equal(t, int64(1), component.Taken)
+
+	// The last step of a phase goes round to its first, and stays in it: the clock changes phase
+	component.Next(schedule)
+	assert.Equal(t, []int{0, 0}, component.Cursor)
+}

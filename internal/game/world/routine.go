@@ -59,9 +59,50 @@ type Routine struct {
 type RoutineComponent struct {
 	Cursor []int
 
-	// ElapsedMs is how long the body has been at the step it is at, counted from its
-	// arrival.
+	// ElapsedMs is how long the body has stood at the step it is at, counted from its arrival.
 	ElapsedMs int64
+
+	// The rest is kept by the routine system. Begun is true once the body has been sent to the
+	// stop of its step. Target is the point it was sent to, which the pathfinding component of the
+	// body points at while the routine is the one that sent it, so that sending it allocates
+	// nothing and a body that was sent elsewhere is told by the pointer. StepMs is how long the
+	// step has taken, from being begun, and RetryMs how long the body has stood short of the stop
+	// since it last was sent.
+	Begun bool
+
+	// Taken is how many steps the body has finished, or given up, which a run counts to say how
+	// far a body has got.
+	Taken   int64
+	Target  math.Vector
+	StepMs  int64
+	RetryMs int64
+}
+
+// Next puts the cursor at the step after the one it is at, in the innermost routine, which is the
+// first when it was at the last, and starts the step afresh. A cursor that is shorter than the
+// routine is deep is made as long as it.
+func (c *RoutineComponent) Next(r *Routine) {
+	steps, depth := r.Steps, 0
+
+	for {
+		if depth >= len(c.Cursor) {
+			c.Cursor = append(c.Cursor, 0)
+		}
+
+		index := ((c.Cursor[depth] % len(steps)) + len(steps)) % len(steps)
+		c.Cursor[depth] = index
+
+		if !steps[index].IsPhase() {
+			c.Cursor[depth] = (index + 1) % len(steps)
+			break
+		}
+
+		steps, depth = steps[index].Routine.Steps, depth+1
+	}
+
+	c.Cursor = c.Cursor[:depth+1]
+	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+	c.Taken++
 }
 
 type RoutineComponentType struct{}
@@ -240,4 +281,10 @@ func (r *Routine) StopNames() []string {
 	walk(r.Steps)
 
 	return names
+}
+
+// StopAt returns the stop that a cursor is at in a routine.
+func (r *Routine) StopAt(cursor []int) Stop {
+	stop, _ := r.at(cursor)
+	return stop
 }
