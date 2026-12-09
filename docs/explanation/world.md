@@ -358,7 +358,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
   it falls to before it goes on, `SightReach` (5 tiles) and `SightHalfAngle` (100 degrees),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
-  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), and `FallPerSecond` (130).
+  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), and `FallPerSecond` (130), and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
   `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the
@@ -370,6 +370,18 @@ in the bays of the garage ([the default level](#the-default-level)).
   scientist keeps none. The levels are integers on the components, the scientists are walked in
   the order of the collection, and there is no random source, so the same updates give the same
   levels at any length of step. A world with no controlled body raises nothing, and levels fall.
+- **Suspicion spreads from a watcher to the npcs that see it.** An npc that is not watching does
+  one thing in an update, the first that applies: it rises by what it sees the subject do (above), or it
+  sees a watcher within `SpreadReach` (`World.Sees`, with the cone of `SightHalfAngle`) and rises by
+  `SpreadPerSecond`, or it falls. **Spread replaces the fall**: an npc that sees a watcher does not
+  fall, so the rate means what it says whatever `FallPerSecond` is. It raises a level to `SpreadCap` (400, below
+  `WatchAt`) and no higher, and holds a level that is at or above it, so spread alone makes an npc wary
+  and never makes it watch. The most that any one watcher raises it by is what it gains, and not
+  the sum, and a watcher with the observer's own role (`RoleOf`) raises it by `CoworkerFactor` times that, from
+  `CoworkerReach`. The watchers are those at the start of the update (`gatherWatchers`), so the
+  levels do not depend on the order the scientists are walked in, and a fallen or infected npc is
+  none. With no controlled body there is no spread. An npc that is alerted after a spread and its own
+  sighting is alerted for the sighting, since spread is no signal.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
   npc movement system's ([navigation.md](./navigation.md)): it stands and faces the body. `NpcAlerted` is

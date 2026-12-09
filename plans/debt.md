@@ -37,11 +37,15 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 - The ring over a wary npc is small and faint, in placeholder colors, and was read once in a
   screenshot. `render/suspicion_render_system.go`
 - The numbers of `Tuning.Suspicion` (four seconds of running or two of carrying a charge to
-  watch, six to calm) are the plan's recommendations, not tuned by playing, and nobody has
+  watch, six to calm, and the spread of 100 a second to a cap of 400, which I chose) are the plan's recommendations or chosen, not tuned by playing, and nobody has
   played it to see whether the cause of a stopped npc can be told.
 - Only the controlled body is a subject. A body the player leaves keeps the level it had as an npc
   (the first body they held has none), and an infected host left alone is seen by nobody as
   strange. [explanation/world.md](../docs/explanation/world.md#suspicion)
+- Spread between coworkers (`CoworkerFactor`, `CoworkerReach`) has no effect in the game while every
+  npc is a scientist, and is held by a test with roles made for it. A wary npc looks the same
+  whether it saw the player or a neighbor watch, so a player cannot tell which.
+  [explanation/world.md](../docs/explanation/world.md#suspicion)
 - The mark is held by tests of its pure parts (`suspicionMarkAt`, `arcPoints`), since a render
   system needs a GL context. `render/suspicion_test.go`
 - A watcher stands where it is, which makes it easier to infect, and `NpcAlerted` has no sound. The

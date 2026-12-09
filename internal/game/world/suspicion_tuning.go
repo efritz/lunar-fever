@@ -22,6 +22,19 @@ type SuspicionTuning struct {
 	SightReach     float32
 	SightHalfAngle float32
 
+	// SpreadReach is how far from a watching npc another npc that sees it is made wary, in units,
+	// and SpreadPerSecond the points a second that raises it by. SpreadCap is the most that
+	// spread alone raises a level to, below WatchAt, so that npcs cannot make one another watch
+	// with nobody having seen anything.
+	SpreadReach     float32
+	SpreadPerSecond int64
+	SpreadCap       int64
+
+	// CoworkerFactor is how many times SpreadPerSecond a watcher with the same role as the npc that
+	// sees it raises it by, and CoworkerReach how far off it does.
+	CoworkerFactor int64
+	CoworkerReach  float32
+
 	// RunningSpeed is the speed above which a body on its own feet is running, in units per
 	// millisecond: between a walk (about 0.23) and the walk with shift held (0.35).
 	RunningSpeed float32
@@ -50,6 +63,13 @@ func DefaultSuspicionTuning() SuspicionTuning {
 
 		SightReach:     5 * 64,
 		SightHalfAngle: 100 * stdmath.Pi / 180,
+
+		SpreadReach:     4 * 64,
+		SpreadPerSecond: 100,
+		SpreadCap:       400,
+
+		CoworkerFactor: 2,
+		CoworkerReach:  8 * 64,
 
 		RunningSpeed: 0.3,
 

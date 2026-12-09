@@ -131,6 +131,11 @@ func isCarryingCharge(ctx *World, subject entity.Entity) bool {
 type suspicionSystem struct {
 	*World
 
+	// watchers are the npcs that were watching at the start of the update, which the others are
+	// made wary by: what one makes of another is of the levels the update began with, and not of
+	// who was walked first. Kept so that gathering them allocates nothing.
+	watchers []entity.Entity
+
 	// shown is the signals that the subject is showing in the update, by their place in the table,
 	// kept so that working them out allocates nothing.
 	shown []int
@@ -154,6 +159,8 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 		}
 	}
 
+	s.gatherWatchers(hasSubject)
+
 	for _, observer := range s.ScientistCollection.Entities() {
 		component, ok := s.SuspicionComponentManager.GetComponent(observer)
 		if !ok {
@@ -168,16 +175,90 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 		rise, cause := s.riseFor(observer)
 
+		// An npc does one thing in an update, the first that applies: it rises by what it sees the
+		// subject do, or it rises by spread from a watcher it sees, or it falls
 		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, s.Tuning.Suspicion.SightHalfAngle)
-		if witness {
+		switch {
+		case witness:
 			component.Level = min(component.Level+rise*elapsedMs, SuspicionMax*thousandths)
-		} else {
+		case !component.Watching && s.spreadTo(observer, component, elapsedMs):
+			cause = CauseNone
+		default:
 			component.Level = max(component.Level-s.Tuning.Suspicion.FallPerSecond*elapsedMs, 0)
 			cause = CauseNone
 		}
 
 		s.watch(observer, component, subject, hasSubject, cause)
 	}
+}
+
+// gatherWatchers notes the npcs that are watching, and are up and not infected, at the start of an
+// update. With no body to watch there is none: they fall.
+func (s *suspicionSystem) gatherWatchers(hasSubject bool) {
+	s.watchers = s.watchers[:0]
+	if !hasSubject {
+		return
+	}
+
+	for _, e := range s.ScientistCollection.Entities() {
+		if component, ok := s.SuspicionComponentManager.GetComponent(e); ok && component.Watching && !s.Fallen(e) && !s.Infected(e) {
+			s.watchers = append(s.watchers, e)
+		}
+	}
+}
+
+// spreadTo makes an npc that is not watching wary of the watchers it sees, and returns true if one is
+// in its sight, which keeps it from falling. The most that any one raises it by is what it gains:
+// SpreadPerSecond, and CoworkerFactor times that for one with its own role, which is seen from further
+// off. Spread raises a level to SpreadCap and no higher, and holds a level that is there already.
+func (s *suspicionSystem) spreadTo(observer entity.Entity, component *SuspicionComponent, elapsedMs int64) bool {
+	if len(s.watchers) == 0 {
+		return false
+	}
+
+	tuning := &s.Tuning.Suspicion
+	observerBody, ok := s.PhysicsComponentManager.GetComponent(observer)
+	if !ok {
+		return false
+	}
+
+	observerRole, hasRole := RoleOf(s.World, observer)
+
+	var rate int64
+	for _, watcher := range s.watchers {
+		if watcher == observer {
+			continue
+		}
+
+		reach, perSecond := tuning.SpreadReach, tuning.SpreadPerSecond
+		if watcherRole, ok := RoleOf(s.World, watcher); ok && hasRole && watcherRole == observerRole {
+			reach, perSecond = tuning.CoworkerReach, tuning.SpreadPerSecond*tuning.CoworkerFactor
+		}
+
+		if perSecond <= rate {
+			continue
+		}
+
+		// Cheaper than the look through the walls, which is only made for one near enough
+		watcherBody, ok := s.PhysicsComponentManager.GetComponent(watcher)
+		if !ok || watcherBody.Body.Position.Sub(observerBody.Body.Position).Len() > reach {
+			continue
+		}
+
+		if s.Sees(observer, watcher, reach, tuning.SightHalfAngle) {
+			rate = perSecond
+		}
+	}
+
+	if rate == 0 {
+		return false
+	}
+
+	if ceiling := tuning.SpreadCap * thousandths; component.Level < ceiling {
+		component.Level = min(component.Level+rate*elapsedMs, ceiling)
+	}
+
+	return true
 }
 
 // riseFor returns the points a second that what the subject shows raises the suspicion of an

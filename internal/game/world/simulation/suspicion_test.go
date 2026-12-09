@@ -69,11 +69,17 @@ func TestARunBehindAWallStubIsNotSeen(t *testing.T) {
 	assert.Zero(t, recordOf(t, result, "npc").PeakPoints)
 }
 
-func TestOfTwoNpcsOnlyTheOneThatLooksAtTheRunnerGrowsSuspicious(t *testing.T) {
+func TestOfTwoNpcsOnlyTheOneThatLooksAtTheRunnerWatchesAndTheOtherIsMadeWaryByIt(t *testing.T) {
 	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-looks-away"))
+	tuning := world.DefaultTuning().Suspicion
 
 	assert.Positive(t, recordOf(t, result, "npc").PeakPoints)
-	assert.Zero(t, recordOf(t, result, "away").PeakPoints)
+	assert.GreaterOrEqual(t, recordOf(t, result, "npc").WatchAtMs, int64(0))
+
+	// It sees nothing of the run, and sees its neighbor watch: wary, by spread, and no further
+	away := recordOf(t, result, "away")
+	assert.Equal(t, tuning.SpreadCap, away.PeakPoints)
+	assert.Equal(t, int64(-1), away.WatchAtMs)
 }
 
 func TestSuspicionScenariosAreTheSameOnEveryRunAndLeaveTheSimulationAsItWas(t *testing.T) {
@@ -105,7 +111,11 @@ func TestAnNpcThatSeesAnInfectionWatchesBeforeItIsDone(t *testing.T) {
 	assert.InDelta(t, tuning.Suspicion.WatchAt*1000/tuning.Suspicion.InfectingPerSecond, witness.WatchAtMs, 50)
 	assert.Less(t, witness.WatchAtMs, result.Infections[0].TimeMs, "before the infection completes")
 
-	assert.Zero(t, recordOf(t, result, "npc").PeakPoints, "the one infected is not alarmed")
+	// The one infected is not alarmed by the act. It is made a little wary by the witness that it
+	// sees watching, in the last second before it is infected, and no more
+	infected := recordOf(t, result, "npc")
+	assert.Less(t, infected.PeakPoints, tuning.Suspicion.SpreadCap)
+	assert.Equal(t, int64(-1), infected.WatchAtMs)
 }
 
 func TestAnInfectionBehindAWallIsNotWitnessed(t *testing.T) {
