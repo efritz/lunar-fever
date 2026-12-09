@@ -11,13 +11,13 @@ import (
 
 const (
 	// ventGrateSize is the side of the grate drawn on the floor at a vent end, and ventBars
-	// how many slats it has. It is a placeholder for a picture of a grate.
+	// how many slats it has, for a game with no sprite of the vent item.
 	ventGrateSize = float32(36)
 	ventBars      = 4
 )
 
 // ventRenderSystem draws the grate at each end of a vent on the floor, beneath the bodies
-// that walk over it.
+// that walk over it: the sprite of the vent item, or a square and bars if the game has none.
 type ventRenderSystem struct {
 	*client.GameContext
 }
@@ -34,6 +34,7 @@ func (s *ventRenderSystem) Process(elapsedMs int64) {
 
 	view := s.Camera.Bounds()
 	slat := maprender.ItemColor(maps.ItemVent)
+	texture, hasSprite := s.Sprites.Item(maps.ItemVent)
 
 	s.SpriteBatch.Begin()
 
@@ -43,6 +44,11 @@ func (s *ventRenderSystem) Process(elapsedMs int64) {
 			half := ventGrateSize / 2
 			bounds := math.Rect{Min: center.Sub(math.Vector{X: half, Y: half}), Max: center.Add(math.Vector{X: half, Y: half})}
 			if !view.Intersects(bounds) {
+				continue
+			}
+
+			if hasSprite {
+				s.SpriteBatch.Draw(texture, bounds.Min.X, bounds.Min.Y, ventGrateSize, ventGrateSize)
 				continue
 			}
 
