@@ -2,6 +2,7 @@ package npc
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -30,17 +31,17 @@ func NewRoutineSystem(ctx *world.World) system.System {
 }
 
 func (s *routineSystem) Process(elapsedMs int64) {
-	for _, entity := range s.NpcCollection.Entities() {
-		routine, ok := s.RoutineComponentManager.GetComponent(entity)
-		if !ok || s.Fallen(entity) || s.Infected(entity) {
+	for _, e := range s.NpcCollection.Entities() {
+		routine, ok := s.RoutineComponentManager.GetComponent(e)
+		if !ok || s.Fallen(e) || s.Infected(e) {
 			continue
 		}
 
-		if _, watching := world.Watching(s.World, entity); watching {
+		if _, watching := world.Watching(s.World, e); watching {
 			continue
 		}
 
-		role, ok := world.RoleOf(s.World, entity)
+		role, ok := world.RoleOf(s.World, e)
 		if !ok {
 			continue
 		}
@@ -50,25 +51,30 @@ func (s *routineSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		path, ok := s.paths.GetComponent(entity)
+		path, ok := s.paths.GetComponent(e)
 		if !ok {
 			continue
 		}
 
-		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e)
 		if !ok {
 			continue
 		}
 
-		s.step(keep, routine, path, physicsComponent.Body.Position, elapsedMs)
+		s.step(e, keep, routine, path, physicsComponent.Body.Position, elapsedMs)
 	}
 }
 
 // step takes one npc through an update of its routine.
-func (s *routineSystem) step(keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector, elapsedMs int64) {
+func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector, elapsedMs int64) {
 	stop := keep.StopAt(routine.Cursor)
 	middle := maps.TileCenter(stop.Tile.Row, stop.Tile.Col)
 	tuning := &s.Tuning.Routines
+
+	if stop.Task != nil {
+		s.work(npc, keep, routine, path, stop, elapsedMs)
+		return
+	}
 
 	if !routine.Begun {
 		routine.Begun = true
@@ -104,6 +110,103 @@ func (s *routineSystem) step(keep *world.Routine, routine *world.RoutineComponen
 			s.send(routine, path, position, middle)
 		}
 	}
+}
+
+// work takes an npc through a step that is work at a thing: it is told to do it (Tell), which has it
+// walk there and ask the world once, and the dwell of the stop is counted once the world has
+// answered, whether it did it or refused. A refusal does not hold the loop: the npc stands
+// the dwell and goes on, so a handler that finds the locker empty is not stuck at it. An order that
+// the npc was taken from (it was sent elsewhere) is told again once it has no target, every
+// RetryMs, and the step is given up after GiveUpMs, as any other.
+func (s *routineSystem) work(npc entity.Entity, keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, stop world.Stop, elapsedMs int64) {
+	tuning := &s.Tuning.Routines
+
+	if !routine.Begun {
+		routine.Begun = true
+		s.tell(npc, stop)
+	}
+
+	routine.StepMs += elapsedMs
+
+	switch path.Work.State {
+	case WorkDone, WorkRefused:
+		routine.ElapsedMs += elapsedMs
+		if routine.ElapsedMs >= stop.DwellMs {
+			routine.Next(keep)
+		}
+	case WorkWalking:
+		// On its way, and answered at the latest by the work timeout
+	default:
+		// The order is gone: the npc was sent elsewhere, or could not be told
+		if routine.StepMs >= tuning.GiveUpMs {
+			routine.Next(keep)
+			return
+		}
+
+		if path.Target == nil {
+			routine.RetryMs += elapsedMs
+			if routine.RetryMs >= tuning.RetryMs {
+				routine.RetryMs = 0
+				s.tell(npc, stop)
+			}
+		}
+	}
+}
+
+// tell gives an npc the order of a stop. An order that cannot be given at all (a thing that an npc is
+// not told to work at) leaves it with none, and the step is given up in time.
+func (s *routineSystem) tell(npc entity.Entity, stop world.Stop) {
+	task := stop.Task
+	if !task.ByKind || stop.Task.Thing != world.InteractableLocker {
+		Tell(s.World, npc, stop.Interactable(), task.Action)
+		return
+	}
+
+	object, slot, ok := s.handled(npc, stop)
+	if ok && TellAtSlot(s.World, npc, stop.Interactable(), task.Action, slot, object) {
+		return
+	}
+
+	// There is nothing of the kind to work at: refused, with no walk
+	if path, ok := s.paths.GetComponent(npc); ok {
+		path.Work = Work{State: WorkRefused}
+		path.Target = nil
+	}
+}
+
+// handled returns the object and the slot of a locker that a task of a kind is about: for Put in, the
+// object of the kind that the npc carries and the first empty slot, and for Take out, the first
+// slot that holds one of the kind.
+func (s *routineSystem) handled(npc entity.Entity, stop world.Stop) (entity.Entity, int, bool) {
+	task := stop.Task
+
+	switch task.Action {
+	case world.ActionStow:
+		inventory, ok := s.InventoryComponentManager.GetComponent(npc)
+		if !ok {
+			return entity.Entity{}, 0, false
+		}
+
+		for _, item := range inventory.Carried() {
+			if component, ok := s.ObjectComponentManager.GetComponent(item); !ok || component.Kind != task.Kind {
+				continue
+			}
+
+			for slot, held := range s.LockerSlots(stop.Tile) {
+				if !held.Filled {
+					return item, slot, true
+				}
+			}
+		}
+	case world.ActionRetrieve:
+		for slot, held := range s.LockerSlots(stop.Tile) {
+			if component, ok := s.ObjectComponentManager.GetComponent(held.Object); held.Filled && ok && component.Kind == task.Kind {
+				return held.Object, slot, true
+			}
+		}
+	}
+
+	return entity.Entity{}, 0, false
 }
 
 // send sends the npc to the middle of a stop, by the point that the routine keeps for it. An npc

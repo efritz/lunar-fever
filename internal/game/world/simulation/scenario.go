@@ -105,9 +105,10 @@ type Scenario struct {
 	Releases []Release
 	Seed     int64
 
-	// Tune is called with the tuning of the world a scenario is run on, to change what it needs
-	// to, which puts the scenario on a world of its own.
-	Tune func(tuning *world.Tuning)
+	// Setup is called with the world a scenario is run on, once it is made and before anyone is in
+	// it, to change what the scenario needs: its tuning, or what is in a locker. It puts the
+	// scenario on a world of its own.
+	Setup func(ctx *world.World)
 
 	// Each is called with the world after every update, for a test to measure what a run does
 	// not. It has no effect on the run, and the scenarios of the simulator have none.
@@ -124,7 +125,7 @@ func (s Scenario) placesBase() bool {
 	b := s.Base
 	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.RoverDoors) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
 		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0 ||
-		len(b.Routines) > 0 || len(b.Lockers) > 0 || len(b.Terminals) > 0 || s.Tune != nil
+		len(b.Routines) > 0 || len(b.Lockers) > 0 || len(b.Terminals) > 0 || s.Setup != nil
 }
 
 // laidOver returns the level with what the scenario places added to it, on the tile map given.

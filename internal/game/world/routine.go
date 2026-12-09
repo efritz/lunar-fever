@@ -20,8 +20,34 @@ type Stop struct {
 	Tile maps.Tile
 
 	// DwellMs is how long, in game milliseconds, the npc stands at the stop after it has arrived,
-	// before the step is done.
+	// before the step is done. For a stop with a Task it is counted from when the npc has done it, or
+	// was refused.
 	DwellMs int64
+
+	// Task is what the npc does at the stop, if it is to work at a thing there and not only stand.
+	Task *Task
+}
+
+// Task is the work of a stop: an action at the thing that stands on its tile. The things a stop can
+// work at are those that are on a tile (a receiving locker or a terminal), and what an npc can be
+// told to do at each is what npc.Tell allows.
+//
+// An npc told to put in or take out with no object named stows what it picked up last and takes
+// out the first thing in the locker, which for a body that carries nothing else is its own badge. A
+// task that handles one kind of object (ByKind) puts in the object of Kind that the npc carries, in
+// the first empty slot, and takes out the first one of Kind that the locker holds, and is refused,
+// with no walk, if there is none.
+type Task struct {
+	Thing  InteractableKind
+	Action Action
+
+	Kind   ObjectKind
+	ByKind bool
+}
+
+// Interactable returns the thing of a task, which is on the tile of the stop.
+func (s Stop) Interactable() Interactable {
+	return Interactable{Kind: s.Task.Thing, Tile: s.Tile, Position: maps.TileCenter(s.Tile.Row, s.Tile.Col)}
 }
 
 // Step is one step of a routine: a stop to go to, or a routine of its own that is held for a
@@ -163,6 +189,8 @@ func (w *World) checkRoutine(role Role, steps []Step) error {
 			}
 		case !w.TileMap.GetBit(step.Stop.Tile.Row, step.Stop.Tile.Col, maps.FloorBit):
 			return RoutineProblem{Role: role, Reason: fmt.Sprintf("the stop %q is on row %d and column %d, which is not floor", step.Stop.Name, step.Stop.Tile.Row, step.Stop.Tile.Col)}
+		case step.Stop.Task != nil && !w.thingOn(step.Stop.Task.Thing, step.Stop.Tile):
+			return RoutineProblem{Role: role, Reason: fmt.Sprintf("the stop %q works at a thing that is not on row %d and column %d: only a receiving locker or a terminal is", step.Stop.Name, step.Stop.Tile.Row, step.Stop.Tile.Col)}
 		}
 	}
 
@@ -287,4 +315,22 @@ func (r *Routine) StopNames() []string {
 func (r *Routine) StopAt(cursor []int) Stop {
 	stop, _ := r.at(cursor)
 	return stop
+}
+
+// thingOn returns true if a thing of a kind that a stop can work at is on a tile.
+func (w *World) thingOn(kind InteractableKind, tile maps.Tile) bool {
+	switch kind {
+	case InteractableLocker:
+		for _, locker := range w.lockers {
+			if locker.Tile == tile {
+				return true
+			}
+		}
+
+		return false
+	case InteractableTerminal:
+		return w.terminalOn(tile)
+	default:
+		return false
+	}
 }

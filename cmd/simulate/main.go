@@ -163,6 +163,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if *routine {
 		scenarios = append(scenarios, simulation.RoutineScenarios()...)
+		scenarios = append(scenarios, simulation.DeliveryScenarios()...)
 	}
 
 	if *suspicion {

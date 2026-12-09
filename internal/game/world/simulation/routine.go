@@ -109,8 +109,52 @@ func RoutineScenarios() []Scenario {
 		{
 			Name: "routine-unreachable", Start: maps.TileCenter(2, 8), DurationMs: 60000,
 			Base:   handlers(stores, closet, bay),
-			Tune:   func(tuning *world.Tuning) { tuning.Routines.GiveUpMs = 6000 },
+			Setup:  func(ctx *world.World) { ctx.Tuning.Routines.GiveUpMs = 6000 },
 			Others: []Actor{handler("handler", stores, 0)},
+		},
+	}
+}
+
+// DeliveryScenarios returns the scenarios in which a freight handler takes a sample case out of the
+// receiving locker in room A, stands at the bay in room B, and puts it back, on the map built by
+// maps.NewTestMap, and one that begins with nothing to put in. They are run with RoutineScenarios by
+// cmd/simulate -routine.
+func DeliveryScenarios() []Scenario {
+	locker := maps.Tile{Row: 5, Col: 3}
+	steps := func() level.Level {
+		task := func(action world.Action) *world.Task {
+			return &world.Task{Thing: world.InteractableLocker, Action: action, Kind: world.ObjectCase, ByKind: true}
+		}
+
+		return level.Level{
+			Lockers: []maps.Tile{locker},
+			Routines: []world.Routine{{Role: world.RoleFreightHandler, Steps: []world.Step{
+				{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 1000, Task: task(world.ActionRetrieve)}},
+				{Stop: world.Stop{Name: "the bay", Tile: maps.Tile{Row: 4, Col: 9}, DwellMs: 2000}},
+				{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 1000, Task: task(world.ActionStow)}},
+			}}},
+		}
+	}
+
+	stocked := func(ctx *world.World) { ctx.Stock(locker, world.ObjectCase) }
+	handler := func(name string, row, step int) Actor {
+		return Actor{Name: name, Start: maps.TileCenter(row, 3), Role: world.RoleFreightHandler, StartStep: step}
+	}
+
+	return []Scenario{
+		// The case is in the locker at the start, in the handler's hands at the bay, and back
+		{
+			Name: "routine-delivery", Start: maps.TileCenter(2, 8), DurationMs: 60000,
+			Base: steps(), Setup: stocked,
+			Others: []Actor{handler("handler", 4, 0)},
+		},
+
+		// Begun at the step that puts the case in, with nothing to put: the locker refuses, which does
+		// not stall the loop, and the next step takes the case that is there
+		{
+			Name: "routine-delivery-refused", Start: maps.TileCenter(2, 8), DurationMs: 60000,
+			Base: steps(), Setup: stocked,
+			Others: []Actor{handler("handler", 4, 2)},
 		},
 	}
 }

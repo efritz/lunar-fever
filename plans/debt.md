@@ -111,6 +111,7 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
   `-random 10 -crowd 39`, and 81 of 240 with `-random 6 -mixed -crowd 39`, which stand behind an
   idle body or deadlock (a `Wait` or `Hold` npc does not give way, by design), and it has not been
   looked into. A lone npc arrives in all of 20 (`-random 20`).
+- Two npcs told to work at one thing wait on each other for the whole work timeout (60 seconds) when the second stands, as the first leaves, nearer to a doorway than to the thing: the doorway is what is in its reach, so it never asks, and walks to the place again where it began. Seen with two freight handlers sent to the receiving locker of the test map (`routine-delivery`, with a second begun at the same step). A routine whose crowd shares a stop meets it. [explanation/navigation.md](../docs/explanation/navigation.md)
 - The simulator has no way to drive a rover, so there is no rover-door scenario: a driven rover
   through a bay door is a test of the world over the default map
   (`internal/game/world/systems/garage_test.go`).

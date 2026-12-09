@@ -95,6 +95,14 @@ func tell(ctx *world.World, npc entity.Entity, target world.Interactable, order 
 	}
 
 	path.Work.anchor = anchor
+
+	// A walk that is not made does not end, and a target under the npc's feet would be held for
+	// the whole of the work timeout: an npc that is there already asks at once
+	if body, ok := ctx.PhysicsComponentManager.GetComponent(npc); ok && body.Body.Position.Sub(anchor).Len() < ctx.Tuning.Steering.ArrivalRadius {
+		path.Target = nil
+		return true
+	}
+
 	path.Target = &anchor
 
 	return true

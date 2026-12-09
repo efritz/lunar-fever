@@ -365,7 +365,7 @@ the plan to change shape:
 - [x] 2026-12-09: The world has a clock, and the console reads and sets it.
 - [x] 2026-12-09: A routine is data: roles, steps, `Expectation`, and the level places them.
 - [x] 2026-12-09: One role, two standing stops, and the simulator's `-routine` scenarios.
-- [ ] A stop can be worked at (the locker, by `npc.Tell`).
+- [x] 2026-12-09: A stop can be worked at (the locker, by `npc.Tell`).
 - [ ] A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
 - [ ] Routines nest into phases by the clock, and a body that is left has an auto-pilot.
 - [ ] A player can read it: the terminal, `what`, `routine`, `npc handler`.
@@ -410,6 +410,15 @@ What was decided that the plan did not already say, and why, newest last.
   left off, so that one rule serves a click, a fall, a suspicion, and an alarm.
 
 ## Discoveries
+
+- 2026-12-09: A locker told `Put in` with no object named puts in what the npc picked up last
+  (`stowFirst`), which for a handler that carries nothing but its badge is the badge: it was
+  stowed, the npc had no role, and the routine system never saw it again. A task by kind
+  (`Task.ByKind`) names the object (`TellAtSlot`) and is refused with no walk if there is none.
+- 2026-12-09: Two npcs told to work at the same thing can wait out the whole work timeout when the
+  second one's nearest thing is a doorway and not the locker (`InteractableInReachOf`, and the
+  `work` of the movement system walks to the place again). Not fixed here: a line of the debt, and
+  the default map's handlers (milestone 8) are placed so that they do not share a stop at once.
 
 - 2026-12-09: The movement system clears a `Target` only when it ends a walk, so an npc that is
   given a target under its feet keeps it for good. The routine system does not send an npc that is

@@ -206,8 +206,8 @@ func (s *Simulation) Run(scenario Scenario) Result {
 		}
 
 		fork := New(scenario.laidOver(s.level, s.level.TileMap.Clone()), options...)
-		if scenario.Tune != nil {
-			scenario.Tune(&fork.ctx.Tuning)
+		if scenario.Setup != nil {
+			scenario.Setup(fork.ctx)
 		}
 		result := fork.run(scenario)
 		result.Problems = fork.Problems()

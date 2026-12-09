@@ -738,7 +738,7 @@ routine has no time of its own: when its last step is done the first is next. `W
 gives a role its routine, one for each, and refuses one with no steps, a stop on a tile that is not
 floor, a phase of no time, or a stop with a span; `level.Level.Routines` places them, and
 `level.Populate` says of each that is refused. A stop is a tile, and the mesh point is found
-when it is walked to, since a breach builds the mesh again.
+when it is walked to, since a breach builds the mesh again. A stop may carry a `Task`, an action at the thing on its tile (a receiving locker or a terminal, which `AddRoutine` checks is there), that the npc is told to do when it gets there.
 
 What a body is at is its `RoutineComponent`: a cursor with an index for each level of nesting,
 outermost first, which wraps round the steps it is of, and so can say where a body begins
