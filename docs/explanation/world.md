@@ -729,34 +729,43 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   tile, a second player, and a join that the item it names does not hold too: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
   tiles alone and nothing after them, which is all the simulator asks of a map.
 
+## The clock
+
+`World.Clock` is the game milliseconds the update systems have been told, added up from the start
+of the world (`clock.go`). It is the one time that systems share, and the only one that a result
+may depend on: there is no wall clock in the world. It counts less while the game hands the systems
+less time, as the radial menu does ([interaction.md](./interaction.md)). The console's `clock`
+says it, and with cheats sets it (`World.SetClock`).
+
 ## The update
 
 `internal/game/world/systems/systems.go` adds the systems of the world to a manager, and is
 the only place they are listed. The game and the simulator both build their loop with it,
 so a system added there runs in both. In order:
 
-1. Bodies move, and their collisions are resolved.
-2. Health and the rover's blows, which only subscribe here
+1. The clock counts the time the update is handed ([the clock](#the-clock)), so that every system reads the same time.
+2. Bodies move, and their collisions are resolved.
+3. Health and the rover's blows, which only subscribe here
    ([above](#health-and-death)).
-3. The cooldown of every scientist's interaction is counted down
+4. The cooldown of every scientist's interaction is counted down
    ([interaction.md](./interaction.md)), so that the **controllers**, which call `Interact`,
    find it counted for the update: whatever decides from outside the world where bodies go. In
    the game these read the keyboard and mouse. The simulator has none.
-4. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
+5. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
    wall, so that the doors and npcs of the same update meet the base as it now is.
-5. The rover is driven as its driver asked, and carries them.
-6. Doors open for the scientists beside them.
-7. The controlled body infects the scientist that the player chose, once it has been kept in reach
+6. The rover is driven as its driver asked, and carries them.
+7. Doors open for the scientists beside them.
+8. The controlled body infects the scientist that the player chose, once it has been kept in reach
    long enough ([above](#infecting-a-scientist)).
-8. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
+9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
-9. Npcs plan and steer.
-10. Suffocation, once everything has said where each scientist is and who is driving.
-11. Decompression, so that the force on a body is worked out from where the update
+10. Npcs plan and steer.
+11. Suffocation, once everything has said where each scientist is and who is driving.
+12. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
-12. The motes, last: they are carried by the air as decompression left it, and the
+13. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
-13. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
+14. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
     in the update the game ends in, once ([the objective](#the-objective)).
 
 Controllers run after physics and before doors and npcs so that both react in the same

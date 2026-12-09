@@ -18,6 +18,9 @@ import (
 // the world (the keyboard and mouse in the game), run next, so that doors and npcs react in
 // the same update to what they did.
 func Add(manager *system.Manager, ctx *world.World, controllers ...system.System) {
+	// First, so that every system of an update reads the same time
+	manager.Add(world.NewClockSystem(ctx), 0)
+
 	manager.Add(physics.NewMovementSystem(ctx.ComponentManager, ctx.PhysicsCollection, &ctx.EntityMoved), 0)
 	manager.Add(physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.BodyIndex, &ctx.EntitiesCollided), 0)
 	manager.Add(world.NewHealthSystem(ctx), 0)

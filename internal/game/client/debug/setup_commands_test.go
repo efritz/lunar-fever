@@ -269,3 +269,17 @@ func TestSuspectIsRefusedWithoutTheCheats(t *testing.T) {
 	require.True(t, ok)
 	assert.Contains(t, reply, "cheats")
 }
+
+func TestClockSaysTheTimeAndSetsItOnlyWithCheats(t *testing.T) {
+	c := commandsOver(t, 0, 0)
+	assert.Equal(t, "clock 0 ms", say(t, c, "clock"))
+	assert.Contains(t, say(t, c, "clock 5000"), "needs the cheats display")
+	assert.Equal(t, int64(0), c.World.Clock())
+
+	c = cheating(t, 0, 0)
+	assert.Equal(t, "clock 5000 ms", say(t, c, "clock 5000"))
+	assert.Equal(t, int64(5000), c.World.Clock())
+	assert.Contains(t, say(t, c, "clock soon"), "takes a time")
+	assert.Contains(t, say(t, c, "clock -4"), "takes a time")
+	assert.Equal(t, int64(5000), c.World.Clock())
+}

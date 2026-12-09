@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -70,6 +71,24 @@ func runSuspect(c *commandContext, args []string) string {
 	}
 
 	return fmt.Sprintf("suspicion %d", world.Suspicion(c.World, scientist))
+}
+
+// runClock says the clock of the world, and sets it when it is given a time and the cheats are up.
+func runClock(c *commandContext, args []string) string {
+	if len(args) == 0 {
+		return fmt.Sprintf("clock %d ms", c.World.Clock())
+	}
+
+	if !c.Overlay.Shows(client.DebugCheats) {
+		return "clock changes the game when given a time, which needs the cheats display: on cheats"
+	}
+
+	ms, err := strconv.ParseInt(args[0], 10, 64)
+	if len(args) != 1 || err != nil || !c.World.SetClock(ms) {
+		return "clock takes a time in milliseconds, from 0"
+	}
+
+	return fmt.Sprintf("clock %d ms", c.World.Clock())
 }
 
 func runControl(c *commandContext, _ []string) string {

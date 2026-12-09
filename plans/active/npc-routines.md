@@ -361,7 +361,7 @@ the plan to change shape:
 
 ## Progress
 
-- [ ] The world has a clock, and the console reads and sets it.
+- [x] 2026-12-09: The world has a clock, and the console reads and sets it.
 - [ ] A routine is data: roles, steps, `Expectation`, and the level places them.
 - [ ] One role, two standing stops, and the simulator's `-routine` scenarios.
 - [ ] A stop can be worked at (the locker, by `npc.Tell`).

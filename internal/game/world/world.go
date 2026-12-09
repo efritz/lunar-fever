@@ -35,6 +35,9 @@ type World struct {
 	// part of the mesh by its number to see that the numbers have changed.
 	navigation int
 
+	// clock is the game milliseconds the systems have been told, which Clock returns.
+	clock int64
+
 	// Rooms says which room every tile is in, and so which room a body is in.
 	Rooms *rooms.Partition
 
