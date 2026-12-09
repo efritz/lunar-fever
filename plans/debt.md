@@ -80,6 +80,7 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 
 ## Mechanics
 
+- The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.
 - The numbers of what is drawn (`wind` and `streaks` in `effects/shaders/composite.frag.glsl`,
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
 - The ring around a body the player can switch to, and the green of the patient item in the

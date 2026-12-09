@@ -194,5 +194,12 @@ func TestCameraFollowSystemKeepsTheCameraOnThePlayer(t *testing.T) {
 
 	body.Body.Position = math.Vector{X: 340, Y: 260}
 	s.Process(8)
-	assert.InDelta(t, 340, ctx.Camera.Bounds().Center().X, 1e-3, "it moves with them")
+	assert.Greater(t, ctx.Camera.Bounds().Center().X, float32(300), "it moves with them")
+	assert.Less(t, ctx.Camera.Bounds().Center().X, float32(340), "and is a little behind them")
+
+	for range 400 {
+		s.Process(8)
+	}
+	assert.InDelta(t, 340, ctx.Camera.Bounds().Center().X, 1e-2, "and comes to them")
+	assert.InDelta(t, 260, ctx.Camera.Bounds().Center().Y, 1e-2)
 }

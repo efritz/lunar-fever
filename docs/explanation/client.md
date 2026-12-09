@@ -175,11 +175,16 @@ the world's ([world.md](./world.md#the-rover)).
 `internal/game/client/camera_director.go`.
 
 - **The camera follows the player.** On every update the camera follow system
-  (`controls/camera_follow_system.go`) centers the camera on the body the player holds, and
-  nothing pans it: the arrow keys and the space bar do nothing to it, and only the wheel
+  (`controls/camera_follow_system.go`) moves the middle of the view toward the middle of the
+  body the player holds **by a spring** (`cameraSpring`: stiffness `cameraSpringOmega` of 14 radians a
+  second, damping `cameraSpringDamping` of 0.55, worked out in steps of at most 8 ms), so it is a little
+  elastic: a body at its full walking speed is a little under a half a tile ahead of the middle of the
+  view, and one that stops is overshot by an eighth of that, once. The first update after the spring
+  begins, and a body further than ten tiles from the middle of the view, are jumped to. Nothing pans
+  it: the arrow keys and the space bar do nothing to it, and only the wheel
   zooms. When the player moves into another body it hears `EntityPossessed` and has the
   director ease the camera to that body over 600 milliseconds, and does not follow until the
-  ease is over.
+  ease is over, when the spring begins again at the body, at rest.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
   Today only a breach shakes it.
