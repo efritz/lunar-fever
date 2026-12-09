@@ -15,6 +15,10 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Rooms and the mesh
 
+- Nothing stops a body at the edge of the map: a rover driven off it, or a body that a burst carries
+  through a hole in the hull, goes on over the regolith for good, and a scientist there has no
+  air. Nothing returns a rover that is lost, and the body index finds a body outside the map only
+  slowly. [explanation/world.md](../docs/explanation/world.md#what-is-in-it)
 - A breach beside a large room of the mesh builds all of that room again: 6 ms for the wall
   between the gallery and the hub of the default map. 56% of the 3.4 MB it allocates is
   polygol's `Difference`, which `subtract` calls for each bound, and less than a room cannot be

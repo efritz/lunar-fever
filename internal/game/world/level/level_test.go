@@ -85,7 +85,7 @@ func TestPopulate(t *testing.T) {
 	for _, entity := range walls {
 		component, ok := ctx.PhysicsComponentManager.GetComponent(entity)
 		require.True(t, ok)
-		assert.Contains(t, []string{constants.KindWall, constants.KindDoor, constants.KindBench, constants.KindBoundary}, component.Body.Name)
+		assert.Contains(t, []string{constants.KindWall, constants.KindDoor, constants.KindBench}, component.Body.Name)
 	}
 	assert.NotEmpty(t, walls)
 

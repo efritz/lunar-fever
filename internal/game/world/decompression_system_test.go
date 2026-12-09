@@ -184,11 +184,9 @@ func TestABodyIsPushedClearOfAHoleAtTheEdgeOfTheMap(t *testing.T) {
 		"east":  {1, 2, maps.EastEdge},
 	} {
 		t.Run(name, func(t *testing.T) {
-			// The boundary stands well out, so the air has the room to carry the body past the
-			// edge of the map that the hole is in
-			tuning := world.DefaultTuning()
-			tuning.Boundary.MarginUnits = 4 * 64
-			scene := openWorld(3, world.WithTuning(tuning))
+			// Past the edge of the map is the regolith, so the air has the room to carry the body
+			// past the edge of the map that the hole is in
+			scene := openWorld(3)
 			body := scene.AddNpc(maps.TileCenter(1, 1)).Body()
 
 			require.True(t, world.Breach(scene.World, hole.row, hole.col, hole.edge))

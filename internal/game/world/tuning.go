@@ -15,7 +15,7 @@ import (
 // A number that tunes the world is a field of a group of this struct, and a feature that adds
 // one adds it here. The groups so far are the motes, which are the package motes' own, the
 // body's, the rover's (RoverTuning, in rover.go), the air's, which is the package air's own,
-// the fixtures' (FixtureTuning, in locker.go), and those of how an npc moves (npc_tuning.go), the rover door's (RoverDoorTuning), and where the world ends (BoundaryTuning). The rest of the world's numbers are constants
+// the fixtures' (FixtureTuning, in locker.go), and those of how an npc moves (npc_tuning.go), the rover door's (RoverDoorTuning). The rest of the world's numbers are constants
 // that are moved here in turn.
 type Tuning struct {
 	Motes motes.Tuning
@@ -36,9 +36,6 @@ type Tuning struct {
 
 	// RoverDoor is how long a rover door takes from one state to the next (rover_door.go).
 	RoverDoor RoverDoorTuning
-
-	// Boundary is where the world ends past the edge of the map (boundary.go).
-	Boundary BoundaryTuning
 
 	// Suit is the air in a space suit (suit.go).
 	Suit SuitTuning
@@ -86,7 +83,7 @@ func DefaultTuning() Tuning {
 		Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning(), Fixtures: DefaultFixtureTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
-		RoverDoor: DefaultRoverDoorTuning(), Boundary: DefaultBoundaryTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(),
+		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(),
 	}
 }
 

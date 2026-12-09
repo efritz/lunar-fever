@@ -200,7 +200,7 @@ func TestEachRoverDrivesOutOfItsBayAndParksAgain(t *testing.T) {
 		d.drive(1, d.fixed(1), func() bool { return d.heading() > stdmath.Pi-0.05 })
 		d.stop()
 		mapEdge := float32(d.ctx.TileMap.Height() * constants.TileSize)
-		assert.Less(t, d.southmost, mapEdge-constants.TileSize/2, "rover %d turned without reaching the boundary", i)
+		assert.Less(t, d.southmost, mapEdge-constants.TileSize/2, "rover %d turned without reaching the edge of the map", i)
 
 		// Back in: to a point three tiles from the doors, square to them, where the switch
 		// outside is in reach, and open them from there

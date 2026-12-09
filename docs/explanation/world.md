@@ -73,14 +73,11 @@ The things, what makes each, and the components each carries are a table in
   `level.builder.furnishOperations` and the three that follow it. These are furniture, solid and
   with no state: the locker and the terminal that are worked at are items of their own
   ([below](#items-on-a-map)), and are not the locker and console of the tile map.
-- **The map has a boundary**: four static bodies of a tile's thickness, named for
-  `KindBoundary`, outside its edges (`boundary.go`), made last by `CreateMapBodies`. Past the
-  floor is the regolith, which has no edge of its own (the render draws it to wherever the
-  camera looks), so without them a rover or a scientist that reached the open ground drove on
-  for good. Nothing goes through them, a rover that is driven at one stops against it, and
-  they are not drawn. They stand `Tuning.Boundary.MarginUnits` past the edge of the map (0, the
-  edge itself), read when the bodies are made. The map is the world, so a level that wants
-  more regolith is a bigger map. Tested in `systems/map_edge_test.go`.
+- **The regolith has no edge.** Past the floor of the map nothing stops a body: the render draws
+  the ground to wherever the camera looks, a rover driven off the map drives on for good, and a
+  scientist, or a body that a burst carries through a hole in the hull, goes on into the open
+  ground (with no air, so a scientist with no suit dies of it). The body index finds a body outside
+  the map, only less quickly. Tested in `systems/map_edge_test.go`.
 - Bodies are built from the sizes in `internal/constants`, and so is the inset of the
   navigation mesh. A body built from a literal of its own would stop fitting the mesh
   without anything failing. The rover is the one body with sizes of its own
@@ -454,8 +451,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
   [navigation.md](./navigation.md) names the paths of. `RoverDoor` is how long a rover door
-  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)), and `Boundary` is how far past the edge of the map the
-  world ends (`MarginUnits`, 0, [what is in it](#what-is-in-it)). Every number that tunes the world is
+  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)). Every number that tunes the world is
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.

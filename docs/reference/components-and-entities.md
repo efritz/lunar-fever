@@ -41,7 +41,6 @@ What each is, how it is built, and what it behaves like is in
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
 | a door     | `world.CreateMapBodies` | door              | physics, door                                 |
 | a fixture  | `world.CreateMapBodies` | bench             | physics                                       |
-| the boundary | `world.CreateMapBodies` | boundary        | physics                                       |
 | an object  | `world.CreateObject`    | object            | physics, object                               |
 
 The player is a role of one body at a time: `world.Possess` moves the tag and the interaction
