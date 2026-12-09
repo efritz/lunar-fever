@@ -46,6 +46,9 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
   npc is a scientist, and is held by a test with roles made for it. A wary npc looks the same
   whether it saw the player or a neighbor watch, so a player cannot tell which.
   [explanation/world.md](../docs/explanation/world.md#suspicion)
+- The wider cone of a wary npc (`WarySightHalfAngle`) is not drawn, so a player is seen from the side by
+  an npc that looks no different from a calm one but for its ring, and `WarySightHalfAngle` is
+  chosen and not tuned. [explanation/world.md](../docs/explanation/world.md#suspicion)
 - The mark is held by tests of its pure parts (`suspicionMarkAt`, `arcPoints`), since a render
   system needs a GL context. `render/suspicion_test.go`
 - A watcher stands where it is, which makes it easier to infect, and `NpcAlerted` has no sound. The

@@ -246,8 +246,9 @@ makes untrue. What a page says of work that is not built yet is nothing.
    milestone 8 and not with it, so that spread is tuned against one cone first. Checks: a table
    test that a body at 120 degrees to the side is seen by an npc at `WaryAt` and not by one
    below it, that a watcher is seen by a wary npc from that side, and the simulator's
-   `looks-away` and `hidden` scenarios (npcs with no suspicion at the start) do not change; a
-   debt line says that the cone is not shown, if the playtest cannot tell why an npc saw.
+   `walks`, `runs`, `charge`, and `hidden` scenarios do not change (`looks-away` does: the npc turned
+   away, wary by spread, catches the run from the side); a debt line says that the cone is not
+   shown, which is true now and is struck if the playtest can tell why an npc saw.
 10. **Out of role (waits for the routines draft).** The signal the goal is named for: a body
    that is not doing what its role does, or is not where its role goes. This is not built
    from today's code, since `RoleOf` is `RoleScientist` for everyone; it is written as one
@@ -303,7 +304,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: The player can see it, with no number.
 - [x] 2026-12-09: A witness of the act.
 - [x] 2026-12-09: It spreads to the near.
-- [ ] A wary npc sees in a wider cone.
+- [x] 2026-12-09: A wary npc sees in a wider cone.
 - [ ] Out of role (waits for the routines draft).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 

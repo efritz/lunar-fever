@@ -356,7 +356,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   none, and `world.Watching(ctx, e)` returns the body an npc watches, if it does.
 - The numbers are `Tuning.Suspicion` (`SuspicionTuning`): `WaryAt` (200 points, from which an npc
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
-  it falls to before it goes on, `SightReach` (5 tiles) and `SightHalfAngle` (100 degrees),
+  it falls to before it goes on, `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
   `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), and `FallPerSecond` (130), and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
@@ -364,7 +364,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the
   wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) **carrying a charge**, or **infecting** (the infection under way, `World.Infecting`, is the subject's), and a signal
   that is shown adds its rate. The scientist being infected is exempt from the last: it is being infected, and an npc that is infected is no observer from then on. Only if one is shown does each npc ask whether it sees the body
-  (`World.Sees`, with `SightReach` and `SightHalfAngle`); a **witness** gains the sum of the
+  (`World.Sees`, with `SightReach` and the cone: `SightHalfAngle`, or `WarySightHalfAngle` for an npc that began the update at or above `WaryAt`, since a wary npc is alert and looks around); a **witness** gains the sum of the
   rates in points per second times the milliseconds of the update, and an npc that is not a
   witness, or sees nothing wrong, falls at `FallPerSecond`. An infected, fallen, or controlled
   scientist keeps none. The levels are integers on the components, the scientists are walked in
@@ -372,7 +372,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   levels at any length of step. A world with no controlled body raises nothing, and levels fall.
 - **Suspicion spreads from a watcher to the npcs that see it.** An npc that is not watching does
   one thing in an update, the first that applies: it rises by what it sees the subject do (above), or it
-  sees a watcher within `SpreadReach` (`World.Sees`, with the cone of `SightHalfAngle`) and rises by
+  sees a watcher within `SpreadReach` (`World.Sees`, with the cone of the npc, above) and rises by
   `SpreadPerSecond`, or it falls. **Spread replaces the fall**: an npc that sees a watcher does not
   fall, so the rate means what it says whatever `FallPerSecond` is. It raises a level to `SpreadCap` (400, below
   `WatchAt`) and no higher, and holds a level that is at or above it, so spread alone makes an npc wary

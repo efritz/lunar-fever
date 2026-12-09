@@ -76,9 +76,12 @@ func TestOfTwoNpcsOnlyTheOneThatLooksAtTheRunnerWatchesAndTheOtherIsMadeWaryByIt
 	assert.Positive(t, recordOf(t, result, "npc").PeakPoints)
 	assert.GreaterOrEqual(t, recordOf(t, result, "npc").WatchAtMs, int64(0))
 
-	// It sees nothing of the run, and sees its neighbor watch: wary, by spread, and no further
+	// It sees nothing of the run while it is calm, and sees its neighbor watch: wary, by spread. Wary,
+	// it looks around, and catches the run from the end of the row, where the runner is 124 degrees
+	// from the way it faces: a little above the cap, and never to the watch
 	away := recordOf(t, result, "away")
-	assert.Equal(t, tuning.SpreadCap, away.PeakPoints)
+	assert.Greater(t, away.PeakPoints, tuning.SpreadCap)
+	assert.Less(t, away.PeakPoints, tuning.WatchAt)
 	assert.Equal(t, int64(-1), away.WatchAtMs)
 }
 

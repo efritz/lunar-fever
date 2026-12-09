@@ -18,9 +18,12 @@ type SuspicionTuning struct {
 	CalmAt  int64
 
 	// SightReach is how far an npc sees a body, in units, and SightHalfAngle how far to either
-	// side of the way it faces, in radians. A body behind an npc is not seen.
-	SightReach     float32
-	SightHalfAngle float32
+	// side of the way it faces, in radians. A body behind an npc is not seen. WarySightHalfAngle is
+	// the half angle of an npc that is wary (at or above WaryAt): it is alert, and looks around, so
+	// it sees from further to the side.
+	SightReach         float32
+	SightHalfAngle     float32
+	WarySightHalfAngle float32
 
 	// SpreadReach is how far from a watching npc another npc that sees it is made wary, in units,
 	// and SpreadPerSecond the points a second that raises it by. SpreadCap is the most that
@@ -61,8 +64,9 @@ func DefaultSuspicionTuning() SuspicionTuning {
 		WatchAt: 800,
 		CalmAt:  300,
 
-		SightReach:     5 * 64,
-		SightHalfAngle: 100 * stdmath.Pi / 180,
+		SightReach:         5 * 64,
+		SightHalfAngle:     100 * stdmath.Pi / 180,
+		WarySightHalfAngle: 140 * stdmath.Pi / 180,
 
 		SpreadReach:     4 * 64,
 		SpreadPerSecond: 100,

@@ -36,7 +36,7 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 121, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, of the boundary, of the suit, and of suspicion")
+	assert.Len(t, lines, 122, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, of the boundary, of the suit, and of suspicion")
 	assert.Equal(t, "motes.dust_density = 0", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[27])
@@ -48,11 +48,11 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "fixtures.locker_capacity = 8", lines[52])
 	assert.Equal(t, "fixtures.rack_capacity = 4", lines[53])
 	assert.Equal(t, "steering.desired_speed = 0.15", lines[54])
-	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-20])
-	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-18])
-	assert.Equal(t, "boundary.margin_units = 0", lines[len(lines)-17])
-	assert.Equal(t, "suit.oxygen_ms = 120000", lines[len(lines)-16])
-	assert.Equal(t, "suspicion.wary_at = 200", lines[len(lines)-15])
+	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-21])
+	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-19])
+	assert.Equal(t, "boundary.margin_units = 0", lines[len(lines)-18])
+	assert.Equal(t, "suit.oxygen_ms = 120000", lines[len(lines)-17])
+	assert.Equal(t, "suspicion.wary_at = 200", lines[len(lines)-16])
 	assert.Equal(t, "suspicion.fall_per_second = 130", lines[len(lines)-1])
 }
 

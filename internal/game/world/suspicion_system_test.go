@@ -309,3 +309,54 @@ func TestAnNpcIsAlertedForTheSignalThatRaisedItTheMost(t *testing.T) {
 	require.Len(t, alerted, 2)
 	assert.Equal(t, CauseNone, alerted[1].Cause)
 }
+
+// toTheSide puts the player 100 units from the observer, 120 degrees to one side of the way the
+// observer faces, which is up: outside the cone of a calm npc and inside that of a wary one.
+func (s *suspicionScene) toTheSide() {
+	s.put(s.observer, maps.TileCenter(4, 3))
+	facing(s.t, s.ctx, s.observer, maps.TileCenter(4, 3).Add(math.Vector{X: 0, Y: -100}))
+	s.put(s.player, maps.TileCenter(4, 3).Add(math.Vector{X: 86.6, Y: 50}))
+	s.ctx.BodyIndex.Refresh()
+}
+
+func TestAWaryNpcSeesFromFurtherToTheSideThanACalmOne(t *testing.T) {
+	tuning := DefaultSuspicionTuning()
+	require.Less(t, tuning.SightHalfAngle, float32(120*3.14159265/180))
+	require.Greater(t, tuning.WarySightHalfAngle, float32(120*3.14159265/180))
+
+	calm := newSuspicionScene(t)
+	calm.toTheSide()
+	calm.move(0.4)
+	calm.run(2000, constants.StepMs)
+	assert.Zero(t, calm.level(), "a calm npc does not see a run at its side")
+
+	wary := newSuspicionScene(t)
+	wary.toTheSide()
+	require.True(t, SetSuspicion(wary.ctx, wary.observer, tuning.WaryAt))
+	wary.move(0.4)
+	wary.run(1000, constants.StepMs)
+	assert.Equal(t, (tuning.WaryAt+tuning.RunningPerSecond)*1000, wary.level(), "a wary one does, and rises at the rate")
+
+	below := newSuspicionScene(t)
+	below.toTheSide()
+	require.True(t, SetSuspicion(below.ctx, below.observer, tuning.WaryAt-1))
+	below.move(0.4)
+	below.run(1000, constants.StepMs)
+	assert.Equal(t, (tuning.WaryAt-1)*1000-tuning.FallPerSecond*1000, max(below.level(), 0), "one below it does not, and falls")
+}
+
+// The watcher is 100 units from the npc, 120 degrees to its left, since the npc faces up.
+func TestAWaryNpcSeesAWatcherFromTheSideAndACalmOneDoesNot(t *testing.T) {
+	tuning := DefaultSuspicionTuning()
+
+	calm := newSpreadScene(t)
+	calmNpc := calm.npcAt(maps.TileCenter(5, 1).Add(math.Vector{X: 86.6, Y: -50}), math.Vector{X: 0, Y: -1})
+	calm.runHolding(1000)
+	assert.Zero(t, calm.levelOf(calmNpc), "a watcher at the side of a calm npc is not seen")
+
+	wary := newSpreadScene(t)
+	waryNpc := wary.npcAt(maps.TileCenter(5, 1).Add(math.Vector{X: 86.6, Y: -50}), math.Vector{X: 0, Y: -1})
+	require.True(t, SetSuspicion(wary.ctx, waryNpc, tuning.WaryAt))
+	wary.runHolding(1000)
+	assert.Equal(t, (tuning.WaryAt+tuning.SpreadPerSecond)*1000, wary.levelOf(waryNpc), "and by a wary one it is")
+}

@@ -177,11 +177,12 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 		// An npc does one thing in an update, the first that applies: it rises by what it sees the
 		// subject do, or it rises by spread from a watcher it sees, or it falls
-		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, s.Tuning.Suspicion.SightHalfAngle)
+		cone := s.coneOf(component)
+		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, cone)
 		switch {
 		case witness:
 			component.Level = min(component.Level+rise*elapsedMs, SuspicionMax*thousandths)
-		case !component.Watching && s.spreadTo(observer, component, elapsedMs):
+		case !component.Watching && s.spreadTo(observer, component, cone, elapsedMs):
 			cause = CauseNone
 		default:
 			component.Level = max(component.Level-s.Tuning.Suspicion.FallPerSecond*elapsedMs, 0)
@@ -190,6 +191,16 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 		s.watch(observer, component, subject, hasSubject, cause)
 	}
+}
+
+// coneOf returns the half angle an npc sees in, by the level it has at the start of the update: the
+// wider one of a wary npc, or the ordinary one of a calm npc.
+func (s *suspicionSystem) coneOf(component *SuspicionComponent) float32 {
+	if component.Level >= s.Tuning.Suspicion.WaryAt*thousandths {
+		return s.Tuning.Suspicion.WarySightHalfAngle
+	}
+
+	return s.Tuning.Suspicion.SightHalfAngle
 }
 
 // gatherWatchers notes the npcs that are watching, and are up and not infected, at the start of an
@@ -211,7 +222,7 @@ func (s *suspicionSystem) gatherWatchers(hasSubject bool) {
 // in its sight, which keeps it from falling. The most that any one raises it by is what it gains:
 // SpreadPerSecond, and CoworkerFactor times that for one with its own role, which is seen from further
 // off. Spread raises a level to SpreadCap and no higher, and holds a level that is there already.
-func (s *suspicionSystem) spreadTo(observer entity.Entity, component *SuspicionComponent, elapsedMs int64) bool {
+func (s *suspicionSystem) spreadTo(observer entity.Entity, component *SuspicionComponent, cone float32, elapsedMs int64) bool {
 	if len(s.watchers) == 0 {
 		return false
 	}
@@ -245,7 +256,7 @@ func (s *suspicionSystem) spreadTo(observer entity.Entity, component *SuspicionC
 			continue
 		}
 
-		if s.Sees(observer, watcher, reach, tuning.SightHalfAngle) {
+		if s.Sees(observer, watcher, reach, cone) {
 			rate = perSecond
 		}
 	}
