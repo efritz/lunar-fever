@@ -69,11 +69,17 @@ func (s *npcMovementSystem) onPossessed(e world.EntityPossessedEvent) {
 		path.Reset()
 	}
 
+	// The body that is entered is the player's: it keeps no auto-pilot
+	world.TakeAutopilot(s.World, e.To)
+
 	if path, ok := s.PathfindingComponentManager.GetComponent(e.From); ok {
 		path.Reset()
 	} else {
 		s.PathfindingComponentManager.AddComponent(e.From, newPathfindingComponent(BehaviorReroute))
 	}
+
+	// The body that was left does not stand where it was left
+	world.GiveAutopilot(s.World, e.From)
 }
 
 func newMovementSystem(ctx *world.World) *npcMovementSystem {

@@ -33,7 +33,13 @@ func NewRoutineSystem(ctx *world.World) system.System {
 func (s *routineSystem) Process(elapsedMs int64) {
 	for _, e := range s.NpcCollection.Entities() {
 		routine, ok := s.RoutineComponentManager.GetComponent(e)
-		if !ok || s.Fallen(e) || s.Infected(e) {
+		if !ok || s.Fallen(e) {
+			continue
+		}
+
+		// An infected npc is the fever's, and keeps no human's loop: only the auto-pilot that it
+		// was given when the player left it
+		if s.Infected(e) && routine.Own == nil {
 			continue
 		}
 
@@ -41,12 +47,7 @@ func (s *routineSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		role, ok := world.RoleOf(s.World, e)
-		if !ok {
-			continue
-		}
-
-		keep, ok := s.RoutineOf(role)
+		keep, ok := s.RoutineFor(e)
 		if !ok {
 			continue
 		}
@@ -59,6 +60,11 @@ func (s *routineSystem) Process(elapsedMs int64) {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e)
 		if !ok {
 			continue
+		}
+
+		// A schedule moves an npc to the phase that the clock is at, and what it was sent to is let go
+		if routine.FollowClock(keep, s.Clock()) && path.Target == &routine.Target {
+			path.Target = nil
 		}
 
 		s.step(e, keep, routine, path, physicsComponent.Body.Position, elapsedMs)

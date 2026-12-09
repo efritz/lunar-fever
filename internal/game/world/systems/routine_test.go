@@ -139,3 +139,105 @@ func TestAClickOrdersTheInfectedAndLeavesTheHumansToTheirRoutines(t *testing.T) 
 	npc.SendTo(scene.World, target)
 	require.NotNil(t, human.Path.Target, "the console herds every npc")
 }
+
+// scheduleScene is a handler whose routine is a schedule: a day of two stops that holds for twenty
+// seconds of the clock, and a night of one that holds for ten.
+func scheduleScene(t *testing.T) (*worldtest.Scene, *worldtest.Actor, *world.RoutineComponent) {
+	t.Helper()
+
+	scene := worldtest.NewTestMapScene()
+	day := &world.Routine{Steps: []world.Step{{Stop: routineA}, {Stop: routineB}}}
+	night := &world.Routine{Steps: []world.Step{{Stop: routineC}}}
+	require.NoError(t, scene.World.AddRoutine(world.Routine{Role: world.RoleFreightHandler, Steps: []world.Step{
+		{Routine: day, SpanMs: 20_000},
+		{Routine: night, SpanMs: 10_000},
+	}}))
+
+	entity := npc.Create(scene.World, npc.Spawn{Position: maps.TileCenter(routineA.Tile.Row, routineA.Tile.Col+1), Role: world.RoleFreightHandler})
+	actor := &worldtest.Actor{Entity: entity}
+	actor.Component, _ = scene.World.PhysicsComponentManager.GetComponent(entity)
+	actor.Path, _ = npc.NewComponents(scene.World).GetComponent(entity)
+
+	component, ok := scene.World.RoutineComponentManager.GetComponent(entity)
+	require.True(t, ok)
+
+	return scene, actor, component
+}
+
+func TestAScheduleMovesEveryNpcToTheLoopOfThePhaseTheClockIsAt(t *testing.T) {
+	scene, actor, routine := scheduleScene(t)
+
+	scene.Run(1000)
+	assert.Equal(t, 0, routine.Cursor[0], "the day")
+
+	require.True(t, scene.World.SetClock(20_500))
+	scene.Run(200)
+	require.Equal(t, 1, routine.Cursor[0], "the clock is at the night")
+	expected, ok := world.Expectation(scene.World, actor.Entity)
+	require.True(t, ok)
+	assert.Equal(t, routineC, expected.Stop)
+
+	scene.Run(8000)
+	assert.Less(t, actor.Body().Position.Sub(maps.TileCenter(routineC.Tile.Row, routineC.Tile.Col)).Len(), float32(60), "it has walked to the stop of the night")
+
+	// The day comes round again, and it begins at the head of the loop
+	require.True(t, scene.World.SetClock(30_100))
+	scene.Run(200)
+	assert.Equal(t, []int{0}, routine.Cursor[:1])
+	expected, _ = world.Expectation(scene.World, actor.Entity)
+	assert.Equal(t, routineA, expected.Stop)
+}
+
+func TestANestedScheduleFollowsTheClockAtEveryLevel(t *testing.T) {
+	schedule := &world.Routine{Steps: []world.Step{
+		{Routine: &world.Routine{Steps: []world.Step{
+			{Routine: &world.Routine{Steps: []world.Step{{Stop: routineA}}}, SpanMs: 100},
+			{Routine: &world.Routine{Steps: []world.Step{{Stop: routineB}}}, SpanMs: 300},
+		}}, SpanMs: 400},
+		{Routine: &world.Routine{Steps: []world.Step{{Stop: routineC}}}, SpanMs: 600},
+	}}
+	component := &world.RoutineComponent{}
+
+	assert.True(t, component.FollowClock(schedule, 150))
+	assert.Equal(t, []int{0, 1}, component.Cursor, "the first phase of the first level, and its second")
+	assert.False(t, component.FollowClock(schedule, 399))
+	assert.True(t, component.FollowClock(schedule, 400))
+	assert.Equal(t, []int{1}, component.Cursor)
+	assert.True(t, component.FollowClock(schedule, 1050))
+	assert.Equal(t, []int{0, 0}, component.Cursor, "round again, in the first of the first")
+}
+
+func TestABodyThePlayerLeavesKeepsAnAutopilotAndTheOneItEntersKeepsNone(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	player := world.CreatePlayer(ctx, maps.TileCenter(3, 2))
+	require.True(t, world.Infect(ctx, player))
+	other := scene.AddNpc(maps.TileCenter(3, 4))
+	require.True(t, world.Infect(ctx, other.Entity))
+
+	require.True(t, world.Possess(ctx, player, other.Entity))
+
+	left, ok := ctx.RoutineComponentManager.GetComponent(player)
+	require.True(t, ok, "the body that was left has a routine of its own")
+	require.NotNil(t, left.Own)
+	assert.Greater(t, len(left.Own.Steps), 1)
+
+	start := ctx.PhysicsComponentManager
+	body, _ := start.GetComponent(player)
+	from := body.Body.Position
+
+	scene.Run(30_000)
+	assert.Greater(t, left.Taken, int64(2), "it goes round, and does not stand where it was left")
+	assert.NotEqual(t, from, body.Body.Position)
+
+	if entered, ok := ctx.RoutineComponentManager.GetComponent(other.Entity); ok {
+		assert.Nil(t, entered.Own, "the body the player holds keeps no autopilot")
+	}
+
+	// Taking the body again ends it
+	require.True(t, world.Possess(ctx, other.Entity, player))
+	assert.Nil(t, left.Own)
+	_, ok = world.Expectation(ctx, player)
+	assert.False(t, ok)
+}

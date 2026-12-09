@@ -754,7 +754,16 @@ the stop of its step, stands it there for the dwell, and moves its cursor on, a 
 taken being tried again and then given up ([navigation.md](./navigation.md)). It is added after the
 suspicion system and before the npcs move. `Tuning.Routines` holds `AtStopRadius` (48 units), `RetryMs`
 (1 second), `GiveUpMs` (2 minutes), and `ResumeMs` (3 seconds). An npc is never late: nothing but its own steps moves its
-cursor.
+cursor, but for the clock, which a **schedule** reads: a routine whose steps are all phases holds
+each for its `SpanMs` of the clock and goes round (`RoutineComponent.FollowClock`, each update, at
+every level of nesting), and an npc whose phase has changed is begun afresh at the head of the new
+phase's loop. A routine holds phases or stops, and not both (`AddRoutine` refuses it).
+
+**A body the player leaves keeps an auto-pilot**, a routine of its own (`RoutineComponent.Own`,
+`world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
+tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
+not stand where it was left. It is a placeholder, data like any routine, and the body that the player
+enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one.
 
 ## The clock
 
