@@ -107,6 +107,14 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 		}
 	}
 
+	if role, ok := world.RoleOf(w, scientist); ok {
+		if expected, ok := world.Expectation(w, scientist); ok {
+			facts = append(facts, fmt.Sprintf("%s, at %s, then %s", strings.ToLower(role.Name()), expected.Stop.Name, expected.Next.Name))
+		} else if role != world.RoleScientist {
+			facts = append(facts, strings.ToLower(role.Name()))
+		}
+	}
+
 	if _, worn := world.WearsSuit(w, scientist); worn {
 		if world.Sealed(w, scientist) {
 			facts = append(facts, "suit sealed")

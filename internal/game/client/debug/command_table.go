@@ -41,6 +41,7 @@ func commandTable() []command {
 		{Name: "infect", Usage: "infect", Help: "infect the scientist at the mouse", Changes: true, Run: runInfect},
 		{Name: "suspect", Usage: "suspect <points>", Help: "set the suspicion of the scientist at the mouse, from 0 to 1000: it watches the body you hold from 800", Changes: true, Run: runSuspect},
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
+		{Name: "routine", Usage: "routine", Help: "where the routine of the scientist at the mouse is: its role, the step it is at and the next, and whether it is held off", Run: runRoutine},
 		{Name: "send", Usage: "send", Help: "send every npc, infected or not, to the mouse, as a click sends the infected ones", Changes: true, Run: runSend},
 		{Name: "clock", Usage: "clock [ms]", Help: "say the world's clock, in game milliseconds; with a number, set it (needs cheats)", Run: runClock},
 		{Name: "give", Usage: "give <kind>", Help: "put an object of a kind in the inventory of the body you hold", Changes: true, Run: runGive},
@@ -50,7 +51,7 @@ func commandTable() []command {
 		{Name: "unload", Usage: "unload", Help: "set the crate loaded last down beside the rover at the mouse", Changes: true, Run: runUnload},
 		{Name: "empty", Usage: "empty", Help: "take all the air from the room at the mouse", Changes: true, Run: runEmpty},
 		{Name: "fill", Usage: "fill", Help: "fill the room at the mouse with air", Changes: true, Run: runFill},
-		{Name: "npc", Usage: "npc [infected]", Help: "put an npc at the mouse", Changes: true, Run: runNpc},
+		{Name: "npc", Usage: "npc [infected] [role]", Help: "put an npc at the mouse, infected, and of a role (handler) that keeps its routine from its first step", Changes: true, Run: runNpc},
 		{Name: "bay", Usage: "bay [open|close]", Help: "open or shut the rover door at the mouse as its switch does, and say its state", Changes: true, Run: runBay},
 		{Name: "help", Usage: "help", Help: "this", Run: runHelp},
 	}

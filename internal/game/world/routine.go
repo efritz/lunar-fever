@@ -536,3 +536,19 @@ func TakeAutopilot(ctx *World, body entity.Entity) {
 		component.Broken, component.BrokenMs, component.InterruptedMs = false, 0, 0
 	}
 }
+
+// heldAt returns where the body the player holds is in its routine, if it is of a role: the step it
+// is at and the one after it.
+func (w *World) heldAt(role Role) (Expected, bool) {
+	held, ok := w.Controlled()
+	if !ok {
+		return Expected{}, false
+	}
+
+	heldRole, ok := RoleOf(w, held)
+	if !ok || heldRole != role {
+		return Expected{}, false
+	}
+
+	return Expectation(w, held)
+}

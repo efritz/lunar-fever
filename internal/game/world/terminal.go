@@ -73,7 +73,12 @@ func RoleListing(ctx *World) []string {
 
 	var lines []string
 	for _, role := range Roles() {
-		lines = append(lines, fmt.Sprintf("%s: %d in the base, goes %s", role.Name(), counts[role], ctx.Where(role)))
+		line := fmt.Sprintf("%s: %d in the base, goes %s", role.Name(), counts[role], ctx.Where(role))
+		if held, ok := ctx.heldAt(role); ok {
+			line += fmt.Sprintf("; you are at %s, and then %s", held.Stop.Name, held.Next.Name)
+		}
+
+		lines = append(lines, line)
 	}
 
 	return lines

@@ -339,23 +339,93 @@ func setPressure(c *commandContext, pressure float32, done string) string {
 
 func runNpc(c *commandContext, args []string) string {
 	infected := false
-	switch {
-	case len(args) == 0:
-	case len(args) == 1 && args[0] == "infected":
-		infected = true
-	default:
-		return "npc takes nothing, or infected"
+	role := world.RoleScientist
+
+	for _, arg := range args {
+		if arg == "infected" {
+			infected = true
+			continue
+		}
+
+		named, ok := roleNamed(arg)
+		if !ok {
+			return "npc takes nothing, infected, or a role: " + roleNames()
+		}
+
+		role = named
 	}
 
 	if c.World.Rooms.AtPoint(c.Mouse) == rooms.Outside {
 		return "no room at the mouse to stand an npc in"
 	}
 
-	npc.Create(c.World, npc.Spawn{Position: c.Mouse, Infected: infected})
+	npc.Create(c.World, npc.Spawn{Position: c.Mouse, Infected: infected, Role: role})
 
-	if infected {
-		return "an infected npc"
+	name := "an npc"
+	if role != world.RoleScientist {
+		name = "a " + strings.ToLower(role.Name())
 	}
 
-	return "an npc"
+	if infected {
+		name = "an infected " + strings.TrimPrefix(strings.TrimPrefix(name, "an "), "a ")
+	}
+
+	return name
+}
+
+// roleNamed returns the role that a word names: the whole name of a role, or a word of it, in any
+// case, other than the scientist's, which is what an npc is with no word.
+func roleNamed(word string) (world.Role, bool) {
+	for _, role := range world.Roles() {
+		if role == world.RoleScientist {
+			continue
+		}
+
+		for _, part := range strings.Fields(strings.ToLower(role.Name())) {
+			if part == strings.ToLower(word) || strings.HasPrefix(part, strings.ToLower(word)) && len(word) >= 3 {
+				return role, true
+			}
+		}
+	}
+
+	return 0, false
+}
+
+// roleNames lists the words that npc takes for a role.
+func roleNames() string {
+	var names []string
+	for _, role := range world.Roles() {
+		if role != world.RoleScientist {
+			names = append(names, strings.ToLower(role.Name()))
+		}
+	}
+
+	return strings.Join(names, ", ")
+}
+
+// runRoutine says where the routine of the scientist at the mouse is.
+func runRoutine(c *commandContext, _ []string) string {
+	scientist, ok := nearestScientist(c)
+	if !ok {
+		return "no scientist near the mouse"
+	}
+
+	expected, ok := world.Expectation(c.World, scientist)
+	if !ok {
+		return "that scientist keeps no routine"
+	}
+
+	component, _ := c.World.RoutineComponentManager.GetComponent(scientist) //nolint:component_lookup // Expectation found it
+	reply := fmt.Sprintf("at %s (%.0f units from it), then %s; %d steps taken", expected.Stop.Name, expected.Distance, expected.Next.Name, component.Taken)
+
+	switch {
+	case component.Own != nil:
+		reply += "; on auto-pilot"
+	case component.InterruptedMs > 0:
+		reply += fmt.Sprintf("; held off for %d ms more", component.InterruptedMs)
+	case component.Broken:
+		reply += "; broken off by an order, and resets when it has none for a while"
+	}
+
+	return reply
 }

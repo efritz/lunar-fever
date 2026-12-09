@@ -147,7 +147,10 @@ everything that does not need a window, so it is tested without one:
   many scientists alive carry a badge that names it, and where it goes) over the window, in the
   corner (`render/terminal_hud_render_system.go`), until the player is out of reach of it
   (`world.TerminalReading`). An npc that looks up changes nothing the player sees. A role with a routine goes to the
-  names of its stops, and one with none, the scientist's, goes anywhere.
+  names of its stops, and one with none, the scientist's, goes anywhere. The line of the role of the body the player holds says
+  which step of its loop it is at and which is next ("you are at stores, and then the bay"): the
+  cursor of the held body goes on when the player has stood at the stop of its step for the dwell, and
+  it is not asked to do the work of a stop.
 - **`Interact(ctx, scientist, target, action)` has a scientist do one, and checks it first**,
   by the same rules for every caller: the scientist is alive, has an `InteractionComponent`
   and is over its cooldown, `target` is what is in its reach now (`InteractableInReachOf`,

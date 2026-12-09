@@ -763,7 +763,12 @@ phase's loop. A routine holds phases or stops, and not both (`AddRoutine` refuse
 `world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
 tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
 not stand where it was left. It is a placeholder, data like any routine, and the body that the player
-enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one.
+enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one. **The body the player holds is not walked** (it is
+not an npc), but its cursor goes on when the player has stood within `AtStopRadius` of the stop of its
+step for the dwell (`routineSystem.followHeld`), so that `Expectation` of it says what a person of
+its role would be doing next, and the player may take a step at their own time. A stop that is work
+at a thing is stood at, and not asked to be done. `what` names the role and the step of a
+scientist, `routine` says where its loop is, and the terminal says where the held body is.
 
 ## The clock
 

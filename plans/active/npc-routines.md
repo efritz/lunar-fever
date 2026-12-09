@@ -368,12 +368,18 @@ the plan to change shape:
 - [x] 2026-12-09: A stop can be worked at (the locker, by `npc.Tell`).
 - [x] 2026-12-09: A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
 - [x] 2026-12-09: Routines nest into phases by the clock, and a body that is left has an auto-pilot.
-- [ ] A player can read it: the terminal, `what`, `routine`, `npc handler`.
+- [x] 2026-12-09: A player can read it: the terminal, `what`, `routine`, `npc handler`. Not looked at in a screenshot.
 - [ ] The default map has handlers, and a crowd of them is measured with `cmd/scale -routines`.
 - [ ] Played once, and what the player could not explain is fixed.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-09: **The held body's cursor goes on by standing at the stop, not by doing the step.**
+  The routine system has no way to know that the player did the work of a stop, and reading
+  every action the player takes would tie it to the interaction system. Standing at the stop for the
+  dwell is what a person that was watched would be seen to do; a later feature that wants the work
+  read (suspicion's out-of-role) can ask for it.
 
 - 2026-12-09: **The auto-pilot is a routine on the body (`RoutineComponent.Own`), found before the
   routine of its role** (`World.RoutineFor`), so that what a body does by itself is data, and the

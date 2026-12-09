@@ -138,7 +138,7 @@ func TestNpcPutsAnNpcAtTheMouse(t *testing.T) {
 	assert.Equal(t, before+2, count())
 	assert.Equal(t, infectedBefore+1, infected())
 
-	assert.Equal(t, "npc takes nothing, or infected", say(t, c, "npc other"))
+	assert.Equal(t, "npc takes nothing, infected, or a role: freight handler", say(t, c, "npc other"))
 
 	c.Mouse = math.Vector{X: 600, Y: 600}
 	assert.Contains(t, say(t, c, "npc"), "no room")
@@ -298,4 +298,49 @@ func TestClockSaysTheTimeAndSetsItOnlyWithCheats(t *testing.T) {
 	assert.Contains(t, say(t, c, "clock soon"), "takes a time")
 	assert.Contains(t, say(t, c, "clock -4"), "takes a time")
 	assert.Equal(t, int64(5000), c.World.Clock())
+}
+
+// handlerRoutine gives the freight handler two stops of the test map.
+func handlerRoutine(t *testing.T, c *commandContext) {
+	t.Helper()
+
+	require.NoError(t, c.World.AddRoutine(world.Routine{Role: world.RoleFreightHandler, Steps: []world.Step{
+		{Stop: world.Stop{Name: "stores", Tile: maps.Tile{Row: 1, Col: 2}, DwellMs: 1000}},
+		{Stop: world.Stop{Name: "the bay", Tile: maps.Tile{Row: 1, Col: 3}, DwellMs: 1000}},
+	}}))
+}
+
+func TestNpcTakesARoleAndKeepsItsRoutine(t *testing.T) {
+	c := cheating(t, 200, 100)
+	handlerRoutine(t, c)
+
+	assert.Contains(t, say(t, c, "npc nobody"), "takes nothing, infected, or a role: freight handler")
+	assert.Equal(t, "a freight handler", say(t, c, "npc handler"))
+	assert.Equal(t, "an infected freight handler", say(t, c, "npc infected freight"))
+
+	handler := c.World.NpcCollection.Entities()[0]
+	role, ok := world.RoleOf(c.World, handler)
+	require.True(t, ok)
+	assert.Equal(t, world.RoleFreightHandler, role)
+
+	_, ok = world.Expectation(c.World, handler)
+	assert.True(t, ok)
+}
+
+func TestRoutineSaysWhereTheLoopOfAScientistIs(t *testing.T) {
+	c := commandsOver(t, 200, 100)
+	handlerRoutine(t, c)
+
+	plain := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 100}})
+	assert.Equal(t, "that scientist keeps no routine", say(t, c, "routine"))
+	c.World.EntityManager.Remove(plain)
+
+	handler := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 100}, Role: world.RoleFreightHandler})
+	assert.Contains(t, say(t, c, "routine"), "at stores")
+	assert.Contains(t, say(t, c, "routine"), "then the bay")
+	assert.Contains(t, say(t, c, "what"), "freight handler, at stores, then the bay")
+
+	require.True(t, world.InterruptRoutine(c.World, handler, 5000))
+	assert.Contains(t, say(t, c, "routine"), "held off for 5000 ms more")
+	assert.Equal(t, "no scientist near the mouse", say(t, &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 900, Y: 900}}, "routine"))
 }

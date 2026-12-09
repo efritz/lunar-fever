@@ -31,6 +31,8 @@ func NewRoutineSystem(ctx *world.World) system.System {
 }
 
 func (s *routineSystem) Process(elapsedMs int64) {
+	s.followHeld(elapsedMs)
+
 	for _, e := range s.NpcCollection.Entities() {
 		routine, ok := s.RoutineComponentManager.GetComponent(e)
 		if !ok || s.Fallen(e) {
@@ -68,6 +70,45 @@ func (s *routineSystem) Process(elapsedMs int64) {
 		}
 
 		s.step(e, keep, routine, path, physicsComponent.Body.Position, elapsedMs)
+	}
+}
+
+// followHeld moves the cursor of the body that the player holds, which the routine does not walk: it
+// goes on to the next step when the player has stood at the stop of its step for the dwell, so that
+// what a person of its role would be doing now is the step the player is at, and the player may take
+// a step at its own time. A stop that is work at a thing is not asked to be done, only to be stood at.
+func (s *routineSystem) followHeld(elapsedMs int64) {
+	held, ok := s.Controlled()
+	if !ok {
+		return
+	}
+
+	routine, ok := s.RoutineComponentManager.GetComponent(held)
+	if !ok || s.Fallen(held) {
+		return
+	}
+
+	keep, ok := s.RoutineFor(held)
+	if !ok {
+		return
+	}
+
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(held)
+	if !ok {
+		return
+	}
+
+	routine.FollowClock(keep, s.Clock())
+
+	stop := keep.StopAt(routine.Cursor)
+	if physicsComponent.Body.Position.Sub(maps.TileCenter(stop.Tile.Row, stop.Tile.Col)).Len() > s.Tuning.Routines.AtStopRadius {
+		routine.ElapsedMs = 0
+		return
+	}
+
+	routine.ElapsedMs += elapsedMs
+	if routine.ElapsedMs >= stop.DwellMs {
+		routine.Next(keep)
 	}
 }
 

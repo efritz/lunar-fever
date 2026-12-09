@@ -394,7 +394,8 @@ a display or a set.
 | `load <kind>`      | puts a new crate in the cargo of the rover at the mouse (cheats) |
 | `unload`           | has the body you hold set down the crate loaded last in the rover at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
-| `npc [infected]`   | puts an npc, or an infected one, at the mouse (cheats)       |
+| `npc [infected] [role]` | puts an npc, or an infected one, at the mouse, of a role (`handler`) that keeps its routine from its first step (cheats) |
+| `routine`          | where the loop of the scientist at the mouse is: its role, the step it is at and the next, how far it is from the stop, the steps it has taken, and whether it is on auto-pilot, held off, or broken off by an order |
 | `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |
 | `help`             | the commands                                                 |
 

@@ -241,3 +241,35 @@ func TestABodyThePlayerLeavesKeepsAnAutopilotAndTheOneItEntersKeepsNone(t *testi
 	_, ok = world.Expectation(ctx, player)
 	assert.False(t, ok)
 }
+
+// The body the player holds is not walked, and its cursor goes on when the player has stood at the
+// stop of its step for the dwell: what the person would be doing next is the step the player is at.
+func TestTheBodyThePlayerHoldsGoesOnToTheNextStepWhenItHasStoodAtTheStop(t *testing.T) {
+	scene, host, routine := handlerScene(t, 0)
+	ctx := scene.World
+
+	player := world.CreatePlayer(ctx, maps.TileCenter(4, 4))
+	require.True(t, world.Infect(ctx, player))
+	world.Infect(ctx, host.Entity)
+	require.True(t, world.Possess(ctx, player, host.Entity))
+
+	held, ok := ctx.Controlled()
+	require.True(t, ok)
+	require.Equal(t, host.Entity, held)
+
+	// Not at the stop of its step: it does not go on
+	host.Body().Position = maps.TileCenter(routineB.Tile.Row, routineB.Tile.Col)
+	scene.Run(3000)
+	assert.Equal(t, []int{0}, routine.Cursor)
+	assert.Nil(t, host.Path.Target, "and it is not walked")
+
+	host.Body().Position = maps.TileCenter(routineA.Tile.Row, routineA.Tile.Col)
+	scene.Run(routineA.DwellMs + 200)
+	assert.Equal(t, []int{1}, routine.Cursor, "it stood at the stop, and the step is done")
+
+	expected, ok := world.Expectation(ctx, host.Entity)
+	require.True(t, ok)
+	assert.Equal(t, routineB, expected.Stop)
+	assert.Equal(t, routineC, expected.Next)
+	assert.Contains(t, world.RoleListing(ctx)[1], "; you are at b, and then c")
+}
