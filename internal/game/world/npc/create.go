@@ -23,6 +23,14 @@ type Spawn struct {
 
 	// Infected is true for an npc that starts infected (world.Infect): a patient.
 	Infected bool
+
+	// Role is the role on the badge of the npc, the scientist's unless it is set. An npc of
+	// another role keeps the routine of it, from the step it begins at: StartStep, wrapped
+	// round the steps of the routine, so that a crowd of one role is not all at one stop. The
+	// routine itself is found when it is needed, since the npcs of a level are made before its
+	// routines are placed.
+	Role      world.Role
+	StartStep int
 }
 
 // Components is how the pathfinding component of an npc is found.
@@ -49,9 +57,12 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	ctx.InteractionComponentManager.AddComponent(npc, &world.InteractionComponent{})
 	ctx.SuspicionComponentManager.AddComponent(npc, world.NewSuspicionComponent())
 
-	// Every npc carries a badge, first, naming the role of a scientist until routines give out
-	// others.
-	world.GiveBadge(ctx, npc, world.RoleScientist)
+	// Every npc carries a badge, first, naming its role
+	world.GiveBadge(ctx, npc, spawn.Role)
+
+	if spawn.Role != world.RoleScientist {
+		ctx.RoutineComponentManager.AddComponent(npc, world.NewRoutineComponent(spawn.StartStep))
+	}
 
 	for _, kind := range spawn.Carries {
 		world.CreateCarriedObject(ctx, kind, npc)

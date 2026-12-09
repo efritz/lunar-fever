@@ -98,8 +98,8 @@ The things, what makes each, and the components each carries are a table in
   placed in the default map and has no editor tool. The other three have a tool and are
   taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
-  `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: only
-  the scientist's until routines give others); and the keycard (`ObjectKeycard`), whose
+  `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: the scientist's
+  and the freight handler's); and the keycard (`ObjectKeycard`), whose
   holder (`world.HasKeycard`) is who may always open the door of an air lock (`Override` on its menu, `world.OverrideDoor`), which the
   rules of the air lock build on. **Every npc carries a badge**, in the first place of its
   inventory, so it is what the player reads of a host in the inventory of the body they
@@ -728,6 +728,26 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   an error (`maps.ErrMapSection`), as are an item of no kind, one off the map, two on a
   tile, a second player, and a join that the item it names does not hold too: a save would otherwise drop what it did not read. `maps.ReadTileMap` reads the
   tiles alone and nothing after them, which is all the simulator asks of a map.
+
+## Routines
+
+A role may keep a routine (`routine.go`): a loop of steps, each a **stop** (a tile, a name, and how
+long to stand at it) or a **phase**, which holds a routine of its own for a span of the clock, so
+that a routine of phases (day, night) is a schedule and a routine nests as deep as it is made. A
+routine has no time of its own: when its last step is done the first is next. `World.AddRoutine`
+gives a role its routine, one for each, and refuses one with no steps, a stop on a tile that is not
+floor, a phase of no time, or a stop with a span; `level.Level.Routines` places them, and
+`level.Populate` says of each that is refused. A stop is a tile, and the mesh point is found
+when it is walked to, since a breach builds the mesh again.
+
+What a body is at is its `RoutineComponent`: a cursor with an index for each level of nesting,
+outermost first, which wraps round the steps it is of, and so can say where a body begins
+(`npc.Spawn.StartStep`) before its routine is known. An npc is made before the routines of its level
+are placed, so it holds the component if its role is not the scientist's, and its routine is
+found by role when it is asked for. `world.Expectation` is the stop that the cursor of a body is at,
+the stop after it in the same loop, and how far the body is from the middle of the stop; it is
+asked of the body the player holds as of an npc. The terminal lists the stops of each role
+(`World.Where`).
 
 ## The clock
 

@@ -146,8 +146,8 @@ everything that does not need a window, so it is tested without one:
   holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how
   many scientists alive carry a badge that names it, and where it goes) over the window, in the
   corner (`render/terminal_hud_render_system.go`), until the player is out of reach of it
-  (`world.TerminalReading`). An npc that looks up changes nothing the player sees. The only role
-  is the scientist's, which goes anywhere, until routines give places to others.
+  (`world.TerminalReading`). An npc that looks up changes nothing the player sees. A role with a routine goes to the
+  names of its stops, and one with none, the scientist's, goes anywhere.
 - **`Interact(ctx, scientist, target, action)` has a scientist do one, and checks it first**,
   by the same rules for every caller: the scientist is alive, has an `InteractionComponent`
   and is over its cooldown, `target` is what is in its reach now (`InteractableInReachOf`,

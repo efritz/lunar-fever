@@ -492,3 +492,28 @@ func TestDefaultMapHasARackOfSuitsBesideEachAirLock(t *testing.T) {
 		assert.Len(t, ctx.LockerHolds(rack), 1, "with a suit on it")
 	}
 }
+
+// A level places the routines of its roles, and says of a stop that is not on floor, as it does of
+// a locker, and the editor's check of the map says the same.
+func TestALevelPlacesItsRoutinesAndTellsOfAStopInAWall(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	stop := func(row, col int) world.Step {
+		return world.Step{Stop: world.Stop{Name: "stop", Tile: maps.Tile{Row: row, Col: col}}}
+	}
+	handler := func(steps ...world.Step) Level {
+		return Level{TileMap: tileMap, Player: defaultPlayerSpawn, Routines: []world.Routine{{Role: world.RoleFreightHandler, Steps: steps}}}
+	}
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, Populate(w, handler(stop(1, 9), stop(4, 9))))
+	_, ok := w.RoutineOf(world.RoleFreightHandler)
+	assert.True(t, ok)
+
+	w = world.New(tileMap, navmesh.Construct(tileMap))
+	problems := Populate(w, handler(stop(0, 0)))
+	require.Len(t, problems, 1)
+	assert.ErrorContains(t, problems[0], "not floor")
+	assert.Len(t, Problems(handler(stop(0, 0))), 1)
+	_, ok = w.RoutineOf(world.RoleFreightHandler)
+	assert.False(t, ok)
+}

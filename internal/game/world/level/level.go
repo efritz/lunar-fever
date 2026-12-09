@@ -41,6 +41,10 @@ type Level struct {
 	Racks     []maps.Tile
 	Terminals []maps.Tile
 
+	// Routines are the routines of the roles of the level, which the npcs of those roles keep.
+	// A stop on a tile that is not floor is told of by Populate.
+	Routines []world.Routine
+
 	// Outdoors are tiles of the surface: the rooms of them start with no air. A level from the
 	// editor has those it was given a surface item on, and a room of it with a hole in its hull
 	// and none starts full and empties.
@@ -239,6 +243,12 @@ func placeFeatures(w *world.World, level Level) []error {
 
 	for _, tile := range level.Terminals {
 		if err := w.AddTerminal(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	for _, routine := range level.Routines {
+		if err := w.AddRoutine(routine); err != nil {
 			problems = append(problems, err)
 		}
 	}

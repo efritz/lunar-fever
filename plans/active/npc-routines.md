@@ -164,8 +164,9 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
    begins, so that a crowd of one role is not all at one stop); `npc.Create` gives the badge of
    the role (`GiveBadge`) and the component if the world has a routine for it. `level.Level`
    gains `Routines []world.Routine`; `PlaceBase` adds them to the world and `Populate` says of a
-   stop on a tile with no floor, or one that no walk reaches (`Mesh.ClosestPoint` and a plan from
-   the others), as it does of a loose vent. Pure tests: the cursor at the start, after a step,
+   stop on a tile with no floor, as it does of a loose vent. A stop that no walk reaches is not
+   known without the mesh, which the editor's check builds none of: it is given up at run time
+   (milestone 3). Pure tests: the cursor at the start, after a step,
    across the wrap of the loop; a nested routine's cursor is two indexes; a role with no routine
    has none; a stop on a wall tile is a problem of the level. Checked: those tests; the mesh
    hashes (`level/mesh_golden_test.go`) unchanged.
@@ -362,7 +363,7 @@ the plan to change shape:
 ## Progress
 
 - [x] 2026-12-09: The world has a clock, and the console reads and sets it.
-- [ ] A routine is data: roles, steps, `Expectation`, and the level places them.
+- [x] 2026-12-09: A routine is data: roles, steps, `Expectation`, and the level places them.
 - [ ] One role, two standing stops, and the simulator's `-routine` scenarios.
 - [ ] A stop can be worked at (the locker, by `npc.Tell`).
 - [ ] A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
@@ -400,6 +401,11 @@ What was decided that the plan did not already say, and why, newest last.
   left off, so that one rule serves a click, a fall, a suspicion, and an alarm.
 
 ## Discoveries
+
+- 2026-12-09: Npcs are made (`PlaceOccupants`) before the routines of a level are placed
+  (`PlaceBase`), so `npc.Create` cannot look a routine up: an npc of a role other than the
+  scientist's holds the component from the start and its routine is found by role when asked for.
+  Read from `level.Populate`.
 
 What turned out to be true of the code that the plan did not expect, with what showed it.
 

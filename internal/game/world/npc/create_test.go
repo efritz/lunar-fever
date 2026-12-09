@@ -91,3 +91,22 @@ func TestAnNpcKeepsASuspicionAndThePlayerDoesNot(t *testing.T) {
 	_, watching := world.Watching(ctx, npc)
 	assert.False(t, watching)
 }
+
+func TestCreateGivesAnNpcOfARoleItsBadgeAndTheStepItBeginsAt(t *testing.T) {
+	tileMap := maps.NewTileMap(4, 4)
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+
+	scientist := Create(ctx, Spawn{Position: v(50, 60)})
+	handler := Create(ctx, Spawn{Position: v(90, 60), Role: world.RoleFreightHandler, StartStep: 2})
+
+	role, ok := world.RoleOf(ctx, handler)
+	require.True(t, ok)
+	assert.Equal(t, world.RoleFreightHandler, role)
+
+	component, ok := ctx.RoutineComponentManager.GetComponent(handler)
+	require.True(t, ok)
+	assert.Equal(t, []int{2}, component.Cursor)
+
+	_, ok = ctx.RoutineComponentManager.GetComponent(scientist)
+	assert.False(t, ok, "a scientist keeps no routine today")
+}

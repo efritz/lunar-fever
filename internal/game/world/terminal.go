@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -41,19 +42,18 @@ func (w *World) Terminals() []Terminal {
 
 // Roles returns every role there is, in order.
 func Roles() []Role {
-	return []Role{RoleScientist}
+	return []Role{RoleScientist, RoleFreightHandler}
 }
 
-// Where says where a role may go, in the words of a terminal. No role is kept from any place
-// until the base has routines to give them places, so the scientist's, the only one, goes
-// anywhere.
-func (r Role) Where() string {
-	switch r {
-	case RoleScientist:
+// Where says where a role goes, in the words of a terminal: the names of the stops of its
+// routine, or anywhere for a role with none, which is kept from no place.
+func (w *World) Where(r Role) string {
+	routine, ok := w.RoutineOf(r)
+	if !ok {
 		return "anywhere"
-	default:
-		return ""
 	}
+
+	return strings.Join(routine.StopNames(), ", ")
 }
 
 // RoleListing returns the lines that a terminal shows: each role of the base, how many of
@@ -73,7 +73,7 @@ func RoleListing(ctx *World) []string {
 
 	var lines []string
 	for _, role := range Roles() {
-		lines = append(lines, fmt.Sprintf("%s: %d in the base, goes %s", role.Name(), counts[role], role.Where()))
+		lines = append(lines, fmt.Sprintf("%s: %d in the base, goes %s", role.Name(), counts[role], ctx.Where(role)))
 	}
 
 	return lines

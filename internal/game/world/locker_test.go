@@ -154,7 +154,7 @@ func TestATerminalListsTheRolesOfTheBaseUntilTheReaderGoesAway(t *testing.T) {
 
 	lines, reading := ctx.TerminalReading()
 	require.True(t, reading)
-	assert.Equal(t, []string{"Scientist: 1 in the base, goes anywhere"}, lines)
+	assert.Equal(t, []string{"Scientist: 1 in the base, goes anywhere", "Freight handler: 0 in the base, goes anywhere"}, lines)
 
 	cooldown := NewInteractionCooldownSystem(ctx)
 	cooldown.Process(10)

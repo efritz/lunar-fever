@@ -1,0 +1,243 @@
+package world
+
+import (
+	"fmt"
+
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+)
+
+// Stop is a place that a routine takes an npc to, on a tile, and stands it at for a time once it
+// has arrived. What it does there besides standing is a later feature of a stop.
+type Stop struct {
+	// Name is what the stop is called to a player ("stores", "the bay").
+	Name string
+
+	// Tile is the tile of the stop. It is a tile and not a point of the mesh: a breach builds the
+	// mesh again and may leave a point in a wall, and the point is found when the stop is walked
+	// to.
+	Tile maps.Tile
+
+	// DwellMs is how long, in game milliseconds, the npc stands at the stop after it has arrived,
+	// before the step is done.
+	DwellMs int64
+}
+
+// Step is one step of a routine: a stop to go to, or a routine of its own that is held for a
+// span of the clock, which is a phase of a schedule. A routine nests as deep as it is made.
+type Step struct {
+	// Stop is where a step that is not a phase goes.
+	Stop Stop
+
+	// Routine is the loop that a phase holds, and SpanMs how much of the world's clock it holds
+	// for. Both are zero for a step that is a stop.
+	Routine *Routine
+	SpanMs  int64
+}
+
+// IsPhase returns true for a step that holds a routine of its own.
+func (s Step) IsPhase() bool {
+	return s.Routine != nil
+}
+
+// Routine is a loop of steps that a role keeps: when the last is done the first is next. It has
+// no time of its own: a step is taken when it is possible, and nothing is late. A routine whose
+// steps are phases is a schedule, and is the only kind that reads the clock.
+type Routine struct {
+	// Role is the role that keeps it. It is set on the routine a role has, and not on the
+	// routines nested inside.
+	Role Role
+
+	Steps []Step
+}
+
+// RoutineComponent is where a body is in the routine of its role: the cursor. It holds an index
+// for each level of nesting, outermost first, and an index too large is taken from the start of
+// the steps it is of, so that where a body begins can be said before its routine is known. A
+// body that has none past a level is at the first step of the routine it holds.
+type RoutineComponent struct {
+	Cursor []int
+
+	// ElapsedMs is how long the body has been at the step it is at, counted from its
+	// arrival.
+	ElapsedMs int64
+}
+
+type RoutineComponentType struct{}
+
+var routineComponentType = RoutineComponentType{}
+
+func (c *RoutineComponent) ComponentType() RoutineComponentType {
+	return routineComponentType
+}
+
+// NewRoutineComponent returns the component of a body that begins at a step of the first
+// level of its routine.
+func NewRoutineComponent(startStep int) *RoutineComponent {
+	return &RoutineComponent{Cursor: []int{startStep}}
+}
+
+// RoutineProblem says what is wrong with a routine that was added to the world.
+type RoutineProblem struct {
+	Role   Role
+	Reason string
+}
+
+func (p RoutineProblem) Error() string {
+	return fmt.Sprintf("the routine of %s: %s", p.Role.Name(), p.Reason)
+}
+
+// AddRoutine gives a role its routine. It returns an error, and adds nothing, if the role has one
+// already, the routine has no steps, a stop is on a tile that is not floor, or a step holds a
+// routine for no time (or a stop for a span of the clock).
+func (w *World) AddRoutine(routine Routine) error {
+	if _, ok := w.RoutineOf(routine.Role); ok {
+		return RoutineProblem{Role: routine.Role, Reason: "the role has a routine already"}
+	}
+
+	if err := w.checkRoutine(routine.Role, routine.Steps); err != nil {
+		return err
+	}
+
+	w.routines = append(w.routines, routine)
+
+	return nil
+}
+
+func (w *World) checkRoutine(role Role, steps []Step) error {
+	if len(steps) == 0 {
+		return RoutineProblem{Role: role, Reason: "it has no steps"}
+	}
+
+	for _, step := range steps {
+		switch {
+		case step.IsPhase() && step.SpanMs <= 0:
+			return RoutineProblem{Role: role, Reason: "a phase holds its routine for no time"}
+		case !step.IsPhase() && step.SpanMs != 0:
+			return RoutineProblem{Role: role, Reason: fmt.Sprintf("the stop %q has a span of the clock, which only a phase has", step.Stop.Name)}
+		case step.IsPhase():
+			if err := w.checkRoutine(role, step.Routine.Steps); err != nil {
+				return err
+			}
+		case !w.TileMap.GetBit(step.Stop.Tile.Row, step.Stop.Tile.Col, maps.FloorBit):
+			return RoutineProblem{Role: role, Reason: fmt.Sprintf("the stop %q is on row %d and column %d, which is not floor", step.Stop.Name, step.Stop.Tile.Row, step.Stop.Tile.Col)}
+		}
+	}
+
+	return nil
+}
+
+// RoutineOf returns the routine that a role keeps, if it keeps one.
+func (w *World) RoutineOf(role Role) (*Routine, bool) {
+	for i := range w.routines {
+		if w.routines[i].Role == role {
+			return &w.routines[i], true
+		}
+	}
+
+	return nil, false
+}
+
+// Expected is what a body is expected to be doing: the stop its cursor is at, and the one after
+// it.
+type Expected struct {
+	Role Role
+
+	// Stop is the stop it is at, and Next the one after, which is Stop again for a routine of one.
+	Stop Stop
+	Next Stop
+
+	// Distance is how far the middle of the body is from the middle of Stop.
+	Distance float32
+}
+
+// Expectation returns what a scientist is expected to be doing: the stop that the cursor of its
+// routine is at. It returns false for a body with no routine, whether it has no role, its role
+// keeps none, or it has no component. It is asked of the body the player holds as of any other:
+// what a person of that role would be doing is the step they are at.
+func Expectation(ctx *World, body entity.Entity) (Expected, bool) {
+	component, ok := ctx.RoutineComponentManager.GetComponent(body)
+	if !ok {
+		return Expected{}, false
+	}
+
+	role, ok := RoleOf(ctx, body)
+	if !ok {
+		return Expected{}, false
+	}
+
+	routine, ok := ctx.RoutineOf(role)
+	if !ok {
+		return Expected{}, false
+	}
+
+	stop, next := routine.at(component.Cursor)
+
+	expected := Expected{Role: role, Stop: stop, Next: next}
+	if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(body); ok {
+		expected.Distance = physicsComponent.Body.Position.Sub(stopPosition(stop)).Len()
+	}
+
+	return expected, true
+}
+
+// stopPosition is the middle of the tile of a stop.
+func stopPosition(stop Stop) math.Vector {
+	return maps.TileCenter(stop.Tile.Row, stop.Tile.Col)
+}
+
+// at returns the stop that a cursor is at in a routine, and the stop after it in the routine that
+// holds that stop: the first stop of the step that follows, going into a phase by its first step.
+func (r *Routine) at(cursor []int) (stop, next Stop) {
+	steps := r.Steps
+
+	for depth := 0; ; depth++ {
+		index := 0
+		if depth < len(cursor) {
+			index = cursor[depth]
+		}
+
+		index = ((index % len(steps)) + len(steps)) % len(steps)
+		step := steps[index]
+
+		if !step.IsPhase() {
+			return step.Stop, firstStop(steps[(index+1)%len(steps)])
+		}
+
+		steps = step.Routine.Steps
+	}
+}
+
+// firstStop returns where a step begins: its stop, or that of the first step of the routine it holds.
+func firstStop(step Step) Stop {
+	for step.IsPhase() {
+		step = step.Routine.Steps[0]
+	}
+
+	return step.Stop
+}
+
+// StopNames returns the names of the stops of a routine, in the order of their first
+// appearance, which a terminal lists for a role.
+func (r *Routine) StopNames() []string {
+	var names []string
+	seen := map[string]bool{}
+
+	var walk func(steps []Step)
+	walk = func(steps []Step) {
+		for _, step := range steps {
+			switch {
+			case step.IsPhase():
+				walk(step.Routine.Steps)
+			case !seen[step.Stop.Name]:
+				seen[step.Stop.Name] = true
+				names = append(names, step.Stop.Name)
+			}
+		}
+	}
+
+	walk(r.Steps)
+
+	return names
+}

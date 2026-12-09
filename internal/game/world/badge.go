@@ -2,13 +2,16 @@ package world
 
 import "github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 
-// Role is what a scientist is in the base, which a badge says of whoever carries it. The
-// scientist is the only one there is until routines give out the others.
+// Role is what a scientist is in the base, which a badge says of whoever carries it. A role may
+// keep a routine (World.RoutineOf), which says where it goes.
 type Role int
 
 const (
 	// RoleScientist is anyone of the base who has not been given another role.
 	RoleScientist Role = iota
+
+	// RoleFreightHandler takes what is delivered from stores to the rover bay.
+	RoleFreightHandler
 )
 
 // Name returns the word for a role that a player is shown.
@@ -16,6 +19,8 @@ func (r Role) Name() string {
 	switch r {
 	case RoleScientist:
 		return "Scientist"
+	case RoleFreightHandler:
+		return "Freight handler"
 	default:
 		return ""
 	}

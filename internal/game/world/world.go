@@ -35,6 +35,9 @@ type World struct {
 	// part of the mesh by its number to see that the numbers have changed.
 	navigation int
 
+	// routines are the routines of the roles of the level, in the order they were added.
+	routines []Routine
+
 	// clock is the game milliseconds the systems have been told, which Clock returns.
 	clock int64
 
@@ -122,6 +125,7 @@ type World struct {
 	ObjectComponentManager      *component.TypedManager[*ObjectComponent, ObjectComponentType]
 	InventoryComponentManager   *component.TypedManager[*InventoryComponent, InventoryComponentType]
 	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
+	RoutineComponentManager     *component.TypedManager[*RoutineComponent, RoutineComponentType]
 	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
 
 	PlayerCollection    *entity.Collection
@@ -252,6 +256,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		ObjectComponentManager:      component.NewTypedManager[*ObjectComponent](componentManager),
 		InventoryComponentManager:   component.NewTypedManager[*InventoryComponent](componentManager),
 		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
+		RoutineComponentManager:     component.NewTypedManager[*RoutineComponent](componentManager),
 		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
