@@ -163,7 +163,7 @@ func TestAnNpcWatchesAtWatchAtAndCalmsAtCalmAtAndIsAlertedOnce(t *testing.T) {
 	subject, watching := Watching(s.ctx, s.observer)
 	require.True(t, watching)
 	assert.Equal(t, s.player, subject)
-	assert.Equal(t, []NpcAlertedEvent{{Observer: s.observer, Subject: s.player}}, alerted)
+	assert.Equal(t, []NpcAlertedEvent{{Observer: s.observer, Subject: s.player, Cause: CauseRunning}}, alerted)
 
 	s.run(2000, constants.StepMs)
 	assert.Len(t, alerted, 1, "told once while it goes on watching")
@@ -242,4 +242,70 @@ func TestAnObserverWithNoSuspicionComponentIsLeftAlone(t *testing.T) {
 	s.move(0.4)
 	assert.NotPanics(t, func() { s.run(1000, constants.StepMs) })
 	assert.False(t, s.ctx.SuspicionComponentManager.HasComponent(bare))
+}
+
+// infectionUnderWay has the player infect a target, as the infection system does, and keeps it
+// under way without completing it.
+func (s *suspicionScene) infectionUnderWay(target entity.Entity) {
+	s.ctx.infecting = Infecting{Source: s.player, Target: target, TotalMs: 1 << 30}
+	s.ctx.infectingNow = true
+}
+
+func TestAWitnessOfAnInfectionGainsSuspicionAndTheTargetDoesNot(t *testing.T) {
+	s := newSuspicionScene(t)
+
+	target := otherScientist(s.ctx)
+	s.ctx.SuspicionComponentManager.AddComponent(target, NewSuspicionComponent())
+	s.put(target, maps.TileCenter(4, 2))
+	facing(t, s.ctx, target, maps.TileCenter(4, 1))
+	s.ctx.BodyIndex.Refresh()
+
+	s.infectionUnderWay(target)
+	s.run(1000, constants.StepMs)
+
+	assert.Equal(t, s.ctx.Tuning.Suspicion.InfectingPerSecond*1000, s.level(), "the one that sees it")
+
+	targetLevel := func() int64 {
+		component, _ := s.ctx.SuspicionComponentManager.GetComponent(target)
+		return component.Level
+	}
+	assert.Zero(t, targetLevel(), "the one it is done to is not alarmed by it")
+}
+
+func TestAnInfectionNobodyIsInSightOfRaisesNothing(t *testing.T) {
+	s := newSuspicionScene(t)
+	target := otherScientist(s.ctx)
+	s.put(s.observer, maps.TileCenter(1, 2)) // behind the wall stub from the player on row 4
+	facing(t, s.ctx, s.observer, maps.TileCenter(4, 1))
+	s.ctx.BodyIndex.Refresh()
+
+	s.infectionUnderWay(target)
+	s.run(3000, constants.StepMs)
+
+	assert.Zero(t, s.level())
+}
+
+func TestAnNpcIsAlertedForTheSignalThatRaisedItTheMost(t *testing.T) {
+	s := newSuspicionScene(t)
+
+	var alerted []NpcAlertedEvent
+	s.ctx.NpcAlerted.Subscribe(func(e NpcAlertedEvent) { alerted = append(alerted, e) })
+
+	// Running (200) and infecting (400) together: the infection is what it is alerted for
+	target := otherScientist(s.ctx)
+	s.infectionUnderWay(target)
+	s.move(0.4)
+	s.run(2000, constants.StepMs)
+
+	require.Len(t, alerted, 1)
+	assert.Equal(t, CauseInfecting, alerted[0].Cause)
+
+	// A suspicion that was set, and not raised, is alerted for nothing
+	s = newSuspicionScene(t)
+	s.ctx.NpcAlerted.Subscribe(func(e NpcAlertedEvent) { alerted = append(alerted, e) })
+	require.True(t, SetSuspicion(s.ctx, s.observer, 900))
+	s.run(constants.StepMs, constants.StepMs)
+
+	require.Len(t, alerted, 2)
+	assert.Equal(t, CauseNone, alerted[1].Cause)
 }

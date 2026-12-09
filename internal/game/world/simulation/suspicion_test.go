@@ -92,3 +92,25 @@ func TestARunWithNoPlayerHasNoRecordsOfSuspicion(t *testing.T) {
 
 	assert.Empty(t, result.Suspicions)
 }
+
+func TestAnNpcThatSeesAnInfectionWatchesBeforeItIsDone(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-infects"))
+	tuning := world.DefaultTuning()
+
+	require.Len(t, result.Infections, 1)
+	assert.Equal(t, "npc", result.Infections[0].Actor)
+
+	witness := recordOf(t, result, "witness")
+	assert.Positive(t, witness.WatchAtMs)
+	assert.InDelta(t, tuning.Suspicion.WatchAt*1000/tuning.Suspicion.InfectingPerSecond, witness.WatchAtMs, 50)
+	assert.Less(t, witness.WatchAtMs, result.Infections[0].TimeMs, "before the infection completes")
+
+	assert.Zero(t, recordOf(t, result, "npc").PeakPoints, "the one infected is not alarmed")
+}
+
+func TestAnInfectionBehindAWallIsNotWitnessed(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-infects-hidden"))
+
+	require.Len(t, result.Infections, 1)
+	assert.Zero(t, recordOf(t, result, "witness").PeakPoints)
+}

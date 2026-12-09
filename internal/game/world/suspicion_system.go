@@ -5,12 +5,30 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 )
 
+// Cause is what an npc saw that made it begin to watch: the signal that raised its suspicion the
+// most in the update that took it to WatchAt. A later feature asks which: the answer of an alarm to a
+// body that was seen infecting is not that of one that was seen running.
+type Cause int
+
+const (
+	// CauseNone is a suspicion that was set and not raised by anything the npc saw (the console's
+	// suspect).
+	CauseNone Cause = iota
+
+	// CauseRunning is a body that ran, CauseCharge one that carried a charge, and CauseInfecting
+	// one that was seen to infect someone.
+	CauseRunning
+	CauseCharge
+	CauseInfecting
+)
+
 // NpcAlertedEvent says that an npc has begun to watch the body the player controls: its
-// suspicion reached Tuning.Suspicion.WatchAt. It is announced once for each time an npc begins,
-// and again if it calms and begins again.
+// suspicion reached Tuning.Suspicion.WatchAt, for the Cause. It is announced once for each time an
+// npc begins, and again if it calms and begins again.
 type NpcAlertedEvent struct {
 	Observer entity.Entity
 	Subject  entity.Entity
+	Cause    Cause
 }
 
 // signal is one reason that the controlled body makes an npc that sees it suspicious: what it is
@@ -25,6 +43,14 @@ type signal struct {
 
 	// perSecond returns the points it raises suspicion by in a second.
 	perSecond func(t *SuspicionTuning) int64
+
+	// cause is what an npc is alerted for when this raised its suspicion the most.
+	cause Cause
+
+	// exempt returns true for an observer that the signal does not raise suspicion in, which is
+	// nil for a signal that raises it in every witness. The target of an infection is not alarmed by
+	// it: it is being infected, and an infected npc is no observer from then on.
+	exempt func(ctx *World, observer entity.Entity) bool
 }
 
 // signals are the reasons there are, in the order they are worked out.
@@ -33,12 +59,34 @@ var signals = []signal{
 		name:      "running",
 		shown:     isRunning,
 		perSecond: func(t *SuspicionTuning) int64 { return t.RunningPerSecond },
+		cause:     CauseRunning,
 	},
 	{
 		name:      "carrying a charge",
 		shown:     isCarryingCharge,
 		perSecond: func(t *SuspicionTuning) int64 { return t.ChargePerSecond },
+		cause:     CauseCharge,
 	},
+	{
+		name:      "infecting",
+		shown:     isInfecting,
+		perSecond: func(t *SuspicionTuning) int64 { return t.InfectingPerSecond },
+		cause:     CauseInfecting,
+		exempt:    isInfectionTarget,
+	},
+}
+
+// isInfecting returns true while the subject is infecting someone: the infection that is under way
+// is the subject's (World.Infecting).
+func isInfecting(ctx *World, subject entity.Entity) bool {
+	infecting, ok := ctx.Infecting()
+	return ok && infecting.Source == subject
+}
+
+// isInfectionTarget returns true for the scientist that is being infected.
+func isInfectionTarget(ctx *World, observer entity.Entity) bool {
+	infecting, ok := ctx.Infecting()
+	return ok && infecting.Target == observer
 }
 
 // isRunning returns true if a body is on its own feet and faster than a walk: not at the wheel of
@@ -82,6 +130,10 @@ func isCarryingCharge(ctx *World, subject entity.Entity) bool {
 // scientists are walked in the order of the collection.
 type suspicionSystem struct {
 	*World
+
+	// shown is the signals that the subject is showing in the update, by their place in the table,
+	// kept so that working them out allocates nothing.
+	shown []int
 }
 
 func NewSuspicionSystem(ctx *World) system.System {
@@ -93,11 +145,11 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 	// What the subject is doing is the same for each npc, so it is worked out once, and the
 	// look through the walls is made only if it is doing something
-	var rise int64
+	s.shown = s.shown[:0]
 	if hasSubject && !s.Fallen(subject) {
-		for _, signal := range signals {
+		for i, signal := range signals {
 			if signal.shown(s.World, subject) {
-				rise += signal.perSecond(&s.Tuning.Suspicion)
+				s.shown = append(s.shown, i)
 			}
 		}
 	}
@@ -114,26 +166,53 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		rise, cause := s.riseFor(observer)
+
 		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, s.Tuning.Suspicion.SightHalfAngle)
 		if witness {
 			component.Level = min(component.Level+rise*elapsedMs, SuspicionMax*thousandths)
 		} else {
 			component.Level = max(component.Level-s.Tuning.Suspicion.FallPerSecond*elapsedMs, 0)
+			cause = CauseNone
 		}
 
-		s.watch(observer, component, subject, hasSubject)
+		s.watch(observer, component, subject, hasSubject, cause)
 	}
+}
+
+// riseFor returns the points a second that what the subject shows raises the suspicion of an
+// observer by, if it sees it, and which signal raised it the most (the first of those that tie).
+func (s *suspicionSystem) riseFor(observer entity.Entity) (int64, Cause) {
+	var (
+		rise, most int64
+		cause      Cause
+	)
+
+	for _, i := range s.shown {
+		signal := signals[i]
+		if signal.exempt != nil && signal.exempt(s.World, observer) {
+			continue
+		}
+
+		rate := signal.perSecond(&s.Tuning.Suspicion)
+		rise += rate
+		if rate > most {
+			most, cause = rate, signal.cause
+		}
+	}
+
+	return rise, cause
 }
 
 // watch has an npc begin to watch the subject when its level reaches WatchAt, and calm when it
 // has fallen to CalmAt. A watcher watches whoever is controlled now.
-func (s *suspicionSystem) watch(observer entity.Entity, component *SuspicionComponent, subject entity.Entity, hasSubject bool) {
+func (s *suspicionSystem) watch(observer entity.Entity, component *SuspicionComponent, subject entity.Entity, hasSubject bool, cause Cause) {
 	tuning := &s.Tuning.Suspicion
 
 	switch {
 	case !component.Watching && hasSubject && component.Level >= tuning.WatchAt*thousandths:
 		component.Watching, component.Subject = true, subject
-		s.NpcAlerted.Publish(NpcAlertedEvent{Observer: observer, Subject: subject})
+		s.NpcAlerted.Publish(NpcAlertedEvent{Observer: observer, Subject: subject, Cause: cause})
 	case component.Watching && component.Level <= tuning.CalmAt*thousandths:
 		component.Watching, component.Subject = false, entity.Entity{}
 	case component.Watching && hasSubject:

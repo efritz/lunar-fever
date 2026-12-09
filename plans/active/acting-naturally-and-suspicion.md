@@ -290,7 +290,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: Scenarios in the simulator.
 - [x] 2026-12-09: A watching npc stops and turns.
 - [x] 2026-12-09: The player can see it, with no number.
-- [ ] A witness of the act.
+- [x] 2026-12-09: A witness of the act.
 - [ ] It spreads to the near.
 - [ ] Out of role (waits for the routines draft).
 - [ ] Documentation: every page of docs that the work touches says what is now true.

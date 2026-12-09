@@ -121,6 +121,25 @@ func SuspicionScenarios() []Scenario {
 			Others: []Actor{carrier("carrier", 1, 3, Actor{Run: true})},
 		},
 
+		// The carrier infects the npc beside it with another three tiles from it in the open,
+		// turned toward it: that one watches before the infection is done
+		{
+			Name: "suspicion-infects", Start: maps.TileCenter(4, 3), DurationMs: 30000,
+			Others: []Actor{
+				{Name: "carrier", Start: maps.TileCenter(4, 2), Scripted: true, Carrier: true},
+				{Name: "witness", Start: maps.TileCenter(4, 5), Facing: math.Vector{X: -1}},
+			},
+		},
+
+		// The same, with the witness on the other side of the wall stub, which sees nothing of it
+		{
+			Name: "suspicion-infects-hidden", Start: maps.TileCenter(2, 3), DurationMs: 30000,
+			Others: []Actor{
+				{Name: "carrier", Start: maps.TileCenter(2, 2), Scripted: true, Carrier: true},
+				{Name: "witness", Start: maps.TileCenter(3, 2)},
+			},
+		},
+
 		// Two npcs see a run, and one of them is turned the other way
 		{
 			Name: "suspicion-looks-away", Start: maps.TileCenter(5, 3), DurationMs: 30000,

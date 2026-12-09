@@ -358,12 +358,12 @@ in the bays of the garage ([the default level](#the-default-level)).
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
   it falls to before it goes on, `SightReach` (5 tiles) and `SightHalfAngle` (100 degrees),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
-  `RunningPerSecond` (200), `ChargePerSecond` (400), and `FallPerSecond` (130).
+  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), and `FallPerSecond` (130).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
-  `signals` (a name, a test of the subject, and a rate): it is **running** (on its own feet, not at the
-  wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) or **carrying a charge**, and a signal
-  that is shown adds its rate. Only if one is shown does each npc ask whether it sees the body
+  `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the
+  wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) **carrying a charge**, or **infecting** (the infection under way, `World.Infecting`, is the subject's), and a signal
+  that is shown adds its rate. The scientist being infected is exempt from the last: it is being infected, and an npc that is infected is no observer from then on. Only if one is shown does each npc ask whether it sees the body
   (`World.Sees`, with `SightReach` and `SightHalfAngle`); a **witness** gains the sum of the
   rates in points per second times the milliseconds of the update, and an npc that is not a
   witness, or sees nothing wrong, falls at `FallPerSecond`. An infected, fallen, or controlled
@@ -373,7 +373,7 @@ in the bays of the garage ([the default level](#the-default-level)).
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
   npc movement system's ([navigation.md](./navigation.md)): it stands and faces the body. `NpcAlerted` is
-  announced when it begins ([events and topics](../reference/events-and-topics.md)).
+  announced when it begins, with the `Cause`: the signal that raised the level the most in the update that took it to `WatchAt` (`CauseRunning`, `CauseCharge`, `CauseInfecting`, or `CauseNone` for a level that was set) ([events and topics](../reference/events-and-topics.md)).
 - The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
   says it ([client.md](./client.md#the-debug-overlay)).
 
