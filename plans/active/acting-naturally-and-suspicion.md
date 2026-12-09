@@ -289,7 +289,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: The two signals, and the fall.
 - [x] 2026-12-09: Scenarios in the simulator.
 - [x] 2026-12-09: A watching npc stops and turns.
-- [ ] The player can see it, with no number.
+- [x] 2026-12-09: The player can see it, with no number.
 - [ ] A witness of the act.
 - [ ] It spreads to the near.
 - [ ] Out of role (waits for the routines draft).
@@ -336,6 +336,12 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - 2026-12-09: **Running counts for a body that is not at the wheel of the rover and not carried
   by a burst of air** (`World.Swept`), which is the plan's first open question taken at its
   recommended answer. The other open questions were taken at their recommended answers too.
+
+- 2026-12-09: **The ring is the only render test without a window.** The render systems draw
+  through a sprite batch that needs a GL context, so the mark is held by tests of its pure parts
+  (`suspicionMarkAt`, `arcPoints`) and was read once in the `screenshot` tool: a pale partial ring
+  at `suspect 500` (it had fallen to about 420 by the shot), a bright ring with a line along the
+  way the npc faces at `suspect 900`, and the npc turned to the player.
 
 ## Open questions for the owner
 

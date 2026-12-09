@@ -66,7 +66,7 @@ manager, and a render manager, and is the only place the systems of the game are
   | 6     | the `e` prompt                                                          |
   | 7     | debug: room labels, the graph over the rooms, the breach target, bursts |
   | 8     | debug: npc routes and paths, the force of air on bodies                 |
-  | 9     | the npc health bars and badges (one system, one pass over the npcs), and the ring around a body the player can switch to |
+  | 9     | the npc health bars and badges (one system, one pass over the npcs), the ring around a body the player can switch to, and the ring of what an npc suspects |
   | 10    | the radial menu                                                         |
 - The view sets the camera's matrix around the render systems. What is drawn in the world's
   space goes through the sprite batch, and the interface is drawn in window space.
@@ -242,6 +242,14 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - **The ring around a body the player can switch to** (`render/switch_marker_render_system.go`)
   is a twelve-sided line in a placeholder green around each scientist that is infected and
   alive, other than the one the player is, in the overlay.
+- **What an npc suspects is a ring over its head, with no number** (`render/suspicion_render_system.go`,
+  layer 9). An npc at or above `suspicion.wary_at` has a ring that fills clockwise from the top
+  with its level, over the whole of the range (`suspicionMarkAt`, a pure function of the points, tested
+  without a window): a pale yellow while it is wary, and a bright orange-red once it watches, when a
+  line also goes from it along the way it faces. A calm npc, and one that is fallen or infected,
+  draws nothing, so a base at rest draws no mark. The placeholder colors are in the file. The system
+  keeps nothing. The `suspicion` display of the overlay writes the points beside each npc that has
+  any.
 - **The infection under way is a line and a ring** (`render/infection_render_system.go`).
   From the controlled body to the scientist it is infecting, in a placeholder green, the
   line brightens and thickens as `World.Infecting().Progress()` goes from zero to one, and a
@@ -344,6 +352,7 @@ The overlay is a set of displays, each shown and hidden on its own
 | `rooms`     | the tint, label, and portals of each room                                  |
 | `pressure`  | the flow of air and the force on bodies during a decompression             |
 | `breach`    | the wall or door under the mouse, which `x` breaches while this is up      |
+| `suspicion` | the points of suspicion of each npc that has any, beside it (`debug/suspicion_render_system.go`) |
 | `cheats`    | nothing drawn: `b` hurts the player, `v` releases poison, a left click sends the npcs to the point, and the console's commands that change the game work, while this is up |
 
 A set names displays worth having up together: `all`, `pathfinding` (`navmesh`, `paths`,

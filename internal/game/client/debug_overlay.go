@@ -29,6 +29,9 @@ const (
 	// DebugBreach is the mark on the wall under the mouse, and the key that breaches it.
 	DebugBreach
 
+	// DebugSuspicion is the points of suspicion of each npc that has any, drawn beside it.
+	DebugSuspicion
+
 	// DebugCheats is the keys that stand in for what the game does not do yet: hurting the
 	// player, and releasing poison. They do nothing while it is hidden, so that a key pressed
 	// in play is not a cheat.
@@ -56,6 +59,7 @@ var DebugDisplayNames = []NamedDebugDisplays{
 	{"rooms", DebugRooms, "the tint, label, and portals of each room"},
 	{"pressure", DebugPressure, "the flow of air and its force on bodies"},
 	{"breach", DebugBreach, "the wall under the mouse, which x breaches"},
+	{"suspicion", DebugSuspicion, "the points of suspicion of each npc that has any"},
 	{"cheats", DebugCheats, "the keys b, which hurts the player, and v, which releases poison, and the console commands that change the game"},
 }
 

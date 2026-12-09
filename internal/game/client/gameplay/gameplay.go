@@ -220,6 +220,8 @@ func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewNpcOverlayRenderSystem(gameCtx), 9)
 	manager.Add(render.NewSwitchMarkerRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInfectionRenderSystem(gameCtx), 9)
+	manager.Add(render.NewSuspicionRenderSystem(gameCtx), 9)
+	manager.Add(debug.NewSuspicionRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
 	return manager
