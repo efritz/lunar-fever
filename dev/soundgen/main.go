@@ -40,6 +40,8 @@ var sounds = []sound{
 	{"door_open", "a door sliding open: a short rising whoosh of noise under a low motor note", doorOpen},
 	{"door_shut", "a door shutting: a short falling whoosh ending in a low clunk", doorShut},
 	{"door_refused", "a door that will not open: two short flat buzzes", doorRefused},
+	{"suit_rustle", "a suit put on, taken off, or its helmet opened: a short scuff of cloth", suitRustle},
+	{"suit_seal", "a helmet shut: a click, then a short hiss of air filling the suit", suitSeal},
 }
 
 func main() {
@@ -163,6 +165,28 @@ func doorRefused(*noise) []float64 {
 		t := at(i)
 		buzz := math.Sin(2*math.Pi*140*t) + 0.5*math.Sin(2*math.Pi*280*t)
 		out[i] = buzz * (decay(math.Mod(t, 0.16), 14) * 0.9)
+	}
+	return out
+}
+
+func suitRustle(n *noise) []float64 {
+	out := make([]float64, seconds(0.3))
+	cloth := n.lowpass(n.white(len(out)), 4000)
+	for i := range out {
+		t := at(i)
+		// Two strokes of the cloth, the second softer
+		out[i] = 0.6*cloth[i]*swell(t, 0.04, 0.16) + 0.4*cloth[i]*swell(math.Max(0, t-0.15), 0.04, 0.15)*step(t, 0.15)
+	}
+	return out
+}
+
+func suitSeal(n *noise) []float64 {
+	out := make([]float64, seconds(0.5))
+	click := sweep(out, 900, 500, 8)
+	air := n.lowpass(n.white(len(out)), 5000)
+	for i := range out {
+		t := at(i)
+		out[i] = 0.8*click[i]*decay(t, 90) + 0.35*air[i]*swell(math.Max(0, t-0.06), 0.1, 0.44)*step(t, 0.06)
 	}
 	return out
 }

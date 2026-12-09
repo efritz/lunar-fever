@@ -285,3 +285,15 @@ func TestARefusedDoorIsHeardOnceInAWhile(t *testing.T) {
 	ctx.DoorRefused.Publish(world.DoorRefusedEvent{EdgeRef: door})
 	assert.Len(t, recorder.Played, 3)
 }
+
+func TestASuitIsHeardFromTheScientistWhoWearsIt(t *testing.T) {
+	ctx, _, recorder := listening(t)
+	player := playerAt(t, ctx, at(1000, 1000))
+
+	ctx.SuitChanged.Publish(world.SuitChangedEvent{Scientist: player, Worn: true})
+	ctx.SuitChanged.Publish(world.SuitChangedEvent{Scientist: player, Worn: true, Sealed: true})
+	ctx.SuitChanged.Publish(world.SuitChangedEvent{Scientist: player, Worn: true})
+	ctx.SuitChanged.Publish(world.SuitChangedEvent{Scientist: player})
+
+	assert.Equal(t, []audio.Sound{SuitRustle, SuitSeal, SuitRustle, SuitRustle}, recorder.Sounds())
+}

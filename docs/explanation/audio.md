@@ -89,6 +89,8 @@ It stands still beneath a menu with the rest of the game.
 | a door opening                      | `DoorOpened`, at the middle of the door's edge                   | `door_open` |
 | a door shutting                     | `DoorShut`, at the middle of the door's edge                     | `door_shut` |
 | a door of an air lock refusing      | `DoorRefused`, at most every 600 ms for a door                   | `door_refused` |
+| a suit put on, taken off, or its helmet opened | `SuitChanged`, at the scientist, with the helmet open | `suit_rustle` |
+| a helmet shut                       | `SuitChanged`, at the scientist, with the helmet sealed          | `suit_seal` |
 | a beacon on the floor, in earshot   | not an event: the beacons, each update (below)                   | `hum`       |
 
 - **A sound is placed by where it happened, as heard from the middle of the camera**

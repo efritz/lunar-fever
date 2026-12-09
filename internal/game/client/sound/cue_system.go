@@ -27,10 +27,13 @@ const (
 	DoorOpen    audio.Sound = "door_open"
 	DoorShut    audio.Sound = "door_shut"
 	DoorRefused audio.Sound = "door_refused"
+
+	SuitRustle audio.Sound = "suit_rustle"
+	SuitSeal   audio.Sound = "suit_seal"
 )
 
 // Sounds are all of them, for a test that holds that each has a file.
-var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum, DoorOpen, DoorShut, DoorRefused}
+var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum, DoorOpen, DoorShut, DoorRefused, SuitRustle, SuitSeal}
 
 const (
 	// hearingRange is how far from the middle of the view a sound can still be heard: twenty
@@ -111,6 +114,7 @@ func (s *cueSystem) Init() {
 	s.DoorOpened.Subscribe(s.onDoorOpened)
 	s.DoorShut.Subscribe(s.onDoorShut)
 	s.DoorRefused.Subscribe(s.onDoorRefused)
+	s.SuitChanged.Subscribe(s.onSuitChanged)
 }
 
 func (s *cueSystem) Process(elapsedMs int64) {
@@ -180,6 +184,17 @@ func (s *cueSystem) onDoorRefused(e world.DoorRefusedEvent) {
 	}
 
 	s.playAt(DoorRefused, edgeMiddle(e.EdgeRef), 0.7)
+}
+
+// onSuitChanged is heard from the scientist: a shut helmet is its own sound, and anything else
+// (the suit put on or taken off, the helmet opened) is the cloth.
+func (s *cueSystem) onSuitChanged(e world.SuitChangedEvent) {
+	sound := SuitRustle
+	if e.Sealed {
+		sound = SuitSeal
+	}
+
+	s.playAtEntity(sound, e.Scientist, 0.5, 1)
 }
 
 // edgeMiddle is the middle of an edge of the map, where a door on it is heard from.
