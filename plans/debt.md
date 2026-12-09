@@ -138,8 +138,6 @@ owner's to say.
 - Two npcs can stay pressed together: seen once, for 8388 frames, in seed 4 of twenty runs of
   the default map with forty npcs and the planned nodes refreshed every 500 ms, and not with
   other intervals. Why is not known, and it has not been tried on the code as it is.
-- The bias in `greaterThan`, which picks the reference face of a contact, has no
-  explanation. `internal/engine/core/physics/contact.go`
 - `Body.Orient` and `Body.Rotation` are exported fields where getters would keep them from
   being written around `SetOrient`, and the engine packages have no package documents.
 

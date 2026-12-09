@@ -47,13 +47,23 @@ func NewContact(fixture1, fixture2 Fixture) (Contact, bool) {
 	}
 }
 
+// greaterThan returns true if the penetration a is shallow enough, against b, for the first
+// fixture to give the reference face. Both are negative, the depth of the overlap along the best
+// axis of each fixture, so that a is shallower the closer it is to zero.
+//
+// The comparison is weighted and is not a plain a > b. Two fixtures that overlap about the same
+// along an axis of each (a box resting flat on a box, a corner into a corner) would otherwise
+// swap which of them gives the reference face on every update, as rounding decides, and the
+// normal of the contact with it. The weights make the second fixture the reference unless the
+// first is shallower by about 4%, so a pair that is a tie one way or the other chooses the same
+// face from one update to the next. They are the constants of Randy Gaul's ImpulseEngine
+// (`BiasGreaterThan`), and are not tuned for this engine.
 func greaterThan(a, b float32) bool {
 	const (
 		biasRelative = 0.95
 		biasAbsolute = 0.01
 	)
 
-	// TODO - .... why?
 	return a >= b*biasRelative+a*biasAbsolute
 }
 

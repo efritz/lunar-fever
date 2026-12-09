@@ -533,3 +533,10 @@ func roundAll(vectors []math.Vector) []math.Vector {
 	}
 	return rounded
 }
+
+func TestTheSecondFixtureGivesTheReferenceFaceOfATie(t *testing.T) {
+	assert.False(t, greaterThan(-1, -1), "equal depths go to the second")
+	assert.False(t, greaterThan(-0.97, -1), "and a first that is shallower by less than 4%")
+	assert.True(t, greaterThan(-0.9, -1), "the first needs to be shallower by more")
+	assert.True(t, greaterThan(-1, -2))
+}
