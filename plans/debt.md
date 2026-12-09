@@ -24,6 +24,30 @@ already known about it, and add to it when a plan finishes with something left.
   [explanation/rooms.md](../docs/explanation/rooms.md#breaching-a-wall), and
   [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today), row 4.
 
+## Suspicion
+
+What the suspicion MVP leaves open. The topic document is
+[explanation/world.md](../docs/explanation/world.md#suspicion), and the plan that is still
+building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and-suspicion.md).
+
+- The cost of `suspicionSystem` is not measured with `cmd/scale` and `engine-scale`, and
+  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today) has no row for it. It
+  is a pass over the scientists, and a look through the walls only for one that the controlled body
+  is shown to.
+- The ring over a wary npc is small and faint, in placeholder colors, and was read once in a
+  screenshot. `render/suspicion_render_system.go`
+- The numbers of `Tuning.Suspicion` (four seconds of running or two of carrying a charge to
+  watch, six to calm) are the plan's recommendations, not tuned by playing, and nobody has
+  played it to see whether the cause of a stopped npc can be told.
+- Only the controlled body is a subject. A body the player leaves keeps the level it had as an npc
+  (the first body they held has none), and an infected host left alone is seen by nobody as
+  strange. [explanation/world.md](../docs/explanation/world.md#suspicion)
+- The mark is held by tests of its pure parts (`suspicionMarkAt`, `arcPoints`), since a render
+  system needs a GL context. `render/suspicion_test.go`
+- A watcher stands where it is, which makes it easier to infect, and `NpcAlerted` has no sound. The
+  first is the row "Suspicion makes infecting harder" in [goals.md](./goals.md); the second waits
+  for the playtest.
+
 ## Objects
 
 - The worn suit, the sealed helmet, and the rack have been drawn and not looked at in a screenshot.
