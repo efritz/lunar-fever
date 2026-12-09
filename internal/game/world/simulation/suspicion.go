@@ -1,0 +1,133 @@
+package simulation
+
+import (
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
+)
+
+// suspicionWatch notes how suspicious each npc of a run gets: its peak, and the update it begins
+// to watch in. It notes nothing in a world with no player, whose npcs suspect nobody.
+type suspicionWatch struct {
+	ctx    *world.World
+	actors []*actorState
+	peaks  []int64
+	began  []int64
+}
+
+func newSuspicionWatch(ctx *world.World, actors []*actorState) *suspicionWatch {
+	w := &suspicionWatch{ctx: ctx, actors: actors, peaks: make([]int64, len(actors)), began: make([]int64, len(actors))}
+	for i := range w.began {
+		w.began[i] = -1
+	}
+
+	return w
+}
+
+// watch notes the levels as of the end of an update at a time, and returns true if any npc is
+// suspicious still, so that a run in which one is has not ended.
+func (w *suspicionWatch) watch(timeMs int64) bool {
+	if _, ok := w.ctx.Controlled(); !ok {
+		return false
+	}
+
+	suspicious := false
+	for i, actor := range w.actors {
+		if actor.path == nil {
+			continue
+		}
+
+		points := world.Suspicion(w.ctx, actor.entity)
+		w.peaks[i] = max(w.peaks[i], points)
+		suspicious = suspicious || points > 0
+
+		if _, watching := world.Watching(w.ctx, actor.entity); watching && w.began[i] < 0 {
+			w.began[i] = timeMs
+		}
+	}
+
+	return suspicious
+}
+
+// records returns what was noted for each npc that is not a scripted body, in the order of the
+// actors, and nothing for a run with no player.
+func (w *suspicionWatch) records() []SuspicionRecord {
+	if _, ok := w.ctx.Controlled(); !ok {
+		return nil
+	}
+
+	var records []SuspicionRecord
+	for i, actor := range w.actors {
+		if actor.path != nil {
+			records = append(records, SuspicionRecord{Actor: actor.spec.Name, PeakPoints: w.peaks[i], WatchAtMs: w.began[i]})
+		}
+	}
+
+	return records
+}
+
+// SuspicionScenarios returns the scenarios in which a scripted body that is infected, and stands
+// in for the player, goes back and forth in room A in front of the npcs, on the map built by
+// maps.NewTestMap. Each npc watches what is in front of it: the one of the scenario faces up, and
+// the carrier is on the row above it. They are kept apart from the fixed scenarios for the
+// reason the poison scenarios are.
+func SuspicionScenarios() []Scenario {
+	// The carrier goes up and down a row, which for row 3 is two tiles from the npc on row 5 and
+	// out of the reach of its infection, sixteen legs of up to four tiles each
+	legs := func(row, farCol int) []Input {
+		var inputs []Input
+		for i := range 16 {
+			col := farCol
+			if i%2 == 1 {
+				col = 1
+			}
+
+			inputs = append(inputs, Input{AtMs: 0, Target: maps.TileCenter(row, col)})
+		}
+
+		return inputs
+	}
+
+	carrier := func(name string, row, farCol int, with Actor) Actor {
+		with.Name, with.Scripted, with.Carrier = name, true, true
+		with.Start, with.Inputs = maps.TileCenter(row, 1), legs(row, farCol)
+
+		return with
+	}
+
+	return []Scenario{
+		// The carrier walks past an npc that watches the row it walks on
+		{
+			Name: "suspicion-walks", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Others: []Actor{carrier("carrier", 3, 5, Actor{})},
+		},
+
+		// The same, running: the npc grows suspicious, and begins to watch
+		{
+			Name: "suspicion-runs", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Others: []Actor{carrier("carrier", 3, 5, Actor{Run: true})},
+		},
+
+		// Walking, with a charge on it: which is read as quickly as a run is, and quicker
+		{
+			Name: "suspicion-charge", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Others: []Actor{carrier("carrier", 3, 5, Actor{Carries: []world.ObjectKind{world.ObjectCharge}})},
+		},
+
+		// Running in the half of room A that is behind a wall stub from the npc, which sees
+		// nothing of it
+		{
+			Name: "suspicion-hidden", Start: maps.TileCenter(4, 2), DurationMs: 30000,
+			Others: []Actor{carrier("carrier", 1, 3, Actor{Run: true})},
+		},
+
+		// Two npcs see a run, and one of them is turned the other way
+		{
+			Name: "suspicion-looks-away", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Others: []Actor{
+				carrier("carrier", 3, 5, Actor{Run: true}),
+				{Name: "away", Start: maps.TileCenter(5, 2), Facing: math.Vector{Y: 1}},
+			},
+		},
+	}
+}

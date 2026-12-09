@@ -44,8 +44,9 @@ func run(args []string, stdout io.Writer) (err error) {
 	fixed := flags.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
 	breach := flags.Bool("breach", false, "run the scenarios in which a wall or door of the built-in test map is breached; not with -map")
 	infect := flags.Bool("infect", false, "run the scenarios in which an infected body infects the scientists near it, in the built-in test map; not with -map")
+	suspicion := flags.Bool("suspicion", false, "run the scenarios in which an infected body walks, runs, or carries a charge in front of npcs that watch it, in the built-in test map; not with -map")
 	poison := flags.Bool("poison", false, "run the scenarios in which poison is released in the built-in test map; not with -map")
-	airLock := flags.Bool("air-lock", false, "run the scenarios of the built-in air lock test map, a row of two rooms with an air lock between them, instead of the scenarios of the test map; not with -map, -breach, -infect, or -poison")
+	airLock := flags.Bool("air-lock", false, "run the scenarios of the built-in air lock test map, a row of two rooms with an air lock between them, instead of the scenarios of the test map; not with -map, -breach, -infect, -poison, or -suspicion")
 	walk := flags.String("walk", "", "run a single walk between two world positions, given as x1,y1:x2,y2")
 	trace := flags.Int("trace", 0, "print where every body is at intervals of this many milliseconds")
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
@@ -66,6 +67,9 @@ func run(args []string, stdout io.Writer) (err error) {
 	if *infect && *mapPath != "" {
 		return fmt.Errorf("the -infect scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
 	}
+	if *suspicion && *mapPath != "" {
+		return fmt.Errorf("the -suspicion scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
+	}
 	if *poison && *mapPath != "" {
 		return fmt.Errorf("the -poison scenarios are of the built-in test map and cannot run on -map %s", *mapPath)
 	}
@@ -75,7 +79,7 @@ func run(args []string, stdout io.Writer) (err error) {
 		for _, other := range []struct {
 			name string
 			set  bool
-		}{{"-map", *mapPath != ""}, {"-breach", *breach}, {"-infect", *infect}, {"-poison", *poison}} {
+		}{{"-map", *mapPath != ""}, {"-breach", *breach}, {"-infect", *infect}, {"-poison", *poison}, {"-suspicion", *suspicion}} {
 			if other.set {
 				return fmt.Errorf("the -air-lock scenarios are of the built-in air lock test map and cannot run with %s", other.name)
 			}
@@ -152,6 +156,9 @@ func run(args []string, stdout io.Writer) (err error) {
 	}
 	if *infect {
 		scenarios = append(scenarios, simulation.InfectionScenarios()...)
+	}
+	if *suspicion {
+		scenarios = append(scenarios, simulation.SuspicionScenarios()...)
 	}
 	for _, scenario := range simulation.RandomScenarios(sim, *random, *seed, *crowd, *mixed) {
 		scenario.RemoveArrived = *removeArrived
@@ -289,6 +296,12 @@ func run(args []string, stdout io.Writer) (err error) {
 
 		for _, infection := range result.Infections {
 			fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "infected", report.Infection(infection))
+		}
+
+		if *suspicion {
+			for _, record := range result.Suspicions {
+				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "suspect", report.Suspicion(record))
+			}
 		}
 
 		// A run that infected nobody and had no player has nothing to say of hosts

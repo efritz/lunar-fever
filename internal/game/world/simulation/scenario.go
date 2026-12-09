@@ -50,6 +50,19 @@ type Actor struct {
 	// Wears is the suit the body starts in. A scenario with a suit is run on a world of its own,
 	// and says the health the body ended with.
 	Wears Wearing
+
+	// Run makes a scripted body walk with the direction scaled by 1.5, as the shift key does,
+	// so that it settles at the speed of the full WalkSpeed, which is a run to the npcs
+	// (Tuning.Suspicion.RunningSpeed).
+	Run bool
+
+	// Carries is the objects that the body starts with in its inventory. A scenario with any is
+	// run on a world of its own.
+	Carries []world.ObjectKind
+
+	// Facing is the way the body is turned when a run starts, and zero is up, as a body faces
+	// at zero rotation. An npc sees what is in front of it (Tuning.Suspicion.SightHalfAngle).
+	Facing math.Vector
 }
 
 type Scenario struct {
@@ -122,7 +135,7 @@ func (s Scenario) hasCarrier() bool {
 	}
 
 	for _, actor := range s.Others {
-		if actor.Wears != WearsNothing {
+		if actor.Wears != WearsNothing || len(actor.Carries) > 0 {
 			return true
 		}
 	}

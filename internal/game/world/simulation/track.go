@@ -66,6 +66,10 @@ type Result struct {
 	Releases   []ReleaseRecord
 	Infections []InfectionRecord
 
+	// Suspicions says, for each npc of a run that had a player, how suspicious it got and when it
+	// began to watch.
+	Suspicions []SuspicionRecord
+
 	// Hosts is how many scientists were infected, uninfected, and dead when the run ended.
 	// HasPlayer says that the world had a body that the player controls (a carrier), which
 	// is what a game is won with, and Outcome and OutcomeAtMs say how the game stood: Playing
@@ -86,4 +90,13 @@ type Result struct {
 // run on, with its map, mesh, and walls as the run left them, and nil for a run without one.
 func (r Result) Aftermath() *Simulation {
 	return r.world
+}
+
+// SuspicionRecord says how suspicious an npc of a run got of the body the player controlled: the
+// highest level it reached, in points, and when it began to watch, which is -1 for an npc that
+// never did.
+type SuspicionRecord struct {
+	Actor      string
+	PeakPoints int64
+	WatchAtMs  int64
 }

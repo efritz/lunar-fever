@@ -287,7 +287,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: The number, the state, and the console.
 - [x] 2026-12-09: Sight, lifted out of infection.
 - [x] 2026-12-09: The two signals, and the fall.
-- [ ] Scenarios in the simulator.
+- [x] 2026-12-09: Scenarios in the simulator.
 - [ ] A watching npc stops and turns.
 - [ ] The player can see it, with no number.
 - [ ] A witness of the act.

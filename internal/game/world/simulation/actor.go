@@ -29,6 +29,9 @@ func (a *actorState) reset(ctx *world.World) {
 	body.LinearVelocity = math.Vector{}
 	body.AngularVelocity = 0
 	body.SetOrient(0)
+	if a.spec.Facing != (math.Vector{}) {
+		body.SetOrient(walking.Facing(a.spec.Facing))
+	}
 	a.component.CollisionsDisabled = false
 
 	a.dress(ctx)
@@ -85,12 +88,26 @@ func (a *actorState) advance(timeMs int64) {
 	}
 
 	direction := a.destination.Sub(body.Position).Normalize()
+	facing := walking.Facing(direction)
+	if a.spec.Run {
+		direction = direction.Muls(runFactor)
+	}
+
 	walking.SteerBody(body, direction, constants.StepMs)
-	body.SetOrient(walking.Facing(direction))
+	body.SetOrient(facing)
 }
 
-// dress puts the suit of the spec on the body, in the air of the room it starts in.
+// runFactor is how much a scripted body that runs scales its direction by: what the held shift
+// key does in the game.
+const runFactor = float32(1.5)
+
+// dress puts what the spec carries in the inventory of the body, and the suit of the spec on it, in
+// the air of the room it starts in.
 func (a *actorState) dress(ctx *world.World) {
+	for _, kind := range a.spec.Carries {
+		world.CreateCarriedObject(ctx, kind, a.entity)
+	}
+
 	if a.spec.Wears == WearsNothing {
 		return
 	}

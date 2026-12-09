@@ -195,3 +195,13 @@ func Summary(s simulation.Summary) string {
 
 	return b.String()
 }
+
+// Suspicion says how suspicious an npc got of the body the player controlled, and when it began to
+// watch it, if it did.
+func Suspicion(r simulation.SuspicionRecord) string {
+	if r.WatchAtMs < 0 {
+		return fmt.Sprintf("%s: peak %d points, never watched", r.Actor, r.PeakPoints)
+	}
+
+	return fmt.Sprintf("%s: peak %d points, watched from %dms", r.Actor, r.PeakPoints, r.WatchAtMs)
+}

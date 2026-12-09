@@ -236,6 +236,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 	result := Result{}
 	arrivals := newVentWatch(s.ctx)
+	suspicions := newSuspicionWatch(s.ctx, actors)
 
 	for _, actor := range actors {
 		actor.reset(s.ctx)
@@ -278,6 +279,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 		}
 
 		result.VentArrivals = arrivals.watch(result.VentArrivals, timeMs+constants.StepMs)
+		suspicious := suspicions.watch(timeMs + constants.StepMs)
 
 		if scenario.Each != nil {
 			scenario.Each(s.ctx, timeMs+constants.StepMs)
@@ -293,7 +295,8 @@ func (s *Simulation) run(scenario Scenario) Result {
 		// still in it, is not over
 		// An infection under way is not over either
 		_, infecting := s.ctx.Infecting()
-		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && len(s.ctx.Motes.Spores()) == 0 && !infecting
+		// Nor is one in which an npc is still suspicious: it falls in time
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && len(s.ctx.Motes.Spores()) == 0 && !infecting && !suspicious
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.
@@ -336,6 +339,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 	result.Hosts = s.ctx.Hosts()
 	_, result.HasPlayer = s.ctx.Controlled()
+	result.Suspicions = suspicions.records()
 
 	return result
 }

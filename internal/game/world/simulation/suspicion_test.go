@@ -1,0 +1,94 @@
+package simulation
+
+import (
+	"testing"
+
+	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func suspicionScenario(t *testing.T, name string) Scenario {
+	t.Helper()
+
+	for _, scenario := range SuspicionScenarios() {
+		if scenario.Name == name {
+			return scenario
+		}
+	}
+
+	require.FailNow(t, "no suspicion scenario is named "+name)
+	return Scenario{}
+}
+
+func recordOf(t *testing.T, result Result, actor string) SuspicionRecord {
+	t.Helper()
+
+	for _, record := range result.Suspicions {
+		if record.Actor == actor {
+			return record
+		}
+	}
+
+	require.FailNow(t, "no record of "+actor)
+	return SuspicionRecord{}
+}
+
+func TestABodyThatWalksPastAnNpcRaisesNothingInTheSimulator(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-walks"))
+
+	record := recordOf(t, result, "npc")
+	assert.Zero(t, record.PeakPoints)
+	assert.Equal(t, int64(-1), record.WatchAtMs)
+}
+
+func TestABodyThatRunsPastAnNpcMakesItWatchAfterEnoughRunning(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-runs"))
+	tuning := world.DefaultTuning().Suspicion
+
+	record := recordOf(t, result, "npc")
+	assert.GreaterOrEqual(t, record.PeakPoints, tuning.WatchAt)
+
+	// Never sooner than the time of running that it takes, which is only some of the time the
+	// body is going back and forth (it slows to turn)
+	assert.GreaterOrEqual(t, record.WatchAtMs, tuning.WatchAt*1000/tuning.RunningPerSecond)
+}
+
+func TestABodyThatCarriesAChargePastAnNpcIsWatchedAtTheRateOfTheCharge(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-charge"))
+	tuning := world.DefaultTuning().Suspicion
+
+	record := recordOf(t, result, "npc")
+	assert.InDelta(t, tuning.WatchAt*1000/tuning.ChargePerSecond, record.WatchAtMs, 50)
+}
+
+func TestARunBehindAWallStubIsNotSeen(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-hidden"))
+
+	assert.Zero(t, recordOf(t, result, "npc").PeakPoints)
+}
+
+func TestOfTwoNpcsOnlyTheOneThatLooksAtTheRunnerGrowsSuspicious(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-looks-away"))
+
+	assert.Positive(t, recordOf(t, result, "npc").PeakPoints)
+	assert.Zero(t, recordOf(t, result, "away").PeakPoints)
+}
+
+func TestSuspicionScenariosAreTheSameOnEveryRunAndLeaveTheSimulationAsItWas(t *testing.T) {
+	sim := OnMap(maps.NewTestMap())
+	first := sim.Run(suspicionScenario(t, "suspicion-runs"))
+	second := sim.Run(suspicionScenario(t, "suspicion-runs"))
+
+	assert.Equal(t, first.Suspicions, second.Suspicions)
+	_, ok := sim.ctx.Controlled()
+	assert.False(t, ok, "the carrier is gone with the run")
+	assert.Zero(t, world.Suspicion(sim.ctx, sim.npc.entity), "and the npc of the simulation suspects nothing")
+}
+
+func TestARunWithNoPlayerHasNoRecordsOfSuspicion(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(FixedScenarios()[0])
+
+	assert.Empty(t, result.Suspicions)
+}
