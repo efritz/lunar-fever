@@ -342,8 +342,9 @@ func TestRoutineSaysWhereTheLoopOfAScientistIs(t *testing.T) {
 
 	body, _ := c.World.PhysicsComponentManager.GetComponent(handler)
 	body.Body.Position = math.Vector{X: 200, Y: 600}
-	assert.Contains(t, say(t, c, "routine"), "going to stores (")
-	assert.Contains(t, say(t, c, "routine"), "units away), then the bay; 0 steps done")
+	away := &commandContext{World: c.World, Overlay: c.Overlay, Mouse: body.Body.Position}
+	assert.Contains(t, say(t, away, "routine"), "going to stores (")
+	assert.Contains(t, say(t, away, "routine"), "units away), then the bay; 0 steps done")
 	body.Body.Position = math.Vector{X: 200, Y: 100}
 
 	require.True(t, world.InterruptRoutine(c.World, handler, 5000))
