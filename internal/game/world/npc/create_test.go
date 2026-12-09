@@ -66,3 +66,28 @@ func TestCreateGivesAnNpcAnInteractionComponentThatIsNotReaching(t *testing.T) {
 	assert.False(t, interaction.Interacting, "it is not drawn reaching until it acts")
 	assert.Zero(t, interaction.CooldownTimer)
 }
+
+func TestAnNpcKeepsASuspicionAndThePlayerDoesNot(t *testing.T) {
+	tileMap := maps.NewTileMap(4, 4)
+	ctx := world.New(tileMap, navmesh.Construct(tileMap))
+
+	player := world.CreatePlayer(ctx, v(100, 100))
+	npc := Create(ctx, Spawn{Position: v(50, 60)})
+
+	assert.True(t, ctx.SuspicionComponentManager.HasComponent(npc))
+	assert.False(t, ctx.SuspicionComponentManager.HasComponent(player))
+	assert.Zero(t, world.Suspicion(ctx, npc))
+
+	assert.True(t, world.SetSuspicion(ctx, npc, 450))
+	assert.Equal(t, int64(450), world.Suspicion(ctx, npc))
+	assert.True(t, world.SetSuspicion(ctx, npc, 5000))
+	assert.Equal(t, int64(world.SuspicionMax), world.Suspicion(ctx, npc), "clamped to the most")
+	assert.True(t, world.SetSuspicion(ctx, npc, -3))
+	assert.Zero(t, world.Suspicion(ctx, npc), "and to nothing")
+
+	assert.False(t, world.SetSuspicion(ctx, player, 500), "the player's body keeps none")
+	assert.Zero(t, world.Suspicion(ctx, player))
+
+	_, watching := world.Watching(ctx, npc)
+	assert.False(t, watching)
+}

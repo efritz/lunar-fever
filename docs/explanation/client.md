@@ -368,6 +368,7 @@ a display or a set.
 | `set <path> <n>`   | changes one, and answers with what it is now                 |
 | `what`             | what is at the mouse: its kind, state (a rover's cargo, a locker's slots), and the room's air |
 | `infect`           | infects the scientist at the mouse (cheats)                  |
+| `suspect <points>` | sets the suspicion of the scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a scientist that keeps one |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |
 | `stock <kind> [slot]` | puts an object of a kind in a slot of the receiving locker or rack at the mouse, the first empty one unless the slot (from 1) is named (cheats) |

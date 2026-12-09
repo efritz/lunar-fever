@@ -1,0 +1,58 @@
+package world
+
+import stdmath "math"
+
+// SuspicionTuning is the numbers of suspicion, as a group of the world's Tuning (suspicion.go).
+// Suspicion is a number of points from 0 to SuspicionMax that an npc keeps; a rate is in points
+// per second, and the world counts it in thousandths of a point, so that a rate times the
+// milliseconds of an update is a whole number and a step of 8 ms and a step of 16 ms reach the
+// same level.
+type SuspicionTuning struct {
+	// WaryAt is the level, in points, from which an npc shows a mark.
+	WaryAt int64
+
+	// WatchAt is the level, in points, at which an npc begins to watch: it stands where it is
+	// and faces the body it suspects. CalmAt is the level it falls to before it goes on, which
+	// is lower so that a level that is hovering does not make it start and stop.
+	WatchAt int64
+	CalmAt  int64
+
+	// SightReach is how far an npc sees a body, in units, and SightHalfAngle how far to either
+	// side of the way it faces, in radians. A body behind an npc is not seen.
+	SightReach     float32
+	SightHalfAngle float32
+
+	// RunningSpeed is the speed above which a body on its own feet is running, in units per
+	// millisecond: between a walk (about 0.23) and the walk with shift held (0.35).
+	RunningSpeed float32
+
+	// RunningPerSecond and ChargePerSecond are the points an npc that sees the body gains in a
+	// second while it runs, and while it carries a charge. FallPerSecond is what it loses in a
+	// second when it sees neither.
+	RunningPerSecond int64
+	ChargePerSecond  int64
+	FallPerSecond    int64
+}
+
+// SuspicionMax is the most suspicion an npc has, in points.
+const SuspicionMax = 1000
+
+// DefaultSuspicionTuning returns the numbers as they were tuned by hand: four seconds of
+// running in sight, or two of carrying a charge, make an npc watch, and it is calm again six
+// seconds after it sees nothing wrong.
+func DefaultSuspicionTuning() SuspicionTuning {
+	return SuspicionTuning{
+		WaryAt:  200,
+		WatchAt: 800,
+		CalmAt:  300,
+
+		SightReach:     5 * 64,
+		SightHalfAngle: 100 * stdmath.Pi / 180,
+
+		RunningSpeed: 0.3,
+
+		RunningPerSecond: 200,
+		ChargePerSecond:  400,
+		FallPerSecond:    130,
+	}
+}

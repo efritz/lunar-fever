@@ -1,7 +1,6 @@
 package world
 
 import (
-	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
@@ -56,20 +55,10 @@ func (w *World) Infecting() (Infecting, bool) {
 // The time is the time each update is told, so the result is the same at any rate.
 type infectionSystem struct {
 	*World
-
-	// source, target, from, to, and blocked are what the callback of the index reads and
-	// sets when it looks for what is between two bodies, kept here so that it does not allocate.
-	source, target entity.Entity
-	from, to       math.Vector
-	blocked        bool
-	visit          func(e entity.Entity, bounds math.Rect) bool
 }
 
 func NewInfectionSystem(ctx *World) system.System {
-	s := &infectionSystem{World: ctx}
-	s.visit = s.visitBetween
-
-	return s
+	return &infectionSystem{World: ctx}
 }
 
 func (s *infectionSystem) Process(elapsedMs int64) {
@@ -150,7 +139,7 @@ func (s *infectionSystem) nearest(source entity.Entity) (entity.Entity, bool) {
 			continue
 		}
 
-		if !s.clearBetween(source, candidate, sourceBody.Body.Position, physicsComponent.Body.Position) {
+		if !s.ClearBetween(source, candidate, sourceBody.Body.Position, physicsComponent.Body.Position) {
 			continue
 		}
 
@@ -158,33 +147,4 @@ func (s *infectionSystem) nearest(source entity.Entity) (entity.Entity, bool) {
 	}
 
 	return nearest, found
-}
-
-// clearBetween returns true if no wall, closed door, or fixture stands between two bodies.
-func (s *infectionSystem) clearBetween(source, target entity.Entity, from, to math.Vector) bool {
-	s.source, s.target, s.from, s.to, s.blocked = source, target, from, to, false
-	s.BodyIndex.Query(math.BoundsOf(from, to), s.visit)
-
-	return !s.blocked
-}
-
-// visitBetween notes a body that stops the line between the bodies being looked at: one that
-// nothing moves, and that is not a scientist who has fallen or something that lies on the
-// floor.
-func (s *infectionSystem) visitBetween(e entity.Entity, bounds math.Rect) bool {
-	if e == s.source || e == s.target || !bounds.IntersectsSegment(s.from, s.to) {
-		return true
-	}
-
-	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e)
-	if !ok || !physicsComponent.Body.Static() {
-		return true
-	}
-
-	if s.GroupManager.HasGroup(e, constants.KindScientist) || s.GroupManager.HasGroup(e, constants.KindObject) {
-		return true
-	}
-
-	s.blocked = true
-	return false
 }

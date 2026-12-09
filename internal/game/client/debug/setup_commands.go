@@ -50,6 +50,28 @@ func runInfect(c *commandContext, _ []string) string {
 	return "infected"
 }
 
+func runSuspect(c *commandContext, args []string) string {
+	if len(args) != 1 {
+		return "suspect takes the points of suspicion, from 0 to 1000"
+	}
+
+	points, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil {
+		return "suspect takes the points of suspicion, from 0 to 1000"
+	}
+
+	scientist, ok := nearestScientist(c)
+	if !ok {
+		return "no scientist near the mouse"
+	}
+
+	if !world.SetSuspicion(c.World, scientist, points) {
+		return "that scientist keeps no suspicion: it is the body you hold, or was never an npc"
+	}
+
+	return fmt.Sprintf("suspicion %d", world.Suspicion(c.World, scientist))
+}
+
 func runControl(c *commandContext, _ []string) string {
 	scientist, ok := nearestScientist(c)
 	if !ok {

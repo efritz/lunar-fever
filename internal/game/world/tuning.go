@@ -42,6 +42,9 @@ type Tuning struct {
 
 	// Suit is the air in a space suit (suit.go).
 	Suit SuitTuning
+
+	// Suspicion is what makes an npc suspect a body, and watch it (suspicion.go).
+	Suspicion SuspicionTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -83,7 +86,7 @@ func DefaultTuning() Tuning {
 		Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning(), Fixtures: DefaultFixtureTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
-		RoverDoor: DefaultRoverDoorTuning(), Boundary: DefaultBoundaryTuning(), Suit: DefaultSuitTuning(),
+		RoverDoor: DefaultRoverDoorTuning(), Boundary: DefaultBoundaryTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(),
 	}
 }
 

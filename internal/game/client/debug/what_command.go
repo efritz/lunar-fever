@@ -99,6 +99,14 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 		facts = append(facts, "infected")
 	}
 
+	if w.SuspicionComponentManager.HasComponent(scientist) && !w.Infected(scientist) {
+		if _, watching := world.Watching(w, scientist); watching {
+			facts = append(facts, fmt.Sprintf("watching you, suspicion %d", world.Suspicion(w, scientist)))
+		} else {
+			facts = append(facts, fmt.Sprintf("suspicion %d", world.Suspicion(w, scientist)))
+		}
+	}
+
 	if _, worn := world.WearsSuit(w, scientist); worn {
 		if world.Sealed(w, scientist) {
 			facts = append(facts, "suit sealed")

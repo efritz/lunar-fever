@@ -284,8 +284,8 @@ makes untrue. What a page says of work that is not built yet is nothing.
 
 ## Progress
 
-- [ ] The number, the state, and the console.
-- [ ] Sight, lifted out of infection.
+- [x] 2026-12-09: The number, the state, and the console.
+- [x] 2026-12-09: Sight, lifted out of infection.
 - [ ] The two signals, and the fall.
 - [ ] Scenarios in the simulator.
 - [ ] A watching npc stops and turns.
@@ -416,7 +416,10 @@ subject: a second subject, which is what the one-subject design here is to be wi
 
 ## Discoveries
 
-None yet.
+- 2026-12-09: `clearBetween` counted a door that is open as a wall: the door opener turns off its
+  collisions (`CollisionsDisabled`) and the body stays static, which the check did not read. Sight
+  skips a body with its collisions off, so a body is seen through an open doorway, and infection
+  through one as well. The tests of infection and the infection scenarios do not change.
 
 ## Where it went in docs
 

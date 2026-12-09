@@ -22,6 +22,7 @@ returns, and a typed manager that is a field of the `World` (`XComponentManager`
 | `RoverComponent`       | `internal/game/world`         | the driver, `Throttle`, `Steer`, `Brake`, and how far the front tires are turned       | `RoverComponentManager`       |
 | `ObjectComponent`      | `internal/game/world`         | the `Kind` of an object, which a scientist can carry, whether it is `Carried`, for a charge whether it is `Armed` and the `FuseMs` left, and for a suit whether it is `Worn` and `Sealed` and which canister is `Fitted` | `ObjectComponentManager`      |
 | `InventoryComponent`   | `internal/game/world`         | a `SlotStore` of the places in which a scientist carries objects (`Items()`, `At`)    | `InventoryComponentManager`   |
+| `SuspicionComponent`   | `internal/game/world`         | `Level` (thousandths of a point), and `Watching` with its `Subject` (`world.SetSuspicion`, `world.Watching`) | `SuspicionComponentManager`   |
 | `InfectedComponent`    | `internal/game/world`         | nothing: a scientist that has it is infected (`world.Infect` adds it, nothing removes it) | `InfectedComponentManager`    |
 | `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `CanEnter`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
 
@@ -34,7 +35,7 @@ What each is, how it is built, and what it behaves like is in
 | Thing      | Made by                 | Tag or groups     | Components                                    |
 | ---------- | ----------------------- | ----------------- | --------------------------------------------- |
 | the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory, and infected once infected |
-| an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, and infected once infected |
+| an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, suspicion, and infected once infected |
 
 | a rover    | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |

@@ -123,6 +123,7 @@ type World struct {
 	ObjectComponentManager      *component.TypedManager[*ObjectComponent, ObjectComponentType]
 	InventoryComponentManager   *component.TypedManager[*InventoryComponent, InventoryComponentType]
 	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
+	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -159,6 +160,9 @@ type World struct {
 	// Infecting returns; infectingNow says whether there is one.
 	infecting    Infecting
 	infectingNow bool
+
+	// sight is the scratch of what stands between two bodies (sight.go).
+	sight sightScan
 
 	// PhysicsCollection holds every entity with a physics component. Nothing has to add an
 	// entity to it: giving the entity the component does.
@@ -241,6 +245,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		ObjectComponentManager:      component.NewTypedManager[*ObjectComponent](componentManager),
 		InventoryComponentManager:   component.NewTypedManager[*InventoryComponent](componentManager),
 		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
+		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
@@ -252,6 +257,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
 
+	w.sight.init(w)
 	w.Air = air.New(partition, &w.Tuning.Air)
 	w.Motes = motes.New(w.atmosphere(), rand.New(rand.NewSource(settings.seed)), tileMap.Width(), tileMap.Height(), &w.Tuning.Motes)
 

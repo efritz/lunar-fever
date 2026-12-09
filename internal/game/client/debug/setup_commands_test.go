@@ -244,3 +244,28 @@ func TestWhatNamesTheStateOfASuit(t *testing.T) {
 	require.Equal(t, "a suit is on, helmet sealed", say(t, c, "suit seal"))
 	assert.Contains(t, say(t, c, "what"), "suit sealed")
 }
+
+func TestSuspectSetsTheSuspicionOfTheScientistAtTheMouse(t *testing.T) {
+	c := cheating(t, 200, 40)
+	other := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	assert.Equal(t, "suspicion 400", say(t, c, "suspect 400"))
+	assert.Equal(t, int64(400), world.Suspicion(c.World, other))
+	assert.Equal(t, "suspicion 1000", say(t, c, "suspect 5000"))
+	assert.Contains(t, say(t, c, "suspect"), "takes the points")
+	assert.Contains(t, say(t, c, "suspect lots"), "takes the points")
+
+	assert.Contains(t, say(t, c, "what"), "suspicion 1000")
+
+	far := &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 500, Y: 500}}
+	assert.Equal(t, "no scientist near the mouse", say(t, far, "suspect 100"))
+}
+
+func TestSuspectIsRefusedWithoutTheCheats(t *testing.T) {
+	c := commandsOver(t, 200, 40)
+	npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	reply, ok := runCommand(c, "suspect 400")
+	require.True(t, ok)
+	assert.Contains(t, reply, "cheats")
+}

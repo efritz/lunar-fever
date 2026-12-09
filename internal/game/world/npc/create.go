@@ -47,6 +47,7 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	ctx.HealthComponentManager.AddComponent(npc, &world.HealthComponent{Health: 100, MaxHealth: 100})
 	ctx.InventoryComponentManager.AddComponent(npc, &world.InventoryComponent{})
 	ctx.InteractionComponentManager.AddComponent(npc, &world.InteractionComponent{})
+	ctx.SuspicionComponentManager.AddComponent(npc, world.NewSuspicionComponent())
 
 	// Every npc carries a badge, first, naming the role of a scientist until routines give out
 	// others.

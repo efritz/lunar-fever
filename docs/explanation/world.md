@@ -334,6 +334,33 @@ in the bays of the garage ([the default level](#the-default-level)).
   `EntityInfected` when the target is infected ([events and
   topics](../reference/events-and-topics.md)).
 - A world with no controlled body that is infected looks at nobody, and does no work.
+- **What stands between two bodies is one helper of the world**, `World.ClearBetween`
+  (`sight.go`), which infection asks. It is a line through the bounds of the static bodies
+  that the body index finds, and a door that is open (its collisions are off), a scientist, and
+  an object stop nothing. `World.Sees(observer, subject, reach, halfAngle)` adds a reach and a
+  cone to it: the subject is no further than `reach` and within `halfAngle` of either side of
+  the way the observer faces (a half turn or more is no cone).
+
+## Suspicion
+
+`internal/game/world/suspicion.go`, `suspicion_tuning.go`.
+
+- **Suspicion is a number each npc keeps** of whoever the player controls, from 0 to
+  `SuspicionMax` (1000) points. It is the `SuspicionComponent` of the npc, given by `npc.Create`
+  and not given to the first body the player holds. It is held by the observer and not the body,
+  so a switch changes whom it is of and the levels stay. It is kept in thousandths of a point, so
+  that a rate in points per second times the milliseconds of an update is a whole number and any
+  length of update reaches the same level.
+- `world.Suspicion(ctx, e)` is the level in whole points (0 for one that keeps none),
+  `world.SetSuspicion(ctx, e, points)` sets it, clamped, and returns false for one that keeps
+  none, and `world.Watching(ctx, e)` returns the body an npc watches, if it does.
+- The numbers are `Tuning.Suspicion` (`SuspicionTuning`): `WaryAt` (200 points, from which an npc
+  shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
+  it falls to before it goes on, `SightReach` (5 tiles) and `SightHalfAngle` (100 degrees),
+  `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
+  `RunningPerSecond` (200), `ChargePerSecond` (400), and `FallPerSecond` (130).
+- The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
+  says it ([client.md](./client.md#the-debug-overlay)).
 
 ## The controlled body
 
