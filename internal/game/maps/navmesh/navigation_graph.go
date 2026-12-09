@@ -58,22 +58,33 @@ func constructNavigationGraph(rooms []Room, walls []Edge, doors []Edge) *Navigat
 	return &NavigationGraph{
 		Nodes: nodes,
 		Edges: append(
-			findAdjacentBoundsWithinSameRoom(rooms, walls),
+			findAdjacentBoundsWithinSameRoom(rooms, newEdgeIndex(walls)),
 			findAjacentBoundsConnectedByDoor(rooms, doorBounds)...,
 		),
 		Obstacles: walls,
 	}
 }
 
-func findAdjacentBoundsWithinSameRoom(rooms []Room, walls []Edge) []*NavigationEdge {
+func findAdjacentBoundsWithinSameRoom(rooms []Room, walls *edgeIndex) []*NavigationEdge {
 	var edges []*NavigationEdge
 	for _, room := range rooms {
+		// Two bounds share an edge only if the boxes around them touch, which nearly every
+		// pair of a large room does not
+		boxes := make([]box, len(room.Bounds))
+		for i, bound := range room.Bounds {
+			boxes[i] = boxAround(bound.Vertices)
+		}
+
 		for i := 0; i < len(room.Bounds); i++ {
 			for j := i + 1; j < len(room.Bounds); j++ {
+				if !boxes[i].touches(boxes[j]) {
+					continue
+				}
+
 				b1 := room.Bounds[i]
 				b2 := room.Bounds[j]
 
-				if crossing, ok := sharedFreeEdge(b1, b2, walls); ok {
+				if crossing, ok := sharedFreeEdgeAround(b1, b2, walls); ok {
 					edges = append(edges, &NavigationEdge{
 						From:     b1.ID,
 						To:       b2.ID,
@@ -89,6 +100,11 @@ func findAdjacentBoundsWithinSameRoom(rooms []Room, walls []Edge) []*NavigationE
 
 // sharedFreeEdge returns the edge that two bounds have in common, provided no wall lies along it.
 func sharedFreeEdge(a, b Bound, walls []Edge) (Edge, bool) {
+	return sharedFreeEdgeAround(a, b, newEdgeIndex(walls))
+}
+
+// sharedFreeEdgeAround is sharedFreeEdge with the walls already indexed.
+func sharedFreeEdgeAround(a, b Bound, walls *edgeIndex) (Edge, bool) {
 	n := len(a.Vertices)
 	m := len(b.Vertices)
 
@@ -101,10 +117,8 @@ func sharedFreeEdge(a, b Bound, walls []Edge) (Edge, bool) {
 			v4 := b.Vertices[nextVertexIndex(j, m)]
 
 			if (v1.Equal(v3) && v2.Equal(v4)) || (v1.Equal(v4) && v2.Equal(v3)) {
-				for _, wall := range walls {
-					if axisAlignedSegmentsOverlap(v1, v2, wall.From, wall.To) {
-						return Edge{}, false
-					}
+				if walls.overlaps(v1, v2) {
+					return Edge{}, false
 				}
 
 				return Edge{From: v1, To: v2}, true

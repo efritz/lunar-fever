@@ -15,8 +15,8 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Rooms and the mesh
 
-- A breach beside a large room of the mesh builds all of that room again: 20 ms for the wall
-  between the gallery and the hub of the default map. 66% of the 3.2 MB it allocates is
+- A breach beside a large room of the mesh builds all of that room again: 6 ms for the wall
+  between the gallery and the hub of the default map. 56% of the 3.4 MB it allocates is
   polygol's `Difference`, which `subtract` calls for each bound, and less than a room cannot be
   built, since the triangles of a room are cut from its whole outline; the graph and the lanes
   are made whole each time as well. Exact rectilinear geometry for the bounds would be a rewrite

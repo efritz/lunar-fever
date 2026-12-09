@@ -8,6 +8,12 @@ import (
 // This returns a slice of bounds with the minimum number of bounds. The
 // input bounds may be mutated.
 func mergeBounds(bounds []Bound, obstacles []Edge) []Bound {
+	return mergeBoundsAround(bounds, newEdgeIndex(obstacles))
+}
+
+// mergeBoundsAround is mergeBounds with the obstacles already indexed, as one index serves
+// every room of a map.
+func mergeBoundsAround(bounds []Bound, obstacles *edgeIndex) []Bound {
 	// Two bounds merge only if they have vertices in common, which they cannot if the boxes
 	// around them are apart. Nearly every pair is, and comparing boxes spares comparing
 	// every vertex of one with every vertex of the other.
@@ -53,7 +59,7 @@ outer:
 // tryMergeBounds attempts to merge two bounds that share a common edge
 // sequence. If the bounds share a common edge sequence, the merged bound
 // is returned along with a true-valued flag.
-func tryMergeBounds(b1, b2 Bound, obstacles []Edge) (Bound, bool) {
+func tryMergeBounds(b1, b2 Bound, obstacles *edgeIndex) (Bound, bool) {
 	n := len(b1.Vertices)
 	m := len(b2.Vertices)
 
@@ -99,7 +105,7 @@ func tryMergeBounds(b1, b2 Bound, obstacles []Edge) (Bound, bool) {
 // sharedEdgeVertexIndexes returns the the indices of a unique contiguous edge
 // sequence shared between the give bounds. If there are additional disjoint
 // shared features, no shared edge sequence is considered valid.
-func sharedEdgeVertexIndexes(b1, b2 Bound, obstacles []Edge) (b1Start, b1End, b2Start, b2End int, _ bool) {
+func sharedEdgeVertexIndexes(b1, b2 Bound, obstacles *edgeIndex) (b1Start, b1End, b2Start, b2End int, _ bool) {
 	n := len(b1.Vertices)
 	m := len(b2.Vertices)
 
@@ -159,10 +165,8 @@ func sharedEdgeVertexIndexes(b1, b2 Bound, obstacles []Edge) (b1Start, b1End, b2
 		a := b1.Vertices[(b1Indexes[0]+i)%n]
 		b := b1.Vertices[(b1Indexes[0]+i+1)%n]
 
-		for _, obstacle := range obstacles {
-			if axisAlignedSegmentsOverlap(a, b, obstacle.From, obstacle.To) {
-				return 0, 0, 0, 0, false
-			}
+		if obstacles.overlaps(a, b) {
+			return 0, 0, 0, 0, false
 		}
 	}
 

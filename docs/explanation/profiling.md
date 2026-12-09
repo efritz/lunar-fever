@@ -35,7 +35,7 @@ constant).
 
 ## What is expensive today
 
-Measured on 2026-12-07. **This section says what is costly now and nothing of how it came
+Measured on 2026-12-08. **This section says what is costly now and nothing of how it came
 to be.** A fix takes its row out, a new measurement replaces the numbers and the date, and
 what was found and fixed before is in the history of this file.
 
@@ -46,7 +46,7 @@ what was found and fixed before is in the history of this file.
   of the update by far (the rest is 0.021 ms with ten npcs, and 0.071 with forty): they
   are stepped over every floor tile of the map.
   What grows with the crowd is the movement of the npcs, which is 0.053 ms of the 0.138 with
-  forty. The one thing that takes milliseconds is a breach beside a large room, 20 ms.
+  forty. The one thing that takes milliseconds is a breach beside a large room, 6 ms.
 - **The times here are high, by an amount that is not known.** The machine (Apple
   M4 Pro, 14 cores, Go 1.26.11) was at a load average of 23 to 50 through every run, from the
   background services of the machine and other work on it. A time is the mean of a span, or the least of three runs of a benchmark.
@@ -93,7 +93,7 @@ what was found and fixed before is in the history of this file.
   | 1   | The motes of the whole map are stepped whether or not anyone is there | `motes.Motes.Step` and `motesSystem.Process` in `internal/game/world` | A: `motesSystem` is 0.069 ms of the update's 0.090 (47% of the wall time of the run); C: 2.12 s of the systems' 3.92 s (54%). `cmd/scale`: 0.13 ms a step on 64 rooms (6,800 motes of dust) and 0.27 ms on 256 rooms, where the 8,192 motes of the cap are 8% of a step; they do not grow with the npcs | Dust is made and stepped over every floor tile of the map, 2.2 a tile up to the cap, each mote asking which room it is in, the force of the bursts, and whether it may cross the edge of its tile: 20 to 40 ns a mote. The world cannot know what the camera shows, and the dust that nobody sees costs as much as what they do. Past some 3,700 floor tiles the cap holds the dust to fewer motes a tile | step only the motes near a body or in a region the client says is in view, or step the rest less often and in longer steps; or draw the dust of a room in place of moving each mote |
   | 2   | Keeping clear of the others is a twelfth of the update        | `npcUpdate.avoidBodies` and `avoid` in `internal/game/world/npc/avoidance.go`, `navmesh.OnMesh`                                          | C: `avoidBodies` is 0.32 s of the systems' 3.92 s (8%), 0.17 s of it in `avoid`                                                                                                                        | `avoid` weighs up to 51 velocities, each against every body that could be met inside the avoidance horizon, except that a velocity whose cost without a collision is already no better than the best so far is not asked about collisions (`BenchmarkAvoid` is 0.3 µs with 2 bodies in reach, 0.7 with 6, and 1.1 with 12), and what does not depend on the velocity (`approachesTo`) is worked out once for the npc. Those bodies are found through a grid of the crowd (`crowd.around`) and no longer by reading every scientist, but on a base as small as this one most of a crowd of forty is in reach of each npc, so there are as many to weigh as there were. `OnMesh` looks at every triangle that `Mesh.Within` hands it, which are the ones within 24 units: the grid of the mesh files triangles by the tile and would hand it no fewer | weigh each velocity against fewer bodies: most of those in reach are not in the direction being weighed                                                                                                                          |
   | 3   | An npc that follows its nodes still works out its way          | `npcUpdate.planRoute` in `internal/game/world/npc/npc_update.go`, into `Mesh.FollowInto` and `Mesh.Locate`                                | C: `planRoute` is 0.49 s of the systems' 3.92 s (12%)                                                                                              | It finds the node it stands in and the points through its nodes on every update. The node the nearest triangle gives is not the one a cheaper test of the node it last stood in would give, at an edge that two share ([navigation.md](./navigation.md#decisions)) | be left alone until it is more than this                                                                                                                         |
-  | 4   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the gallery and the hub, 20.3 ms, 3.17 MB, 50,407 allocations                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is twenty-nine rooms of the mesh, the largest the hub, the lab, and the hangar, which are open to each other ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll`, which is polygol's `Difference`, is 66% of the bytes | find what is left of a room with exact rectilinear geometry in place of polygol, which is a rewrite of `subtract`. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
+  | 4   | A breach beside a large room builds all of that room again     | `world.Breach` in `internal/game/world/breach.go`, into `navmesh.Base.Rebuild`                                                            | D: `BenchmarkBreachDefaultMap`, the wall between the gallery and the hub, 6.1 ms, 3.39 MB, 51,492 allocations                            | The triangles of a room are cut from its whole outline, so less than a room cannot be built, and the default map is twenty-nine rooms of the mesh, the largest the hub, the lab, and the hangar, which are open to each other ([rooms.md](./rooms.md#breaching-a-wall)). `diffAll`, which is polygol's `Difference`, is 56% of the bytes, and the collections and the heap growing that they cause are about half of the time | find what is left of a room with exact rectilinear geometry in place of polygol, which is a rewrite of `subtract`. A base of many rooms behind doors already pays only for the rooms at the hole                                                        |
 
 - The benchmarks of D, as the least of three. The allocations are those of that run, and move by a percent or less between runs.
 
@@ -226,14 +226,14 @@ replaces the numbers and the date.
 
   | Size       | Rooms | Npcs | Step ms | µs/npc | Growth   | p99 ms | Allocs a step | Build ms |
   | ---------- | ----- | ---- | ------- | ------ | -------- | ------ | ------------- | -------- |
-  | rooms-0004 | 4     | 12   | 0.024   | 1.99   |          | 0.03   | 2             | 1.3      |
-  | rooms-0016 | 16    | 48   | 0.117   | 2.43   | n^1.14   | 0.17   | 7             | 7.5      |
-  | rooms-0064 | 64    | 192  | 0.708   | 3.69   | n^1.30   | 1.8    | 30            | 62       |
-  | rooms-0256 | 256   | 768  | 3.39    | 4.41   | n^1.13   | 15     | 128           | 722      |
-  | crowd-0010 | 64    | 10   | 0.148   | 14.8   |          | 0.19   | 1             | 62       |
-  | crowd-0040 | 64    | 40   | 0.201   | 5.03   | n^0.22   | 0.43   | 3.5           | 63       |
-  | crowd-0160 | 64    | 160  | 0.518   | 3.24   | n^0.68   | 1.5    | 26            | 64       |
-  | crowd-0640 | 64    | 640  | 3.78    | 5.90   | n^1.43   | 5.2    | 159           | 65       |
+  | rooms-0004 | 4     | 12   | 0.024   | 1.99   |          | 0.03   | 2             | 1.4      |
+  | rooms-0016 | 16    | 48   | 0.117   | 2.43   | n^1.14   | 0.17   | 7             | 5.7      |
+  | rooms-0064 | 64    | 192  | 0.708   | 3.69   | n^1.30   | 1.8    | 30            | 30       |
+  | rooms-0256 | 256   | 768  | 3.39    | 4.41   | n^1.13   | 15     | 128           | 248      |
+  | crowd-0010 | 64    | 10   | 0.148   | 14.8   |          | 0.19   | 1             | 30       |
+  | crowd-0040 | 64    | 40   | 0.201   | 5.03   | n^0.22   | 0.43   | 3.5           | 30       |
+  | crowd-0160 | 64    | 160  | 0.518   | 3.24   | n^0.68   | 1.5    | 26            | 30       |
+  | crowd-0640 | 64    | 640  | 3.78    | 5.90   | n^1.43   | 5.2    | 159           | 30       |
 
   The same sizes without the motes, in a run of the code before they were in the world, with
   the same digests: a step of 0.016, 0.090, 0.557, and 3.08 ms for the four room sizes, and
@@ -261,8 +261,8 @@ replaces the numbers and the date.
 - **Allocations a step grow faster than the crowd**: 2 at 12 npcs, 128 at 768, and 159 at 640
   npcs on 64 rooms, with collections in the measured steps from 64 rooms up. Most are
   likely the path an npc plans: `alloc_objects` of `allocs.pprof` says which.
-- **Making a base grows faster than its rooms**: 1.3 ms for 4 rooms, 62 for 64, 722 for 256,
-  where the rooms are 64 times as many and the time 550. It is the one cost of a large map that
+- **Making a base grows faster than its rooms**: 1.4 ms for 4 rooms, 30 for 64, 248 for 256,
+  where the rooms are 64 times as many and the time 180. It is the one cost of a large map that
   is paid on loading, and a breach beside a large room pays part of it
   ([What is expensive today](#what-is-expensive-today), row 4). `-profile-phase build`
   profiles it.

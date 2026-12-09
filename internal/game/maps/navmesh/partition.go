@@ -54,7 +54,7 @@ func partitionRooms(tileMap *maps.TileMap, prior *Base, touched func(tile maps.T
 	}
 
 	walls, doors = extractWallsAndDoors(tileMap)
-	obstacles := append(append([]Edge(nil), walls...), doors...)
+	obstacles := newEdgeIndex(append(append([]Edge(nil), walls...), doors...))
 	runs := wallRuns(walls)
 
 	// The corners of a room are listed one way once anything has been taken out of it and
@@ -184,7 +184,7 @@ func partitionRooms(tileMap *maps.TileMap, prior *Base, touched func(tile maps.T
 				splitBoundsAtIntersections(
 					subtract(
 						simplifyBounds(
-							mergeBounds(
+							mergeBoundsAround(
 								bounds,
 								obstacles,
 							),

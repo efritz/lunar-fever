@@ -209,13 +209,14 @@ takes well under a millisecond.
   package and of the operations sector of the default map, and `AssertRebuildsEvery` for
   every 23rd of the whole default map, whose thousand walls cost a build of the whole mesh each. So a breach leaves the mesh a new game on that map
   would have, and the simulator prints what it printed when every room was built.
+- **The walls that lie along an edge are found by the line they lie on** (`edgeIndex`, `edge_index.go`), when two tiles are merged into a polygon (`mergeBoundsAround`) and when two triangles of a room are joined in the graph (`sharedFreeEdgeAround`), and the triangles of a room are paired only if the boxes around them touch, so neither asks every wall of the map for every pair. The mesh is the same to the last number.
 - **Every triangle is still numbered again**, as its number is its place among all of
   them, and the graph, the `Mesh`, and the lane map are made whole from the triangles.
   Those are the smaller part: 1.5 ms of a breach on the default map.
 - **A room of the mesh is as large as the floor a body can walk over without a door**, so
   the default map is twenty-nine of them, and the largest is the hub, the lab, and the hangar,
   which are open to each other. A breach beside that one
-  builds it again: 13 ms for the wall between the gallery and the hub of the default map
+  builds it again: 6 ms for the wall between the gallery and the hub of the default map
   ([profiling.md](./profiling.md#what-is-expensive-today)). A base of many rooms behind
   doors pays for the rooms at the hole. Building less than a room is not done: the
   triangles of a room are cut from the whole of its outline.
