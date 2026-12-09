@@ -115,6 +115,12 @@ so that the player who goes unseen and the player who does not both have a game.
   player leaves behind goes back to its routine. A stop the npc stands at for a time needs
   nothing more; a stop it works at uses `npc.Tell`
   ([navigation.md](../docs/explanation/navigation.md)) and the receiving locker.
+  *Stated* (the owner, 2026-12-09): a routine is a loop with no time of day in it, and it nests
+  (a day and a night are a routine of phases); an npc takes its next step when it is possible and
+  is never late, and an interruption breaks the loop for a while, after which it resets. Later, an
+  npc may take another routine, or an interrupt routine, by its persona (rank, role, some random
+  attributes). A body the player leaves needs an auto-pilot routine so that it does not stand
+  there, which is left open ([plan](./active/npc-routines.md)).
 - **A host is read from what it carries.** *Stated* (the owner, 2026-12-07): what a host is
   expected to do is learned by watching the others, and from what it carries: a badge or a
   keycard says its role and where it may go, and a role can be looked up at a computer

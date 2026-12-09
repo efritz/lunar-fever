@@ -17,12 +17,16 @@ finishes the work, after what it established is in [docs](../../docs/README.md).
 ## Goal
 
 A human of the base keeps a routine: a loop of stops, each a place it walks to and stands at (or
-works at, with `npc.Tell`) for a time, against a clock that the world keeps. Someone who runs the
-simulator, or watches the default map, sees a freight handler leave the receiving locker for the
-rover bay and come back on a schedule; a body that the player leaves behind, or that was sent
-somewhere by a click, walks back to where its routine says it should be now; and the player can
-read, from the terminal and from the world, where a body of a role is expected to be at any
-moment. This is the first thing of "The Thing on a lunar base" that makes the humans' time
+works at, with `npc.Tell`) for a time, and then the next, round again. A routine has no time of
+day in it: an npc takes its next step when the next step is possible, and a step that cannot be
+taken yet is waited for or given up, never run late. Routines nest, so that a routine of phases
+(day, night) is chosen by the world's clock and each phase holds a loop of its own: that is how
+a crowd is coordinated, and how a day and a night are made, with no more than a loop of loops.
+Someone who runs the simulator, or watches the default map, sees a freight handler leave the
+receiving locker for the rover bay and come back; an npc that is interrupted (a click, a fall,
+a suspicion) breaks off its loop for a while and then tries to reset it from its head; and the
+player can read, from the terminal and from the world, which step of its loop a body of a role is
+at. This is the first thing of "The Thing on a lunar base" that makes the humans' behavior
 legible: the player who takes over a host can do what that person would be doing, and the
 features that make doing otherwise cost something (suspicion, a host left alone growing strange)
 have a thing to compare against.
@@ -91,10 +95,14 @@ a crowd is the movement of the npcs, so whatever decides *where* an npc goes mus
 than the walk, or it is felt first.
 
 **Words of this plan.** A *stop* is a place (a tile), what is done there (stand, or an `Action`
-at a thing), and how long. A *routine* is the loop of stops of a role in a level, with its
-period. The *clock* is the world's count of game milliseconds. An npc's *offset* is how far into
-the loop it is at clock zero, so that a crowd of one role is not all at one stop at once. The
-*expected stop* of a body is the stop its role's routine has at the clock, plus its offset.
+at a thing), and how long it is stood at after arriving. A *routine* is a loop of *steps*, each
+a stop or another routine (nested), with no time of its own. A routine that nests others is a
+*schedule*: each of its steps is a *phase*, a routine that holds for a span of the world's
+clock, and the schedule's own loop is the clock's. The *clock* is the world's count of game
+milliseconds, and only a schedule reads it. An npc's *cursor* is which step it is at, in each
+level of nesting. An *interrupt* breaks an npc's loop off for a while, and the *reset* that
+follows puts its cursor back at the head of the routine that is current. The *expected step* of
+a body is the step its cursor is at.
 
 ## What it offers the plans drafted beside it
 
@@ -105,17 +113,19 @@ the names in the commit that changes them).
 
 - **`world.Expectation(ctx, body) (Expected, bool)`**: of any scientist with a role that has a
   routine, the player's body included, what it is expected to be doing now. `Expected` holds the
-  `Role`, the `Stop` (name, tile and its middle as a point, action, and the time it starts and
-  ends), the one after it, and `Distance`, how far the body is from the middle of the stop.
+  `Role`, the `Stop` (name, tile and its middle as a point, action), the one after it, and
+  `Distance`, how far the body is from the middle of the stop. The cursor of the body the player
+  holds advances as the player does the step (it arrives, it works, it stands its dwell), so the
+  answer to "what would this person be doing" is the step they are on and not a time.
   `Acting naturally` reads this to say that the controlled body is out of place for the person it
-  is, and by how much and for how long; `An infected host left alone grows strange` reads it to
-  drift away from the stop. It does not say "suspicious": that is the other plan's.
-- **`world.SuspendRoutine(ctx, npc, forMs)` and `world.RoutineSuspended`**: an npc whose routine
-  is suspended is left where it is by the routine system and is not walked anywhere by it, and
-  the routine resumes by itself when the time is up, or at once on `ResumeRoutine`. It is how an
-  npc that is suspicious stops and watches, and how an alarm takes over, without the routine
-  system knowing of either. A suspension keeps the clock running: the npc comes back to where
-  the loop is now, not to where it left off.
+  is, and by how much; `An infected host left alone grows strange` reads it to drift away from
+  the stop. It does not say "suspicious": that is the other plan's.
+- **`world.InterruptRoutine(ctx, npc, forMs)` and `world.RoutineInterrupted`**: an npc whose
+  routine is interrupted is left where it is by the routine system and is not walked anywhere by
+  it. When the time is up, or at once on `ResumeRoutine`, the routine resets: the cursor goes to
+  the head of the current routine and the npc goes on from there. It is how an npc that is
+  suspicious stops and watches, and how an alarm takes over, without the routine system knowing
+  of either.
 - **A stop that needs a suit** is not in this MVP. The rack of suits stands beside an
   air lock (`level.defaultRacks`); a stop on a tile of the surface is refused by `Tell` and by the planner for a body
   that cannot go there today, and this plan leaves such a stop to the first role that needs one
@@ -140,47 +150,50 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
    worlds stepped the same agree, and that a shorter `elapsedMs` (the menu slowdown) counts less.
    Checked: the test, and `-random 20 -crowd 12` text unchanged.
 
-2. **A routine is data, and the world can say where a body should be.** `world/routine.go`:
-   `Stop` (`Name`, `Tile maps.Tile`, `Action` and `Thing` kind, `DwellMs`), `Routine` (`Role`,
-   `Stops`; the period is the sum of the dwells), `RoutineComponent` on the body (`OffsetMs`, and
-   the cached index and next boundary so the work per update is a comparison), and `World`
-   keeps the routines of the level in the order they were added (`AddRoutine`, like
+2. **A routine is data, and the world can say what a body is at.** `world/routine.go`:
+   `Stop` (`Name`, `Tile maps.Tile`, `Action` and `Thing` kind, `DwellMs`), `Step` (a `Stop`, or a
+   nested `Routine` with the `SpanMs` of the clock it holds for, which only a phase of a
+   schedule has), `Routine` (`Role`, `Steps`; no period), `RoutineComponent` on the body (the
+   `Cursor`, one index for each level of nesting, and the time the npc has been at its step), and
+   `World` keeps the routines of the level in the order they were added (`AddRoutine`, like
    `AddLocker`), at most one for a role. `Expectation` as above. `Role` gains
    `RoleFreightHandler` after `RoleScientist` (so the scientist's value is unchanged), `Roles()`
    lists it, and `Role.Where()` is replaced by the routine's own words: `RoleListing` prints each
-   role's stops by name and when, which a terminal shows, and says "anywhere" for a role with
-   no routine, as it does for the scientist. `npc.Spawn` gains `Role` and `OffsetMs`;
-   `npc.Create` gives the badge of the role (`GiveBadge`) and the component if the world has a
-   routine for it. `level.Level` gains `Routines []world.Routine`; `PlaceBase` adds them to the
-   world and `Populate` says of a stop on a tile with no floor, or one that no walk reaches
-   (`Mesh.ClosestPoint` and a plan from the others), as it does of a loose vent. Pure tests: the
-   expected stop at the start, in the middle, at the boundary, and across the wrap of the loop;
-   an offset shifts it; a role with no routine has none; a stop on a wall tile is a problem of
-   the level. Checked: those tests; the mesh hashes (`level/mesh_golden_test.go`) unchanged.
+   role's steps by name, which a terminal shows, and says "anywhere" for a role with no routine,
+   as it does for the scientist. `npc.Spawn` gains `Role` and `StartStep` (where in the loop it
+   begins, so that a crowd of one role is not all at one stop); `npc.Create` gives the badge of
+   the role (`GiveBadge`) and the component if the world has a routine for it. `level.Level`
+   gains `Routines []world.Routine`; `PlaceBase` adds them to the world and `Populate` says of a
+   stop on a tile with no floor, or one that no walk reaches (`Mesh.ClosestPoint` and a plan from
+   the others), as it does of a loose vent. Pure tests: the cursor at the start, after a step,
+   across the wrap of the loop; a nested routine's cursor is two indexes; a role with no routine
+   has none; a stop on a wall tile is a problem of the level. Checked: those tests; the mesh
+   hashes (`level/mesh_golden_test.go`) unchanged.
 
 3. **One role, two standing stops, that the simulator runs.** `npc/routine_system.go`:
    `npc.NewRoutineSystem`, added in `systems.Add` after the infection system and before
    `npc.NewMovementSystem`, so that a `Target` set in an update is walked in it. Each update it
    visits `NpcCollection` in the order of the collection (checked against the
    `simulation_determinism` rules: the order is by id, and if `Entities()` is not, the system
-   sorts) and for each npc with a routine does nothing unless the clock has passed the next
-   boundary of its loop; then it sets `Target` to the middle of the new stop's tile, as
-   `SendTo` does, and records what it set (`issued`, as `Work.anchor` does) so it can tell
-   later that someone else sent the npc. A stop where an npc does not arrive in its dwell is
-   left at its end: the npc is late, and is walked to the next. Numbers are a new group of
-   `world.Tuning`, `Routines` (`world/routine_tuning.go`, like `npc_tuning.go`): `AtStopRadius`,
-   how near the middle of a stop counts as at it, and `CheckMs`, how often an npc that is
-   standing off its stop is sent back (the displaced npc of milestone 5). Simulator:
-   `Scenario.Base` gains `Routines`, `laidOver` and `placesBase` gain `Routines`, `Lockers` and
-   `Terminals` (which they lacked), `Actor` gains `Role` and `OffsetMs`, `Track` measures for a
-   body with a routine the time it spent within `AtStopRadius` of its expected stop and how late
-   it came to each, `report` prints a `routine` line, and `simulation.RoutineScenarios` are run
-   by `cmd/simulate -routine` (an error with `-map`, `-breach`, `-poison`, `-infect`, and
-   `-air-lock`, as those are with each other): a handler between two rooms of the test map;
-   the same handler with an offset so two arrive at different times; and a stop that cannot be
-   reached. Checked: the scenario prints the handler at stop 1, then 2, then 1 again, each
-   within the dwell of its time, and `TestRoutineScenariosAreDeterministic` runs it twice and
-   compares the text; a run without `-routine` prints what it always did.
+   sorts) and for each npc with a routine does one thing: a step in progress goes on (it walks
+   to the stop, and once within `AtStopRadius` of its middle counts the dwell down); a step that
+   is done moves the cursor to the next; a step that is not possible (a stop no walk reaches, a
+   refusal) is tried again every `RetryMs` and given up, so the cursor goes on, after
+   `GiveUpMs`. An npc is never late: nothing but its own steps move the cursor. When it moves
+   to a step, the system sets `Target` to the middle of the new stop's tile, as `SendTo` does,
+   and records what it set (`issued`, as `Work.anchor` does) so it can tell later that someone
+   else sent the npc. Numbers are a new group of `world.Tuning`, `Routines`
+   (`world/routine_tuning.go`, like `npc_tuning.go`): `AtStopRadius`, how near the middle of a
+   stop counts as at it, `RetryMs`, and `GiveUpMs`. Simulator: `Scenario.Base` gains `Routines`,
+   `laidOver` and `placesBase` gain `Routines`, `Lockers` and `Terminals` (which they lacked),
+   `Actor` gains `Role` and `StartStep`, `Track` measures for a body with a routine the steps it
+   completed and the time each took, `report` prints a `routine` line, and
+   `simulation.RoutineScenarios` are run by `cmd/simulate -routine` (an error with `-map`,
+   `-breach`, `-poison`, `-infect`, and `-air-lock`, as those are with each other): a handler
+   between two rooms of the test map; the same handler with a start step so two are at different
+   stops; and a stop that cannot be reached, which is given up. Checked: the scenario prints the
+   handler at stop 1, then 2, then 1 again, and `TestRoutineScenariosAreDeterministic` runs it
+   twice and compares the text; a run without `-routine` prints what it always did.
 
 4. **A stop can be worked at.** A stop with an `Action` and a `Thing` makes the routine system
    call `npc.Tell` instead of setting `Target` itself, and read `Work.State` (`WorkDone`,
@@ -196,45 +209,65 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
    second handler who finds the locker empty and is `WorkRefused`, which must not stall
    its loop. The `what` command names a case that is in a locker already.
 
-5. **A routine yields, and comes back.** The routine system acts on an npc only when nothing
-   else has a claim on it, in this order: it has fallen (`World.Fallen`): nothing; its routine
-   is suspended (`SuspendRoutine`, the hook of the plans beside this one): nothing; it has a
-   `Target` that the routine did not issue (a click, `npc.SendTo`, a test), or a `Work` that
-   it did not start: the routine yields, and counts `Tuning.Routines.ResumeMs` from the moment
-   the npc has no `Target` again; otherwise it is the routine's. A body the player leaves
-   (`onPossessed` resets its path, so `Target` is nil) goes to where the loop is now, which is
-   how "a body the player leaves behind goes back to its routine" is true. An npc that is
-   standing off its stop and not walking (pushed, carried out by a burst, or having given up a
-   target it could not reach) is sent back at most every `CheckMs`. Whether a click still sends
-   uninfected humans is [open question 3](#open-questions-for-the-owner): the milestone follows
-   the owner's answer, and until it is answered `SendTo` is unchanged. Checked, each as a test of
-   `world/systems` on the real update (`systems_test`, `worldtest.Scene`, as `work_test.go` is):
-   a click mid-stop sends the npc away and, after it has arrived and `ResumeMs`, it is walking to
-   the stop that the clock now says; `Possess` out of a handler with a routine leaves a body
-   that walks back; a fallen handler is not walked; a suspended handler stays put for the
-   suspension and walks back after it; an npc that is blocked behind another does not lose its
-   place in the loop, only time at it. And a scenario in which a carrier takes control of
-   a handler's host and leaves it again, in the simulator's `-infect` shape.
+5. **A routine is interrupted, and resets.** The routine system acts on an npc only when
+   nothing else has a claim on it, in this order: it has fallen (`World.Fallen`): nothing; its
+   routine is interrupted (`InterruptRoutine`, the hook of the plans beside this one): nothing;
+   it has a `Target` that the routine did not issue (a click, `npc.SendTo`, a test), or a `Work`
+   that it did not start: the loop is broken, and `Tuning.Routines.ResumeMs` is counted from the
+   moment the npc has no `Target` again; otherwise it is the routine's. When the interruption
+   ends, the routine **resets**: the cursor goes to the head of the current routine and the npc
+   goes on from there, however far it had got. It does not go back to the step it was at, and
+   it is not "late" for any. Which routine an npc resets to, and whether an interruption brings
+   an interrupt routine of its own (a persona deciding), is
+   [not built](#left-for-later): the reset goes to the head. An npc that is standing off its
+   stop and not walking (pushed, carried out by a burst, or having given up a target it could
+   not reach) is not interrupted: its step is not done, and the walk starts again by the retry
+   rule of milestone 3. A click orders **infected** npcs only (the owner's answer to question 3);
+   `SendTo` changes to that in this milestone, and the use of it to herd a crowd for a test moves
+   to the console (`send`, cheats) and the simulator, which write `Target` directly. A body the
+   player leaves is not given the human's loop: it is given the auto-pilot
+   ([question 7](#open-questions-for-the-owner)), a routine of its own, in milestone 6. Checked,
+   each as a test of `world/systems` on the real update (`systems_test`, `worldtest.Scene`, as
+   `work_test.go` is): a click mid-stop sends an infected npc away and, after it has arrived and
+   `ResumeMs`, it is walking to the head of its loop; a click does not send an uninfected one;
+   a fallen handler is not walked; an interrupted handler stays put for the interruption and
+   resets after it; an npc that is blocked behind another does not skip a step, only takes
+   longer at it.
 
-6. **A player can read it.** The terminal's `RoleListing` lines say, for each role with a
-   routine, the stops by name and how long each is (`Freight handler: 1 in the base: stores
-   20 s, the bay 20 s, stores 20 s`), and for the one the player holds, which is of a role, the
-   line says where its loop is now and for how long (`now: the bay, 12 s more`):
-   `render/terminal_hud_render_system.go` already draws what the listing returns. The `what`
-   command (`debug/what_command.go`) names the role and the expected stop of the scientist at
-   the mouse; a new `routine` command (asks only; no cheats) says of that scientist where it
-   is in its loop, whether it is suspended, and whether it yielded to an order; `npc [infected]`
-   gains a role (`npc handler`). Checked: tests of `debug` for each, and a screenshot of the
-   terminal beside a handler (the `screenshot` skill) read to see that a player is told where the
-   loop is now and not only where it goes. **What a player can read here is the interface the
-   other plans stand on, so this is where this plan stops being an invisible system.**
+6. **Routines nest, and a body that is left has an auto-pilot.** A schedule is a routine whose
+   steps are phases: each holds a routine for `SpanMs` of the clock, and the schedule repeats when
+   its phases are done. The routine system finds each npc's current phase from the clock (so that
+   a crowd changes phase together, and this is the one use of the clock), and an npc whose phase
+   changes is reset to the head of the new phase's routine, as an interrupted npc is. The
+   default level gets one only when a role needs it; the milestone is held by a test with a day
+   phase and a night phase of two stops each, over a clock set by the console. The **auto-pilot**
+   is a routine that any infected body that the player leaves is given (`onPossessed` in
+   `npc/movement_system.go`), so that it does not stand where it was left: a placeholder loop
+   (a few tiles of the room it is in, in turn) that is a routine like any other, so what a
+   body does by itself is changed by changing data. What it should do is
+   [question 7](#open-questions-for-the-owner), left open. Checked: the two tests, a scenario of
+   `-infect` in which a carrier leaves a host and the host walks, and that a body the player
+   holds has no auto-pilot.
 
-7. **The default map has one, and a crowd of them costs little.** `level.Default` gets the
+7. **A player can read it.** The terminal's `RoleListing` lines say, for each role with a
+   routine, the steps by name (`Freight handler: stores, the bay, stores`), and for the one the
+   player holds, which is of a role, the line says which step it is at and what is next (`now:
+   the bay; then: stores`): `render/terminal_hud_render_system.go` already draws what the
+   listing returns. The `what` command (`debug/what_command.go`) names the role and the expected
+   step of the scientist at the mouse; a new `routine` command (asks only; no cheats) says of
+   that scientist where it is in its loop, whether it is interrupted, and whether it has broken
+   off for an order; `npc [infected]` gains a role (`npc handler`). Checked: tests of `debug` for
+   each, and a screenshot of the terminal beside a handler (the `screenshot` skill) read to see
+   that a player is told where the loop is now and not only where it goes. **What a player can
+   read here is the interface the other plans stand on, so this is where this plan stops being an
+   invisible system.**
+
+8. **The default map has one, and a crowd of them costs little.** `level.Default` gets the
    handler's routine and one handler placed by the locker (`defaultLockers`, the concourse), with
-   two more with offsets, so that a player sees them cross over, and a stop at the rover
+   two more at other start steps, so that a player sees them cross over, and a stop at the rover
    bay (`defaultRoverDoors`); the editor is [open question 5](#open-questions-for-the-owner).
    For the crowd, `simulation/scale` gets a routine mode of its workload (stops on tiles of
-   several rooms, offsets by the npc's number, npcs of one role in turn) and `cmd/scale
+   several rooms, start steps by the npc's number, npcs of one role in turn) and `cmd/scale
    -routines` selects it, so that the cost is measured at a size and not guessed. The baseline is
    taken first, from `-ladder crowd` without it, and this milestone records it in
    [Discoveries](#discoveries). Checked: with routines on at 768 npcs on 256 rooms, the
@@ -247,7 +280,7 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
    and held by `cmd/scale`'s test, and a run that exceeds them is a finding and not a pass.
    `./scripts/check.sh` in full, with the fixed scenarios.
 
-8. **Play it once.** With the `screenshot` skill's scripted keys and the console (`on cheats`,
+9. **Play it once.** With the `screenshot` skill's scripted keys and the console (`on cheats`,
    `npc handler`, `clock`, `routine`), a person plays the loop from the first host: watch a
    handler for one loop, take control of a host with the role, and try to be that person for one
    loop with nothing but the terminal and the others to go by. The questions, and the answers are
@@ -258,7 +291,7 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
    player cannot explain is fixed before another role is added, as
    [goals.md](../goals.md#a-first-shift-to-play-through) says of the first shift.
 
-9. **Bring the documentation up to date.** Read every page named under *Where it went in docs*,
+10. **Bring the documentation up to date.** Read every page named under *Where it went in docs*,
    and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what this work
    touched (the `Role` comments in `world/badge.go` and `terminal.go` that say routines will give
    the roles places, "Nothing in the world gives an order yet" in `navigation.md`, `Where`),
@@ -270,13 +303,13 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
   unchanged: no milestone moves the mesh.
 - A run of `cmd/simulate -random 20 -crowd 12`, and of `-map default`, before the first
   milestone and after the last, prints the same text, since no npc of those has a routine. Only
-  `level.Default` (milestone 7) puts handlers in the default map, and the `-map default` text
+  `level.Default` (milestone 8) puts handlers in the default map, and the `-map default` text
   then changes by their lines only; that diff is read and written into Discoveries.
 - `cmd/simulate -routine` prints a `routine` line for each handler that shows the loop in order
   and on time, twice the same (`TestRoutineScenariosAreDeterministic`).
 - `cmd/scale -routines` against its baseline: step time and allocations of the update with
   routines at 768 npcs on 256 rooms, and the stuck time of `-ladder crowd`, are read by the
-  `engine-scale` skill, and the thresholds of milestone 7 hold.
+  `engine-scale` skill, and the thresholds of milestone 8 hold.
 - In the game: on the default map a player sees the handler cross to the bay and back; takes
   control of a host; reads the terminal for where the loop is; leaves the host and sees it walk
   back to its place; clicks to send the crowd away and sees it return, if the owner keeps that
@@ -287,61 +320,53 @@ routine ([navigation.md](../../docs/explanation/navigation.md)).
 
 ## Open questions for the owner
 
-Each has an answer this plan assumes if the owner does not give another.
+Answered by the owner on 2026-12-09, in the words below, except the seventh, which is open.
 
-1. **What is a routine?** A time-of-day schedule, or a loop? *Recommended:* a loop of stops
-   against the world's clock, each npc offset into it, which is both: the clock says where the
-   loop is now and the loop repeats, so the schedule has a period of a minute or two in the MVP
-   (a "shift" of that length) and a longer one later is a change of numbers. A schedule keyed
-   to a time of day with a drawn clock (0600, 1400) is not built: nothing in the game is
-   about the hour yet.
-2. **What is time?** A shared clock the world counts (`World.Clock`), or a timer each npc keeps?
-   *Recommended:* the shared clock. Then "where should this body be" is a pure function of the
-   role, the offset, and the clock, which the player's own body can be asked as well as an npc's
-   (a per-npc timer would stop when the player held the body and make nothing to act against),
-   an npc that is late arrives late and leaves on time (so lateness is visible and is a signal
-   the other plans can read), and a body left behind has no state to go stale.
-3. **Does the click still send everyone?** `npc.SendTo` sends every npc, infected or not. With
-   routines that makes every human walk to where the player clicks, and nobody has a routine
-   for a second. *Recommended:* the click orders **infected** npcs only (the fever's hosts, which
-   are the bodies it commands, and the first step toward the group of bodies); humans who are
-   not infected keep their routines. The cost is a change to a thing the game does today,
-   and the click's use as a way to herd a crowd for a test is moved to the console
-   (`send`, cheats) and the simulator, which write `Target` directly.
-4. **Which role first, and how many stops?** *Recommended:* a freight handler, the role of
-   [the first shift](../goals.md#a-first-shift-to-play-through): two places (the receiving locker
-   and the rover bay) in three stops (take out, stand, put in), which is more than the "two stops"
-   of the goal's MVP by the one stop that carries the case back, so that the locker and
-   `npc.Tell` are used by the first role and not only stood beside. Milestone 3 is the
-   goal's two stops as they were written, and milestone 4 the third.
-5. **Are routines placed in the editor in the MVP?** Goals say a feature with something to place
-   gets it in the editor, with a placeholder asset. A routine is a loop of stops with an order, which a
-   tile item does not say. *Recommended:* not in the MVP: routines belong to the default level
-   and the simulator's scenarios, and a map from the editor has none (its npcs stand, as they do
-   today). If the owner wants it, the follow-up is an item kind for a stop with a number, which is a
-   plan of its own, since a loop is the thing the editor's problems list (`editor/problems.go`)
-   would have to check.
-6. **When an npc is late, or pushed off its stop, where does it go?** *Recommended:* to the stop the
-   clock says it is in now, never back to the one it missed. A routine that went back for what it
-   missed would stand a handler at a stop that is nobody's and drift out of step with the others.
-7. **Does a host that the player left behind keep a human's routine?** *Recommended:* yes, with
-   nothing else changed in the MVP. It walks the loop as the person did. The plan "An infected
-   host left alone grows strange" adds the drift away from it (reading `Expectation`), and this
-   plan does not give an infected host its own idea of one.
-8. **How does the player read it?** *Recommended:* from the others (they are the loop, in the
-   world), from the badge (the role), and from a terminal, which says each role's stops and where the
-   loop of the body they hold is now. No clock is drawn on the screen: a clock on the screen would
-   say what to do and take the watching out of it, and a player who wants one has `clock` on
-   the console. Whether a drawn "now" for the held body belongs to this plan or to `Acting naturally`
-   is for that plan to say; this plan only makes the answer available (`world.Expectation`).
+1. **What is a routine?** *Answered:* a contextless loop of stops, and routines nest, so that a
+   day and a night are made simply: a routine of phases, each a loop. There is no time of day in
+   a loop, and no drawn clock.
+2. **What is time?** *Answered:* a shared clock the world counts (`World.Clock`). It is good for
+   coordinating: a schedule reads it to choose a phase, and nothing else does.
+3. **Does the click still send everyone?** *Answered:* no. The click orders infected npcs only,
+   and humans keep their routines. The herding of a crowd for a test moves to the console and
+   the simulator (milestone 5).
+4. **Which role first, and how many stops?** *Answered:* a freight handler, the receiving locker
+   and the rover bay in three stops (take out, stand, put in).
+5. **Are routines placed in the editor?** *Answered:* no, code only for the time being.
+6. **When an npc is late, or pushed off its stop, where does it go?** *Answered:* it is not
+   late. A routine is a cycle of action, and the next step is taken when it is possible. There is
+   a simple interrupt that breaks the cycle for a while, and then the routine tries to reset
+   (milestone 5). Interrupts and the choice of routine are for later
+   ([Left for later](#left-for-later)).
+7. **Does a host that the player left behind keep a human's routine?** *Answered:* not today.
+   It does need some auto-pilot routine, so that it does not just stand there, and what that is
+   **is left open**: milestone 6 gives it a placeholder loop that is data like any routine, to
+   be changed when the owner comes back to it.
+8. **How does the player read it?** *Answered:* from the others, from the badge, and from the
+   terminal, for now. No clock is drawn; `clock` is on the console.
+
+## Left for later
+
+*Stated* (the owner, 2026-12-09), and not built by this plan; it is made so that none of it needs
+the plan to change shape:
+
+- **An npc may take a different routine, or invoke an interrupt routine, by its persona**: its
+  rank, its role, and some random attributes. A routine is data found by role today, with the
+  cursor on the body, so that the choice of routine is one more lookup (from the persona) and the
+  reset after an interruption can go to the head of a routine that is not the one it left. An
+  interrupt routine is a routine (a short loop that an interruption starts, and after which the
+  reset follows) and is not a special case of the system.
+- **The auto-pilot of a body the player left** (question 7), and what an infected host does
+  when left alone, which is "An infected host left alone grows strange".
 
 ## Progress
 
 - [ ] The world has a clock, and the console reads and sets it.
-- [ ] A routine is data: roles, stops, `Expectation`, and the level places them.
+- [ ] A routine is data: roles, steps, `Expectation`, and the level places them.
 - [ ] One role, two standing stops, and the simulator's `-routine` scenarios.
 - [ ] A stop can be worked at (the locker, by `npc.Tell`).
-- [ ] A routine yields to a click, to being left, to a fall, and to a suspension, and comes back.
+- [ ] A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
+- [ ] Routines nest into phases by the clock, and a body that is left has an auto-pilot.
 - [ ] A player can read it: the terminal, `what`, `routine`, `npc handler`.
 - [ ] The default map has handlers, and a crowd of them is measured with `cmd/scale -routines`.
 - [ ] Played once, and what the player could not explain is fixed.
@@ -352,7 +377,7 @@ Each has an answer this plan assumes if the owner does not give another.
 What was decided that the plan did not already say, and why, newest last.
 
 - 2026-12-07: The routine's data is per role and per level (`world.Routine`, held by the world
-  and found by role), and what an npc holds is its offset. Chosen over a routine on each npc, so
+  and found by role), and what an npc holds is its cursor. Chosen over a routine on each npc, so
   that the terminal's "where does this role go" cannot disagree with what the npcs of that role
   do, and a new npc of a role is one field and not a list of tiles.
 - 2026-12-07: Stops are tiles, and the mesh point is found when the npc walks to one. Chosen over
@@ -361,6 +386,18 @@ What was decided that the plan did not already say, and why, newest last.
   that it did not give each come before it. The world has no other owner of an npc's `Target`
   today, and another feature that wants one takes it by the same rule, so that none of them needs
   to know of the routine.
+
+- 2026-12-09: **A routine is a cycle with a cursor, and not a function of the clock.** The owner
+  said so (questions 1 and 6): an npc takes its next step when it is possible, nothing is late,
+  and an interruption is followed by a reset to the head of the loop. This replaces the plan of
+  2026-12-07, where "where a body should be" was a pure function of the role, an offset, and the
+  clock. The clock is kept, and only a schedule's phases read it. Consequences: `Expectation` is
+  the body's current step, which for the body the player holds advances as the player does the
+  step; the offset is a start step; a stop that cannot be taken is retried and then given up, and
+  does not stall the loop (`RetryMs`, `GiveUpMs`, chosen, and for the owner to change).
+- 2026-12-09: **A suspension is an interruption.** `SuspendRoutine` of the draft is
+  `InterruptRoutine`, and the resume is the reset of the loop and not a return to where the npc
+  left off, so that one rule serves a click, a fall, a suspicion, and an alarm.
 
 ## Discoveries
 
