@@ -115,14 +115,20 @@ The things, what makes each, and the components each carries are a table in
   `stock` say it is too big. It lies on the floor with a body of 40 units (`CrateHalfSize`) and
   a density that makes it a few scientists in mass, so a walker pushes it only slowly. The editor places one with the freight crate tool (`ItemCrate`), and the default map has two.
 - **Where an object is** is one of five places, and exactly one at a time: the floor (it has a
-  body and is not `Carried`), an inventory, a slot of a receiving locker, a slot of the cargo area
+  body and is not `Carried`), a place of an inventory, a slot of a receiving locker, a slot of the cargo area
   of a rover, and a slot of a store that belongs to nothing else (`World.AddStore`, for the rack
   of suits to come). A kept object is `Carried` and has no body. The places hold it in a
   `SlotStore` (`slot_store.go`), which does not know whose it is: it has slots, `Put` and `Take`,
-  and a rule of what it takes (`Accepts`, by size: small for a locker, large for a cargo area), and
+  and a rule of what it takes (`Accepts`, by size: small for a locker and for a body, large for a
+  cargo area), and
   its owner says how many slots there are, so that the number can be tuned while the world runs.
   `World.PlacesOf(object)` asks the world for the places that claim an object and does not name
-  them, and a test (`everyObjectInOnePlace`) holds that every object has one.
+  them, and a test (`everyObjectInOnePlace`) holds that every object has one. **A body's
+  inventory is such a store** (`InventoryComponent.Store`, `Tuning.Body.InventoryCapacity` places
+  of small objects): the places are independent, so an object taken out leaves the others where
+  they were and one picked up takes the first free place, and `Items`, `At`, `Carried`, `Count`,
+  and `IndexOf` read it. `MoveItem` reaches the inventory, a locker, and a cargo area through one
+  `storeOf` and one rule, so a crate is refused by a body as it is by a locker.
 - An object on the floor has a body: a square of 16 units, about a seventh of the mass of
   a scientist. It collides like anything else, so a scientist who walks into one pushes it
   along, and it stops nobody: an npc sent down a corridor with one lying in it arrives
@@ -782,6 +788,14 @@ update to what the player did.
 
 Choices that were made between alternatives, with what each was chosen over and what it
 costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what belongs here.
+
+- **The body's inventory is a `SlotStore`, like a locker and a cargo area, and not a list.**
+  Chosen over a list of its own beside the stores, which would give the panel, `MoveItem`, and
+  the one-place test two ways to read a place, and over giving the store the body's order of
+  picking up, which nothing reads. It costs that the order of picking up is not kept, and
+  that `Drop` without a choice puts down the object of the last place and not the last picked up.
+  The store is unexported on the component and read through methods, so that nothing writes a
+  place around the rule.
 
 - **A spore is a speck of its own, kept beside the motes, and puffs where it ends.** Chosen
   over a third kind of mote in their list, which the counting, the caps, the grid, the wind, the wake,

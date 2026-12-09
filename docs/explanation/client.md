@@ -267,11 +267,12 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   game that opens it, since a menu has no world.
 - **A charge, case, badge, keycard, crate, suit, or canister on the floor is the sprite of the item that the editor
   draws** (`objectItem`, `sprites.Set.Item`, [editor.md](./editor.md)), turned with its body; any other object is a
-  square of the color of its kind (`objectColor`) with a dark rim. In the inventory an object
-  is a square of that color with the first letter of its name, and the number of its place in the corner of the slot: the key (`1` to `4`) that, held, opens the radial menu on it (`controls/interaction_system.go`, `inventoryKeys`). The inventory is a row of four slots above the player's health
-  (`render/inventory_hud_render_system.go`), filled from the left in the order things were
-  picked up, and a place is put down from its menu (`Put down`), which is the only way to set something down. A beacon has no art of its own. A case
-  and a charge share a letter, and a badge and a beacon, and are told apart by their colors.
+  square of the color of its kind (`objectColor`) with a dark rim. In the inventory, in the held object, and in the boxes of a panel, an object of those kinds is the same sprite
+  (`render/object_icon.go`), and a kind with no item (the beacon) is a square of that color with the first letter of its
+  name; the number of its place is in the corner of the slot: the key (`1` to `4`) that, held, opens the radial menu on it (`controls/interaction_system.go`, `inventoryKeys`). The inventory is a row of four slots above the player's health
+  (`render/inventory_hud_render_system.go`), a place is empty or holds one object,
+  and a pickup takes the first empty one. A place is put down from its menu (`Put down`), which is the only way to set something down. A beacon has no art of its own, so it is the one kind told
+  by a letter and a color.
   What a body carries is how the player reads a host: a badge is its role, a keycard where it
   may go. A crate is the sprite of its item at 40 units, and on the hull of a rover that carries it
   (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,

@@ -33,9 +33,6 @@ already known about it, and add to it when a plan finishes with something left.
   [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)
 - The sprites of the items are placeholders of a shape and a color each, and nobody has art.
   [explanation/editor.md](../docs/explanation/editor.md)
-- The inventory draws a square and a letter for every object, so a case shares C with the charge
-  and a badge B with the beacon, told apart by color only.
-  [explanation/client.md](../docs/explanation/client.md#drawing)
 - The vent grate is still drawn as a square and bars, and not as the sprite of its item.
   `internal/game/client/render/vent_render_system.go`
 - The case, badge, and keycard are not placed in the default map, since an object shifts the ids

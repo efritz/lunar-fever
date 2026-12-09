@@ -175,8 +175,7 @@ worn), *open*, and *sealed*.
    (`locker.go`), a placeholder sprite, an editor tool, an entry in `TestAKindsRingKeepsItsLength`,
    and a `stock suit` that stocks the rack nearest the mouse when there is no locker. The
    default map's four suits move from the floor to a rack inside each air lock's room
-   (`defaultRacks`). **This milestone is built only after the crossing has been played with
-   the suit on the floor** (the owner's own order), and may change from what the play says.
+   (`defaultRacks`). **The crossing has been played with the suit on the floor** (the owner, 2026-12-08: a suit put on, out of an air lock, and into a rover, safely, with some doubts about the visor's look), so this milestone may start, and may change from what the play said.
    Check: a `rack_test.go` on the lines of `locker_test.go` (put on, take off, capacity, a suit
    is in exactly one of the floor, an inventory, a locker, and a rack), the editor and map
    tests as for the locker, and the crossing again from a rack.

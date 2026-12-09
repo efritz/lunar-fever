@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist by standing near
 them, launches spores that puff into poison the air carries, and takes control of an infected
 body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
-the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows ([interaction.md](../docs/explanation/interaction.md)). The
+the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
@@ -80,8 +80,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for the store of the inventory plan (milestone 1).                                | [space-suits.md](./active/space-suits.md)                                           |
-| Inventory                                     | Nothing: its parts are below, and each waits for what its own row says.                                                                                                              | [inventory.md](./active/inventory.md) (a draft)                                     |
+| Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for nothing: the store is built ([world.md](../docs/explanation/world.md#objects)), and the owner played the crossing on 2026-12-08.                                | [space-suits.md](./active/space-suits.md)                                           |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -90,15 +89,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
-
-- **Inventory.** *Stated* (the owner, 2026-12-07: "Make an 'inventory' system a goal with its own
-  locker/rover sub-plans"): one idea of where an item can be kept, shared by a body, a locker, a
-  rover, and a suit rack. An item has a size, and a place accepts what fits it; every object is in
-  exactly one place, held by a test; one panel at the locker, the rover, and the rack shows its
-  slots, and the HUD shows what a body carries as sprites. MVP: the shared store and the test,
-  then the body's own inventory as slots, then sprites in the HUD; the locker is built, the
-  sub-feature below is its other first part, and its plan says in what order they land. A record of the items a player has
-  seen (the owner's idea for the pause overlay) is not part of it unless the owner says so.
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
