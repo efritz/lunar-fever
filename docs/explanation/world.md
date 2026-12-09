@@ -426,7 +426,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): the
   first body was not made by `npc.Create` and has no pathfinding component until then. The
   body that is entered forgets its order. `npc.SendTo` sends whoever is an npc when it is
-  called, which is never the controlled body.
+  called, which is never the controlled body; `npc.OrderTo`, which the click of the player calls, sends only the infected ones.
 - The objective counts scientists, so a switch changes none of it: the body that is left
   and the one that is entered are both counted ([the objective](#the-objective)).
 
@@ -753,7 +753,7 @@ asked of the body the player holds as of an npc. The terminal lists the stops of
 the stop of its step, stands it there for the dwell, and moves its cursor on, a step that cannot be
 taken being tried again and then given up ([navigation.md](./navigation.md)). It is added after the
 suspicion system and before the npcs move. `Tuning.Routines` holds `AtStopRadius` (48 units), `RetryMs`
-(1 second), and `GiveUpMs` (2 minutes). An npc is never late: nothing but its own steps moves its
+(1 second), `GiveUpMs` (2 minutes), and `ResumeMs` (3 seconds). An npc is never late: nothing but its own steps moves its
 cursor.
 
 ## The clock

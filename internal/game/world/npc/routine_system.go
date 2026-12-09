@@ -67,9 +67,36 @@ func (s *routineSystem) Process(elapsedMs int64) {
 
 // step takes one npc through an update of its routine.
 func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector, elapsedMs int64) {
+	tuning := &s.Tuning.Routines
+
+	// An interruption holds the routine off, and ends in a reset
+	if routine.InterruptedMs > 0 {
+		routine.InterruptedMs -= elapsedMs
+		if routine.InterruptedMs <= 0 {
+			s.reset(keep, routine, path)
+		}
+
+		return
+	}
+
+	// An order that was not the routine's breaks the loop. Once the npc has no target the routine
+	// waits ResumeMs, and then resets, so that it goes on from the head and not from the step it
+	// was at: it is not late for anything.
+	if s.brokenBy(routine, path) {
+		if path.Target == nil {
+			routine.BrokenMs += elapsedMs
+			if routine.BrokenMs >= tuning.ResumeMs {
+				s.reset(keep, routine, path)
+			}
+		} else {
+			routine.BrokenMs = 0
+		}
+
+		return
+	}
+
 	stop := keep.StopAt(routine.Cursor)
 	middle := maps.TileCenter(stop.Tile.Row, stop.Tile.Col)
-	tuning := &s.Tuning.Routines
 
 	if stop.Task != nil {
 		s.work(npc, keep, routine, path, stop, elapsedMs)
@@ -79,11 +106,6 @@ func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *wo
 	if !routine.Begun {
 		routine.Begun = true
 		s.send(routine, path, position, middle)
-	}
-
-	// An npc that was sent elsewhere is left where it is going
-	if path.Target != nil && path.Target != &routine.Target {
-		return
 	}
 
 	routine.StepMs += elapsedMs
@@ -207,6 +229,30 @@ func (s *routineSystem) handled(npc entity.Entity, stop world.Stop) (entity.Enti
 	}
 
 	return entity.Entity{}, 0, false
+}
+
+// brokenBy returns true while an order that was not the routine's has the npc: it has a target that
+// the routine did not give it (the walk of a work that it began is the routine's), and the loop is broken until it has none.
+func (s *routineSystem) brokenBy(routine *world.RoutineComponent, path *PathfindingComponent) bool {
+	if routine.Broken {
+		return true
+	}
+
+	if routine.Begun && path.Target != nil && path.Target != &routine.Target && path.Work.State != WorkWalking {
+		routine.Broken, routine.BrokenMs = true, 0
+		return true
+	}
+
+	return false
+}
+
+// reset puts the routine at the head of its loop, and has the npc let go of what it was sent to.
+func (s *routineSystem) reset(keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent) {
+	if path.Target == &routine.Target {
+		path.Target = nil
+	}
+
+	routine.Reset(keep)
 }
 
 // send sends the npc to the middle of a stop, by the point that the routine keeps for it. An npc

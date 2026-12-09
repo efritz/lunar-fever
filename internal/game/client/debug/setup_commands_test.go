@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -268,6 +269,21 @@ func TestSuspectIsRefusedWithoutTheCheats(t *testing.T) {
 	reply, ok := runCommand(c, "suspect 400")
 	require.True(t, ok)
 	assert.Contains(t, reply, "cheats")
+}
+
+func TestSendSendsEveryNpcToTheMouse(t *testing.T) {
+	c := cheating(t, 200, 40)
+	human := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 100, Y: 100}})
+	host := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 120, Y: 100}, Infected: true})
+
+	assert.Equal(t, "sent every npc to the mouse", say(t, c, "send"))
+
+	for _, e := range []entity.Entity{human, host} {
+		path, ok := npc.NewComponents(c.World).GetComponent(e)
+		require.True(t, ok)
+		require.NotNil(t, path.Target)
+		assert.Equal(t, c.Mouse, *path.Target)
+	}
 }
 
 func TestClockSaysTheTimeAndSetsItOnlyWithCheats(t *testing.T) {

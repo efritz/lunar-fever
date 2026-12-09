@@ -133,10 +133,13 @@ func TestRoverTakesOverTheMovementKeys(t *testing.T) {
 
 func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	ctx, _ := clienttest.GameContext(t)
-	npc := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 50, Y: 50}})
+	host := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 50, Y: 50}, Infected: true})
+	human := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 90, Y: 50}})
 	s := NewNpcCommandSystem(ctx)
 
-	path, ok := ctx.PathfindingComponentManager.GetComponent(npc)
+	path, ok := ctx.PathfindingComponentManager.GetComponent(host)
+	require.True(t, ok)
+	humanPath, ok := ctx.PathfindingComponentManager.GetComponent(human)
 	require.True(t, ok)
 
 	ctx.Mouse.OnPositionChange(120, 80)
@@ -158,6 +161,7 @@ func TestNpcCommandSystemSendsNpcsToTheClick(t *testing.T) {
 	s.Process(8)
 	require.NotNil(t, path.Target)
 	assert.Equal(t, ctx.Camera.Unproject(math.Vector{X: 120, Y: 80}), *path.Target)
+	assert.Nil(t, humanPath.Target, "an npc that is not infected keeps to its routine, and is not ordered")
 
 	// Holding the button does not send them again
 	path.Target = nil

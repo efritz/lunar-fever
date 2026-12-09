@@ -73,6 +73,13 @@ func runSuspect(c *commandContext, args []string) string {
 	return fmt.Sprintf("suspicion %d", world.Suspicion(c.World, scientist))
 }
 
+// runSend sends every npc to the mouse.
+func runSend(c *commandContext, _ []string) string {
+	npc.SendTo(c.World, c.Mouse)
+
+	return "sent every npc to the mouse"
+}
+
 // runClock says the clock of the world, and sets it when it is given a time and the cheats are up.
 func runClock(c *commandContext, args []string) string {
 	if len(args) == 0 {

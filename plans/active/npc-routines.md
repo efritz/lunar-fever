@@ -366,7 +366,7 @@ the plan to change shape:
 - [x] 2026-12-09: A routine is data: roles, steps, `Expectation`, and the level places them.
 - [x] 2026-12-09: One role, two standing stops, and the simulator's `-routine` scenarios.
 - [x] 2026-12-09: A stop can be worked at (the locker, by `npc.Tell`).
-- [ ] A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
+- [x] 2026-12-09: A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
 - [ ] Routines nest into phases by the clock, and a body that is left has an auto-pilot.
 - [ ] A player can read it: the terminal, `what`, `routine`, `npc handler`.
 - [ ] The default map has handlers, and a crowd of them is measured with `cmd/scale -routines`.
@@ -374,6 +374,11 @@ the plan to change shape:
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-09: **`npc.SendTo` is unchanged, and the click calls a new `npc.OrderTo` that sends the
+  infected only.** Seventeen tests and the console herd a crowd with `SendTo`, and the click is a
+  cheat, which the owner's answer to question 3 changes. The console gets `send` for what the click
+  did.
 
 - 2026-12-09: **The routine system leaves infected npcs alone** (and fallen and watching ones). An
   infected npc is one the fever commands, which the click orders, and the auto-pilot of milestone

@@ -159,7 +159,8 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	assert.Len(t, deaths, 1, "a body that is hit again does not die again")
 	assert.Same(t, fallen, playerPhysics.Body)
 
-	// A click sends the npc to the far side of the room, and the body is in its way
+	// A click sends the infected npcs to the far side of the room, and the body is in its way
+	world.Infect(g.World, npc)
 	target := math.Vector{X: 650, Y: lying.Center().Y}
 	npcPhysics.Body.Position.Y = target.Y
 	// in the window, where the camera that follows the body shows it

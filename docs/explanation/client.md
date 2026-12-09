@@ -385,6 +385,7 @@ a display or a set.
 | `what`             | what is at the mouse: its kind, state (a rover's cargo, a locker's slots), and the room's air |
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `suspect <points>` | sets the suspicion of the scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a scientist that keeps one |
+| `send`             | sends every npc, infected or not, to the mouse, which a click does only for the infected ones (cheats) |
 | `clock [ms]`       | says the world's clock in game milliseconds; with a time, sets it (cheats) |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |

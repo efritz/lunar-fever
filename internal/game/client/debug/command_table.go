@@ -41,6 +41,7 @@ func commandTable() []command {
 		{Name: "infect", Usage: "infect", Help: "infect the scientist at the mouse", Changes: true, Run: runInfect},
 		{Name: "suspect", Usage: "suspect <points>", Help: "set the suspicion of the scientist at the mouse, from 0 to 1000: it watches the body you hold from 800", Changes: true, Run: runSuspect},
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
+		{Name: "send", Usage: "send", Help: "send every npc, infected or not, to the mouse, as a click sends the infected ones", Changes: true, Run: runSend},
 		{Name: "clock", Usage: "clock [ms]", Help: "say the world's clock, in game milliseconds; with a number, set it (needs cheats)", Run: runClock},
 		{Name: "give", Usage: "give <kind>", Help: "put an object of a kind in the inventory of the body you hold", Changes: true, Run: runGive},
 		{Name: "stock", Usage: "stock <kind> [slot]", Help: "put an object of a kind in a slot of the receiving locker or rack at the mouse", Changes: true, Run: runStock},

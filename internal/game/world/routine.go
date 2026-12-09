@@ -96,6 +96,13 @@ type RoutineComponent struct {
 	// since it last was sent.
 	Begun bool
 
+	// Broken is true while the loop is broken off by an order that was not the routine's, and
+	// BrokenMs how long the npc has had no target since. InterruptedMs is how long the routine
+	// is held off by an interruption (InterruptRoutine), counted down by the routine system.
+	Broken        bool
+	BrokenMs      int64
+	InterruptedMs int64
+
 	// Taken is how many steps the body has finished, or given up, which a run counts to say how
 	// far a body has got.
 	Taken   int64
@@ -333,4 +340,66 @@ func (w *World) thingOn(kind InteractableKind, tile maps.Tile) bool {
 	default:
 		return false
 	}
+}
+
+// Reset puts the cursor at the head of the routine that it is in: the first step of the innermost
+// routine, which is where an npc goes on from when its loop was broken off. It does not go back to the
+// step that was left, and it does not go to a phase that the clock is not at. A step that was begun
+// is not, and the loop is no longer broken.
+func (c *RoutineComponent) Reset(r *Routine) {
+	steps, depth := r.Steps, 0
+
+	for {
+		if depth >= len(c.Cursor) {
+			c.Cursor = append(c.Cursor, 0)
+		}
+
+		index := ((c.Cursor[depth] % len(steps)) + len(steps)) % len(steps)
+		if !steps[index].IsPhase() {
+			c.Cursor[depth] = 0
+			break
+		}
+
+		c.Cursor[depth] = index
+		steps, depth = steps[index].Routine.Steps, depth+1
+	}
+
+	c.Cursor = c.Cursor[:depth+1]
+	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+	c.Broken, c.BrokenMs, c.InterruptedMs = false, 0, 0
+}
+
+// InterruptRoutine holds the routine of an npc off for a time, in game milliseconds: it is left
+// where it is and is not sent anywhere by it, which is how an npc that is suspicious stops, or an
+// alarm takes over, with the routine knowing of neither. When the time is up the routine resets, to
+// the head of its loop. It returns false, and does nothing, for an npc that keeps no routine.
+func InterruptRoutine(ctx *World, npc entity.Entity, forMs int64) bool {
+	component, ok := ctx.RoutineComponentManager.GetComponent(npc)
+	if !ok || forMs <= 0 {
+		return false
+	}
+
+	component.InterruptedMs = forMs
+
+	return true
+}
+
+// ResumeRoutine ends an interruption at once, and the routine resets in the next update. It
+// returns false for an npc that is not interrupted.
+func ResumeRoutine(ctx *World, npc entity.Entity) bool {
+	component, ok := ctx.RoutineComponentManager.GetComponent(npc)
+	if !ok || component.InterruptedMs <= 0 {
+		return false
+	}
+
+	component.InterruptedMs = 1
+
+	return true
+}
+
+// RoutineInterrupted returns true for an npc whose routine is held off, by an interruption or by
+// an order that was not the routine's.
+func RoutineInterrupted(ctx *World, npc entity.Entity) bool {
+	component, ok := ctx.RoutineComponentManager.GetComponent(npc)
+	return ok && (component.InterruptedMs > 0 || component.Broken)
 }

@@ -6,8 +6,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
-// npcCommandSystem sends every npc to the point in the world that the player clicks on, while
-// the cheats display is up: it is there to try out how the npcs move, not to play with. It
+// npcCommandSystem sends every infected npc to the point in the world that the player clicks on,
+// while the cheats display is up: it is there to try out how the npcs move, not to play with.
+// An npc that is not infected keeps to its routine, and the console's send herds those. It
 // runs before the npc movement system so that an npc sets off in the update it is told to.
 type npcCommandSystem struct {
 	*client.GameContext
@@ -23,5 +24,5 @@ func (s *npcCommandSystem) Process(elapsedMs int64) {
 		return
 	}
 
-	npc.SendTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
+	npc.OrderTo(s.World, s.Camera.Unproject(s.Mouse.Position()))
 }
