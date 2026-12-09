@@ -143,3 +143,18 @@ func TestASealedRoomCanBeBreathedInAgain(t *testing.T) {
 	assert.Equal(t, left, healthOf(t, ctx, actor.Entity))
 	assert.Equal(t, float32(1), ctx.RoomState(1).Pressure)
 }
+
+func TestAScientistIsLowOnAirOutsideAndNotInARoomOrWhenDead(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	inside := scene.AddNpc(maps.TileCenter(5, 4))
+	outside := scene.AddNpc(maps.TileCenter(0, 1))
+
+	assert.False(t, world.LowOnAir(ctx, inside.Entity))
+	assert.True(t, world.LowOnAir(ctx, outside.Entity))
+
+	scene.Run(11000)
+	require.True(t, ctx.Fallen(outside.Entity))
+	assert.False(t, world.LowOnAir(ctx, outside.Entity), "the dead are not gasping")
+}

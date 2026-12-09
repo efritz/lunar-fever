@@ -337,6 +337,10 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation
   needs a new table there. The fall begins with the first frame a scientist is drawn fallen in, and drops
   whatever animation was queued (an idle or a poke): a frame of the living has no head for a fallen body.
+- **A scientist that is short of air gasps** (`world.LowOnAir`, [world.md](./world.md#health-and-death)): one that is
+  standing goes through the idle animation at once and over and over, where one at rest waits
+  three seconds for it and plays it three times. It is a placeholder for a pose of its own, and walking
+  breaks it off. The player's body gasps as well. An npc does nothing else about it.
 
 ## The debug overlay
 

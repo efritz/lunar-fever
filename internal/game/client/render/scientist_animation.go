@@ -125,6 +125,7 @@ type scientistAnimation struct {
 	distanceTraveled float32
 	wasMoving        bool
 	died             bool
+	gasping          bool // the queue is the idle animation of a scientist short of air, which walking breaks off
 	idleTimer        int64
 	idleRepeats      int
 }
@@ -155,8 +156,10 @@ func (a *scientistAnimation) deathFrame(elapsedMs int64) frame {
 	return a.lastFrame
 }
 
-// bodyFrame returns the frame of a living scientist moving at the given speed.
-func (a *scientistAnimation) bodyFrame(speed float32, interacting bool, elapsedMs int64) frame {
+// bodyFrame returns the frame of a living scientist moving at the given speed. A scientist that is
+// short of air (gasping) and is standing goes through the idle animation over and over, with no
+// wait for it: it is a placeholder for a pose of its own.
+func (a *scientistAnimation) bodyFrame(speed float32, interacting, gasping bool, elapsedMs int64) frame {
 	// A scientist that is up again after a fall (the simulator revives one) stands
 	if a.died {
 		a.died = false
@@ -189,14 +192,24 @@ func (a *scientistAnimation) bodyFrame(speed float32, interacting bool, elapsedM
 		a.queue.Load(a.sprites.interact)
 	}
 
-	a.idleTimer += elapsedMs
-	if a.queue.Empty() && a.idleTimer > timeUntilIdleAnimation*1000 {
-		if a.idleRepeats < idleAnimationRepeats {
-			a.idleRepeats++
+	a.gasping = gasping
+	if gasping {
+		a.idleTimer = 0
+		a.idleRepeats = 0
+
+		if a.queue.Empty() {
 			a.queue.Load(a.sprites.idle)
-		} else {
-			a.idleTimer = 0
-			a.idleRepeats = 0
+		}
+	} else {
+		a.idleTimer += elapsedMs
+		if a.queue.Empty() && a.idleTimer > timeUntilIdleAnimation*1000 {
+			if a.idleRepeats < idleAnimationRepeats {
+				a.idleRepeats++
+				a.queue.Load(a.sprites.idle)
+			} else {
+				a.idleTimer = 0
+				a.idleRepeats = 0
+			}
 		}
 	}
 
@@ -219,8 +232,9 @@ func (a *scientistAnimation) canWalk(speed float32) bool {
 
 	// Starting movement
 	if !a.wasMoving && speed >= minStartAnimationSpeed {
-		// Do not animate if we're animating the transition to idle
-		return a.queue.Empty()
+		// Do not animate if we're animating the transition to idle, but a scientist that is
+		// gasping goes on at once
+		return a.queue.Empty() || a.gasping
 	}
 
 	// Velocity decaying toward zero

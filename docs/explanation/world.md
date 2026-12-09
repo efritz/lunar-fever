@@ -253,7 +253,10 @@ in the bays of the garage ([the default level](#the-default-level)).
   emptying hurts a little at first. It stops when they are back in air, which a room that
   has been sealed comes to have again, and the health that was lost stays lost.
   `world.SuffocationRate` is what one scientist is losing now. The pressure is that of
-  the room the middle of their body is in ([rooms.md](./rooms.md)).
+  the room the middle of their body is in ([rooms.md](./rooms.md)). **`world.LowOnAir` says a
+  scientist is short of air**, which a body shows: they are losing health to the lack of it, or they
+  are sealed in a suit whose canister is down to `LowOxygen` (a fifth). It is false for one who
+  has died.
 - **A space suit with the helmet shut keeps its wearer's air** (`suit.go`). The suit is an object
   (`ObjectSuit`) carried in the inventory, where `Worn` and `Sealed` on its `ObjectComponent` say
   it is on and shut. A scientist puts one on open (`CanPutOn`, `PutOn`: up, carrying it, wearing no

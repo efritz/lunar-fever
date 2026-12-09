@@ -233,3 +233,21 @@ func TestAirAroundIsThePressureOfTheRoom(t *testing.T) {
 
 	assert.InDelta(t, 0.5, AirAround(ctx, player), 1e-6)
 }
+
+func TestAScientistInASealedSuitIsLowOnAirWhenTheCanisterIsNearlyUsed(t *testing.T) {
+	ctx, player, suit := suited(t)
+	ctx.Tuning.Suit = SuitTuning{OxygenMs: 10000}
+	require.True(t, PutOn(ctx, player, suit))
+	require.True(t, SealHelmet(ctx, player))
+
+	assert.False(t, LowOnAir(ctx, player), "a full canister")
+
+	breathSuit(ctx, player, 7000)
+	assert.False(t, LowOnAir(ctx, player), "a third left")
+
+	breathSuit(ctx, player, 1000)
+	assert.True(t, LowOnAir(ctx, player), "a fifth left")
+
+	require.True(t, OpenHelmet(ctx, player))
+	assert.False(t, LowOnAir(ctx, player), "the room's air is breathed with the helmet open")
+}

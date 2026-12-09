@@ -11,6 +11,10 @@ const (
 	// be breathed.
 	BreathablePressure = float32(0.5)
 
+	// LowOxygen is the fraction of the air of a suit's canister at which its wearer is short of
+	// it: a fifth, which is twenty-four seconds of a full canister, as it is tuned.
+	LowOxygen = float32(0.2)
+
 	// suffocationDamagePerSecond is the health a scientist loses each second where there is
 	// no air at all, so one who starts whole lasts ten seconds outside. In air that is only
 	// thin it loses less, by how far the pressure is under BreathablePressure.
@@ -69,4 +73,24 @@ func SuffocationRate(ctx *World, scientist entity.Entity) float32 {
 	}
 
 	return suffocationDamagePerSecond * (1 - pressure/BreathablePressure)
+}
+
+// LowOnAir returns true if a scientist is short of air, which a body shows (the client draws it
+// gasping): they are losing health to the lack of it (SuffocationRate), or they are sealed in a suit
+// whose canister is down to LowOxygen. It is false for one who has died.
+func LowOnAir(ctx *World, scientist entity.Entity) bool {
+	if ctx.Fallen(scientist) {
+		return false
+	}
+
+	if SuffocationRate(ctx, scientist) > 0 {
+		return true
+	}
+
+	if Sealed(ctx, scientist) {
+		left, ok := SuitOxygen(ctx, scientist)
+		return ok && left <= LowOxygen
+	}
+
+	return false
 }

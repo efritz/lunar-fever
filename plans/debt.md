@@ -64,6 +64,8 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 - The worn suit, the sealed helmet, and the rack have been drawn and not looked at in a screenshot.
 - Nothing asks that an npc placed in the editor has any way of dealing with the bodies in its
   way but the first. `internal/game/client/editor/tools.go`
+- A scientist short of air gasps in the idle animation, a placeholder, and does nothing else about it: an npc
+  does not walk to air, call out, or put on a suit. [explanation/client.md](../docs/explanation/client.md#drawing)
 - The surface is drawn as the floor of the base, and the giant thing, which the default map
   uses for machinery, has a placeholder sprite of a black square with its name.
   [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)

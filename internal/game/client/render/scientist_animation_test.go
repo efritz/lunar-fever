@@ -41,8 +41,8 @@ func TestScientistAnimationStandsStill(t *testing.T) {
 	sprites := testScientistSprites()
 	a := newScientistAnimation(sprites)
 
-	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, 8))
-	assert.Equal(t, sprites.standing(), a.bodyFrame(minStartAnimationSpeed/2, false, 8), "too slow to start walking")
+	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, false, 8))
+	assert.Equal(t, sprites.standing(), a.bodyFrame(minStartAnimationSpeed/2, false, false, 8), "too slow to start walking")
 }
 
 func TestScientistAnimationWalksAndRuns(t *testing.T) {
@@ -52,7 +52,7 @@ func TestScientistAnimationWalksAndRuns(t *testing.T) {
 	// A stride frame lasts frameInterval of distance, so each second at this speed is ten frames
 	seen := map[uint32]bool{}
 	for range 125 {
-		seen[a.bodyFrame(0.2, false, 8).texture.ID] = true
+		seen[a.bodyFrame(0.2, false, false, 8).texture.ID] = true
 	}
 	for _, frame := range sprites.walk {
 		assert.True(t, seen[frame.texture.ID], "walk frame %d is shown", frame.texture.ID)
@@ -61,7 +61,7 @@ func TestScientistAnimationWalksAndRuns(t *testing.T) {
 		assert.False(t, seen[frame.texture.ID], "run frame %d is not shown while walking", frame.texture.ID)
 	}
 
-	frame := a.bodyFrame(runThreshold, false, 8)
+	frame := a.bodyFrame(runThreshold, false, false, 8)
 	assert.Contains(t, sprites.run, frame)
 }
 
@@ -69,12 +69,12 @@ func TestScientistAnimationSettlesIntoStanding(t *testing.T) {
 	sprites := testScientistSprites()
 	a := newScientistAnimation(sprites)
 
-	a.bodyFrame(0.2, false, 8)
+	a.bodyFrame(0.2, false, false, 8)
 	for range 100 {
-		a.bodyFrame(0, false, 8)
+		a.bodyFrame(0, false, false, 8)
 	}
 
-	frame := a.bodyFrame(0, false, 8)
+	frame := a.bodyFrame(0, false, false, 8)
 	assert.True(t, frame == sprites.walk[2] || frame == sprites.walk[6], "ends on a standing pose")
 }
 
@@ -82,7 +82,7 @@ func TestScientistAnimationInteracts(t *testing.T) {
 	sprites := testScientistSprites()
 	a := newScientistAnimation(sprites)
 
-	frame := a.bodyFrame(0, true, 8)
+	frame := a.bodyFrame(0, true, false, 8)
 	assert.True(t, frame.isInteracting())
 	assert.False(t, sprites.standing().isInteracting())
 }
@@ -102,6 +102,45 @@ func TestScientistAnimationDies(t *testing.T) {
 	assert.Equal(t, sprites.death, shown, "it falls once, frame by frame, and stays down")
 }
 
+// A scientist that is short of air and standing goes through the idle animation at once and over and
+// over, where one at rest waits three seconds for it, and it walks when it walks.
+func TestAGaspingScientistGoesThroughTheIdleAnimationAtOnceAndOverAgain(t *testing.T) {
+	sprites := testScientistSprites()
+
+	calm := newScientistAnimation(sprites)
+	for range 100 {
+		assert.Equal(t, sprites.standing(), calm.bodyFrame(0, false, false, 8), "at rest it stands for seconds")
+	}
+
+	a := newScientistAnimation(sprites)
+	seen := map[pose]bool{}
+	var idleFrames int
+	for range 400 {
+		frame := a.bodyFrame(0, false, true, 8)
+		seen[frame.pose] = true
+		if frame.pose == poseIdle {
+			idleFrames++
+		}
+	}
+
+	assert.True(t, seen[poseIdle], "it plays the idle frames within the first 3 seconds")
+	assert.Greater(t, idleFrames, 2*len(sprites.idle)*int(transitionMs/8), "and goes on, for more than the idle animation twice")
+
+	// Walking comes before it
+	assert.Equal(t, poseWalk, a.bodyFrame(0.2, false, true, 8).pose)
+	for range 20 {
+		a.bodyFrame(0.2, false, true, 8)
+	}
+	assert.Equal(t, poseWalk, a.bodyFrame(0.2, false, true, 8).pose)
+
+	// And it stands again when it can breathe, once the animation that is playing is out (and before
+	// the wait for the idle one is over)
+	for range 200 {
+		a.bodyFrame(0, false, false, 8)
+	}
+	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, false, 8))
+}
+
 // A scientist that dies in the middle of an idle or interact animation, or on the way to a standing
 // pose, falls from the first frame it is drawn fallen in: no frame of the living is drawn over a
 // fallen body, since none has a head for it.
@@ -109,15 +148,15 @@ func TestScientistAnimationDiesInTheMiddleOfAnotherAnimation(t *testing.T) {
 	sprites := testScientistSprites()
 
 	for name, begin := range map[string]func(a *scientistAnimation){
-		"interacting": func(a *scientistAnimation) { a.bodyFrame(0, true, 8) },
+		"interacting": func(a *scientistAnimation) { a.bodyFrame(0, true, false, 8) },
 		"idle": func(a *scientistAnimation) {
 			for range 1000 {
-				a.bodyFrame(0, false, 8)
+				a.bodyFrame(0, false, false, 8)
 			}
 		},
 		"stopping": func(a *scientistAnimation) {
-			a.bodyFrame(0.2, false, 8)
-			a.bodyFrame(0, false, 8)
+			a.bodyFrame(0.2, false, false, 8)
+			a.bodyFrame(0, false, false, 8)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -152,7 +191,7 @@ func TestScientistAnimationStandsAgainAfterAFall(t *testing.T) {
 		a.deathFrame(8)
 	}
 
-	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, 8))
+	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, false, 8))
 }
 
 // A frame says what it is, so that nothing looks for it in the lists of frames: what pose it

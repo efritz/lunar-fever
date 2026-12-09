@@ -138,7 +138,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 	// The interaction frames are drawn reaching toward the bottom of the image, which is
 	// behind a body that faces the top of it, so they are turned around.
-	frame := animation.bodyFrame(body.LinearVelocity.Len(), interacting, elapsedMs)
+	frame := animation.bodyFrame(body.LinearVelocity.Len(), interacting, world.LowOnAir(s.World, entity), elapsedMs)
 	rotation := body.Orient
 	if frame.isInteracting() {
 		rotation += stdmath.Pi
