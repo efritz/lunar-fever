@@ -19,6 +19,7 @@ when the first column of Playing below and the table differ, so change both.
 | left shift               | held, walks half again as fast (the direction is scaled by 1.5)                        | the same                                                 |
 | `w` `s`, `a` `d`         | in the rover: throttle, and steering of the tires                                      | `controls/rover_movement_system.go`                      |
 | arrow keys               | in the panel of a locker or of a rover's cargo, choose a slot; they do not pan the camera | `controls/locker_panel_system.go`                        |
+| `u`                      | in the panel of a suit rack, takes the suit of the selected slot and puts it on        | `controls/locker_panel_system.go`                        |
 | mouse wheel              | zooms; the camera follows the player, and does not pan                                 | `controls/camera_movement_system.go`, `controls/camera_follow_system.go` |
 | `e`                      | held, opens the radial menu on what is in reach; letting go chooses                    | `controls/interaction_system.go`                         |
 | `1` to `4`               | held, opens the radial menu on what the inventory holds in that place (the number is in its slot); letting go chooses | `controls/interaction_system.go`                         |

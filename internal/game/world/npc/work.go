@@ -170,7 +170,7 @@ func tellable(kind world.InteractableKind, action world.Action) bool {
 	case world.InteractableSwitch:
 		return action == world.ActionOpenDoor || action == world.ActionCloseDoor
 	case world.InteractableLocker:
-		return action == world.ActionStow || action == world.ActionRetrieve
+		return action == world.ActionStow || action == world.ActionRetrieve || action == world.ActionPutOn
 	case world.InteractableTerminal:
 		return action == world.ActionLookUp
 	case world.InteractableObject:

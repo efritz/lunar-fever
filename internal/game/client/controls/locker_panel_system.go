@@ -122,6 +122,29 @@ func (s *lockerPanelSystem) work(player entity.Entity) {
 	if s.Keyboard.IsKeyNewlyDown(glfw.KeyEnter) || s.Keyboard.IsKeyNewlyDown(glfw.KeyKPEnter) {
 		s.act(player, carried)
 	}
+
+	if s.Keyboard.IsKeyNewlyDown(glfw.KeyU) {
+		s.suitUp(player)
+	}
+}
+
+// suitUp takes the suit of the selected slot of a rack and puts it on.
+func (s *lockerPanelSystem) suitUp(player entity.Entity) {
+	panel := s.SlotPanel
+	tile := panel.Target.Tile
+
+	switch {
+	case panel.Target.Kind != world.InteractableLocker || !s.IsRack(tile):
+		panel.Notice = "Only a suit rack has a suit to put on."
+	case !s.LockerSlots(tile)[panel.Slot].Filled:
+		panel.Notice = "No suit in that slot."
+	case world.InteractAtSlot(s.World, player, panel.Target, world.ActionPutOn, panel.Slot, entity.Entity{}):
+		panel.Notice = ""
+	case !world.CanSuitUpFrom(s.World, player, tile, panel.Slot):
+		panel.Notice = "No room to carry it, or a suit is worn already."
+	default:
+		panel.Notice = "Not yet."
+	}
 }
 
 // act takes what the selected slot holds out of it, or if it is empty puts the last of the carried

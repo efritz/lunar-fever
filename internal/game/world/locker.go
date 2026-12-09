@@ -322,6 +322,44 @@ func Retrieve(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	return ok && RetrieveFrom(ctx, scientist, tile, slot)
 }
 
+// IsRack returns true if the locker on a tile is a rack of suits.
+func (w *World) IsRack(tile maps.Tile) bool {
+	locker, ok := w.lockerOn(tile)
+	return ok && locker.Rack
+}
+
+// CanSuitUpFrom returns true if a scientist can put on the suit a slot of the rack on a tile
+// holds: the locker is a rack, they can take the suit out (CanRetrieveFrom), and they wear no suit.
+func CanSuitUpFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int) bool {
+	locker, ok := ctx.lockerOn(tile)
+	if !ok || !locker.Rack || !CanRetrieveFrom(ctx, scientist, tile, slot) {
+		return false
+	}
+
+	_, wearing := WearsSuit(ctx, scientist)
+	return !wearing
+}
+
+// SuitUpFrom takes the suit that a slot of the rack on a tile holds and puts it on, with the helmet
+// open, in one step. It returns false, and does nothing, if they cannot (CanSuitUpFrom).
+func SuitUpFrom(ctx *World, scientist entity.Entity, tile maps.Tile, slot int) bool {
+	if !CanSuitUpFrom(ctx, scientist, tile, slot) {
+		return false
+	}
+
+	locker, _ := ctx.lockerOn(tile)
+	suit, _ := locker.store.At(slot)
+
+	return RetrieveFrom(ctx, scientist, tile, slot) && PutOn(ctx, scientist, suit)
+}
+
+// firstSuitUp returns the first slot of the rack on a tile that a scientist can put the suit of
+// on. It is what Put on asks of an npc that is told no slot (`lockerWork`).
+func firstSuitUp(ctx *World, scientist entity.Entity, tile maps.Tile) (int, bool) {
+	slot, ok := firstFilledOn(ctx, tile)
+	return slot, ok && CanSuitUpFrom(ctx, scientist, tile, slot)
+}
+
 // firstFilledOn returns the first slot that holds something in the locker on a tile.
 func firstFilledOn(ctx *World, tile maps.Tile) (int, bool) {
 	locker, ok := ctx.lockerOn(tile)
@@ -391,10 +429,18 @@ func lockerChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 // lockerWork is what can be done at a locker and is not on its ring: Put in and Take out, which
 // Interact and InteractAtSlot check as they do the choices of a ring.
 func lockerWork(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
-	return append(choices,
+	choices = append(choices,
 		Choice{Action: ActionStow, Enabled: CanStow(ctx, scientist, target.Tile)},
 		Choice{Action: ActionRetrieve, Enabled: CanRetrieve(ctx, scientist, target.Tile)},
 	)
+
+	// Put on is a rack's alone: a suit from its first full slot, put on at once
+	if locker, ok := ctx.lockerOn(target.Tile); ok && locker.Rack {
+		_, can := firstSuitUp(ctx, scientist, target.Tile)
+		choices = append(choices, Choice{Action: ActionPutOn, Enabled: can})
+	}
+
+	return choices
 }
 
 func actAtLocker(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
@@ -403,6 +449,9 @@ func actAtLocker(ctx *World, scientist entity.Entity, target Interactable, actio
 		return Stow(ctx, scientist, target.Tile)
 	case ActionRetrieve:
 		return Retrieve(ctx, scientist, target.Tile)
+	case ActionPutOn:
+		slot, ok := firstSuitUp(ctx, scientist, target.Tile)
+		return ok && SuitUpFrom(ctx, scientist, target.Tile, slot)
 	}
 
 	return false
@@ -424,6 +473,8 @@ func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, a
 		return StowAt(ctx, scientist, target.Tile, pick.object, pick.slot)
 	case ActionRetrieve:
 		return RetrieveFrom(ctx, scientist, target.Tile, pick.slot)
+	case ActionPutOn:
+		return SuitUpFrom(ctx, scientist, target.Tile, pick.slot)
 	}
 
 	return false
@@ -436,7 +487,7 @@ func actAtLockerSlot(ctx *World, scientist entity.Entity, target Interactable, a
 // that the locker offers the action (`lockerWork`), and then that the slot fits. It returns false, does nothing,
 // and costs no cooldown for any other action or kind of thing and for a slot that does not fit.
 func InteractAtSlot(ctx *World, scientist entity.Entity, target Interactable, action Action, slot int, object entity.Entity) bool {
-	atLocker := target.Kind == InteractableLocker && (action == ActionStow || action == ActionRetrieve)
+	atLocker := target.Kind == InteractableLocker && (action == ActionStow || action == ActionRetrieve || action == ActionPutOn)
 	atRover := target.Kind == InteractableRover && action == ActionUnload
 	if !atLocker && !atRover {
 		return false

@@ -74,6 +74,57 @@ func TestNothingButASuitIsPutOnARack(t *testing.T) {
 	assert.False(t, CanStowAt(ctx, player, rackTile, item, 0))
 }
 
+// A host puts a suit on at the rack in one step, from the ring's reach, and not where it already
+// wears one, and only a rack offers it.
+func TestAHostPutsASuitOnAtTheRack(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	require.NoError(t, ctx.AddRack(rackTile))
+	locker := maps.Tile{Row: 1, Col: 6}
+	require.NoError(t, ctx.AddLocker(locker))
+	require.True(t, ctx.Stock(rackTile, ObjectSuit))
+	require.True(t, ctx.Stock(rackTile, ObjectSuit))
+
+	player := CreatePlayer(ctx, maps.TileCenter(rackTile.Row, rackTile.Col-1))
+	target, ok := InteractableFor(ctx, player)
+	require.True(t, ok)
+	require.Equal(t, InteractableLocker, target.Kind)
+
+	assert.True(t, ctx.IsRack(rackTile))
+	assert.False(t, ctx.IsRack(locker))
+	assert.False(t, SuitUpFrom(ctx, player, locker, 0), "a locker has no suit")
+
+	require.True(t, InteractAtSlot(ctx, player, target, ActionPutOn, 1, entity.Entity{}))
+	_, wears := WearsSuit(ctx, player)
+	assert.True(t, wears)
+	assert.Len(t, ctx.LockerHolds(rackTile), 1, "the suit of the slot was taken")
+	assert.False(t, Sealed(ctx, player), "it goes on with the helmet open")
+
+	assert.False(t, CanSuitUpFrom(ctx, player, rackTile, 0), "a suit is worn already")
+	assert.False(t, SuitUpFrom(ctx, player, rackTile, 0))
+	assert.Len(t, ctx.LockerHolds(rackTile), 1, "and nothing was taken")
+}
+
+// An npc that is told no slot puts on the suit of the first full one.
+func TestAnNpcPutsOnTheFirstSuitOfARack(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	require.NoError(t, ctx.AddRack(rackTile))
+	require.True(t, ctx.StockAt(rackTile, ObjectSuit, 2))
+
+	CreatePlayer(ctx, maps.TileCenter(9, 3))
+	other := otherScientist(ctx)
+	moveTo(t, ctx, other, maps.TileCenter(rackTile.Row, rackTile.Col-1))
+
+	target, ok := InteractableFor(ctx, other)
+	require.True(t, ok)
+	require.True(t, Interact(ctx, other, target, ActionPutOn))
+
+	_, wears := WearsSuit(ctx, other)
+	assert.True(t, wears)
+	assert.Empty(t, ctx.LockerHolds(rackTile))
+}
+
 // carriedBy returns what a scientist carries.
 func carriedBy(t *testing.T, ctx *World, scientist entity.Entity) []entity.Entity {
 	t.Helper()

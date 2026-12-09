@@ -381,3 +381,26 @@ func TestLockerPanelStepsAlongRowsAndDownThem(t *testing.T) {
 	g.tap(glfw.KeyUp)
 	assert.Equal(t, 5, g.ctx.SlotPanel.Slot)
 }
+
+// The u key puts on the suit of the selected slot of a rack, and says why not at a locker or an
+// empty slot.
+func TestLockerPanelPutsASuitOnAtARack(t *testing.T) {
+	g := newPanelGame(t)
+	rack := maps.Tile{Row: 1, Col: 0}
+	require.NoError(t, g.ctx.AddRack(rack))
+	require.True(t, g.ctx.StockAt(rack, world.ObjectSuit, 1))
+
+	g.openPanel()
+	require.True(t, g.ctx.SlotPanel.Open())
+	g.ctx.SlotPanel.Slot = 0
+	g.tap(glfw.KeyU)
+	assert.Equal(t, "No suit in that slot.", g.ctx.SlotPanel.Notice)
+
+	g.ctx.SlotPanel.Slot = 1
+	g.tap(glfw.KeyU)
+	assert.Empty(t, g.ctx.SlotPanel.Notice)
+
+	_, wears := world.WearsSuit(g.ctx.World, g.player)
+	assert.True(t, wears)
+	assert.Empty(t, g.ctx.LockerHolds(rack))
+}
