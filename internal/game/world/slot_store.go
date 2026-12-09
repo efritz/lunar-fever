@@ -2,6 +2,7 @@ package world
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 )
@@ -16,16 +17,20 @@ type Slot struct {
 type LockerSlot = Slot
 
 // SlotStore is a row of slots that each hold one object or are empty: the one thing that a
-// receiving locker and the cargo area of a rover are, and that the rack of the suits is to be. It
+// receiving locker, the cargo area of a rover, and the rack of the suits are. It
 // does not know whose it is, and does not know how many slots it has: the owner says (Tuning)
 // when it asks, so that the number can be tuned while the world runs. An object in a slot is
 // Carried and has no body, as one in an inventory has none, so that it is in exactly one place
 // (World.PlacesOf).
 //
-// A store has a rule of what it takes (Accepts): by size, today.
+// A store has a rule of what it takes (Accepts): by size, and for a rack by kind.
 type SlotStore struct {
 	// size is the size of object that the store takes, and nothing else.
 	size ObjectSize
+
+	// only, if only is set, is the one kind that the store takes, as the rack takes suits.
+	only    ObjectKind
+	hasOnly bool
 
 	// slots is what is in each slot, from the first. It is as long as the last slot that holds
 	// something, and a slot past its end is empty, so a store whose capacity was lowered keeps
@@ -38,15 +43,22 @@ func NewSlotStore(size ObjectSize) *SlotStore {
 	return &SlotStore{size: size}
 }
 
+// NewKindStore returns an empty store that takes objects of one kind and no other.
+func NewKindStore(kind ObjectKind) *SlotStore {
+	return &SlotStore{size: kind.Size(), only: kind, hasOnly: true}
+}
+
 // Clone returns a copy that shares nothing with the store.
 func (s *SlotStore) Clone() *SlotStore {
-	return &SlotStore{size: s.size, slots: append([]Slot(nil), s.slots...)}
+	return &SlotStore{size: s.size, only: s.only, hasOnly: s.hasOnly, slots: append([]Slot(nil), s.slots...)}
 }
 
 // Accepts returns an error that says why the store does not take an object of a kind, or nil
 // if it does.
 func (s *SlotStore) Accepts(kind ObjectKind) error {
 	switch {
+	case s.hasOnly && kind != s.only:
+		return fmt.Errorf("only a %s hangs here, not a %s", strings.ToLower(s.only.Name()), strings.ToLower(kind.Name()))
 	case kind.Size() == s.size:
 		return nil
 	case s.size == SizeSmall:

@@ -94,7 +94,7 @@ func rowOf(w *world.World, slot world.Slot) SlotRow {
 
 // LockerView returns what the panel shows for the locker on the tile of a target.
 func LockerView(w *world.World, target world.Interactable, _ entity.Entity) SlotView {
-	view := SlotView{Title: "Receiving locker", Columns: lockerColumns, Box: lockerBox}
+	view := SlotView{Title: world.NameOf(w, target), Columns: lockerColumns, Box: lockerBox}
 	for _, slot := range w.LockerSlots(target.Tile) {
 		view.Slots = append(view.Slots, rowOf(w, slot))
 	}

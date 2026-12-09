@@ -36,6 +36,7 @@
     {"name": "world/item/crate", "file": "world/item/crate.png"},
     {"name": "world/item/suit", "file": "world/item/suit.png"},
     {"name": "world/item/canister", "file": "world/item/canister.png"},
+    {"name": "world/item/suit_rack", "file": "world/item/suit_rack.png"},
     {"name": "world/item/receiving_locker", "file": "world/item/receiving_locker.png"},
     {"name": "world/item/terminal", "file": "world/item/terminal.png"},
     {"name": "world/item/rover_door", "file": "world/item/rover_door.png"},

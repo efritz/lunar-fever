@@ -77,6 +77,12 @@ func pointAt(e *Editor, row, col int) {
 	e.Mouse.OnPositionChange(float64(col)*constants.TileSize+constants.TileSize/2, float64(row)*constants.TileSize+constants.TileSize/2)
 }
 
+// pointAtRightOf points at the right edge of a tile, which is clear of the toolbar for a tile
+// of the second column of the map when the toolbar has grown a column.
+func pointAtRightOf(e *Editor, row, col int) {
+	e.Mouse.OnPositionChange(float64(col+1)*constants.TileSize-2, float64(row)*constants.TileSize+constants.TileSize/2)
+}
+
 func holdMouse(e *Editor)    { e.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press) }
 func releaseMouse(e *Editor) { e.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release) }
 
@@ -304,7 +310,7 @@ func TestEditorGrowsTheMapUpAndLeft(t *testing.T) {
 	require.Equal(t, 50, e.tileMap.Width())
 	require.Equal(t, [2]int{0, 0}, [2]int{e.offsetRow, e.offsetCol})
 
-	pointAt(e, 3, 1)
+	pointAtRightOf(e, 3, 1)
 	step(e)
 	assert.Equal(t, [2]int{50 + 1 + mapGrowth, 50}, [2]int{e.tileMap.Width(), e.tileMap.Height()})
 	assert.Equal(t, [2]int{0, 1 + mapGrowth}, [2]int{e.offsetRow, e.offsetCol})
@@ -344,7 +350,7 @@ func TestEditorDragCarriesOnAsTheMapGrows(t *testing.T) {
 	holdMouse(e)
 	step(e)
 	for col := 2; col >= 1; col-- {
-		pointAt(e, 3, col)
+		pointAtRightOf(e, 3, col)
 		step(e)
 	}
 	releaseMouse(e)
@@ -502,7 +508,7 @@ func TestEditorPlacesItemsAndSavesThemWithTheMap(t *testing.T) {
 	// stays on its tile
 	reopened := openEditor(t)
 	require.Equal(t, []maps.Item{charge(1, 2)}, reopened.items.All())
-	pointAt(reopened, 0, 1)
+	pointAtRightOf(reopened, 0, 1)
 	step(reopened)
 	require.NotZero(t, reopened.offsetRow)
 	require.NotZero(t, reopened.offsetCol)

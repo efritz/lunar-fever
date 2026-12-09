@@ -279,12 +279,12 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
   inventory: how many of its cargo slots are full.
 - **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
-- **A receiving locker and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
+- **A receiving locker, a rack of suits, and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
-  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker (the interaction system shows it) opens it, and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its boxes, large ones; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it shows the title and the slots as **boxes like those of the inventory** (`SlotView`: `Columns` and `Box` give the
-  layout, which is for a locker eight small boxes in two rows of four, and for the cargo of a rover a row of
+  `controls/locker_panel_system.go`, `client.SlotPanel`): `Open` on the ring of a receiving locker or a rack of suits (the interaction system shows it) opens it, with the title of what it is (`world.NameOf`), and no key does. **The same panel shows the cargo of a rover** (`client.PanelView`): `Unload` on the ring of a rover opens it with the title *Rover cargo*, its boxes, large ones; enter or a click on a filled slot sets that crate down beside the rover (`world.InteractAtSlot` with `ActionUnload`), and the notice says why not when the rover moves or has no clear side. The locker's panel and it shows the title and the slots as **boxes like those of the inventory** (`SlotView`: `Columns` and `Box` give the
+  layout, which is for a locker eight small boxes in two rows of four, and for a rack four, and for the cargo of a rover a row of
   large ones), each with the color and the letter of the kind it holds and its number in the corner, and the
   selected one framed. What the player carries is the inventory at the foot of the window, not listed here, which is lit
   while the panel is up. It is an overlay
@@ -370,7 +370,7 @@ a display or a set.
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |
-| `stock <kind> [slot]` | puts an object of a kind in a slot of the receiving locker at the mouse, the first empty one unless the slot (from 1) is named (cheats) |
+| `stock <kind> [slot]` | puts an object of a kind in a slot of the receiving locker or rack at the mouse, the first empty one unless the slot (from 1) is named (cheats) |
 | `suit [put\|seal\|open\|off]` | puts on, seals, opens, or takes off the suit that the body you hold carries, or says its state (cheats) |
 | `load <kind>`      | puts a new crate in the cargo of the rover at the mouse (cheats) |
 | `unload`           | has the body you hold set down the crate loaded last in the rover at the mouse (cheats) |

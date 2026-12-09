@@ -112,7 +112,7 @@ everything that does not need a window, so it is tested without one:
   chosen object, and not the last picked up; grey for a suit that is worn, and where there is no
   room, `world.DropObject`). `Interact` asks that the scientist carries the object and not that it is
   in reach.
-- **A receiving locker and a terminal are set pieces**: each is placed as an item on a tile of
+- **A receiving locker, a rack of suits, and a terminal are set pieces**: each is placed as an item on a tile of
   free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`), as a
   switch is, and measured to the middle of its tile. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
   each holding one object or none, and offers `Open` alone on its ring, one place however many
@@ -129,7 +129,7 @@ everything that does not need a window, so it is tested without one:
   `StowAt` and `RetrieveFrom` are the checked changes under it (`CanStowAt`,
   `CanRetrieveFrom`). A slot past a lowered `LockerCapacity` that still holds an object can
   be taken out and not filled again. The slots are a `SlotStore` (`slot_store.go`) that takes small
-  objects only, as the cargo area of a rover is one that takes large ones. An object in a slot has no body and is carried, so it is
+  objects only, as the cargo area of a rover is one that takes large ones. **A rack of suits is a locker** (`Locker.Rack`, placed with `AddRack`, named *Suit rack* by `NameOf`) **whose store takes suits and nothing else** (`NewKindStore`) and has `Tuning.Fixtures.RackCapacity` (4) slots: it has the same ring (`Open`), the same panel, and the same `Put in` and `Take out`, and a suit that is hung on it is taken off, open. A host takes a suit from it into the inventory, and puts it on from the menu of the inventory; there is no `Put on` at the rack itself. `Put in` with no slot chosen does nothing for what is carried last if that is not a suit. An object in a slot has no body and is carried, so it is
   in exactly one place (`world.PlacesOf`, [world.md](./world.md#objects)): (`world.LockerSlots` says
   what is in each, `world.LockerHolds` lists the objects in the order of the slots, and the
   console's `what` names them). A player chooses a slot in the panel that `Open` on the ring opens at a locker

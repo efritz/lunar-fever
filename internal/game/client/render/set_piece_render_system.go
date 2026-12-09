@@ -16,7 +16,7 @@ const setPieceHalfSize = float32(constants.TileSize / 4)
 // setPieceRimWidth is how far the rim of a set piece with no sprite reaches in from its edge.
 const setPieceRimWidth = float32(3)
 
-// setPieceRenderSystem draws the receiving lockers and the terminals of the base, each as the
+// setPieceRenderSystem draws the receiving lockers, the racks of suits, and the terminals of the base, each as the
 // sprite of its item, or as a square of its color if its kind has none. They are not solid, so
 // bodies cross them, and are drawn under the bodies.
 type setPieceRenderSystem struct {
@@ -33,7 +33,12 @@ func (s *setPieceRenderSystem) Process(elapsedMs int64) {
 	s.SpriteBatch.Begin()
 
 	for _, locker := range s.Lockers() {
-		s.draw(view, maps.ItemLocker, locker.Position)
+		kind := maps.ItemLocker
+		if locker.Rack {
+			kind = maps.ItemRack
+		}
+
+		s.draw(view, kind, locker.Position)
 	}
 
 	for _, terminal := range s.Terminals() {

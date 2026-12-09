@@ -78,6 +78,10 @@ const (
 	// ItemCanister is a canister of air for a suit that lies on the floor to be taken.
 	ItemCanister
 
+	// ItemRack is a rack of suits: a scientist at it hangs up the suit they wear or carry and
+	// takes one down. It is placed on a free floor tile, and is not solid.
+	ItemRack
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -105,6 +109,7 @@ var kindNames = [ItemKinds]string{
 	ItemCrate:     "crate",
 	ItemSuit:      "suit",
 	ItemCanister:  "canister",
+	ItemRack:      "suit_rack",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

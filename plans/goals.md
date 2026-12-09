@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist by standing near
 them, launches spores that puff into poison the air carries, and takes control of an infected
 body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
-the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). The
+the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
@@ -80,7 +80,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| Space suits                                   | Nothing to start: a suit takes a place of the body's inventory as it is. Its rack, the last of its milestones, waits for nothing: the store is built ([world.md](../docs/explanation/world.md#objects)), and the owner played the crossing on 2026-12-08.                                | [space-suits.md](./active/space-suits.md)                                           |
 | Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
 | A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
@@ -102,26 +101,6 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
-
-### Space suits
-
-*Stated* (the owner, 2026-12-07). A suit has three states: off, on with the helmet open, and sealed. Suffocation, poison, and
-infection by being near all ask one question of a body, whether it breathes room air or suit
-air, and the suit answers it:
-
-| State                           | On the airless surface   | Near another scientist, in air                                 |
-| ------------------------------- | ------------------------ | -------------------------------------------------------------- |
-| Off, or on with the helmet open | Hurt, as a body is today | Infects and is infected by being near, as today                |
-| Sealed, with air in the suit    | Crosses unhurt           | Infection by being near does not cross the helmet, either way  |
-
-MVP: at an air lock, a host takes a suit, seals it, crosses the surface on foot, and comes back
-in and opens the helmet; the player can see whose helmet is sealed before choosing where to move
-the fever. The suit lies by the air lock as an object until a rack, a fixture of the kind of the
-receiving locker, holds it. Tried by the same crossing with the helmet open, by
-switching away from a sealed infected host and back (the suit and the infection stay with the
-wearer), and by poison in the air against both states. Whether a supply of air that runs out
-makes the crossing better is decided after it is played once, and a charger and spare canisters
-follow that.
 
 ### The humans answer
 
@@ -206,8 +185,7 @@ stands on, built once, by the plan named, and called by the rest.
   are operated, and an npc opens one on its way. An npc plans around a doorway with a switch
   that is shut, as around a locked one, an operated door is drawn, and the rover door is a door
   of its own kind built on the same doorway (all built).
-- **A fixture that holds things**: the receiving locker is the first, and the rack of the suits
-  is another of its kind.
+- **A fixture that holds things**: the receiving locker and the rack of the suits (`Locker.Rack`, built).
 - **What a body carries**: the badge and the keycard are kinds of item, built, which reading a host,
   suspicion, and the override of an air lock door all ask of a body.
 - **What an npc sees**: infection by being near already asks whether a wall, a shut door, or a

@@ -115,12 +115,11 @@ The things, what makes each, and the components each carries are a table in
   `stock` say it is too big. It lies on the floor with a body of 40 units (`CrateHalfSize`) and
   a density that makes it a few scientists in mass, so a walker pushes it only slowly. The editor places one with the freight crate tool (`ItemCrate`), and the default map has two.
 - **Where an object is** is one of five places, and exactly one at a time: the floor (it has a
-  body and is not `Carried`), a place of an inventory, a slot of a receiving locker, a slot of the cargo area
-  of a rover, and a slot of a store that belongs to nothing else (`World.AddStore`, for the rack
-  of suits to come). A kept object is `Carried` and has no body. The places hold it in a
+  body and is not `Carried`), a place of an inventory, a slot of a receiving locker or of a rack of suits, a slot of the cargo area
+  of a rover, and a slot of a store that belongs to nothing else (`World.AddStore`). A kept object is `Carried` and has no body. The places hold it in a
   `SlotStore` (`slot_store.go`), which does not know whose it is: it has slots, `Put` and `Take`,
   and a rule of what it takes (`Accepts`, by size: small for a locker and for a body, large for a
-  cargo area), and
+  cargo area; and by kind, for a rack, which takes suits and nothing else), and
   its owner says how many slots there are, so that the number can be tuned while the world runs.
   `World.PlacesOf(object)` asks the world for the places that claim an object and does not name
   them, and a test (`everyObjectInOnePlace`) holds that every object has one. **A body's
@@ -265,7 +264,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   `SealHelmet`: a suit has air in it only if it was shut on some), and opens it or takes the suit
   off anywhere (`OpenHelmet`, `TakeOff`); each is announced on `SuitChanged`. A worn suit takes its
   place, so `Drop` sets down the last object that is not worn, and one that is looted or put in a
-  locker comes off, open. **A sealed scientist does not suffocate while the air in the suit lasts** (`SuffocationRate` is zero until `SuitOxygen` is, and then the loss is that of no air at all, wherever they are),
+  locker or on a rack comes off, open. **A sealed scientist does not suffocate while the air in the suit lasts** (`SuffocationRate` is zero until `SuitOxygen` is, and then the loss is that of no air at all, wherever they are),
   **is not reached by poison** (a mote stays where it is), **does not infect by being near** (a
   sealed controlled body is no carrier) **and is not infected by a carrier near**. `CanInfect`
   itself is unchanged, so the console's `infect` still works on one. An open suit protects from
@@ -567,7 +566,7 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   air locks (row 39) and four **bays** below it (rows 40 to 44), each 13 tiles wide, divided by
   walls and open on its north to the walk. It has a hole in its hull at the west end, and starts
   with no air ([rooms.md](./rooms.md#the-surface)). **One rover is parked in the middle of each
-  bay**, 3.4 tiles across and 3.8 long in 13 by 5, and nowhere else. **A suit lies on the side of the base of each air lock**, with a spare canister beside it (`defaultObjectSpawns`), to be taken before going out. **Two crates lie on the walk**, three columns west of the middle of the first bay and two west of the second's (`defaultObjectSpawns`), which a body pushes to a rover and the rover loads. The south wall of the bays has
+  bay**, 3.4 tiles across and 3.8 long in 13 by 5, and nowhere else. **A rack of suits stands on the side of the base of each air lock**, three rows north and two columns west of its tile (`defaultRacks`), with a suit hung on it and a spare canister lying beside it (`defaultObjectSpawns`), to be taken before going out. **Two crates lie on the walk**, three columns west of the middle of the first bay and two west of the second's (`defaultObjectSpawns`), which a body pushes to a rover and the rover loads. The south wall of the bays has
   **a rover door of five doors** in the middle of each (`level.defaultBayCols`), with **two
   switches** for it, one inside on the tile at the west end of the doors and one outside, so that
   the one in reach is the one at the end of the rover that is nearer the doors, and each pairs with
@@ -641,7 +640,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, a keycard, a crate, a suit, or a canister (`ItemCase`, `ItemBadge`, `ItemKeycard`, `ItemCrate`, `ItemSuit`, `ItemCanister`, each an object on the floor, in the order placed), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker or a terminal (`ItemLocker`, `ItemTerminal`, which `level.Edited` lists in `Level.Lockers` and `Level.Terminals`, and `Populate` makes with `AddLocker` and `AddTerminal`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
+  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker, a rack of suits, or a terminal (`ItemLocker`, `ItemRack`, `ItemTerminal`, which `level.Edited` lists in `Level.Lockers`, `Level.Racks`, and `Level.Terminals`, and `Populate` makes with `AddLocker`, `AddRack` (and hangs a suit on each rack), and `AddTerminal`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
   join, and `Populate` tells of an end that is joined to none (`Level.LooseVents`).
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player
@@ -915,3 +914,16 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   the struct by hand. A group is defined beside the package that reads it, except where that
   package imports `world` (the npcs'), which `internal/game/world/npc_tuning.go` holds, and a
   number that is worked out of a size, or only keeps a division off zero, stays a constant.
+- **The state of a suit is on the object, and a rack is a locker.** A suit is an
+  `ObjectComponent` with `Worn` and `Sealed`, found by asking the inventory as `RoleOf` and
+  `HasKeycard` do, chosen over a component on the scientist, which would be a second place the
+  object and the body must agree on when a suit is looted, dropped, or hung up. It costs a scan
+  of an inventory of at most four on each read. The rack is a `Locker` whose store takes one kind
+  (`NewKindStore`), chosen over a set piece of its own, so that its ring, its panel, its drag,
+  and its places are the locker's and a suit is in exactly one place. It costs that a rack has
+  no `Put on` of its own: the suit is taken down and worked from the inventory. **Whether a body
+  breathes room air is asked in the three systems that care** (suffocation, poison, and
+  infection by being near) **and not in `CanInfect`**, which is the one rule of who may be
+  infected, that the console's `infect` and tests use. **An npc does nothing about a suit**: it
+  does not put one on, avoid a sealed body, or notice one, and it is made to wear one by
+  `npc.Spawn` or the console.

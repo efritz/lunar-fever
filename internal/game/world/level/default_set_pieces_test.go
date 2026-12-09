@@ -41,13 +41,14 @@ func TestDefaultMapBayDoorsEachHaveTheirOwnSwitches(t *testing.T) {
 func TestDefaultMapLockerAndTerminalStandClearOfEverythingElse(t *testing.T) {
 	ctx, level := populatedDefault(t)
 
-	require.Len(t, ctx.Lockers(), len(defaultLockers))
+	require.Len(t, ctx.Lockers(), len(defaultLockers)+len(defaultRacks))
 	require.Len(t, ctx.Terminals(), len(defaultTerminals))
 	require.NotEmpty(t, ctx.Lockers())
 	require.NotEmpty(t, ctx.Terminals())
 
 	var places []maps.Tile
 	places = append(places, level.Lockers...)
+	places = append(places, level.Racks...)
 	places = append(places, level.Terminals...)
 
 	for _, tile := range places {

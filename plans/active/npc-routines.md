@@ -6,7 +6,7 @@ ahead of the work (2026-12-07).
 **This is a draft, written ahead of the work.** It names the code as it is on `main` on
 2026-12-07, which moves; it is read against the code again before its first milestone, and
 changed in the commit that lands anything it names ([README.md](../README.md)). Two other drafts
-were written at the same time as this one, by other agents: plans/active/space-suits.md and
+were written at the same time as this one, by other agents: the space-suits plan (finished and deleted) and
 plans/active/acting-naturally-and-suspicion.md (not links: they are not on this branch). This plan does not do their work and leaves
 room for it ([What it offers](#what-it-offers-the-plans-drafted-beside-it)).
 
@@ -116,8 +116,8 @@ the names in the commit that changes them).
   npc that is suspicious stops and watches, and how an alarm takes over, without the routine
   system knowing of either. A suspension keeps the clock running: the npc comes back to where
   the loop is now, not to where it left off.
-- **A stop that needs a suit** is not in this MVP. The `space-suits` draft puts a rack beside an
-  air lock; a stop on a tile of the surface is refused by `Tell` and by the planner for a body
+- **A stop that needs a suit** is not in this MVP. The rack of suits stands beside an
+  air lock (`level.defaultRacks`); a stop on a tile of the surface is refused by `Tell` and by the planner for a body
   that cannot go there today, and this plan leaves such a stop to the first role that needs one
   (a surveyor), after suits.
 - **The role is the badge** (`world.RoleOf`), which is unchanged; the routine is found from the

@@ -24,6 +24,10 @@ func NameOf(ctx *World, target Interactable) string {
 
 		return "Door switch"
 	case InteractableLocker:
+		if locker, ok := ctx.lockerOn(target.Tile); ok {
+			return locker.Name()
+		}
+
 		return "Receiving locker"
 	case InteractableTerminal:
 		return "Terminal"

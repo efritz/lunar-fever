@@ -433,6 +433,25 @@ func TestEditedLevelPlacesLockersAndTerminals(t *testing.T) {
 	assert.Empty(t, Problems(level), "and the editor's check of the map is as clean")
 }
 
+// A rack of a map is a set piece that starts with a suit hung on it, and shares its tile rule
+// with the lockers and terminals.
+func TestEditedLevelPlacesRacksWithASuitOnEach(t *testing.T) {
+	tileMap := maps.NewTestMap()
+	at := func(kind maps.ItemKind, col int) maps.Item {
+		return maps.Item{Kind: kind, Tile: maps.Tile{Row: 1, Col: col}}
+	}
+
+	level := edited(tileMap, maps.NewItems(at(maps.ItemRack, 1), at(maps.ItemLocker, 2)))
+	assert.Equal(t, []maps.Tile{{Row: 1, Col: 1}}, level.Racks)
+
+	w := world.New(tileMap, navmesh.Construct(tileMap))
+	assert.Empty(t, Populate(w, level))
+	require.Len(t, w.Lockers(), 2)
+	assert.True(t, w.Lockers()[1].Rack)
+	assert.Len(t, w.LockerHolds(level.Racks[0]), 1)
+	assert.Empty(t, w.LockerHolds(level.Lockers[0]))
+}
+
 // edited is Edited for a test of what the map places other than the player: it leaves the player
 // as if one were placed, which a map from the editor says if none is.
 func edited(tileMap *maps.TileMap, items *maps.Items) Level {
@@ -456,20 +475,20 @@ func TestEditedLevelSaysWhenNoPlayerIsPlaced(t *testing.T) {
 	assert.Empty(t, Problems(placed))
 }
 
-// The default level has a suit by each of its air locks, on the side of the base, and none of
-// them lies on the surface.
-func TestDefaultLevelHasASuitByEachAirLock(t *testing.T) {
-	var suits []ObjectSpawn
+// The default level has a rack of suits by each of its air locks, on the side of the base, each
+// with a suit hung on it, and no suit lies on a floor.
+func TestDefaultMapHasARackOfSuitsBesideEachAirLock(t *testing.T) {
 	for _, spawn := range Default().Objects {
-		if spawn.Kind == world.ObjectSuit {
-			suits = append(suits, spawn)
-		}
+		assert.NotEqual(t, world.ObjectSuit, spawn.Kind, "a suit hangs on a rack")
 	}
 
-	require.Len(t, suits, len(defaultAirLocks))
-	for i, suit := range suits {
+	ctx, level := populatedDefault(t)
+	require.Len(t, level.Racks, len(defaultAirLocks))
+	for i, rack := range level.Racks {
+		position := maps.TileCenter(rack.Row, rack.Col)
 		lock := maps.TileCenter(defaultAirLocks[i].Row, defaultAirLocks[i].Col)
-		assert.Less(t, suit.Position.Y, lock.Y, "north of the air lock, on the side of the base")
-		assert.Less(t, lock.Sub(suit.Position).Len(), float32(4*64), "and near it")
+		assert.Less(t, position.Y, lock.Y, "north of the air lock, on the side of the base")
+		assert.Less(t, lock.Sub(position).Len(), float32(4*64), "and near it")
+		assert.Len(t, ctx.LockerHolds(rack), 1, "with a suit on it")
 	}
 }

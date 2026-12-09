@@ -12,11 +12,14 @@ import (
 type FixtureTuning struct {
 	// LockerCapacity is how many slots a receiving locker has, each of which holds one object.
 	LockerCapacity int
+
+	// RackCapacity is how many slots a rack of suits has.
+	RackCapacity int
 }
 
 // DefaultFixtureTuning returns the numbers of the fixtures that the game was tuned to by hand.
 func DefaultFixtureTuning() FixtureTuning {
-	return FixtureTuning{LockerCapacity: 8}
+	return FixtureTuning{LockerCapacity: 8, RackCapacity: 4}
 }
 
 // Locker is a receiving locker: a set piece on a tile of floor with a number of slots
@@ -29,8 +32,31 @@ type Locker struct {
 	Tile     maps.Tile
 	Position math.Vector
 
-	// store is what is in each slot (SlotStore), which takes small objects only.
+	// Rack is true for the rack of the suits, which is a locker that takes suits only, has
+	// Tuning.Fixtures.RackCapacity slots, and is not called a receiving locker.
+	Rack bool
+
+	// store is what is in each slot (SlotStore), which takes small objects only, or suits only
+	// for a rack.
 	store *SlotStore
+}
+
+// Name is what the locker is called.
+func (l Locker) Name() string {
+	if l.Rack {
+		return "Suit rack"
+	}
+
+	return "Receiving locker"
+}
+
+// capacityOf is how many slots the tuning gives a locker or a rack.
+func (w *World) capacityOf(l *Locker) int {
+	if l.Rack {
+		return w.Tuning.Fixtures.RackCapacity
+	}
+
+	return w.Tuning.Fixtures.LockerCapacity
 }
 
 // FixtureProblem says why a tile that was to be a locker or a terminal is not.
@@ -56,6 +82,19 @@ func (w *World) AddLocker(tile maps.Tile) error {
 	return nil
 }
 
+// AddRack places a rack of suits on a tile of floor: a locker that holds suits and nothing else.
+// It returns a problem, and changes nothing, if the tile is not floor or has a locker, a rack,
+// or a terminal on it already.
+func (w *World) AddRack(tile maps.Tile) error {
+	if err := w.checkSetPiece("suit rack", tile); err != nil {
+		return err
+	}
+
+	w.lockers = append(w.lockers, &Locker{Tile: tile, Position: maps.TileCenter(tile.Row, tile.Col), Rack: true, store: NewKindStore(ObjectSuit)})
+
+	return nil
+}
+
 // checkSetPiece returns a problem if a locker or terminal cannot go on a tile.
 func (w *World) checkSetPiece(name string, tile maps.Tile) error {
 	if !w.TileMap.CanHoldItem(tile.Row, tile.Col) {
@@ -63,7 +102,7 @@ func (w *World) checkSetPiece(name string, tile maps.Tile) error {
 	}
 
 	if w.setPieceOn(tile) {
-		return FixtureProblem{Name: name, Tile: tile, Reason: "another locker or terminal is on the tile"}
+		return FixtureProblem{Name: name, Tile: tile, Reason: "another locker, rack, or terminal is on the tile"}
 	}
 
 	return nil
@@ -113,13 +152,13 @@ func (w *World) lockerOn(tile maps.Tile) (*Locker, bool) {
 // gives the locker, and it is empty. A slot past the tuned number that still holds an object
 // (the number was lowered since) can be emptied and not filled again.
 func (w *World) slotFree(l *Locker, slot int) bool {
-	return l.store.Free(slot, w.Tuning.Fixtures.LockerCapacity)
+	return l.store.Free(slot, w.capacityOf(l))
 }
 
 // firstFree returns the first slot that an object can be put in, and false if every slot is
 // filled.
 func (w *World) firstFree(l *Locker) (int, bool) {
-	return l.store.FirstFree(w.Tuning.Fixtures.LockerCapacity)
+	return l.store.FirstFree(w.capacityOf(l))
 }
 
 // LockerSlots returns the slots of the locker on a tile, from the first: as many as the tuning
@@ -131,7 +170,7 @@ func (w *World) LockerSlots(tile maps.Tile) []LockerSlot {
 		return nil
 	}
 
-	return locker.store.Slots(w.Tuning.Fixtures.LockerCapacity)
+	return locker.store.Slots(w.capacityOf(locker))
 }
 
 // LockerHolds returns the objects that the locker on a tile holds, in the order of their slots,
@@ -223,7 +262,12 @@ func stowFirst(ctx *World, scientist entity.Entity, tile maps.Tile) (entity.Enti
 		return entity.Entity{}, 0, false
 	}
 
-	return carried[len(carried)-1], slot, true
+	last := carried[len(carried)-1]
+	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(last); !ok || locker.store.Accepts(objectComponent.Kind) != nil {
+		return entity.Entity{}, 0, false
+	}
+
+	return last, slot, true
 }
 
 // Stow puts the object that a scientist picked up last in the first empty slot of the locker on

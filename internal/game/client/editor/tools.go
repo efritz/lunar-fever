@@ -120,6 +120,7 @@ var tools = []*tool{
 	itemTool(maps.ItemCanister, "Canister", "Click floor to place a canister of air for a suit, or a canister to remove it"),
 	itemTool(maps.ItemCrate, "Freight crate", "Click floor to place a crate, which is pushed along the floor and loaded into a rover, or a crate to remove it"),
 	itemTool(maps.ItemLocker, "Receiving locker", "Click floor to place a receiving locker, which holds what is put in it, or a receiving locker to remove it"),
+	itemTool(maps.ItemRack, "Suit rack", "Click floor to place a rack of suits, which starts with a suit hung on it and holds suits and nothing else, or a rack to remove it"),
 	itemTool(maps.ItemTerminal, "Terminal", "Click floor to place a terminal, which lists the roles of the base and where each goes, or a terminal to remove it"),
 	fixtureTool(maps.FixtureChair, "Chair", "chair"),
 	fixtureTool(maps.FixtureGiantThing, "Giant thing", "giant thing"),
@@ -186,7 +187,7 @@ func itemSize(kind maps.ItemKind) float32 {
 		return 2 * constants.AgentApothem
 	case maps.ItemRover:
 		return tileSize - 8
-	case maps.ItemAirLock, maps.ItemRoverDoor, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemTerminal:
+	case maps.ItemAirLock, maps.ItemRoverDoor, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemRack, maps.ItemTerminal:
 		return tileSize / 2
 	default:
 		return 16

@@ -35,8 +35,10 @@ type Level struct {
 	// to it. A tile with no doorway near it is not one, and Populate says so.
 	Switches []maps.Tile
 
-	// Lockers and Terminals are the tiles that receiving lockers and terminals were placed on.
+	// Lockers, Racks, and Terminals are the tiles that receiving lockers, racks of suits, and
+	// terminals were placed on. Each rack starts with a suit hung in its first slot.
 	Lockers   []maps.Tile
+	Racks     []maps.Tile
 	Terminals []maps.Tile
 
 	// Outdoors are tiles of the surface: the rooms of them start with no air. A level from the
@@ -104,6 +106,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Switches = append(level.Switches, item.Tile)
 		case maps.ItemLocker:
 			level.Lockers = append(level.Lockers, item.Tile)
+		case maps.ItemRack:
+			level.Racks = append(level.Racks, item.Tile)
 		case maps.ItemTerminal:
 			level.Terminals = append(level.Terminals, item.Tile)
 		case maps.ItemSurface:
@@ -222,6 +226,15 @@ func placeFeatures(w *world.World, level Level) []error {
 		if err := w.AddLocker(tile); err != nil {
 			problems = append(problems, err)
 		}
+	}
+
+	for _, tile := range level.Racks {
+		if err := w.AddRack(tile); err != nil {
+			problems = append(problems, err)
+			continue
+		}
+
+		w.Stock(tile, world.ObjectSuit)
 	}
 
 	for _, tile := range level.Terminals {

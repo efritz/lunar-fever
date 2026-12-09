@@ -154,7 +154,7 @@ func describeObject(object *world.ObjectComponent) string {
 	return line
 }
 
-// describeLocker says which slots of a receiving locker hold what, counted from 1, and how many
+// describeLocker says which slots of a receiving locker or rack hold what, counted from 1, and how many
 // are empty, which is how someone who did not hand something in finds where it went.
 func describeLocker(w *world.World, locker world.Locker) string {
 	slots := w.LockerSlots(locker.Tile)
@@ -174,10 +174,10 @@ func describeLocker(w *world.World, locker world.Locker) string {
 	}
 
 	if len(names) == 0 {
-		return fmt.Sprintf("receiving locker: empty, %d slots", len(slots))
+		return fmt.Sprintf("%s: empty, %d slots", strings.ToLower(locker.Name()), len(slots))
 	}
 
-	return fmt.Sprintf("receiving locker: slot %s (%d of %d empty)", strings.Join(names, ", slot "), len(slots)-len(names), len(slots))
+	return fmt.Sprintf("%s: slot %s (%d of %d empty)", strings.ToLower(locker.Name()), strings.Join(names, ", slot "), len(slots)-len(names), len(slots))
 }
 
 func describeDoor(door *world.DoorComponent) string {

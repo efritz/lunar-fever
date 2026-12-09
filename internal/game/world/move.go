@@ -55,7 +55,7 @@ func (w *World) storeOf(scientist entity.Entity, place ItemPlace) (*SlotStore, i
 		}
 	case BoxLocker:
 		if locker, ok := w.lockerOn(place.Tile); ok {
-			return locker.store, w.Tuning.Fixtures.LockerCapacity, true
+			return locker.store, w.capacityOf(locker), true
 		}
 	case BoxCargo:
 		if roverComponent, ok := w.RoverComponentManager.GetComponent(place.Rover); ok {
@@ -123,7 +123,7 @@ func MoveItem(ctx *World, scientist entity.Entity, from, to ItemPlace) bool {
 	}
 	ctx.putAt(scientist, to, object)
 
-	// A suit that goes into a locker is taken off, and open, as when it is hung up
+	// A suit that goes into a locker or a rack is taken off, and open, as when it is hung up
 	if to.Box == BoxLocker {
 		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
 			objectComponent.Worn, objectComponent.Sealed = false, false

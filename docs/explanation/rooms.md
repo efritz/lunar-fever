@@ -401,7 +401,7 @@ The specks in the air of the world ([world.md](./world.md#motes)) ask the rooms 
 that is not floor, which has no air and which the navigation mesh does not cover, so nothing
 can be parked or planned there. The surface is the outdoors that a body can stand on: **floor
 with a hole in its hull**, which is a room that cannot hold air (a room with a hole in its hull
-is never filled again, [above](#decompression)).
+is never filled again, [above](#decompression)). **A body in a space suit with the helmet shut crosses it unhurt** while the air of its canister lasts ([world.md](./world.md#health-and-death)), and the helmet shuts only where the room under the body has air (`CanSealHelmet`), so a body that opens it on the surface cannot shut it again there.
 
 - `World.Evacuate(tile)` starts the room of the tile with no air. A room with a hole that is not
   evacuated starts full and empties through the hole, as a breach makes it, and for a room of

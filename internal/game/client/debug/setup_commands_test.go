@@ -163,7 +163,7 @@ func TestStockPutsAnObjectInTheLockerAtTheMouse(t *testing.T) {
 
 	assert.Equal(t, "stocked charge in slot 4", say(t, c, "stock charge 4"))
 	assert.Contains(t, say(t, c, "what"), "receiving locker: slot 1 case, slot 4 charge (6 of 8 empty)")
-	assert.Contains(t, say(t, c, "stock case 4"), "slot 4 of that locker is filled")
+	assert.Contains(t, say(t, c, "stock case 4"), "slot 4 of that receiving locker is filled")
 	assert.Contains(t, say(t, c, "stock case 9"), "is not one of its slots")
 	assert.Contains(t, say(t, c, "stock case 0"), "a slot is a number from 1")
 	assert.Contains(t, say(t, c, "stock case two"), "a slot is a number from 1")
@@ -174,10 +174,10 @@ func TestStockPutsAnObjectInTheLockerAtTheMouse(t *testing.T) {
 	assert.Contains(t, say(t, c, "stock"), "stock takes a kind")
 
 	c.World.Tuning.Fixtures.LockerCapacity = 1
-	assert.Equal(t, "that locker is full", say(t, c, "stock case"))
+	assert.Contains(t, say(t, c, "stock case"), "that receiving locker is full")
 
 	c.Mouse = math.Vector{X: 600, Y: 600}
-	assert.Contains(t, say(t, c, "stock case"), "no receiving locker near the mouse")
+	assert.Contains(t, say(t, c, "stock case"), "no receiving locker or rack near the mouse")
 }
 
 func TestWhatSaysATerminalAndAnEmptyLocker(t *testing.T) {

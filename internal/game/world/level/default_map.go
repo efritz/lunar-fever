@@ -95,6 +95,18 @@ var (
 	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
 )
 
+// defaultRacks are where the racks of suits stand: one on the side of the base of each air lock,
+// three rows north and two columns west of its tile, clear of the doors and of where anyone
+// starts. Each starts with a suit.
+var defaultRacks = func() []maps.Tile {
+	racks := make([]maps.Tile, 0, len(defaultAirLocks))
+	for _, lock := range defaultAirLocks {
+		racks = append(racks, maps.Tile{Row: lock.Row - 3, Col: lock.Col - 2})
+	}
+
+	return racks
+}()
+
 // defaultOutdoors are a tile of the garage and a tile of the apron, the two rooms of the
 // surface, each of which starts with no air.
 var defaultOutdoors = []maps.Tile{{Row: 43, Col: 30}, {Row: 46, Col: 30}}
@@ -116,6 +128,7 @@ func Default() Level {
 		Switches:   slices.Clone(defaultSwitches),
 
 		Lockers:   slices.Clone(defaultLockers),
+		Racks:     slices.Clone(defaultRacks),
 		Terminals: slices.Clone(defaultTerminals),
 	}
 }
@@ -607,7 +620,7 @@ func DefaultNpcSpawns() []npc.Spawn {
 // across the room from the player, and one in a corner of the room above, of the room
 // below, and of the hangar, one in the mess hall, the workshop, the greenhouse, the reactor, and the
 // concourse, and a beacon in the west end of the gallery, which hums where the player can
-// hear it from the hub, two crates on the walk of the garage, and a suit by each air lock. Each lies clear of the doors and of where the npcs start.
+// hear it from the hub, two crates on the walk of the garage, and a canister of air by each air lock. Each lies clear of the doors and of where the npcs start.
 func defaultObjectSpawns() []ObjectSpawn {
 	spawns := []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
@@ -627,12 +640,9 @@ func defaultObjectSpawns() []ObjectSpawn {
 		{Kind: world.ObjectCrate, Position: maps.TileCenter(defaultBayRow-3, defaultBayCols[1]-2)},
 	}
 
-	// A suit lies on the side of the base of each air lock, with a spare canister of air beside it
+	// A spare canister of air lies on the side of the base of each air lock, beside its rack
 	for _, lock := range defaultAirLocks {
-		spawns = append(spawns,
-			ObjectSpawn{Kind: world.ObjectSuit, Position: maps.TileCenter(lock.Row-3, lock.Col-2)},
-			ObjectSpawn{Kind: world.ObjectCanister, Position: maps.TileCenter(lock.Row-3, lock.Col-1)},
-		)
+		spawns = append(spawns, ObjectSpawn{Kind: world.ObjectCanister, Position: maps.TileCenter(lock.Row-3, lock.Col-1)})
 	}
 
 	return spawns

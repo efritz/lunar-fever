@@ -94,7 +94,7 @@ func objectKindNames() string {
 	return strings.Join(names, ", ")
 }
 
-// runStock puts a new object of a kind in the receiving locker nearest the mouse, within
+// runStock puts a new object of a kind in the receiving locker or rack nearest the mouse, within
 // pickDistance, as if it had been handed in: in the first empty slot, or in the slot that is
 // named, counted from 1.
 func runStock(c *commandContext, args []string) string {
@@ -132,19 +132,19 @@ func runStock(c *commandContext, args []string) string {
 	}
 
 	if found == nil {
-		return "no receiving locker near the mouse"
+		return "no receiving locker or rack near the mouse"
 	}
 
 	if slot == 0 {
 		if !c.World.Stock(found.Tile, kind) {
-			return "that locker is full"
+			return fmt.Sprintf("that %s is full, or does not take a %s", strings.ToLower(found.Name()), strings.ToLower(kind.Name()))
 		}
 
 		return "stocked " + strings.ToLower(kind.Name())
 	}
 
 	if !c.World.StockAt(found.Tile, kind, slot-1) {
-		return fmt.Sprintf("slot %d of that locker is filled, or is not one of its slots", slot)
+		return fmt.Sprintf("slot %d of that %s is filled, or is not one of its slots, or does not take a %s", slot, strings.ToLower(found.Name()), strings.ToLower(kind.Name()))
 	}
 
 	return fmt.Sprintf("stocked %s in slot %d", strings.ToLower(kind.Name()), slot)

@@ -26,6 +26,8 @@ already known about it, and add to it when a plan finishes with something left.
 
 ## Objects
 
+- A suit has no sound for `SuitChanged`, and the worn suit, the sealed helmet, and the rack have been drawn and not looked at in a screenshot. `internal/game/client/sound/cue_system.go`
+- A host cannot put a suit on at the rack itself: it takes the suit down, and works it from the inventory. `internal/game/world/locker.go`
 - Nothing asks that an npc placed in the editor has any way of dealing with the bodies in its
   way but the first. `internal/game/client/editor/tools.go`
 - The surface is drawn as the floor of the base, and the giant thing, which the default map
