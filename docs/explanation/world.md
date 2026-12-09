@@ -359,6 +359,20 @@ in the bays of the garage ([the default level](#the-default-level)).
   it falls to before it goes on, `SightReach` (5 tiles) and `SightHalfAngle` (100 degrees),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
   `RunningPerSecond` (200), `ChargePerSecond` (400), and `FallPerSecond` (130).
+- **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
+  npcs. What the controlled body is doing is worked out once for the update, from a table of
+  `signals` (a name, a test of the subject, and a rate): it is **running** (on its own feet, not at the
+  wheel of the rover, and faster than `RunningSpeed`) or **carrying a charge**, and a signal
+  that is shown adds its rate. Only if one is shown does each npc ask whether it sees the body
+  (`World.Sees`, with `SightReach` and `SightHalfAngle`); a **witness** gains the sum of the
+  rates in points per second times the milliseconds of the update, and an npc that is not a
+  witness, or sees nothing wrong, falls at `FallPerSecond`. An infected, fallen, or controlled
+  scientist keeps none. The levels are integers on the components, the scientists are walked in
+  the order of the collection, and there is no random source, so the same updates give the same
+  levels at any length of step. A world with no controlled body raises nothing, and levels fall.
+- **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
+  controlled body as its `Subject`, and goes on until it falls to `CalmAt`. `NpcAlerted` is
+  announced when it begins ([events and topics](../reference/events-and-topics.md)).
 - The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
   says it ([client.md](./client.md#the-debug-overlay)).
 
@@ -722,13 +736,15 @@ so a system added there runs in both. In order:
 6. Doors open for the scientists beside them.
 7. The controlled body infects the scientist it has stood near long enough
    ([above](#infection-by-being-near)).
-8. Npcs plan and steer.
-9. Suffocation, once everything has said where each scientist is and who is driving.
-10. Decompression, so that the force on a body is worked out from where the update
+8. Npcs that see the controlled body run or carry a charge grow suspicious, and begin or stop
+   watching it ([above](#suspicion)).
+9. Npcs plan and steer.
+10. Suffocation, once everything has said where each scientist is and who is driving.
+11. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
-11. The motes, last: they are carried by the air as decompression left it, and the
+12. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
-12. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
+13. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
     in the update the game ends in, once ([the objective](#the-objective)).
 
 Controllers run after physics and before doors and npcs so that both react in the same

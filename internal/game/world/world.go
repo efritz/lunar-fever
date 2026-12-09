@@ -156,6 +156,9 @@ type World struct {
 	InfectionStarted   event.Topic[InfectionStartedEvent]
 	InfectionCompleted event.Topic[InfectionCompletedEvent]
 
+	// NpcAlerted is announced when an npc begins to watch the controlled body.
+	NpcAlerted event.Topic[NpcAlertedEvent]
+
 	// infecting is the infection under way, which the infection system keeps and
 	// Infecting returns; infectingNow says whether there is one.
 	infecting    Infecting

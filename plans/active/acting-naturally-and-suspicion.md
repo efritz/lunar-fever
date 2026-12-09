@@ -286,7 +286,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 
 - [x] 2026-12-09: The number, the state, and the console.
 - [x] 2026-12-09: Sight, lifted out of infection.
-- [ ] The two signals, and the fall.
+- [x] 2026-12-09: The two signals, and the fall.
 - [ ] Scenarios in the simulator.
 - [ ] A watching npc stops and turns.
 - [ ] The player can see it, with no number.
@@ -328,6 +328,14 @@ makes untrue. What a page says of work that is not built yet is nothing.
   is made the only one that works.
 - 2026-12-07: **The humans learn that a body is infected by watching it infect, not by its
   tint.** The green is for the player to read what the world is.
+
+- 2026-12-09: **A signal is a function of the subject alone** (`shown(ctx, subject)`), not of
+  observer and subject as milestone 9 wrote it, so that the signals are worked out once for
+  an update and the look through the walls is made only if one is shown. A signal that needs the
+  observer (a body out of place for what *this* npc knows) is added with a second kind of row.
+- 2026-12-09: **Running counts for a body that is not at the wheel of the rover.** The plan also
+  left out a body swept by the air, and there is no such state of a body to read, so a body carried by a burst is counted
+  as running if it is fast. The open questions below were taken at their recommended answers.
 
 ## Open questions for the owner
 
