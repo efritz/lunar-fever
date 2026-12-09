@@ -112,6 +112,14 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// A watching npc stands and faces the body it suspects, and its order waits: the
+		// work it was walking to, and the doors it asked for, are not gone on with
+		if subject, watching := s.watching(entity); watching {
+			s.watch(physicsComponent.Body, pathfindingComponent, subject, elapsedMs)
+			s.crowd.sped(physicsComponent.Body.LinearVelocity)
+			continue
+		}
+
 		s.move(entity, physicsComponent.Body, pathfindingComponent, askers, elapsedMs)
 		s.work(entity, pathfindingComponent, elapsedMs)
 		s.door(entity, pathfindingComponent)

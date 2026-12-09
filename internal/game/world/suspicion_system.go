@@ -42,14 +42,14 @@ var signals = []signal{
 }
 
 // isRunning returns true if a body is on its own feet and faster than a walk: not at the wheel of
-// the rover, which goes faster than anyone runs.
+// the rover, which goes faster than anyone runs, and not carried off by a burst of air.
 func isRunning(ctx *World, subject entity.Entity) bool {
 	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(subject)
 	if !ok {
 		return false
 	}
 
-	if _, driving := Driving(ctx, subject); driving {
+	if _, driving := Driving(ctx, subject); driving || ctx.Swept(physicsComponent.Body.Position) {
 		return false
 	}
 

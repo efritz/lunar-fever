@@ -288,7 +288,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: Sight, lifted out of infection.
 - [x] 2026-12-09: The two signals, and the fall.
 - [x] 2026-12-09: Scenarios in the simulator.
-- [ ] A watching npc stops and turns.
+- [x] 2026-12-09: A watching npc stops and turns.
 - [ ] The player can see it, with no number.
 - [ ] A witness of the act.
 - [ ] It spreads to the near.
@@ -333,9 +333,9 @@ makes untrue. What a page says of work that is not built yet is nothing.
   observer and subject as milestone 9 wrote it, so that the signals are worked out once for
   an update and the look through the walls is made only if one is shown. A signal that needs the
   observer (a body out of place for what *this* npc knows) is added with a second kind of row.
-- 2026-12-09: **Running counts for a body that is not at the wheel of the rover.** The plan also
-  left out a body swept by the air, and there is no such state of a body to read, so a body carried by a burst is counted
-  as running if it is fast. The open questions below were taken at their recommended answers.
+- 2026-12-09: **Running counts for a body that is not at the wheel of the rover and not carried
+  by a burst of air** (`World.Swept`), which is the plan's first open question taken at its
+  recommended answer. The other open questions were taken at their recommended answers too.
 
 ## Open questions for the owner
 

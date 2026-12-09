@@ -362,7 +362,7 @@ in the bays of the garage ([the default level](#the-default-level)).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
   `signals` (a name, a test of the subject, and a rate): it is **running** (on its own feet, not at the
-  wheel of the rover, and faster than `RunningSpeed`) or **carrying a charge**, and a signal
+  wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) or **carrying a charge**, and a signal
   that is shown adds its rate. Only if one is shown does each npc ask whether it sees the body
   (`World.Sees`, with `SightReach` and `SightHalfAngle`); a **witness** gains the sum of the
   rates in points per second times the milliseconds of the update, and an npc that is not a
@@ -371,7 +371,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   the order of the collection, and there is no random source, so the same updates give the same
   levels at any length of step. A world with no controlled body raises nothing, and levels fall.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
-  controlled body as its `Subject`, and goes on until it falls to `CalmAt`. `NpcAlerted` is
+  controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
+  npc movement system's ([navigation.md](./navigation.md)): it stands and faces the body. `NpcAlerted` is
   announced when it begins ([events and topics](../reference/events-and-topics.md)).
 - The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
   says it ([client.md](./client.md#the-debug-overlay)).
