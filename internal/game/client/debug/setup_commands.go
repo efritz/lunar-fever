@@ -416,7 +416,11 @@ func runRoutine(c *commandContext, _ []string) string {
 	}
 
 	component, _ := c.World.RoutineComponentManager.GetComponent(scientist) //nolint:component_lookup // Expectation found it
-	reply := fmt.Sprintf("at %s (%.0f units from it), then %s; %d steps taken", expected.Stop.Name, expected.Distance, expected.Next.Name, component.Taken)
+	// A body that is not at its stop is on its way to it
+	reply := fmt.Sprintf("at %s, then %s; %d steps done", expected.Stop.Name, expected.Next.Name, component.Taken)
+	if expected.Distance > c.World.Tuning.Routines.AtStopRadius {
+		reply = fmt.Sprintf("going to %s (%.0f units away), then %s; %d steps done", expected.Stop.Name, expected.Distance, expected.Next.Name, component.Taken)
+	}
 
 	switch {
 	case component.Own != nil:

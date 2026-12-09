@@ -114,9 +114,9 @@ func defaultRoutines() []world.Routine {
 	}
 
 	return []world.Routine{{Role: world.RoleFreightHandler, Steps: []world.Step{
-		{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 2000, Task: task(world.ActionRetrieve)}},
+		{Stop: world.Stop{Name: "stores (take out)", Tile: locker, DwellMs: 2000, Task: task(world.ActionRetrieve)}},
 		{Stop: world.Stop{Name: "the hangar", Tile: defaultHangarStop, DwellMs: 6000}},
-		{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 2000, Task: task(world.ActionStow)}},
+		{Stop: world.Stop{Name: "stores (put in)", Tile: locker, DwellMs: 2000, Task: task(world.ActionStow)}},
 	}}}
 }
 
