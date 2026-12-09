@@ -269,6 +269,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		for _, actor := range actors {
 			actor.advance(timeMs)
+			s.infect(actor, actors)
 		}
 
 		s.systems.Process(constants.StepMs)
@@ -342,6 +343,25 @@ func (s *Simulation) run(scenario Scenario) Result {
 	result.Suspicions = suspicions.records()
 
 	return result
+}
+
+// infect has a carrier that is to infect an actor begin on them, if nobody is being infected and it
+// can.
+func (s *Simulation) infect(carrier *actorState, actors []*actorState) {
+	if carrier.spec.Infects == "" {
+		return
+	}
+
+	if _, infecting := s.ctx.Infecting(); infecting {
+		return
+	}
+
+	for _, target := range actors {
+		if target.spec.Name == carrier.spec.Infects {
+			world.StartInfection(s.ctx, carrier.entity, target.entity)
+			return
+		}
+	}
 }
 
 // clearance returns the distance from a point to the outline of the nearest obstacle.

@@ -80,6 +80,14 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 
 ## Mechanics
 
+- Infecting is *Infect* on the menu of a scientist and takes `Tuning.Body.InfectionMs` kept in reach, and
+  has no friction yet: the first body the player holds is infected from the start, there is no cost to
+  a try, and nothing but a wall, a helmet, or the rover stops one. The place to add it is
+  `CanStartInfection` and `StartInfection`
+  ([explanation/world.md](../docs/explanation/world.md#infecting-a-scientist)). The menu was
+  not looked at in the running game, and the scientist is the thing it opens on only when it is
+  the nearest in reach, so one beside a door, a locker, or a rover can shadow it.
+
 - Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.
 
 - The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.

@@ -16,8 +16,8 @@ strike it. The `set-goals` skill is how a line gets here.
 ## What the game is
 
 A top-down game about a base on the moon, played alone. The player is the fever, in an infected
-scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist by standing near
-them, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
+scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist the player chooses
+from the menu, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
 other scientists are sent with a click and find their own way. The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
@@ -138,8 +138,8 @@ so that the player who goes unseen and the player who does not both have a game.
   zombie-like behavior as a placeholder (what the clues are is left to find out by trying it),
   which raises suspicion nearby, and which the player ends by attending to it.
 - **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
-  suspicious npc keeps its distance, so the three seconds of standing near it do not come, and
-  a lower suspicion lets the fever near again. A suspicious npc may also turn on a host that it
+  suspicious npc keeps its distance, so the three seconds that an infection takes, kept in reach of it, are
+  not had, and a lower suspicion lets the fever near again. A suspicious npc may also turn on a host that it
   knows is infected, whoever controls it, so the player has to look for clues they left. MVP: an
   npc that has seen an infected body in the act tells those near it.
 - **The base answers.** What the humans do with what they know, one response at a time, each
@@ -164,7 +164,7 @@ the fever, and a delivery made wins nothing.
 
 | Way              | What the player does                                               | Why it is played again                                                        |
 | ---------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Pass as crew     | Takes control of the handler and makes the delivery on time.       | The receiver comes near enough to infect while checking what was handed over. |
+| Pass as crew     | Takes control of the handler and makes the delivery on time.       | The receiver comes near enough to be chosen and infected while checking the handoff. |
 | Use two hosts    | Leaves one host at receiving and sends the other for the delivery. | The player chooses who is in reach when the receiver turns to the handler.    |
 | Spread it openly | Infects the receiver at the handoff, in view of others.            | A witness who sees it backs away; one out of sight works on until warned.     |
 
@@ -187,8 +187,8 @@ stands on, built once, by the plan named, and called by the rest.
 - **A fixture that holds things**: the receiving locker and the rack of the suits (`Locker.Rack`, built).
 - **What a body carries**: the badge and the keycard are kinds of item, built, which reading a host,
   suspicion, and the override of an air lock door all ask of a body.
-- **What an npc sees**: infection by being near already asks whether a wall, a shut door, or a
-  fixture stands between two bodies (`clearBetween` in `internal/game/world/infection_system.go`),
+- **What an npc sees**: infecting a scientist already asks whether a wall, a shut door, or a
+  fixture stands between two bodies (`World.ClearBetween` in `internal/game/world/sight.go`),
   which is where sight for suspicion can start.
 
 ## Ideas not yet placed

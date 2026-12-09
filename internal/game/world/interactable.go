@@ -16,6 +16,7 @@ const (
 	InteractableObject
 	InteractableFallen
 	InteractableInfected
+	InteractableScientist
 	InteractableSwitch
 	InteractableLocker
 	InteractableTerminal
@@ -27,8 +28,8 @@ const (
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
 // rover, the hole a breach has left, an object lying on the floor, a fallen scientist
-// with something on them, an infected scientist that the player could take control of, or
-// a switch, a receiving locker, or a terminal. It names its thing by its kind and one value: an
+// with something on them, an infected scientist that the player could take control of, a
+// scientist who is not infected, that the fever could infect, or a switch, a receiving locker, or a terminal. It names its thing by its kind and one value: an
 // entity, an edge, or a tile.
 type Interactable struct {
 	Kind InteractableKind
@@ -65,6 +66,7 @@ const (
 	ActionLoot
 	ActionArm
 	ActionTakeControl
+	ActionInfect
 	ActionOpenDoor
 	ActionCloseDoor
 	ActionPressurizeDoor
@@ -106,6 +108,8 @@ func (a Action) Label() string {
 		return "Arm"
 	case ActionTakeControl:
 		return "Take control"
+	case ActionInfect:
+		return "Infect"
 	case ActionOpenDoor:
 		return "Open"
 	case ActionCloseDoor:
@@ -195,7 +199,10 @@ func InteractableInReachOf(ctx *World, scientist entity.Entity) (Interactable, b
 		return Interactable{}, false
 	}
 
-	return InteractableInReach(ctx, physicsComponent.Body.Position)
+	// A scientist who is not infected is offered to the body the player controls, which is the one
+	// that infects: to any other it would be itself, and every npc beside it
+	controlled, _ := ctx.Controlled()
+	return interactableInReach(ctx, physicsComponent.Body.Position, scientist == controlled)
 }
 
 // InteractableOf returns a rover or an object that lies on the floor as something to work at,
@@ -253,8 +260,8 @@ type interactableEntry struct {
 // interactableKinds is the table of kinds, which is only read. Its order is the order of ties:
 // of two things as near as each other, the one of the earlier kind is found, as a later kind
 // is taken only where it is nearer than all the earlier ones. A switch is found where it is
-// nearer than every door, a locker and a terminal after it, and an infected scientist is the
-// last of them.
+// nearer than every door, a locker and a terminal after it, and an infected scientist and one who is
+// not are the last of them.
 var interactableKinds = [...]interactableEntry{
 	{kind: InteractableDoorway, find: findDoorway, choices: doorwayChoices, act: actAtDoorway},
 	{kind: InteractableSwitch, find: findSwitch, choices: switchChoices, act: actAtSwitch},
@@ -265,6 +272,7 @@ var interactableKinds = [...]interactableEntry{
 	{kind: InteractableFallen, find: findFallen, choices: fallenChoices, act: actAtFallen},
 	{kind: InteractableRover, find: findRover, choices: roverChoices, act: actAtRover},
 	{kind: InteractableInfected, find: findInfected, choices: infectedChoices, act: actAtInfected},
+	{kind: InteractableScientist, find: findScientist, choices: scientistChoices, act: actAtScientist},
 	{kind: InteractableCarried, find: findNothing, choices: carriedChoices, act: actAtCarried},
 }
 
@@ -283,10 +291,20 @@ func interactableEntryOf(kind InteractableKind) (interactableEntry, bool) {
 // world. The flag is false if nothing is in reach. Of two things as near as each other it
 // is the one of the earlier kind in interactableKinds.
 func InteractableInReach(ctx *World, from math.Vector) (Interactable, bool) {
+	return interactableInReach(ctx, from, false)
+}
+
+// interactableInReach is InteractableInReach, and finds a scientist that could be infected as well
+// when it is asked to (the body the player controls asks).
+func interactableInReach(ctx *World, from math.Vector, withScientists bool) (Interactable, bool) {
 	var nearest Interactable
 	nearestDistance, found := ctx.Tuning.Body.InteractionReach, false
 
 	for i := range interactableKinds {
+		if interactableKinds[i].kind == InteractableScientist && !withScientists {
+			continue
+		}
+
 		if candidate, distance, ok := interactableKinds[i].find(ctx, from, nearestDistance); ok {
 			nearest, nearestDistance, found = candidate, distance, true
 		}
@@ -472,6 +490,36 @@ func findInfected(ctx *World, from math.Vector, within float32) (Interactable, f
 	return target, within, ok
 }
 
+// findScientist finds a scientist who is alive, is not infected, and is not the player's own body:
+// one that the fever could infect. The first of two equally near, in the order they were made.
+func findScientist(ctx *World, from math.Vector, within float32) (Interactable, float32, bool) {
+	var nearest entity.Entity
+	found := false
+
+	controlled, _ := ctx.Controlled()
+	for _, scientist := range ctx.ScientistCollection.Entities() {
+		if scientist == controlled || !CanInfect(ctx, scientist) {
+			continue
+		}
+
+		physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
+		if !ok {
+			continue
+		}
+
+		if distance := physicsComponent.Body.CoverBound().DistanceTo(from); distance < within {
+			nearest, within, found = scientist, distance, true
+		}
+	}
+
+	if !found {
+		return Interactable{}, 0, false
+	}
+
+	target, ok := bodyInteractable(ctx, InteractableScientist, nearest)
+	return target, within, ok
+}
+
 // Choices returns the actions that something offers a scientist. Which it offers is the
 // same for everyone. Whether one can be done may depend on who asks: an object can be
 // taken only by a scientist with room to carry it.
@@ -496,7 +544,7 @@ func AppendChoices(choices []Choice, ctx *World, scientist entity.Entity, target
 // action that is not listed is last. A new action is added here, in its group.
 var actionOrder = [...]Action{
 	// Getting in and out, and taking over
-	ActionEnterRover, ActionExitRover, ActionTakeControl,
+	ActionEnterRover, ActionExitRover, ActionTakeControl, ActionInfect,
 
 	// Taking and giving
 	ActionPickUp, ActionLoot, ActionLoad, ActionUnload, ActionStow, ActionRetrieve, ActionOpenLocker, ActionLookUp,
@@ -549,6 +597,8 @@ func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, actio
 		return action == ActionLoot
 	case InteractableInfected:
 		return action == ActionTakeControl
+	case InteractableScientist:
+		return action == ActionInfect
 	case InteractableCarried:
 		if action == ActionPutDown {
 			return true
@@ -710,6 +760,12 @@ func crateBeside(ctx *World, scientist, rover entity.Entity) bool {
 
 func infectedChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	return append(choices, Choice{Action: ActionTakeControl, Enabled: CanPossess(ctx, scientist, target.Entity)})
+}
+
+// scientistChoices is the ring of a scientist who is not infected: Infect, which is grey for
+// whoever cannot begin it (CanStartInfection).
+func scientistChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
+	return append(choices, Choice{Action: ActionInfect, Enabled: CanStartInfection(ctx, scientist, target.Entity)})
 }
 
 // Interact has a scientist do an action to something, and returns true if it was done. It
@@ -929,6 +985,14 @@ func actAtRover(ctx *World, scientist entity.Entity, target Interactable, action
 func actAtInfected(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
 	if action == ActionTakeControl {
 		return Possess(ctx, scientist, target.Entity)
+	}
+
+	return false
+}
+
+func actAtScientist(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
+	if action == ActionInfect {
+		return StartInfection(ctx, scientist, target.Entity)
 	}
 
 	return false

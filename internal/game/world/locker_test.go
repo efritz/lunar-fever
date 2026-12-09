@@ -42,7 +42,10 @@ func TestACaseIsPutInALockerAndTakenOutAgain(t *testing.T) {
 
 	player := CreatePlayer(ctx, maps.TileCenter(lockerTile.Row, lockerTile.Col-1))
 	other := otherScientist(ctx)
-	moveTo(t, ctx, other, maps.TileCenter(lockerTile.Row, lockerTile.Col-1))
+
+	// On the other side of the locker, so that it is the locker that is nearest the player and not a
+	// scientist that is not infected
+	moveTo(t, ctx, other, maps.TileCenter(lockerTile.Row, lockerTile.Col+1))
 
 	floor := CreateObject(ctx, ObjectCase, maps.TileCenter(4, 9))
 	require.True(t, PickUp(ctx, player, floor))

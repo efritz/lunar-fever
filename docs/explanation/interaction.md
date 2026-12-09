@@ -13,8 +13,9 @@ everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
   is and what it is (`Kind`), a doorway, the switch of an operated doorway, a receiving locker, a terminal, the rover, the hole a breach has left, an
-  object lying on the floor, a fallen scientist who has something on them, or an infected
-  scientist the player can take control of. `Same` says whether two are the same
+  object lying on the floor, a fallen scientist who has something on them, an infected
+  scientist the player can take control of, or a scientist who is not infected, whom the player's
+  body can infect. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found. It names
   its thing by its kind and one value: an `Entity`, an `Edge`, or a `Tile` (a switch's, a
   locker's, or a terminal's).
@@ -27,11 +28,14 @@ everything that does not need a window, so it is tested without one:
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
   edge a hole is on, and not to a middle. Of two doors as near as each other the one made
   first is taken, and of two kinds of thing it is a door, then a switch, then a receiving locker, then a terminal, then a hole, then an object,
-  then a fallen scientist, then the rover, then an infected scientist, which is found only
-  where it is nearer than the rest. An object is measured to its body, and one
+  then a fallen scientist, then the rover, then an infected scientist, then a scientist who is not
+  infected, which are found only where nearer than the rest. An object is measured to its body, and one
   that is carried has none. A fallen scientist is measured to the body lying down, and
   one with nothing on them is nothing to work at. An infected scientist is one that is alive
-  and is not the player's own body ([world.md](./world.md#the-controlled-body)).
+  and is not the player's own body ([world.md](./world.md#the-controlled-body)). A scientist who
+  is not infected is one that is alive and not the player's body, and **is offered to the body the player
+  controls and to no other asker** (`interactableInReach` with its flag, `InteractableInReachOf`): to an
+  npc it would be itself, and every npc beside it.
 - **A scientist who is driving the rover has the rover in reach and nothing else**
   (`InteractableInReachOf`), however fast it rolls: the driver's body is carried at rest.
 - Only an entity with an `InteractionComponent` can interact, and every scientist has one,
@@ -40,7 +44,7 @@ everything that does not need a window, so it is tested without one:
   only in the update after it has done something (`world.Interact`).
 - **What is worked at is named** (`world.NameOf`): *Rover*, *Crate* (an object is named for its kind),
   *Rover door*, *Rover door switch*, *Air lock door*, *Door*, *Door switch*, *Receiving locker*, *Terminal*,
-  *Hole in the wall*, *Fallen scientist*, *Infected scientist*. While the key waits to be pressed the name is
+  *Hole in the wall*, *Fallen scientist*, *Infected scientist*, *Scientist*. While the key waits to be pressed the name is
   drawn over the thing, with a line to it from the player (`drawTarget`), and the open menu has the name over its
   ring, so that where a rover, its crate, and the switch of its door are all in reach it is clear which one
   the menu is for.
@@ -103,7 +107,11 @@ everything that does not need a window, so it is tested without one:
   `Loot` alone, which takes as much of what they carried as there is room for, and is
   disabled for a scientist whose inventory is full. An infected scientist offers
   `Take control` alone, which moves the player into them (`world.Possess`), and is disabled
-  when the player cannot move (`world.CanPossess`: at the wheel of the rover).
+  when the player cannot move (`world.CanPossess`: at the wheel of the rover). A scientist who is
+  not infected offers `Infect` alone, which begins to infect them (`world.StartInfection`,
+  [world.md](./world.md#infecting-a-scientist)), and is shown grey for a body that cannot
+  (`CanStartInfection`: not the body the player holds, not infected, sealed, driving, too far, or
+  with something in the way), with the reason from `Why`.
 - **An object that is carried is worked at from the inventory** (`InteractableCarried`, `carried.go`),
   which is never found in reach: the client opens its menu on the object in a place of the inventory
   (`world.CarriedInteractable`, at the scientist). Its ring is three places whatever the object:

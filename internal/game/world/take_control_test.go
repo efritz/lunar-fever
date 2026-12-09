@@ -41,18 +41,26 @@ func TestOnlyAnInfectedScientistThatIsUpIsOffered(t *testing.T) {
 	player, _ := carrier(t, ctx)
 	other := otherScientist(ctx)
 
-	_, ok := InteractableFor(ctx, player)
-	assert.False(t, ok, "a scientist that is not infected is nothing to work at")
-
-	require.True(t, Infect(ctx, other))
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
+	assert.Equal(t, InteractableScientist, target.Kind, "a scientist that is not infected is offered to be infected")
+	assert.Equal(t, []Choice{{ActionInfect, false}}, Choices(ctx, player, target), "grey while the body is not infected")
+	assert.Equal(t, "You are not infected", Why(ctx, player, target, ActionInfect))
+
+	require.True(t, Infect(ctx, player))
+	assert.Equal(t, []Choice{{ActionInfect, true}}, Choices(ctx, player, target))
+	assert.Empty(t, Why(ctx, player, target, ActionInfect))
+
+	require.True(t, Infect(ctx, other))
+	target, ok = InteractableFor(ctx, player)
+	require.True(t, ok)
+	assert.Equal(t, InteractableInfected, target.Kind)
 	assert.Equal(t, other, target.Entity)
 
 	newHealthSystem(ctx).Init()
 	Damage(ctx, other, 1000)
 	_, ok = InteractableFor(ctx, player)
-	assert.False(t, ok, "a fallen one is not either")
+	assert.False(t, ok, "a fallen one is nothing to work at")
 }
 
 func TestTakeControlIsDisabledFromTheWheelOfTheRover(t *testing.T) {

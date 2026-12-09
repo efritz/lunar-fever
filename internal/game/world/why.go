@@ -38,6 +38,10 @@ func Why(ctx *World, scientist entity.Entity, target Interactable, action Action
 				return "Get out of the rover first"
 			}
 		}
+	case InteractableScientist:
+		if action == ActionInfect {
+			return whyInfect(ctx, scientist, target.Entity)
+		}
 	case InteractableCarried:
 		return whyCarried(ctx, scientist, target, action)
 	}
@@ -255,6 +259,36 @@ func whyCarried(ctx *World, scientist entity.Entity, target Interactable, action
 		}
 
 		return "No canister carried"
+	}
+
+	return ""
+}
+
+// whyInfect says why the infection of a scientist cannot be begun, which is the first of what
+// CanStartInfection asks that is not so.
+func whyInfect(ctx *World, scientist, target entity.Entity) string {
+	controlled, _ := ctx.Controlled()
+	switch {
+	case scientist != controlled:
+		return "Only the body you hold infects"
+	case !ctx.Infected(scientist):
+		return "You are not infected"
+	case Sealed(ctx, scientist):
+		return "Your helmet is shut"
+	case Sealed(ctx, target):
+		return "Their helmet is shut"
+	}
+
+	if _, driving := Driving(ctx, scientist); driving {
+		return "Get out of the rover first"
+	}
+
+	if _, driving := Driving(ctx, target); driving {
+		return "They are in the rover"
+	}
+
+	if !ctx.infectable(scientist, target) {
+		return "Too far, or something is in the way"
 	}
 
 	return ""

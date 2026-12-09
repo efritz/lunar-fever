@@ -41,6 +41,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	player, _ := carrier(t, ctx)
 	other := patient(t, ctx)
 	fallen := fallenCarrier(t, ctx, 1)
+	bystander := otherScientist(ctx)
 
 	charge := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))
 	carriedObject, _ := CreateCarriedObject(ctx, ObjectSuit, player)
@@ -53,16 +54,17 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	require.NoError(t, ctx.AddTerminal(terminalTile))
 
 	targets := map[InteractableKind]Interactable{
-		InteractableDoorway:  {Kind: InteractableDoorway, Edge: doorAB},
-		InteractableRover:    {Kind: InteractableRover, Entity: rover},
-		InteractableBreach:   {Kind: InteractableBreach, Edge: wallAB},
-		InteractableObject:   {Kind: InteractableObject, Entity: charge},
-		InteractableFallen:   {Kind: InteractableFallen, Entity: fallen},
-		InteractableInfected: {Kind: InteractableInfected, Entity: other},
-		InteractableSwitch:   {Kind: InteractableSwitch, Tile: ctx.Switches()[0].Tile},
-		InteractableLocker:   {Kind: InteractableLocker, Tile: lockerTile},
-		InteractableTerminal: {Kind: InteractableTerminal, Tile: terminalTile},
-		InteractableCarried:  {Kind: InteractableCarried, Entity: carriedObject},
+		InteractableDoorway:   {Kind: InteractableDoorway, Edge: doorAB},
+		InteractableRover:     {Kind: InteractableRover, Entity: rover},
+		InteractableBreach:    {Kind: InteractableBreach, Edge: wallAB},
+		InteractableObject:    {Kind: InteractableObject, Entity: charge},
+		InteractableFallen:    {Kind: InteractableFallen, Entity: fallen},
+		InteractableInfected:  {Kind: InteractableInfected, Entity: other},
+		InteractableScientist: {Kind: InteractableScientist, Entity: bystander},
+		InteractableSwitch:    {Kind: InteractableSwitch, Tile: ctx.Switches()[0].Tile},
+		InteractableLocker:    {Kind: InteractableLocker, Tile: lockerTile},
+		InteractableTerminal:  {Kind: InteractableTerminal, Tile: terminalTile},
+		InteractableCarried:   {Kind: InteractableCarried, Entity: carriedObject},
 	}
 
 	lengths := func() map[InteractableKind][]int {

@@ -42,9 +42,15 @@ type Actor struct {
 	Scripted bool
 
 	// Carrier makes the body the infected one that the player is: the world sees it as the
-	// controlled body, and it infects the scientists that it stays near (the infection system).
+	// controlled body, and it infects the actor named in Infects (the infection system).
 	// It is a scripted body, and a scenario has at most one.
-	Carrier  bool
+	Carrier bool
+
+	// Infects is the name of the actor that a carrier infects: on every update that nobody is being
+	// infected and it could begin on them (world.StartInfection), it does, as a player chooses Infect
+	// from the menu. A carrier that infects nobody stands, walks, and runs as it was told. Nobody is
+	// infected by being near.
+	Infects  string
 	Behavior npc.Behavior // ignored by scripted bodies
 
 	// Wears is the suit the body starts in. A scenario with a suit is run on a world of its own,

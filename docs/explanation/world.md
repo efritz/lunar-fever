@@ -265,8 +265,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   off anywhere (`OpenHelmet`, `TakeOff`); each is announced on `SuitChanged`. A worn suit takes its
   place, so `Drop` sets down the last object that is not worn, and one that is looted or put in a
   locker or on a rack comes off, open. **A sealed scientist does not suffocate while the air in the suit lasts** (`SuffocationRate` is zero until `SuitOxygen` is, and then the loss is that of no air at all, wherever they are),
-  **is not reached by poison** (a mote stays where it is), **does not infect by being near** (a
-  sealed controlled body is no carrier) **and is not infected by a carrier near**. `CanInfect`
+  **is not reached by poison** (a mote stays where it is), **does not infect** (a
+  sealed controlled body cannot begin to infect) **and cannot be begun on by a carrier**. `CanInfect`
   itself is unchanged, so the console's `infect` still works on one. An open suit protects from
   nothing. **A suit is breathed from a canister** (`ObjectCanister`, `ObjectComponent.Canister` and `Fitted`): a new suit is made with a full one, `Tuning.Suit.OxygenMs` (two minutes) of air. It is used up (`breathSuit`, from the suffocation system; `OxygenSpentMs` of the canister) while the helmet is shut, and not at all while it is open, when the wearer breathes the room. **The air of the suit is what affects the wearer while the helmet is shut, and the air of the room while it is open**, and nothing fills a canister again: it is changed. `Remove canister` and `Install canister` (`RemoveCanister`, `InstallCanister`) work with the helmet open, take the canister out of the suit into the inventory and fit the one with the most air that is carried, and a suit with none has no air. A canister that is fitted is in the suit (`PlaceSuit`), and in no inventory and on no floor. The console's `suit [put|seal|open|off]` does each to the body the player holds.
 - **The driver of the rover breathes its air** and loses nothing, wherever it is. Getting
@@ -306,34 +306,44 @@ in the bays of the garage ([the default level](#the-default-level)).
   already (`world.CanInfect` asks the same without doing it). It announces `EntityInfected`
   once, before it returns ([events and topics](../reference/events-and-topics.md)).
 - Nothing cures, and a scientist that dies infected stays infected.
-- **Poison infects** ([motes](#motes)), and so does being near the controlled body
-  ([below](#infection-by-being-near)).
+- **Poison infects** ([motes](#motes)), and so does the controlled body, when the player chooses
+  *Infect* on a scientist ([below](#infecting-a-scientist)). Being near infects nobody.
 - An infected scientist does what it did before: nothing else in the world acts on the state
   yet. The scientist render system draws it in a green tint.
 
-### Infection by being near
+### Infecting a scientist
 
 `internal/game/world/infection_system.go`.
 
-- **The controlled body infects the scientist nearest to it**, if the controlled body is
-  infected, is up, and is not at the wheel of the rover. The scientist has to be one that
-  `CanInfect`, not in the rover, within `InfectionReach` (96 units, a tile and a half) of the
-  middle of the controlled body, with no wall, shut door, or fixture between the two middles
-  (a line through the bounds of the static bodies that the body index finds). A fallen
-  scientist and a thing that lies on the floor stop nothing. Of two as near as each other it
-  is the first in the order of the scientists.
-- **It takes `Tuning.Body.InfectionMs` (3000) of the time the updates are told**, so it takes the same at
+- **A scientist is infected by being chosen**: the radial menu of a scientist who is not infected
+  has one place, *Infect* (`InteractableScientist`, `ActionInfect`), and standing beside one
+  infects nobody. `world.StartInfection(ctx, scientist, target)` is what choosing it calls, and
+  returns whether it began; `world.CanStartInfection` asks the same without doing it, and `Why`
+  says what is wrong when it is grey. **This is the one place that a friction on infecting is asked
+  for**: whatever is to make it harder asks it of `CanStartInfection`, and holds the infection back in
+  `StartInfection` and the system.
+- **Who can begin it**: the body the player controls, if it is infected, up, not sealed in a suit, and
+  not at the wheel of the rover (`canInfectAtAll`), on a scientist that `CanInfect`, who is not sealed
+  and not in the rover, within `InfectionReach` (96 units, a tile and a half, a little more than
+  the 72 of the menu's reach) of the middle of the controlled body, with no wall, shut door, or
+  fixture between the two middles (`World.infectable`). The scientist is offered to the body
+  the player controls and to no other asker, and is found as the nearest thing in reach as an
+  infected scientist is, so that one standing beside a door, a locker, or a rover is the thing the
+  menu opens on when it is the nearest.
+- **The infection system carries it on**: the controlled body has one target at a time. It takes
+  `Tuning.Body.InfectionMs` (3000) of the time the updates are told, so it takes the same at
   any update length, and slower under the radial menu, as a charge's fuse does
   ([charges](#charges)). `World.Infecting()` returns the infection under way: `Source`,
-  `Target`, `ElapsedMs`, `TotalMs` (the time as of the last update), and `Progress()` from zero to one. It is false when nobody is in
-  reach.
-- **A target that changes starts again**: the nearest scientist is looked for on every
-  update, and when it is not the one being infected, whether because the target went out of
-  reach, behind a wall, or fell, or because another is nearer, the time spent is lost.
+  `Target`, `ElapsedMs`, `TotalMs` (the time as of the last update), and `Progress()` from zero to one. It is false when nobody has been
+  chosen.
+- **It is let go the moment it cannot go on**: the target is out of reach, behind a wall, sealed,
+  in the rover, or fallen, or the body is, or the player has moved into another body. The time spent
+  is lost, and it is not the same infection if the target comes back: it has to be chosen again.
+  Chosen on another while one is under way, it begins on the other from nothing.
   `InfectionStarted` is announced at each start, and `InfectionCompleted` after
   `EntityInfected` when the target is infected ([events and
   topics](../reference/events-and-topics.md)).
-- A world with no controlled body that is infected looks at nobody, and does no work.
+- A world with no controlled body that is infected does no work.
 - **What stands between two bodies is one helper of the world**, `World.ClearBetween`
   (`sight.go`), which infection asks. It is a line through the bounds of the static bodies
   that the body index finds, and a door that is open (its collisions are off), a scientist, and
@@ -736,8 +746,8 @@ so a system added there runs in both. In order:
    wall, so that the doors and npcs of the same update meet the base as it now is.
 5. The rover is driven as its driver asked, and carries them.
 6. Doors open for the scientists beside them.
-7. The controlled body infects the scientist it has stood near long enough
-   ([above](#infection-by-being-near)).
+7. The controlled body infects the scientist that the player chose, once it has been kept in reach
+   long enough ([above](#infecting-a-scientist)).
 8. Npcs that see the controlled body run or carry a charge grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
 9. Npcs plan and steer.
@@ -925,11 +935,11 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   and hurts bodies. A charge that is not by a wall is spent for nothing.
 - **`Detonate` sets off a charge whether or not it is armed.** The fuse is the charge
   system's, and whatever else comes to set a charge off calls the same function.
-- **Infection by being near is the time the updates are told, with the nearest scientist as
-  the one being infected, and no key.** Chosen over a key that infects who is in reach, which
-  is a second thing to press and not wanted yet, and over the first scientist in reach, which
-  would let two at the same distance swap places. The cost is that standing beside an npc
-  infects it, whether or not the player meant to; and a target that changes loses its time,
+- **Infecting is a choice from the radial menu, and takes the time the updates are told.** Chosen
+  over infection by being near, which infected whoever the player stood beside, whether or not
+  they meant to, and over a key of its own, since the menu is where every other thing worked at is
+  and a friction is one place to add to it. It costs that a scientist beside a door or a locker can
+  shadow it, as the nearest thing in reach is what the menu opens on; and a target that changes loses its time,
   so two scientists at nearly the same distance can keep each other from being infected.
 - **What is between two bodies is the static bodies the body index finds along the line.**
   Chosen over asking the tile map or the rooms, since a door that is shut and a fixture are
@@ -961,7 +971,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   and its places are the locker's and a suit is in exactly one place. It costs that a rack has
   no `Put on` of its own: the suit is taken down and worked from the inventory. **Whether a body
   breathes room air is asked in the three systems that care** (suffocation, poison, and
-  infection by being near) **and not in `CanInfect`**, which is the one rule of who may be
+  infecting) **and not in `CanInfect`**, which is the one rule of who may be
   infected, that the console's `infect` and tests use. **An npc does nothing about a suit**: it
   does not put one on, avoid a sealed body, or notice one, and it is made to wear one by
   `npc.Spawn` or the console.

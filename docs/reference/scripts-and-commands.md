@@ -65,7 +65,7 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-fixed`            | true                                 | runs the fixed scenarios on the built-in test map                                 |
 | `-breach`           | false                                | runs the scenarios in which a wall or door of the test map is breached; not with `-map` |
 | `-poison`           | false                                | runs the scenarios in which poison is released in the test map; not with `-map`   |
-| `-infect`           | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, infects the scientists near it, in the test map; not with `-map` |
+| `-infect`           | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, infects the actor it is told to (`Actor.Infects`), in the test map; not with `-map` |
 | `-suspicion`        | false                                | runs the scenarios in which an infected body, a scripted `Carrier` actor, walks, runs, or carries a charge in front of npcs that watch it, in the test map, and prints each npc's peak suspicion and when it began to watch; not with `-map` |
 | `-air-lock`         | false                                | runs `simulation.AirLockScenarios` on `maps.NewAirLockTestMap` in place of the fixed scenarios; not with `-map`, `-breach`, `-poison`, `-infect`, or `-suspicion` |
 | `-walk`             | none                                 | one walk between two world positions, `x1,y1:x2,y2`                               |

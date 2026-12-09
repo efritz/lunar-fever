@@ -188,7 +188,7 @@ func PoisonScenarios() []Scenario {
 }
 
 // InfectionScenarios returns the scenarios in which a scripted body that is infected, and
-// stands in for the player, infects the scientists near it, on the map built by
+// stands in for the player, infects the actor it is told to, on the map built by
 // maps.NewTestMap. They are kept apart from the fixed scenarios for the reason the poison
 // scenarios are.
 func InfectionScenarios() []Scenario {
@@ -196,7 +196,7 @@ func InfectionScenarios() []Scenario {
 		return Actor{Name: name, Start: maps.TileCenter(row, col)}
 	}
 	carrier := func(row, col int, inputs ...Input) Actor {
-		return Actor{Name: "carrier", Start: maps.TileCenter(row, col), Inputs: inputs, Scripted: true, Carrier: true}
+		return Actor{Name: "carrier", Start: maps.TileCenter(row, col), Inputs: inputs, Scripted: true, Carrier: true, Infects: "npc"}
 	}
 
 	return []Scenario{

@@ -325,8 +325,9 @@ func TestOnlyTheFallenAreLooted(t *testing.T) {
 
 	assert.False(t, CanLoot(ctx, player, other))
 	assert.False(t, Loot(ctx, player, other))
-	_, ok = InteractableFor(ctx, player)
-	assert.False(t, ok)
+	target, ok := InteractableFor(ctx, player)
+	require.True(t, ok)
+	assert.Equal(t, InteractableScientist, target.Kind, "one who is up is offered to be infected, and not looted")
 
 	assert.False(t, CanLoot(ctx, player, player), "nobody loots themselves")
 

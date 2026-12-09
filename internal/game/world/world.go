@@ -160,6 +160,11 @@ type World struct {
 	infecting    Infecting
 	infectingNow bool
 
+	// infectionTarget is who the controlled body has begun to infect (StartInfection), and
+	// infectionChosen says whether it has begun on anyone.
+	infectionTarget entity.Entity
+	infectionChosen bool
+
 	// sight is the scratch of what stands between two bodies (sight.go).
 	sight sightScan
 

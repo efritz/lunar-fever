@@ -126,7 +126,7 @@ func SuspicionScenarios() []Scenario {
 		{
 			Name: "suspicion-infects", Start: maps.TileCenter(4, 3), DurationMs: 30000,
 			Others: []Actor{
-				{Name: "carrier", Start: maps.TileCenter(4, 2), Scripted: true, Carrier: true},
+				{Name: "carrier", Start: maps.TileCenter(4, 2), Scripted: true, Carrier: true, Infects: "npc"},
 				{Name: "witness", Start: maps.TileCenter(4, 5), Facing: math.Vector{X: -1}},
 			},
 		},
@@ -135,7 +135,7 @@ func SuspicionScenarios() []Scenario {
 		{
 			Name: "suspicion-infects-hidden", Start: maps.TileCenter(2, 3), DurationMs: 30000,
 			Others: []Actor{
-				{Name: "carrier", Start: maps.TileCenter(2, 2), Scripted: true, Carrier: true},
+				{Name: "carrier", Start: maps.TileCenter(2, 2), Scripted: true, Carrier: true, Infects: "npc"},
 				{Name: "witness", Start: maps.TileCenter(3, 2)},
 			},
 		},

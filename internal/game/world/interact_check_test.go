@@ -107,7 +107,11 @@ func TestInteractDoesNotAskWhetherTheScientistIsStanding(t *testing.T) {
 }
 
 func TestTwoScientistsAskingOpenInOneStepOnlyTheFirstIsDone(t *testing.T) {
-	ctx, first, target := switchScene(t)
+	ctx, _, target := switchScene(t)
+
+	// Two npcs beside the switch: a scientist that is not infected is offered to the player's body only
+	first := createScientist(ctx, maps.TileCenter(1, 2))
+	ctx.InteractionComponentManager.AddComponent(first, &InteractionComponent{})
 	second := createScientist(ctx, maps.TileCenter(1, 2))
 	ctx.InteractionComponentManager.AddComponent(second, &InteractionComponent{})
 

@@ -39,6 +39,8 @@ func NameOf(ctx *World, target Interactable) string {
 		return "Fallen scientist"
 	case InteractableInfected:
 		return "Infected scientist"
+	case InteractableScientist:
+		return "Scientist"
 	case InteractableObject, InteractableCarried:
 		return objectNameOf(ctx, target.Entity)
 	}

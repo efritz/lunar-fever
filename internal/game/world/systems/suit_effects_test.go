@@ -83,15 +83,17 @@ func TestASealedCarrierInfectsNobodyAndAnOpenOneDoes(t *testing.T) {
 	target := scene.AddNpc(maps.TileCenter(3, 3))
 	suitedNpc(t, ctx, player, true)
 
+	assert.False(t, world.StartInfection(ctx, player, target.Entity), "sealed, the carrier cannot begin")
 	scene.Run(ctx.Tuning.Body.InfectionMs + 1500)
 	assert.False(t, ctx.Infected(target.Entity), "sealed, the carrier infects nobody")
 
 	require.True(t, world.OpenHelmet(ctx, player))
+	require.True(t, world.StartInfection(ctx, player, target.Entity))
 	scene.Run(ctx.Tuning.Body.InfectionMs + 1500)
 	assert.True(t, ctx.Infected(target.Entity), "with the helmet open it does")
 }
 
-func TestASealedScientistIsNotInfectedByACarrierBesideThem(t *testing.T) {
+func TestASealedScientistCannotBeInfectedByACarrierBesideThem(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
 
@@ -100,10 +102,12 @@ func TestASealedScientistIsNotInfectedByACarrierBesideThem(t *testing.T) {
 	target := scene.AddNpc(maps.TileCenter(3, 3))
 	suitedNpc(t, ctx, target.Entity, true)
 
+	assert.False(t, world.StartInfection(ctx, player, target.Entity), "a sealed scientist cannot be begun on")
 	scene.Run(ctx.Tuning.Body.InfectionMs + 1500)
 	assert.False(t, ctx.Infected(target.Entity))
 
 	require.True(t, world.OpenHelmet(ctx, target.Entity))
+	require.True(t, world.StartInfection(ctx, player, target.Entity))
 	scene.Run(ctx.Tuning.Body.InfectionMs + 1500)
 	assert.True(t, ctx.Infected(target.Entity))
 }
