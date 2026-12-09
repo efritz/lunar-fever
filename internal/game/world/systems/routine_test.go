@@ -3,6 +3,7 @@ package systems_test
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -272,4 +273,31 @@ func TestTheBodyThePlayerHoldsGoesOnToTheNextStepWhenItHasStoodAtTheStop(t *test
 	assert.Equal(t, routineB, expected.Stop)
 	assert.Equal(t, routineC, expected.Next)
 	assert.Contains(t, world.RoleListing(ctx)[1], "; you are at b, and then c")
+}
+
+// The handlers of the default level go round their loop: the case leaves the receiving locker, is
+// carried to the hangar, and comes back, over three minutes, and nobody is stuck at a stop that
+// cannot be reached.
+func TestTheHandlersOfTheDefaultLevelGoRoundTheirLoop(t *testing.T) {
+	ctx, manager, _ := populatedDefaultLevel(t)
+	locker := maps.Tile{Row: 25, Col: 41}
+
+	var handlers []*world.RoutineComponent
+	for _, e := range ctx.NpcCollection.Entities() {
+		if component, ok := ctx.RoutineComponentManager.GetComponent(e); ok {
+			handlers = append(handlers, component)
+		}
+	}
+	require.Len(t, handlers, 2)
+
+	away := false
+	for elapsed := int64(0); elapsed < 180_000; elapsed += constants.StepMs {
+		manager.Process(constants.StepMs)
+		away = away || len(ctx.LockerHolds(locker)) == 0
+	}
+
+	assert.True(t, away, "the case was out of the locker at some time")
+	for i, handler := range handlers {
+		assert.GreaterOrEqual(t, handler.Taken, int64(3), "handler %d has been through its loop", i)
+	}
 }

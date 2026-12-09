@@ -29,6 +29,7 @@ type settings struct {
 	warmup, steps int
 	tuning        world.Tuning
 	player        bool
+	routines      bool
 }
 
 // measureBest measures a size several times and returns the run with the least mean time
@@ -83,7 +84,12 @@ func measure(s size, set settings, last bool, profiler *phasedProfiler) (Result,
 	result.Build.WorldMs = millis(time.Since(started))
 
 	started = time.Now()
-	workload, err := scale.NewWorkload(ctx, manager, layout, s.npcs, set.seed)
+	var options []scale.Option
+	if set.routines {
+		options = append(options, scale.WithRoutines())
+	}
+
+	workload, err := scale.NewWorkload(ctx, manager, layout, s.npcs, set.seed, options...)
 	if err != nil {
 		return result, telemetry.Snapshot{}, err
 	}

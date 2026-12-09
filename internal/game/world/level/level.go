@@ -41,6 +41,10 @@ type Level struct {
 	Racks     []maps.Tile
 	Terminals []maps.Tile
 
+	// Stocked are the objects that the lockers start with, each in the first empty slot of the locker
+	// on its tile. A tile with no locker is told of by Populate.
+	Stocked []Stocking
+
 	// Routines are the routines of the roles of the level, which the npcs of those roles keep.
 	// A stop on a tile that is not floor is told of by Populate.
 	Routines []world.Routine
@@ -55,6 +59,12 @@ type Level struct {
 	// and Populate says of each.
 	Vents      [][2]maps.Tile
 	LooseVents []maps.Tile
+}
+
+// Stocking is an object that a receiving locker starts with.
+type Stocking struct {
+	Tile maps.Tile
+	Kind world.ObjectKind
 }
 
 // ObjectSpawn is an object that a level starts with, and where it lies.
@@ -229,6 +239,12 @@ func placeFeatures(w *world.World, level Level) []error {
 	for _, tile := range level.Lockers {
 		if err := w.AddLocker(tile); err != nil {
 			problems = append(problems, err)
+		}
+	}
+
+	for _, stocking := range level.Stocked {
+		if !w.Stock(stocking.Tile, stocking.Kind) {
+			problems = append(problems, fmt.Errorf("the locker at row %d and column %d could not be stocked: there is none, or it is full", stocking.Tile.Row, stocking.Tile.Col))
 		}
 	}
 

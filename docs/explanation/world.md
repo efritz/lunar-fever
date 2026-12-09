@@ -607,7 +607,7 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
 - **The habitat**, east of it: the mess hall and the wardroom side by side, a corridor below
   them with a door into each of five cabins, a corridor from the lab and one from the gallery
   to the mess hall, and one down the east side to the concourse.
-- **The concourse**, a hall four tiles deep along the whole of the south, which the store and
+- **The concourse**, a hall four tiles deep along the whole of the south, with **the receiving locker** in front of its north wall, which starts with a sample case in it and is where two **freight handlers** (npcs of the concourse) begin, one at each of two steps of their loop: take the case out, carry it to the hangar (`defaultHangarStop`, and not to a bay, which is on the surface where a body with no suit has no air), put it back, and again (`level.defaultRoutines`, [above](#routines)). It is the hall which the store and
   the hangar open on to and the habitat's east corridor ends in. The hangar opens on it through
   three doors side by side, one doorway.
 - **The south**: the workshop, the medbay with its ward and surgery (a wall and a door divide

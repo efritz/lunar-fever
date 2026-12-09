@@ -369,11 +369,17 @@ the plan to change shape:
 - [x] 2026-12-09: A routine is interrupted by a click, a fall, or a suspicion, and resets; the click orders infected npcs only.
 - [x] 2026-12-09: Routines nest into phases by the clock, and a body that is left has an auto-pilot.
 - [x] 2026-12-09: A player can read it: the terminal, `what`, `routine`, `npc handler`. Not looked at in a screenshot.
-- [ ] The default map has handlers, and a crowd of them is measured with `cmd/scale -routines`.
+- [x] 2026-12-09: The default map has handlers, and a crowd of them is measured with `cmd/scale -routines`.
 - [ ] Played once, and what the player could not explain is fixed.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
+
+- 2026-12-09: **The default map's handlers are two of its concourse npcs, with a role, and the
+  routine goes to the hangar and not to a bay.** Added npcs would shift every id and the golden
+  hashes with them, and a rover bay is on the surface, where a body with no suit has no air (the
+  plan's own note on stops that need a suit). The second handler's behavior is `Reroute` where it was
+  `Hold`, since a `Hold` npc does not give way, which a loop through a crowd needs.
 
 - 2026-12-09: **The held body's cursor goes on by standing at the stop, not by doing the step.**
   The routine system has no way to know that the player did the work of a stop, and reading
@@ -426,6 +432,14 @@ What was decided that the plan did not already say, and why, newest last.
   left off, so that one rule serves a click, a fall, a suspicion, and an alarm.
 
 ## Discoveries
+
+- 2026-12-09: The routine system allocated once an npc in each update, since `RoleOf` reads the badge
+  through `Inventory.Carried()`, which makes a slice. The component holds the role it was made with
+  (`RoutineComponent.KnownRole`). Found by `testing.AllocsPerRun` on the system, 12 for 12 npcs.
+- 2026-12-09: With every npc of a crowd on one of four routines, the movement system costs a third
+  more and allocates five times the bytes ([profiling.md](../../docs/explanation/profiling.md)); the
+  routine system is 0.025 ms at 768 npcs. The thresholds of the plan are those: the span of the
+  routine system is under 1% of a step and allocates nothing, which `cmd/scale`'s tests hold.
 
 - 2026-12-09: A locker told `Put in` with no object named puts in what the npc picked up last
   (`stowFirst`), which for a handler that carries nothing but its badge is the badge: it was

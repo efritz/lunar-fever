@@ -3,6 +3,8 @@ package scale
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -130,4 +132,50 @@ func TestWorkloadWithoutAPlayerHasTheSameDigest(t *testing.T) {
 	}
 
 	assert.Equal(t, a.Digest(), b.Digest())
+}
+
+func newRoutineWorkload(t *testing.T, rooms, npcs int, seed int64) *Workload {
+	t.Helper()
+
+	layout, err := NewLayout(rooms)
+	require.NoError(t, err)
+
+	ctx, manager := systems.NewWorld(layout.TileMap)
+	w, err := NewWorkload(ctx, manager, layout, npcs, seed, WithRoutines())
+	require.NoError(t, err)
+
+	return w
+}
+
+func TestWorkloadOfRoutinesKeepsNpcsGoingRoundTheirLoops(t *testing.T) {
+	w := newRoutineWorkload(t, 4, 12, 1)
+	for range 15000 {
+		w.Step()
+	}
+
+	assert.Greater(t, w.Retargets(), int64(12), "the steps taken: every npc has been through more than one")
+}
+
+func TestWorkloadOfRoutinesIsDeterministicAndIsNotTheWorkloadWithout(t *testing.T) {
+	a, b, plain := newRoutineWorkload(t, 4, 12, 1), newRoutineWorkload(t, 4, 12, 1), newWorkload(t, 4, 12, 1)
+	for range 2000 {
+		a.Step()
+		b.Step()
+		plain.Step()
+	}
+
+	assert.Equal(t, a.Digest(), b.Digest())
+	assert.NotEqual(t, a.Digest(), plain.Digest())
+}
+
+// The routine system takes a step with nothing to allocate: what the cost of a crowd that keeps
+// routines is, is the movement of the npcs toward the places they share.
+func TestTheRoutineSystemAllocatesNothingInAStep(t *testing.T) {
+	w := newRoutineWorkload(t, 4, 12, 1)
+	for range 500 {
+		w.Step()
+	}
+
+	system := npc.NewRoutineSystem(w.ctx)
+	assert.Zero(t, testing.AllocsPerRun(200, func() { system.Process(constants.StepMs) }))
 }

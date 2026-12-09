@@ -206,6 +206,7 @@ is the procedure; this is the reference for what exists and the last measurement
   | `-baseline file`, `-tolerance pct`, `-strict` | compares with an earlier `-json` report: a size is `slower` past the tolerance (25) and `allocates more` past 10% and two a step, and either is exit status 1 with `-strict`. A time is judged only against a machine of the same OS, architecture, and cores, and a digest only against the same seed and steps |
   | `-cpuprofile`, `-memprofile`  | write profiles of the last run of the last size. `-profile-phase steps` (the default), `build`, or `all` says what the cpu profile covers; the allocation profile holds the build as well |
   | `-player`                     | adds a body the player controls, infected, which runs from tile to tile; the digest is of the npcs and does not change |
+  | `-routines`                   | makes the npcs freight handlers that keep a routine of four stops spread over the base, begun at a step each, in place of walking to random places; `retargets` is then the steps taken, and the digest is of another workload |
   | `-telemetry`                  | prints the time of each system for the last size                                                          |
 
 - `.agents/skills/engine-scale/scripts/run-ladder.sh <out-dir>` runs both ladders, writes their
@@ -216,6 +217,14 @@ is the procedure; this is the reference for what exists and the last measurement
   and returns at once. It does run the
   motes of the world, which are the dust over every floor tile ([below](#what-scales-badly-today)).
 
+- **Routines cost the routine system nothing, and a crowd that shares four stops costs the
+  movement system a third more.** With `-routines` at 256 rooms and 768 npcs (load average 7 to 10,
+  so upper bounds) `game/world/npc.routineSystem` is 0.025 ms of a step of 4.4 ms (0.6%) and
+  allocates nothing (`TestTheRoutineSystemAllocatesNothingInAStep`), against a step of 3.4 ms with
+  the npcs walking to random places; what is added is `npcMovementSystem`, which goes from 2.6 ms to
+  3.9 ms, and 34 KB a step to 170 KB, since every npc walks to one of four places and meets the
+  others on the way (lanes and destinations, [navigation.md](./navigation.md)). `-ladder crowd
+  -routines` grows as npcs^1.55 from 160 to 640 npcs, as the walks to random places do.
 - **The suspicion system costs 0.2% to 0.5% of a step.** With `-player` (a running player, which
   the npcs in reach see, so that the look through the walls is made) `game/world.suspicionSystem` is
   under 0.001 ms at 16 rooms with 48 npcs, 0.002 ms at 64 with 192, 0.006 ms at 64 with 768, and 0.006

@@ -95,6 +95,7 @@ It exits 1 on an error and prints it with the `simulate:` prefix.
 | `-strict`         | false   | exits with an error if the comparison found anything slower or allocating more      |
 | `-cpuprofile`, `-memprofile` | none | files to write profiles to                                                    |
 | `-profile-phase`  | steps   | what the CPU profile covers: build, steps, or all                                   |
+| `-routines`       | false   | makes the npcs freight handlers that keep a routine of four stops spread over the base, in place of walking to random places |
 | `-player`         | false   | adds a controlled, infected body that runs from place to place, which the suspicion system watches |
 | `-telemetry`      | false   | prints the time of each system of the last size measured                            |
 | `-tuning`         | none    | a JSON file of the numbers that tune the world, laid over the defaults, as for `cmd/simulate` |

@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
@@ -35,7 +36,29 @@ type Workload struct {
 	player    *player
 	static    int
 	retargets int64
+
+	// routines is true for a workload whose npcs keep a routine, which sends them from stop to
+	// stop, and are not sent anywhere by the workload.
+	routines bool
+	kept     []*world.RoutineComponent
 }
+
+// Option changes what a workload is.
+type Option func(*options)
+
+type options struct {
+	routines bool
+}
+
+// WithRoutines makes the npcs freight handlers, each of which keeps the routine of four stops on
+// tiles spread over the base, begun at a step of its own by its number, in place of walking to
+// places chosen at random. What is measured is then what keeping a routine costs a crowd.
+func WithRoutines() Option {
+	return func(o *options) { o.routines = true }
+}
+
+// routineStops is how many stops the routine of a workload has, spread over the floor of the base.
+const routineStops = 4
 
 // walker is an npc and the place it is walking to. Its target is kept here, where the
 // npc's pathfinding component points at it, so that sending it somewhere allocates nothing.
@@ -64,7 +87,12 @@ type Shape struct {
 // tile of its own and sent to a place chosen by the seed, and returns what steps them. The
 // world is given and not made here so that the caller can time making it, which is most of
 // what a large base costs before anything moves.
-func NewWorkload(ctx *world.World, manager *system.Manager, layout Layout, npcs int, seed int64) (*Workload, error) {
+func NewWorkload(ctx *world.World, manager *system.Manager, layout Layout, npcs int, seed int64, opts ...Option) (*Workload, error) {
+	var set options
+	for _, opt := range opts {
+		opt(&set)
+	}
+
 	// Two npcs on a tile touch, and a crowd that fills the floor does not walk anywhere.
 	if limit := len(layout.Floors) / 2; npcs < 0 || npcs > limit {
 		return nil, fmt.Errorf("a base of %d rooms has room for %d npcs, not %d", layout.Rooms, limit, npcs)
@@ -77,13 +105,32 @@ func NewWorkload(ctx *world.World, manager *system.Manager, layout Layout, npcs 
 		rooms:   layout.Rooms,
 		rng:     rand.New(rand.NewSource(seed)),
 		static:  len(ctx.PhysicsCollection.Entities()),
+
+		routines: set.routines,
+	}
+
+	if set.routines {
+		routine := world.Routine{Role: world.RoleFreightHandler}
+		for i := range routineStops {
+			tile := maps.TileAt(layout.Floors[i*len(layout.Floors)/routineStops])
+			routine.Steps = append(routine.Steps, world.Step{Stop: world.Stop{Name: fmt.Sprintf("stop %d", i+1), Tile: tile, DwellMs: 4000}})
+		}
+
+		if err := ctx.AddRoutine(routine); err != nil {
+			return nil, err
+		}
 	}
 
 	components := npc.NewComponents(ctx)
 	w.npcs = make([]walker, 0, npcs)
 
 	for i, floor := range w.rng.Perm(len(layout.Floors))[:npcs] {
-		entity := npc.Create(ctx, npc.Spawn{Position: layout.Floors[floor], Behavior: behaviors[i%len(behaviors)]})
+		spawn := npc.Spawn{Position: layout.Floors[floor], Behavior: behaviors[i%len(behaviors)]}
+		if set.routines {
+			spawn.Role, spawn.StartStep = world.RoleFreightHandler, i
+		}
+
+		entity := npc.Create(ctx, spawn)
 
 		path, ok := components.GetComponent(entity)
 		if !ok {
@@ -96,6 +143,15 @@ func NewWorkload(ctx *world.World, manager *system.Manager, layout Layout, npcs 
 		}
 
 		w.npcs = append(w.npcs, walker{entity: entity, body: physicsComponent.Body, path: path, start: layout.Floors[floor]})
+
+		if set.routines {
+			component, ok := ctx.RoutineComponentManager.GetComponent(entity)
+			if !ok {
+				return nil, fmt.Errorf("the npc made for tile %d has no routine", floor)
+			}
+
+			w.kept = append(w.kept, component)
+		}
 	}
 
 	return w, nil
@@ -110,7 +166,7 @@ func (w *Workload) Step() {
 
 	for i := range w.npcs {
 		walker := &w.npcs[i]
-		if walker.path.Target != nil {
+		if w.routines || walker.path.Target != nil {
 			continue
 		}
 
@@ -125,6 +181,15 @@ func (w *Workload) Step() {
 // Retargets is how many times an npc has been sent somewhere, which says how much walking
 // the run did. A run whose npcs are all stuck has few.
 func (w *Workload) Retargets() int64 {
+	if w.routines {
+		var taken int64
+		for _, component := range w.kept {
+			taken += component.Taken
+		}
+
+		return taken
+	}
+
 	return w.retargets
 }
 

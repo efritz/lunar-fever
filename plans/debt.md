@@ -139,6 +139,12 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 
 ## Performance
 
+- A crowd that keeps a routine to a few shared stops costs the movement system a third more than one
+  that walks to random places, and five times the bytes a step: 3.9 ms against 2.6 ms and 170 KB
+  against 34 KB at 768 npcs on 256 rooms with four stops (`cmd/scale -routines`). Where the cost is
+  (lanes, destinations, or the avoidance of a crowd at one place) has not been looked at.
+  [explanation/profiling.md](../docs/explanation/profiling.md)
+
 - The rates line shows a frame of 10 to 55 ms every few seconds of the default level, beside a
   median of 1.2 ms and a 99th percentile of 3 to 6 ms (`LUNAR_FEVER_START=gameplay`). It is not
   the garbage collector (17 cycles pausing 1.4 ms in 32 seconds, and `gc 0` in the seconds with a

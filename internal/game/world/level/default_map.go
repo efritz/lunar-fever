@@ -95,6 +95,31 @@ var (
 	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
 )
 
+// defaultStocked is what the receiving locker starts with: a sample case, for the freight handlers
+// to carry.
+var defaultStocked = []Stocking{{Tile: defaultLockers[0], Kind: world.ObjectCase}}
+
+// defaultHangarStop is the tile in the hangar where a freight handler leaves a case, clear of the
+// doors and of where anyone starts. The rover bays are on the surface, where a body with no suit has
+// no air, so the handler's other place is the hangar that the rovers are brought in to.
+var defaultHangarStop = maps.Tile{Row: 17, Col: 25}
+
+// defaultRoutines are the routines of the roles of the default map: the freight handler takes the
+// sample case out of the receiving locker in the concourse, takes it to the hangar, and puts it back
+// in the locker, and again.
+func defaultRoutines() []world.Routine {
+	locker := defaultLockers[0]
+	task := func(action world.Action) *world.Task {
+		return &world.Task{Thing: world.InteractableLocker, Action: action, Kind: world.ObjectCase, ByKind: true}
+	}
+
+	return []world.Routine{{Role: world.RoleFreightHandler, Steps: []world.Step{
+		{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 2000, Task: task(world.ActionRetrieve)}},
+		{Stop: world.Stop{Name: "the hangar", Tile: defaultHangarStop, DwellMs: 6000}},
+		{Stop: world.Stop{Name: "stores", Tile: locker, DwellMs: 2000, Task: task(world.ActionStow)}},
+	}}}
+}
+
 // defaultRacks are where the racks of suits stand: one on the side of the base of each air lock,
 // three rows north and two columns west of its tile, clear of the doors and of where anyone
 // starts. Each starts with a suit.
@@ -128,6 +153,8 @@ func Default() Level {
 		Switches:   slices.Clone(defaultSwitches),
 
 		Lockers:   slices.Clone(defaultLockers),
+		Stocked:   slices.Clone(defaultStocked),
+		Routines:  defaultRoutines(),
 		Racks:     slices.Clone(defaultRacks),
 		Terminals: slices.Clone(defaultTerminals),
 	}
@@ -580,39 +607,39 @@ func DefaultNpcSpawns() []npc.Spawn {
 	charge := []world.ObjectKind{world.ObjectCharge}
 
 	return []npc.Spawn{
-		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},                 // hub
-		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold, Carries: charge},   // hub
-		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},                 // lab
-		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait, Carries: charge},   // lab
-		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},                   // lab
-		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},                    // gallery
-		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute},                // store
-		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},                   // store
-		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute},                // hangar
-		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove, Carries: charge}, // hangar
-		{Position: maps.TileCenter(5, 38), Behavior: npc.BehaviorReroute},                 // mess hall
-		{Position: maps.TileCenter(8, 38), Behavior: npc.BehaviorHold},                    // mess hall
-		{Position: maps.TileCenter(2, 40), Behavior: npc.BehaviorWait, Carries: charge},   // mess hall
-		{Position: maps.TileCenter(6, 42), Behavior: npc.BehaviorShove},                   // mess hall
-		{Position: maps.TileCenter(6, 47), Behavior: npc.BehaviorReroute},                 // wardroom
-		{Position: maps.TileCenter(8, 46), Behavior: npc.BehaviorWait},                    // wardroom
-		{Position: maps.TileCenter(3, 52), Behavior: npc.BehaviorHold},                    // wardroom
-		{Position: maps.TileCenter(14, 35), Behavior: npc.BehaviorReroute},                // cabin
-		{Position: maps.TileCenter(14, 43), Behavior: npc.BehaviorWait},                   // cabin
-		{Position: maps.TileCenter(14, 51), Behavior: npc.BehaviorShove},                  // cabin
-		{Position: maps.TileCenter(25, 15), Behavior: npc.BehaviorReroute},                // concourse
-		{Position: maps.TileCenter(25, 33), Behavior: npc.BehaviorHold},                   // concourse
-		{Position: maps.TileCenter(26, 46), Behavior: npc.BehaviorShove, Carries: charge}, // concourse
-		{Position: maps.TileCenter(31, 11), Behavior: npc.BehaviorReroute},                // workshop
-		{Position: maps.TileCenter(33, 14), Behavior: npc.BehaviorWait},                   // workshop
-		{Position: maps.TileCenter(31, 21), Behavior: npc.BehaviorReroute},                // ward
-		{Position: maps.TileCenter(34, 23), Behavior: npc.BehaviorHold},                   // ward
-		{Position: maps.TileCenter(32, 25), Behavior: npc.BehaviorShove},                  // surgery
-		{Position: maps.TileCenter(32, 34), Behavior: npc.BehaviorReroute},                // greenhouse
-		{Position: maps.TileCenter(31, 37), Behavior: npc.BehaviorWait},                   // greenhouse
-		{Position: maps.TileCenter(31, 46), Behavior: npc.BehaviorReroute},                // reactor
-		{Position: maps.TileCenter(34, 48), Behavior: npc.BehaviorHold, Carries: charge},  // reactor
-		{Position: maps.TileCenter(31, 52), Behavior: npc.BehaviorShove},                  // battery bay
+		{Position: maps.TileCenter(5, 16), Behavior: npc.BehaviorReroute},                                                // hub
+		{Position: maps.TileCenter(8, 16), Behavior: npc.BehaviorHold, Carries: charge},                                  // hub
+		{Position: maps.TileCenter(5, 23), Behavior: npc.BehaviorReroute},                                                // lab
+		{Position: maps.TileCenter(6, 27), Behavior: npc.BehaviorWait, Carries: charge},                                  // lab
+		{Position: maps.TileCenter(8, 26), Behavior: npc.BehaviorShove},                                                  // lab
+		{Position: maps.TileCenter(2, 18), Behavior: npc.BehaviorWait},                                                   // gallery
+		{Position: maps.TileCenter(16, 10), Behavior: npc.BehaviorReroute},                                               // store
+		{Position: maps.TileCenter(19, 13), Behavior: npc.BehaviorHold},                                                  // store
+		{Position: maps.TileCenter(16, 23), Behavior: npc.BehaviorReroute},                                               // hangar
+		{Position: maps.TileCenter(19, 27), Behavior: npc.BehaviorShove, Carries: charge},                                // hangar
+		{Position: maps.TileCenter(5, 38), Behavior: npc.BehaviorReroute},                                                // mess hall
+		{Position: maps.TileCenter(8, 38), Behavior: npc.BehaviorHold},                                                   // mess hall
+		{Position: maps.TileCenter(2, 40), Behavior: npc.BehaviorWait, Carries: charge},                                  // mess hall
+		{Position: maps.TileCenter(6, 42), Behavior: npc.BehaviorShove},                                                  // mess hall
+		{Position: maps.TileCenter(6, 47), Behavior: npc.BehaviorReroute},                                                // wardroom
+		{Position: maps.TileCenter(8, 46), Behavior: npc.BehaviorWait},                                                   // wardroom
+		{Position: maps.TileCenter(3, 52), Behavior: npc.BehaviorHold},                                                   // wardroom
+		{Position: maps.TileCenter(14, 35), Behavior: npc.BehaviorReroute},                                               // cabin
+		{Position: maps.TileCenter(14, 43), Behavior: npc.BehaviorWait},                                                  // cabin
+		{Position: maps.TileCenter(14, 51), Behavior: npc.BehaviorShove},                                                 // cabin
+		{Position: maps.TileCenter(25, 15), Behavior: npc.BehaviorReroute, Role: world.RoleFreightHandler},               // concourse
+		{Position: maps.TileCenter(25, 33), Behavior: npc.BehaviorReroute, Role: world.RoleFreightHandler, StartStep: 1}, // concourse
+		{Position: maps.TileCenter(26, 46), Behavior: npc.BehaviorShove, Carries: charge},                                // concourse
+		{Position: maps.TileCenter(31, 11), Behavior: npc.BehaviorReroute},                                               // workshop
+		{Position: maps.TileCenter(33, 14), Behavior: npc.BehaviorWait},                                                  // workshop
+		{Position: maps.TileCenter(31, 21), Behavior: npc.BehaviorReroute},                                               // ward
+		{Position: maps.TileCenter(34, 23), Behavior: npc.BehaviorHold},                                                  // ward
+		{Position: maps.TileCenter(32, 25), Behavior: npc.BehaviorShove},                                                 // surgery
+		{Position: maps.TileCenter(32, 34), Behavior: npc.BehaviorReroute},                                               // greenhouse
+		{Position: maps.TileCenter(31, 37), Behavior: npc.BehaviorWait},                                                  // greenhouse
+		{Position: maps.TileCenter(31, 46), Behavior: npc.BehaviorReroute},                                               // reactor
+		{Position: maps.TileCenter(34, 48), Behavior: npc.BehaviorHold, Carries: charge},                                 // reactor
+		{Position: maps.TileCenter(31, 52), Behavior: npc.BehaviorShove},                                                 // battery bay
 	}
 }
 

@@ -86,6 +86,11 @@ type Routine struct {
 type RoutineComponent struct {
 	Cursor []int
 
+	// Role is the role of the body, when the component was made with it (KnownRole), so that the
+	// routine system need not read the badge of each npc in each update, which allocates.
+	Role      Role
+	KnownRole bool
+
 	// Own is the routine that the body keeps in place of that of its role, if it has one: the
 	// auto-pilot of a body that the player left (Autopilot).
 	Own *Routine
@@ -460,6 +465,10 @@ func (c *RoutineComponent) FollowClock(r *Routine, clock int64) bool {
 func (w *World) RoutineFor(body entity.Entity) (*Routine, bool) {
 	if component, ok := w.RoutineComponentManager.GetComponent(body); ok && component.Own != nil {
 		return component.Own, true
+	}
+
+	if component, ok := w.RoutineComponentManager.GetComponent(body); ok && component.KnownRole {
+		return w.RoutineOf(component.Role)
 	}
 
 	role, ok := RoleOf(w, body)

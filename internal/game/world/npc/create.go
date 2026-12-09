@@ -61,7 +61,9 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	world.GiveBadge(ctx, npc, spawn.Role)
 
 	if spawn.Role != world.RoleScientist {
-		ctx.RoutineComponentManager.AddComponent(npc, world.NewRoutineComponent(spawn.StartStep))
+		component := world.NewRoutineComponent(spawn.StartStep)
+		component.Role, component.KnownRole = spawn.Role, true
+		ctx.RoutineComponentManager.AddComponent(npc, component)
 	}
 
 	for _, kind := range spawn.Carries {
