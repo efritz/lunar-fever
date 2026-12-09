@@ -102,6 +102,59 @@ func TestScientistAnimationDies(t *testing.T) {
 	assert.Equal(t, sprites.death, shown, "it falls once, frame by frame, and stays down")
 }
 
+// A scientist that dies in the middle of an idle or interact animation, or on the way to a standing
+// pose, falls from the first frame it is drawn fallen in: no frame of the living is drawn over a
+// fallen body, since none has a head for it.
+func TestScientistAnimationDiesInTheMiddleOfAnotherAnimation(t *testing.T) {
+	sprites := testScientistSprites()
+
+	for name, begin := range map[string]func(a *scientistAnimation){
+		"interacting": func(a *scientistAnimation) { a.bodyFrame(0, true, 8) },
+		"idle": func(a *scientistAnimation) {
+			for range 1000 {
+				a.bodyFrame(0, false, 8)
+			}
+		},
+		"stopping": func(a *scientistAnimation) {
+			a.bodyFrame(0.2, false, 8)
+			a.bodyFrame(0, false, 8)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newScientistAnimation(sprites)
+			begin(a)
+
+			var shown []frame
+			for range 200 {
+				frame := a.deathFrame(8)
+				assert.Equal(t, poseDeath, frame.pose, "every frame drawn over the fallen body is of the fall")
+
+				if _, _, ok := sprites.fallenHead(frame); !ok {
+					assert.Fail(t, "a frame of the fall has a head")
+				}
+
+				if len(shown) == 0 || shown[len(shown)-1] != frame {
+					shown = append(shown, frame)
+				}
+			}
+
+			assert.Equal(t, sprites.death, shown, "it falls once, frame by frame, and stays down")
+		})
+	}
+}
+
+// A scientist that gets up after a fall stands, and does not go on falling.
+func TestScientistAnimationStandsAgainAfterAFall(t *testing.T) {
+	sprites := testScientistSprites()
+	a := newScientistAnimation(sprites)
+
+	for range 100 {
+		a.deathFrame(8)
+	}
+
+	assert.Equal(t, sprites.standing(), a.bodyFrame(0, false, 8))
+}
+
 // A frame says what it is, so that nothing looks for it in the lists of frames: what pose it
 // is of and where it is in it.
 func TestFramesKnowTheirPoseAndPlace(t *testing.T) {

@@ -335,7 +335,8 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - The images of a scientist's body have no head in them: the head is drawn over the body.
   The neck moves up the image as the body falls, so each frame of the fall has its own head
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation
-  needs a new table there.
+  needs a new table there. The fall begins with the first frame a scientist is drawn fallen in, and drops
+  whatever animation was queued (an idle or a poke): a frame of the living has no head for a fallen body.
 
 ## The debug overlay
 

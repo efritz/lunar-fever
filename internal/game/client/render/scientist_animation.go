@@ -137,10 +137,14 @@ func newScientistAnimation(sprites *scientistSprites) *scientistAnimation {
 	}
 }
 
-// deathFrame returns the frame of a scientist that has died: it falls once and stays down.
+// deathFrame returns the frame of a scientist that has died: it falls once and stays down. The
+// fall begins with the update that the scientist is found fallen in, whatever frames were queued
+// before: a body that dies in the middle of an idle or interact animation would otherwise go on
+// with those, which have no head to put over the fallen body, until they ran out.
 func (a *scientistAnimation) deathFrame(elapsedMs int64) frame {
-	if !a.died && a.queue.Empty() {
+	if !a.died {
 		a.died = true
+		a.queue.Reset()
 		a.queue.Load(a.sprites.death)
 	}
 
@@ -153,6 +157,13 @@ func (a *scientistAnimation) deathFrame(elapsedMs int64) frame {
 
 // bodyFrame returns the frame of a living scientist moving at the given speed.
 func (a *scientistAnimation) bodyFrame(speed float32, interacting bool, elapsedMs int64) frame {
+	// A scientist that is up again after a fall (the simulator revives one) stands
+	if a.died {
+		a.died = false
+		a.queue.Reset()
+		a.lastFrame = a.sprites.standing()
+	}
+
 	if a.canWalk(speed) {
 		// Animate movement
 		a.idleTimer = 0
