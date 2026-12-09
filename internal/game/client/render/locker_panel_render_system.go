@@ -125,8 +125,8 @@ func (s *lockerPanelRenderSystem) Process(elapsedMs int64) {
 }
 
 // drawSlotPanel draws a panel of boxes and a title, whatever holds them: the same boxes as the
-// inventory has, in the number, size, and layout of what holds them, a letter and the color of the
-// kind of what is in one, and the one that is selected framed.
+// inventory has, in the number, size, and layout of what holds them, the sprite of the kind of what is in
+// one (a square of its color and a letter where it has none), and the one that is selected framed.
 func (s *lockerPanelRenderSystem) drawSlotPanel(panel *client.SlotPanel, view client.SlotView) {
 	sb, font := s.SpriteBatch, s.Font
 	bounds := lockerPanelBounds(view)
@@ -153,12 +153,14 @@ func (s *lockerPanelRenderSystem) drawSlotPanel(panel *client.SlotPanel, view cl
 				Min: box.Min.Add(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
 				Max: box.Max.Sub(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
 			}
-			fillRect(sb, inner, objectColor(slot.Kind))
+			if !drawObjectSprite(sb, s.Sprites, slot.Kind, box) {
+				fillRect(sb, inner, objectColor(slot.Kind))
 
-			letter := objectLetter(slot.Kind)
-			letterWidth := font.Width(letter, lockerPanelBoxScale)
-			sb.DrawText(font, box.Center().X-letterWidth/2, box.Center().Y+4, letter,
-				rendering.WithTextScale(lockerPanelBoxScale), rendering.WithTextColor(inventoryLetterColor))
+				letter := objectLetter(slot.Kind)
+				letterWidth := font.Width(letter, lockerPanelBoxScale)
+				sb.DrawText(font, box.Center().X-letterWidth/2, box.Center().Y+4, letter,
+					rendering.WithTextScale(lockerPanelBoxScale), rendering.WithTextColor(inventoryLetterColor))
+			}
 		}
 
 		sb.DrawText(font, box.Min.X+2, box.Min.Y+9, strconv.Itoa(i+1),

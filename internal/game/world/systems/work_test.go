@@ -151,8 +151,8 @@ func TestAnNpcPutsACaseInALockerAndAnotherTakesItOut(t *testing.T) {
 	assert.Empty(t, scene.World.LockerHolds(lockerTile))
 
 	inventory, _ := scene.World.InventoryComponentManager.GetComponent(collector.Entity)
-	require.Len(t, inventory.Items, 2, "its badge, and the case")
-	held, _ := scene.World.ObjectComponentManager.GetComponent(inventory.Items[1])
+	require.Len(t, inventory.Items(), 2, "its badge, and the case")
+	held, _ := scene.World.ObjectComponentManager.GetComponent(inventory.Items()[1])
 	assert.Equal(t, world.ObjectCase, held.Kind)
 
 	// Nothing is left to take out, and the order is refused by the world
@@ -207,7 +207,7 @@ func TestAnNpcPutsACaseInTheSlotItWasToldAndAnotherTakesOutThatOne(t *testing.T)
 	assert.True(t, slots[0].Filled)
 	assert.False(t, slots[5].Filled)
 	inventory, _ := scene.World.InventoryComponentManager.GetComponent(collector.Entity)
-	assert.Contains(t, inventory.Items, object)
+	assert.Contains(t, inventory.Items(), object)
 }
 
 func TestAnNpcLooksUpATerminalAndIsToldOnlyWhatItCanDoThere(t *testing.T) {

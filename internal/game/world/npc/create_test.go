@@ -52,7 +52,7 @@ func TestCreateGivesEveryNpcABadgeAndAKeycardToThoseThatCarryOne(t *testing.T) {
 
 	inventory, ok := ctx.InventoryComponentManager.GetComponent(guard)
 	require.True(t, ok)
-	assert.Len(t, inventory.Items, 2)
+	assert.Len(t, inventory.Items(), 2)
 }
 
 func TestCreateGivesAnNpcAnInteractionComponentThatIsNotReaching(t *testing.T) {

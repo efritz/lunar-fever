@@ -85,7 +85,7 @@ func TestTheSlotsOfALockerHoldOneObjectEachAndAreChosen(t *testing.T) {
 	require.True(t, RetrieveFrom(ctx, player, lockerTile, 2))
 	assert.Equal(t, []entity.Entity{first, {}, {}, third}, slotted(ctx, lockerTile))
 	inventory, _ := ctx.InventoryComponentManager.GetComponent(player)
-	assert.Equal(t, []entity.Entity{second}, inventory.Items[len(inventory.Items)-1:], "carried now")
+	assert.Equal(t, []entity.Entity{second}, inventory.Items()[len(inventory.Items())-1:], "carried now")
 	assert.False(t, RetrieveFrom(ctx, player, lockerTile, 2), "the slot is empty now")
 	assert.False(t, RetrieveFrom(ctx, player, lockerTile, 1), "it was never filled")
 	assert.False(t, RetrieveFrom(ctx, player, lockerTile, 9), "it is not a slot")
@@ -122,7 +122,7 @@ func TestPutInAndTakeOutWithNoSlotChosenActOnTheFirstSlotThatFits(t *testing.T) 
 	require.True(t, Retrieve(ctx, player, lockerTile))
 	assert.Equal(t, []entity.Entity{{}, {}, {}, {}}, slotted(ctx, lockerTile))
 	inventory, _ := ctx.InventoryComponentManager.GetComponent(player)
-	assert.Equal(t, []entity.Entity{b, c, a}, inventory.Items)
+	assert.Equal(t, []entity.Entity{b, c, a}, inventory.Items())
 	assert.False(t, Retrieve(ctx, player, lockerTile), "nothing is left")
 }
 
@@ -155,7 +155,7 @@ func TestAChosenSlotIsAnInteractionLikeAnyOther(t *testing.T) {
 	interaction.CooldownTimer = 0
 	require.True(t, InteractAtSlot(ctx, player, target, ActionRetrieve, 5, entity.Entity{}))
 	inventory, _ := ctx.InventoryComponentManager.GetComponent(player)
-	assert.Contains(t, inventory.Items, object)
+	assert.Contains(t, inventory.Items(), object)
 
 	// Out of reach, or down, a chosen slot is refused like any action
 	interaction.CooldownTimer = 0
@@ -249,8 +249,8 @@ func TestEveryObjectIsInExactlyOnePlaceAtEveryStepOfALockerRun(t *testing.T) {
 					_, done = CreateCarriedObject(ctx, ObjectKind(next(2)), player)
 				}
 			case 1:
-				if len(inventory.Items) > 0 {
-					done = StowAt(ctx, player, tile, inventory.Items[next(len(inventory.Items))], next(5)-1)
+				if len(inventory.Items()) > 0 {
+					done = StowAt(ctx, player, tile, inventory.Items()[next(len(inventory.Items()))], next(5)-1)
 				}
 			case 2:
 				done = RetrieveFrom(ctx, player, tile, next(5)-1)

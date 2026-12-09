@@ -31,7 +31,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndPutsItDownFromTheInventory(t *testing.
 
 	// Take is the top half of the ring
 	choose(ctx, interaction, 150, 40)
-	assert.Equal(t, []entity.Entity{object}, inventory.Items)
+	assert.Equal(t, []entity.Entity{object}, inventory.Items())
 	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object))
 	assert.False(t, ctx.InteractionMenu.Open())
 	assert.Positive(t, cooldown.CooldownTimer, "taking something is an interaction like any other")
@@ -50,7 +50,7 @@ func TestPlayerTakesAnObjectFromTheMenuAndPutsItDownFromTheInventory(t *testing.
 	clienttest.Release(ctx, glfw.Key1)
 	interaction.Process(8)
 
-	assert.Empty(t, inventory.Items)
+	assert.Empty(t, inventory.Items())
 	assert.True(t, ctx.PhysicsComponentManager.HasComponent(object))
 }
 

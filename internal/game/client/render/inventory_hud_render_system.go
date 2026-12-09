@@ -36,9 +36,9 @@ func slotNumber(index int) string {
 var inventoryLetterColor = rendering.Color{0.1, 0.08, 0.02, 1}
 
 // inventoryHudRenderSystem draws what the player carries in the bottom left corner of the
-// window, above their health: a slot for each place in the inventory, in the order things
-// were picked up, with a square of the color of its kind and its first letter in each one
-// that is taken. The object in the last slot that is taken is the one set down next.
+// window, above their health: a slot for each place in the inventory, with the sprite of its
+// kind in each one that is taken, the same sprite the floor and the editor show. A kind with no
+// sprite is a square of its color and its first letter.
 type inventoryHudRenderSystem struct {
 	*client.GameContext
 
@@ -137,11 +137,11 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 			fillRect(s.SpriteBatch, slot, healthBarBacking)
 			s.SpriteBatch.DrawText(s.Font, slot.Min.X+2, slot.Min.Y+9, slotNumber(i), rendering.WithTextScale(inventoryNumberScale))
 
-			if i >= len(inventoryComponent.Items) {
+			if i >= len(inventoryComponent.Items()) {
 				continue
 			}
 
-			objectComponent, ok := s.ObjectComponentManager.GetComponent(inventoryComponent.Items[i])
+			objectComponent, ok := s.ObjectComponentManager.GetComponent(inventoryComponent.Items()[i])
 			if !ok {
 				continue
 			}
@@ -150,8 +150,10 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 				Min: slot.Min.Add(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
 				Max: slot.Max.Sub(math.Vector{X: inventorySlotInset, Y: inventorySlotInset}),
 			}
-			fillRect(s.SpriteBatch, inner, objectColor(objectComponent.Kind))
-			s.letters = append(s.letters, inventoryLetter{slot: slot, inventoryLabel: s.label(objectComponent.Kind)})
+			if !drawObjectSprite(s.SpriteBatch, s.Sprites, objectComponent.Kind, slot) {
+				fillRect(s.SpriteBatch, inner, objectColor(objectComponent.Kind))
+				s.letters = append(s.letters, inventoryLetter{slot: slot, inventoryLabel: s.label(objectComponent.Kind)})
+			}
 		}
 
 		// While objects can be moved, the places are lit, and the one that a held object is over
@@ -201,6 +203,9 @@ func (s *inventoryHudRenderSystem) drawHeld() {
 	held := math.Rect{
 		Min: s.Drag.Mouse.Sub(math.Vector{X: half, Y: half}),
 		Max: s.Drag.Mouse.Add(math.Vector{X: half, Y: half}),
+	}
+	if drawObjectSprite(s.SpriteBatch, s.Sprites, objectComponent.Kind, held) {
+		return
 	}
 	fillRect(s.SpriteBatch, held, objectColor(objectComponent.Kind))
 

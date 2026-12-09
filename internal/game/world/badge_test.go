@@ -32,7 +32,7 @@ func TestABadgeLyingOnTheFloorIsTakenAsAnyObjectIs(t *testing.T) {
 	require.False(t, ok, "it names nobody's role while it lies there")
 
 	require.True(t, PickUp(ctx, player, badge))
-	require.Equal(t, 1, len(inventory.Items))
+	require.Equal(t, 1, len(inventory.Items()))
 
 	_, ok = RoleOf(ctx, player)
 	assert.True(t, ok)
@@ -84,5 +84,5 @@ func TestEveryKindOfObjectIsGivenAndNamed(t *testing.T) {
 		assert.True(t, ctx.Give(kind))
 	}
 
-	assert.Len(t, inventory.Items, 3)
+	assert.Len(t, inventory.Items(), 3)
 }

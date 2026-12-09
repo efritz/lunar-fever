@@ -67,19 +67,19 @@ func TestGiveTakesEveryKindOfObject(t *testing.T) {
 
 	for _, kind := range world.ObjectKinds() {
 		inventory, _ := c.World.InventoryComponentManager.GetComponent(player)
-		inventory.Items = nil
+		*inventory = world.InventoryComponent{}
 
 		name := strings.ToLower(kind.Name())
 		if kind.Size() != world.SizeSmall {
 			assert.Equal(t, "a "+name+" is too big for a body to carry", say(t, c, "give "+name))
-			assert.Empty(t, inventory.Items)
+			assert.Empty(t, inventory.Items())
 			continue
 		}
 
 		assert.Equal(t, "gave "+name, say(t, c, "give "+name))
-		require.Len(t, inventory.Items, 1)
+		require.Len(t, inventory.Items(), 1)
 
-		object, _ := c.World.ObjectComponentManager.GetComponent(inventory.Items[0])
+		object, _ := c.World.ObjectComponentManager.GetComponent(inventory.Items()[0])
 		assert.Equal(t, kind, object.Kind)
 	}
 

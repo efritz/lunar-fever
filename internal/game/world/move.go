@@ -37,38 +37,22 @@ func ItemAt(ctx *World, scientist entity.Entity, place ItemPlace) (entity.Entity
 
 // itemAt is ItemAt.
 func (w *World) itemAt(scientist entity.Entity, place ItemPlace) (entity.Entity, bool) {
-	switch place.Box {
-	case BoxInventory:
-		inventoryComponent, ok := w.InventoryComponentManager.GetComponent(scientist)
-		if !ok || place.Slot < 0 || place.Slot >= len(inventoryComponent.Items) {
-			return entity.Entity{}, false
-		}
-
-		item := inventoryComponent.Items[place.Slot]
-		return item, item != (entity.Entity{})
-	case BoxLocker:
-		locker, ok := w.lockerOn(place.Tile)
-		if !ok {
-			return entity.Entity{}, false
-		}
-
-		return locker.store.At(place.Slot)
-	case BoxCargo:
-		roverComponent, ok := w.RoverComponentManager.GetComponent(place.Rover)
-		if !ok {
-			return entity.Entity{}, false
-		}
-
-		return roverComponent.Cargo.At(place.Slot)
+	store, _, ok := w.storeOf(scientist, place)
+	if !ok {
+		return entity.Entity{}, false
 	}
 
-	return entity.Entity{}, false
+	return store.At(place.Slot)
 }
 
-// store returns the store of a box that is one, with how many places it has and whether an
-// object of a kind may go in it, and false for the inventory, which is a list.
-func (w *World) storeOf(place ItemPlace) (*SlotStore, int, bool) {
+// storeOf returns the store of a box, with how many places it has: the inventory of the scientist,
+// a locker, or the cargo area of a rover. Its Accepts says whether an object of a kind may go in.
+func (w *World) storeOf(scientist entity.Entity, place ItemPlace) (*SlotStore, int, bool) {
 	switch place.Box {
+	case BoxInventory:
+		if inventoryComponent, ok := w.InventoryComponentManager.GetComponent(scientist); ok {
+			return inventoryComponent.Store(), w.Tuning.Body.InventoryCapacity, true
+		}
 	case BoxLocker:
 		if locker, ok := w.lockerOn(place.Tile); ok {
 			return locker.store, w.Tuning.Fixtures.LockerCapacity, true
@@ -107,38 +91,17 @@ func CanMoveItem(ctx *World, scientist entity.Entity, from, to ItemPlace) bool {
 		return false
 	}
 
-	if !ctx.placeExists(to) {
+	store, capacity, ok := ctx.storeOf(scientist, to)
+	if !ok || to.Slot < 0 || to.Slot >= capacity {
 		return false
 	}
 
-	if other, filled := ctx.itemAt(scientist, to); filled {
+	if _, filled := ctx.itemAt(scientist, to); filled {
 		// Two objects in one box change places
-		if !sameBox(from, to) {
-			return false
-		}
-
-		_ = other
-		return true
+		return sameBox(from, to)
 	}
 
-	switch to.Box {
-	case BoxInventory:
-		return objectComponent.Kind.Size() == SizeSmall && to.Slot < ctx.Tuning.Body.InventoryCapacity
-	default:
-		store, capacity, ok := ctx.storeOf(to)
-		return ok && to.Slot >= 0 && to.Slot < capacity && store.Accepts(objectComponent.Kind) == nil
-	}
-}
-
-// placeExists returns true if a place is one of a box that there is.
-func (w *World) placeExists(place ItemPlace) bool {
-	switch place.Box {
-	case BoxInventory:
-		return place.Slot >= 0 && place.Slot < w.Tuning.Body.InventoryCapacity
-	default:
-		_, capacity, ok := w.storeOf(place)
-		return ok && place.Slot >= 0 && place.Slot < capacity
-	}
+	return store.Accepts(objectComponent.Kind) == nil
 }
 
 // MoveItem moves the object in one place of a box to another place of a box, and returns true.
@@ -172,33 +135,14 @@ func MoveItem(ctx *World, scientist entity.Entity, from, to ItemPlace) bool {
 
 // takeFrom empties a place of a box, which holds an object.
 func (w *World) takeFrom(scientist entity.Entity, place ItemPlace) {
-	if place.Box == BoxInventory {
-		if inventoryComponent, ok := w.InventoryComponentManager.GetComponent(scientist); ok && place.Slot < len(inventoryComponent.Items) {
-			inventoryComponent.remove(inventoryComponent.Items[place.Slot])
-		}
-
-		return
-	}
-
-	if store, _, ok := w.storeOf(place); ok {
+	if store, _, ok := w.storeOf(scientist, place); ok {
 		store.Take(place.Slot)
 	}
 }
 
 // putAt fills a place of a box, which is empty, with an object.
 func (w *World) putAt(scientist entity.Entity, place ItemPlace, object entity.Entity) {
-	if place.Box == BoxInventory {
-		if inventoryComponent, ok := w.InventoryComponentManager.GetComponent(scientist); ok {
-			for len(inventoryComponent.Items) <= place.Slot {
-				inventoryComponent.Items = append(inventoryComponent.Items, entity.Entity{})
-			}
-			inventoryComponent.Items[place.Slot] = object
-		}
-
-		return
-	}
-
-	if store, _, ok := w.storeOf(place); ok {
+	if store, _, ok := w.storeOf(scientist, place); ok {
 		store.Put(place.Slot, object)
 	}
 }

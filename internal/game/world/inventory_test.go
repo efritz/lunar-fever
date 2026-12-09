@@ -38,14 +38,14 @@ func TestPickUpTakesAnObjectOutOfTheWorld(t *testing.T) {
 
 	require.True(t, PickUp(ctx, player, object))
 
-	assert.Equal(t, []entity.Entity{object}, inventory.Items)
+	assert.Equal(t, []entity.Entity{object}, inventory.Items())
 	assert.True(t, objectComponent.Carried)
 	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object), "a carried object has no body")
 	assert.Len(t, ctx.PhysicsCollection.Entities(), bodies-1)
 	assert.Equal(t, []entity.Entity{object}, ctx.ObjectCollection.Entities(), "it is still an object")
 
 	assert.False(t, PickUp(ctx, player, object), "it is already carried")
-	assert.Len(t, inventory.Items, 1)
+	assert.Len(t, inventory.Items(), 1)
 }
 
 func TestPickUpIsRefused(t *testing.T) {
@@ -64,7 +64,7 @@ func TestPickUpIsRefused(t *testing.T) {
 	require.True(t, ctx.InventoryFull(inventory))
 	assert.False(t, CanPickUp(ctx, player, object))
 	assert.False(t, PickUp(ctx, player, object), "no room")
-	assert.Len(t, inventory.Items, ctx.Tuning.Body.InventoryCapacity)
+	assert.Len(t, inventory.Items(), ctx.Tuning.Body.InventoryCapacity)
 
 	require.True(t, Drop(ctx, player))
 	Damage(ctx, player, 1000)
@@ -92,7 +92,7 @@ func TestDropSetsTheLastObjectDownAhead(t *testing.T) {
 	playerPhysics.Body.SetOrient(walking.Facing(math.Vector{X: 1}))
 	require.True(t, Drop(ctx, player))
 
-	assert.Equal(t, []entity.Entity{first}, inventory.Items, "the one picked up last goes first")
+	assert.Equal(t, []entity.Entity{first}, inventory.Items(), "the one picked up last goes first")
 
 	secondComponent, ok := ctx.ObjectComponentManager.GetComponent(second)
 	require.True(t, ok)
@@ -112,7 +112,7 @@ func TestDropSetsTheLastObjectDownAhead(t *testing.T) {
 
 	// The next has nowhere to go while the first lies there
 	assert.False(t, Drop(ctx, player), "something is in the way")
-	assert.Len(t, inventory.Items, 1)
+	assert.Len(t, inventory.Items(), 1)
 }
 
 func TestNothingIsSetDownThroughAWall(t *testing.T) {
@@ -165,7 +165,7 @@ func TestAnObjectIsSomethingToWorkAt(t *testing.T) {
 	assert.False(t, ok, "out of reach")
 
 	require.True(t, Interact(ctx, player, target, ActionPickUp))
-	assert.Equal(t, []entity.Entity{object}, inventory.Items)
+	assert.Equal(t, []entity.Entity{object}, inventory.Items())
 
 	_, ok = InteractableFor(ctx, player)
 	assert.False(t, ok, "an object that is carried is not there to be worked at")
@@ -229,7 +229,7 @@ func TestCreateCarriedObject(t *testing.T) {
 
 	object, ok := CreateCarriedObject(ctx, ObjectCharge, player)
 	require.True(t, ok)
-	assert.Equal(t, []entity.Entity{object}, inventory.Items)
+	assert.Equal(t, []entity.Entity{object}, inventory.Items())
 	assert.False(t, ctx.PhysicsComponentManager.HasComponent(object))
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
@@ -259,7 +259,7 @@ func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
 
 	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
 	require.True(t, ok)
-	items := append([]entity.Entity{}, carried.Items...)
+	items := append([]entity.Entity{}, carried.Items()...)
 
 	target, ok := InteractableFor(ctx, player)
 	require.True(t, ok)
@@ -270,8 +270,8 @@ func TestLootTakesWhatAFallenScientistCarried(t *testing.T) {
 
 	require.True(t, Interact(ctx, player, target, ActionLoot))
 
-	assert.Equal(t, items, inventory.Items, "in the order they were carried")
-	assert.Empty(t, carried.Items)
+	assert.Equal(t, items, inventory.Items(), "in the order they were carried")
+	assert.Empty(t, carried.Items())
 	for _, object := range items {
 		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
 		require.True(t, ok)
@@ -296,7 +296,7 @@ func TestLootLeavesWhatDoesNotFit(t *testing.T) {
 
 	carried, ok := ctx.InventoryComponentManager.GetComponent(fallen)
 	require.True(t, ok)
-	last := carried.Items[2]
+	last := carried.Items()[2]
 
 	require.True(t, Loot(ctx, player, fallen))
 	assert.True(t, ctx.InventoryFull(inventory))
@@ -346,21 +346,21 @@ func TestAnInventoryIsPlacesAndNotAStack(t *testing.T) {
 	first, _ := CreateCarriedObject(ctx, ObjectCase, player)
 	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
 	third, _ := CreateCarriedObject(ctx, ObjectBeacon, player)
-	assert.Equal(t, []entity.Entity{first, second, third}, inventory.Items)
+	assert.Equal(t, []entity.Entity{first, second, third}, inventory.Items())
 
 	require.True(t, DropObject(ctx, player, second))
-	assert.Equal(t, []entity.Entity{first, {}, third}, inventory.Items, "the others did not move")
+	assert.Equal(t, []entity.Entity{first, {}, third}, inventory.Items(), "the others did not move")
 	assert.Equal(t, 2, inventory.Count())
 	assert.Equal(t, []entity.Entity{first, third}, inventory.Carried())
 
 	// The next that is picked up takes the place that was left
 	next := CreateObject(ctx, ObjectKeycard, maps.TileCenter(4, 4))
 	require.True(t, PickUp(ctx, player, next))
-	assert.Equal(t, []entity.Entity{first, next, third}, inventory.Items)
+	assert.Equal(t, []entity.Entity{first, next, third}, inventory.Items())
 
 	// The last place emptied is not kept, and a place past it is the first that is free
 	require.True(t, inventory.remove(third))
-	assert.Equal(t, []entity.Entity{first, next}, inventory.Items)
+	assert.Equal(t, []entity.Entity{first, next}, inventory.Items())
 	assert.Equal(t, -1, inventory.IndexOf(third))
 	assert.Equal(t, -1, inventory.IndexOf(entity.Entity{}), "an empty place is nothing carried")
 }

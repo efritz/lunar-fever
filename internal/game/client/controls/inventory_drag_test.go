@@ -37,8 +37,8 @@ func TestAnObjectIsDraggedToAnotherPlaceOfTheInventoryAndTheOthersStay(t *testin
 	assert.False(t, g.ctx.Drag.Active, "it is let go")
 
 	assert.Equal(t, 2, inventory.Count())
-	assert.Equal(t, 1, inventory.IndexOf(inventory.Items[1]), "the charge stayed in the second place")
-	assert.Equal(t, 3, len(inventory.Items)-1, "and the case is in the fourth")
+	assert.Equal(t, 1, inventory.IndexOf(inventory.Items()[1]), "the charge stayed in the second place")
+	assert.Equal(t, 3, len(inventory.Items())-1, "and the case is in the fourth")
 	assert.Equal(t, []string{"Charge", "Case"}, g.carried())
 }
 
@@ -51,7 +51,7 @@ func TestAClickOnAPlaceOfTheInventoryMovesNothing(t *testing.T) {
 
 	g.drag(render.InventorySlotCenter(0), render.InventorySlotCenter(0))
 	assert.Equal(t, 1, inventory.Count())
-	assert.Equal(t, 0, inventory.IndexOf(inventory.Items[0]))
+	assert.Equal(t, 0, inventory.IndexOf(inventory.Items()[0]))
 }
 
 func TestObjectsAreDraggedBetweenTheInventoryAndALockerWhileItsPanelIsOpen(t *testing.T) {
@@ -75,7 +75,7 @@ func TestObjectsAreDraggedBetweenTheInventoryAndALockerWhileItsPanelIsOpen(t *te
 	g.drag(g.pointOnSlot(5), render.InventorySlotCenter(2))
 	assert.Equal(t, []string{"", "", "", "", "", "", "", ""}, g.slots())
 	assert.Equal(t, []string{"Case"}, g.carried())
-	assert.Equal(t, 2, inventory.IndexOf(inventory.Items[2]))
+	assert.Equal(t, 2, inventory.IndexOf(inventory.Items()[2]))
 
 	// A drop on nothing moves nothing, and so does a drag with the panel shut
 	g.drag(render.InventorySlotCenter(2), math.Vector{X: 600, Y: 300})

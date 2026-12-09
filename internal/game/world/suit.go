@@ -48,7 +48,7 @@ func WearsSuit(ctx *World, scientist entity.Entity) (entity.Entity, bool) {
 		return entity.Entity{}, false
 	}
 
-	for _, item := range inventoryComponent.Items {
+	for _, item := range inventoryComponent.Carried() {
 		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectSuit && objectComponent.Worn {
 			return item, true
 		}
@@ -76,7 +76,7 @@ func carriedSuit(ctx *World, scientist, suit entity.Entity) (*ObjectComponent, b
 		return nil, false
 	}
 
-	for _, item := range inventoryComponent.Items {
+	for _, item := range inventoryComponent.Carried() {
 		if item != suit {
 			continue
 		}
@@ -294,7 +294,7 @@ func BestCanister(ctx *World, scientist entity.Entity) (entity.Entity, bool) {
 		found bool
 	)
 
-	for _, item := range inventoryComponent.Items {
+	for _, item := range inventoryComponent.Carried() {
 		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectCanister {
 			if air := canisterAir(ctx, item); !found || air > most {
 				best, most, found = item, air, true

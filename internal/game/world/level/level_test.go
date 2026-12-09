@@ -57,15 +57,15 @@ func TestPopulate(t *testing.T) {
 		// What an npc starts with is in its inventory, and nowhere in the world
 		inventory, ok := ctx.InventoryComponentManager.GetComponent(npcs[i])
 		require.True(t, ok)
-		require.Len(t, inventory.Items, 1+len(spawn.Carries), "npc %d: its badge, then what it carries", i)
-		badge, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[0])
+		require.Len(t, inventory.Items(), 1+len(spawn.Carries), "npc %d: its badge, then what it carries", i)
+		badge, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items()[0])
 		require.True(t, ok)
 		assert.Equal(t, &world.ObjectComponent{Kind: world.ObjectBadge, Carried: true}, badge, "npc %d", i)
 		for j, kind := range spawn.Carries {
-			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items[1+j])
+			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items()[1+j])
 			require.True(t, ok)
 			assert.Equal(t, &world.ObjectComponent{Kind: kind, Carried: true}, object, "npc %d", i)
-			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items[1+j]))
+			assert.False(t, ctx.PhysicsComponentManager.HasComponent(inventory.Items()[1+j]))
 		}
 		carried += 1 + len(spawn.Carries)
 	}

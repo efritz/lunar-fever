@@ -45,7 +45,7 @@ func RoleOf(ctx *World, scientist entity.Entity) (Role, bool) {
 		return 0, false
 	}
 
-	for _, item := range inventoryComponent.Items {
+	for _, item := range inventoryComponent.Carried() {
 		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectBadge {
 			return objectComponent.Role, true
 		}
@@ -62,7 +62,7 @@ func HasKeycard(ctx *World, scientist entity.Entity) bool {
 		return false
 	}
 
-	for _, item := range inventoryComponent.Items {
+	for _, item := range inventoryComponent.Carried() {
 		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectKeycard {
 			return true
 		}

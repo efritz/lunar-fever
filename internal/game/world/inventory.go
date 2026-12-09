@@ -13,45 +13,38 @@ import (
 // setting it down does not push either of them.
 const dropGap = float32(4)
 
-// InventoryComponent is the objects that a scientist is carrying, each in a place of its own.
-// It is not a stack: an object that is taken out leaves its place empty and every other object
-// where it was, and one that is picked up goes in the first place that is empty.
+// InventoryComponent is the objects that a scientist is carrying, each in a place of its own: a
+// SlotStore of small objects, as many places as Tuning.Body.InventoryCapacity says. It is not a
+// stack: an object that is taken out leaves its place empty and every other object where it was,
+// and one that is picked up goes in the first place that is empty. The zero value is an empty
+// inventory.
 type InventoryComponent struct {
-	// Items is what is in each place, from the first. An empty place is the zero entity (ids
-	// are counted from one), and the list ends at the last place that holds something.
-	Items []entity.Entity
+	// store is what is in each place. Its size is the zero value, SizeSmall: a body does not
+	// carry what only a rover carries.
+	store SlotStore
+}
+
+// Store returns the store of the places, which the world reads as it reads a locker's.
+func (c *InventoryComponent) Store() *SlotStore {
+	return &c.store
 }
 
 // InventoryFull returns true if nothing more can be carried in an inventory, which is when every
 // one of the Tuning.Body.InventoryCapacity places holds an object.
 func (w *World) InventoryFull(c *InventoryComponent) bool {
-	_, free := c.firstFree(w.Tuning.Body.InventoryCapacity)
+	_, free := c.store.FirstFree(w.Tuning.Body.InventoryCapacity)
 	return !free
 }
 
-// firstFree returns the first empty place of an inventory of a number of places.
-func (c *InventoryComponent) firstFree(capacity int) (int, bool) {
-	for i := range capacity {
-		if i >= len(c.Items) || c.Items[i] == (entity.Entity{}) {
-			return i, true
-		}
-	}
-
-	return 0, false
-}
-
-// put puts an object in the first empty place, and returns false, and does nothing, if every
-// one of the places is taken.
+// putInInventory puts an object in the first empty place, and returns false, and does nothing, if
+// every one of the places is taken.
 func (w *World) putInInventory(c *InventoryComponent, object entity.Entity) bool {
-	place, ok := c.firstFree(w.Tuning.Body.InventoryCapacity)
+	place, ok := c.store.FirstFree(w.Tuning.Body.InventoryCapacity)
 	if !ok {
 		return false
 	}
 
-	for len(c.Items) <= place {
-		c.Items = append(c.Items, entity.Entity{})
-	}
-	c.Items[place] = object
+	c.store.Put(place, object)
 
 	return true
 }
@@ -64,10 +57,7 @@ func (c *InventoryComponent) remove(object entity.Entity) bool {
 		return false
 	}
 
-	c.Items[place] = entity.Entity{}
-	for len(c.Items) > 0 && c.Items[len(c.Items)-1] == (entity.Entity{}) {
-		c.Items = c.Items[:len(c.Items)-1]
-	}
+	c.store.Take(place)
 
 	return true
 }
@@ -78,31 +68,34 @@ func (c *InventoryComponent) IndexOf(object entity.Entity) int {
 		return -1
 	}
 
-	return slices.Index(c.Items, object)
+	return slices.Index(c.Items(), object)
+}
+
+// At returns the object in a place, and false if it is empty or not a place.
+func (c *InventoryComponent) At(place int) (entity.Entity, bool) {
+	return c.store.At(place)
+}
+
+// Items returns what is in each place, from the first. An empty place is the zero entity (ids are
+// counted from one), and the list ends at the last place that holds something.
+func (c *InventoryComponent) Items() []entity.Entity {
+	slots := c.store.Slots(0)
+	items := make([]entity.Entity, len(slots))
+	for i, slot := range slots {
+		items[i] = slot.Object
+	}
+
+	return items
 }
 
 // Carried returns the objects in the places that hold one, in the order of the places.
 func (c *InventoryComponent) Carried() []entity.Entity {
-	var carried []entity.Entity
-	for _, item := range c.Items {
-		if item != (entity.Entity{}) {
-			carried = append(carried, item)
-		}
-	}
-
-	return carried
+	return c.store.Held()
 }
 
 // Count returns how many places hold an object.
 func (c *InventoryComponent) Count() int {
-	count := 0
-	for _, item := range c.Items {
-		if item != (entity.Entity{}) {
-			count++
-		}
-	}
-
-	return count
+	return c.store.Count()
 }
 
 type InventoryComponentType struct{}
@@ -125,7 +118,7 @@ func CanPickUp(ctx *World, scientist, object entity.Entity) bool {
 	}
 
 	objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object)
-	return ok && !objectComponent.Carried && !objectComponent.Armed && objectComponent.Kind.Size() == SizeSmall
+	return ok && !objectComponent.Carried && !objectComponent.Armed && inventoryComponent.store.Accepts(objectComponent.Kind) == nil
 }
 
 // PickUp takes an object from the floor into the inventory of a scientist. The object has
@@ -164,7 +157,7 @@ func Drop(ctx *World, scientist entity.Entity) bool {
 	}
 
 	last := lastNotWorn(ctx, inventoryComponent)
-	return last >= 0 && DropObject(ctx, scientist, inventoryComponent.Items[last])
+	return last >= 0 && DropObject(ctx, scientist, inventoryComponent.Items()[last])
 }
 
 // DropObject sets an object that a scientist carries down on the floor in front of them. It
@@ -203,8 +196,9 @@ func DropObject(ctx *World, scientist, object entity.Entity) bool {
 // lastNotWorn returns the place in an inventory of the object that was picked up last and is
 // not a suit that is worn, or -1 if there is none: what Drop sets down.
 func lastNotWorn(ctx *World, inventoryComponent *InventoryComponent) int {
-	for i := len(inventoryComponent.Items) - 1; i >= 0; i-- {
-		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(inventoryComponent.Items[i]); ok && !objectComponent.Worn {
+	items := inventoryComponent.Items()
+	for i := len(items) - 1; i >= 0; i-- {
+		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(items[i]); ok && !objectComponent.Worn {
 			return i
 		}
 	}

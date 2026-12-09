@@ -70,7 +70,7 @@ func TestACaseIsPutInALockerAndTakenOutAgain(t *testing.T) {
 	require.True(t, Interact(ctx, other, otherTarget, ActionRetrieve))
 	assert.Empty(t, ctx.LockerHolds(lockerTile))
 	inventory, _ := ctx.InventoryComponentManager.GetComponent(other)
-	assert.Equal(t, []entity.Entity{floor}, inventory.Items)
+	assert.Equal(t, []entity.Entity{floor}, inventory.Items())
 	assert.Equal(t, 1, casesAccountedFor(t, ctx, player, other))
 }
 
@@ -92,7 +92,7 @@ func TestALockerRefusesWhatItCannotHoldOrYouCannotCarry(t *testing.T) {
 	assert.False(t, Stow(ctx, player, lockerTile), "the locker is full: a deposit made twice")
 	assert.Len(t, ctx.LockerHolds(lockerTile), 1)
 	inventory, _ := ctx.InventoryComponentManager.GetComponent(player)
-	assert.Len(t, inventory.Items, 1)
+	assert.Len(t, inventory.Items(), 1)
 
 	assert.False(t, Retrieve(ctx, player, lockerTile), "no room to carry it")
 	assert.Len(t, ctx.LockerHolds(lockerTile), 1)

@@ -18,7 +18,7 @@ func TestAnItemIsMovedToAFreePlaceOfTheInventoryAndTheOthersStay(t *testing.T) {
 	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
 
 	require.True(t, MoveItem(ctx, player, inventoryPlace(0), inventoryPlace(3)))
-	assert.Equal(t, []entity.Entity{{}, second, {}, first}, inventory.Items)
+	assert.Equal(t, []entity.Entity{{}, second, {}, first}, inventory.Items())
 
 	assert.False(t, MoveItem(ctx, player, inventoryPlace(0), inventoryPlace(2)), "nothing is in the first place")
 	assert.False(t, MoveItem(ctx, player, inventoryPlace(3), inventoryPlace(3)), "it is where it is")
@@ -33,7 +33,7 @@ func TestTwoItemsOfAnInventoryChangePlaces(t *testing.T) {
 	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
 
 	require.True(t, MoveItem(ctx, player, inventoryPlace(0), inventoryPlace(1)))
-	assert.Equal(t, []entity.Entity{second, first}, inventory.Items)
+	assert.Equal(t, []entity.Entity{second, first}, inventory.Items())
 }
 
 func TestAnItemMovesBetweenTheInventoryAndALockerToAPlaceThatIsChosen(t *testing.T) {
@@ -45,12 +45,12 @@ func TestAnItemMovesBetweenTheInventoryAndALockerToAPlaceThatIsChosen(t *testing
 	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
 
 	require.True(t, MoveItem(ctx, player, inventoryPlace(1), lockerPlace(5)))
-	assert.Equal(t, []entity.Entity{first}, inventory.Items)
+	assert.Equal(t, []entity.Entity{first}, inventory.Items())
 	assert.Equal(t, []Place{{Kind: PlaceLocker, Tile: lockerTile, Slot: 5}}, ctx.PlacesOf(second))
 
 	// And back, to the place of the inventory that is chosen and not the first free one
 	require.True(t, MoveItem(ctx, player, lockerPlace(5), inventoryPlace(3)))
-	assert.Equal(t, []entity.Entity{first, {}, {}, second}, inventory.Items)
+	assert.Equal(t, []entity.Entity{first, {}, {}, second}, inventory.Items())
 	assert.Equal(t, 2, everyObjectInOnePlace(t, ctx))
 
 	// Two of a locker change places, and one goes to a free place of it

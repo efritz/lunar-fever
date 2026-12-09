@@ -235,7 +235,7 @@ func runSuit(c *commandContext, args []string) string {
 	switch args[0] {
 	case "put":
 		if inventory, ok := c.World.InventoryComponentManager.GetComponent(holder); ok {
-			for _, item := range inventory.Items {
+			for _, item := range inventory.Items() {
 				if world.PutOn(c.World, holder, item) {
 					done = true
 					break

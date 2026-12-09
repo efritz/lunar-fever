@@ -36,7 +36,7 @@ func TestAChargeOffersTakeAndArm(t *testing.T) {
 	assert.False(t, Interact(ctx, player, target, ActionArm), "it is armed already")
 	assert.False(t, Interact(ctx, player, target, ActionPickUp), "an armed charge is not taken back")
 	assert.False(t, PickUp(ctx, player, object))
-	assert.Empty(t, inventory.Items)
+	assert.Empty(t, inventory.Items())
 	assert.Equal(t, ChargeFuseMs, objectComponent.FuseMs, "arming it again did not start the fuse over")
 }
 

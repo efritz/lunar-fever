@@ -6,8 +6,9 @@ a plan that exists, rover storage ([world.md](../../docs/explanation/world.md#th
 ([interaction.md](../../docs/explanation/interaction.md)),
 and it touches two more, [space-suits.md](./space-suits.md) and [npc-routines.md](./npc-routines.md).
 
-**This is a draft, written ahead of the work** ([README.md](../README.md)), against `main` as of
-2026-12-07. Any file or function named here may have moved by the time a milestone starts, and
+**This began as a draft, written ahead of the work** ([README.md](../README.md)) against `main` as of
+2026-12-07, and was read against the code again on 2026-12-08, when its milestones were found built.
+Any file or function named here may have moved by the time a milestone starts, and
 the plan is read against the code again before its first milestone. It is kept as the work goes
 on, and is deleted in the commit that finishes the work, after what it established is in
 [docs](../../docs/README.md), which is also when the sub-plans are deleted or finished.
@@ -37,11 +38,11 @@ overlay and its console, the menus), and [conventions.md](../../docs/reference/c
 
 **What there is, on `main`, read 2026-12-07.**
 
-- **The body's inventory** is `InventoryComponent{Items []entity.Entity}` in
-  `internal/game/world/inventory.go`, with `Tuning.Body.InventoryCapacity` (4, in `tuning.go`)
-  and `CanPickUp`, `PickUp`, `Drop`, `Loot`, `CreateCarriedObject`, and `InventoryFull`. It is a
-  list in the order of picking up: an object has no place of its own, so there is no slot to
-  name, and `Drop` puts down the last one. Every kind takes one place, whatever it is.
+- **The body's inventory** is `InventoryComponent` in `internal/game/world/inventory.go`: a
+  `SlotStore` of small objects, `Tuning.Body.InventoryCapacity` (4) places, with `CanPickUp`,
+  `PickUp`, `Drop`, `DropObject`, `Loot`, `CreateCarriedObject`, and `InventoryFull`. A place is
+  independent: an object taken out leaves the others where they are, and one picked up takes the
+  first free place. (Updated 2026-12-08; the draft described a list.)
 - **An object** is `ObjectComponent{Kind, ...}` (`object.go`; charge, beacon, case, badge,
   keycard), a square body of `ObjectHalfSize` (8) while it lies on the floor, and no body while
   it is `Carried`, which is the state of an object in any holder. `ObjectKinds` lists each with
@@ -58,10 +59,9 @@ overlay and its console, the menus), and [conventions.md](../../docs/reference/c
 - **The terminal** (`terminal.go`) is the one other fixture with a panel, and its reading is
   kept as `world.TerminalReading`; it holds nothing, so it is the precedent for a panel that
   belongs to a fixture and not for a store.
-- **The HUD** is `client/render/inventory_hud_render_system.go`: four squares in a row, a square
-  of the color of the kind with the first letter of its name in each. It is the standing debt
-  line [the inventory draws a square and a letter](../debt.md#objects) (a case shares C with
-  the charge, and a badge B with the beacon), which a sprite would end.
+- **The HUD** is `client/render/inventory_hud_render_system.go`: a row of slots, the sprite of its
+  kind in each that is taken (`render/object_icon.go`), and a square and a letter for the beacon,
+  which has no item. The debt line about the square and the letter is deleted.
 - **The console** names places by the commands `give` (the body), `stock <kind> [slot]` (a
   locker), and `what`, and rover-storage adds `load` and `unload`
   ([conventions.md](../../docs/reference/conventions.md#code): a state adds the command that
@@ -122,15 +122,15 @@ outside its own milestone: the locker panel is built, and the body's inventory i
 The sub-plans' milestones are in their plans. These are the milestones of the umbrella, which are
 only what is in none of them. **The parts and the order they should land in** are:
 
-| # | Part                                                       | State, 2026-12-07                                              | Waits for                                                  |
+| # | Part                                                       | State, 2026-12-08                                              | Waits for                                                  |
 | - | ---------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
 | 1 | The world side of locker slots                             | Done (built)                                                   | Nothing.                                                   |
 | 2 | **Umbrella milestone 1**: the store, size, and one-place test | Done (built)                                                 | Nothing.                                                   |
 | 3 | The locker panel                                           | Done (built)                                                    | Written against a title and a list of slots; it takes a store (umbrella 1) late. |
 | 4 | Rover storage                                              | Done (built), with its panel                                   | Nothing.                                                   |
 | 5 | A rack for suits                                           | Drafted ([space-suits.md](./space-suits.md)), the rack the last of its milestones | The store (umbrella 1), and the panel (3), if it wants to show its slots. |
-| 6 | **Umbrella milestone 2**: the body's inventory joins       | Not started                                                    | The panel (3), and space-suits' worn suit, so that it is moved once. |
-| 7 | **Umbrella milestone 3**: sprites in the HUD               | Not started                                                    | Art, which is a placeholder to start with; nothing else.   |
+| 6 | **Umbrella milestone 2**: the body's inventory joins       | Done (built), 2026-12-08                                       | The panel (3), and space-suits' worn suit, so that it is moved once. |
+| 7 | **Umbrella milestone 3**: sprites in the HUD               | Done (built), 2026-12-08                                       | Art, which is a placeholder to start with; nothing else.   |
 
 Rover storage's size class (its milestone 1) comes before everything else of the umbrella: it is
 the one piece the store and the one-place test both need, and it has no dependency. Routines use
@@ -225,8 +225,8 @@ Each has the answer this plan was written to, which stands unless the owner says
 
 - [x] 2026-12-07: The shared interface is agreed and held by a test: the store, its rule, and one place for
   each object.
-- [ ] The body's inventory joins the slot model, and the panel shows it.
-- [ ] The HUD draws sprites.
+- [x] 2026-12-08: The body's inventory joins the slot model, and the panel shows it. The places were already independent and the panel already showed them (commits 85d43eb, 087e8eb); this finished it: `InventoryComponent` holds a `SlotStore` of small objects, and `move.go` reaches the inventory, a locker, and a cargo area through one `storeOf`.
+- [x] 2026-12-08: The HUD draws sprites. `render/object_icon.go` draws the sprite of an item in the inventory, the held object, and the boxes of the panel; the beacon, which has no item, stays a square and a letter. Seen in a screenshot of a case, a charge, a suit, and a beacon.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -247,6 +247,10 @@ Each has the answer this plan was written to, which stands unless the owner says
 - 2026-12-07: `Locker.slots` and `RoverComponent.Cargo []entity.Entity` became a `*SlotStore` each,
   `LockerSlot` is an alias of `Slot`, and the two test helpers that listed the places by hand call
   `PlacesOf`.
+
+- 2026-12-08: **`InventoryComponent` keeps its store unexported, and reads go through `Items()`, `At`, `Carried`, `Count`, and `IndexOf`.** Chosen over an exported `Items` field next to the store, which two writers could make disagree. The zero value is an empty inventory, since `SizeSmall` is the zero size, so `&InventoryComponent{}` in the three places that make one is unchanged. `Items()` is a copy, with the zero entity for an empty place, so a write to it changes nothing.
+- 2026-12-08: **The inventory is reached by `storeOf` like a locker and a cargo area**, so `CanMoveItem` has one rule (`Accepts`) for all three and the special case for the body is gone. `CanPickUp` and `CreateCarriedObject` ask the same rule.
+- 2026-12-08: **A sprite is drawn over its slot with an inset of 2, a square with 4**, since the sprite has a rim of its own.
 
 ## Discoveries
 

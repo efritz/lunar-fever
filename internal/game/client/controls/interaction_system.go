@@ -117,11 +117,11 @@ func (s *interactionSystem) openCarried(player entity.Entity) {
 
 	// A key is a place of the inventory, empty or not: what is in the others does not move
 	for i, key := range inventoryKeys {
-		if i >= len(inventory.Items) || !s.Keyboard.IsKeyNewlyDown(key) {
+		if i >= len(inventory.Items()) || !s.Keyboard.IsKeyNewlyDown(key) {
 			continue
 		}
 
-		if target, ok := world.CarriedInteractable(s.World, player, inventory.Items[i]); ok {
+		if target, ok := world.CarriedInteractable(s.World, player, inventory.Items()[i]); ok {
 			s.held = key
 			s.InteractionMenu.Show(target, world.MenuChoices(s.World, player, target))
 		}
