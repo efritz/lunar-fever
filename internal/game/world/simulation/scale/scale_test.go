@@ -95,3 +95,39 @@ func TestWorkloadIsDeterministic(t *testing.T) {
 	other, _ := run(2)
 	assert.NotEqual(t, digest, other, "another seed is another crowd")
 }
+
+func TestWorkloadWithAPlayerIsWatchedByTheNpcs(t *testing.T) {
+	w := newWorkload(t, 4, 12, 1)
+	require.NoError(t, w.AddPlayer())
+	assert.Error(t, w.AddPlayer(), "a workload has one player")
+
+	player, ok := w.ctx.Controlled()
+	require.True(t, ok, "the player is the controlled body")
+	assert.True(t, w.ctx.Infected(player))
+
+	start := w.player.body.Body.Position
+	suspicious := false
+	for range 6000 {
+		w.Step()
+
+		for _, walker := range w.npcs {
+			if component, ok := w.ctx.SuspicionComponentManager.GetComponent(walker.entity); ok && component.Level > 0 {
+				suspicious = true
+			}
+		}
+	}
+
+	assert.Greater(t, w.player.body.Body.Position.Sub(start).Len(), float32(0), "the player moved")
+	assert.Equal(t, 12, w.Shape().Npcs, "the player is not counted among the npcs")
+	assert.True(t, suspicious, "a running player is seen by some npc")
+}
+
+func TestWorkloadWithoutAPlayerHasTheSameDigest(t *testing.T) {
+	a, b := newWorkload(t, 4, 12, 1), newWorkload(t, 4, 12, 1)
+	for range 200 {
+		a.Step()
+		b.Step()
+	}
+
+	assert.Equal(t, a.Digest(), b.Digest())
+}

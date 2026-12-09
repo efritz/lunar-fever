@@ -204,13 +204,24 @@ is the procedure; this is the reference for what exists and the last measurement
   | `-json file`                  | writes the report as json                                                                                 |
   | `-baseline file`, `-tolerance pct`, `-strict` | compares with an earlier `-json` report: a size is `slower` past the tolerance (25) and `allocates more` past 10% and two a step, and either is exit status 1 with `-strict`. A time is judged only against a machine of the same OS, architecture, and cores, and a digest only against the same seed and steps |
   | `-cpuprofile`, `-memprofile`  | write profiles of the last run of the last size. `-profile-phase steps` (the default), `build`, or `all` says what the cpu profile covers; the allocation profile holds the build as well |
+  | `-player`                     | adds a body the player controls, infected, which runs from tile to tile; the digest is of the npcs and does not change |
   | `-telemetry`                  | prints the time of each system for the last size                                                          |
 
 - `.agents/skills/engine-scale/scripts/run-ladder.sh <out-dir>` runs both ladders, writes their
   reports, and profiles 256 rooms with 768 npcs. `BASELINE=<an earlier out-dir>` compares each
   with its report.
-- It does not run the player, a breach, a burst of air, poison, or any drawing. It does run the
+- It does not run a breach, a burst of air, poison, or any drawing, and it runs no player unless
+  `-player` is given (`Workload.AddPlayer`): with none, `suspicionSystem` has no body to watch
+  and returns at once. It does run the
   motes of the world, which are the dust over every floor tile ([below](#what-scales-badly-today)).
+
+- **The suspicion system costs 0.2% to 0.5% of a step.** With `-player` (a running player, which
+  the npcs in reach see, so that the look through the walls is made) `game/world.suspicionSystem` is
+  under 0.001 ms at 16 rooms with 48 npcs, 0.002 ms at 64 with 192, 0.006 ms at 64 with 768, and 0.006
+  ms at 256 with 768, against steps of 0.085, 0.46, 3.9, and 2.9 ms; without the player it is the same
+  to a thousandth of a millisecond, and the allocations of a step differ by under three. It is a pass over the
+  scientists, linear in them, and the sight query is made only for an npc within `SightReach` of a body
+  that is showing a signal. Measured on 2026-12-09 at a load average of 7 to 15 (the times are upper bounds).
 
 ### What scales badly today
 

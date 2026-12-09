@@ -32,6 +32,7 @@ type Workload struct {
 	rng     *rand.Rand
 	npcs    []walker
 
+	player    *player
 	static    int
 	retargets int64
 }
@@ -43,6 +44,7 @@ type walker struct {
 	body   *physics.Body
 	path   *npc.PathfindingComponent
 	target math.Vector
+	start  math.Vector
 }
 
 // Shape says how big a workload is, so that a time can be read against it.
@@ -93,15 +95,19 @@ func NewWorkload(ctx *world.World, manager *system.Manager, layout Layout, npcs 
 			return nil, fmt.Errorf("the npc made for tile %d has no body", floor)
 		}
 
-		w.npcs = append(w.npcs, walker{entity: entity, body: physicsComponent.Body, path: path})
+		w.npcs = append(w.npcs, walker{entity: entity, body: physicsComponent.Body, path: path, start: layout.Floors[floor]})
 	}
 
 	return w, nil
 }
 
-// Step sends every npc that has nowhere to go to a new place, and then runs one step of the
-// update systems, as the simulator does.
+// Step steers the player, if there is one, sends every npc that has nowhere to go to a new
+// place, and then runs one step of the update systems, as the simulator does.
 func (w *Workload) Step() {
+	if w.player != nil {
+		w.player.steer(w)
+	}
+
 	for i := range w.npcs {
 		walker := &w.npcs[i]
 		if walker.path.Target != nil {

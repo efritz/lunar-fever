@@ -28,6 +28,7 @@ type settings struct {
 	seed          int64
 	warmup, steps int
 	tuning        world.Tuning
+	player        bool
 }
 
 // measureBest measures a size several times and returns the run with the least mean time
@@ -85,6 +86,11 @@ func measure(s size, set settings, last bool, profiler *phasedProfiler) (Result,
 	workload, err := scale.NewWorkload(ctx, manager, layout, s.npcs, set.seed)
 	if err != nil {
 		return result, telemetry.Snapshot{}, err
+	}
+	if set.player {
+		if err := workload.AddPlayer(); err != nil {
+			return result, telemetry.Snapshot{}, err
+		}
 	}
 	result.Build.SpawnMs = millis(time.Since(started))
 

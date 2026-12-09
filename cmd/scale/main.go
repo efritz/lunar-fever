@@ -48,6 +48,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	memProfile := flags.String("memprofile", "", "file to write an allocation profile to, which holds the build as well as the steps")
 	profilePhase := flags.String("profile-phase", "steps", "what the cpu profile covers: build, steps, or all")
 	tuningPath := flags.String("tuning", "", "JSON file of the numbers that tune the world, by path, laid over the defaults: {\"motes\": {\"dust_density\": 3}}")
+	player := flags.Bool("player", false, "add a body the player controls, running from place to place, which the suspicion system watches")
 	showTelemetry := flags.Bool("telemetry", false, "print the time of each system of the last size measured")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -90,7 +91,7 @@ func run(args []string, stdout io.Writer) (err error) {
 		}
 	}()
 
-	settings := settings{seed: *seed, warmup: *warmup, steps: *steps, tuning: world.DefaultTuning()}
+	settings := settings{seed: *seed, warmup: *warmup, steps: *steps, tuning: world.DefaultTuning(), player: *player}
 	if *tuningPath != "" {
 		data, err := os.ReadFile(*tuningPath)
 		if err != nil {

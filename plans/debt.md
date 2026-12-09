@@ -34,10 +34,6 @@ What the suspicion MVP leaves open. The topic document is
 [explanation/world.md](../docs/explanation/world.md#suspicion), and the plan that is still
 building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and-suspicion.md).
 
-- The cost of `suspicionSystem` is not measured with `cmd/scale` and `engine-scale`, and
-  [explanation/profiling.md](../docs/explanation/profiling.md#what-is-expensive-today) has no row for it. It
-  is a pass over the scientists, and a look through the walls only for one that the controlled body
-  is shown to.
 - The ring over a wary npc is small and faint, in placeholder colors, and was read once in a
   screenshot. `render/suspicion_render_system.go`
 - The numbers of `Tuning.Suspicion` (four seconds of running or two of carrying a charge to
