@@ -306,7 +306,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: It spreads to the near.
 - [x] 2026-12-09: A wary npc sees in a wider cone.
 - [ ] Out of role (waits for the routines draft).
-- [ ] Documentation: every page of docs that the work touches says what is now true.
+- [x] 2026-12-09: Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
 
@@ -454,17 +454,20 @@ subject: a second subject, which is what the one-subject design here is to be wi
   collisions (`CollisionsDisabled`) and the body stays static, which the check did not read. Sight
   skips a body with its collisions off, so a body is seen through an open doorway, and infection
   through one as well. The tests of infection and the infection scenarios do not change.
+- 2026-12-09: With `cmd/scale -player` (a running player that the npcs see), `suspicionSystem` is 0.001
+  to 0.006 ms a step at 16 to 256 rooms, 0.2% to 0.5% of it, and the same without the player: the
+  sight query is made for few npcs. Recorded in `explanation/profiling.md`.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/world.md`: a section on suspicion (what it is, the signals, the
+- [x] `docs/explanation/world.md`: a section on suspicion (what it is, the signals, the
   system's place in the update, the watch), a line in the order of the update, and the
   decisions that end the page.
-- [ ] `docs/explanation/navigation.md`: a watching npc stops and turns, and keeps its order.
-- [ ] `docs/reference/events-and-topics.md`: the `NpcAlerted` topic, with its cause.
-- [ ] `docs/reference/components-and-entities.md`: the suspicion component.
-- [ ] `docs/explanation/client.md`: the mark and the `suspicion` display, and the commands
+- [x] `docs/explanation/navigation.md`: a watching npc stops and turns, and keeps its order.
+- [x] `docs/reference/events-and-topics.md`: the `NpcAlerted` topic, with its cause.
+- [x] `docs/reference/components-and-entities.md`: the suspicion component.
+- [x] `docs/explanation/client.md`: the mark and the `suspicion` display, and the commands
   `suspect` and `what`'s new line, in the debug overlay.
-- [ ] `docs/reference/scripts-and-commands.md`: the `-suspicion` flag of `cmd/simulate`.
-- [ ] `docs/explanation/profiling.md`: the cost of the system, as measured at the sizes
+- [x] `docs/reference/scripts-and-commands.md`: the `-suspicion` flag of `cmd/simulate`.
+- [x] `docs/explanation/profiling.md`: the cost of the system, as measured at the sizes
   `engine-scale` runs.

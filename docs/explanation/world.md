@@ -748,7 +748,7 @@ so a system added there runs in both. In order:
 6. Doors open for the scientists beside them.
 7. The controlled body infects the scientist that the player chose, once it has been kept in reach
    long enough ([above](#infecting-a-scientist)).
-8. Npcs that see the controlled body run or carry a charge grow suspicious, and begin or stop
+8. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
 9. Npcs plan and steer.
 10. Suffocation, once everything has said where each scientist is and who is driving.
