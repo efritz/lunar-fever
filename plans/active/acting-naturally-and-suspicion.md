@@ -237,7 +237,18 @@ makes untrue. What a page says of work that is not built yet is nothing.
    were made in gives the same levels; and a benchmark with 200 npcs of which 10 watch, to
    hold the cost to a number (`engine-scale` reports it; the claim to hold is that the step
    time of a calm crowd does not grow).
-9. **Out of role (waits for the routines draft).** The signal the goal is named for: a body
+9. **A wary npc sees in a wider cone.** *Decided with the owner, 2026-12-09.* An npc at or
+   above `WaryAt` is alert, and looks around: it sees within `WarySightHalfAngle` (new tuning,
+   about 140 degrees) and not `SightHalfAngle`, in both the sight of the subject and the sight of a
+   watcher (milestone 8). It is one choice of the half-angle by the level in the suspicion system,
+   and `World.Sees` already takes it. The cost is more `Sees` calls for a wary npc, and the
+   cone is not drawn, so the player learns it from the ring (wary sees more). It is built after
+   milestone 8 and not with it, so that spread is tuned against one cone first. Checks: a table
+   test that a body at 120 degrees to the side is seen by an npc at `WaryAt` and not by one
+   below it, that a watcher is seen by a wary npc from that side, and the simulator's
+   `looks-away` and `hidden` scenarios (npcs with no suspicion at the start) do not change; a
+   debt line says that the cone is not shown, if the playtest cannot tell why an npc saw.
+10. **Out of role (waits for the routines draft).** The signal the goal is named for: a body
    that is not doing what its role does, or is not where its role goes. This is not built
    from today's code, since `RoleOf` is `RoleScientist` for everyone; it is written as one
    more row of the table of signals once routines gives two things: what a role is expected to
@@ -248,7 +259,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
    lands, the rows are: a body whose badge names a role that is not at this place at this
    time, and a body with no badge in a room that needs one. Its checks are a scenario for
    each, written with the roles that routines defines.
-10. **Bring the documentation up to date.** Read every page named under *Where it went in
+11. **Bring the documentation up to date.** Read every page named under *Where it went in
     docs*, and search `docs`, the skills (`engine-scale`, `screenshot`), `AGENTS.md`, and
     the comments of the code for what this work touched (a name, a path, a command, a
     number), and make each say what is now true and nothing of what was or will be.
@@ -292,6 +303,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: The player can see it, with no number.
 - [x] 2026-12-09: A witness of the act.
 - [ ] It spreads to the near.
+- [ ] A wary npc sees in a wider cone.
 - [ ] Out of role (waits for the routines draft).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -329,8 +341,15 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - 2026-12-07: **The humans learn that a body is infected by watching it infect, not by its
   tint.** The green is for the player to read what the world is.
 
+- 2026-12-09: **Spread replaces the fall, and sight comes before spread.** Decided with the owner.
+  Each update an npc not watching does one of three things, in this order: it rises from what it
+  sees the subject do; else, if it sees a watcher within `SpreadReach`, it rises by
+  `SpreadPerSecond` while below `SpreadCap` and holds where it is at or above it, with no fall; else
+  it falls. With the fall applied beside spread, a spread under `FallPerSecond` would do
+  nothing and the tuning number would not mean what it says. An npc alerted after its own sighting
+  and a spread is alerted for the sighting, since spread is not a signal.
 - 2026-12-09: **A signal is a function of the subject alone** (`shown(ctx, subject)`), not of
-  observer and subject as milestone 9 wrote it, so that the signals are worked out once for
+  observer and subject as milestone 10 wrote it, so that the signals are worked out once for
   an update and the look through the walls is made only if one is shown. A signal that needs the
   observer (a body out of place for what *this* npc knows) is added with a second kind of row.
 - 2026-12-09: **Running counts for a body that is not at the wheel of the rover and not carried
@@ -363,7 +382,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 4. **Does a body in a place it may not be count as the second signal at once, using doors?**
    Goals names "a body at the wrong door". Today a door's lock is a state of the door, not of a
    role, and `HasKeycard` is the only check. *Recommended:* wait for the routines draft (what
-   room a role goes to) and the badge terminal, and put it in milestone 9, not before.
+   room a role goes to) and the badge terminal, and put it in milestone 10, not before.
 5. **When an npc is wary, does it say so to the player in any other way than the mark?** Sound
    is cheap (`client/sound/cue_system.go` already subscribes to topics) and a short cue on
    `NpcAlerted` would help a player who is not looking. *Recommended:* no sound in the MVP; add
