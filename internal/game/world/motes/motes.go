@@ -189,6 +189,11 @@ type Atmosphere struct {
 	// CanCross says whether a mote may go from a tile through the given side of it. flowing
 	// is true if the air is going somewhere where it is, which takes it through a door.
 	CanCross func(tile maps.Tile, side maps.TileSide, flowing bool) bool
+
+	// Solid says whether a tile is filled by something that a mote cannot be in or go into, as a
+	// fixture fills the tiles it covers: it is a wall on every side. It may be nil, which is a map
+	// with nothing of the kind.
+	Solid func(tile maps.Tile) bool
 }
 
 // Motes is every mote of a base, and the rules for how they come, go, and move.
@@ -283,6 +288,11 @@ func (m *Motes) Step(dtSec float32) {
 // Emit makes motes of a kind at a point, each with a small random velocity (EmitSpeed) that
 // spreads them, up to the cap of the kind, and returns how many it made.
 func (m *Motes) Emit(kind Kind, point math.Vector, count int) int {
+	// Nothing is made inside what is solid
+	if m.solid(maps.TileAt(point)) {
+		return 0
+	}
+
 	// The air may be other than it was when the last step asked
 	m.generation++
 
@@ -367,6 +377,10 @@ func (m *Motes) fill() {
 }
 
 func (m *Motes) fillTile(row, col int) {
+	if m.solid(maps.Tile{Row: row, Col: col}) {
+		return
+	}
+
 	pressure := m.pressureAt(maps.TileCenter(row, col))
 	if pressure <= m.tuning.ThinAir {
 		return
@@ -407,6 +421,9 @@ func (m *Motes) spawn(dtSec float32) {
 		}
 
 		row, col := m.rng.Intn(m.height), m.rng.Intn(m.width)
+		if m.solid(maps.Tile{Row: row, Col: col}) {
+			continue
+		}
 
 		pressure := m.pressureAt(maps.TileCenter(row, col))
 		if pressure <= m.tuning.ThinAir || m.rng.Float32() > pressure*pressure {
@@ -519,6 +536,11 @@ func (m *Motes) mayGo(from, to math.Vector, flowing bool) bool {
 		return true
 	}
 
+	// What is solid is a wall on every side: a mote does not go over it as it would over floor
+	if m.solid(b) {
+		return false
+	}
+
 	for _, side := range maps.TileSides {
 		if row, col := side.Neighbor(a.Row, a.Col); row == b.Row && col == b.Col {
 			return m.atmosphere.CanCross(a, side, flowing)
@@ -527,4 +549,9 @@ func (m *Motes) mayGo(from, to math.Vector, flowing bool) bool {
 
 	// A jump of more than a tile, which no step makes
 	return false
+}
+
+// solid returns true if a tile is filled by something that motes cannot be in.
+func (m *Motes) solid(tile maps.Tile) bool {
+	return m.atmosphere.Solid != nil && m.atmosphere.Solid(tile)
 }

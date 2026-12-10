@@ -287,6 +287,12 @@ func (w *World) atmosphere() motes.Atmosphere {
 
 		Force: w.PressureForce,
 
+		// A fixture fills the tiles it covers: it holds a mote as a wall does, on every side
+		Solid: func(tile maps.Tile) bool {
+			_, covered := w.TileMap.FixtureCovering(tile.Row, tile.Col)
+			return covered
+		},
+
 		// A wall holds a mote, and so does a door unless the air is going somewhere and
 		// takes it through
 		CanCross: func(tile maps.Tile, side maps.TileSide, flowing bool) bool {

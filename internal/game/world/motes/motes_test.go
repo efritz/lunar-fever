@@ -48,6 +48,9 @@ type testRoom struct {
 	wall int
 	door bool
 
+	// solid is a tile that fills what it is on, as a fixture does, or nil for none.
+	solid *maps.Tile
+
 	// asked counts the times the air of the room was asked for.
 	asked int
 }
@@ -66,6 +69,7 @@ func (r *testRoom) atmosphere() Atmosphere {
 			return r.pressure
 		},
 		Force: func(math.Vector) math.Vector { return r.force },
+		Solid: func(tile maps.Tile) bool { return r.solid != nil && tile == *r.solid },
 		CanCross: func(tile maps.Tile, side maps.TileSide, flowing bool) bool {
 			if r.wall >= 0 && tile.Col == r.wall && side == maps.EastSide {
 				return r.door && flowing
@@ -641,4 +645,42 @@ func BenchmarkStep(b *testing.B) {
 	}
 
 	b.ReportMetric(float64(len(m.list)), "motes")
+}
+
+// A fixture fills its tiles: dust that is blown at one is held by it, as by a wall, and does not
+// float over it.
+func TestMotesDoNotGoOverWhatIsSolid(t *testing.T) {
+	solid := maps.Tile{Row: 3, Col: 6}
+	room := &testRoom{pressure: 1, wall: -1, force: math.Vector{X: 2}, solid: &solid}
+
+	for _, kind := range []Kind{Dust, Poison} {
+		m := started(room, 8, Mote{Kind: kind, Pos: maps.TileCenter(3, 5), LifeSec: 100, Shade: 1, Air: 1})
+
+		for range 60 * 3 {
+			m.Step(dt)
+			for _, mote := range m.list {
+				if mote.LifeSec == 100 {
+					assert.NotEqual(t, solid, maps.TileAt(mote.Pos), "%s is never in the tile of the fixture", kind)
+				}
+			}
+		}
+	}
+}
+
+func TestNothingIsMadeInsideWhatIsSolid(t *testing.T) {
+	solid := maps.Tile{Row: 3, Col: 6}
+	room := &testRoom{pressure: 1, wall: -1, solid: &solid}
+	m := newMotes(room, 3)
+
+	assert.Zero(t, m.Emit(Dust, maps.TileCenter(solid.Row, solid.Col), 20), "a burst of dust at a fixture makes none")
+	assert.Equal(t, 20, m.Emit(Dust, maps.TileCenter(3, 5), 20), "and one beside it makes all")
+
+	// The dust of the room comes from the first step and then from time, and none of it is on the fixture
+	for range 600 {
+		m.Step(dt)
+	}
+
+	for _, mote := range m.All() {
+		assert.NotEqual(t, solid, maps.TileAt(mote.Pos))
+	}
 }

@@ -505,6 +505,10 @@ in the bays of the garage ([the default level](#the-default-level)).
   poison both go, a mote is not drawn from a room with no air, and none crosses a wall, since it
   is taken from one tile and put in another. A vent between rooms at one pressure passes motes
   slowly, and one between rooms at different pressures passes them faster from the room with more.
+  **A fixture is a wall on every side**: the tiles it covers are `Atmosphere.Solid`, so a mote is held at
+  the edge of one as at a wall (`mayGo`) and does not float over it as over floor, and none is made
+  inside one, whether by a burst (`Emit`, which makes none at a point in a fixture), by the dust of the
+  room, or by its first fill.
 - **A body that moves stirs the motes round it.** Every body that is not static and is going
   faster than 20 units a second drags the motes near it along and pushes them out of its
   way, the more the nearer they are, as far from it as its own size and 34 units more: they
