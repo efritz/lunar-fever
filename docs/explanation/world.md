@@ -736,43 +736,56 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 ## Routines
 
 A role may keep a routine (`routine.go`): a loop of steps, each a **stop** (a tile, a name, and how
-long to stand at it) or a **phase**, which holds a routine of its own for a span of the clock, so
-that a routine of phases (day, night) is a schedule and a routine nests as deep as it is made. A
-routine has no time of its own: when its last step is done the first is next. `World.AddRoutine`
-gives a role its routine, one for each, and refuses one with no steps, a stop on a tile that is not
-floor, a phase of no time, or a stop with a span; `level.Level.Routines` places them, and
-`level.Populate` says of each that is refused. A stop is a tile, and the mesh point is found
-when it is walked to, since a breach builds the mesh again. A stop may carry a `Task`, an action at the thing on its tile (a receiving locker or a terminal, which `AddRoutine` checks is there), that the npc is told to do when it gets there.
+long to stand at it after arriving) or a **phase**, which holds a routine of its own for a span of
+the clock, so that a routine of phases (a day and a night) is a **schedule** and a routine nests as
+deep as it is made. A routine has no time of its own: when its last step is done the first is next,
+and an npc is never late, since nothing but its own steps moves its cursor, but for the clock, which
+only a schedule reads. A routine holds phases or stops and not both.
 
-What a body is at is its `RoutineComponent`: a cursor with an index for each level of nesting,
-outermost first, which wraps round the steps it is of, and so can say where a body begins
-(`npc.Spawn.StartStep`) before its routine is known. An npc is made before the routines of its level
-are placed, so it holds the component if its role is not the scientist's, and its routine is
-found by role when it is asked for. `world.Expectation` is the stop that the cursor of a body is at,
-the stop after it in the same loop, and how far the body is from the middle of the stop; it is
-asked of the body the player holds as of an npc. The terminal lists the stops of each role
-(`World.Where`).
-
-`npc.NewRoutineSystem` keeps the routines: it sends each uninfected npc that holds the component to
-the stop of its step, stands it there for the dwell, and moves its cursor on, a step that cannot be
-taken being tried again and then given up ([navigation.md](./navigation.md)). It is added after the
-suspicion system and before the npcs move. `Tuning.Routines` holds `AtStopRadius` (48 units), `RetryMs`
-(1 second), `GiveUpMs` (2 minutes), and `ResumeMs` (3 seconds), and `SettleRetries` (3). An npc is never late: nothing but its own steps moves its
-cursor, but for the clock, which a **schedule** reads: a routine whose steps are all phases holds
-each for its `SpanMs` of the clock and goes round (`RoutineComponent.FollowClock`, each update, at
-every level of nesting), and an npc whose phase has changed is begun afresh at the head of the new
-phase's loop. A routine holds phases or stops, and not both (`AddRoutine` refuses it).
-
-**A body the player leaves keeps an auto-pilot**, a routine of its own (`RoutineComponent.Own`,
-`world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
-tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
-not stand where it was left. It is a placeholder, data like any routine, and the body that the player
-enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one. **The body the player holds is not walked** (it is
-not an npc), but its cursor goes on when the player has stood within `AtStopRadius` of the stop of its
-step for the dwell (`routineSystem.followHeld`), so that `Expectation` of it says what a person of
-its role would be doing next, and the player may take a step at their own time. A stop that is work
-at a thing is stood at, and not asked to be done. `what` names the role and the step of a
-scientist, `routine` says where its loop is, and the terminal says where the held body is.
+- **The data.** `World.AddRoutine` gives a role its routine, one for each, and refuses one with no
+  steps, a stop on a tile that is not floor, a phase of no time, a stop with a span, or a task at a
+  thing that is not on its tile. `level.Level.Routines` places them, and `level.Populate` says of each
+  that is refused. A stop is a tile, and the mesh point is found when it is walked to, since a breach
+  builds the mesh again. A stop may carry a `Task`: an action at the receiving locker or terminal on
+  its tile, which the npc is told (`npc.Tell`) when it gets there. A task **by kind** (`ByKind`) names
+  the object that is put in or taken out, so that an npc told to put in with no object named does not
+  put in what it picked up last, which for one that carries nothing else is its badge.
+- **Where a body is.** `RoutineComponent` is a cursor with an index for each level of nesting,
+  outermost first, which wraps round the steps it is of, so that where a body begins
+  (`npc.Spawn.StartStep`) can be said before its routine is known: an npc is made before the routines
+  of its level are placed, and holds the component, with its role, if its role is not the scientist's.
+  `world.Expectation` is the stop that the cursor of a body is at, the stop after it in the same
+  loop, and how far the body is from the middle of the stop. It is asked of the body the player holds
+  as of an npc, and does not say what is suspicious.
+- **The system.** `npc.NewRoutineSystem` is added after the suspicion system and before the npcs move.
+  It sends each npc that holds the component to the stop of its step, stands it there for the dwell,
+  and moves its cursor on: a step that cannot be taken is tried again and then given up, so that a stop
+  no walk reaches does not stall the loop ([navigation.md](./navigation.md)). A schedule
+  moves each npc to the phase that the clock is at (`RoutineComponent.FollowClock`), and an npc whose
+  phase has changed is begun afresh at the head of the new phase's loop. `Tuning.Routines` holds
+  `AtStopRadius` (48 units), `RetryMs` (1 second), `GiveUpMs` (2 minutes), `ResumeMs` (3 seconds), and
+  `SettleRetries` (3).
+- **Interrupted, and reset.** `InterruptRoutine` holds a routine off for a time and `ResumeRoutine`
+  ends it; an order that was not the routine's (a click, a test, the console's `send`) breaks the loop
+  until the npc has no target for `ResumeMs`. Either ends in a **reset**: the cursor goes to the head of
+  the loop it is in, and not back to the step it left. A suspicion or an alarm that has an npc stop
+  does so without the routine knowing. A click orders the infected only (`npc.OrderTo`).
+- **A body the player leaves keeps an auto-pilot**, a routine of its own (`RoutineComponent.Own`,
+  `world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
+  tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
+  not stand where it was left. It is a placeholder, data like any routine, and the body that the player
+  enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one.
+- **The body the player holds is not walked** (it is not an npc), but its cursor goes on when the
+  player has stood within `AtStopRadius` of the stop of its step for the dwell
+  (`routineSystem.followHeld`), so that `Expectation` of it says what a person of its role would be
+  doing next, and the player may take a step at their own time. A stop that is work at a thing is
+  stood at and not asked to be done.
+- **What a player reads of it.** The terminal lists the stops of each role and says which step the held
+  body is at ([interaction.md](./interaction.md)); `what` names the role and the step of the scientist
+  at the mouse, `routine` says where its loop is, and a scientist is drawn in the color of its role
+  ([client.md](./client.md#drawing)). The default level has two freight handlers, who take a sample
+  case out of the receiving locker in the concourse, carry it to the hangar, and put it back
+  (`level.defaultRoutines`).
 
 ## The clock
 
@@ -804,13 +817,15 @@ so a system added there runs in both. In order:
    long enough ([above](#infecting-a-scientist)).
 9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
-10. Npcs plan and steer.
-11. Suffocation, once everything has said where each scientist is and who is driving.
-12. Decompression, so that the force on a body is worked out from where the update
+10. Npcs that keep a routine are sent to the stop of their step, and the body the player holds goes on
+    to its next ([routines](#routines)).
+11. Npcs plan and steer.
+12. Suffocation, once everything has said where each scientist is and who is driving.
+13. Decompression, so that the force on a body is worked out from where the update
    leaves it. The next update turns it into velocity.
-13. The motes, last: they are carried by the air as decompression left it, and the
+14. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
-14. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
+15. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
     in the update the game ends in, once ([the objective](#the-objective)).
 
 Controllers run after physics and before doors and npcs so that both react in the same
@@ -1029,3 +1044,25 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   infected, that the console's `infect` and tests use. **An npc does nothing about a suit**: it
   does not put one on, avoid a sealed body, or notice one, and it is made to wear one by
   `npc.Spawn` or the console.
+- **A routine is a cycle with a cursor, and not a function of the clock.** An npc takes its next step
+  when it is possible, and nothing is late: a routine that said where a body should be at a time would
+  make a body that was pushed off its stop late for the rest of the loop, and a held body something to
+  be late for. Chosen over a time-of-day schedule, which a game with no hour in it has no use for. The
+  clock is kept for the one thing that is shared, the phase of a schedule, so that a crowd changes
+  phase together. It costs that "where should this person be" has an answer only as the step they are
+  at, which for the body the player holds is the step they have stood at the stop of.
+- **A routine is data of a role, and the cursor is on the body.** What an npc holds is where it is in
+  the loop, and the routine is found by role, so that the terminal's "where does this role go" cannot
+  disagree with what the npcs of that role do. Chosen over a routine on each npc. A body that is left
+  has a routine of its own (`Own`), found before that of its role, so that what a body does by itself is
+  a change of data. **An infected npc keeps no human's routine**: it is the fever's, which the click
+  orders, and the auto-pilot is what it does with no order.
+- **The held body's cursor goes on by standing at the stop, not by doing the step.** The routine
+  system cannot know that the player did the work of a stop, and reading every action would tie it to
+  the interaction system. Standing at the stop for the dwell is what a person watching would see; a
+  feature that wants the work read (suspicion's out-of-role) can ask for it.
+- **A task by kind is walked to, then asked of.** A step that is work at a locker goes to the locker
+  whether or not there is anything to take, so that a body with nothing to do there still goes, and the
+  refusal is the answer at the place. Chosen over refusing with no walk, which kept a handler with no
+  case at one stop for good.
+

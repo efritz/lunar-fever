@@ -65,6 +65,7 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
 - The surface is drawn as the floor of the base, and the giant thing, which the default map
   uses for machinery, has a placeholder sprite of a black square with its name.
   [explanation/rooms.md](../docs/explanation/rooms.md#the-surface)
+- A role is told apart by a color tint (`render/scientist_render_system.go`, `roleTint`) and by its badge, and has no uniform or sprite of its own.
 - The sprites of the items are placeholders of a shape and a color each, and nobody has art.
   [explanation/editor.md](../docs/explanation/editor.md)
 - The case, badge, and keycard are not placed in the default map, since an object shifts the ids
@@ -84,7 +85,7 @@ building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and
   not looked at in the running game, and the scientist is the thing it opens on only when it is
   the nearest in reach, so one beside a door, a locker, or a rover can shadow it.
 
-- A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say ([goals.md](./goals.md)).
+- A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09).
 - Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.
 
 - The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.

@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist the player chooses
 from the menu, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
-other scientists are sent with a click and find their own way. The game is won when every living
+other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
 ([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
@@ -79,14 +79,14 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
-| Npcs have routines                            | Nothing: the locker is a stop to work at.                                                                                    | [npc-routines.md](./active/npc-routines.md) (a draft)                               |
-| A host is read from what it carries           | A role other than the scientist: routines.                                                                                                                                           | none yet                                                                            |
+| Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
+| A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
 | Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
-| An infected host left alone grows strange     | Routines.                                                                                                                                                                            | none yet                                                                            |
+| An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
 | Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | [draft](./active/suspicion-makes-infecting-harder.md)                               |
 | The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
-| A first shift to play through                 | Routines, suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
+| A first shift to play through                 | Suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -107,20 +107,13 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 table above. Each is an MVP of its own, and is written as a plan when it starts. Each is built
 so that the player who goes unseen and the player who does not both have a game.
 
-- **Npcs have routines.** *Stated* (the owner, 2026-12-07): a human has a role, which shows as a
-  uniform and the tools and fixtures it carries and works at (the scientist is the one role
-  there is today), and keeps to a schedule: it walks between the places it belongs (a bench, a
-  bunk, a counter), works at each, and goes on to the next. MVP: one
-  role with two stops on a loop, which the simulator runs and a player can watch, and a body the
-  player leaves behind goes back to its routine. A stop the npc stands at for a time needs
-  nothing more; a stop it works at uses `npc.Tell`
-  ([navigation.md](../docs/explanation/navigation.md)) and the receiving locker.
-  *Stated* (the owner, 2026-12-09): a routine is a loop with no time of day in it, and it nests
-  (a day and a night are a routine of phases); an npc takes its next step when it is possible and
-  is never late, and an interruption breaks the loop for a while, after which it resets. Later, an
-  npc may take another routine, or an interrupt routine, by its persona (rank, role, some random
-  attributes). A body the player leaves needs an auto-pilot routine so that it does not stand
-  there, which is left open ([plan](./active/npc-routines.md)).
+- **Npcs choose their routine by persona.** *Stated* (the owner, 2026-12-09): an npc may take a
+  different routine, or invoke an interrupt routine, by its persona: its rank, its role, and some
+  random attributes. Today a routine is found by role, with the cursor on the body, and an
+  interruption resets to the head of the loop the npc is in ([world.md](../docs/explanation/world.md#routines)).
+  *Proposed* MVP, for the owner to keep or strike: a second routine for the freight handler and a
+  rule that picks one of the two for each handler, from an attribute that the npc is made with, which
+  the simulator and the terminal can show.
 - **A host is read from what it carries.** *Stated* (the owner, 2026-12-07): what a host is
   expected to do is learned by watching the others, and from what it carries: a badge or a
   keycard says its role and where it may go, and a role can be looked up at a computer

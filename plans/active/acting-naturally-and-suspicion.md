@@ -249,9 +249,10 @@ makes untrue. What a page says of work that is not built yet is nothing.
    `walks`, `runs`, `charge`, and `hidden` scenarios do not change (`looks-away` does: the npc turned
    away, wary by spread, catches the run from the side); a debt line says that the cone is not
    shown, which is true now and is struck if the playtest can tell why an npc saw.
-10. **Out of role (waits for the routines draft).** The signal the goal is named for: a body
-   that is not doing what its role does, or is not where its role goes. This is not built
-   from today's code, since `RoleOf` is `RoleScientist` for everyone; it is written as one
+10. **Out of role (routines are built: [world.md](../../docs/explanation/world.md#routines)).** The signal the goal is named for: a body
+   that is not doing what its role does, or is not where its role goes. `world.Expectation` says what
+   the role of a body is doing (the stop its cursor is at, and the one after it), and the freight
+   handler is a second role to compare with the scientist; it is written as one
    more row of the table of signals once routines gives two things: what a role is expected to
    be at (a stop and a time) and where it goes, and a badge in the inventory of the body. It
    is listed so that the table of signals in milestone 3 is made a table (a slice of
@@ -305,7 +306,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 - [x] 2026-12-09: A witness of the act.
 - [x] 2026-12-09: It spreads to the near.
 - [x] 2026-12-09: A wary npc sees in a wider cone.
-- [ ] Out of role (waits for the routines draft).
+- [ ] Out of role (routines are built: `world.Expectation`).
 - [x] 2026-12-09: Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -408,7 +409,7 @@ makes untrue. What a page says of work that is not built yet is nothing.
 
 ## What is shared with the other drafts
 
-**From the routines draft I need**, as small as a function the world can call:
+**From the routines, which are built** (`world.Expectation`, `world.InterruptRoutine`, and the held body's cursor: [world.md](../../docs/explanation/world.md#routines)), **I needed**, as small as a function the world can call:
 
 - **What the subject's role expects now.** One read-only call, in `internal/game/world`
   (not in `npc`, which `world` cannot import): for a body with a badge, the places and the

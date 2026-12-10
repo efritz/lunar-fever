@@ -102,3 +102,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The mesh is held to hashes.** A change that is not meant to move the mesh is known not
   to have, without anyone reading triangles. The cost is that a change that is meant to
   has to update each hash by hand, after reading the text behind it.
+- **A routine claims an npc last, and gives way to every other order.** In an update the routine system
+  leaves a fallen npc, a watching one, and an infected one that has no auto-pilot alone; then an
+  interruption holds it off; then an order that was not the routine's (a target it did not give, which is
+  how a click, a test, and the console's `send` say it) breaks the loop; and only then is the step its
+  own. The world has no other owner of an npc's `Target`, so a feature that wants one takes it by the
+  same rule and none needs to know of the routine. An interruption and a broken loop end alike, in a
+  reset to the head of the loop, chosen over going back to the step that was left, which would make an
+  npc late for what the others have gone on with. Which loop it resets to is the head of the one it
+  is in, and a choice of another by persona is not built.
+
