@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -275,29 +276,58 @@ func TestTheBodyThePlayerHoldsGoesOnToTheNextStepWhenItHasStoodAtTheStop(t *test
 	assert.Contains(t, world.RoleListing(ctx)[1], "; you are at b, and then c")
 }
 
-// The handlers of the default level go round their loop: the case leaves the receiving locker, is
-// carried to the hangar, and comes back, over three minutes, and nobody is stuck at a stop that
-// cannot be reached.
+// The handlers of the default level go round their loop for good: each is seen at the locker and at
+// the hangar over and over, and none stands at one place for a minute, which two handlers that
+// found no case to take once did, at the hangar, for as long as the run went on.
 func TestTheHandlersOfTheDefaultLevelGoRoundTheirLoop(t *testing.T) {
 	ctx, manager, _ := populatedDefaultLevel(t)
 	locker := maps.Tile{Row: 25, Col: 41}
 
-	var handlers []*world.RoutineComponent
+	type watch struct {
+		body           *physics.PhysicsComponent
+		region         int
+		changes        int
+		lastMovedAtMs  int64
+		longestStandMs int64
+	}
+
+	var handlers []*watch
 	for _, e := range ctx.NpcCollection.Entities() {
-		if component, ok := ctx.RoutineComponentManager.GetComponent(e); ok {
-			handlers = append(handlers, component)
+		if _, ok := ctx.RoutineComponentManager.GetComponent(e); ok {
+			body, _ := ctx.PhysicsComponentManager.GetComponent(e)
+			handlers = append(handlers, &watch{body: body, region: -1})
 		}
 	}
 	require.Len(t, handlers, 2)
 
+	// The hangar is north of row 22 of the map, and the concourse south of it
+	regionOf := func(w *watch) int {
+		if w.body.Body.Position.Y < 22*constants.TileSize {
+			return 0
+		}
+
+		return 1
+	}
+
 	away := false
-	for elapsed := int64(0); elapsed < 180_000; elapsed += constants.StepMs {
+	for elapsed := int64(0); elapsed < 300_000; elapsed += constants.StepMs {
 		manager.Process(constants.StepMs)
 		away = away || len(ctx.LockerHolds(locker)) == 0
+
+		for _, w := range handlers {
+			if region := regionOf(w); region != w.region {
+				w.region = region
+				w.changes++
+				w.lastMovedAtMs = elapsed
+			}
+
+			w.longestStandMs = max(w.longestStandMs, elapsed-w.lastMovedAtMs)
+		}
 	}
 
 	assert.True(t, away, "the case was out of the locker at some time")
-	for i, handler := range handlers {
-		assert.GreaterOrEqual(t, handler.Taken, int64(3), "handler %d has been through its loop", i)
+	for i, w := range handlers {
+		assert.GreaterOrEqual(t, w.changes, 5, "handler %d went between the hangar and the concourse again and again", i)
+		assert.Less(t, w.longestStandMs, int64(120_000), "handler %d was not in one half of the base for two minutes", i)
 	}
 }

@@ -106,6 +106,12 @@ type RoutineComponent struct {
 	// since it last was sent.
 	Begun bool
 
+	// Retries is how many times the body has been sent to the stop of its step again, short of it.
+	// Told is true once the body has been told the work of a step that is about a kind of object,
+	// which is done where it is to be done.
+	Retries int64
+	Told    bool
+
 	// Broken is true while the loop is broken off by an order that was not the routine's, and
 	// BrokenMs how long the npc has had no target since. InterruptedMs is how long the routine
 	// is held off by an interruption (InterruptRoutine), counted down by the routine system.
@@ -145,6 +151,7 @@ func (c *RoutineComponent) Next(r *Routine) {
 
 	c.Cursor = c.Cursor[:depth+1]
 	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+	c.Retries, c.Told = 0, false
 	c.Taken++
 }
 
@@ -384,6 +391,7 @@ func (c *RoutineComponent) Reset(r *Routine) {
 
 	c.Cursor = c.Cursor[:depth+1]
 	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+	c.Retries, c.Told = 0, false
 	c.Broken, c.BrokenMs, c.InterruptedMs = false, 0, 0
 }
 
@@ -451,6 +459,7 @@ func (c *RoutineComponent) FollowClock(r *Routine, clock int64) bool {
 			c.Cursor[depth] = phase
 			c.Cursor = c.Cursor[:depth+1]
 			c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+			c.Retries, c.Told = 0, false
 			changed = true
 		}
 
@@ -542,6 +551,7 @@ func TakeAutopilot(ctx *World, body entity.Entity) {
 		component.Own = nil
 		component.Cursor = component.Cursor[:0]
 		component.ElapsedMs, component.StepMs, component.RetryMs, component.Begun = 0, 0, 0, false
+		component.Retries, component.Told = 0, false
 		component.Broken, component.BrokenMs, component.InterruptedMs = false, 0, 0
 	}
 }

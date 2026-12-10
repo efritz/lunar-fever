@@ -36,7 +36,7 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 122, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, of the suit, of suspicion, and of routines")
+	assert.Len(t, lines, 123, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of how an npc moves, of the rover door, of the suit, of suspicion, and of routines")
 	assert.Equal(t, "motes.dust_density = 0", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[24])
@@ -48,14 +48,15 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "fixtures.locker_capacity = 8", lines[49])
 	assert.Equal(t, "fixtures.rack_capacity = 4", lines[50])
 	assert.Equal(t, "steering.desired_speed = 0.15", lines[51])
-	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-24])
-	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-22])
-	assert.Equal(t, "suit.oxygen_ms = 120000", lines[len(lines)-21])
-	assert.Equal(t, "suspicion.wary_at = 200", lines[len(lines)-20])
-	assert.Equal(t, "suspicion.fall_per_second = 130", lines[len(lines)-5])
-	assert.Equal(t, "routines.at_stop_radius = 48", lines[len(lines)-4])
-	assert.Equal(t, "routines.give_up_ms = 120000", lines[len(lines)-2])
-	assert.Equal(t, "routines.resume_ms = 3000", lines[len(lines)-1])
+	assert.Equal(t, "destinations.walk_cost = 0.2", lines[len(lines)-25])
+	assert.Equal(t, "rover_door.closing_ms = 1000", lines[len(lines)-23])
+	assert.Equal(t, "suit.oxygen_ms = 120000", lines[len(lines)-22])
+	assert.Equal(t, "suspicion.wary_at = 200", lines[len(lines)-21])
+	assert.Equal(t, "suspicion.fall_per_second = 130", lines[len(lines)-6])
+	assert.Equal(t, "routines.at_stop_radius = 48", lines[len(lines)-5])
+	assert.Equal(t, "routines.give_up_ms = 120000", lines[len(lines)-3])
+	assert.Equal(t, "routines.resume_ms = 3000", lines[len(lines)-2])
+	assert.Equal(t, "routines.settle_retries = 3", lines[len(lines)-1])
 }
 
 func TestTuningCommandsReadAndChangeTheNumbersOfNpcMovement(t *testing.T) {

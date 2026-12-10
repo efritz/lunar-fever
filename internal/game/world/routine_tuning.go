@@ -15,6 +15,11 @@ type RoutineTuning struct {
 	// ResumeMs is how long an npc that was sent elsewhere by an order that was not its routine's
 	// waits, once it has no target again, before its routine resets and it goes on from the head.
 	ResumeMs int64
+
+	// SettleRetries is how many times an npc that has stopped short of its stop is sent to it again
+	// before it settles for where it is, which is the most it can do when another body is standing at
+	// the stop.
+	SettleRetries int64
 }
 
 // DefaultRoutineTuning returns the numbers as they were tuned by hand: a stop is a tile and a
@@ -27,5 +32,7 @@ func DefaultRoutineTuning() RoutineTuning {
 		RetryMs:      1000,
 		GiveUpMs:     120_000,
 		ResumeMs:     3000,
+
+		SettleRetries: 3,
 	}
 }

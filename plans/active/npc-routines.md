@@ -433,6 +433,16 @@ What was decided that the plan did not already say, and why, newest last.
 
 ## Discoveries
 
+- 2026-12-09: **Two handlers stood at the hangar for the whole of a run.** Played, they never left
+  it. A task by kind that found nothing to take was refused with no walk, so a handler with no case
+  ran refused steps and the loop's one walk (to the hangar) in place; the other, which had the case,
+  stopped 64 units short of the hangar stop (outside `AtStopRadius`, 48) because the first stood on
+  it, and waited for `GiveUpMs`. The unit tests had been run with one handler at a time, and the
+  default level's test counted steps and not places. Fixed: a task by kind is walked to like any
+  stop and told at the place, and an npc settles for where it is after `SettleRetries` sendings with no
+  nearer to go. `TestTheHandlersOfTheDefaultLevelGoRoundTheirLoop` now holds that each handler goes
+  between the hangar and the concourse again and again.
+
 - 2026-12-09: The routine system allocated once an npc in each update, since `RoleOf` reads the badge
   through `Inventory.Carried()`, which makes a slice. The component holds the role it was made with
   (`RoutineComponent.KnownRole`). Found by `testing.AllocsPerRun` on the system, 12 for 12 npcs.

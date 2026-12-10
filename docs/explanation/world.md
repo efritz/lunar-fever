@@ -757,7 +757,7 @@ asked of the body the player holds as of an npc. The terminal lists the stops of
 the stop of its step, stands it there for the dwell, and moves its cursor on, a step that cannot be
 taken being tried again and then given up ([navigation.md](./navigation.md)). It is added after the
 suspicion system and before the npcs move. `Tuning.Routines` holds `AtStopRadius` (48 units), `RetryMs`
-(1 second), `GiveUpMs` (2 minutes), and `ResumeMs` (3 seconds). An npc is never late: nothing but its own steps moves its
+(1 second), `GiveUpMs` (2 minutes), and `ResumeMs` (3 seconds), and `SettleRetries` (3). An npc is never late: nothing but its own steps moves its
 cursor, but for the clock, which a **schedule** reads: a routine whose steps are all phases holds
 each for its `SpanMs` of the clock and goes round (`RoutineComponent.FollowClock`, each update, at
 every level of nesting), and an npc whose phase has changed is begun afresh at the head of the new

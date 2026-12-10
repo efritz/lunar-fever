@@ -146,9 +146,26 @@ func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *wo
 	middle := maps.TileCenter(stop.Tile.Row, stop.Tile.Col)
 
 	if stop.Task != nil {
-		s.work(npc, keep, routine, path, stop, elapsedMs)
+		s.work(npc, keep, routine, path, stop, position, elapsedMs)
 		return
 	}
+
+	if !s.approach(keep, routine, path, position, middle, elapsedMs) {
+		return
+	}
+
+	routine.ElapsedMs += elapsedMs
+	if routine.ElapsedMs >= stop.DwellMs {
+		routine.Next(keep)
+	}
+}
+
+// approach takes an npc toward the middle of the stop of its step, and returns true once it is at
+// the stop: it has stopped within AtStopRadius of the middle, or has stopped short of it,
+// where another body is standing, and has been sent there again SettleRetries times with no nearer
+// to go. A step that has taken GiveUpMs is given up, which is not an arrival.
+func (s *routineSystem) approach(keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, position, middle math.Vector, elapsedMs int64) bool {
+	tuning := &s.Tuning.Routines
 
 	if !routine.Begun {
 		routine.Begun = true
@@ -158,27 +175,31 @@ func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *wo
 	routine.StepMs += elapsedMs
 
 	if path.Target == nil && position.Sub(middle).Len() <= tuning.AtStopRadius {
-		routine.ElapsedMs += elapsedMs
-		if routine.ElapsedMs >= stop.DwellMs {
-			routine.Next(keep)
-		}
-
-		return
+		return true
 	}
 
 	if routine.StepMs >= tuning.GiveUpMs {
 		routine.Next(keep)
-		return
+		return false
 	}
 
-	// The npc has stopped short of the stop, which it could not get nearer to: try again
+	// The npc has stopped short of the stop, which it could not get nearer to: try again, and
+	// settle for where it is when that is the most it can do
 	if path.Target == nil {
 		routine.RetryMs += elapsedMs
 		if routine.RetryMs >= tuning.RetryMs {
 			routine.RetryMs = 0
+
+			routine.Retries++
+			if routine.Retries >= tuning.SettleRetries {
+				return true
+			}
+
 			s.send(routine, path, position, middle)
 		}
 	}
+
+	return false
 }
 
 // work takes an npc through a step that is work at a thing: it is told to do it (Tell), which has it
@@ -187,8 +208,20 @@ func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *wo
 // the dwell and goes on, so a handler that finds the locker empty is not stuck at it. An order that
 // the npc was taken from (it was sent elsewhere) is told again once it has no target, every
 // RetryMs, and the step is given up after GiveUpMs, as any other.
-func (s *routineSystem) work(npc entity.Entity, keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, stop world.Stop, elapsedMs int64) {
+func (s *routineSystem) work(npc entity.Entity, keep *world.Routine, routine *world.RoutineComponent, path *PathfindingComponent, stop world.Stop, position math.Vector, elapsedMs int64) {
 	tuning := &s.Tuning.Routines
+
+	// A task that is about a kind of object is walked to first and asked of at the place, where
+	// what is there to take or to put in is known, so that a body with nothing to do there still
+	// goes
+	if stop.Task.ByKind && !routine.Told {
+		if s.approach(keep, routine, path, position, maps.TileCenter(stop.Tile.Row, stop.Tile.Col), elapsedMs) {
+			routine.Told = true
+			s.tell(npc, stop)
+		}
+
+		return
+	}
 
 	if !routine.Begun {
 		routine.Begun = true
