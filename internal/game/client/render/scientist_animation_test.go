@@ -266,3 +266,17 @@ func TestTheDriversOfRoversAreTheScientistsThatAreNotSeen(t *testing.T) {
 	_, driving := world.Driving(ctx.World, player)
 	assert.True(t, driving, "which is who world.Driving says")
 }
+
+func TestAHandlerIsDrawnInItsRolesColorWhetherOrNotItIsInfected(t *testing.T) {
+	assert.Equal(t, rendering.White, tintOf(world.RoleScientist, false), "the scientist's is none")
+	assert.Equal(t, infectedTint, tintOf(world.RoleScientist, true))
+
+	handler := tintOf(world.RoleFreightHandler, false)
+	assert.NotEqual(t, rendering.White, handler)
+	assert.Greater(t, handler.R, handler.B, "warm")
+
+	infected := tintOf(world.RoleFreightHandler, true)
+	assert.NotEqual(t, infectedTint, infected, "an infected handler is not an infected scientist")
+	assert.NotEqual(t, handler, infected, "nor an uninfected handler")
+	assert.Greater(t, infected.G, infected.R, "and is still green")
+}

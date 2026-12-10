@@ -561,3 +561,19 @@ func (w *World) heldAt(role Role) (Expected, bool) {
 
 	return Expectation(w, held)
 }
+
+// RoleKept returns the role of a scientist that keeps a routine (which every npc of a role other than
+// the scientist's does), without reading its badge, which makes a slice: a drawing asks it for
+// each scientist in each frame. A scientist with no routine component is the scientist's.
+func RoleKept(ctx *World, scientist entity.Entity) Role {
+	component, ok := ctx.RoutineComponentManager.GetComponent(scientist)
+	switch {
+	case !ok:
+		return RoleScientist
+	case component.KnownRole:
+		return component.Role
+	default:
+		role, _ := RoleOf(ctx, scientist)
+		return role
+	}
+}

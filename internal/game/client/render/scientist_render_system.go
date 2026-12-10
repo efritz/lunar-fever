@@ -17,6 +17,34 @@ import (
 // green, which is a placeholder for how the hive mind is to look.
 var infectedTint = rendering.Color{R: 0.55, G: 1, B: 0.5, A: 1}
 
+// roleTint is the color a scientist of a role is drawn in, in place of white: the scientist's is
+// none, and a freight handler's is a warm orange, a placeholder for a uniform. An infected scientist
+// is drawn in the green of infection, drawn toward its role's color so that the role is seen still.
+func roleTint(role world.Role) rendering.Color {
+	switch role {
+	case world.RoleFreightHandler:
+		return rendering.Color{R: 1, G: 0.68, B: 0.3, A: 1}
+	default:
+		return rendering.White
+	}
+}
+
+// tintOf returns the color that a scientist of a role is drawn in.
+func tintOf(role world.Role, infected bool) rendering.Color {
+	tint := roleTint(role)
+	if !infected {
+		return tint
+	}
+
+	const toward = 0.4
+	return rendering.Color{
+		R: infectedTint.R + (tint.R-1)*toward,
+		G: infectedTint.G + (tint.G-1)*toward,
+		B: infectedTint.B + (tint.B-1)*toward,
+		A: 1,
+	}
+}
+
 // scientistRenderSystem draws every scientist where its body is. Which frame each is drawn
 // with is up to its scientistAnimation.
 type scientistRenderSystem struct {
@@ -99,10 +127,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 	animation := s.animation(entity)
 
-	tint := rendering.White
-	if s.Infected(entity) {
-		tint = infectedTint
-	}
+	tint := tintOf(world.RoleKept(s.World, entity), s.Infected(entity))
 
 	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over

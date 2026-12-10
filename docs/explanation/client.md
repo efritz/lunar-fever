@@ -334,6 +334,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   second, and eight times a second in the last second of its fuse. The blink is worked
   out from the fuse that is left and not from the time as it passed, so it slows with the
   fuse while the radial menu is open ([world.md](./world.md#charges)).
+- **A scientist is drawn in the color of its role** (`render/scientist_render_system.go`, `roleTint`): white for the scientist, a warm orange for a freight handler, which is a placeholder for a uniform. An infected scientist is the green of infection, drawn a little toward its role's color, so that an infected handler is a yellower green than an infected scientist. The role is read from the routine component (`world.RoleKept`), and not from the badge, which allocates.
 - The images of a scientist's body have no head in them: the head is drawn over the body.
   The neck moves up the image as the body falls, so each frame of the fall has its own head
   and place for it (`fallenHead` in `render/scientist_animation.go`). A new fall animation
