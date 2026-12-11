@@ -24,18 +24,6 @@ func stillDust() *worldtest.Scene {
 	return worldtest.NewScene(maps.NewTestMap(), world.WithTuning(tuning))
 }
 
-// motesInRoom counts the motes in the tiles of a room.
-func motesInRoom(ctx *world.World, room int) int {
-	n := 0
-	for _, mote := range ctx.Motes.All() {
-		if tile := maps.TileAt(mote.Pos); int(ctx.Rooms.At(tile.Row, tile.Col)) == room {
-			n++
-		}
-	}
-
-	return n
-}
-
 // A robot that sweeps room A takes up the motes, dust and poison, that lie in its path, and leaves
 // those that are out of its reach. Motes push no body, so a robot goes the same way with motes as
 // without: the path is that of a run with none, and motes are put down on it at the start of a
