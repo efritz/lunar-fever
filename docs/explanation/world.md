@@ -828,9 +828,12 @@ only a schedule reads. A routine holds phases or stops and not both.
   routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
   **Once it is in the room it plans the sweep** (`world.Sweep`) from where it came in and keeps that
   as its routine (`RoutineComponent.Own`, as the auto-pilot is): a stop ("sweep", no dwell) at each
-  end of each run of each row of the room, the rows taken from the nearer of its top and bottom and
-  alternating in direction, a run being the tiles of a row side by side that no fixture covers with no
-  wall between them. When it has taken as many steps as the sweep has, the room is cleaned
+  end of each run of the room, a run being the tiles of a row side by side that no fixture covers with
+  no wall between them. It begins at the end of a run of the top or bottom row nearest where it is (a
+  corner), and takes each next the run whose nearer end is nearest the end of the last, from that end
+  (of two as near, the lower row, then column): in an open room that is the next row back the other
+  way, and a room of parts apart, such as a hall with corridors that open into it, is finished a part at
+  a time. When it has taken as many steps as the sweep has, the room is cleaned
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.

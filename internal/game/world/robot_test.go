@@ -35,23 +35,23 @@ func TestTheSweepOfARoomGoesBackAndForthFromTheNearestCorner(t *testing.T) {
 	}, tilesOf(sweep))
 }
 
-// Room C of the test map takes in the two corridors that open into it with no door. Its sweep
-// goes down from the top, where the corridors are a tile each in a row, and a wall across a row
-// (the stub east of (9, 6) and (10, 6)) breaks the row into two runs, each swept end to end in the
-// direction of the row.
-func TestTheSweepOfARoomBreaksARowAtAWall(t *testing.T) {
+// Room C of the test map takes in the two corridors that open into it with no door. A wall across
+// two rows (the stub east of (9, 6) and (10, 6)) breaks each into two runs. The sweep from near the
+// top left of the hall begins at its bottom left corner, nearer than the top of the corridors, goes
+// back and forth up the hall, finishes the part west of the stub and the corridor to room A above it,
+// and then the part east of the stub and the corridor to room B.
+func TestTheSweepOfARoomBreaksARowAtAWallAndFinishesOnePartBeforeTheNext(t *testing.T) {
 	ctx := newTestScene().ctx
 
 	sweep, ok := Sweep(ctx, ctx.Rooms.At(11, 5), maps.TileCenter(9, 3))
 	require.True(t, ok)
 
 	assert.Equal(t, []maps.Tile{
-		{Row: 6, Col: 2}, {Row: 6, Col: 8},
-		{Row: 7, Col: 8}, {Row: 7, Col: 2},
-		{Row: 8, Col: 2}, {Row: 8, Col: 3}, {Row: 8, Col: 8},
-		{Row: 9, Col: 10}, {Row: 9, Col: 7}, {Row: 9, Col: 6}, {Row: 9, Col: 3},
-		{Row: 10, Col: 3}, {Row: 10, Col: 6}, {Row: 10, Col: 7}, {Row: 10, Col: 10},
-		{Row: 11, Col: 10}, {Row: 11, Col: 3},
 		{Row: 12, Col: 3}, {Row: 12, Col: 10},
+		{Row: 11, Col: 10}, {Row: 11, Col: 3},
+		{Row: 10, Col: 3}, {Row: 10, Col: 6}, {Row: 9, Col: 6}, {Row: 9, Col: 3},
+		{Row: 8, Col: 3}, {Row: 8, Col: 2}, {Row: 7, Col: 2}, {Row: 6, Col: 2},
+		{Row: 9, Col: 7}, {Row: 9, Col: 10}, {Row: 10, Col: 10}, {Row: 10, Col: 7},
+		{Row: 8, Col: 8}, {Row: 7, Col: 8}, {Row: 6, Col: 8},
 	}, tilesOf(sweep))
 }

@@ -90,12 +90,16 @@ func (w *World) IsAirLockRoom(room rooms.ID) bool {
 // only the end of a run of floor it cleans on its way.
 const sweepDwellMs = 0
 
-// Sweep returns the routine that cleans a room in a back-and-forth grid, from the corner of the
-// room nearest a point: a stop at each end of each run of floor of each row of the room, the
-// rows taken from the nearer of its top and bottom, alternating in direction. A run is the tiles
-// of a row side by side that hold an item (no fixture covers them) with no wall between them,
-// so that a robot cleans a run in a straight line and goes round what breaks one. It returns
-// false for a room with no such tile.
+// Sweep returns the routine that cleans a room in a back-and-forth grid, from where a robot is: a
+// stop at each end of each run of floor of the room. A run is the tiles of a row side by side that
+// hold an item (no fixture covers them) with no wall between them, so that a robot cleans a run in a
+// straight line and goes round what breaks one. The runs are taken one after another, each the one
+// whose nearer end is nearest the end of the last (of two as near, the one of the lower row, and then
+// column) and from that end, beginning with the end of a run of the top or the bottom row that is
+// nearest the point, which is a corner of the room. In an open room that is the
+// next row from the end the last finished at, so the rows alternate in direction; where a room has
+// parts that are apart (a corridor that opens into it) one part is finished before the next. It
+// returns false for a room with no such tile.
 func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
 	type run struct{ row, first, last int }
 
@@ -122,64 +126,50 @@ func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
 		return Routine{}, false
 	}
 
-	// From the nearer of the top and the bottom, and along the first row from its nearer end
-	start := maps.TileAt(from)
-	downward := start.Row-runs[0].row <= runs[len(runs)-1].row-start.Row
-	if !downward {
-		slices.Reverse(runs)
+	stop := func(row, col int) Step {
+		return Step{Stop: Stop{Name: "sweep", Tile: maps.Tile{Row: row, Col: col}, DwellMs: sweepDwellMs}}
 	}
 
-	firstRow := runs[0].row
-	rightward := true
-	for _, r := range runs {
-		if r.row != firstRow {
-			break
-		}
-		if absInt(start.Col-r.first) > absInt(start.Col-r.last) {
-			rightward = false
-		}
-	}
+	// The first run is of the top or the bottom row, so that a robot begins in a corner
+	top, bottom := runs[0].row, runs[len(runs)-1].row
 
 	routine := Routine{}
-	for i := 0; i < len(runs); {
-		// The runs of one row, in the direction of the row
-		j := i
-		for j < len(runs) && runs[j].row == runs[i].row {
-			j++
-		}
-
-		row := slices.Clone(runs[i:j])
-		slices.SortFunc(row, func(a, b run) int { return a.first - b.first })
-		if !rightward {
-			slices.Reverse(row)
-		}
-
-		for _, r := range row {
-			first, last := r.first, r.last
-			if !rightward {
-				first, last = last, first
+	at := from
+	for len(runs) > 0 {
+		// The runs are in the order of their rows and columns, so the first of two as near is kept
+		best, fromFirst, bestDistance := 0, true, float32(-1)
+		for i, r := range runs {
+			if len(routine.Steps) == 0 && r.row != top && r.row != bottom {
+				continue
 			}
 
-			routine.Steps = append(routine.Steps, Step{Stop: Stop{Name: "sweep", Tile: maps.Tile{Row: r.row, Col: first}, DwellMs: sweepDwellMs}})
-			if last != first {
-				routine.Steps = append(routine.Steps, Step{Stop: Stop{Name: "sweep", Tile: maps.Tile{Row: r.row, Col: last}, DwellMs: sweepDwellMs}})
+			for _, end := range []struct {
+				col   int
+				first bool
+			}{{r.first, true}, {r.last, false}} {
+				if distance := maps.TileCenter(r.row, end.col).Sub(at).Len(); bestDistance < 0 || distance < bestDistance {
+					best, fromFirst, bestDistance = i, end.first, distance
+				}
 			}
 		}
 
-		rightward = !rightward
-		i = j
+		r := runs[best]
+		runs = slices.Delete(runs, best, best+1)
+
+		begin, end := r.first, r.last
+		if !fromFirst {
+			begin, end = end, begin
+		}
+
+		routine.Steps = append(routine.Steps, stop(r.row, begin))
+		if end != begin {
+			routine.Steps = append(routine.Steps, stop(r.row, end))
+		}
+
+		at = maps.TileCenter(r.row, end)
 	}
 
 	return routine, true
-}
-
-// absInt returns the size of a whole number.
-func absInt(n int) int {
-	if n < 0 {
-		return -n
-	}
-
-	return n
 }
 
 // NearestTile returns the tile of a room nearest a point that holds an item, which is where a
