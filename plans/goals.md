@@ -131,8 +131,9 @@ so that the player who goes unseen and the player who does not both have a game.
 - **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
   suspicious npc keeps its distance, so the three seconds that an infection takes, kept in reach of it, are
   not had, and a lower suspicion lets the fever near again. *Stated* (the owner, 2026-12-10): a
-  watcher backs away, and a suspicious npc actively avoids the body; and anyone kept within reach
-  long enough is infected, suspicious or not, with no refusal and no slower infection. A suspicious npc may also turn on a host that it
+  suspicious npc reacts (it runs, calls for help, or sounds an alarm, each tagged as a reaction),
+  and a watcher acts to avoid or otherwise thwart the infected; and anyone kept within reach long
+  enough is infected, suspicious or not, with no refusal and no slower infection. A suspicious npc may also turn on a host that it
   knows is infected, whoever controls it, so the player has to look for clues they left. MVP: an
   npc that has seen an infected body in the act tells those near it.
 - **The fever can knock a human down.** *Stated* (the owner, 2026-12-10): a way to strike, knock
