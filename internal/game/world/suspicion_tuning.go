@@ -45,11 +45,13 @@ type SuspicionTuning struct {
 	// RunningPerSecond and ChargePerSecond are the points an npc that sees the body gains in a
 	// second while it runs, and while it carries a charge. InfectingPerSecond is what an npc that
 	// sees the body infect someone gains, other than the one being infected. FallPerSecond is what it loses in a
-	// second when it sees neither.
-	RunningPerSecond   int64
-	ChargePerSecond    int64
-	InfectingPerSecond int64
-	FallPerSecond      int64
+	// second when it sees neither. OutOfPlacePerSecond is what an npc gains in a second while it sees
+	// the body out of the place of the role its badge names (isOutOfPlace).
+	RunningPerSecond    int64
+	ChargePerSecond     int64
+	InfectingPerSecond  int64
+	OutOfPlacePerSecond int64
+	FallPerSecond       int64
 }
 
 // SuspicionMax is the most suspicion an npc has, in points.
@@ -77,9 +79,10 @@ func DefaultSuspicionTuning() SuspicionTuning {
 
 		RunningSpeed: 0.3,
 
-		RunningPerSecond:   200,
-		ChargePerSecond:    400,
-		InfectingPerSecond: 400,
-		FallPerSecond:      130,
+		RunningPerSecond:    200,
+		ChargePerSecond:     400,
+		InfectingPerSecond:  400,
+		OutOfPlacePerSecond: 150,
+		FallPerSecond:       130,
 	}
 }

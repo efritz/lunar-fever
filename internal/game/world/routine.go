@@ -439,17 +439,7 @@ func (c *RoutineComponent) FollowClock(r *Routine, clock int64) bool {
 	changed := false
 
 	for steps[0].IsPhase() {
-		var period int64
-		for _, step := range steps {
-			period += step.SpanMs
-		}
-
-		at := offset % period
-		phase := 0
-		for at >= steps[phase].SpanMs {
-			at -= steps[phase].SpanMs
-			phase++
-		}
+		phase, at := phaseAt(steps, offset)
 
 		if depth >= len(c.Cursor) {
 			c.Cursor = append(c.Cursor, 0)
@@ -467,6 +457,38 @@ func (c *RoutineComponent) FollowClock(r *Routine, clock int64) bool {
 	}
 
 	return changed
+}
+
+// phaseAt returns the phase of the steps of a schedule that a time of its loop is in, and how far
+// into that phase the time is. Each phase holds for its span, and the loop goes round when the last
+// is done.
+func phaseAt(steps []Step, offset int64) (int, int64) {
+	var period int64
+	for _, step := range steps {
+		period += step.SpanMs
+	}
+
+	at := offset % period
+	phase := 0
+	for at >= steps[phase].SpanMs {
+		at -= steps[phase].SpanMs
+		phase++
+	}
+
+	return phase, at
+}
+
+// LoopAt returns the steps of the loop of stops that a routine holds at a time of the clock: its own
+// steps, or, for a schedule, those of the phase the clock is at, at each level. It is where a role
+// goes at that time, whoever keeps it and wherever their cursor is.
+func (r *Routine) LoopAt(clock int64) []Step {
+	steps, offset := r.Steps, clock
+	for steps[0].IsPhase() {
+		phase, at := phaseAt(steps, offset)
+		steps, offset = steps[phase].Routine.Steps, at
+	}
+
+	return steps
 }
 
 // RoutineFor returns the routine that a body keeps: its own, if it was given one, and otherwise the

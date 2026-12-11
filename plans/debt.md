@@ -31,14 +31,19 @@ already known about it, and add to it when a plan finishes with something left.
 ## Suspicion
 
 What the suspicion MVP leaves open. The topic document is
-[explanation/world.md](../docs/explanation/world.md#suspicion), and the plan that is still
-building it is [acting-naturally-and-suspicion.md](./active/acting-naturally-and-suspicion.md).
+[explanation/world.md](../docs/explanation/world.md#suspicion).
 
 - The ring over a wary npc is small and faint, in placeholder colors, and was read once in a
   screenshot. `render/suspicion_render_system.go`
-- The numbers of `Tuning.Suspicion` (four seconds of running or two of carrying a charge to
-  watch, six to calm, and the spread of 100 a second to a cap of 400, which I chose) are the plan's recommendations or chosen, not tuned by playing, and nobody has
+- The numbers of `Tuning.Suspicion` (four seconds of running, two of carrying a charge, or five and a third out of place to
+  watch, six to calm, and the spread of 100 a second to a cap of 400) are chosen, not tuned by playing, and nobody has
   played it to see whether the cause of a stopped npc can be told.
+- No room says who may enter it, so a body with no badge, or with the badge of a role that may not
+  go there, is not suspected for being in a room that needs one; out of place is only a room that no
+  stop of the role's routine is in, and a keycard names no place. [explanation/world.md](../docs/explanation/world.md#suspicion)
+- A routine whose stops are not in every room walked through between them makes those rooms out of
+  place for its role (`isOutOfPlace`, `Routine.LoopAt`); the freight handler's two rooms, the
+  concourse and the hangar, open on each other. [explanation/world.md](../docs/explanation/world.md#decisions)
 - Only the controlled body is a subject. A body the player leaves keeps the level it had as an npc
   (the first body they held has none), and an infected host left alone is seen by nobody as
   strange. [explanation/world.md](../docs/explanation/world.md#suspicion)

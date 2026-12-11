@@ -127,3 +127,19 @@ func TestAnInfectionBehindAWallIsNotWitnessed(t *testing.T) {
 	require.Len(t, result.Infections, 1)
 	assert.Zero(t, recordOf(t, result, "witness").PeakPoints)
 }
+
+func TestAHandlerOutOfThePlaceOfItsRoleIsWatchedAtTheRateOfIt(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-out-of-place"))
+	tuning := world.DefaultTuning().Suspicion
+
+	record := recordOf(t, result, "npc")
+	assert.InDelta(t, tuning.WatchAt*1000/tuning.OutOfPlacePerSecond, record.WatchAtMs, 50)
+}
+
+func TestAHandlerWhereItsRoleGoesRaisesNothing(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-in-place"))
+
+	record := recordOf(t, result, "npc")
+	assert.Zero(t, record.PeakPoints)
+	assert.Equal(t, int64(-1), record.WatchAtMs)
+}

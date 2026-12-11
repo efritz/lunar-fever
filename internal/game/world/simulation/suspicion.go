@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 )
 
 // suspicionWatch notes how suspicious each npc of a run gets: its peak, and the update it begins
@@ -64,6 +65,15 @@ func (w *suspicionWatch) records() []SuspicionRecord {
 	}
 
 	return records
+}
+
+// handlerRoutine returns a routine of the freight handler between two stops in a column of the
+// test map: of room A for a column up to 5, and of room B past it.
+func handlerRoutine(col int) world.Routine {
+	return world.Routine{Role: world.RoleFreightHandler, Steps: []world.Step{
+		{Stop: world.Stop{Name: "one", Tile: maps.Tile{Row: 1, Col: col}, DwellMs: 1000}},
+		{Stop: world.Stop{Name: "two", Tile: maps.Tile{Row: 5, Col: col}, DwellMs: 1000}},
+	}}
 }
 
 // SuspicionScenarios returns the scenarios in which a scripted body that is infected, and stands
@@ -138,6 +148,21 @@ func SuspicionScenarios() []Scenario {
 				{Name: "carrier", Start: maps.TileCenter(2, 2), Scripted: true, Carrier: true, Infects: "npc"},
 				{Name: "witness", Start: maps.TileCenter(3, 2)},
 			},
+		},
+
+		// The carrier walks past the npc with the badge of a freight handler, whose routine goes to
+		// room B only: it is out of place in room A, and is watched for it
+		{
+			Name: "suspicion-out-of-place", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Base:   level.Level{Routines: []world.Routine{handlerRoutine(8)}},
+			Others: []Actor{carrier("carrier", 3, 5, Actor{Role: world.RoleFreightHandler})},
+		},
+
+		// The same, with the routine going to room A: the handler is where its role goes
+		{
+			Name: "suspicion-in-place", Start: maps.TileCenter(5, 3), DurationMs: 30000,
+			Base:   level.Level{Routines: []world.Routine{handlerRoutine(3)}},
+			Others: []Actor{carrier("carrier", 3, 5, Actor{Role: world.RoleFreightHandler})},
 		},
 
 		// Two npcs see a run, and one of them is turned the other way

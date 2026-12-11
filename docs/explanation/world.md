@@ -368,11 +368,11 @@ in the bays of the garage ([the default level](#the-default-level)).
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
   it falls to before it goes on, `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
-  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), and `FallPerSecond` (130), and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
+  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
   `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the
-  wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) **carrying a charge**, or **infecting** (the infection under way, `World.Infecting`, is the subject's), and a signal
+  wheel of the rover or carried by a burst of air, and faster than `RunningSpeed`) **carrying a charge**, **infecting** (the infection under way, `World.Infecting`, is the subject's), or **out of place** (`isOutOfPlace`: the role its badge names keeps a routine, and no stop of the loop that routine holds at this time of the clock, `Routine.LoopAt`, is in the room the body stands in; it is read from the badge, the clock, and the room, which any npc can know, and not from the body's own cursor, so a badge picked up is read as the body's role, and a body with no badge or of the scientist's role, which keeps no routine, is out of place nowhere), and a signal
   that is shown adds its rate. The scientist being infected is exempt from the last: it is being infected, and an npc that is infected is no observer from then on. Only if one is shown does each npc ask whether it sees the body
   (`World.Sees`, with `SightReach` and the cone: `SightHalfAngle`, or `WarySightHalfAngle` for an npc that began the update at or above `WaryAt`, since a wary npc is alert and looks around); a **witness** gains the sum of the
   rates in points per second times the milliseconds of the update, and an npc that is not a
@@ -395,7 +395,7 @@ in the bays of the garage ([the default level](#the-default-level)).
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
   npc movement system's ([navigation.md](./navigation.md)): it stands and faces the body. `NpcAlerted` is
-  announced when it begins, with the `Cause`: the signal that raised the level the most in the update that took it to `WatchAt` (`CauseRunning`, `CauseCharge`, `CauseInfecting`, or `CauseNone` for a level that was set) ([events and topics](../reference/events-and-topics.md)).
+  announced when it begins, with the `Cause`: the signal that raised the level the most in the update that took it to `WatchAt` (`CauseRunning`, `CauseCharge`, `CauseInfecting`, `CauseOutOfPlace`, or `CauseNone` for a level that was set) ([events and topics](../reference/events-and-topics.md)).
 - The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
   says it ([client.md](./client.md#the-debug-overlay)).
 
@@ -1066,3 +1066,30 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   refusal is the answer at the place. Chosen over refusing with no walk, which kept a handler with no
   case at one stop for good.
 
+- **Suspicion is held by the observer, of whoever is controlled, and not by a body.** Chosen over a
+  number on the body, which would go with it through a switch and show the player's trick of becoming
+  another body as a body that is suspected, and over a level for each pair of observer and subject,
+  which costs memory in the square of the crowd. It costs that a body the player leaves behind is
+  suspected by nobody, and that the only subject is the controlled body, so the cost is one look for
+  each observer.
+- **Suspicion is integers in the order of the collection, with no random source.** A float summed
+  from rates over a variable step is not the same at 8 ms and at 16 ms, and a thousandth of a point
+  per millisecond is.
+- **The first answer of an npc is to stop and watch.** Chosen over running, calling out, or fighting
+  on a first sighting, which would punish being seen before the player has learned what is seen, and
+  over refusing the player anything: the levels fall on their own, so stealth and force both stay
+  ways to play. It costs that a watcher that stands is easier to infect.
+- **Humans learn that a body is infected by seeing it infect, not by its tint.** The green is for the
+  player to read the world.
+- **Spread replaces the fall, and a sighting comes before a spread.** With the fall applied beside
+  spread, a spread slower than `FallPerSecond` would do nothing, and the number would not mean what it
+  says.
+- **A signal is a test of the subject alone**, worked out once for the update, so that the look
+  through the walls is made only when one is shown. A signal that needs the observer (a body out of
+  place for what one npc knows) would be a second kind of row.
+- **Out of place is read from the badge, the clock, and the room, not from the body's cursor.** An npc
+  knows the role a badge names and where that role goes at this time, and does not know where the
+  body is in its own loop. Chosen over a body away from the stop of its own step, which would make a
+  handler between two stops suspect and could not be read from outside. It costs that a body is in
+  place anywhere in a room of any stop of the loop, and that a routine whose stops do not name the
+  rooms walked through between them makes those rooms out of place for its role.

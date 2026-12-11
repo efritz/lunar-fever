@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist the player chooses
 from the menu, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
-other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). The game is won when every living
+other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). A human who sees the player's body run, carry a charge, infect, or stand where the role on its badge does not go grows suspicious, stops, and watches it, and makes those near it wary ([world.md](../docs/explanation/world.md#suspicion)). The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
 ([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
@@ -81,12 +81,11 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
 | Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
-| Acting naturally, and suspicion               | Nothing.                                                                                                                                                                             | [draft](./active/acting-naturally-and-suspicion.md)                                 |
 | An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
-| Suspicion makes infecting harder              | Suspicion.                                                                                                                                                                           | [draft](./active/suspicion-makes-infecting-harder.md)                               |
-| The base answers                              | Suspicion. An answer with an air lock: nothing, its doors are operated.                                                                                      | none yet                                                                            |
-| The humans can kill the player's bodies       | Suspicion.                                                                                                                                                                           | none yet                                                                            |
-| A first shift to play through                 | Suspicion, and the group of bodies.                                                                                                                                        | none yet                                                                            |
+| Suspicion makes infecting harder              | Nothing.                                                                                                                                                                           | [draft](./active/suspicion-makes-infecting-harder.md)                               |
+| The base answers                              | Nothing.                                                                                      | none yet                                                                            |
+| The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -121,14 +120,6 @@ so that the player who goes unseen and the player who does not both have a game.
   role, seen in the inventory of the host the player holds, and a terminal that lists the roles
   of the base and where each goes. *Inferred*, 2026-12-07: a badge is also a signal for
   suspicion, since a body without the badge of a place it is in is out of place.
-- **Acting naturally, and suspicion.** Suspicion is a number that each npc keeps. It is raised
-  by what is out of place for the role it can read off a body (its uniform and what it carries,
-  and whether it is somewhere the role goes: running, carrying a charge, a door forced, an
-  infected body), and falls when the npc sees nothing wrong. It can spread to the npcs that
-  are close to the one who is suspicious, coworkers and those near it. MVP: one npc, two
-  signals, a number the player can see, and an npc that stops and watches when it is high; the
-  spread comes after it works for one. Running and carrying a charge need no role, so the MVP
-  waits for nothing.
 - **An infected host left alone grows strange.** The longer an infected npc goes without the
   player's attention, the further its behavior drifts from its role, and the more of what it
   does is noticed by the npcs near it. Attention comes in scales that put a host back toward a

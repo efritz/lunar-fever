@@ -3,6 +3,7 @@ package world
 import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // Cause is what an npc saw that made it begin to watch: the signal that raised its suspicion the
@@ -15,11 +16,13 @@ const (
 	// suspect).
 	CauseNone Cause = iota
 
-	// CauseRunning is a body that ran, CauseCharge one that carried a charge, and CauseInfecting
-	// one that was seen to infect someone.
+	// CauseRunning is a body that ran, CauseCharge one that carried a charge, CauseInfecting
+	// one that was seen to infect someone, and CauseOutOfPlace one that was where its role does not
+	// go.
 	CauseRunning
 	CauseCharge
 	CauseInfecting
+	CauseOutOfPlace
 )
 
 // NpcAlertedEvent says that an npc has begun to watch the body the player controls: its
@@ -74,6 +77,43 @@ var signals = []signal{
 		cause:     CauseInfecting,
 		exempt:    isInfectionTarget,
 	},
+	{
+		name:      "out of place",
+		shown:     isOutOfPlace,
+		perSecond: func(t *SuspicionTuning) int64 { return t.OutOfPlacePerSecond },
+		cause:     CauseOutOfPlace,
+	},
+}
+
+// isOutOfPlace returns true if a body is in a room that the role its badge names does not go to now:
+// none of the stops of the loop that the role's routine holds at this time of the clock is in it. It
+// is read from what any npc can know (the badge, the clock, and the room) and not from where the body
+// is in its own loop, so a badge that is not the body's own is read as the body's role. A body with no
+// badge, or of a role that keeps no routine (the scientist's), is out of place nowhere.
+func isOutOfPlace(ctx *World, subject entity.Entity) bool {
+	role, ok := RoleOf(ctx, subject)
+	if !ok {
+		return false
+	}
+
+	routine, ok := ctx.RoutineOf(role)
+	if !ok {
+		return false
+	}
+
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(subject)
+	if !ok {
+		return false
+	}
+
+	room := ctx.Rooms.AtPoint(physicsComponent.Body.Position)
+	for _, step := range routine.LoopAt(ctx.Clock()) {
+		if room != rooms.Outside && ctx.Rooms.At(step.Stop.Tile.Row, step.Stop.Tile.Col) == room {
+			return false
+		}
+	}
+
+	return true
 }
 
 // isInfecting returns true while the subject is infecting someone: the infection that is under way

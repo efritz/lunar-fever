@@ -1,8 +1,8 @@
 # Suspicion makes infecting harder: a watcher keeps out of reach
 
 For: the feature "Suspicion makes infecting harder" in [goals.md](../goals.md). The owner asked
-for it to be specced (2026-12-09), after the suspicion MVP in
-[acting-naturally-and-suspicion.md](./acting-naturally-and-suspicion.md).
+for it to be specced (2026-12-09), after the suspicion MVP
+([world.md](../../docs/explanation/world.md#suspicion)).
 
 **This is a draft, written ahead** ([README.md](../README.md#what-gets-a-plan)). It names code
 as it is on `main` on 2026-12-09, and is read against the code again before its first

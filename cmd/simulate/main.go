@@ -44,7 +44,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	fixed := flags.Bool("fixed", true, "run the fixed scenarios on the built-in test map")
 	breach := flags.Bool("breach", false, "run the scenarios in which a wall or door of the built-in test map is breached; not with -map")
 	infect := flags.Bool("infect", false, "run the scenarios in which an infected body infects the scientists near it, in the built-in test map; not with -map")
-	suspicion := flags.Bool("suspicion", false, "run the scenarios in which an infected body walks, runs, or carries a charge in front of npcs that watch it, in the built-in test map; not with -map")
+	suspicion := flags.Bool("suspicion", false, "run the scenarios in which an infected body walks, runs, carries a charge, or is out of the place of its role in front of npcs that watch it, in the built-in test map; not with -map")
 	poison := flags.Bool("poison", false, "run the scenarios in which poison is released in the built-in test map; not with -map")
 	routine := flags.Bool("routine", false, "run the scenarios in which npcs keep the routine of a freight handler, in the built-in test map; not with -map or -air-lock")
 	airLock := flags.Bool("air-lock", false, "run the scenarios of the built-in air lock test map, a row of two rooms with an air lock between them, instead of the scenarios of the test map; not with -map, -breach, -infect, -poison, -suspicion, or -routine")
