@@ -26,6 +26,9 @@ type Tuning struct {
 	// Fixtures is the numbers of the fixtures that are worked at (locker.go).
 	Fixtures FixtureTuning
 
+	// Charge is the blast of a charge that goes off (charge.go).
+	Charge ChargeTuning
+
 	// The numbers of how an npc moves (npc_tuning.go), which package npc reads.
 	Steering     SteeringTuning
 	Avoidance    AvoidanceTuning
@@ -87,6 +90,7 @@ func DefaultBodyTuning() BodyTuning {
 func DefaultTuning() Tuning {
 	return Tuning{
 		Motes: motes.DefaultTuning(), Body: DefaultBodyTuning(), Rover: DefaultRoverTuning(), Air: air.DefaultTuning(), Fixtures: DefaultFixtureTuning(),
+		Charge:   DefaultChargeTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
 		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(), Routines: DefaultRoutineTuning(),

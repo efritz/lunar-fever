@@ -216,3 +216,114 @@ func TestAFuseTicksWhenItIsArmedAndOnEveryHalfSecondOfIt(t *testing.T) {
 		assert.False(t, ctx.ObjectComponentManager.HasComponent(charge))
 	}
 }
+
+// health returns the health an entity has left.
+func health(t *testing.T, ctx *World, e entity.Entity) float32 {
+	t.Helper()
+
+	healthComponent, ok := ctx.HealthComponentManager.GetComponent(e)
+	require.True(t, ok)
+
+	return healthComponent.Health
+}
+
+// velocity returns the velocity of an entity's body.
+func velocity(t *testing.T, ctx *World, e entity.Entity) math.Vector {
+	t.Helper()
+
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(e)
+	require.True(t, ok)
+
+	return physicsComponent.Body.LinearVelocity
+}
+
+// A charge in the open of room A, with no wall in its reach, still goes off: it hurts and
+// throws the bodies about it by how near they are, and nothing beyond its reach.
+func TestABlastHurtsAndThrowsByNearness(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+
+	center := maps.TileCenter(4, 2)
+	near := createScientist(ctx, center.Add(v(40, 0)))
+	middle := createScientist(ctx, center.Add(v(110, 0)))
+	beyond := createScientist(ctx, maps.TileCenter(4, 5))
+	thing := CreateObject(ctx, ObjectCase, center.Add(v(0, 50)))
+
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, center)))
+	assert.Empty(t, ctx.Breaches(), "no wall was in its reach")
+
+	numbers := ctx.Tuning.Charge
+	assert.InDelta(t, 100-(numbers.BlastDamage-(numbers.BlastDamage-numbers.BlastEdgeDamage)*40/numbers.BlastRadius), health(t, ctx, near), 1e-3)
+	assert.LessOrEqual(t, health(t, ctx, near), float32(0), "a scientist this near is killed")
+	assert.Greater(t, health(t, ctx, middle), health(t, ctx, near))
+	assert.Less(t, health(t, ctx, middle), float32(100), "and one further off hurt")
+	assert.Equal(t, float32(100), health(t, ctx, beyond), "and one beyond its reach not at all")
+
+	assert.Greater(t, velocity(t, ctx, near).X, velocity(t, ctx, middle).X, "the nearer is thrown the faster")
+	assert.Greater(t, velocity(t, ctx, middle).X, float32(0), "away from the charge")
+	assert.Equal(t, math.Vector{}, velocity(t, ctx, beyond))
+
+	assert.True(t, ctx.ObjectComponentManager.HasComponent(thing), "an object is not broken")
+	assert.Greater(t, velocity(t, ctx, thing).Y, float32(0), "but thrown")
+	assert.InDelta(t, 0, velocity(t, ctx, thing).X, 1e-6)
+}
+
+// A wall that stands stops the blast, and one that the charge breaches does not.
+func TestAWallStopsABlastUnlessItIsBreached(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+
+	// In room A, a tile and a half from the wall to room B, which it does not reach
+	center := maps.TileCenter(4, 4)
+	behind := createScientist(ctx, maps.TileCenter(4, 6))
+	before := createScientist(ctx, maps.TileCenter(4, 2))
+
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, center)))
+	assert.Empty(t, ctx.Breaches())
+	assert.Equal(t, float32(100), health(t, ctx, behind), "behind the wall, as near as the other")
+	assert.Less(t, health(t, ctx, before), float32(100))
+
+	// Against the door between rooms A and B, which it breaches
+	through := createScientist(ctx, maps.TileCenter(3, 7))
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, v(6*64-12, 3*64+32))))
+	require.Len(t, ctx.Breaches(), 1)
+	assert.Less(t, health(t, ctx, through), float32(100), "through where the door was")
+}
+
+// A charge that a blast reaches goes off a moment later, as a charge does at the end of
+// its fuse, and one behind a wall does not.
+func TestABlastSetsOffAnotherCharge(t *testing.T) {
+	scene := newTestScene()
+	ctx := scene.ctx
+	charges := NewChargeSystem(ctx)
+
+	next := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 3))
+	behind := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 6))
+	nextComponent, ok := ctx.ObjectComponentManager.GetComponent(next)
+	require.True(t, ok)
+
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 4))))
+	assert.True(t, nextComponent.Armed)
+	assert.Equal(t, ctx.Tuning.Charge.ChainFuseMs, nextComponent.FuseMs)
+
+	var detonated []math.Vector
+	ctx.ChargeDetonated.Subscribe(func(e ChargeDetonatedEvent) { detonated = append(detonated, e.Position) })
+
+	charges.Process(ctx.Tuning.Charge.ChainFuseMs)
+	assert.Len(t, detonated, 1)
+	assert.False(t, ctx.ObjectComponentManager.HasComponent(next), "it went off")
+	assert.Equal(t, []entity.Entity{behind}, ctx.ObjectCollection.Entities(), "and the one behind the wall is left")
+
+	behindComponent, ok := ctx.ObjectComponentManager.GetComponent(behind)
+	require.True(t, ok)
+	assert.False(t, behindComponent.Armed)
+
+	// A charge with less of its own fuse left keeps it
+	soon := CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 2))
+	require.True(t, Arm(ctx, soon))
+	soonComponent, ok := ctx.ObjectComponentManager.GetComponent(soon)
+	require.True(t, ok)
+	soonComponent.FuseMs = 50
+	require.True(t, Detonate(ctx, CreateObject(ctx, ObjectCharge, maps.TileCenter(4, 3))))
+	assert.Equal(t, int64(50), soonComponent.FuseMs)
+}

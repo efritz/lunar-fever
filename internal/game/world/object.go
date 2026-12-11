@@ -15,8 +15,8 @@ const ObjectHalfSize = float32(8)
 type ObjectKind int
 
 const (
-	// ObjectCharge is an explosive charge, which breaches the wall it lies by when it is
-	// armed and its fuse has run out (Arm).
+	// ObjectCharge is an explosive charge, which breaches the wall it lies by and hurts and
+	// throws what is about it when it is armed and its fuse has run out (Arm, Detonate).
 	ObjectCharge ObjectKind = iota
 
 	// ObjectCase is a sample case: something to be taken, carried, and handed over. The world

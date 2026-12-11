@@ -94,7 +94,7 @@ The things, what makes each, and the components each carries are a table in
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
   and that a scientist can carry, but for the crate. What sort it is, is its
   `ObjectComponent.Kind`. There are seven (the suit is [below](#the-rover)), of which the crate is large: the explosive charge (`ObjectCharge`), which breaches a wall
-  ([below](#charges)), and three more that have a tool and are taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
+  and hurts and throws what is about it ([below](#charges)), and three more that have a tool and are taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
   `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: the scientist's
   and the freight handler's); and the keycard (`ObjectKeycard`), whose
@@ -178,15 +178,27 @@ The things, what makes each, and the components each carries are a table in
   it are asked, so a charge in a corner can take a wall that belongs to the next tile,
   and one that has been carried outside takes the hull from there. Of two edges as near
   as each other it is the first in the order they are asked. A charge with no wall that
-  near is spent and breaches nothing.
+  near breaches nothing, and its blast goes off all the same.
 - **A charge announces its fuse and its going off.** `ChargeFuseTicked` (with where it lies)
   is published as it is armed and each time another `ChargeFuseTickMs`, half a second, has run
   out of the fuse, however long the updates are; an update that spans several gives one.
-  `ChargeDetonated` comes before the wall it breaches is taken away, so that the bang is
-  heard before the hole. Neither says anything of sound: the cue system of the client
+  `ChargeDetonated` comes before the wall it breaches is taken away, and before the blast
+  hurts anyone, so that the bang is heard before the hole. Neither says anything of sound: the cue system of the client
   hears them ([audio.md](./audio.md)).
-- **An explosion hurts nobody and throws nothing.** What moves and hurts bodies is the
-  air that leaves by the hole.
+- **Then the blast reaches everything within `Tuning.Charge.BlastRadius` (two tiles and a
+  half) of where the charge lay** (`blast`), measured to the middle of each body that moves,
+  in the order of their ids. A wall, a door that is shut, or a fixture between them stops it
+  (`World.ClearBetween`, after the body index is refreshed), and the wall or door the charge
+  breached is gone already and stops nothing. A body with health loses `BlastDamage` (150) at
+  the middle and `BlastEdgeDamage` (20) at the edge, in a straight line between (`Damage`), so
+  a scientist within about a tile is killed. Every body caught is thrown straight away from
+  the charge at `BlastPush` (0.4 units per millisecond) at the middle, falling to none at the
+  edge, added to its velocity. An object on the floor is thrown and not broken, and **another
+  charge on the floor is set off**: armed, with `ChainFuseMs` (150) of fuse, unless its own has
+  less left, and not announced as a tick (`ignite`), so a row of charges goes off one after the
+  other. A carried object has no body and is not reached, and neither is a body that rides in
+  a rover (its collisions are off). A rover is too heavy to be thrown and has no health. The
+  air that leaves by a hole the charge made moves bodies after that, as any breach does.
 - Charges whose fuses run out in the same update go off in the order they were made, each
   finding what is still standing: the second of two by one wall takes the next wall
   along, if that is in its reach.
@@ -242,8 +254,8 @@ in the bays of the garage ([the default level](#the-default-level)).
 `internal/game/world/suffocation_system.go`.
 
 - A scientist starts with 100 health. `world.Damage` takes some and announces
-  `EntityDamaged`. Nothing heals. Three things hurt today: the rover, the lack of air, and
-  the client's `b` key, while its `cheats` display is up ([client.md](./client.md)).
+  `EntityDamaged`. Nothing heals. Four things hurt today: the rover, the lack of air, the blast of a
+  charge ([charges](#charges)), and the client's `b` key, while its `cheats` display is up ([client.md](./client.md)).
 - **A scientist with no air to breathe loses health for as long as they are there**: 10 a
   second outside or in a room at no pressure (`suffocationDamagePerSecond`), so one who
   starts whole lasts ten seconds. Air at half pressure or more (`BreathablePressure`) does
@@ -486,8 +498,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
   [navigation.md](./navigation.md) names the paths of. `RoverDoor` is how long a rover door
-  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)), and `Robot`
-  what a robot vacuum does ([robots](#robots)). Every number that tunes the world is
+  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)), `Robot`
+  what a robot vacuum does ([robots](#robots)), and `Charge` the blast of a charge ([charges](#charges)). Every number that tunes the world is
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.
@@ -885,7 +897,7 @@ so a system added there runs in both. In order:
    find it counted for the update: whatever decides from outside the world where bodies go. In
    the game these read the keyboard and mouse. The simulator has none.
 5. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
-   wall, so that the doors and npcs of the same update meet the base as it now is.
+   wall and hurts and throws what is about it, so that the doors and npcs of the same update meet the base as it now is.
 6. The rover is driven as its driver asked, and carries them.
 7. Doors open for the scientists beside them.
 8. The controlled body infects the scientist that the player chose, once it has been kept in reach
@@ -1077,10 +1089,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   be taken back.** Chosen over a key that sets off every charge the player has set down, and
   over a charge that goes off at once with the player in reach: it is all in the world, so
   it is tested without a window, and it needs no key.
-- **An explosion breaches the one wall or door nearest the charge and does nothing else.**
-  Chosen over one that hurts the scientists near it, and over one that throws them as well,
-  and over breaching every edge within a tile: the decompression that follows is what moves
-  and hurts bodies. A charge that is not by a wall is spent for nothing.
+- **An explosion breaches the one wall or door nearest the charge, and hurts and throws what
+  it can see within a radius.** Chosen over one that breaches only, where a charge that was not
+  by a wall was spent for nothing, and over breaching every edge within a tile. The blast is
+  stopped by what stops a look, so a wall is cover, and a charge it reaches is armed with a short
+  fuse rather than set off at once, so that a chain is seen and heard charge by charge, and one
+  blast does not run through the others in the same call. Other objects are thrown and not
+  destroyed, since the badges, keycards, and suits on the floor may be what an objective needs.
 - **`Detonate` sets off a charge whether or not it is armed.** The fuse is the charge
   system's, and whatever else comes to set a charge off calls the same function.
 - **Infecting is a choice from the radial menu, and takes the time the updates are told.** Chosen
