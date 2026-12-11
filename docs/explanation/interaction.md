@@ -47,7 +47,8 @@ everything that does not need a window, so it is tested without one:
   *Hole in the wall*, *Fallen scientist*, *Infected scientist*, *Scientist*. While the key waits to be pressed the name is
   drawn over the thing, with a line to it from the player (`drawTarget`), and the open menu has the name over its
   ring, so that where a rover, its crate, and the switch of its door are all in reach it is clear which one
-  the menu is for.
+  the menu is for. Those names, and the reason a grey choice gives under the ring, are drawn on a
+  dark plate (`render/world_label.go`), since pale text on the light floor alone cannot be read.
 - **The rules of the menu.** What the player is shown is `MenuChoices`, and it is built from three
   things, so that the menu shows what is relevant and nothing else:
   1. **A total order of actions** (`actionOrder`), one for every thing there is, so that an action

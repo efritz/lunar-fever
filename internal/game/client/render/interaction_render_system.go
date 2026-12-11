@@ -18,9 +18,12 @@ func NewInteractionRenderSystem(ctx *client.GameContext) system.System {
 	return &interactionRenderSystem{GameContext: ctx}
 }
 
-// targetColor is the color of the name of what the player is working at, and of the line that
-// joins it to them.
-var targetColor = rendering.Color{R: 1, G: 0.9, B: 0.5, A: 0.85}
+// targetColor is the color of the name of what the player is working at, and targetLineColor
+// of the line that joins it to them.
+var (
+	targetColor     = rendering.Color{R: 1, G: 0.9, B: 0.5, A: 1}
+	targetLineColor = rendering.Color{R: 1, G: 0.9, B: 0.5, A: 0.85}
+)
 
 // drawTarget names what the player would work at, over it, and draws a line to it from the
 // player, so that where a rover, its crate, and the switch of its door are all within reach it is
@@ -32,15 +35,9 @@ func drawTarget(s *client.GameContext, from math.Vector, target world.Interactab
 		return
 	}
 
-	s.SpriteBatch.DrawLine(from, target.Position, 1.5, targetColor)
-
-	width := s.Font.Width(name, targetLabelScale)
-	s.SpriteBatch.DrawText(s.Font, target.Position.X-width/2, target.Position.Y-6, name,
-		rendering.WithTextScale(targetLabelScale), rendering.WithTextColor(targetColor))
+	s.SpriteBatch.DrawLine(from, target.Position, 1.5, targetLineColor)
+	drawWorldLabel(s.SpriteBatch, s.Font, target.Position.X, target.Position.Y-6, name, targetColor)
 }
-
-// targetLabelScale is the size of the name of what is being worked at.
-const targetLabelScale = float32(0.3)
 
 func (s *interactionRenderSystem) Process(elapsedMs int64) {
 	// What is in the player's reach is what the last update found (client.Reach), and not

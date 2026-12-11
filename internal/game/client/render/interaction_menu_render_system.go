@@ -128,12 +128,8 @@ func (s *interactionMenuRenderSystem) drawName(menu *client.InteractionMenu) {
 		return
 	}
 
-	width := s.Font.Width(name, wedgeLabelScale)
 	at := menu.Target.Position.Add(math.Vector{Y: -client.InteractionMenuOuterRadius - 8})
-	s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, name,
-		rendering.WithTextScale(wedgeLabelScale),
-		rendering.WithTextColor(targetColor),
-	)
+	drawWorldLabel(s.SpriteBatch, s.Font, at.X, at.Y, name, targetColor)
 }
 
 // drawReason says, under the ring, why the choice that the mouse points at is grey, where the
@@ -153,12 +149,8 @@ func (s *interactionMenuRenderSystem) drawReason(menu *client.InteractionMenu) {
 		return
 	}
 
-	width := s.Font.Width(reason, wedgeLabelScale)
 	at := menu.Target.Position.Add(math.Vector{Y: client.InteractionMenuOuterRadius + 16})
-	s.SpriteBatch.DrawText(s.Font, at.X-width/2, at.Y, reason,
-		rendering.WithTextScale(wedgeLabelScale),
-		rendering.WithTextColor(reasonColor),
-	)
+	drawWorldLabel(s.SpriteBatch, s.Font, at.X, at.Y, reason, reasonColor)
 }
 
 // fillWedge fills the part of the ring between two angles, as a fan of rectangles along its
