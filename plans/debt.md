@@ -56,9 +56,11 @@ What the suspicion MVP leaves open. The topic document is
   chosen and not tuned. [explanation/world.md](../docs/explanation/world.md#suspicion)
 - The mark is held by tests of its pure parts (`suspicionMarkAt`, `arcPoints`), since a render
   system needs a GL context. `render/suspicion_test.go`
-- A watcher stands where it is, which makes it easier to infect, and `NpcAlerted` has no sound. The
-  first is the row "Suspicion makes infecting harder" in [goals.md](./goals.md); the second waits
-  for the playtest.
+- `NpcAlerted` has no sound, which waits for the playtest.
+- A watcher backs away along a straight line and not a path (`npc/watch.go`), so it backs through an
+  open doorway into another room, and slides along a wall it backs into; `KeepAway` and
+  `BackAwayFactor` are chosen and not tuned by playing.
+  [explanation/navigation.md](../docs/explanation/navigation.md)
 
 ## Objects
 

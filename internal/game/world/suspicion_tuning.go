@@ -52,6 +52,13 @@ type SuspicionTuning struct {
 	InfectingPerSecond  int64
 	OutOfPlacePerSecond int64
 	FallPerSecond       int64
+
+	// KeepAway is how near the body it suspects a watching npc lets it come, in units, before it
+	// backs away: further than InfectionReach, so that a watcher that is not cornered is not kept in
+	// reach for an infection. BackAwayFactor is how fast it backs, as a fraction of a walk (the
+	// length of the direction it is steered along), so that a body that walks at it gains on it.
+	KeepAway       float32
+	BackAwayFactor float32
 }
 
 // SuspicionMax is the most suspicion an npc has, in points.
@@ -84,5 +91,8 @@ func DefaultSuspicionTuning() SuspicionTuning {
 		InfectingPerSecond:  400,
 		OutOfPlacePerSecond: 150,
 		FallPerSecond:       130,
+
+		KeepAway:       2 * 64,
+		BackAwayFactor: 0.75,
 	}
 }

@@ -197,3 +197,93 @@ func TestAWatchingNpcAllocatesNothing(t *testing.T) {
 	allocations := testing.AllocsPerRun(50, func() { w.run(constants.StepMs) })
 	assert.Zero(t, allocations)
 }
+
+// distanceToPlayer is how far the npc of the scene is from the player.
+func (w *watchScene) distanceToPlayer() float32 {
+	return w.scene.npc.component.Body.Position.Sub(w.player.Body.Position).Len()
+}
+
+func TestAWatcherWithinKeepAwayBacksAwayFacingTheSubject(t *testing.T) {
+	w := newWatchScene(t)
+	body := w.scene.npc.component.Body
+	keepAway := w.scene.ctx.Tuning.Suspicion.KeepAway
+
+	body.Position = maps.TileCenter(4, 4)
+	w.watch(true)
+
+	before := w.distanceToPlayer()
+	require.Less(t, before, keepAway)
+
+	w.run(1000)
+	assert.Greater(t, w.distanceToPlayer(), before+30, "it is further after a second")
+	assert.Less(t, body.Position.X, maps.TileCenter(4, 4).X, "along the line from the subject through it")
+	assert.Less(t, facingError(body, w.player.Body.Position), float32(0.05), "and faces the subject while it backs")
+
+	w.run(3000)
+	assert.InDelta(t, keepAway, w.distanceToPlayer(), 8, "it stops once it is KeepAway off")
+	assert.Less(t, body.LinearVelocity.Len(), float32(0.001))
+}
+
+func TestAWatcherBacksSlowerThanTheSubjectWalks(t *testing.T) {
+	w := newWatchScene(t)
+	body := w.scene.npc.component.Body
+
+	body.Position = w.player.Body.Position.Add(math.Vector{X: -10})
+	w.watch(true)
+	w.run(500)
+	require.Less(t, w.distanceToPlayer(), w.scene.ctx.Tuning.Suspicion.KeepAway, "still backing")
+
+	// A walking body settles at two thirds of WalkSpeed; a watcher backs at BackAwayFactor of that
+	speed := body.LinearVelocity.Len()
+	walk := constants.WalkSpeed * 2 / 3
+	assert.Less(t, speed, walk, "slower than a walk, so a body that walks at it gains on it")
+	assert.Greater(t, speed, walk/2, "and not so slow that it is not seen to go")
+}
+
+func TestAWatcherBeyondKeepAwayStands(t *testing.T) {
+	w := newWatchScene(t)
+	body := w.scene.npc.component.Body
+
+	body.Position = maps.TileCenter(4, 2)
+	w.watch(true)
+	w.run(1000)
+
+	assert.Equal(t, maps.TileCenter(4, 2), body.Position, "three tiles off, it does not move")
+}
+
+func TestACalmNpcNearTheSubjectDoesNotBackAway(t *testing.T) {
+	w := newWatchScene(t)
+	body := w.scene.npc.component.Body
+
+	body.Position = maps.TileCenter(4, 4)
+	w.run(1000)
+
+	assert.Equal(t, maps.TileCenter(4, 4), body.Position)
+}
+
+func TestAWatcherWithItsBackToAWallIsCornered(t *testing.T) {
+	w := newWatchScene(t)
+	ctx := w.scene.ctx
+	w.systems = append(w.systems, physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.BodyIndex, &ctx.EntitiesCollided))
+	body := w.scene.npc.component.Body
+
+	// Room A ends at column 1, so a watcher there with the subject to its east has nowhere to go
+	w.player.Body.Position = maps.TileCenter(4, 2)
+	body.Position = maps.TileCenter(4, 1)
+	ctx.BodyIndex.Refresh()
+	w.watch(true)
+	w.run(3000)
+
+	assert.Greater(t, body.Position.X, float32(constants.TileSize), "it is stopped by the wall")
+	assert.Less(t, w.distanceToPlayer(), world.InfectionReach, "and is still in reach of an infection")
+}
+
+func TestABackingWatcherAllocatesNothing(t *testing.T) {
+	w := newWatchScene(t)
+	w.scene.npc.component.Body.Position = maps.TileCenter(4, 4)
+	w.watch(true)
+	w.run(100)
+
+	allocations := testing.AllocsPerRun(20, func() { w.run(constants.StepMs) })
+	assert.Zero(t, allocations)
+}

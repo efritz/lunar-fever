@@ -368,7 +368,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
   it falls to before it goes on, `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
-  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
+  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), for a watcher `KeepAway` (2 tiles) and `BackAwayFactor` (0.75 of a walk),, and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
   `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the
@@ -394,7 +394,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   sighting is alerted for the sighting, since spread is no signal.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
-  npc movement system's ([navigation.md](./navigation.md)): it stands and faces the body. `NpcAlerted` is
+  npc movement system's ([navigation.md](./navigation.md)): it faces the body, and backs away from it while it is within `KeepAway`, so that a watcher is kept in reach of an infection only when it is cornered. `NpcAlerted` is
   announced when it begins, with the `Cause`: the signal that raised the level the most in the update that took it to `WatchAt` (`CauseRunning`, `CauseCharge`, `CauseInfecting`, `CauseOutOfPlace`, or `CauseNone` for a level that was set) ([events and topics](../reference/events-and-topics.md)).
 - The console's `suspect <points>` sets the suspicion of the scientist at the mouse, and `what`
   says it ([client.md](./client.md#the-debug-overlay)).
@@ -1078,7 +1078,8 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The first answer of an npc is to stop and watch.** Chosen over running, calling out, or fighting
   on a first sighting, which would punish being seen before the player has learned what is seen, and
   over refusing the player anything: the levels fall on their own, so stealth and force both stay
-  ways to play. It costs that a watcher that stands is easier to infect.
+  ways to play. A watcher backs out of reach of the body, so being watched costs the fever the
+  infection of that npc unless it is cornered.
 - **Humans learn that a body is infected by seeing it infect, not by its tint.** The green is for the
   player to read the world.
 - **Spread replaces the fall, and a sighting comes before a spread.** With the fall applied beside

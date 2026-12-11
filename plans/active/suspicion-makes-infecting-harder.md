@@ -139,7 +139,7 @@ makes untrue.
 
 ## Progress
 
-- [ ] A watcher backs away.
+- [x] 2026-12-10: A watcher backs away.
 - [ ] A suspicious npc reacts.
 - [ ] A watcher is not infected where it stands, and a cornered one is.
 - [ ] The player can tell why.
@@ -158,6 +158,9 @@ What was decided that the plan did not already say, and why, newest last.
   watcher's first act (milestone 1). Running, calling for help, and sounding an alarm are
   reactions, tagged so in a table of their own (milestone 2), and not left to "The base answers",
   which builds on the alarm.
+- 2026-12-10: **The speed of backing is a fraction of a walk (`BackAwayFactor`), not a speed.** A
+  body steered along a direction settles below the speed it is steered at, since the physics damps
+  it, so a fraction of the walk is what says "slower than the player" whatever the damping is.
 - 2026-12-10: **Anyone within reach for long enough is infected.** Decided by the owner. There is no
   refusal and no multiple of `InfectionMs` for a suspicious npc, so a cornered watcher is infected,
   and a player who means to take one who will not come near needs a way to hold it there: a way to
@@ -167,6 +170,13 @@ What was decided that the plan did not already say, and why, newest last.
 ## Discoveries
 
 What turned out to be true of the code that the plan did not expect, with what showed it.
+
+- 2026-12-10: Backing away changes no scenario of `-suspicion` or `-infect`: their output is
+  byte-identical before and after. The nearest an npc of `-suspicion` comes to the carrier is two
+  tiles, which is `KeepAway` and not within it, so the scenarios of milestone 3 are what show it.
+- 2026-12-10: A velocity cannot keep a watcher in its room, as milestone 1 said it would: it backs
+  through an open doorway as any body walks through one. Left so, and a line of debt, until the
+  playtest says it matters.
 
 ## Where it went in docs
 
