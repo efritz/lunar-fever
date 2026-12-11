@@ -18,9 +18,14 @@ A scientist who is watching the player's body (suspicion at `WatchAt` or more) w
 infected by standing still while it happens: it steps back out of `InfectionReach` of the body
 it suspects, so that the `Tuning.Body.InfectionMs` of an infection kept in reach are not had.
 A player who wants it must come from where it does not see (behind it, or out of its sight
-reach), or wait until it calms (it falls to `CalmAt`) and goes on. A player sees this in the
-game as a watcher that backs away when they close in, and a tester sees it in the simulator as
-an infection scenario that does not complete against a watcher and does against a calm npc.
+reach), or wait until it calms (it falls to `CalmAt`) and goes on. A suspicious npc that is not
+yet watching (wary) does not walk up to the body either: it goes around it on its way. A player
+sees this in the game as a watcher that backs away when they close in and wary npcs that give
+them a wide berth, and a tester sees it in the simulator as an infection scenario that does not
+complete against a watcher and does against a calm npc.
+
+Anyone kept within reach for `Tuning.Body.InfectionMs` is infected, suspicious or not: the cost
+is in getting there and staying there, not a refusal or a slower infection.
 
 Today it is the other way about: a watcher stands where it is
 ([navigation.md](../../docs/explanation/navigation.md)), which makes it *easier* to infect than
@@ -61,19 +66,29 @@ makes untrue.
    one with its back to a wall settles against it, and that a calm npc does not move; the
    simulator's `walks`, `runs`, `charge`, and `hidden` scenarios do not change in suspicion,
    and `looks-away` and the witness scenarios are compared by hand, since a watcher now moves.
-2. **A watcher is not infected where it stands.** No change to `StartInfection`: an npc that
+2. **A suspicious npc avoids the body.** An npc at or above `WaryAt` that is walking (to a stop of
+   its routine, or an order) keeps `Tuning.Suspicion.AvoidReach` (a new number, about three tiles)
+   from the body it suspects: the subject is a cost on the route and an obstacle to the steering,
+   the way a breach or another body is, so it goes around the body and not past it, and it goes
+   on with its order. Where the only way past is through that reach it goes through, at the edge.
+   A calm npc walks as it does now. Checks: a test that a wary npc sent across a room past the
+   body keeps `AvoidReach` from it where the room is wide enough, and that a calm one does not;
+   the `-random` and `-crowd` runs do not change (nobody is suspicious with no player); and a
+   benchmark that the movement of a calm npc allocates nothing and costs no more, since the
+   avoidance is for a wary npc only.
+3. **A watcher is not infected where it stands.** No change to `StartInfection`: an npc that
    backs at the speed of a walk is out of reach of a body that walks at it, and so the infection
    is let go by the rule that exists. What is added is a scenario in `simulation/suspicion.go`
    (`-suspicion`): a carrier beside a calm npc infects it, beside a watcher does not, and beside
    a watcher that has its back to a wall does (it is cornered), so that the cost is shown to be
    one a player can pay. Checks: those three scenarios and their lines in the output.
-3. **The player can tell why.** The ring already says a watcher is there. What the player needs is
+4. **The player can tell why.** The ring already says a watcher is there. What the player needs is
    that the backing is read as caution and not as a bug: the npc faces the body while it backs
    (milestone 1) and the walk is slower than the player's. Played once with no console: can the
    player say why the npc would not be infected, and what to do? The first answer they cannot give
    is the cue to fix before the next row is built. Fix what the playtest shows; draw nothing new
    until it does.
-4. **Bring the documentation up to date.** Read every page named under *Where it went in docs*,
+5. **Bring the documentation up to date.** Read every page named under *Where it went in docs*,
    and search `docs`, the skills, `AGENTS.md`, and the comments of the code for what this work
    touched, and make each say what is now true and nothing of what was or will be. Delete the
    debt lines this fixes: the watcher that "makes it easier to infect" in the suspicion section
@@ -95,32 +110,29 @@ makes untrue.
 
 ## Open questions for the owner
 
-1. **Does a watcher back away, or is the infection slower?** The goal says "keeps its distance",
-   so this plan backs it away. *Recommended:* that, for the MVP, since it needs no number on
-   the infection and the player reads it at once. The alternative is that a watcher infects
-   in a multiple of `InfectionMs` (it fights), which lets a player infect a watcher they have
-   cornered at a cost, and which a cornered npc gets in milestone 1 for nothing.
-2. **Is a cornered watcher free to infect?** In milestone 1 an npc against a wall cannot back
-   away, so it is infected. *Recommended:* yes: stealth and force are both to work, and a player
-   who chases a watcher into a dead end has paid for it with the time and the witnesses.
-3. **Should it run, or call for help, when it backs?** *Recommended:* neither. A run is a
+1. **Should it run, or call for help, when it backs?** *Recommended:* neither. A run is a
    signal that makes the others suspicious, which would make a player who chases one into
    everyone's watch the rule and not the choice; "The base answers" is where a human acts on
    what it saw.
-4. **The second half of the row** ("an npc that has seen an infected body in the act tells those
+2. **The second half of the row** ("an npc that has seen an infected body in the act tells those
    near it", and one that turns on a host it knows is infected). *Recommended:* the first is
    the existing signal and spread, so strike that sentence from the row when this plan finishes
    and say so in the commit; the second needs a set of known hosts on the observer and a
    reason for an npc to act on one, which is "The base answers" and "An infected host left alone
    grows strange", and stays a line of goals.
-5. **How fast does it back, and how far?** *Recommended:* two tiles from the subject, and
+3. **How fast does it back, and how far?** *Recommended:* two tiles from the subject, and
    at three quarters of the walking speed of the player, so that a player who walks at one gains
    on it and a player who runs is seen to (which is the first signal) and so is watched by
    others. Both are numbers of `Tuning.Suspicion`, set from the console, and are changed by play.
+4. **Is "suspicious" wary, or watching?** The owner said that suspicious people actively avoid
+   the body. This plan reads it as every npc at or above `WaryAt` (milestone 2), so that the ring
+   is what tells a player who will go around them. The alternative is a watcher only, which is
+   milestone 1 alone.
 
 ## Progress
 
 - [ ] A watcher backs away.
+- [ ] A suspicious npc avoids the body.
 - [ ] A watcher is not infected where it stands, and a cornered one is.
 - [ ] The player can tell why.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -133,6 +145,13 @@ What was decided that the plan did not already say, and why, newest last.
   refusal to begin would tell the player no and say nothing about the world; a watcher that
   steps back is a fact the player can see and play around. The rule that lets a target go when
   it leaves reach already exists.
+- 2026-12-10: **A watcher backs away, and a suspicious npc actively avoids the body.** Decided by
+  the owner, over an infection that is slower against a watcher. Avoiding is milestone 2.
+- 2026-12-10: **Anyone within reach for long enough is infected.** Decided by the owner. There is no
+  refusal and no multiple of `InfectionMs` for a suspicious npc, so a cornered watcher is infected,
+  and a player who means to take one who will not come near needs a way to hold it there: a way to
+  strike or knock out a human, which is a feature of its own in [goals.md](../goals.md) and not
+  built here.
 
 ## Discoveries
 
@@ -142,5 +161,6 @@ What turned out to be true of the code that the plan did not expect, with what s
 
 - [ ] `docs/explanation/world.md`: what a watcher does, in the suspicion section, and what it
   now means for infecting a scientist.
-- [ ] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`.
+- [ ] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`, and a wary one
+  keeps `AvoidReach` from the body on its way.
 - [ ] `docs/reference/scripts-and-commands.md`: the new scenarios of `-suspicion`.

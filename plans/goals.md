@@ -83,6 +83,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
 | An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
 | Suspicion makes infecting harder              | Nothing.                                                                                                                                                                           | [draft](./active/suspicion-makes-infecting-harder.md)                               |
+| The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
@@ -129,9 +130,17 @@ so that the player who goes unseen and the player who does not both have a game.
   which raises suspicion nearby, and which the player ends by attending to it.
 - **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
   suspicious npc keeps its distance, so the three seconds that an infection takes, kept in reach of it, are
-  not had, and a lower suspicion lets the fever near again. A suspicious npc may also turn on a host that it
+  not had, and a lower suspicion lets the fever near again. *Stated* (the owner, 2026-12-10): a
+  watcher backs away, and a suspicious npc actively avoids the body; and anyone kept within reach
+  long enough is infected, suspicious or not, with no refusal and no slower infection. A suspicious npc may also turn on a host that it
   knows is infected, whoever controls it, so the player has to look for clues they left. MVP: an
   npc that has seen an infected body in the act tells those near it.
+- **The fever can knock a human down.** *Stated* (the owner, 2026-12-10): a way to strike, knock
+  out, or otherwise physically disable a human, which may need an item. Today nothing a body does
+  holds a human in place, and a suspicious one keeps out of reach, so a human who will not come
+  near cannot be infected but by cornering it (`internal/game/world/infection_system.go`). Not
+  specified further: whether it needs an item (the crowbar under [Ideas](#ideas-not-yet-placed) is
+  one), how long a human stays down, and what it costs in suspicion are for its plan.
 - **The base answers.** What the humans do with what they know, one response at a time, each
   its own MVP: raise an alarm, flee poison, shut an air lock or a door against it, seal a
   breach, call reinforcements, fight. Using an air lock to keep poison out is here, and so is a
