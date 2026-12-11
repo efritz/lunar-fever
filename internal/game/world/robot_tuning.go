@@ -6,8 +6,8 @@ type RobotTuning struct {
 	// it before it gives that room up for the round and picks another.
 	TravelGiveUpMs int64
 
-	// FleeReach is how near an infected body a robot that sees it has to be to flee it, in units,
-	// and CalmReach how far from every infected body it sees a fleeing robot has to be to stop.
+	// FleeReach is how near the body the player controls a robot that sees it has to be to flee it,
+	// in units, and CalmReach how far from it a fleeing robot has to be, or out of its sight, to stop.
 	// FleeFactor is the fraction of a walk it flees at.
 	FleeReach  float32
 	CalmReach  float32
@@ -15,8 +15,8 @@ type RobotTuning struct {
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
-// minute is given up, and a robot flees an infected body three tiles off, at a walk, until it is five
-// tiles from any.
+// minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
+// tiles from it.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,

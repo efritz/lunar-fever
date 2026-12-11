@@ -117,16 +117,19 @@ func TestARobotIsAlwaysSuspiciousOfThePlayer(t *testing.T) {
 	assert.Zero(t, alerted)
 }
 
-// An infected scientist stands in room B, two tiles from a robot that is sweeping it. The robot
-// flees it, out past the reach it flees from, and when the scientist is gone it is calm again and
+
+// The body the player controls stands in room B, two tiles from a robot that is sweeping it. The
+// robot flees it, out past the reach it flees from, and when the body is gone it is calm again and
 // sweeps the room to the end.
-func TestARobotFleesTheInfectedAndGoesOnWhenClear(t *testing.T) {
+func TestARobotFleesTheControlledBodyAndGoesOnWhenClear(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
 
 	robot := scene.AddRobot(maps.TileCenter(3, 9))
-	patient := scene.AddNpc(maps.TileCenter(3, 7))
-	world.Infect(ctx, patient.Entity)
+	player := world.CreatePlayer(ctx, maps.TileCenter(3, 7))
+	world.Infect(ctx, player)
+	playerBody, ok := ctx.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
 	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
 	require.True(t, ok)
 
@@ -134,15 +137,15 @@ func TestARobotFleesTheInfectedAndGoesOnWhenClear(t *testing.T) {
 	scene.Run(3000, func() {
 		if from, fleeing := world.Fleeing(ctx, robot.Entity); fleeing {
 			fled = true
-			assert.Equal(t, patient.Entity, from)
+			assert.Equal(t, player, from)
 		}
 	})
 
 	assert.True(t, fled, "the robot fled")
-	assert.Greater(t, robot.Body().Position.Sub(patient.Body().Position).Len(), ctx.Tuning.Robot.FleeReach, "out of the reach it flees from")
+	assert.Greater(t, robot.Body().Position.Sub(playerBody.Body.Position).Len(), ctx.Tuning.Robot.FleeReach, "out of the reach it flees from")
 
-	// The scientist is taken out of the room, behind the walls
-	patient.Body().Position = maps.TileCenter(12, 10)
+	// The body is taken out of the room, behind the walls
+	playerBody.Body.Position = maps.TileCenter(12, 10)
 	scene.Run(40000)
 
 	_, fleeing := world.Fleeing(ctx, robot.Entity)
@@ -150,13 +153,17 @@ func TestARobotFleesTheInfectedAndGoesOnWhenClear(t *testing.T) {
 	assert.Contains(t, component.Cleaned, ctx.Rooms.At(3, 9), "and swept room B")
 }
 
-// A scientist who is not infected is not fled.
-func TestARobotDoesNotFleeTheUninfected(t *testing.T) {
+// A scientist who is infected but is not the body the player controls is not fled, and nor is one
+// who is not infected.
+func TestARobotFleesNoOtherScientist(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
 
+	world.Infect(ctx, world.CreatePlayer(ctx, maps.TileCenter(12, 10)))
 	robot := scene.AddRobot(maps.TileCenter(3, 9))
-	scene.AddNpc(maps.TileCenter(3, 7))
+	patient := scene.AddNpc(maps.TileCenter(3, 7))
+	world.Infect(ctx, patient.Entity)
+	scene.AddNpc(maps.TileCenter(2, 9))
 
 	scene.Run(3000, func() {
 		_, fleeing := world.Fleeing(ctx, robot.Entity)

@@ -863,13 +863,14 @@ only a schedule reads. A routine holds phases or stops and not both.
   (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
   ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
   the head of its sweep.
-- **A robot is always suspicious of the player and flees the infected.** The robot system holds its
-  `SuspicionComponent` at `SuspicionMax` whether or not it sees the body the player holds, so the
-  ring of a suspicious npc is drawn over it; it never watches, alerts nobody (`NpcAlerted`), and
-  spreads nothing, since the suspicion system walks the scientists. What it does is flee: the
-  nearest infected scientist who is up, or the body the player controls, that it sees within
-  `Tuning.Robot.FleeReach` (three tiles; `World.Sees` with eyes all round) makes it flee
-  (`RobotComponent.Fleeing`, `world.Fleeing`) until it sees none within `CalmReach` (five tiles).
+- **A robot is set dressing: always suspicious of the player, and fleeing only the player.** The
+  robot system holds its `SuspicionComponent` at `SuspicionMax` whether or not it sees the body the
+  player holds, so the ring of a suspicious npc is drawn over it; it never watches, alerts nobody
+  (`NpcAlerted`), and spreads nothing, since the suspicion system walks the scientists. What it does is
+  flee: the body the player controls, while it is up and the robot sees it within
+  `Tuning.Robot.FleeReach` (three tiles; `World.Sees` with eyes all round), makes it flee
+  (`RobotComponent.Fleeing`, `world.Fleeing`) until it does not see it within `CalmReach` (five
+  tiles). Another infected scientist, a patient among them, is nothing to it.
   The routine system leaves a fleeing robot alone, so the step it was at waits, and the movement
   system takes it away by the way a watcher backs (`backAwayDirection`,
   [navigation.md](./navigation.md)) at `FleeFactor` of a walk (1). Once calm it goes on with its sweep.
@@ -1210,7 +1211,9 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   the single tiles of two corridors of one room in turn and crossed the base between them on every row,
   and over the walk to each run, which is a plan for each run of a room. It costs a walk round a wall
   between two runs that are near in a line, which is the routine's walk to the next stop.
-- **A robot's suspicion is held at the most there is, and what it does with it is flee.** The body the
-  player holds is always infected in a game, so fleeing the infected is fleeing the player; a robot
-  that watched would stand in reach of the fever. It shows the ring, and it raises no alarm and spreads
-  no suspicion, since the suspicion system walks the scientists.
+- **A robot's suspicion is held at the most there is, and what it does with it is flee the player.**
+  A robot is set dressing (the owner, 2026-12-11): it suspects the body the player controls and no
+  other, so it flees that body and not the patients or the hosts the player has made, which kept the
+  robot of the hub cornered by the patient that starts there. A robot that watched would stand in reach
+  of the fever. It shows the ring, and it raises no alarm and spreads no suspicion, since the
+  suspicion system walks the scientists.

@@ -119,7 +119,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		// A robot that flees goes away from the infected, and its order waits
+		// A robot that flees goes away from the body the player controls, and its order waits
 		if from, fleeing := world.Fleeing(s.World, entity); fleeing {
 			s.flee(physicsComponent.Body, pathfindingComponent, from, elapsedMs)
 			s.crowd.sped(physicsComponent.Body.LinearVelocity)

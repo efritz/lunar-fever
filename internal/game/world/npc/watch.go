@@ -135,7 +135,7 @@ func (s *npcMovementSystem) watching(npc entity.Entity) (entity.Entity, bool) {
 	return world.Watching(s.World, npc)
 }
 
-// flee takes a robot that flees an infected body through an update: it goes the way that takes it
+// flee takes a robot that flees the body the player controls through an update: it goes the way that takes it
 // furthest from the body (backAwayDirection, as a watcher backs), at Tuning.Robot.FleeFactor of a
 // walk, and turns to face where it is going, no faster than the steering's maximum turn rate. Like a
 // watcher's, its order is kept and not followed, and only the path it had worked out is dropped.

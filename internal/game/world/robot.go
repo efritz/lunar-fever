@@ -34,8 +34,8 @@ type RobotComponent struct {
 	// WaitMs is how long a robot that found no room to go to waits before it looks again.
 	WaitMs int64
 
-	// Fleeing is true while an infected body is near enough and seen, and FleeingFrom is the
-	// nearest such body. The routine of a fleeing robot is held and its order waits.
+	// Fleeing is true while the body the player controls is near enough and seen, and FleeingFrom
+	// is that body. The routine of a fleeing robot is held and its order waits.
 	Fleeing     bool
 	FleeingFrom entity.Entity
 }

@@ -26,7 +26,8 @@ import (
 // it cannot reach is the routine system's, which gives it up.
 //
 // A robot is always suspicious of the body the player controls (its suspicion is held at
-// world.SuspicionMax), and flees the infected (flee). It watches nobody and raises nothing.
+// world.SuspicionMax), and flees that body and no other (flee). It watches nobody and raises
+// nothing.
 //
 // It keeps no state of its own: it is on the components, and the robots are walked in the order of
 // the collection.
@@ -73,10 +74,10 @@ func (s *robotSystem) Process(elapsedMs int64) {
 	}
 }
 
-// flee decides whether a robot flees, and from whom, and returns true while it does. It flees the
-// nearest infected scientist that is up, or the body the player controls, that it sees within
-// Tuning.Robot.FleeReach, with eyes all round, and goes on fleeing until it sees none within
-// CalmReach. Its routine is held while it flees (the routine system leaves it alone), and the
+// flee decides whether a robot flees, and returns true while it does. It flees only the body the
+// player controls, while that is up and it sees it within Tuning.Robot.FleeReach, with eyes all
+// round, and goes on fleeing until it does not see it within CalmReach. Another infected scientist
+// is nothing to it. Its routine is held while it flees (the routine system leaves it alone), and the
 // movement system takes it away.
 func (s *robotSystem) flee(e entity.Entity, robot *world.RobotComponent) bool {
 	tuning := &s.Tuning.Robot
@@ -86,44 +87,31 @@ func (s *robotSystem) flee(e entity.Entity, robot *world.RobotComponent) bool {
 		reach = tuning.CalmReach
 	}
 
-	from, ok := s.nearestInfected(e, reach)
+	from, ok := s.controlledInReach(e, reach)
 	robot.Fleeing, robot.FleeingFrom = ok, from
 
 	return ok
 }
 
-// nearestInfected returns the nearest infected body that a robot sees within a reach: an infected
-// scientist that is up, or the body that the player controls. Of two as near, it is the first in the
-// order of the scientists.
-func (s *robotSystem) nearestInfected(e entity.Entity, reach float32) (entity.Entity, bool) {
+// controlledInReach returns the body the player controls if it is up and a robot sees it within a
+// reach.
+func (s *robotSystem) controlledInReach(e entity.Entity, reach float32) (entity.Entity, bool) {
+	controlled, ok := s.Controlled()
+	if !ok || s.Fallen(controlled) {
+		return entity.Entity{}, false
+	}
+
 	body, ok := s.PhysicsComponentManager.GetComponent(e)
 	if !ok {
 		return entity.Entity{}, false
 	}
 
-	controlled, hasControlled := s.Controlled()
-
-	var best entity.Entity
-	bestDistance, found := float32(0), false
-	for _, scientist := range s.ScientistCollection.Entities() {
-		if s.Fallen(scientist) || (!s.Infected(scientist) && (!hasControlled || scientist != controlled)) {
-			continue
-		}
-
-		other, ok := s.PhysicsComponentManager.GetComponent(scientist)
-		if !ok {
-			continue
-		}
-
-		distance := other.Body.Position.Sub(body.Body.Position).Len()
-		if distance > reach || (found && distance >= bestDistance) || !s.Sees(e, scientist, reach, stdmath.Pi) {
-			continue
-		}
-
-		best, bestDistance, found = scientist, distance, true
+	other, ok := s.PhysicsComponentManager.GetComponent(controlled)
+	if !ok || other.Body.Position.Sub(body.Body.Position).Len() > reach || !s.Sees(e, controlled, reach, stdmath.Pi) {
+		return entity.Entity{}, false
 	}
 
-	return best, found
+	return controlled, true
 }
 
 // clean takes one robot through an update of its cleaning.
