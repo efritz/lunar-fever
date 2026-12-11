@@ -820,6 +820,23 @@ only a schedule reads. A routine holds phases or stops and not both.
   and does not shut on it, and npcs keep clear of it as of a scientist. Its `CanEnter` keeps it out of
   the chamber of an air lock (`World.IsAirLockRoom`), whose doors it does not work, and a breach is not
   sealed on one (`CanSeal`).
+- **A robot cleans room after room** (`npc.NewRobotSystem`, `npc/robot_system.go`, before the routine
+  system). With no room it picks the nearest that it may enter and has not cleaned in this round,
+  measured in a straight line to the nearest tile of it that holds an item (`world.NearestTile`; of
+  two as near, the lower id), and that a route of rooms reaches (`Partition.Route`), and is given a
+  routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
+  **Once it is in the room it plans the sweep** (`world.Sweep`) from where it came in and keeps that
+  as its routine (`RoutineComponent.Own`, as the auto-pilot is): a stop ("sweep", no dwell) at each
+  end of each run of each row of the room, the rows taken from the nearer of its top and bottom and
+  alternating in direction, a run being the tiles of a row side by side that no fixture covers with no
+  wall between them. When it has taken as many steps as the sweep has, the room is cleaned
+  (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
+  has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
+  breach merged into another is let go.
+- **Being blocked is the npcs' rule**: a body in a row has it step round and go on
+  (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
+  ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
+  the head of its sweep.
 
 ## The clock
 
@@ -851,8 +868,9 @@ so a system added there runs in both. In order:
    long enough ([above](#infecting-a-scientist)).
 9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
-10. Npcs that keep a routine are sent to the stop of their step, and the body the player holds goes on
-    to its next ([routines](#routines)).
+10. Each robot picks the room it cleans next, or plans the sweep of the room it has come into
+    ([robots](#robots)). Npcs that keep a routine are sent to the stop of their step, and the body the
+    player holds goes on to its next ([routines](#routines)).
 11. Npcs plan and steer.
 12. Suffocation, once everything has said where each scientist is and who is driving.
 13. Decompression, so that the force on a body is worked out from where the update

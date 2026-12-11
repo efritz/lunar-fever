@@ -45,6 +45,9 @@ type Tuning struct {
 
 	// Routines is how an npc keeps its routine (routine.go).
 	Routines RoutineTuning
+
+	// Robot is what a robot vacuum does (robot.go).
+	Robot RobotTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -87,6 +90,7 @@ func DefaultTuning() Tuning {
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
 		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(), Routines: DefaultRoutineTuning(),
+		Robot: DefaultRobotTuning(),
 	}
 }
 

@@ -68,7 +68,7 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 ## Progress
 
 - [x] 2026-12-11: A robot is an entity that walks.
-- [ ] A robot sweeps room to room.
+- [x] 2026-12-11: A robot sweeps room to room.
 - [ ] A robot suspects the player and flees the infected.
 - [ ] It is drawn, placed, and in the default level.
 - [ ] A simulator scenario.
@@ -89,6 +89,13 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
   the ring of a watcher (it is at the maximum), and raises no alarm and spreads nothing.
 
 ## Discoveries
+
+- 2026-12-11: A robot turns at the end of a run once it is within `Tuning.Routines.AtStopRadius` (48) of
+  the stop, so it does not reach the wall at the end of a row; its middle still passes through every
+  tile of room A of the test map (`TestARobotSweepsTheRoomItIsInAndGoesOn`). A tighter arrival for a
+  robot is a question of how it looks, left for play.
+- 2026-12-11: A corridor that opens into a room with no door is part of that room, so the sweep of room
+  C of the test map takes in both corridors (`TestTheSweepOfARoomBreaksARowAtAWall`).
 
 ## Where it went in docs
 

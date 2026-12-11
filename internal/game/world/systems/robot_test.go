@@ -5,10 +5,12 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // A robot is no scientist: it is not counted by the objective, cannot be infected, by poison
@@ -33,16 +35,65 @@ func TestARobotIsNoScientist(t *testing.T) {
 	assert.Equal(t, world.Won, ctx.Outcome(), "and the game is won with a robot uninfected")
 }
 
-// A robot sent from room A of the test map to room B goes through the door between them, which
-// opens for it as for a scientist.
-func TestARobotWalksThroughADoorWhenSent(t *testing.T) {
+// visits returns, after each update, the tiles of the map that the robot's middle has been in.
+func visits(robot *worldtest.Actor, seen map[maps.Tile]bool) func() {
+	return func() { seen[maps.TileAt(robot.Body().Position)] = true }
+}
+
+// A robot in room A of the test map sweeps it: its middle passes through every tile of the room,
+// and then it goes on to other rooms, room B among them, through the door that opens for it.
+func TestARobotSweepsTheRoomItIsInAndGoesOn(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
 
-	robot := scene.AddRobot(maps.TileCenter(3, 2))
-	target := maps.TileCenter(3, 9)
-	robot.Path.Target = &target
+	robot := scene.AddRobot(maps.TileCenter(4, 3))
+	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
+	require.True(t, ok)
 
-	scene.Run(10000)
+	roomA := ctx.Rooms.At(4, 3)
+	seen := map[maps.Tile]bool{}
+	cleaned := map[rooms.ID]bool{}
+	var cleanedAtMs int64 = -1
+	elapsed := int64(0)
 
-	assert.Less(t, robot.Body().Position.Sub(target).Len(), float32(constants.TileSize), "the robot arrived in room B")
+	scene.Run(60000, visits(robot, seen), func() {
+		elapsed += constants.StepMs
+		for _, room := range component.Cleaned {
+			cleaned[room] = true
+		}
+		if cleanedAtMs < 0 && cleaned[roomA] {
+			cleanedAtMs = elapsed
+		}
+	})
+
+	require.GreaterOrEqual(t, cleanedAtMs, int64(0), "room A was cleaned")
+	for row := 1; row <= 5; row++ {
+		for col := 1; col <= 5; col++ {
+			assert.True(t, seen[maps.Tile{Row: row, Col: col}], "the robot passed over (%d, %d)", row, col)
+		}
+	}
+
+	assert.Greater(t, len(cleaned), 1, "and cleaned another room after it")
+	assert.True(t, cleaned[ctx.Rooms.At(3, 8)], "room B among them, through the door that opens for it")
+	assert.Less(t, cleanedAtMs, int64(30000), "in good time")
+}
+
+// A scientist stands in the middle of a row of room B that the robot sweeps. The robot is
+// stopped by it, goes round it, and sweeps the room to the end.
+func TestABlockedRobotGoesRoundAndSweepsOn(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	robot := scene.AddRobot(maps.TileCenter(1, 6))
+	blocker := scene.AddNpc(maps.TileCenter(1, 8))
+	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
+	require.True(t, ok)
+
+	roomB := ctx.Rooms.At(1, 6)
+	seen := map[maps.Tile]bool{}
+	scene.Run(60000, visits(robot, seen))
+
+	assert.Contains(t, component.Cleaned, roomB, "room B was cleaned")
+	assert.True(t, seen[maps.Tile{Row: 1, Col: 10}], "past the scientist, to the end of its row")
+	assert.Less(t, blocker.Body().Position.Sub(maps.TileCenter(1, 8)).Len(), float32(constants.TileSize), "which stood where it was")
 }
