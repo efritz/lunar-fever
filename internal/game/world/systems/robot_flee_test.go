@@ -26,7 +26,7 @@ func TestARobotWithThePlayerFarAwaySweepsAndDoesNotFlee(t *testing.T) {
 			component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
 			require.True(t, ok)
 
-			scene.Run(20000, func() {
+			scene.Run(30000, func() {
 				require.False(t, component.Fleeing)
 			})
 			assert.Contains(t, component.Cleaned, ctx.Rooms.At(4, 3), "it swept room A")

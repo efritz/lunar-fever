@@ -1,8 +1,6 @@
 package world
 
 import (
-	"slices"
-
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -121,89 +119,165 @@ func (w *World) IsAirLockRoom(room rooms.ID) bool {
 }
 
 // sweepDwellMs is how long a robot stands at a stop of its sweep: not at all, since a stop is
-// only the end of a run of floor it cleans on its way.
+// only the end of a straight stretch of floor it cleans on its way.
 const sweepDwellMs = 0
 
-// Sweep returns the routine that cleans a room in a back-and-forth grid, from where a robot is: a
-// stop at each end of each run of floor of the room. A run is the tiles of a row side by side that
-// hold an item (no fixture covers them) with no wall between them, so that a robot cleans a run in a
-// straight line and goes round what breaks one. The runs are taken one after another, each the one
-// whose nearer end is nearest the end of the last (of two as near, the one of the lower row, and then
-// column) and from that end, beginning with the end of a run of the top or the bottom row that is
-// nearest the point, which is a corner of the room. In an open room that is the
-// next row from the end the last finished at, so the rows alternate in direction; where a room has
-// parts that are apart (a corridor that opens into it) one part is finished before the next. It
-// returns false for a room with no such tile.
+// Sweep returns the routine that cleans a room as one snake over its tiles, from where a robot is:
+// down the first lane, over to the next, back up it, and so on, every tile of the room that holds an
+// item (no fixture covers it) in that order. The lanes are the columns of a room at least as wide
+// as it is tall, and the rows of one taller than it is wide, so that the snake steps along the long
+// side of the room. It begins at the corner of the room's bounds nearest the point (of two as near,
+// the first of top left, top right, bottom left, bottom right), and the lanes are taken from that
+// side, each the other way from the last that had a tile.
+//
+// A stop is put at each end of each straight stretch of a lane: the tiles of the lane side by side
+// with no wall between them. A tile that does not hold an item, or a wall across the lane, ends a
+// stretch, and the snake goes on with the next tile of the lane that does, which the routine's walk
+// takes the robot round to; so the robot does not slow at each tile, and goes round only what is in
+// its way. It returns false for a room with no such tile.
 func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
-	type run struct{ row, first, last int }
+	in := func(row, col int) bool {
+		return ctx.Rooms.At(row, col) == room && ctx.TileMap.CanHoldItem(row, col)
+	}
 
-	var runs []run
+	// The bounds of the tiles of the room
+	minRow, maxRow, minCol, maxCol, found := 0, 0, 0, 0, false
 	for row := 0; row < ctx.TileMap.Height(); row++ {
-		open := false
 		for col := 0; col < ctx.TileMap.Width(); col++ {
-			if ctx.Rooms.At(row, col) != room || !ctx.TileMap.CanHoldItem(row, col) {
-				open = false
+			if !in(row, col) {
 				continue
 			}
 
-			if open && !ctx.TileMap.HasBarrier(row, col, maps.WestSide) && ctx.TileMap.CanStep(row, col, maps.WestSide) {
-				runs[len(runs)-1].last = col
+			if !found {
+				minRow, maxRow, minCol, maxCol, found = row, row, col, col, true
 				continue
 			}
 
-			runs = append(runs, run{row: row, first: col, last: col})
-			open = true
+			minRow, maxRow = min(minRow, row), max(maxRow, row)
+			minCol, maxCol = min(minCol, col), max(maxCol, col)
 		}
 	}
 
-	if len(runs) == 0 {
+	if !found {
 		return Routine{}, false
+	}
+
+	// The corner nearest the point, and which way the lanes and the tiles of a lane go from it
+	startRow, startCol, bestDistance := minRow, minCol, float32(-1)
+	for _, corner := range [...]maps.Tile{{Row: minRow, Col: minCol}, {Row: minRow, Col: maxCol}, {Row: maxRow, Col: minCol}, {Row: maxRow, Col: maxCol}} {
+		if distance := maps.TileCenter(corner.Row, corner.Col).Sub(from).Len(); bestDistance < 0 || distance < bestDistance {
+			startRow, startCol, bestDistance = corner.Row, corner.Col, distance
+		}
+	}
+
+	rowStep, colStep := 1, 1
+	if startRow == maxRow {
+		rowStep = -1
+	}
+	if startCol == maxCol {
+		colStep = -1
+	}
+
+	// A lane is a column or a row, and along is the way through it; across is from lane to lane
+	byColumns := maxCol-minCol >= maxRow-minRow
+	lanes, length := maxCol-minCol+1, maxRow-minRow+1
+	laneStep, alongStep, alongSide := colStep, rowStep, maps.SouthSide
+	if !byColumns {
+		lanes, length = length, lanes
+		laneStep, alongStep, alongSide = rowStep, colStep, maps.EastSide
+	}
+	if alongStep < 0 {
+		alongSide = maps.NorthSide
+		if !byColumns {
+			alongSide = maps.WestSide
+		}
+	}
+
+	// tile returns the row and column of a place along a lane
+	tile := func(lane, along int) (int, int) {
+		if byColumns {
+			return startRow + along*alongStep, startCol + lane*laneStep
+		}
+
+		return startRow + lane*laneStep, startCol + along*alongStep
 	}
 
 	stop := func(row, col int) Step {
 		return Step{Stop: Stop{Name: "sweep", Tile: maps.Tile{Row: row, Col: col}, DwellMs: sweepDwellMs}}
 	}
 
-	// The first run is of the top or the bottom row, so that a robot begins in a corner
-	top, bottom := runs[0].row, runs[len(runs)-1].row
-
 	routine := Routine{}
-	at := from
-	for len(runs) > 0 {
-		// The runs are in the order of their rows and columns, so the first of two as near is kept
-		best, fromFirst, bestDistance := 0, true, float32(-1)
-		for i, r := range runs {
-			if len(routine.Steps) == 0 && r.row != top && r.row != bottom {
+	forward := true
+	for lane := range lanes {
+		had := false
+		var first, last maps.Tile
+		open := false
+
+		flush := func() {
+			if !open {
+				return
+			}
+
+			routine.Steps = append(routine.Steps, stop(first.Row, first.Col))
+			if last != first {
+				routine.Steps = append(routine.Steps, stop(last.Row, last.Col))
+			}
+			open = false
+		}
+
+		for i := range length {
+			along := i
+			if !forward {
+				along = length - 1 - i
+			}
+
+			row, col := tile(lane, along)
+			if !in(row, col) {
+				flush()
 				continue
 			}
 
-			for _, end := range []struct {
-				col   int
-				first bool
-			}{{r.first, true}, {r.last, false}} {
-				if distance := maps.TileCenter(r.row, end.col).Sub(at).Len(); bestDistance < 0 || distance < bestDistance {
-					best, fromFirst, bestDistance = i, end.first, distance
-				}
+			// The side of the last tile toward this one, the way the lane is walked now
+			side := alongSide
+			if !forward {
+				side = opposite(alongSide)
 			}
+			if open && joined(ctx, last, side) {
+				last = maps.Tile{Row: row, Col: col}
+				continue
+			}
+
+			flush()
+			first, last, open, had = maps.Tile{Row: row, Col: col}, maps.Tile{Row: row, Col: col}, true, true
 		}
 
-		r := runs[best]
-		runs = slices.Delete(runs, best, best+1)
-
-		begin, end := r.first, r.last
-		if !fromFirst {
-			begin, end = end, begin
+		flush()
+		if had {
+			forward = !forward
 		}
-
-		routine.Steps = append(routine.Steps, stop(r.row, begin))
-		if end != begin {
-			routine.Steps = append(routine.Steps, stop(r.row, end))
-		}
-
-		at = maps.TileCenter(r.row, end)
 	}
 
 	return routine, true
+}
+
+// joined returns true if a body walks straight on from a tile to its neighbor on a side: no wall,
+// door, or wall of a fixture stands between them.
+func joined(ctx *World, from maps.Tile, side maps.TileSide) bool {
+	return !ctx.TileMap.HasBarrier(from.Row, from.Col, side) && ctx.TileMap.CanStep(from.Row, from.Col, side)
+}
+
+// opposite returns the side of a tile across from a side.
+func opposite(side maps.TileSide) maps.TileSide {
+	switch side {
+	case maps.NorthSide:
+		return maps.SouthSide
+	case maps.SouthSide:
+		return maps.NorthSide
+	case maps.WestSide:
+		return maps.EastSide
+	default:
+		return maps.WestSide
+	}
 }
 
 // NearestTile returns the tile of a room nearest a point that holds an item, which is where a

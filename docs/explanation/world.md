@@ -859,20 +859,23 @@ only a schedule reads. A routine holds phases or stops and not both.
   two as near, the lower id), and that a route of rooms reaches (`Partition.Route`), and is given a
   routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
   **Once it is in the room it plans the sweep** (`world.Sweep`) from where it came in and keeps that
-  as its routine (`RoutineComponent.Own`, as the auto-pilot is): a stop ("sweep", no dwell) at each
-  end of each run of the room, a run being the tiles of a row side by side that no fixture covers with
-  no wall between them. It begins at the end of a run of the top or bottom row nearest where it is (a
-  corner), and takes each next the run whose nearer end is nearest the end of the last, from that end
-  (of two as near, the lower row, then column): in an open room that is the next row back the other
-  way, and a room of parts apart, such as a hall with corridors that open into it, is finished a part at
-  a time. When it has taken as many steps as the sweep has, the room is cleaned
+  as its routine (`RoutineComponent.Own`, as the auto-pilot is). **The sweep is one snake over the
+  tiles of the room** that no fixture covers: down the first lane, over to the next and back up it, and
+  so on, the lanes being the columns of a room at least as wide as it is tall and the rows of one
+  taller than it is wide, so that the snake steps along the long side. It begins at the corner of the
+  room's bounds nearest where the robot is (of two as near, the first of top left, top right, bottom
+  left, bottom right), and each lane is gone the other way from the last that had a tile. A stop
+  ("sweep", no dwell) is put at each end of each straight stretch of a lane, tiles side by side with no
+  wall between them, so the robot does not slow at every tile: a tile under a fixture, a tile of
+  another room, or a wall across the lane ends a stretch, and the snake goes on with the next tile of
+  the lane that is the room's, which the routine's walk takes it round to. When it has taken as many steps as the sweep has, the room is cleaned
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.
 - **A robot cleans as it goes**: it takes up the dust and poison within `Tuning.Robot.CleanReach` of
-  it wherever it is ([motes](#motes)), and stirs none out of its way. It turns at the end of a run short of the
-  stop, so the ends of the rows and the floor by the walls are left.
-- **Being blocked is the npcs' rule**: a body in a row has it step round and go on
+  it wherever it is ([motes](#motes)), and stirs none out of its way. It turns at the end of a lane short of the
+  stop, so the ends of the lanes are left.
+- **Being blocked is the npcs' rule**: a body in a lane has it step round and go on
   (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
   ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
   the head of its sweep.
@@ -1238,10 +1241,14 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   up its stops, and the movement system re-routes it when it is blocked. What is the robot's own is
   only the plan of the sweep and the choice of the next room. It costs that a robot turns at the end of
   a run within `Tuning.Routines.AtStopRadius` of its stop, short of the wall.
-- **The sweep takes the nearest run next, by a straight line.** Chosen over row after row, which took
-  the single tiles of two corridors of one room in turn and crossed the base between them on every row,
-  and over the walk to each run, which is a plan for each run of a room. It costs a walk round a wall
-  between two runs that are near in a line, which is the routine's walk to the next stop.
+- **The sweep is a snake over the tiles, lane after lane, with a stop only at the ends of a stretch.**
+  The owner found the order of the sweep odd (2026-12-11), which took the run whose end was nearest the
+  last next and so jumped between runs, and asked for a boustrophedon over the tiles of the room
+  (down a column, over, and up the next). Chosen over a stop at every tile, which is the snake drawn
+  out dot by dot but has the robot slow at each, since a body slows as it comes to its stop. The lanes
+  go across the short side, as in the owner's picture of a wide room swept down its columns. It costs
+  that a lane broken by a fixture or a wall is walked round to its next tile, wherever that is, and
+  more turns in a long room than lanes along its length would take.
 - **A robot's suspicion is held at the most there is, and what it does with it is flee the player.**
   A robot is set dressing (the owner, 2026-12-11): it suspects the body the player controls and no
   other, so it flees that body and not the patients or the hosts the player has made, which kept the

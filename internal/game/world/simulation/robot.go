@@ -102,7 +102,7 @@ func (w *robotWatch) nameOf(component *world.RobotComponent) string {
 
 // RobotScenarios returns the scenarios of a robot vacuum on the map built by maps.NewTestMap. In the
 // first it begins in room A and sweeps it, goes through the door to room B and sweeps that, where a scientist
-// stands in the first row it sweeps, which it goes round, and an infected carrier comes up the
+// stands at the head of a column it sweeps, which it goes round, and an infected carrier comes up the
 // corridor from room C toward room B, which it flees, and goes back down, after which the robot is
 // calm and goes on. In the second a body stands in the doorway from room A to room B,
 // and the robot goes round by room C. They are kept apart from the fixed scenarios for the reason the

@@ -78,7 +78,7 @@ func TestARobotSweepsTheRoomItIsInAndGoesOn(t *testing.T) {
 	assert.Less(t, cleanedAtMs, int64(30000), "in good time")
 }
 
-// A scientist stands in the middle of a row of room B that the robot sweeps. The robot is
+// A scientist stands at the top of a column of room B that the robot sweeps. The robot is
 // stopped by it, goes round it, and sweeps the room to the end.
 func TestABlockedRobotGoesRoundAndSweepsOn(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
@@ -94,7 +94,7 @@ func TestABlockedRobotGoesRoundAndSweepsOn(t *testing.T) {
 	scene.Run(60000, visits(robot, seen))
 
 	assert.Contains(t, component.Cleaned, roomB, "room B was cleaned")
-	assert.True(t, seen[maps.Tile{Row: 1, Col: 10}], "past the scientist, to the end of its row")
+	assert.True(t, seen[maps.Tile{Row: 1, Col: 10}], "past the scientist, to the last column")
 	assert.Less(t, blocker.Body().Position.Sub(maps.TileCenter(1, 8)).Len(), float32(constants.TileSize), "which stood where it was")
 }
 
