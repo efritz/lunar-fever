@@ -98,6 +98,25 @@ func (s *Simulation) release(release Release, timeMs int64) ReleaseRecord {
 	}
 }
 
+// alarms returns the alarms that the world has said were raised since it was last asked, and by
+// which actor, in the order they were raised, as of the end of an update at the given time. An alarm
+// raised by a body that is not one of the actors is named for nobody.
+func (s *Simulation) alarms(actors []*actorState, timeMs int64) []AlarmRecord {
+	var records []AlarmRecord
+	for _, raised := range s.raised {
+		record := AlarmRecord{Tile: raised.Tile, TimeMs: timeMs}
+		if i, ok := s.actorAt[raised.By]; ok {
+			record.Actor = actors[i].spec.Name
+		}
+
+		records = append(records, record)
+	}
+
+	s.raised = s.raised[:0]
+
+	return records
+}
+
 // infections returns the actors that the world has said were infected since it was last
 // asked, in the order they were infected, as of the end of an update at the given time.
 func (s *Simulation) infections(actors []*actorState, timeMs int64) []InfectionRecord {

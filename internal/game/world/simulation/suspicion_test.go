@@ -143,3 +143,11 @@ func TestAHandlerWhereItsRoleGoesRaisesNothing(t *testing.T) {
 	assert.Zero(t, record.PeakPoints)
 	assert.Equal(t, int64(-1), record.WatchAtMs)
 }
+
+func TestAnNpcThatSeesARunRaisesTheNearestAlarm(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-alarm"))
+
+	require.Len(t, result.Alarms, 1)
+	assert.Equal(t, "npc", result.Alarms[0].Actor)
+	assert.Equal(t, maps.Tile{Row: 2, Col: 8}, result.Alarms[0].Tile, "the one in room B, a shorter walk than room C's")
+}

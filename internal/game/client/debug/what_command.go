@@ -74,6 +74,16 @@ func describeNearest(w *world.World, point math.Vector) string {
 		consider(terminal.Position, func() string { return "terminal: lists the roles of the base and where each goes" })
 	}
 
+	for _, alarm := range w.Alarms() {
+		consider(alarm.Position, func() string {
+			if alarm.Raised {
+				return "alarm: raised"
+			}
+
+			return "alarm: not raised"
+		})
+	}
+
 	if describe == nil {
 		return "nothing near the mouse"
 	}

@@ -98,6 +98,34 @@ func runClock(c *commandContext, args []string) string {
 	return fmt.Sprintf("clock %d ms", c.World.Clock())
 }
 
+func runAlarm(c *commandContext, args []string) string {
+	if len(args) == 0 {
+		alarms := c.World.Alarms()
+		if len(alarms) == 0 {
+			return "the base has no alarm"
+		}
+
+		raised := 0
+		for _, alarm := range alarms {
+			if alarm.Raised {
+				raised++
+			}
+		}
+
+		return fmt.Sprintf("%d of %d alarms raised", raised, len(alarms))
+	}
+
+	if len(args) != 1 || args[0] != "reset" {
+		return "alarm takes nothing, or reset"
+	}
+
+	if !c.Overlay.Shows(client.DebugCheats) {
+		return "alarm reset changes the game, which needs the cheats display: on cheats"
+	}
+
+	return fmt.Sprintf("reset %d alarms", world.ResetAlarms(c.World))
+}
+
 func runControl(c *commandContext, _ []string) string {
 	scientist, ok := nearestScientist(c)
 	if !ok {

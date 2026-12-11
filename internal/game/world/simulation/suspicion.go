@@ -165,6 +165,18 @@ func SuspicionScenarios() []Scenario {
 			Others: []Actor{carrier("carrier", 3, 5, Actor{Role: world.RoleFreightHandler})},
 		},
 
+		// The carrier runs back and forth in front of the npc and then off down to room C. The npc,
+		// wary of what it saw, goes to raise the nearest alarm, which is the one in room B through the
+		// door and not the one at the far end of room C, once it is calm enough to go on
+		{
+			Name: "suspicion-alarm", Start: maps.TileCenter(5, 3), DurationMs: 40000,
+			Base: level.Level{Alarms: []maps.Tile{{Row: 2, Col: 8}, {Row: 12, Col: 10}}},
+			Others: []Actor{{
+				Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1),
+				Inputs: append(legs(3, 5)[:4], Input{AtMs: 0, Target: maps.TileCenter(10, 4)}),
+			}},
+		},
+
 		// Two npcs see a run, and one of them is turned the other way
 		{
 			Name: "suspicion-looks-away", Start: maps.TileCenter(5, 3), DurationMs: 30000,

@@ -52,7 +52,7 @@ type Work struct {
 // Tell tells an npc to walk to a thing, stand still, and ask the world once to have it do an
 // action there, replacing whatever it was doing. What it can be told is limited to Open and
 // Close at the switch of a doorway, Put in and Take out at a receiving locker (at the first
-// slot that fits, or at the one that TellAtSlot names), Look up at a terminal, Load at a crate, and Unload at a rover. It returns false, and changes nothing, for any other, and for an entity that is
+// slot that fits, or at the one that TellAtSlot names), Look up at a terminal, Raise alarm at an alarm, Load at a crate, and Unload at a rover. It returns false, and changes nothing, for any other, and for an entity that is
 // no npc. If the thing is out of reach of every place the npc can walk to, the order is
 // refused without a walk.
 func Tell(ctx *world.World, npc entity.Entity, target world.Interactable, action world.Action) bool {
@@ -181,6 +181,8 @@ func tellable(kind world.InteractableKind, action world.Action) bool {
 		return action == world.ActionStow || action == world.ActionRetrieve || action == world.ActionPutOn
 	case world.InteractableTerminal:
 		return action == world.ActionLookUp
+	case world.InteractableAlarm:
+		return action == world.ActionRaiseAlarm
 	case world.InteractableObject:
 		return action == world.ActionLoad
 	case world.InteractableRover:

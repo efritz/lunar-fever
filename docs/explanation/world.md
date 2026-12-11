@@ -393,6 +393,20 @@ in the bays of the garage ([the default level](#the-default-level)).
   levels do not depend on the order the scientists are walked in, and a fallen or infected npc is
   none. With no controlled body there is no spread. An npc that is alerted after a spread and its own
   sighting is alerted for the sighting, since spread is no signal.
+- **An npc becomes wary** (`Wary` of the component) when its level reaches `WaryAt`, and stays so until
+  the level has fallen to nothing, so that it is roused once from calm and not again each time the
+  level crosses `WaryAt`. `NpcWary` is announced when it becomes wary, with the `Cause` as for
+  `NpcAlerted` (`CauseNone` for a level that spread or the console raised).
+- **A wary npc reacts** (`npc/reaction.go`): the npc movement system hears `NpcWary` and takes the
+  first row of the table `reactions` that the npc takes, once, and announces `NpcReacted` with the
+  `Reaction` and the tile it goes to. The one row is **sound the alarm** (`ReactionAlarm`), taken by an npc
+  that became wary of what it saw itself (a `Cause` that is not `CauseNone`): it is told (`npc.Tell`)
+  to `Raise alarm` at the alarm that is the shortest walk from it, by the way it would plan
+  (`Mesh.PlanWhere`, through the doors it may go through), the first added of two as far, and in a base
+  with no alarm it can walk to it does nothing. The order breaks its routine, as any order that is not
+  the routine's, and a watcher keeps it while it watches and goes on with it once calm
+  ([navigation.md](./navigation.md)). A watcher's backing away is an act against the body and no
+  reaction.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
   npc movement system's ([navigation.md](./navigation.md)): it faces the body, and backs away from it while it is within `KeepAway`, so that a watcher is kept in reach of an infection only when it is cornered. `NpcAlerted` is
@@ -640,6 +654,9 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   `level.defaultVents`: the gallery with the mess hall, the store with the workshop, the wardroom
   with the last cabin, the ward with the greenhouse, the greenhouse with the reactor, and the
   hangar with the concourse ([rooms.md](./rooms.md#vents)).
+- **Three alarms** stand in the open: in the hub, in the mess hall, and in the concourse west of the
+  receiving locker (`defaultAlarms`), so that a wary npc of any sector has one near
+  ([interaction.md](./interaction.md)).
 - **The player starts in the hub with a patient beside them.** There are thirty-three npcs, and
   with the player and the patient thirty-five scientists, two of them infected, so the game is
   neither won nor lost at the start. The operations sector, the habitat, and the concourse with
@@ -698,7 +715,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, a keycard, a crate, a suit, or a canister (`ItemCase`, `ItemBadge`, `ItemKeycard`, `ItemCrate`, `ItemSuit`, `ItemCanister`, each an object on the floor, in the order placed), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
   (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
-  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker, a rack of suits, or a terminal (`ItemLocker`, `ItemRack`, `ItemTerminal`, which `level.Edited` lists in `Level.Lockers`, `Level.Racks`, and `Level.Terminals`, and `Populate` makes with `AddLocker`, `AddRack` (and hangs a suit on each rack), and `AddTerminal`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
+  ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker, a rack of suits, a terminal, or an alarm (`ItemLocker`, `ItemRack`, `ItemTerminal`, `ItemAlarm`, which `level.Edited` lists in `Level.Lockers`, `Level.Racks`, `Level.Terminals`, and `Level.Alarms`, and `Populate` makes with `AddLocker`, `AddRack` (and hangs a suit on each rack), `AddTerminal`, and `AddAlarm`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
   join, and `Populate` tells of an end that is joined to none (`Level.LooseVents`).
   It is in the middle of its tile. `maps.Items` holds them in the order they
   were placed, at most one to a tile, and at most one player
@@ -1111,3 +1128,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   handler between two stops suspect and could not be read from outside. It costs that a body is in
   place anywhere in a room of any stop of the loop, and that a routine whose stops do not name the
   rooms walked through between them makes those rooms out of place for its role.
+- **A wary npc reacts only to what it saw itself.** Spread raises the npcs near a watcher past
+  `WaryAt`, and an npc made wary by spread that ran for the alarm would answer one sighting with a
+  crowd of runners, and would report what it did not see. It costs that a crowd that saw a watcher
+  and not the body does nothing about it but look around.
+- **The nearest alarm is the shortest walk, not the nearest in a line.** An alarm behind a wall is as
+  far as the way round it. It costs a plan to each alarm when an npc reacts, which is once for each
+  time an npc is roused from calm.

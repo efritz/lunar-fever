@@ -149,8 +149,9 @@ so that the player who goes unseen and the player who does not both have a game.
   specified further: whether it needs an item (the crowbar under [Ideas](#ideas-not-yet-placed) is
   one), how long a human stays down, and what it costs in suspicion are for its plan.
 - **The base answers.** What the humans do with what they know, one response at a time, each
-  its own MVP: raise an alarm, flee poison, shut an air lock or a door against it, seal a
-  breach, call reinforcements, fight. Using an air lock to keep poison out is here, and so is a
+  its own MVP: answer an alarm (a wary npc raises one today, and nothing answers it:
+  [world.md](../docs/explanation/world.md#suspicion)), flee poison, shut an air lock or a door
+  against it, seal a breach, call reinforcements, fight. Using an air lock to keep poison out is here, and so is a
   human with a keycard opening one against the fever.
 - **The humans can kill the player's bodies.** *Stated* (the owner, 2026-12-07): there are
   weapons, and base security, a role with access to firearms, while other roles carry what suits

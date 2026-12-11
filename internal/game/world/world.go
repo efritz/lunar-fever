@@ -76,10 +76,11 @@ type World struct {
 	// (rover_door.go).
 	roverDoors []*RoverDoor
 
-	// lockers and terminals are the set pieces that are worked at, in the order they were added,
-	// and reading is what a terminal is showing the player.
+	// lockers, terminals, and alarms are the set pieces that are worked at, in the order they were
+	// added, and reading is what a terminal is showing the player.
 	lockers   []*Locker
 	terminals []Terminal
+	alarms    []Alarm
 	reading   *terminalReading
 
 	// stores are the stores that belong to nothing else (AddStore), in the order they were added.
@@ -161,8 +162,14 @@ type World struct {
 	InfectionStarted   event.Topic[InfectionStartedEvent]
 	InfectionCompleted event.Topic[InfectionCompletedEvent]
 
-	// NpcAlerted is announced when an npc begins to watch the controlled body.
+	// NpcAlerted is announced when an npc begins to watch the controlled body, NpcWary when it
+	// becomes wary of it, and NpcReacted when it takes a reaction to having become wary.
 	NpcAlerted event.Topic[NpcAlertedEvent]
+	NpcWary    event.Topic[NpcWaryEvent]
+	NpcReacted event.Topic[NpcReactedEvent]
+
+	// AlarmRaised is announced when a scientist raises an alarm that was not raised.
+	AlarmRaised event.Topic[AlarmRaisedEvent]
 
 	// infecting is the infection under way, which the infection system keeps and
 	// Infecting returns; infectingNow says whether there is one.

@@ -35,11 +35,12 @@ type Level struct {
 	// to it. A tile with no doorway near it is not one, and Populate says so.
 	Switches []maps.Tile
 
-	// Lockers, Racks, and Terminals are the tiles that receiving lockers, racks of suits, and
-	// terminals were placed on. Each rack starts with a suit hung in its first slot.
+	// Lockers, Racks, Terminals, and Alarms are the tiles that receiving lockers, racks of suits,
+	// terminals, and alarms were placed on. Each rack starts with a suit hung in its first slot.
 	Lockers   []maps.Tile
 	Racks     []maps.Tile
 	Terminals []maps.Tile
+	Alarms    []maps.Tile
 
 	// Stocked are the objects that the lockers start with, each in the first empty slot of the locker
 	// on its tile. A tile with no locker is told of by Populate.
@@ -75,7 +76,7 @@ type ObjectSpawn struct {
 
 // Edited returns a level over a map saved from the editor, with what was placed on it
 // there in the middle of its tile, in the order it was placed: the player, the rovers, the
-// npcs, the charges, the cases, the badges, the keycards, the air locks, the rover doors, the switches, the receiving lockers, the terminals, the surface, and the vents, each of whose ends is joined to the other by the
+// npcs, the charges, the cases, the badges, the keycards, the air locks, the rover doors, the switches, the receiving lockers, the terminals, the alarms, the surface, and the vents, each of whose ends is joined to the other by the
 // link they hold, and one that is loose is left to be told of (Level.LooseVents). Nobody is
 // on such a map who was not placed on it, so one without
 // a rover has none, and one without an npc has nobody to kill. A game needs its player,
@@ -124,6 +125,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Racks = append(level.Racks, item.Tile)
 		case maps.ItemTerminal:
 			level.Terminals = append(level.Terminals, item.Tile)
+		case maps.ItemAlarm:
+			level.Alarms = append(level.Alarms, item.Tile)
 		case maps.ItemSurface:
 			level.Outdoors = append(level.Outdoors, item.Tile)
 		case maps.ItemVent:
@@ -259,6 +262,12 @@ func placeFeatures(w *world.World, level Level) []error {
 
 	for _, tile := range level.Terminals {
 		if err := w.AddTerminal(tile); err != nil {
+			problems = append(problems, err)
+		}
+	}
+
+	for _, tile := range level.Alarms {
+		if err := w.AddAlarm(tile); err != nil {
 			problems = append(problems, err)
 		}
 	}

@@ -31,6 +31,8 @@ func NameOf(ctx *World, target Interactable) string {
 		return "Receiving locker"
 	case InteractableTerminal:
 		return "Terminal"
+	case InteractableAlarm:
+		return "Alarm"
 	case InteractableBreach:
 		return "Hole in the wall"
 	case InteractableRover:
