@@ -255,7 +255,7 @@ in the bays of the garage ([the default level](#the-default-level)).
 
 - A scientist starts with 100 health. `world.Damage` takes some and announces
   `EntityDamaged`. Nothing heals. Four things hurt today: the rover, the lack of air, the blast of a
-  charge ([charges](#charges)), and the client's `b` key, while its `cheats` display is up ([client.md](./client.md)).
+  charge ([charges](#charges)), and the client's `b` key, while its `cheats` display is up ([client.md](./client.md)). The rover and a blast hurt a robot too, and the console's `smash` wrecks one.
 - **A scientist with no air to breathe loses health for as long as they are there**: 10 a
   second outside or in a room at no pressure (`suffocationDamagePerSecond`), so one who
   starts whole lasts ten seconds. Air at half pressure or more (`BreathablePressure`) does
@@ -303,6 +303,8 @@ in the bays of the garage ([the default level](#the-default-level)).
 - A scientist that dies stays in the world and in the scientist group: its body is
   exchanged for one lying down, a body wide and two long. Ask `Fallen` and not whether the
   entity exists. A door does not open for a fallen scientist beside it (Doors, below).
+- **A robot that runs out of health is wrecked**, as a scientist falls: the health system exchanges
+  its body for a wreck (`constants.BodyRobotWreck`) where it was ([robots](#robots)).
 
 ## Infection
 
@@ -843,8 +845,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   (`constants.KindRobot`, `World.RobotCollection`) and the npc group, so the movement and routine
   systems walk it as an npc ([navigation.md](./navigation.md)), with `BehaviorReroute`; and it is in
   no scientist group, so it is not infected (`CanInfect`), entered (`CanPossess`), reached by poison,
-  hurt, suffocated, or counted by [the objective](#the-objective), and it suspects nothing by the
-  suspicion system. It has no health, inventory, badge, or interaction, and cannot fall.
+  suffocated, or counted by [the objective](#the-objective), wrecked or not, and it suspects nothing by
+  the suspicion system. It has no inventory, badge, or interaction. **It has health,
+  `Tuning.Robot.MaxHealth` (50), which only the rover takes** ([below](#robots)).
 - Its body is an octagon of `constants.RobotApothem` (16 units), smaller than a scientist's, so it
   fits wherever the mesh lets a scientist go. **A door opens for it** as for a scientist who is up,
   and does not shut on it, and npcs keep clear of it as of a scientist. Its `CanEnter` keeps it out of
@@ -884,6 +887,17 @@ only a schedule reads. A routine holds phases or stops and not both.
   The routine system leaves a fleeing robot alone, so the step it was at waits, and the movement
   system takes it away by the way a watcher backs (`backAwayDirection`,
   [navigation.md](./navigation.md)) at `FleeFactor` of a walk (1). Once calm it goes on with its sweep.
+- **A robot can be wrecked.** The rover hurts it as it does a scientist (`roverImpactSystem.touch`), so
+  two blows flat out wreck it, and the console's `smash` does at once; nothing else hurts it, since it is
+  a machine (no air, poison, or infection, and a charge or a burst hurts nobody). A robot with no health
+  left is a wreck (`World.Wrecked`): the health system exchanges its body for one named
+  `constants.BodyRobotWreck`, of the same octagon, where it was and turned as it was, as it lays a
+  fallen scientist down, and announces `EntityDied`. The robot system has a wreck let go of its room,
+  its routine, and its flight, and holds its suspicion at nothing, so it shows no ring; the movement
+  system lays it to rest as a fallen npc (`layToRest`), npcs keep clear of it as of a fallen body, it
+  opens no door, cleans nothing, and is drawn as its wreck ([client.md](./client.md#drawing)). It stays in
+  the robot and npc groups. `Revive` stands it up again. It is no host whether wrecked or not, so the
+  objective is the same.
 
 ## The clock
 
@@ -1227,6 +1241,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   robot of the hub cornered by the patient that starts there. A robot that watched would stand in reach
   of the fever. It shows the ring, and it raises no alarm and spreads no suspicion, since the
   suspicion system walks the scientists.
+- **A wrecked robot is a fallen npc with a body of its own.** Its health is a `HealthComponent`, so
+  `Fallen` is true of a wreck and every rule that leaves a fallen body alone (the routine, the movement,
+  the doors, the ring, the overlay) leaves it alone with nothing added; the health system exchanges its
+  body as it does a scientist's. Chosen over taking the wreck out of the robot and npc groups, which
+  would leave it undrawn and walked into as nothing, and over a body that collides with nothing, which
+  npcs and the air would walk and blow through. It costs that a wreck is in the way where a fallen
+  scientist would be, a little smaller, and that what asks `Fallen` of an npc meets wrecks too.
 - **A robot cleans in the motes system, after the step, and stirs nothing.** Chosen over the robot
   system, which runs before the motes are moved, so a mote stepped into its reach would be left for
   an update; and over taking up only while it sweeps, since a vacuum cleans wherever it goes (the

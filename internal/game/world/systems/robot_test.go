@@ -117,7 +117,6 @@ func TestARobotIsAlwaysSuspiciousOfThePlayer(t *testing.T) {
 	assert.Zero(t, alerted)
 }
 
-
 // The body the player controls stands in room B, two tiles from a robot that is sweeping it. The
 // robot flees it, out past the reach it flees from, and when the body is gone it is calm again and
 // sweeps the room to the end.

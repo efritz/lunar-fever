@@ -13,7 +13,8 @@ import (
 
 // RobotComponent is what a robot vacuum keeps of its cleaning and of its flight. A robot is in the
 // npc group, so that the movement and routine systems walk it, and in no scientist group: it is not
-// infected, entered, hurt, or counted. What it does is the robot system's (npc.NewRobotSystem).
+// infected, entered, suffocated, or counted. It has health, which the rover takes, and one that has
+// none is a wreck (World.Wrecked). What it does is the robot system's (npc.NewRobotSystem).
 type RobotComponent struct {
 	// Room is the room the robot is sweeping, or on its way to, and Sweeping is true once it is
 	// in it and its sweep is the routine it keeps (RoutineComponent.Own). A room of no id is none.
@@ -53,10 +54,11 @@ func (w *World) IsRobot(e entity.Entity) bool {
 	return w.GroupManager.HasGroup(e, constants.KindRobot)
 }
 
-// Fleeing returns the body a robot flees, and false for one that is not fleeing or is no robot.
+// Fleeing returns the body a robot flees, and false for one that is not fleeing, is a wreck, or is
+// no robot.
 func Fleeing(ctx *World, e entity.Entity) (entity.Entity, bool) {
 	component, ok := ctx.RobotComponentManager.GetComponent(e)
-	if !ok || !component.Fleeing {
+	if !ok || !component.Fleeing || ctx.Fallen(e) {
 		return entity.Entity{}, false
 	}
 
@@ -73,6 +75,29 @@ func NewRobotBody() *physics.Body {
 			0, 0, // friction
 		),
 	})
+}
+
+// newRobotWreckBody returns the body of what is left of a robot that has been destroyed, where it
+// was and turned as it was: an octagon of RobotApothem, as the robot was, named for a wreck, which
+// lies where it is as a fallen scientist does.
+func newRobotWreckBody(robot *physics.Body) *physics.Body {
+	body := physics.NewBody(constants.BodyRobotWreck, []physics.Fixture{
+		physics.NewOctagonFixture(
+			0, 0, constants.RobotApothem, // bounds
+			0.3, 0.2, // material
+			0, 0, // friction
+		),
+	})
+	body.Position = robot.Position
+	body.SetOrient(robot.Orient)
+
+	return body
+}
+
+// Wrecked returns true for a robot that has been destroyed: it has run out of health, and is a
+// wreck that does nothing.
+func (w *World) Wrecked(e entity.Entity) bool {
+	return w.IsRobot(e) && w.Fallen(e)
 }
 
 // IsAirLockRoom returns true if a room is the chamber of an air lock.

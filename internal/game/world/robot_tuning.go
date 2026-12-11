@@ -18,11 +18,16 @@ type RobotTuning struct {
 	// CleanReach is how near the middle of a robot a mote has to be, in units, for the robot to
 	// take it up as it goes (motesSystem.clean): its body and a little more.
 	CleanReach float32
+
+	// MaxHealth is the health a robot starts with. The rover is what takes it, as it does a
+	// scientist's, and a robot with none is a wreck.
+	MaxHealth float32
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
 // minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
-// tiles from it, and takes up the motes within six units of its body.
+// tiles from it, takes up the motes within six units of its body, and has half the health of a
+// scientist, so that two blows of the rover flat out wreck it.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,
@@ -32,5 +37,7 @@ func DefaultRobotTuning() RobotTuning {
 		FleeFactor: 1,
 
 		CleanReach: constants.RobotApothem + 6,
+
+		MaxHealth: 50,
 	}
 }

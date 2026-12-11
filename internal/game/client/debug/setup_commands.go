@@ -461,3 +461,46 @@ func runRoutine(c *commandContext, _ []string) string {
 
 	return reply
 }
+
+// nearestRobot returns the robot whose middle is nearest the mouse, within pickDistance.
+func nearestRobot(c *commandContext) (entity.Entity, bool) {
+	var (
+		best  = pickDistance
+		found entity.Entity
+		ok    bool
+	)
+
+	for _, robot := range c.World.RobotCollection.Entities() {
+		physics, has := c.World.PhysicsComponentManager.GetComponent(robot)
+		if !has {
+			continue
+		}
+
+		if distance := physics.Body.Position.Sub(c.Mouse).Len(); distance < best {
+			best, found, ok = distance, robot, true
+		}
+	}
+
+	return found, ok
+}
+
+// runSmash wrecks the robot at the mouse, as the rover would, by taking all the health it has left.
+func runSmash(c *commandContext, _ []string) string {
+	robot, ok := nearestRobot(c)
+	if !ok {
+		return "no robot near the mouse"
+	}
+
+	if c.World.Wrecked(robot) {
+		return "that robot is a wreck already"
+	}
+
+	health, ok := c.World.HealthComponentManager.GetComponent(robot)
+	if !ok {
+		return "that robot cannot be hurt"
+	}
+
+	world.Damage(c.World, robot, health.Health)
+
+	return "wrecked"
+}

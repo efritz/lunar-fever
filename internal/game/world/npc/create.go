@@ -81,7 +81,8 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 // CreateRobot creates a robot vacuum: a body that the movement system walks as it does an npc,
 // which re-routes when it is blocked and keeps out of the chambers of air locks, and which is no
 // scientist. What it does is the robot system's. It keeps a suspicion of the player, which the
-// robot system holds at the most there is.
+// robot system holds at the most there is, and has Tuning.Robot.MaxHealth of health, which the rover
+// takes.
 func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
 	robot := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(robot, constants.KindRobot)
@@ -98,6 +99,9 @@ func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
 	ctx.RoutineComponentManager.AddComponent(robot, world.NewRoutineComponent(0))
 	ctx.SuspicionComponentManager.AddComponent(robot, world.NewSuspicionComponent())
 	ctx.RobotComponentManager.AddComponent(robot, &world.RobotComponent{})
+
+	health := ctx.Tuning.Robot.MaxHealth
+	ctx.HealthComponentManager.AddComponent(robot, &world.HealthComponent{Health: health, MaxHealth: health})
 
 	return robot
 }

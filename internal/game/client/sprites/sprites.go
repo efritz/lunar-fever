@@ -29,6 +29,10 @@ type Set struct {
 	// it is told from an ordinary door at a glance. Its body is no thicker than any door's.
 	AirLockDoor rendering.Texture
 
+	// RobotWreck is what is left of a robot vacuum that has been destroyed: its round body broken
+	// into three pieces, pushed apart, with a few loose bits, forty pixels across.
+	RobotWreck rendering.Texture
+
 	// Regolith is the three sizes of the ground's speckle, from the smallest, which are
 	// tiled over the ground.
 	Regolith []rendering.Texture
@@ -93,6 +97,7 @@ func Load(atlas *rendering.Atlas) *Set {
 		},
 		Door:        atlas.Sprite("world/door"),
 		AirLockDoor: atlas.Sprite("world/air_lock_door"),
+		RobotWreck:  atlas.Sprite("world/robot_wreck"),
 		Regolith: []rendering.Texture{
 			atlas.Sprite("world/regolith/small"),
 			atlas.Sprite("world/regolith/medium"),

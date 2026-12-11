@@ -5,6 +5,7 @@
     {"name": "ui/objectives", "file": "ui/objectives.png"},
     {"name": "world/door", "file": "world/door.png"},
     {"name": "world/air_lock_door", "file": "world/air_lock_door.png"},
+    {"name": "world/robot_wreck", "file": "world/robot_wreck.png"},
     {"name": "world/regolith/small", "file": "world/regolith/small.png"},
     {"name": "world/regolith/medium", "file": "world/regolith/medium.png"},
     {"name": "world/regolith/large", "file": "world/regolith/large.png"},

@@ -4,11 +4,12 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 )
 
 // healthSystem announces the death of an entity that has been hurt and has no health left,
-// and lays a scientist that died down where it stood. It does nothing from one update to
-// the next: it acts when something is damaged.
+// lays a scientist that died down where it stood, and leaves a robot that is destroyed a wreck.
+// It does nothing from one update to the next: it acts when something is damaged.
 type healthSystem struct {
 	*World
 }
@@ -40,16 +41,20 @@ func (s *healthSystem) onEntityDamaged(e EntityDamagedEvent) {
 	}
 }
 
-// layDown gives a scientist that has died the collider of a body lying on the floor. It is
-// done here, where the death is decided, so that the body is the same whether or not
-// anything is drawing it.
+// layDown gives a scientist that has died the collider of a body lying on the floor, and a
+// robot that has been destroyed that of its wreck. It is done here, where the death is decided,
+// so that the body is the same whether or not anything is drawing it.
 func (s *healthSystem) layDown(entity entity.Entity) {
-	if !s.GroupManager.HasGroup(entity, constants.KindScientist) {
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
+	if !ok {
 		return
 	}
 
-	if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity); ok {
+	switch {
+	case s.GroupManager.HasGroup(entity, constants.KindScientist):
 		physicsComponent.Body = newFallenScientistBody(physicsComponent.Body)
+	case s.IsRobot(entity):
+		physicsComponent.Body = newRobotWreckBody(physicsComponent.Body)
 	}
 }
 
@@ -66,8 +71,8 @@ func Damage(ctx *World, entity entity.Entity, amount float32) {
 }
 
 // Revive gives an entity all its health back, as if it had not run out of it, and stands up a
-// scientist that was laid down where it died, so that its death is announced again if it runs
-// out once more. It is for a body that is put back as it was, as the simulator does between
+// scientist that was laid down where it died, or a robot that was wrecked, so that its death is
+// announced again if it runs out once more. It is for a body that is put back as it was, as the simulator does between
 // scenarios. An entity without health is left alone.
 func Revive(ctx *World, entity entity.Entity) {
 	healthComponent, ok := ctx.HealthComponentManager.GetComponent(entity)
@@ -78,10 +83,22 @@ func Revive(ctx *World, entity entity.Entity) {
 	healthComponent.Health = healthComponent.MaxHealth
 	healthComponent.dead = false
 
-	if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(entity); ok && physicsComponent.Body.Name == constants.BodyFallenScientist {
-		standing := NewScientistBody()
-		standing.Position = physicsComponent.Body.Position
-		standing.SetOrient(physicsComponent.Body.Orient)
-		physicsComponent.Body = standing
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(entity)
+	if !ok {
+		return
 	}
+
+	var standing *physics.Body
+	switch physicsComponent.Body.Name {
+	case constants.BodyFallenScientist:
+		standing = NewScientistBody()
+	case constants.BodyRobotWreck:
+		standing = NewRobotBody()
+	default:
+		return
+	}
+
+	standing.Position = physicsComponent.Body.Position
+	standing.SetOrient(physicsComponent.Body.Orient)
+	physicsComponent.Body = standing
 }

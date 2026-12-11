@@ -135,8 +135,9 @@ func (s *cueSystem) onChargeDetonated(e world.ChargeDetonatedEvent) {
 }
 
 func (s *cueSystem) onEntityDamaged(e world.EntityDamagedEvent) {
-	// A blow that killed is heard as a death, which is announced on its own.
-	if s.Fallen(e.Entity) || !s.hurt.allow(e.Entity.ID, s.nowMs) {
+	// A blow that killed is heard as a death, which is announced on its own, and a robot has no
+	// voice to cry out with.
+	if s.IsRobot(e.Entity) || s.Fallen(e.Entity) || !s.hurt.allow(e.Entity.ID, s.nowMs) {
 		return
 	}
 
@@ -144,6 +145,10 @@ func (s *cueSystem) onEntityDamaged(e world.EntityDamagedEvent) {
 }
 
 func (s *cueSystem) onEntityDied(e world.EntityDeathEvent) {
+	if s.IsRobot(e.Entity) {
+		return
+	}
+
 	s.playAtEntity(Death, e.Entity, 1, voicePitch(e.Entity.ID))
 }
 

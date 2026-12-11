@@ -132,8 +132,8 @@ func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32, awa
 	s.RoverBumped.Publish(RoverBumpedEvent{Position: at, Away: away, Speed: speed})
 }
 
-// touch takes health from a scientist that the rover has run into, unless this is the same
-// contact that it was last hurt in.
+// touch takes health from a scientist or a robot that the rover has run into, unless this is the
+// same contact that it was last hurt in.
 //
 // The speed of the blow is the slower of how fast the two closed and how fast the rover was
 // itself going toward the scientist, so that one who walks into a rover that is parked, or
@@ -144,7 +144,8 @@ func (s *roverImpactSystem) bump(rover, struck entity.Entity, speed float32, awa
 // its full speed on every step. So a scientist is hurt once in a contact, and the contact
 // lasts until the two have been apart for roverImpactGapMs.
 func (s *roverImpactSystem) touch(touched entity.Entity, speed float32) {
-	if !s.GroupManager.HasGroup(touched, constants.KindScientist) {
+	// A robot is hurt by the rover as a scientist is
+	if !s.GroupManager.HasGroup(touched, constants.KindScientist) && !s.IsRobot(touched) {
 		return
 	}
 
@@ -157,7 +158,8 @@ func (s *roverImpactSystem) touch(touched entity.Entity, speed float32) {
 		return
 	}
 
-	// A scientist that has died is a body on the floor, and has no more health to lose.
+	// A scientist that has died is a body on the floor, and a robot destroyed a wreck, and neither
+	// has more health to lose.
 	if healthComponent, ok := s.HealthComponentManager.GetComponent(touched); !ok || !healthComponent.Alive() {
 		return
 	}

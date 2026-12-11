@@ -54,6 +54,7 @@ func commandTable() []command {
 		{Name: "fill", Usage: "fill", Help: "fill the room at the mouse with air", Changes: true, Run: runFill},
 		{Name: "npc", Usage: "npc [infected] [role]", Help: "put an npc at the mouse, infected, and of a role (handler) that keeps its routine from its first step", Changes: true, Run: runNpc},
 		{Name: "bay", Usage: "bay [open|close]", Help: "open or shut the rover door at the mouse as its switch does, and say its state", Changes: true, Run: runBay},
+		{Name: "smash", Usage: "smash", Help: "wreck the robot at the mouse, as the rover does", Changes: true, Run: runSmash},
 		{Name: "help", Usage: "help", Help: "this", Run: runHelp},
 	}
 }

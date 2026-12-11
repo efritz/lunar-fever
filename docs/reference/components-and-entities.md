@@ -38,8 +38,7 @@ What each is, how it is built, and what it behaves like is in
 | ---------- | ----------------------- | ----------------- | --------------------------------------------- |
 | the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory, and infected once infected |
 | an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, suspicion, and infected once infected |
-| a robot    | `npc.CreateRobot`       | robot, npc        | physics, pathfinding, routine, suspicion, robot |
-
+| a robot    | `npc.CreateRobot`       | robot, npc        | physics, health, pathfinding, routine, suspicion, robot |
 | a rover    | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
 | a door     | `world.CreateMapBodies` | door, and air-lock-door once `AddAirLock` makes it one | physics, door |

@@ -29,6 +29,9 @@ import (
 // world.SuspicionMax), and flees that body and no other (flee). It watches nobody and raises
 // nothing.
 //
+// A robot that has run out of health is a wreck (World.Wrecked): it lets go of everything (wreck)
+// and does nothing more.
+//
 // It keeps no state of its own: it is on the components, and the robots are walked in the order of
 // the collection.
 type robotSystem struct {
@@ -60,6 +63,12 @@ func (s *robotSystem) Process(elapsedMs int64) {
 
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e)
 		if !ok {
+			continue
+		}
+
+		// A wreck does nothing, and suspects nobody
+		if s.Fallen(e) {
+			s.wreck(e, robot, routine, path)
 			continue
 		}
 
@@ -112,6 +121,18 @@ func (s *robotSystem) controlledInReach(e entity.Entity, reach float32) (entity.
 	}
 
 	return controlled, true
+}
+
+// wreck has a robot that has been destroyed let go of everything it was doing: it flees nothing,
+// cleans no room, keeps no routine, and suspects nobody. The movement system lays it to rest where
+// it lies, as it does a fallen npc.
+func (s *robotSystem) wreck(e entity.Entity, robot *world.RobotComponent, routine *world.RoutineComponent, path *PathfindingComponent) {
+	robot.Fleeing, robot.FleeingFrom, robot.WaitMs = false, entity.Entity{}, 0
+	if robot.Room != rooms.Outside || routine.Own != nil {
+		s.drop(robot, routine, path)
+	}
+
+	world.SetSuspicion(s.World, e, 0)
 }
 
 // clean takes one robot through an update of its cleaning.

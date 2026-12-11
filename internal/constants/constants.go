@@ -102,8 +102,9 @@ const (
 	// still.
 	GroupAirLockDoor = "air-lock-door"
 
-	// A fallen scientist's body is named for no group, as it is still a scientist, and a rover's
-	// is named for the group of the rovers.
+	// A fallen scientist's body is named for no group, as it is still a scientist, and nor is the
+	// wreck of a robot, which is still a robot; a rover's is named for the group of the rovers.
 	BodyFallenScientist = "scientist-dead"
+	BodyRobotWreck      = "robot-wreck"
 	BodyRover           = GroupRover
 )

@@ -351,3 +351,16 @@ func TestRoutineSaysWhereTheLoopOfAScientistIs(t *testing.T) {
 	assert.Contains(t, say(t, c, "routine"), "held off for 5000 ms more")
 	assert.Equal(t, "no scientist near the mouse", say(t, &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 900, Y: 900}}, "routine"))
 }
+
+func TestSmashWrecksTheRobotAtTheMouse(t *testing.T) {
+	c := cheating(t, 200, 40)
+	robot := npc.CreateRobot(c.World, math.Vector{X: 200, Y: 40})
+
+	far := &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 500, Y: 500}}
+	assert.Equal(t, "no robot near the mouse", say(t, far, "smash"))
+	assert.False(t, c.World.Wrecked(robot))
+
+	assert.Equal(t, "wrecked", say(t, c, "smash"))
+	assert.True(t, c.World.Wrecked(robot))
+	assert.Equal(t, "that robot is a wreck already", say(t, c, "smash"))
+}

@@ -227,8 +227,13 @@ told that debug is on.
   rate while the radial menu is open.
 - **A robot vacuum is drawn as the sprite of its item** (`render/robot_render_system.go`,
   `world/item/robot`, a round body with a sensor at its front), a pixel wider than its collider and
-  turned as its body is, with the scientists. Being an npc, it has the badge of its behavior over it,
-  and the ring of suspicion, which it always shows ([world.md](./world.md#robots)).
+  turned as its body is, with the scientists. Being an npc, it has the badge of its behavior and its
+  bar of health over it, and the ring of suspicion, which it always shows ([world.md](./world.md#robots)).
+  **A robot that has been destroyed is drawn as its wreck** (`Sprites.RobotWreck`,
+  `world/robot_wreck`, a placeholder of its body broken in three pieces pushed apart, 40 pixels
+  across, drawn at a unit a pixel and turned as it was); `robotLookOf` says which, and is what is
+  tested. A wreck has no badge, bar, or ring, as a fallen scientist has none, and a robot makes no
+  sound when it is hurt or wrecked.
 - An open door is not drawn, and a locked one is drawn in red, one an air lock keeps shut for someone at it in amber
   ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or it is an air lock door)
   in pale blue, so that it is told from a door that opens for whoever is near. **An air lock door is drawn with a
@@ -411,6 +416,7 @@ a display or a set.
 | `npc [infected] [role]` | puts an npc, or an infected one, at the mouse, of a role (`handler`) that keeps its routine from its first step (cheats) |
 | `routine`          | where the loop of the scientist at the mouse is: its role, the step it is at ("going to" it, with how far, until it has arrived) and the next, the steps it has done, and whether it is on auto-pilot, held off, or broken off by an order |
 | `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |
+| `smash`            | wrecks the robot at the mouse, as two blows of the rover do (cheats) |
 | `help`             | the commands                                                 |
 
 **A command is an entry of one table** (`commandTable`, `debug/command_table.go`): a name, its
