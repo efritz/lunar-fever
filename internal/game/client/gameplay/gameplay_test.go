@@ -30,7 +30,8 @@ func TestNewGameplayPlaysItsLevel(t *testing.T) {
 	g := newGameplay(engineCtx, nil, level)
 
 	require.Len(t, g.PlayerCollection.Entities(), 1)
-	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs))
+	assert.Len(t, g.NpcCollection.Entities(), len(level.Npcs)+len(level.Robots), "the npcs and the robots")
+	assert.Len(t, g.RobotCollection.Entities(), len(level.Robots))
 	assert.Len(t, g.RoverCollection.Entities(), len(level.Rovers))
 	assert.Same(t, level.TileMap, g.TileMap)
 

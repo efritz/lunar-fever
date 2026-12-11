@@ -100,6 +100,10 @@ var (
 // is clear of the doors and stands in the open.
 var defaultAlarms = []maps.Tile{{Row: 9, Col: 11}, {Row: 8, Col: 38}, {Row: 25, Col: 36}}
 
+// defaultRobots are where the two robot vacuums start: one in the hub, in a corner away from the
+// player, and one in the mess hall.
+var defaultRobots = []maps.Tile{{Row: 4, Col: 17}, {Row: 2, Col: 42}}
+
 // defaultStocked is what the receiving locker starts with: a sample case, for the freight handlers
 // to carry.
 var defaultStocked = []Stocking{{Tile: defaultLockers[0], Kind: world.ObjectCase}}
@@ -150,6 +154,7 @@ func Default() Level {
 		Rovers:   slices.Clone(defaultRoverSpawns),
 		Npcs:     append(DefaultNpcSpawns(), npc.Spawn{Position: defaultPatientSpawn, Infected: true}),
 		Objects:  defaultObjectSpawns(),
+		Robots:   defaultRobotSpawns(),
 		AirLocks: slices.Clone(defaultAirLocks),
 		Vents:    slices.Clone(defaultVents),
 		Outdoors: slices.Clone(defaultOutdoors),
@@ -676,6 +681,17 @@ func defaultObjectSpawns() []ObjectSpawn {
 	// A spare canister of air lies on the side of the base of each air lock, beside its rack
 	for _, lock := range defaultAirLocks {
 		spawns = append(spawns, ObjectSpawn{Kind: world.ObjectCanister, Position: maps.TileCenter(lock.Row-3, lock.Col-1)})
+	}
+
+	return spawns
+}
+
+// defaultRobotSpawns returns where the robots of the default level start, the middles of
+// defaultRobots.
+func defaultRobotSpawns() []math.Vector {
+	spawns := make([]math.Vector, 0, len(defaultRobots))
+	for _, tile := range defaultRobots {
+		spawns = append(spawns, maps.TileCenter(tile.Row, tile.Col))
 	}
 
 	return spawns

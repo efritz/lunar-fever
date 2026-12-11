@@ -41,6 +41,7 @@
     {"name": "world/item/receiving_locker", "file": "world/item/receiving_locker.png"},
     {"name": "world/item/terminal", "file": "world/item/terminal.png"},
     {"name": "world/item/alarm", "file": "world/item/alarm.png"},
+    {"name": "world/item/robot", "file": "world/item/robot.png"},
     {"name": "world/item/rover_door", "file": "world/item/rover_door.png"},
     {"name": "rover/base", "file": "rover/base.png"},
     {"name": "rover/axle", "file": "rover/axle.png"},

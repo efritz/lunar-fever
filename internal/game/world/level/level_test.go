@@ -38,7 +38,8 @@ func TestPopulate(t *testing.T) {
 		return component.Body.Position
 	}
 
-	// The player comes first, then the npcs in the order the level lists them, then the rovers
+	// The player comes first, then the npcs in the order the level lists them, then the robots, then
+	// the rovers
 	players := ctx.PlayerCollection.Entities()
 	require.Len(t, players, 1)
 	assert.Equal(t, ctx.PhysicsCollection.Entities()[0], players[0])
@@ -46,7 +47,7 @@ func TestPopulate(t *testing.T) {
 
 	carried := 0
 	npcs := ctx.NpcCollection.Entities()
-	require.Len(t, npcs, len(level.Npcs))
+	require.Len(t, npcs, len(level.Npcs)+len(level.Robots), "the npcs and the robots walk by themselves")
 	for i, spawn := range level.Npcs {
 		assert.Equal(t, spawn.Position, position(1+i), "npc %d", i)
 
@@ -71,14 +72,21 @@ func TestPopulate(t *testing.T) {
 	}
 	assert.NotZero(t, carried, "some npc of the default level has something on it")
 
+	require.NotEmpty(t, level.Robots)
+	for i, robot := range level.Robots {
+		assert.Equal(t, robot, position(1+len(level.Npcs)+i), "robot %d", i)
+		assert.True(t, ctx.IsRobot(npcs[len(level.Npcs)+i]), "robot %d", i)
+	}
+	occupants := 1 + len(level.Npcs) + len(level.Robots)
+
 	rovers := ctx.RoverCollection.Entities()
 	require.Len(t, rovers, len(level.Rovers))
 	for i, rover := range level.Rovers {
-		assert.Equal(t, rover, position(1+len(level.Npcs)+i), "rover %d", i)
+		assert.Equal(t, rover, position(occupants+i), "rover %d", i)
 	}
 
 	// Then the bodies of the map, and last the objects
-	bodies := ctx.PhysicsCollection.Entities()[1+len(level.Npcs)+len(level.Rovers):]
+	bodies := ctx.PhysicsCollection.Entities()[occupants+len(level.Rovers):]
 	require.Greater(t, len(bodies), len(level.Objects))
 
 	walls := bodies[:len(bodies)-len(level.Objects)]
@@ -99,7 +107,7 @@ func TestPopulate(t *testing.T) {
 	}
 	assert.Equal(t, bodies[len(walls):], lying, "the objects made last are the ones on the floor")
 	for i, spawn := range level.Objects {
-		assert.Equal(t, spawn.Position, position(1+len(level.Npcs)+len(level.Rovers)+len(walls)+i), "object %d", i)
+		assert.Equal(t, spawn.Position, position(occupants+len(level.Rovers)+len(walls)+i), "object %d", i)
 
 		object, ok := ctx.ObjectComponentManager.GetComponent(lying[i])
 		require.True(t, ok)
@@ -208,6 +216,7 @@ func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
 		at(maps.ItemNpc, 1, 1),
 		at(maps.ItemNpc, 5, 5),
 		at(maps.ItemCharge, 3, 1),
+		at(maps.ItemRobot, 2, 4),
 	))
 
 	assert.Equal(t, maps.TileCenter(2, 2), level.Player)
@@ -215,14 +224,16 @@ func TestEditedLevelHasWhoWasPlacedOnItsMap(t *testing.T) {
 	assert.Equal(t, []npc.Spawn{{Position: maps.TileCenter(1, 5)}, {Position: maps.TileCenter(1, 1)}}, level.Npcs,
 		"in the order they were placed, without the one that is not on floor")
 	assert.Equal(t, []ObjectSpawn{{Kind: world.ObjectCharge, Position: maps.TileCenter(3, 1)}}, level.Objects)
+	assert.Equal(t, []math.Vector{maps.TileCenter(2, 4)}, level.Robots)
 
 	w := world.New(tileMap, navmesh.Construct(tileMap))
 	Populate(w, level)
 	assert.Len(t, w.PlayerCollection.Entities(), 1)
 	assert.True(t, w.Infected(w.PlayerCollection.Entities()[0]), "the player is patient zero")
 	assert.Len(t, w.RoverCollection.Entities(), 2)
-	assert.Len(t, w.NpcCollection.Entities(), 2)
-	assert.Equal(t, world.Hosts{Infected: 1, Uninfected: 2}, w.Hosts(), "patient zero, and the npcs")
+	assert.Len(t, w.NpcCollection.Entities(), 3, "the npcs and the robot")
+	assert.Len(t, w.RobotCollection.Entities(), 1)
+	assert.Equal(t, world.Hosts{Infected: 1, Uninfected: 2}, w.Hosts(), "patient zero, and the npcs, and not the robot")
 }
 
 // The objects of a map from the editor are the items placed on it, each in the middle of

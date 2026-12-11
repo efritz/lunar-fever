@@ -185,6 +185,7 @@ func newSceneSystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewSetPieceRenderSystem(gameCtx), 3)
 	manager.Add(render.NewObjectRenderSystem(gameCtx), 3)
 	manager.Add(render.NewScientistRenderSystem(gameCtx), 3)
+	manager.Add(render.NewRobotRenderSystem(gameCtx), 3)
 	manager.Add(render.NewRoverRenderSystem(gameCtx), 3)
 	manager.Add(effects.NewDust(gameCtx), 4)
 	manager.Add(effects.NewSparks(gameCtx), 4)

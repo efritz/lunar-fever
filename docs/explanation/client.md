@@ -223,6 +223,10 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
+- **A robot vacuum is drawn as the sprite of its item** (`render/robot_render_system.go`,
+  `world/item/robot`, a round body with a sensor at its front), a pixel wider than its collider and
+  turned as its body is, with the scientists. Being an npc, it has the badge of its behavior over it,
+  and the ring of suspicion, which it always shows ([world.md](./world.md#robots)).
 - An open door is not drawn, and a locked one is drawn in red, one an air lock keeps shut for someone at it in amber
   ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or it is an air lock door)
   in pale blue, so that it is told from a door that opens for whoever is near. **An air lock door is drawn with a

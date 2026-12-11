@@ -86,6 +86,10 @@ const (
 	// nearest to raise it. It is placed on a free floor tile, and is not solid.
 	ItemAlarm
 
+	// ItemRobot is where a robot vacuum starts, which cleans the rooms of the base one after
+	// another and flees the infected.
+	ItemRobot
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -115,6 +119,7 @@ var kindNames = [ItemKinds]string{
 	ItemCanister:  "canister",
 	ItemRack:      "suit_rack",
 	ItemAlarm:     "alarm",
+	ItemRobot:     "robot",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

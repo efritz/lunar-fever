@@ -109,6 +109,7 @@ var tools = []*tool{
 	itemTool(maps.ItemNpc, "Npc", "Click floor to place an npc, or an npc to remove it"),
 	newRoverTool(),
 	itemTool(maps.ItemPatient, "Patient", "Click floor to place an infected npc, or an infected npc to remove it"),
+	itemTool(maps.ItemRobot, "Robot", "Click floor to place a robot vacuum, which cleans room after room and flees the infected, or a robot to remove it"),
 	itemTool(maps.ItemAirLock, "Air lock", "Click floor of a room between two doors to make it an air lock, or its marker to remove it"),
 	itemTool(maps.ItemSwitch, "Switch", "Click floor beside a doorway to place its switch, which opens and closes it, or a switch to remove it"),
 	itemTool(maps.ItemVent, "Vent", "Click floor to place the end of a vent, which joins the earliest end with none. Click an end to remove it"),
@@ -186,6 +187,8 @@ func itemSize(kind maps.ItemKind) float32 {
 	switch kind {
 	case maps.ItemPlayer, maps.ItemNpc, maps.ItemPatient:
 		return 2 * constants.AgentApothem
+	case maps.ItemRobot:
+		return 2 * constants.RobotApothem
 	case maps.ItemRover:
 		return tileSize - 8
 	case maps.ItemAirLock, maps.ItemRoverDoor, maps.ItemVent, maps.ItemSwitch, maps.ItemSurface, maps.ItemLocker, maps.ItemRack, maps.ItemTerminal, maps.ItemAlarm:

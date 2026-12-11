@@ -70,7 +70,7 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 - [x] 2026-12-11: A robot is an entity that walks.
 - [x] 2026-12-11: A robot sweeps room to room.
 - [x] 2026-12-11: A robot suspects the player and flees the infected.
-- [ ] It is drawn, placed, and in the default level.
+- [x] 2026-12-11: It is drawn, placed, and in the default level.
 - [ ] A simulator scenario.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -87,6 +87,12 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 - 2026-12-11: Suspicion of the player is pinned at the maximum and the robot does not watch: what
   it does with it is flee, since the body the player holds is always infected in a game. It shows
   the ring of a watcher (it is at the maximum), and raises no alarm and spreads nothing.
+- 2026-12-11: The robots of a level are made by `PlaceOccupants`, after the npcs, and not with the
+  objects at the end of `PlaceBase`. The simulator places the base alone, so its scenarios and hashes do
+  not move; in the game every entity after them has a higher id, which nothing compares. Two are in the
+  default level, in the hub and the mess hall.
+- 2026-12-11: The sprite is the sprite of the item (`world/item/robot`), as the switch is drawn with
+  its item's, so that the editor and the game draw it alike and no field of the sprite set is added.
 
 ## Discoveries
 

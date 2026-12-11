@@ -293,7 +293,7 @@ func TestTheHandlersOfTheDefaultLevelGoRoundTheirLoop(t *testing.T) {
 
 	var handlers []*watch
 	for _, e := range ctx.NpcCollection.Entities() {
-		if _, ok := ctx.RoutineComponentManager.GetComponent(e); ok {
+		if _, ok := ctx.RoutineComponentManager.GetComponent(e); ok && !ctx.IsRobot(e) {
 			body, _ := ctx.PhysicsComponentManager.GetComponent(e)
 			handlers = append(handlers, &watch{body: body, region: -1})
 		}

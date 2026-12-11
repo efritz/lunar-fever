@@ -23,6 +23,9 @@ type Level struct {
 	Npcs           []npc.Spawn
 	Objects        []ObjectSpawn
 
+	// Robots are where the robot vacuums start, which are made after the npcs.
+	Robots []math.Vector
+
 	// AirLocks are the tiles that air locks were placed on. A tile whose room is not a place
 	// with two doorways is not one, and Populate says so.
 	AirLocks []maps.Tile
@@ -99,6 +102,8 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position})
 		case maps.ItemPatient:
 			level.Npcs = append(level.Npcs, npc.Spawn{Position: position, Infected: true})
+		case maps.ItemRobot:
+			level.Robots = append(level.Robots, position)
 		case maps.ItemCharge:
 			level.Objects = append(level.Objects, ObjectSpawn{Kind: world.ObjectCharge, Position: position})
 		case maps.ItemCase:
@@ -154,7 +159,7 @@ func Populate(w *world.World, level Level) []error {
 	return PlaceBase(w, level)
 }
 
-// PlaceOccupants creates who is in the level: the player and the npcs, in that order. The
+// PlaceOccupants creates who is in the level: the player, the npcs, and the robots, in that order. The
 // player is patient zero: infected from the start, so that the body they leave when they
 // switch is one they can come back to (world.Possess). A run that has its own actors, as the
 // simulator does, places the base alone.
@@ -162,6 +167,9 @@ func PlaceOccupants(w *world.World, level Level) {
 	world.Infect(w, world.CreatePlayer(w, level.Player))
 	for _, spawn := range level.Npcs {
 		npc.Create(w, spawn)
+	}
+	for _, position := range level.Robots {
+		npc.CreateRobot(w, position)
 	}
 }
 

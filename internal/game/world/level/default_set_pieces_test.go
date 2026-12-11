@@ -69,3 +69,21 @@ func TestDefaultMapLockerAndTerminalStandClearOfEverythingElse(t *testing.T) {
 		assert.GreaterOrEqual(t, level.Player.Sub(at).Len(), float32(constants.TileSize))
 	}
 }
+
+// The default level has two robots, each on floor that no fixture covers, in a room it may sweep, and
+// a tile or more from everyone else who starts there.
+func TestDefaultLevelHasTwoRobotsInTheOpen(t *testing.T) {
+	ctx, level := populatedDefault(t)
+
+	require.Len(t, ctx.RobotCollection.Entities(), 2)
+	for _, at := range level.Robots {
+		tile := maps.TileAt(at)
+		assert.True(t, ctx.TileMap.CanHoldItem(tile.Row, tile.Col), "a robot starts on free floor at (%d, %d)", tile.Row, tile.Col)
+		assert.False(t, ctx.IsAirLockRoom(ctx.Rooms.At(tile.Row, tile.Col)))
+
+		for _, spawn := range level.Npcs {
+			assert.GreaterOrEqual(t, spawn.Position.Sub(at).Len(), float32(constants.TileSize), "an npc starts near the robot at (%d, %d)", tile.Row, tile.Col)
+		}
+		assert.GreaterOrEqual(t, level.Player.Sub(at).Len(), float32(constants.TileSize))
+	}
+}

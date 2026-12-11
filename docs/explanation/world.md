@@ -570,9 +570,9 @@ in the bays of the garage ([the default level](#the-default-level)).
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and
 the npcs start, in world units. `level.Default` is the built-in base, described [below](#the-default-level), with its
-thirty-three npcs and an infected npc beside the player (a patient).
+thirty-three npcs, an infected npc beside the player (a patient), and two robots.
 `level.Edited` is a map from the editor with what was placed on it there
-([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the charges, the air locks, and the vents. **Nobody is on
+([below](#items-on-a-map)): the player, the rover, the npcs (and the patients, which are npcs that start infected), the robots (`Level.Robots`), the charges, the air locks, and the vents. **Nobody is on
 such a map who was not placed on it**, so one without a rover has none (`Level.Rovers` is empty, and a level has as many as it parks),
 and one without an npc has no one to infect but the player. A game needs its
 player, so on a map with none placed the player starts where they do on the default map,
@@ -582,7 +582,7 @@ floor or not, and `Level.PlayerUnplaced` says so: the check of the level reports
 - **Entities are made in a fixed order**, so that they have the same ids on every run. Ids
   order every collection ([engine.md](./engine.md)), so a change to the order changes what
   every system meets first. `level.Populate` is two functions in this order: `PlaceOccupants`
-  makes the player and the npcs, and `PlaceBase` makes everything else of the level, the
+  makes the player, the npcs, and the robots, and `PlaceBase` makes everything else of the level, the
   rover, the bodies of the map, and then the objects, which are last so that a level with more or
   fewer of them gives everything else the ids it had. `world.CreateMapBodies` makes every
   wall and door, tile by tile, and then every fixture. The air locks come last, and make no
@@ -659,7 +659,8 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   ([interaction.md](./interaction.md)).
 - **The player starts in the hub with a patient beside them.** There are thirty-three npcs, and
   with the player and the patient thirty-five scientists, two of them infected, so the game is
-  neither won nor lost at the start. The operations sector, the habitat, and the concourse with
+  neither won nor lost at the start. **Two robots** start in the hub and the mess hall (`defaultRobots`),
+  and are no scientists. The operations sector, the habitat, and the concourse with
   the rooms south of it each have npcs of all four behaviors, and six carry a charge. Nobody, and
   nothing on the floor, starts inside a fixture, and every npc, charge, and rover can be walked
   to from the player (`TestDefaultLevelCanBeWalkedAcrossWithItsFurniture`); a scientist sent from
@@ -714,7 +715,7 @@ What lies on a map without being part of its tiles is [below](#items-on-a-map).
 - **An item is something that is on a map when a game on it starts, placed on a tile and
   not part of the tile map**: a charge that lies there (`maps.ItemCharge`), or a sample case, a badge, a keycard, a crate, a suit, or a canister (`ItemCase`, `ItemBadge`, `ItemKeycard`, `ItemCrate`, `ItemSuit`, `ItemCanister`, each an object on the floor, in the order placed), where the
   player starts (`ItemPlayer`), where a rover is parked (`ItemRover`), or an npc
-  (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
+  (`ItemNpc`), or an infected npc (`ItemPatient`, an `npc.Spawn` with `Infected` set), or a robot (`ItemRobot`), or the mark of an air lock (`ItemAirLock`), which stands for no body and marks the room it is in
   ([rooms.md](./rooms.md#air-locks)), or the switch of a doorway (`ItemSwitch`, paired by `Populate` with the doorway nearest it, [rooms.md](./rooms.md#air-locks)), or the surface (`ItemSurface`, which `level.Edited` lists in `Level.Outdoors`, [rooms.md](./rooms.md#the-surface)), or a receiving locker, a rack of suits, a terminal, or an alarm (`ItemLocker`, `ItemRack`, `ItemTerminal`, `ItemAlarm`, which `level.Edited` lists in `Level.Lockers`, `Level.Racks`, `Level.Terminals`, and `Level.Alarms`, and `Populate` makes with `AddLocker`, `AddRack` (and hangs a suit on each rack), `AddTerminal`, and `AddAlarm`: set pieces, each a record on the `World` that is worked at, [interaction.md](./interaction.md)), or one end of a vent (`ItemVent`), which is joined to its other end (below). `level.Edited` makes a vent of each
   join, and `Populate` tells of an end that is joined to none (`Level.LooseVents`).
   It is in the middle of its tile. `maps.Items` holds them in the order they
