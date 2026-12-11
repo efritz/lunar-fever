@@ -90,10 +90,12 @@ manager, and a render manager, and is the only place the systems of the game are
 `internal/game/client/effects`. The pictures that are made by moving the picture of the
 world, after it is drawn.
 
-- **A breach sends a ring through the picture** (`Shockwaves`): it goes out from the middle
-  of the wall in 700 ms (`shockwaveMs`) to three tiles, slowing, widening, and fading before
+- **A charge that goes off, and a breach, send a ring through the picture** (`Shockwaves`):
+  it goes out from where the charge lay, or from the middle of a wall breached by anything
+  else, in 700 ms (`shockwaveMs`) to three tiles, slowing, widening, and fading before
   it gets there, and moves what is under it by up to 18 units. It begins on the
-  `WallBreached` event and counts its age in the time of the frame.
+  `ChargeDetonated` or `WallBreached` event and counts its age in the time of the frame. A
+  breach within a tile of a ring that has only just begun is the charge's, and gives no second.
 - **The air goes in the picture as wind** (`FlowField`, and `wind` in
   `shaders/composite.frag.glsl`), with the debug overlay or without. The force that a burst
   puts on a body at the middle of each tile of the map (`World.PressureForce`) is sent to the
@@ -156,7 +158,7 @@ the npc command (the click that sends the npcs to a point, which, with the `chea
 [controls](../reference/controls.md).
 
 Two systems of the debug overlay run as controllers too: the `x` key that breaches, and
-the one that shakes the camera when anything is breached.
+the one that shakes the camera when anything is breached or a charge goes off.
 
 **A control decides nothing that the world could**: it turns keys into a call such as
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
@@ -184,7 +186,7 @@ the world's ([world.md](./world.md#the-rover)).
   ease is over, when the spring begins again at the body, at rest.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
-  Today only a breach shakes it.
+  Today only a breach and a charge that goes off shake it.
 - **A shake is an offset laid over the camera and never a move of it** (`Camera.SetOffset`,
   [engine.md](./engine.md)). Each update of the director puts a new offset in place of the
   last, of at most `shakeAmplitude` (24) units along each axis at the start of a shake and
@@ -296,7 +298,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
   inventory: how many of its cargo slots are full.
-- **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
+- **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. **A charge that goes off throws 48 all round** (`blastSparks`, from `ChargeDetonated`), at up to 700 units a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
 - **A receiving locker, a rack of suits, a terminal, and an alarm are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. An alarm is a
   button 20 units across against the face of its wall (`Alarm.Button`), whose middle blinks red

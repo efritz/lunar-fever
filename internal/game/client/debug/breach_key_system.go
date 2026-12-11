@@ -43,7 +43,7 @@ func (s *breachKeySystem) Process(elapsedMs int64) {
 const breachShakeMagnitude = float32(150)
 
 // breachFeedbackSystem shakes the camera when a wall or door is breached, whatever breached
-// it. It does nothing on an update: it only listens, and the camera director plays the
+// it, and when a charge goes off, wherever it lay. It does nothing on an update: it only listens, and the camera director plays the
 // shake.
 type breachFeedbackSystem struct {
 	*client.GameContext
@@ -55,10 +55,15 @@ func NewBreachFeedbackSystem(ctx *client.GameContext) system.System {
 
 func (s *breachFeedbackSystem) Init() {
 	s.WallBreached.Subscribe(s.onWallBreached)
+	s.ChargeDetonated.Subscribe(s.onChargeDetonated)
 }
 
 func (s *breachFeedbackSystem) Process(elapsedMs int64) {}
 
 func (s *breachFeedbackSystem) onWallBreached(world.WallBreachedEvent) {
+	s.CameraDirector.AddShake(breachShakeMagnitude)
+}
+
+func (s *breachFeedbackSystem) onChargeDetonated(world.ChargeDetonatedEvent) {
 	s.CameraDirector.AddShake(breachShakeMagnitude)
 }

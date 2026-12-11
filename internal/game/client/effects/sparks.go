@@ -1,6 +1,7 @@
 package effects
 
 import (
+	stdmath "math"
 	"math/rand"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -29,6 +30,11 @@ const (
 	sparkLifeSec = float32(0.45)
 	sparkDrag    = float32(3.5)
 	sparkSize    = float32(2.2)
+
+	// blastSparks is how many sparks a charge that goes off throws, in every direction, at up
+	// to blastSparkSpeed, in units a second.
+	blastSparks     = 48
+	blastSparkSpeed = float32(700)
 )
 
 // sparkColor is the color of a spark at its brightest, which cools to the second as it ages.
@@ -44,7 +50,8 @@ type spark struct {
 }
 
 // Sparks draws the sparks that fly where a rover runs into something that does not move, in
-// number and speed by the blow (world.RoverBumpedEvent). They are made of what the world announces
+// number and speed by the blow (world.RoverBumpedEvent), and the ones a charge throws all
+// round as it goes off (world.ChargeDetonatedEvent). They are made of what the world announces
 // and are not part of it: they have no effect on it, and draw on a source of their own, as the
 // shake of the camera does. They are stepped in the updates of the game, so they go as slowly as
 // it does while the radial menu is open.
@@ -60,6 +67,7 @@ func NewSparks(ctx *client.GameContext) system.System {
 
 func (s *Sparks) Init() {
 	s.RoverBumped.Subscribe(s.onBumped)
+	s.ChargeDetonated.Subscribe(s.onDetonated)
 }
 
 // sparkCount is how many sparks a bump of a speed makes.
@@ -78,6 +86,17 @@ func (s *Sparks) onBumped(e world.RoverBumpedEvent) {
 			pos:  e.Position,
 			vel:  direction.Muls(sparkSpeed * power * (0.4 + 0.6*rand.Float32())),
 			life: life,
+		})
+	}
+}
+
+func (s *Sparks) onDetonated(e world.ChargeDetonatedEvent) {
+	for range blastSparks {
+		direction := math.UnitVector(rand.Float32() * 2 * stdmath.Pi)
+		s.sparks = append(s.sparks, spark{
+			pos:  e.Position,
+			vel:  direction.Muls(blastSparkSpeed * (0.3 + 0.7*rand.Float32())),
+			life: sparkLifeSec * (0.75 + rand.Float32()),
 		})
 	}
 }

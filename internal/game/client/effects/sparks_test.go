@@ -42,3 +42,20 @@ func TestSparksFlyAwayFromWhatWasHitAndGoOut(t *testing.T) {
 	}
 	assert.Greater(t, fastest(harder.sparks), fastest(softer.sparks), "a harder bump throws them faster")
 }
+
+func TestAChargeThrowsSparksAllRound(t *testing.T) {
+	s := &Sparks{}
+	at := math.Vector{X: 100, Y: 100}
+
+	s.onDetonated(world.ChargeDetonatedEvent{Position: at})
+	assert.Len(t, s.sparks, blastSparks)
+
+	var sum math.Vector
+	for _, p := range s.sparks {
+		assert.Equal(t, at, p.pos)
+		assert.Greater(t, p.vel.Len(), float32(0))
+		assert.Greater(t, p.life, float32(0))
+		sum = sum.Add(p.vel.Divs(p.vel.Len()))
+	}
+	assert.Less(t, sum.Len(), float32(blastSparks)/2, "not all one way")
+}

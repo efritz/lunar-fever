@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering/gltest"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/air"
 	"github.com/stretchr/testify/assert"
 )
@@ -312,6 +313,24 @@ func TestShockwavesBeginAtABreachAndEndWithTheirTime(t *testing.T) {
 
 	waves.age(shockwaveMs)
 	assert.Empty(t, waves.waves)
+}
+
+func TestAChargeGivesOneRingWhereItLayAndNotAnotherForTheWallItBreaches(t *testing.T) {
+	waves := &Shockwaves{}
+
+	// A charge against the wall on the east edge of (1, 5), which it breaches
+	charge := math.Vector{X: 6*64 - 12, Y: 64 + 40}
+	breach := world.WallBreachedEvent{EdgeRef: maps.EdgeRef{Row: 1, Col: 5, Edge: maps.EastEdge}}
+	waves.onChargeDetonated(world.ChargeDetonatedEvent{Position: charge})
+	waves.onWallBreached(breach)
+	if assert.Len(t, waves.waves, 1) {
+		assert.Equal(t, charge, waves.waves[0].center)
+	}
+
+	// A wall breached by anything else has its own
+	waves.age(10)
+	waves.onWallBreached(breach)
+	assert.Len(t, waves.waves, 2)
 }
 
 // stripes draws a picture of red and blue columns, two pixels wide, into a target, so that

@@ -29,9 +29,10 @@ const (
 	shockwaveStrength = float32(18)
 )
 
-// Shockwaves draws a ring of distortion that goes out from each wall that is breached: a
-// ripple through the picture, quick and gone. It knows that a wall was breached from the
-// event, and from then on only the age of the ring, which it takes from the time of the frame
+// Shockwaves draws a ring of distortion that goes out from each charge that goes off and
+// each wall that is breached: a ripple through the picture, quick and gone. A wall that a
+// charge breaches gives no ring of its own, as the charge's is already going out beside it.
+// It knows that a charge went off or a wall was breached from the events, and from then on only the age of the ring, which it takes from the time of the frame
 // and not of the world, so that it goes on while the world is slowed.
 type Shockwaves struct {
 	*client.GameContext
@@ -57,6 +58,7 @@ func (s *Shockwaves) Active() bool {
 }
 
 func (s *Shockwaves) Init() {
+	s.ChargeDetonated.Subscribe(s.onChargeDetonated)
 	s.WallBreached.Subscribe(s.onWallBreached)
 
 	// Built here, on the game's thread with a window, and so a shader that does not build
@@ -77,9 +79,22 @@ func (s *Shockwaves) Exit() {
 	}
 }
 
+func (s *Shockwaves) onChargeDetonated(e world.ChargeDetonatedEvent) {
+	s.Spawn(e.Position)
+}
+
 func (s *Shockwaves) onWallBreached(e world.WallBreachedEvent) {
 	from, to := e.Ends()
-	s.Spawn(from.Add(to).Divs(2))
+	middle := from.Add(to).Divs(2)
+
+	// A charge is announced before the wall it breaches, and its ring has not aged yet.
+	for _, w := range s.waves {
+		if w.ageMs == 0 && w.center.Sub(middle).Len() <= constants.TileSize {
+			return
+		}
+	}
+
+	s.Spawn(middle)
 }
 
 // Spawn starts a ring at a point of the world.
