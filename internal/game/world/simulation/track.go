@@ -78,6 +78,10 @@ type Result struct {
 	// was begun.
 	Routines []RoutineRecord
 
+	// Robots says, for each robot of a run, what it did and when: the rooms it swept and cleaned,
+	// when it fled and was calm again, and the longest it was blocked.
+	Robots []RobotRecord
+
 	// Hosts is how many scientists were infected, uninfected, and dead when the run ended.
 	// HasPlayer says that the world had a body that the player controls (a carrier), which
 	// is what a game is won with, and Outcome and OutcomeAtMs say how the game stood: Playing

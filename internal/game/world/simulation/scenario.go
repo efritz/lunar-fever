@@ -75,6 +75,11 @@ type Actor struct {
 	// until the run is over, and a scenario with one runs for all of its DurationMs.
 	Role      world.Role
 	StartStep int
+
+	// Robot makes the body a robot vacuum (npc.CreateRobot) in place of a scientist: it cleans
+	// room after room and flees the infected, and is never idle, so a scenario with one runs for
+	// all of its DurationMs. It is not scripted, and is no carrier.
+	Robot bool
 }
 
 type Scenario struct {

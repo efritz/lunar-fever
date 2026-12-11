@@ -218,3 +218,13 @@ func Suspicion(r simulation.SuspicionRecord) string {
 
 	return fmt.Sprintf("%s: peak %d points, watched from %dms", r.Actor, r.PeakPoints, r.WatchAtMs)
 }
+
+// Robot says what a robot did and when, and the longest it was blocked.
+func Robot(r simulation.RobotRecord) string {
+	var events []string
+	for _, event := range r.Events {
+		events = append(events, fmt.Sprintf("%s %dms", event.What, event.AtMs))
+	}
+
+	return fmt.Sprintf("%s: %s; longest blocked %dms", r.Actor, strings.Join(events, ", "), r.LongestBlockedMs)
+}

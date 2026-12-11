@@ -55,8 +55,9 @@ on the test map and in tests of `world/systems`.
 4. **It is drawn, placed, and in the default level.** A placeholder sprite
    (a `robot.png` beside the item sprites), a render system, `maps.ItemRobot` for the editor,
    `level.Level.Robots` placed after the npcs by `PlaceOccupants`, and two in the default level.
-5. **A simulator scenario.** A robot on the test map sweeps room A, goes to the next room, goes
-   round a body in its way, and flees a carrier.
+5. **The simulator scenarios.** `simulation.RobotScenarios`, run by `cmd/simulate -robot`: a robot
+   on the test map sweeps room A, goes to room B past a body in its row, and flees a carrier; and one
+   blocked in a doorway that goes round by room C.
 6. **Documentation**: every page of docs that the work touches says what is now true.
 
 ## Validation
@@ -71,7 +72,7 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 - [x] 2026-12-11: A robot sweeps room to room.
 - [x] 2026-12-11: A robot suspects the player and flees the infected.
 - [x] 2026-12-11: It is drawn, placed, and in the default level.
-- [ ] A simulator scenario.
+- [x] 2026-12-11: A simulator scenario.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -93,6 +94,13 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
   default level, in the hub and the mess hall.
 - 2026-12-11: The sprite is the sprite of the item (`world/item/robot`), as the switch is drawn with
   its item's, so that the editor and the game draw it alike and no field of the sprite set is added.
+- 2026-12-11: A sweep takes the runs nearest-first from a corner, and not strictly row by row: row by
+  row took the single tiles of the two corridors of room C of the test map in turn, crossing rooms A and
+  B between them on every row. Nearest-first by a straight line finishes a part of a room before the
+  next, and is the same as row by row in an open room.
+- 2026-12-11: There are two robot scenarios, not one: in the first the robot steps round the scientist in
+  its row without ever being blocked (it sidesteps), so a second has a body fill a doorway, where the
+  robot is blocked and re-routes through another room.
 
 ## Discoveries
 
