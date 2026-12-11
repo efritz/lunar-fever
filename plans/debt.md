@@ -214,8 +214,9 @@ What the effects of the air leave open. The topic document is
 - The wind through an open door is tested in its parts (the share of the force on the tile
   across a hole, the flow field, the shader) and not watched in the running game, and an air
   lock is tested in the simulator and in tests and not played.
-- Of the colors of an air lock door, only green (the same pressure) was seen in a screenshot;
-  the others are held by tests of `airLockDoorColor`.
+- Of the colors of an air lock door, green (the same pressure), violet (not), and the pale blue
+  of one whose air lock is gone were seen in a screenshot, over its sprite; light violet and grey
+  are held by tests of `airLockDoorColor`.
   [explanation/client.md](../docs/explanation/client.md#drawing)
 - A door held open by an override has no look of its own: it is drawn as any open door, so
   nothing says the chamber was opened by a keycard.

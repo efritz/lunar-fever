@@ -24,6 +24,11 @@ type Set struct {
 	// Door is the thin strip a door is drawn with, the width of a tile and two pixels high.
 	Door rendering.Texture
 
+	// AirLockDoor is the strip an air lock door is drawn with, the width of a tile and eight
+	// pixels high: thicker than Door, framed, and striped toward a seam in the middle, so that
+	// it is told from an ordinary door at a glance. Its body is no thicker than any door's.
+	AirLockDoor rendering.Texture
+
 	// Regolith is the three sizes of the ground's speckle, from the smallest, which are
 	// tiled over the ground.
 	Regolith []rendering.Texture
@@ -86,7 +91,8 @@ func Load(atlas *rendering.Atlas) *Set {
 			Pause:      atlas.Sprite("ui/pause"),
 			Objectives: atlas.Sprite("ui/objectives"),
 		},
-		Door: atlas.Sprite("world/door"),
+		Door:        atlas.Sprite("world/door"),
+		AirLockDoor: atlas.Sprite("world/air_lock_door"),
 		Regolith: []rendering.Texture{
 			atlas.Sprite("world/regolith/small"),
 			atlas.Sprite("world/regolith/medium"),

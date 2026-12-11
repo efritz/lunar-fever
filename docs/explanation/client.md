@@ -224,8 +224,13 @@ told that debug is on.
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
 - An open door is not drawn, and a locked one is drawn in red, one an air lock keeps shut for someone at it in amber
-  ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or is an air lock's)
-  in pale blue, so that it is told from a door that opens for whoever is near. A shut door of an air lock
+  ([rooms.md](./rooms.md#air-locks)), and one that is operated (its doorway has a switch, or it is an air lock door)
+  in pale blue, so that it is told from a door that opens for whoever is near. **An air lock door is drawn with a
+  sprite of its own** (`Sprites.AirLockDoor`, 64 by 8, framed and striped toward a seam), across a strip 10 units
+  thick centered on its edge (`airLockDoorBounds`), where an ordinary door's two bodies cover 6, so that it is told
+  from an ordinary door at a glance, while its air lock is one and after a breach has ended it
+  (`World.IsAirLockDoor`). It is how thick it looks and not how thick it is: its bodies are those of any door, which
+  the navigation mesh is inset from. The colors here are laid over it as over any door. A shut door of an air lock
   is in the color of its air instead (`airLockDoorColor`, from `World.AirLockDoorAir`): green where the chamber and
   the room beside it are at one pressure, violet where they are not, light violet while the chamber is being brought
   to one, grey while there is no pressure to read. Amber comes first: it is set while the player is at a door of an

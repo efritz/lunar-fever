@@ -129,7 +129,7 @@ way through.
   `AddAirLock` puts every body of its doors in the group `constants.GroupAirLockDoor`
   (`World.AirLockDoorCollection`), and a chamber that `refreshAirLocks` keeps with other doors
   puts those in too. Nothing takes a body out of the group; a door that a breach takes away
-  goes with its bodies.
+  goes with its bodies. It is drawn thicker, with a sprite of its own ([client.md](./client.md#drawing)).
 - **An air lock door is operated** (`DoorComponent.Operated`, set by `refreshOperated`): nobody
   opens one by being near it, and it opens when it is asked to (`Open` at the door,
   `SetDoorHeld`), as the rules allow while its air lock is one. One whose air lock a breach has

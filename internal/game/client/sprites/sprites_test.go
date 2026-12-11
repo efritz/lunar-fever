@@ -68,6 +68,7 @@ func TestSpritesAreTheSizeOfTheirArt(t *testing.T) {
 		"axle":      {s.Rover.Axle, 177, 45},
 		"tire":      {s.Rover.Tire, 22, 45},
 		"door":      {s.Door, 64, 2},
+		"lock door": {s.AirLockDoor, 64, 8},
 		"pause":     {s.Icons.Pause, 32, 32},
 		"objective": {s.Icons.Objectives, 32, 32},
 		"small":     {s.Regolith[0], 71, 71},
