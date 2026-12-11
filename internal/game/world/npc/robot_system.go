@@ -75,8 +75,16 @@ func (s *robotSystem) Process(elapsedMs int64) {
 		// It is always suspicious of whoever the player controls
 		world.SetSuspicion(s.World, e, world.SuspicionMax)
 
-		if s.flee(e, robot) {
+		fled := robot.Fleeing
+		if s.flee(e, robot, elapsedMs) {
 			continue
+		}
+
+		// A robot that fled on its way to a room gives that room up for the round: its way there
+		// went by the body, which would only have it flee again
+		if fled && robot.Room != rooms.Outside && !robot.Sweeping {
+			robot.Cleaned = append(robot.Cleaned, robot.Room)
+			s.drop(robot, routine, path)
 		}
 
 		s.clean(robot, routine, path, physicsComponent.Body.Position, elapsedMs)
@@ -88,39 +96,70 @@ func (s *robotSystem) Process(elapsedMs int64) {
 // round, and goes on fleeing until it does not see it within CalmReach. Another infected scientist
 // is nothing to it. Its routine is held while it flees (the routine system leaves it alone), and the
 // movement system takes it away.
-func (s *robotSystem) flee(e entity.Entity, robot *world.RobotComponent) bool {
+//
+// A robot that is cornered, which has got no further from the body for Tuning.Robot.CorneredMs
+// (by more than corneredGain), is calm where it is (RobotComponent.Cornered): it cannot get to
+// CalmReach, and would otherwise flee for as long as the body stood there. It goes back to its sweep,
+// and flees that body again only once it has been out of CalmReach or out of sight.
+func (s *robotSystem) flee(e entity.Entity, robot *world.RobotComponent, elapsedMs int64) bool {
 	tuning := &s.Tuning.Robot
 
 	reach := tuning.FleeReach
-	if robot.Fleeing {
+	if robot.Fleeing || robot.Cornered {
 		reach = tuning.CalmReach
 	}
 
-	from, ok := s.controlledInReach(e, reach)
-	robot.Fleeing, robot.FleeingFrom = ok, from
+	from, distance, ok := s.controlledInReach(e, reach)
+
+	switch {
+	case !ok:
+		robot.FleeingFrom, robot.Cornered = entity.Entity{}, false
+	case robot.Cornered:
+		ok = false
+	case !robot.Fleeing:
+		robot.FleeingFrom, robot.FleeFurthest, robot.FleeStuckMs = from, distance, 0
+	case distance > robot.FleeFurthest+corneredGain:
+		robot.FleeFurthest, robot.FleeStuckMs = distance, 0
+	default:
+		robot.FleeStuckMs += elapsedMs
+		if robot.FleeStuckMs >= tuning.CorneredMs {
+			ok, robot.FleeingFrom, robot.Cornered = false, entity.Entity{}, true
+		}
+	}
+
+	robot.Fleeing = ok
 
 	return ok
 }
 
-// controlledInReach returns the body the player controls if it is up and a robot sees it within a
-// reach.
-func (s *robotSystem) controlledInReach(e entity.Entity, reach float32) (entity.Entity, bool) {
+// corneredGain is how much further from the body it flees a robot has to get, in units, for it to
+// be getting away and not cornered.
+const corneredGain = 4
+
+// controlledInReach returns the body the player controls, and how far it is, if it is up and a robot
+// sees it within a reach.
+func (s *robotSystem) controlledInReach(e entity.Entity, reach float32) (entity.Entity, float32, bool) {
 	controlled, ok := s.Controlled()
 	if !ok || s.Fallen(controlled) {
-		return entity.Entity{}, false
+		return entity.Entity{}, 0, false
 	}
 
 	body, ok := s.PhysicsComponentManager.GetComponent(e)
 	if !ok {
-		return entity.Entity{}, false
+		return entity.Entity{}, 0, false
 	}
 
 	other, ok := s.PhysicsComponentManager.GetComponent(controlled)
-	if !ok || other.Body.Position.Sub(body.Body.Position).Len() > reach || !s.Sees(e, controlled, reach, stdmath.Pi) {
-		return entity.Entity{}, false
+	if !ok {
+		return entity.Entity{}, 0, false
 	}
 
-	return controlled, true
+	distance := other.Body.Position.Sub(body.Body.Position).Len()
+	if distance > reach || !s.Sees(e, controlled, reach, stdmath.Pi) {
+		return entity.Entity{}, 0, false
+	}
+
+	return controlled, distance, true
 }
 
 // wreck has a robot that has been destroyed let go of everything it was doing: it flees nothing,
@@ -146,6 +185,7 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 
 	switch {
 	case robot.Room != rooms.Outside && robot.Sweeping:
+		s.passBy(robot, routine)
 		if routine.Own == nil || routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
 			return
 		}
@@ -174,6 +214,31 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 	}
 
 	s.next(robot, routine, path, position)
+}
+
+// passBy has a robot that sweeps leave out the stops of its sweep, from the one it is at, that lie
+// within Tuning.Robot.CalmReach of the body the player controls, as if it had swept them: they are
+// where it would not be calm, so going to them would only have it flee again, and it would go back
+// and forth between the stop and the edge of its calm for as long as the body stood there.
+func (s *robotSystem) passBy(robot *world.RobotComponent, routine *world.RoutineComponent) {
+	controlled, ok := s.Controlled()
+	if !ok || s.Fallen(controlled) || routine.Own == nil {
+		return
+	}
+
+	body, ok := s.PhysicsComponentManager.GetComponent(controlled)
+	if !ok {
+		return
+	}
+
+	for routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
+		stop := routine.Own.StopAt(routine.Cursor)
+		if maps.TileCenter(stop.Tile.Row, stop.Tile.Col).Sub(body.Body.Position).Len() > s.Tuning.Robot.CalmReach {
+			return
+		}
+
+		routine.Next(routine.Own)
+	}
 }
 
 // robotWaitMs is how long a robot that has no room to go to waits before it looks again, so that

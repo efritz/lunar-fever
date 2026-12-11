@@ -39,6 +39,15 @@ type RobotComponent struct {
 	// is that body. The routine of a fleeing robot is held and its order waits.
 	Fleeing     bool
 	FleeingFrom entity.Entity
+
+	// FleeFurthest is the furthest a fleeing robot has got from the body it flees, and FleeStuckMs
+	// how long it has fled since it last got further, which says it is cornered.
+	FleeFurthest float32
+	FleeStuckMs  int64
+
+	// Cornered is true once a robot has been cornered, and until the body it fled is out of
+	// Tuning.Robot.CalmReach or out of its sight: it does not flee that body again till then.
+	Cornered bool
 }
 
 type RobotComponentType struct{}

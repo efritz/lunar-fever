@@ -117,41 +117,6 @@ func TestARobotIsAlwaysSuspiciousOfThePlayer(t *testing.T) {
 	assert.Zero(t, alerted)
 }
 
-// The body the player controls stands in room B, two tiles from a robot that is sweeping it. The
-// robot flees it, out past the reach it flees from, and when the body is gone it is calm again and
-// sweeps the room to the end.
-func TestARobotFleesTheControlledBodyAndGoesOnWhenClear(t *testing.T) {
-	scene := worldtest.NewTestMapScene()
-	ctx := scene.World
-
-	robot := scene.AddRobot(maps.TileCenter(3, 9))
-	player := world.CreatePlayer(ctx, maps.TileCenter(3, 7))
-	world.Infect(ctx, player)
-	playerBody, ok := ctx.PhysicsComponentManager.GetComponent(player)
-	require.True(t, ok)
-	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
-	require.True(t, ok)
-
-	fled := false
-	scene.Run(3000, func() {
-		if from, fleeing := world.Fleeing(ctx, robot.Entity); fleeing {
-			fled = true
-			assert.Equal(t, player, from)
-		}
-	})
-
-	assert.True(t, fled, "the robot fled")
-	assert.Greater(t, robot.Body().Position.Sub(playerBody.Body.Position).Len(), ctx.Tuning.Robot.FleeReach, "out of the reach it flees from")
-
-	// The body is taken out of the room, behind the walls
-	playerBody.Body.Position = maps.TileCenter(12, 10)
-	scene.Run(40000)
-
-	_, fleeing := world.Fleeing(ctx, robot.Entity)
-	assert.False(t, fleeing, "it is calm again")
-	assert.Contains(t, component.Cleaned, ctx.Rooms.At(3, 9), "and swept room B")
-}
-
 // A scientist who is infected but is not the body the player controls is not fled, and nor is one
 // who is not infected.
 func TestARobotFleesNoOtherScientist(t *testing.T) {

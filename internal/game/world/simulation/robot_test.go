@@ -43,16 +43,28 @@ func testMapRoom(row, col int) string {
 	return fmt.Sprintf("room %d", rooms.Build(maps.NewTestMap()).At(row, col))
 }
 
-// The robot sweeps room A, goes to room B and sweeps it, and flees the carrier that comes up into
-// room B while it does, and is calm once the carrier has gone back down, and finishes room B.
+// The robot sweeps room A, goes to room B and sweeps it, and flees the carrier that comes up the
+// corridor, and is calm again; it flees it no more than a few times, and does not go back and forth
+// between fleeing and calm, and it finishes room B.
 func TestTheRobotSweepsRoomAfterRoomAndFleesTheCarrier(t *testing.T) {
 	events := eventsOf(t, robotResult(t, "robot-sweeps"))
 	roomA, roomB := testMapRoom(3, 3), testMapRoom(3, 8)
 
-	require.GreaterOrEqual(t, len(events), 7, "%v", events)
-	assert.Equal(t, []string{
-		"sweeps " + roomA, "cleaned " + roomA, "goes to " + roomB, "sweeps " + roomB, "flees carrier", "calm", "cleaned " + roomB,
-	}, events[:7])
+	require.GreaterOrEqual(t, len(events), 4, "%v", events)
+	assert.Equal(t, []string{"sweeps " + roomA, "cleaned " + roomA, "goes to " + roomB, "sweeps " + roomB}, events[:4])
+
+	fled := slices.Index(events, "flees carrier")
+	require.Positive(t, fled, "it fled the carrier: %v", events)
+	assert.Contains(t, events[fled:], "calm", "and was calm again")
+	assert.Contains(t, events, "cleaned "+roomB, "and finished room B")
+
+	flights := 0
+	for _, event := range events {
+		if event == "flees carrier" {
+			flights++
+		}
+	}
+	assert.LessOrEqual(t, flights, 3, "%v", events)
 }
 
 // The body in the doorway from room A to room B blocks the robot there, and it gets into room B by

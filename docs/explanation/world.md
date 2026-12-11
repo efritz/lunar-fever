@@ -887,6 +887,13 @@ only a schedule reads. A routine holds phases or stops and not both.
   The routine system leaves a fleeing robot alone, so the step it was at waits, and the movement
   system takes it away by the way a watcher backs (`backAwayDirection`,
   [navigation.md](./navigation.md)) at `FleeFactor` of a walk (1). Once calm it goes on with its sweep.
+- **A robot does not go back and forth between fleeing and calm.** One that gets no further from the
+  body for `Tuning.Robot.CorneredMs` (a second and a half, by more than four units) is cornered
+  (`RobotComponent.Cornered`): it is calm where it is, and flees that body again only once it has been
+  out of `CalmReach` or out of sight. A robot that sweeps leaves out the stops of its sweep within
+  `CalmReach` of the body, as if swept (`passBy`), so it sweeps the rest of the room round a player who
+  stands in it and does not go back to where it would flee. One that fled on its way to a room gives
+  that room up for the round, since its way there went by the body.
 - **A robot can be wrecked.** The rover hurts it as it does a scientist (`roverImpactSystem.touch`), so
   two blows flat out wreck it, and the console's `smash` does at once; nothing else hurts it, since it is
   a machine (no air, poison, or infection, and a charge or a burst hurts nobody). A robot with no health
@@ -1241,6 +1248,14 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   robot of the hub cornered by the patient that starts there. A robot that watched would stand in reach
   of the fever. It shows the ring, and it raises no alarm and spreads no suspicion, since the
   suspicion system walks the scientists.
+- **A robot that cannot get away is calm, and does not go back where it fled from.** The owner found
+  the robot "always fleeing" (2026-12-11): in the hub, where the player starts, its sweep sent it back
+  toward the player as soon as it was calm, so it went between a stop and the edge of its calm for as
+  long as the player stood there (38% of a minute with the player still), and one in a corner of a
+  room smaller than its calm reach fled for good. Chosen over smaller reaches, which narrow the
+  circle and not the back and forth, and over a robot that leaves the room whenever it flees, which
+  would never sweep the room the player works in. It costs that the part of a room near a player
+  who stays is not swept in that round, and that a cornered robot stands near the player.
 - **A wrecked robot is a fallen npc with a body of its own.** Its health is a `HealthComponent`, so
   `Fallen` is true of a wreck and every rule that leaves a fallen body alone (the routine, the movement,
   the doors, the ring, the overlay) leaves it alone with nothing added; the health system exchanges its

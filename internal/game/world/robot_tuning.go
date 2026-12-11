@@ -22,12 +22,17 @@ type RobotTuning struct {
 	// MaxHealth is the health a robot starts with. The rover is what takes it, as it does a
 	// scientist's, and a robot with none is a wreck.
 	MaxHealth float32
+
+	// CorneredMs is how long a fleeing robot goes without getting further from the body it flees
+	// before it is cornered, and calm where it is.
+	CorneredMs int64
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
 // minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
 // tiles from it, takes up the motes within six units of its body, and has half the health of a
-// scientist, so that two blows of the rover flat out wreck it.
+// scientist, so that two blows of the rover flat out wreck it; one that gets no further for a second
+// and a half is cornered.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,
@@ -39,5 +44,7 @@ func DefaultRobotTuning() RobotTuning {
 		CleanReach: constants.RobotApothem + 6,
 
 		MaxHealth: 50,
+
+		CorneredMs: 1500,
 	}
 }

@@ -100,8 +100,6 @@ What the suspicion MVP leaves open. The topic document is
   motes at the ends of the rows and along the walls are not taken up, and its next run is the nearest
   in a straight line, so a wall between two runs is walked round. Whether it should do more is the
   owner's to say by playing.
-- A robot in a room with the player flees for as long as the player is within `CalmReach`, and one
-  that is cornered stands in its corner. Not yet played.
 - Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.
 
 - The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.
