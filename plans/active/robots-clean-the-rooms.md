@@ -53,7 +53,7 @@ on the test map and in tests of `world/systems`.
    `FleeFactor` of a walk, by `backAwayDirection`, with its routine held; once clear it goes on.
    Console get/set for the numbers. Tested.
 4. **It is drawn, placed, and in the default level.** A placeholder sprite
-   (`assets/source/game/world/item/robot.png`), a render system, `maps.ItemRobot` for the editor,
+   (a `robot.png` beside the item sprites), a render system, `maps.ItemRobot` for the editor,
    `level.Level.Robots` placed after the npcs by `PlaceOccupants`, and two in the default level.
 5. **A simulator scenario.** A robot on the test map sweeps room A, goes to the next room, goes
    round a body in its way, and flees a carrier.
@@ -67,7 +67,7 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 
 ## Progress
 
-- [ ] A robot is an entity that walks.
+- [x] 2026-12-11: A robot is an entity that walks.
 - [ ] A robot sweeps room to room.
 - [ ] A robot suspects the player and flees the infected.
 - [ ] It is drawn, placed, and in the default level.

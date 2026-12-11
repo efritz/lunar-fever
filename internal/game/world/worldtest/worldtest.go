@@ -69,3 +69,13 @@ func (s *Scene) AddNpc(position math.Vector) *Actor {
 	actor.Path, _ = npc.NewComponents(s.World).GetComponent(entity)           //nolint:component_lookup // npc.Create adds it on the line above
 	return actor
 }
+
+// AddRobot creates a robot vacuum at a position.
+func (s *Scene) AddRobot(position math.Vector) *Actor {
+	entity := npc.CreateRobot(s.World, position)
+
+	actor := &Actor{Entity: entity}
+	actor.Component, _ = s.World.PhysicsComponentManager.GetComponent(entity) //nolint:component_lookup // npc.CreateRobot adds it on the line above
+	actor.Path, _ = npc.NewComponents(s.World).GetComponent(entity)           //nolint:component_lookup // npc.CreateRobot adds it on the line above
+	return actor
+}

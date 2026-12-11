@@ -218,5 +218,16 @@ func (s *npcMovementSystem) gatherScientists() {
 		}
 	}
 
+	// A robot is kept clear of as a scientist is, and the crowd is kept in the order of the ids
+	if robots := s.RobotCollection.Entities(); len(robots) > 0 {
+		for _, robot := range robots {
+			if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(robot); ok {
+				s.crowd.add(robot, physicsComponent.Body)
+			}
+		}
+
+		s.crowd.sortByID()
+	}
+
 	s.crowd.file()
 }

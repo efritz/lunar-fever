@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -75,4 +76,28 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	}
 
 	return npc
+}
+
+// CreateRobot creates a robot vacuum: a body that the movement system walks as it does an npc,
+// which re-routes when it is blocked and keeps out of the chambers of air locks, and which is no
+// scientist. What it does is the robot system's. It keeps a suspicion of the player, which the
+// robot system holds at the most there is.
+func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
+	robot := ctx.EntityManager.Create()
+	ctx.GroupManager.AddGroup(robot, constants.KindRobot)
+	ctx.GroupManager.AddGroup(robot, constants.GroupNpc)
+
+	body := world.NewRobotBody()
+	body.Position = position
+	ctx.PhysicsComponentManager.AddComponent(robot, &physics.PhysicsComponent{Body: body})
+
+	path := newPathfindingComponent(BehaviorReroute)
+	path.CanEnter = func(room rooms.ID) bool { return !ctx.IsAirLockRoom(room) }
+	NewComponents(ctx).AddComponent(robot, path)
+
+	ctx.RoutineComponentManager.AddComponent(robot, world.NewRoutineComponent(0))
+	ctx.SuspicionComponentManager.AddComponent(robot, world.NewSuspicionComponent())
+	ctx.RobotComponentManager.AddComponent(robot, &world.RobotComponent{})
+
+	return robot
 }

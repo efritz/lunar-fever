@@ -39,6 +39,11 @@ const (
 	// rounded up to a whole number because the mesh is built on a grid of half units.
 	AgentRadius = float32(26)
 
+	// RobotApothem is the distance from the center of a robot's collider, an octagon smaller
+	// than a scientist's, to the middle of each of its sides. A robot fits wherever the mesh
+	// lets a scientist go.
+	RobotApothem = 16
+
 	// WallHalfThickness is half the thickness of the physical body of a wall or door.
 	WallHalfThickness = 2
 
@@ -82,7 +87,11 @@ const (
 	KindBench     = "bench"
 	KindObject    = "object"
 
-	// GroupNpc holds the scientists that walk by themselves.
+	// KindRobot is a robot vacuum: a body that walks by itself and is no scientist.
+	KindRobot = "robot"
+
+	// GroupNpc holds the bodies that walk by themselves: the scientists that the player does
+	// not hold, and the robots.
 	GroupNpc = "npc"
 
 	// GroupRover holds the rovers, of which a level has as many as it parks.

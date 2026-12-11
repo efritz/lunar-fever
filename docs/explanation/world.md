@@ -53,7 +53,8 @@ The things, what makes each, and the components each carries are a table in
 [components and entities](../reference/components-and-entities.md#entities).
 
 - A scientist is the player or an npc. What is true of both, such as health and doors
-  opening, is written against the scientist group.
+  opening, is written against the scientist group. A robot is an npc and no scientist
+  ([robots](#robots)).
 - **A kind is both the group its entities are in and the name of their bodies**
   (`constants.KindScientist`, `KindWall`, `KindDoor`, `KindBench`), so that whoever holds a
   body and whoever holds an entity ask the same question. One body has a name and no
@@ -787,6 +788,22 @@ only a schedule reads. A routine holds phases or stops and not both.
   case out of the receiving locker in the concourse, carry it to the hangar, and put it back
   (`level.defaultRoutines`).
 
+## Robots
+
+`internal/game/world/robot.go`, `internal/game/world/npc/create.go` (`CreateRobot`).
+
+- **A robot vacuum is a body that walks by itself and is no scientist.** It is in the robot group
+  (`constants.KindRobot`, `World.RobotCollection`) and the npc group, so the movement and routine
+  systems walk it as an npc ([navigation.md](./navigation.md)), with `BehaviorReroute`; and it is in
+  no scientist group, so it is not infected (`CanInfect`), entered (`CanPossess`), reached by poison,
+  hurt, suffocated, or counted by [the objective](#the-objective), and it suspects nothing by the
+  suspicion system. It has no health, inventory, badge, or interaction, and cannot fall.
+- Its body is an octagon of `constants.RobotApothem` (16 units), smaller than a scientist's, so it
+  fits wherever the mesh lets a scientist go. **A door opens for it** as for a scientist who is up,
+  and does not shut on it, and npcs keep clear of it as of a scientist. Its `CanEnter` keeps it out of
+  the chamber of an air lock (`World.IsAirLockRoom`), whose doors it does not work, and a breach is not
+  sealed on one (`CanSeal`).
+
 ## The clock
 
 `World.Clock` is the game milliseconds the update systems have been told, added up from the start
@@ -854,7 +871,7 @@ update to what the player did.
 - **A door has no open state of its own.** An open door is a body with its collisions off,
   which the opener decides again on every update from who is near. Drawing skips a door
   whose collisions are off.
-- A door that is not operated (below) opens for any scientist who is up and whose middle is
+- A door that is not operated (below) opens for any scientist who is up, or robot, whose middle is
   within 50 units of its own (`doorOpeningDistance`). It does not open for the rover, for a scientist who is driving
   it, or for a scientist who has fallen: one lying beside a door would hold it open for
   good.

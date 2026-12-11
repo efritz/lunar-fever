@@ -72,6 +72,12 @@ func (c *crowd) add(scientist entity.Entity, body *physics.Body) {
 	c.bodies = append(c.bodies, scientistBody{entity: scientist, body: body})
 }
 
+// sortByID puts the bodies that were added in the order of their ids, which bodies of two
+// collections added one after the other are not.
+func (c *crowd) sortByID() {
+	slices.SortFunc(c.bodies, func(a, b scientistBody) int { return cmp.Compare(a.entity.ID, b.entity.ID) })
+}
+
 // file files the bodies that were added by where they are now.
 func (c *crowd) file() {
 	c.points = c.points[:0]

@@ -127,6 +127,7 @@ type World struct {
 	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
 	RoutineComponentManager     *component.TypedManager[*RoutineComponent, RoutineComponentType]
 	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
+	RobotComponentManager       *component.TypedManager[*RobotComponent, RobotComponentType]
 
 	PlayerCollection    *entity.Collection
 	ScientistCollection *entity.Collection
@@ -134,6 +135,7 @@ type World struct {
 	RoverCollection     *entity.Collection
 	DoorCollection      *entity.Collection
 	ObjectCollection    *entity.Collection
+	RobotCollection     *entity.Collection
 
 	// What happens in the world is announced on these.
 	EntityMoved      event.Topic[physics.EntityMovedEvent]
@@ -258,6 +260,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
 		RoutineComponentManager:     component.NewTypedManager[*RoutineComponent](componentManager),
 		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
+		RobotComponentManager:       component.NewTypedManager[*RobotComponent](componentManager),
 
 		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
@@ -265,6 +268,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		RoverCollection:     entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupRover), entityManager),
 		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
 		ObjectCollection:    entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
+		RobotCollection:     entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindRobot), entityManager),
 		PhysicsCollection:   physicsCollection,
 		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}

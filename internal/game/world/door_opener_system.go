@@ -103,15 +103,14 @@ func (s *doorOpenerSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		position := physicsComponent.Body.Position
-		bounds := physicsComponent.Body.CoverBound()
-		s.walker = doorWalker{entity: scientist, position: position, bounds: bounds}
+		s.walkUp(scientist, physicsComponent.Body)
+	}
 
-		// A door that this scientist opens or holds open either overlaps their body or
-		// is within the opening distance of their middle, which its own middle is inside
-		// its bounds, so its bounds touch this area.
-		reach := math.Vector{X: doorOpeningDistance, Y: doorOpeningDistance}
-		s.grid.Query(bounds.Including(position.Sub(reach)).Including(position.Add(reach)), s.visit)
+	// A door opens for a robot as for a scientist who is up, and does not shut on one
+	for _, robot := range s.RobotCollection.Entities() {
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(robot); ok {
+			s.walkUp(robot, physicsComponent.Body)
+		}
 	}
 
 	// A rover that is in a door that is open holds it open, as a scientist does, and opens
@@ -225,6 +224,19 @@ func (s *doorOpenerSystem) mayOpen(door *openableDoor) bool {
 
 	doorComponent, ok := s.DoorComponentManager.GetComponent(door.entity)
 	return !ok || s.MayOpen(doorComponent.Edge, door.heldBy)
+}
+
+// walkUp holds each door near a body that walks against it (hold).
+func (s *doorOpenerSystem) walkUp(walker entity.Entity, body *physics.Body) {
+	position := body.Position
+	bounds := body.CoverBound()
+	s.walker = doorWalker{entity: walker, position: position, bounds: bounds}
+
+	// A door that this body opens or holds open either overlaps it or is within the opening
+	// distance of its middle, which its own middle is inside its bounds, so its bounds touch
+	// this area.
+	reach := math.Vector{X: doorOpeningDistance, Y: doorOpeningDistance}
+	s.grid.Query(bounds.Including(position.Sub(reach)).Including(position.Add(reach)), s.visit)
 }
 
 // hold marks a door near the scientist being looked at as open if it is open for them.

@@ -24,6 +24,7 @@ returns, and a typed manager that is a field of the `World` (`XComponentManager`
 | `InventoryComponent`   | `internal/game/world`         | a `SlotStore` of the places in which a scientist carries objects (`Items()`, `At`)    | `InventoryComponentManager`   |
 | `SuspicionComponent`   | `internal/game/world`         | `Level` (thousandths of a point), and `Watching` with its `Subject` (`world.SetSuspicion`, `world.Watching`) | `SuspicionComponentManager`   |
 | `RoutineComponent`     | `internal/game/world`         | the `Cursor` of a body in the routine of its role, an index for each level of nesting, its `Role` once made with one, a routine of its own (`Own`, the auto-pilot), and what the routine system keeps of the step: the dwell (`ElapsedMs`), the time it has taken, and whether the loop is broken or held off (`world.Expectation`, `world.RoutineFor`) | `RoutineComponentManager`     |
+| `RobotComponent`       | `internal/game/world`         | the `Room` a robot sweeps or goes to and whether it is `Sweeping`, the rooms `Cleaned` this round, and whether it is `Fleeing` and from whom (`world.Fleeing`) | `RobotComponentManager`       |
 | `InfectedComponent`    | `internal/game/world`         | nothing: a scientist that has it is infected (`world.Infect` adds it, nothing removes it) | `InfectedComponentManager`    |
 | `PathfindingComponent` | `internal/game/world/npc`     | an npc's `Target`, `CanEnter`, `Waypoints`, `Behavior`, `Patience`, and what the movement system keeps | `npc.Components` (`PathfindingComponentManager` of the movement system and of the `GameContext`), not a field of the `World` |
 
@@ -37,6 +38,7 @@ What each is, how it is built, and what it behaves like is in
 | ---------- | ----------------------- | ----------------- | --------------------------------------------- |
 | the player | `world.CreatePlayer`    | player, scientist | physics, health, interaction, inventory, and infected once infected |
 | an npc     | `npc.Create`            | scientist, npc    | physics, health, pathfinding, inventory, suspicion, and infected once infected |
+| a robot    | `npc.CreateRobot`       | robot, npc        | physics, pathfinding, routine, suspicion, robot |
 
 | a rover    | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
@@ -51,5 +53,5 @@ component to another, and the body left joins the npc group
 ## Collections of the `World`
 
 `PlayerCollection`, `ScientistCollection`, `NpcCollection`, `RoverCollection`,
-`DoorCollection`, `ObjectCollection`, and `PhysicsCollection` (every entity with a physics
+`DoorCollection`, `ObjectCollection`, `RobotCollection`, and `PhysicsCollection` (every entity with a physics
 component). They are fields of `internal/game/world/world.go`.

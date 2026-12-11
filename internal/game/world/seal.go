@@ -61,7 +61,7 @@ func CanSeal(ctx *World, edge maps.EdgeRef) bool {
 			return false
 		}
 	}
-	for _, entity := range ctx.RoverCollection.Entities() {
+	for _, entity := range append(slices.Clone(ctx.RoverCollection.Entities()), ctx.RobotCollection.Entities()...) {
 		if physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(entity); ok && physicsComponent.Body.CoverBound().Intersects(wall) {
 			return false
 		}
