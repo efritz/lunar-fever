@@ -87,6 +87,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
+| A robot vacuum cleans the rooms               | Nothing.                                                                                                                                                                             | [plan](./active/robots-clean-the-rooms.md)                                          |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -100,6 +101,11 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
+- **A robot vacuum cleans the rooms.** *Stated* (the owner, 2026-12-11): another kind of npc, a
+  robot vacuum, with a sprite and an entity of its own. It cleans rooms in a back-and-forth grid,
+  going room to room; on entering a room it plans its route and follows it, and re-routes when
+  blocked. It is always suspicious of the player and always flees the infected. Today every npc
+  is a scientist (`internal/game/world/npc/create.go`).
 
 ### The humans answer
 

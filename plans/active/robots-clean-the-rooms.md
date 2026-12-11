@@ -1,0 +1,99 @@
+# Robots clean the rooms: a robot vacuum sweeps the base and flees the fever
+
+For: the feature "A robot vacuum cleans the rooms" in [goals.md](../goals.md), stated by the owner
+on 2026-12-11.
+
+This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
+discoveries are written here in the commit they belong to. It is deleted in the commit that
+finishes the work, after what it established is in [docs](../../docs/README.md).
+
+## Goal
+
+A round robot vacuum goes about the base by itself: in each room it plans a back-and-forth sweep
+of the floor and follows it, then goes on to the next room, and when a body blocks it, it finds
+another way. It is not a scientist (it cannot be infected or entered, and the objective does not
+count it), it is always suspicious of the player, and it flees any infected body it sees near it.
+A player sees it in the game and places it in the editor; a tester sees it in a simulator scenario
+on the test map and in tests of `world/systems`.
+
+## Context
+
+- Entities and kinds: [world.md](../../docs/explanation/world.md#what-is-in-it),
+  [components and entities](../../docs/reference/components-and-entities.md),
+  `internal/constants/constants.go` (`KindScientist`, `GroupNpc`).
+- Npcs are walked by `npc.NewMovementSystem` over `World.NpcCollection` (group `GroupNpc`), and a
+  routine is kept by `npc.NewRoutineSystem` ([world.md](../../docs/explanation/world.md#routines)):
+  a body with `RoutineComponent.Own` keeps that routine, as the auto-pilot does
+  (`world.Autopilot`). A stop that cannot be reached is retried and given up; a blocked npc
+  re-routes (`BehaviorReroute`, [navigation.md](../../docs/explanation/navigation.md)).
+- A watcher backs away from a body by `backAwayDirection` (`npc/watch.go`).
+- Doors open for scientists (`door_opener_system.go`), and the crowd that npcs keep clear of is
+  the scientists (`npcMovementSystem.gatherScientists`).
+- *Sweep*: the routine of a robot for one room, a stop at each end of each run of floor of each
+  row of the room, rows alternating direction.
+
+## Plan of work
+
+1. **A robot is an entity that walks.** `constants.KindRobot`; `npc.CreateRobot` makes an entity
+   in the robot group and the npc group (so the movement and routine systems walk it), with a
+   smaller round body, a pathfinding component (`BehaviorReroute`), and a `world.RobotComponent`.
+   It has no health, inventory, badge, or interaction, and is in no scientist group, so infection,
+   possession, poison, suffocation, suspicion, and the objective pass it by. Doors open for it,
+   and npcs keep clear of it as of a scientist. Tested: not counted, not infectable, walks through
+   a door when sent.
+2. **A robot sweeps room to room.** `npc.NewRobotSystem`, before the routine system: a robot with
+   no sweep, or whose sweep is done, picks the next room (the nearest by straight line, of those
+   it has not cleaned this round, that a route of rooms reaches without an air lock; then it begins
+   a new round) and is given a one-stop routine into it; on entering, the sweep of that room is
+   planned from the corner nearest it and given as its `Own` routine. Tested: a robot sweeps room
+   A of the test map, goes on to another room, and goes round a body that blocks its row.
+3. **A robot suspects the player and flees the infected.** Its suspicion of the controlled body is
+   pinned at `SuspicionMax`. An infected scientist, or the controlled body, within
+   `Tuning.Robot.FleeReach` that it sees (a full turn, `World.Sees`) makes it flee at
+   `FleeFactor` of a walk, by `backAwayDirection`, with its routine held; once clear it goes on.
+   Console get/set for the numbers. Tested.
+4. **It is drawn, placed, and in the default level.** A placeholder sprite
+   (`assets/source/game/world/item/robot.png`), a render system, `maps.ItemRobot` for the editor,
+   `level.Level.Robots` placed after the npcs by `PlaceOccupants`, and two in the default level.
+5. **A simulator scenario.** A robot on the test map sweeps room A, goes to the next room, goes
+   round a body in its way, and flees a carrier.
+6. **Documentation**: every page of docs that the work touches says what is now true.
+
+## Validation
+
+`./scripts/check.sh` passes. The fixed scenarios and their hashes do not change (a robot is
+placed by `PlaceOccupants`, which the simulator does not call). Tests of `world/systems` hold the
+sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simulate`.
+
+## Progress
+
+- [ ] A robot is an entity that walks.
+- [ ] A robot sweeps room to room.
+- [ ] A robot suspects the player and flees the infected.
+- [ ] It is drawn, placed, and in the default level.
+- [ ] A simulator scenario.
+- [ ] Documentation: every page of docs that the work touches says what is now true.
+
+## Decisions
+
+- 2026-12-11: A robot is in the npc group and not the scientist group. The npc group is what the
+  movement and routine systems walk, so it is walked, steered, and re-routed as an npc is; the
+  scientist group is what is infected, counted, and suspicious, which a robot is not. Considered a
+  system of its own that walks it, which would copy the pathfinding.
+- 2026-12-11: Cleaning is a routine of the robot's own (`RoutineComponent.Own`), as the
+  auto-pilot is: the routine system already sends, retries, and gives up a stop, and the
+  movement system already re-routes. What is new is only the planning of the sweep and the choice
+  of the next room.
+- 2026-12-11: Suspicion of the player is pinned at the maximum and the robot does not watch: what
+  it does with it is flee, since the body the player holds is always infected in a game. It shows
+  the ring of a watcher (it is at the maximum), and raises no alarm and spreads nothing.
+
+## Discoveries
+
+## Where it went in docs
+
+- [ ] `docs/explanation/world.md`: the robot, its sweep, its flight, and why it is an npc and not a
+  scientist.
+- [ ] `docs/reference/components-and-entities.md`: the robot and its component.
+- [ ] `docs/explanation/navigation.md`: a robot that flees.
+- [ ] `docs/explanation/editor.md` and `docs/explanation/client.md`: placing and drawing it.
