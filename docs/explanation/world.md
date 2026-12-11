@@ -475,7 +475,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   some at the point, each with a random speed of up to 100 units a second along each axis so
   that a puff spreads to a tile and a half at most, up to the cap of the kind (8,192 of dust,
   4,096 of poison), and `Remove(i)` takes the one at an index of `All()` away by moving the
-  last into its place. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
+  last into its place, and `RemoveWithin(point, radius)` every one less than a radius from a point. A controller releases motes with `world.Emit(ctx, kind, point, count)`.
 - **They draw on a source of randomness that the world owns**, a `*rand.Rand` made from the
   seed of `world.New`, so that a world made with one seed and updated the same way has the
   same motes, and so the same infections. Nothing else draws on it. Motes push no body, so the
@@ -548,7 +548,14 @@ in the bays of the garage ([the default level](#the-default-level)).
   faster than 20 units a second drags the motes near it along and pushes them out of its
   way, the more the nearer they are, as far from it as its own size and 34 units more: they
   are seen to part for whoever walks through them and to trail behind. No speed is more than
-  320. A scientist, an object, and the rover all do it.
+  320. A scientist, an object, and the rover all do it; a robot does not, since it takes them up.
+- **A robot takes up the motes it passes over.** After the motes are stepped and poison has
+  infected, every robot that has not been destroyed removes the motes of any kind whose middle is
+  within `Tuning.Robot.CleanReach` (22 units, its body and six more) of its own
+  (`motesSystem.clean`, `Motes.RemoveWithin`): sweeping, on its way to a room, or fleeing alike. The
+  robots are taken in the order of the collection, and the motes are found through the grid and
+  removed from the last index to the first, so the same list leaves the same motes, and nothing is
+  allocated once the list of indexes has grown to the most taken at once.
 - **The motes near a point are found through a grid of the motes by tile**
   (`Motes.Within`), made again from the list once for each update that asks, and not by
   measuring every body against every mote. **The air of a room is asked for once for each
@@ -859,6 +866,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.
+- **A robot cleans as it goes**: it takes up the dust and poison within `Tuning.Robot.CleanReach` of
+  it wherever it is ([motes](#motes)), and stirs none out of its way. It turns at the end of a run short of the
+  stop, so the ends of the rows and the floor by the walls are left.
 - **Being blocked is the npcs' rule**: a body in a row has it step round and go on
   (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
   ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
@@ -1048,7 +1058,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   bodies are, in the same update. The cost is that dust is made and stepped where nobody looks
   (row 1 of [profiling.md](./profiling.md#what-is-expensive-today)).
 - **The motes are a field of the `World` and a package beneath it, not embedded as the air
-  is**, because what it offers (`Step`, `Emit`, `Remove`, `Count`) is too general to be
+  is**, because what it offers (`Step`, `Emit`, `Remove`, `RemoveWithin`, `Count`) is too general to be
   promoted onto the `World` and every system that embeds it.
 - **The seed is an option of `world.New`** (`world.WithSeed`, default `world.DefaultSeed`) and
   not a parameter, so that the many callers of `New` that have no use for it are unchanged.
@@ -1217,3 +1227,9 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   robot of the hub cornered by the patient that starts there. A robot that watched would stand in reach
   of the fever. It shows the ring, and it raises no alarm and spreads no suspicion, since the
   suspicion system walks the scientists.
+- **A robot cleans in the motes system, after the step, and stirs nothing.** Chosen over the robot
+  system, which runs before the motes are moved, so a mote stepped into its reach would be left for
+  an update; and over taking up only while it sweeps, since a vacuum cleans wherever it goes (the
+  owner, 2026-12-11). A robot that stirred the motes as a body does pushed what lay before it out of
+  its reach, so it is left out of the bodies that stir them. It costs one search of the grid for each
+  robot in an update, over the few tiles its reach touches.

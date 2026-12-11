@@ -11,6 +11,7 @@ package motes
 import (
 	stdmath "math"
 	"math/rand"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
@@ -214,8 +215,10 @@ type Motes struct {
 	// dust and poison count the motes of each kind, to hold them to their caps.
 	dust, poison int
 
-	// carrying is what Carry keeps its list of motes to move in, to not make one each time.
+	// carrying is what Carry keeps its list of motes to move in, to not make one each time, and
+	// removing what RemoveWithin keeps its list of motes to take away in.
 	carrying []carry
+	removing []int
 
 	// width and height are the size of the map in tiles.
 	width, height int
@@ -345,6 +348,23 @@ func (m *Motes) Remove(index int) {
 	last := len(m.list) - 1
 	m.list[index] = m.list[last]
 	m.list = m.list[:last]
+}
+
+// RemoveWithin takes away every mote, of any kind, whose middle is less than a radius from a point,
+// and returns how many it took. It finds them through the grid (Within), and takes them from the
+// last index to the first, so that the mote moved into the place of one is never one still to be
+// taken, and the motes left are in the same order for the same list. It allocates only when it
+// takes more motes at once than it has before.
+func (m *Motes) RemoveWithin(point math.Vector, radius float32) int {
+	m.removing = m.removing[:0]
+	m.Within(point, radius, func(index int) { m.removing = append(m.removing, index) })
+
+	slices.Sort(m.removing)
+	for i := len(m.removing) - 1; i >= 0; i-- {
+		m.Remove(m.removing[i])
+	}
+
+	return len(m.removing)
 }
 
 func (m *Motes) full(kind Kind) bool {

@@ -74,7 +74,8 @@ func EmitDustAlong(ctx *World, from, to math.Vector, perUnit float32) int {
 
 // motesSystem steps the motes of the world, stirs them round the bodies that move, takes some
 // through the vents, throws
-// them out through a wall that is breached, and infects the scientists that poison reaches.
+// them out through a wall that is breached, infects the scientists that poison reaches, and has the
+// robots take up the motes they pass over.
 // It runs after the decompression system, so that the force on a mote is that of the same
 // update as the force on a body.
 type motesSystem struct {
@@ -123,6 +124,11 @@ func (s *motesSystem) findBodies() {
 			continue
 		}
 
+		// A robot takes up the motes in its way (clean), and does not push them out of it
+		if s.IsRobot(entity) {
+			continue
+		}
+
 		// A body's velocity is in units a millisecond
 		body := physicsComponent.Body
 		velocity := body.LinearVelocity.Muls(1000)
@@ -143,6 +149,27 @@ func (s *motesSystem) Process(elapsedMs int64) {
 	s.Motes.Carry(s.ventPoints, dtSec)
 	s.Motes.Step(dtSec)
 	s.infect()
+	s.clean()
+}
+
+// clean takes away the motes, of any kind, within Tuning.Robot.CleanReach of the middle of each
+// robot that has not been destroyed, wherever it is and whatever it is doing: it is a vacuum
+// whether it sweeps, goes to a room, or flees. The robots are taken in the order of the collection.
+func (s *motesSystem) clean() {
+	reach := s.Tuning.Robot.CleanReach
+	if reach <= 0 || len(s.Motes.All()) == 0 {
+		return
+	}
+
+	for _, robot := range s.RobotCollection.Entities() {
+		if s.Fallen(robot) {
+			continue
+		}
+
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(robot); ok {
+			s.Motes.RemoveWithin(physicsComponent.Body.Position, reach)
+		}
+	}
 }
 
 // infect infects every scientist that a mote of poison has reached and uses the mote up: a

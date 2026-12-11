@@ -95,10 +95,11 @@ What the suspicion MVP leaves open. The topic document is
 - A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09).
 - A robot vacuum ([explanation/world.md](../docs/explanation/world.md#robots)) is an MVP: it raises no
   alarm and spreads no suspicion of the player to the humans, it cannot be hurt, knocked over, or
-  stopped, its sprite is a placeholder, and nothing in the world reads what it cleaned (the dust is not
-  taken up). It turns at the end of a run within `Tuning.Routines.AtStopRadius` (48) of its stop, short
-  of the wall, and its next run is the nearest in a straight line, so a wall between two runs is walked
-  round. Whether it should do more is the owner's to say by playing.
+  stopped, and its sprite is a placeholder. It turns at the end of a run within
+  `Tuning.Routines.AtStopRadius` (48) of its stop, short of the wall, so with a `CleanReach` of 22 the
+  motes at the ends of the rows and along the walls are not taken up, and its next run is the nearest
+  in a straight line, so a wall between two runs is walked round. Whether it should do more is the
+  owner's to say by playing.
 - A robot in a room with the player flees for as long as the player is within `CalmReach`, and one
   that is cornered stands in its corner. Not yet played.
 - Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.

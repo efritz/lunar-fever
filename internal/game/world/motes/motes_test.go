@@ -2,6 +2,7 @@ package motes
 
 import (
 	"math/rand"
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -378,6 +379,59 @@ func TestRemoveTakesAMoteAway(t *testing.T) {
 	assert.Zero(t, m.Count(Poison))
 	assert.Zero(t, m.Count(Dust))
 	assert.Empty(t, m.list)
+}
+
+func TestRemoveWithinTakesEveryMoteInACircleOfAnyKindAndNoOthers(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 17)
+	m.Step(dt)
+	m.Emit(Poison, maps.TileCenter(3, 3), 20)
+	m.Emit(Dust, maps.TileCenter(3, 3), 20)
+	m.Emit(Dust, maps.TileCenter(6, 6), 20)
+
+	point, radius := maps.TileCenter(3, 3), float32(40)
+	var outside []Mote
+	inside := 0
+	for _, mote := range m.list {
+		if mote.Pos.Sub(point).Len() < radius {
+			inside++
+		} else {
+			outside = append(outside, mote)
+		}
+	}
+	require.Positive(t, inside)
+
+	assert.Equal(t, inside, m.RemoveWithin(point, radius))
+	assert.ElementsMatch(t, outside, m.list, "every mote outside is left, and none inside")
+	assert.Equal(t, len(m.list), m.Count(Dust)+m.Count(Poison))
+	assert.Zero(t, m.RemoveWithin(point, radius), "and there is nothing left there to take")
+}
+
+func TestRemoveWithinLeavesTheSameMotesForTheSameList(t *testing.T) {
+	run := func() []Mote {
+		m := started(&testRoom{pressure: 1, wall: -1}, 18)
+		m.Emit(Dust, maps.TileCenter(2, 2), 200)
+		m.Emit(Poison, maps.TileCenter(2, 3), 200)
+		for i := range 20 {
+			m.Step(dt)
+			m.RemoveWithin(maps.TileCenter(2, 2).Add(math.Vector{X: float32(i) * 6}), 22)
+		}
+
+		return slices.Clone(m.list)
+	}
+
+	assert.Equal(t, run(), run())
+}
+
+func TestRemoveWithinAllocatesNothingOnceItHasRoom(t *testing.T) {
+	m := started(&testRoom{pressure: 1, wall: -1}, 19)
+	m.Emit(Dust, maps.TileCenter(2, 2), 50)
+	m.RemoveWithin(maps.TileCenter(2, 2), 200)
+
+	allocs := testing.AllocsPerRun(100, func() {
+		m.Emit(Dust, maps.TileCenter(2, 2), 30)
+		m.RemoveWithin(maps.TileCenter(2, 2), 200)
+	})
+	assert.Zero(t, allocs)
 }
 
 func TestMotesFillAMapOnlyOnce(t *testing.T) {

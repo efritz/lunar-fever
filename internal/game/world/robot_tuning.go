@@ -1,5 +1,7 @@
 package world
 
+import "github.com/efritz/lunar-fever/internal/constants"
+
 // RobotTuning is the numbers of what a robot vacuum does (robot.go, npc.NewRobotSystem).
 type RobotTuning struct {
 	// TravelGiveUpMs is how long a robot on its way to the next room goes without getting into
@@ -12,11 +14,15 @@ type RobotTuning struct {
 	FleeReach  float32
 	CalmReach  float32
 	FleeFactor float32
+
+	// CleanReach is how near the middle of a robot a mote has to be, in units, for the robot to
+	// take it up as it goes (motesSystem.clean): its body and a little more.
+	CleanReach float32
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
 // minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
-// tiles from it.
+// tiles from it, and takes up the motes within six units of its body.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,
@@ -24,5 +30,7 @@ func DefaultRobotTuning() RobotTuning {
 		FleeReach:  192,
 		CalmReach:  320,
 		FleeFactor: 1,
+
+		CleanReach: constants.RobotApothem + 6,
 	}
 }
