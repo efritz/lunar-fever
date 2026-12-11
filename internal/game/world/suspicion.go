@@ -17,6 +17,10 @@ type SuspicionComponent struct {
 	// watches, and is no one while it is not.
 	Watching bool
 	Subject  entity.Entity
+
+	// Wary is true from the level reaching Tuning.Suspicion.WaryAt until it has fallen to nothing,
+	// so that an npc becomes wary, and reacts, once for each time it is roused from calm.
+	Wary bool
 }
 
 type SuspicionComponentType struct{}

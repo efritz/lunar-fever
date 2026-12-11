@@ -2,6 +2,7 @@ package simulation
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
@@ -66,6 +67,9 @@ type Result struct {
 	Releases   []ReleaseRecord
 	Infections []InfectionRecord
 
+	// Alarms says which alarms were raised, by whom, and when, in the order they were raised.
+	Alarms []AlarmRecord
+
 	// Suspicions says, for each npc of a run that had a player, how suspicious it got and when it
 	// began to watch.
 	Suspicions []SuspicionRecord
@@ -94,6 +98,13 @@ type Result struct {
 // run on, with its map, mesh, and walls as the run left them, and nil for a run without one.
 func (r Result) Aftermath() *Simulation {
 	return r.world
+}
+
+// AlarmRecord says that an actor raised the alarm on a tile, by the end of which update.
+type AlarmRecord struct {
+	Actor  string
+	Tile   maps.Tile
+	TimeMs int64
 }
 
 // SuspicionRecord says how suspicious an npc of a run got of the body the player controlled: the

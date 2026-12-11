@@ -80,8 +80,8 @@ makes untrue.
      is spread that is heard and not seen.
    - **Sound an alarm**: the npc goes to the nearest alarm point and raises the alarm, which "The
      base answers" turns into what the base does; here it is the walk and the event alone.
-   Which row is built first is [an open question](#open-questions-for-the-owner); the others stay
-   listed here until each is built or struck. Checks: for the row built, a test that a wary npc
+   The alarm is built first (the owner, 2026-12-11); the others stay listed here until each is
+   built or struck. Checks: for the row built, a test that a wary npc
    takes it once and a calm one does not, a scenario of `-suspicion` that shows it, and the
    `-random` and `-crowd` runs do not change (nobody is suspicious with no player).
 3. **A watcher is not infected where it stands.** No change to `StartInfection`: an npc that
@@ -118,21 +118,17 @@ makes untrue.
 
 ## Open questions for the owner
 
-1. **Which reaction is built first?** *Recommended:* calling for help, since it needs no new
-   place on the map (an alarm point) and no new walk (a run away), and it shows whether a
-   suspicion that is heard and not seen is fair to the player. Running is next: it is the reaction
-   that the player can see and chase, and the one that turns a stealthy approach into an open one.
-2. **The second half of the row** ("an npc that has seen an infected body in the act tells those
+1. **The second half of the row** ("an npc that has seen an infected body in the act tells those
    near it", and one that turns on a host it knows is infected). *Recommended:* the first is
    the existing signal and spread, so strike that sentence from the row when this plan finishes
    and say so in the commit; the second needs a set of known hosts on the observer and a
    reason for an npc to act on one, which is "The base answers" and "An infected host left alone
    grows strange", and stays a line of goals.
-3. **How fast does it back, and how far?** *Recommended:* two tiles from the subject, and
+2. **How fast does it back, and how far?** *Recommended:* two tiles from the subject, and
    at three quarters of the walking speed of the player, so that a player who walks at one gains
    on it and a player who runs is seen to (which is the first signal) and so is watched by
    others. Both are numbers of `Tuning.Suspicion`, set from the console, and are changed by play.
-4. **What else does a watcher do to thwart the infected?** Backing away is the first. Others are
+3. **What else does a watcher do to thwart the infected?** Backing away is the first. Others are
    rows of the same kind, for after the playtest: shut a door between itself and the body, keep a
    fixture between them, or stand where another npc sees it. *Recommended:* none until the
    playtest of milestone 4 says backing away is not enough.
@@ -140,7 +136,7 @@ makes untrue.
 ## Progress
 
 - [x] 2026-12-10: A watcher backs away.
-- [ ] A suspicious npc reacts.
+- [x] 2026-12-11: A suspicious npc reacts: the alarm row. Running and calling for help are rows still to build.
 - [ ] A watcher is not infected where it stands, and a cornered one is.
 - [ ] The player can tell why.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -177,6 +173,12 @@ What turned out to be true of the code that the plan did not expect, with what s
 - 2026-12-10: A velocity cannot keep a watcher in its room, as milestone 1 said it would: it backs
   through an open doorway as any body walks through one. The owner, having played it: that is
   good, since it lets a player drive a watcher into an air lock, so it is kept.
+- 2026-12-11: **The alarm is the first reaction**, chosen by the owner: an npc knows where the
+  nearest alarm of the base is and walks to it. The nearest is the shortest walk, through the doors
+  it may go through, and not the nearest in a line.
+- 2026-12-11: **Only an npc wary of what it saw itself reacts.** Spread makes the npcs near a watcher
+  wary, and if each ran for the alarm one sighting would empty a room. A wary npc is roused once
+  from calm (`Wary`, until its level is nothing), so it reacts once for each time it is roused.
 - 2026-12-11: Backing straight away let a player pin a watcher against a wall or in a corner that it
   could have stepped out of (the owner, playing it). It now weighs a fan of ways and takes the one
   that leaves it furthest from the body (`backAwayDirection`), and is cornered only at the end of a
@@ -187,5 +189,5 @@ What turned out to be true of the code that the plan did not expect, with what s
 - [ ] `docs/explanation/world.md`: what a watcher does, in the suspicion section, and what it
   now means for infecting a scientist.
 - [ ] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`.
-- [ ] `docs/reference/events-and-topics.md`: the `NpcReacted` topic.
+- [x] `docs/reference/events-and-topics.md`: the `NpcWary`, `NpcReacted`, and `AlarmRaised` topics.
 - [ ] `docs/reference/scripts-and-commands.md`: the new scenarios of `-suspicion`.

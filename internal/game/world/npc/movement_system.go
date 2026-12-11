@@ -59,6 +59,7 @@ func NewMovementSystem(ctx *world.World) system.System {
 // Init has the system take over the body that the player leaves.
 func (s *npcMovementSystem) Init() {
 	s.EntityPossessed.Subscribe(s.onPossessed)
+	s.NpcWary.Subscribe(s.onWary)
 }
 
 // onPossessed sets the body the player left down as an npc with no order, and the body they

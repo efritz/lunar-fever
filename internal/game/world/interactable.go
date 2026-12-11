@@ -24,12 +24,15 @@ const (
 	// InteractableCarried is an object that a scientist carries, which they work at from their
 	// inventory (CarriedInteractable). It is never found in reach.
 	InteractableCarried
+
+	// InteractableAlarm is an alarm, at which a scientist raises the alarm.
+	InteractableAlarm
 )
 
 // Interactable is something of the base that a scientist can work at: a doorway, the
 // rover, the hole a breach has left, an object lying on the floor, a fallen scientist
 // with something on them, an infected scientist that the player could take control of, a
-// scientist who is not infected, that the fever could infect, or a switch, a receiving locker, or a terminal. It names its thing by its kind and one value: an
+// scientist who is not infected, that the fever could infect, or a switch, a receiving locker, a terminal, or an alarm. It names its thing by its kind and one value: an
 // entity, an edge, or a tile.
 type Interactable struct {
 	Kind InteractableKind
@@ -44,7 +47,7 @@ type Interactable struct {
 	// breach is on.
 	Edge maps.EdgeRef
 
-	// Tile is the tile of a switch, a locker, or a terminal.
+	// Tile is the tile of a switch, a locker, a terminal, or an alarm.
 	Tile maps.Tile
 }
 
@@ -85,6 +88,7 @@ const (
 	ActionPutDown
 	ActionInstallCanister
 	ActionRemoveCanister
+	ActionRaiseAlarm
 )
 
 // Label returns the word for an action that a player is shown.
@@ -124,6 +128,8 @@ func (a Action) Label() string {
 		return "Take out"
 	case ActionLookUp:
 		return "Look up"
+	case ActionRaiseAlarm:
+		return "Raise alarm"
 	case ActionOverrideDoor:
 		return "Override"
 	case ActionOpenLocker:
@@ -260,13 +266,14 @@ type interactableEntry struct {
 // interactableKinds is the table of kinds, which is only read. Its order is the order of ties:
 // of two things as near as each other, the one of the earlier kind is found, as a later kind
 // is taken only where it is nearer than all the earlier ones. A switch is found where it is
-// nearer than every door, a locker and a terminal after it, and an infected scientist and one who is
+// nearer than every door, a locker, a terminal, and an alarm after it, and an infected scientist and one who is
 // not are the last of them.
 var interactableKinds = [...]interactableEntry{
 	{kind: InteractableDoorway, find: findDoorway, choices: doorwayChoices, act: actAtDoorway},
 	{kind: InteractableSwitch, find: findSwitch, choices: switchChoices, act: actAtSwitch},
 	{kind: InteractableLocker, find: findLocker, choices: lockerChoices, act: actAtLocker},
 	{kind: InteractableTerminal, find: findTerminal, choices: terminalChoices, act: actAtTerminal},
+	{kind: InteractableAlarm, find: findAlarm, choices: alarmChoices, act: actAtAlarm},
 	{kind: InteractableBreach, find: findBreach, choices: breachChoices, act: actAtBreach},
 	{kind: InteractableObject, find: findObject, choices: objectChoices, act: actAtObject},
 	{kind: InteractableFallen, find: findFallen, choices: fallenChoices, act: actAtFallen},
@@ -549,6 +556,9 @@ var actionOrder = [...]Action{
 	// Taking and giving
 	ActionPickUp, ActionLoot, ActionLoad, ActionUnload, ActionStow, ActionRetrieve, ActionOpenLocker, ActionLookUp,
 
+	// Calling for the base
+	ActionRaiseAlarm,
+
 	// An object's own state: a charge is armed, and a suit is put on and its visor lowered. The
 	// two of a pair are side by side, and only one is enabled at a time, so they are one place.
 	ActionArm,
@@ -591,6 +601,8 @@ func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, actio
 		return action == ActionOpenLocker
 	case InteractableTerminal:
 		return action == ActionLookUp
+	case InteractableAlarm:
+		return action == ActionRaiseAlarm
 	case InteractableBreach:
 		return action == ActionSealBreach
 	case InteractableFallen:

@@ -82,6 +82,10 @@ const (
 	// takes one down. It is placed on a free floor tile, and is not solid.
 	ItemRack
 
+	// ItemAlarm is an alarm: a scientist at it raises the alarm, and a wary npc walks to the
+	// nearest to raise it. It is placed on a free floor tile, and is not solid.
+	ItemAlarm
+
 	// ItemKinds is how many kinds of item there are, and so one past the last of them.
 	ItemKinds
 )
@@ -110,6 +114,7 @@ var kindNames = [ItemKinds]string{
 	ItemSuit:      "suit",
 	ItemCanister:  "canister",
 	ItemRack:      "suit_rack",
+	ItemAlarm:     "alarm",
 }
 
 // maxKindNameLength is the longest name a kind has, which is the most a saved map is read

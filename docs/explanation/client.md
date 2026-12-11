@@ -289,7 +289,7 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
   inventory: how many of its cargo slots are full.
 - **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
-- **A receiving locker, a rack of suits, and a terminal are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
+- **A receiving locker, a rack of suits, a terminal, and an alarm are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. What a terminal
   shows is a plate in the top right corner of the window (`render/terminal_hud_render_system.go`).
 - **The slots of a locker are a panel over the game** (`render/locker_panel_render_system.go`,
@@ -387,6 +387,7 @@ a display or a set.
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `suspect <points>` | sets the suspicion of the scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a scientist that keeps one |
 | `send`             | sends every npc, infected or not, to the mouse, which a click does only for the infected ones (cheats) |
+| `alarm [reset]`    | says how many alarms are raised; with reset, puts every one back (cheats) |
 | `clock [ms]`       | says the world's clock in game milliseconds; with a time, sets it (cheats) |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |

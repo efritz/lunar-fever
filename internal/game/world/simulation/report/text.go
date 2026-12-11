@@ -204,6 +204,11 @@ func Routine(r simulation.RoutineRecord) string {
 	return fmt.Sprintf("%s: %s", r.Actor, strings.Join(steps, ", "))
 }
 
+// Alarm says who raised an alarm, where, and when.
+func Alarm(r simulation.AlarmRecord) string {
+	return fmt.Sprintf("%s raised the alarm at row %d, column %d at %dms", r.Actor, r.Tile.Row, r.Tile.Col, r.TimeMs)
+}
+
 // Suspicion says how suspicious an npc got of the body the player controlled, and when it began to
 // watch it, if it did.
 func Suspicion(r simulation.SuspicionRecord) string {

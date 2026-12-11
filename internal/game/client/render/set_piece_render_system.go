@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
+	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -16,7 +17,10 @@ const setPieceHalfSize = float32(constants.TileSize / 4)
 // setPieceRimWidth is how far the rim of a set piece with no sprite reaches in from its edge.
 const setPieceRimWidth = float32(3)
 
-// setPieceRenderSystem draws the receiving lockers, the racks of suits, and the terminals of the base, each as the
+// raisedAlarmColor is the middle of an alarm that has been raised.
+var raisedAlarmColor = rendering.Color{1, 0.15, 0.1, 1}
+
+// setPieceRenderSystem draws the receiving lockers, the racks of suits, the terminals, and the alarms of the base, each as the
 // sprite of its item, or as a square of its color if its kind has none. They are not solid, so
 // bodies cross them, and are drawn under the bodies.
 type setPieceRenderSystem struct {
@@ -43,6 +47,15 @@ func (s *setPieceRenderSystem) Process(elapsedMs int64) {
 
 	for _, terminal := range s.Terminals() {
 		s.draw(view, maps.ItemTerminal, terminal.Position)
+	}
+
+	// An alarm that is raised is drawn with a red middle, a placeholder for a light of its own
+	for _, alarm := range s.Alarms() {
+		s.draw(view, maps.ItemAlarm, alarm.Position)
+		if alarm.Raised {
+			half := setPieceHalfSize / 2
+			s.SpriteBatch.FillRect(alarm.Position.X-half, alarm.Position.Y-half, 2*half, 2*half, raisedAlarmColor)
+		}
 	}
 
 	s.SpriteBatch.End()

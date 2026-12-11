@@ -12,13 +12,13 @@ slows the game.
 everything that does not need a window, so it is tested without one:
 
 - An `Interactable` is something of the base that a scientist can work at: where its middle
-  is and what it is (`Kind`), a doorway, the switch of an operated doorway, a receiving locker, a terminal, the rover, the hole a breach has left, an
+  is and what it is (`Kind`), a doorway, the switch of an operated doorway, a receiving locker, a terminal, an alarm, the rover, the hole a breach has left, an
   object lying on the floor, a fallen scientist who has something on them, an infected
   scientist the player can take control of, or a scientist who is not infected, whom the player's
   body can infect. `Same` says whether two are the same
   thing: the rover moves, so its `Position` is only where it was when it was found. It names
   its thing by its kind and one value: an `Entity`, an `Edge`, or a `Tile` (a switch's, a
-  locker's, or a terminal's).
+  locker's, a terminal's, or an alarm's).
 - **A kind is an entry of the table `interactableKinds`**: how one is found in reach of a point,
   what it offers, and what each action does. `InteractableInReach`, `AppendChoices`, and
   `Interact` loop over it. Its order is the order of ties.
@@ -27,7 +27,7 @@ everything that does not need a window, so it is tested without one:
   `StandingSpeed`, and over the last time). `InteractableInReach` is the same from a point.
   The reach is measured to the nearest part of a door, of the rover's collider, or of the
   edge a hole is on, and not to a middle. Of two doors as near as each other the one made
-  first is taken, and of two kinds of thing it is a door, then a switch, then a receiving locker, then a terminal, then a hole, then an object,
+  first is taken, and of two kinds of thing it is a door, then a switch, then a receiving locker, then a terminal, then an alarm, then a hole, then an object,
   then a fallen scientist, then the rover, then an infected scientist, then a scientist who is not
   infected, which are found only where nearer than the rest. An object is measured to its body, and one
   that is carried has none. A fallen scientist is measured to the body lying down, and
@@ -43,7 +43,7 @@ everything that does not need a window, so it is tested without one:
   player switches, and the cooldown of the body entered is cleared. An npc is drawn reaching
   only in the update after it has done something (`world.Interact`).
 - **What is worked at is named** (`world.NameOf`): *Rover*, *Crate* (an object is named for its kind),
-  *Rover door*, *Rover door switch*, *Air lock door*, *Door*, *Door switch*, *Receiving locker*, *Terminal*,
+  *Rover door*, *Rover door switch*, *Air lock door*, *Door*, *Door switch*, *Receiving locker*, *Terminal*, *Alarm*,
   *Hole in the wall*, *Fallen scientist*, *Infected scientist*, *Scientist*. While the key waits to be pressed the name is
   drawn over the thing, with a line to it from the player (`drawTarget`), and the open menu has the name over its
   ring, so that where a rover, its crate, and the switch of its door are all in reach it is clear which one
@@ -60,7 +60,7 @@ everything that does not need a window, so it is tested without one:
      by whether the action works now: an action is always shown where its being grey is something
      to read (an air lock door's `Open`, `Pressurize`, or `Depressurize`, which shows the air; a charge's
      `Arm`, grey when it is armed), where it is what the thing is for (a switch's two, a locker's
-     `Open`, a terminal's `Look up`, a breach's `Seal`, `Loot`, `Take control`, a rover's `Enter` or, for its driver,
+     `Open`, a terminal's `Look up`, an alarm's `Raise alarm`, a breach's `Seal`, `Loot`, `Take control`, a rover's `Enter` or, for its driver,
      `Exit`, an object's `Take`, a crate's `Load`), for `Put down`, which is grey while the object
      is worn or otherwise active, and for the visor of a suit that is worn: `Seal helmet` while it is
      up and `Open helmet` while it is down, grey where it cannot be done (no air to seal on), and for the canister of a suit: `Remove canister` while one is fitted and `Install canister` while none is, grey with the helmet shut or with no canister carried.
@@ -120,8 +120,8 @@ everything that does not need a window, so it is tested without one:
   chosen object, and not the last picked up; grey for a suit that is worn, and where there is no
   room, `world.DropObject`). `Interact` asks that the scientist carries the object and not that it is
   in reach.
-- **A receiving locker, a rack of suits, and a terminal are set pieces**: each is placed as an item on a tile of
-  free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`), as a
+- **A receiving locker, a rack of suits, a terminal, and an alarm are set pieces**: each is placed as an item on a tile of
+  free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`, `alarm.go`), as a
   switch is, and measured to the middle of its tile. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
   each holding one object or none, and offers `Open` alone on its ring, one place however many
   slots it has, since a ring keeps its length. The world does nothing for `Open`
@@ -146,7 +146,11 @@ everything that does not need a window, so it is tested without one:
   holds does it, the terminal shows the roles of the base (`world.RoleListing`: each role, how
   many scientists alive carry a badge that names it, and where it goes) over the window, in the
   corner (`render/terminal_hud_render_system.go`), until the player is out of reach of it
-  (`world.TerminalReading`). An npc that looks up changes nothing the player sees. A role with a routine goes to the
+  (`world.TerminalReading`). An npc that looks up changes nothing the player sees. An **alarm**
+  offers `Raise alarm` alone, enabled for a scientist who is up while the alarm is not raised:
+  `world.RaiseAlarm` sets `Alarm.Raised` and announces `AlarmRaised` once, and it stays raised until
+  `world.ResetAlarms` (the console's `alarm reset`). What the base does about a raised alarm is not
+  built; a wary npc raises one as a reaction ([world.md](./world.md#suspicion)). A role with a routine goes to the
   names of its stops, and one with none, the scientist's, goes anywhere. The line of the role of the body the player holds says
   which step of its loop it is at and which is next ("you are at stores, and then the bay"): the
   cursor of the held body goes on when the player has stood at the stop of its step for the dwell, and

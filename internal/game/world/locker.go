@@ -102,13 +102,13 @@ func (w *World) checkSetPiece(name string, tile maps.Tile) error {
 	}
 
 	if w.setPieceOn(tile) {
-		return FixtureProblem{Name: name, Tile: tile, Reason: "another locker, rack, or terminal is on the tile"}
+		return FixtureProblem{Name: name, Tile: tile, Reason: "another locker, rack, terminal, or alarm is on the tile"}
 	}
 
 	return nil
 }
 
-// setPieceOn returns true if a locker or terminal is on a tile.
+// setPieceOn returns true if a locker, terminal, or alarm is on a tile.
 func (w *World) setPieceOn(tile maps.Tile) bool {
 	for _, locker := range w.lockers {
 		if locker.Tile == tile {
@@ -122,7 +122,7 @@ func (w *World) setPieceOn(tile maps.Tile) bool {
 		}
 	}
 
-	return false
+	return w.alarmOn(tile) != nil
 }
 
 // Lockers returns the receiving lockers, in the order they were added. What each holds is

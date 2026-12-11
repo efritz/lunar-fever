@@ -52,6 +52,8 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	lockerTile, terminalTile := maps.Tile{Row: 4, Col: 7}, maps.Tile{Row: 4, Col: 8}
 	require.NoError(t, ctx.AddLocker(lockerTile))
 	require.NoError(t, ctx.AddTerminal(terminalTile))
+	alarmTile := maps.Tile{Row: 4, Col: 9}
+	require.NoError(t, ctx.AddAlarm(alarmTile))
 
 	targets := map[InteractableKind]Interactable{
 		InteractableDoorway:   {Kind: InteractableDoorway, Edge: doorAB},
@@ -65,6 +67,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 		InteractableLocker:    {Kind: InteractableLocker, Tile: lockerTile},
 		InteractableTerminal:  {Kind: InteractableTerminal, Tile: terminalTile},
 		InteractableCarried:   {Kind: InteractableCarried, Entity: carriedObject},
+		InteractableAlarm:     {Kind: InteractableAlarm, Tile: alarmTile},
 	}
 
 	lengths := func() map[InteractableKind][]int {
@@ -107,6 +110,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 			}
 		}},
 		{"a terminal is read", func() { LookUp(ctx, other, terminalTile) }},
+		{"an alarm is raised", func() { RaiseAlarm(ctx, other, alarmTile) }},
 	}
 
 	for _, c := range changes {

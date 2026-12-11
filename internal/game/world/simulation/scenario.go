@@ -125,7 +125,7 @@ func (s Scenario) placesBase() bool {
 	b := s.Base
 	return len(b.AirLocks) > 0 || len(b.Switches) > 0 || len(b.RoverDoors) > 0 || len(b.Outdoors) > 0 || len(b.Vents) > 0 ||
 		len(b.LooseVents) > 0 || len(b.Objects) > 0 || len(b.Rovers) > 0 ||
-		len(b.Routines) > 0 || len(b.Lockers) > 0 || len(b.Terminals) > 0 || s.Setup != nil
+		len(b.Routines) > 0 || len(b.Lockers) > 0 || len(b.Terminals) > 0 || len(b.Alarms) > 0 || s.Setup != nil
 }
 
 // laidOver returns the level with what the scenario places added to it, on the tile map given.
@@ -143,6 +143,7 @@ func (s Scenario) laidOver(lvl level.Level, tileMap *maps.TileMap) level.Level {
 	lvl.LooseVents = append(slices.Clone(lvl.LooseVents), b.LooseVents...)
 	lvl.Lockers = append(slices.Clone(lvl.Lockers), b.Lockers...)
 	lvl.Terminals = append(slices.Clone(lvl.Terminals), b.Terminals...)
+	lvl.Alarms = append(slices.Clone(lvl.Alarms), b.Alarms...)
 	lvl.Routines = append(slices.Clone(lvl.Routines), b.Routines...)
 
 	return lvl

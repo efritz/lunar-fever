@@ -209,7 +209,7 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 		// An infected, fallen, or controlled body suspects nothing
 		if (hasSubject && observer == subject) || s.Infected(observer) || s.Fallen(observer) {
-			component.Level, component.Watching, component.Subject = 0, false, entity.Entity{}
+			component.Level, component.Watching, component.Subject, component.Wary = 0, false, entity.Entity{}, false
 			continue
 		}
 
@@ -336,10 +336,19 @@ func (s *suspicionSystem) riseFor(observer entity.Entity) (int64, Cause) {
 	return rise, cause
 }
 
-// watch has an npc begin to watch the subject when its level reaches WatchAt, and calm when it
-// has fallen to CalmAt. A watcher watches whoever is controlled now.
+// watch has an npc become wary when its level reaches WaryAt from nothing, and no longer wary once it
+// has fallen to nothing again, and begin to watch the subject when its level reaches WatchAt, and calm
+// when it has fallen to CalmAt. A watcher watches whoever is controlled now.
 func (s *suspicionSystem) watch(observer entity.Entity, component *SuspicionComponent, subject entity.Entity, hasSubject bool, cause Cause) {
 	tuning := &s.Tuning.Suspicion
+
+	switch {
+	case !component.Wary && hasSubject && component.Level >= tuning.WaryAt*thousandths:
+		component.Wary = true
+		s.NpcWary.Publish(NpcWaryEvent{Observer: observer, Subject: subject, Cause: cause})
+	case component.Wary && component.Level == 0:
+		component.Wary = false
+	}
 
 	switch {
 	case !component.Watching && hasSubject && component.Level >= tuning.WatchAt*thousandths:

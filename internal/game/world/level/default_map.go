@@ -95,6 +95,11 @@ var (
 	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
 )
 
+// defaultAlarms are where the alarms of the base stand: one in the hub, one in the mess hall, and one
+// in the concourse west of the receiving locker, so that a wary npc of any sector has one near. Each
+// is clear of the doors and stands in the open.
+var defaultAlarms = []maps.Tile{{Row: 9, Col: 11}, {Row: 8, Col: 38}, {Row: 25, Col: 36}}
+
 // defaultStocked is what the receiving locker starts with: a sample case, for the freight handlers
 // to carry.
 var defaultStocked = []Stocking{{Tile: defaultLockers[0], Kind: world.ObjectCase}}
@@ -157,6 +162,7 @@ func Default() Level {
 		Routines:  defaultRoutines(),
 		Racks:     slices.Clone(defaultRacks),
 		Terminals: slices.Clone(defaultTerminals),
+		Alarms:    slices.Clone(defaultAlarms),
 	}
 }
 
