@@ -95,7 +95,7 @@ What the suspicion MVP leaves open. The topic document is
 - A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09).
 - A robot vacuum ([explanation/world.md](../docs/explanation/world.md#robots)) is set dressing: it raises no
   alarm and spreads no suspicion of the player to the humans (the owner, 2026-12-11). Its sprite and
-  that of its wreck are placeholders, only the rover hurts it, and it makes no sound, hurt or wrecked.
+  that of its wreck are placeholders, and it makes no sound, hurt or wrecked.
   It turns at the end of a lane within `Tuning.Routines.AtStopRadius` (48) of its stop, short of the
   wall, so with a `CleanReach` of 22 the motes at the ends of the lanes are not taken up; its snake
   steps along the long side of a room, as the owner drew it, which is more turns than lanes along it.

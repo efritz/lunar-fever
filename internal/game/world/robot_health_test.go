@@ -77,7 +77,7 @@ func TestTheRoverWrecksARobot(t *testing.T) {
 	assert.Equal(t, ctx.Tuning.Robot.MaxHealth, health.Health)
 }
 
-// Nothing but the rover and Damage hurts a robot: it is not suffocated, infected, or reached by
+// A robot is not suffocated, infected, or reached by
 // poison, since it is a machine, and it is no host of the objective, wrecked or not.
 func TestARobotIsNoHostWreckedOrNot(t *testing.T) {
 	ctx, player := testWorld(t)

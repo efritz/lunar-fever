@@ -19,8 +19,8 @@ type RobotTuning struct {
 	// take it up as it goes (motesSystem.clean): its body and a little more.
 	CleanReach float32
 
-	// MaxHealth is the health a robot starts with. The rover is what takes it, as it does a
-	// scientist's, and a robot with none is a wreck.
+	// MaxHealth is the health a robot starts with. The rover and the blast of a charge take it, as
+	// they do a scientist's, and a robot with none is a wreck.
 	MaxHealth float32
 
 	// CorneredMs is how long a fleeing robot goes without getting further from the body it flees

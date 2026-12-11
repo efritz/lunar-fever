@@ -11,8 +11,9 @@ import (
 
 // RobotComponent is what a robot vacuum keeps of its cleaning and of its flight. A robot is in the
 // npc group, so that the movement and routine systems walk it, and in no scientist group: it is not
-// infected, entered, suffocated, or counted. It has health, which the rover takes, and one that has
-// none is a wreck (World.Wrecked). What it does is the robot system's (npc.NewRobotSystem).
+// infected, entered, suffocated, or counted. It has health, which the rover and a blast take, and
+// one that has none is a wreck (World.Wrecked). What it does is the robot system's
+// (npc.NewRobotSystem).
 type RobotComponent struct {
 	// Room is the room the robot is sweeping, or on its way to, and Sweeping is true once it is
 	// in it and its sweep is the routine it keeps (RoutineComponent.Own). A room of no id is none.

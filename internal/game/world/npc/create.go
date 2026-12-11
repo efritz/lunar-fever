@@ -82,7 +82,7 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 // which re-routes when it is blocked and keeps out of the chambers of air locks, and which is no
 // scientist. What it does is the robot system's. It keeps a suspicion of the player, which the
 // robot system holds at the most there is, and has Tuning.Robot.MaxHealth of health, which the rover
-// takes.
+// and the blast of a charge take.
 func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
 	robot := ctx.EntityManager.Create()
 	ctx.GroupManager.AddGroup(robot, constants.KindRobot)

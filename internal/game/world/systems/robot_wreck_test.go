@@ -79,3 +79,19 @@ func TestAWreckedRobotOpensNoDoor(t *testing.T) {
 	require.Positive(t, opens(false), "a robot there opens the door")
 	assert.Zero(t, opens(true), "and a wreck does not")
 }
+
+// A charge that goes off beside a robot wrecks it, and one that goes off out of the reach of its
+// blast leaves it whole.
+func TestTheBlastOfAChargeWrecksARobotNearIt(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	near := scene.AddRobot(maps.TileCenter(3, 2))
+	far := scene.AddRobot(maps.TileCenter(12, 10))
+
+	charge := world.CreateObject(ctx, world.ObjectCharge, maps.TileCenter(3, 3))
+	require.True(t, world.Detonate(ctx, charge))
+
+	assert.True(t, ctx.Wrecked(near.Entity), "the robot a tile from the charge is wrecked")
+	assert.False(t, ctx.Wrecked(far.Entity), "and the one in another room is whole")
+}

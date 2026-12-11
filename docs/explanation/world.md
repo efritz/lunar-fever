@@ -847,7 +847,7 @@ only a schedule reads. A routine holds phases or stops and not both.
   no scientist group, so it is not infected (`CanInfect`), entered (`CanPossess`), reached by poison,
   suffocated, or counted by [the objective](#the-objective), wrecked or not, and it suspects nothing by
   the suspicion system. It has no inventory, badge, or interaction. **It has health,
-  `Tuning.Robot.MaxHealth` (50), which only the rover takes** ([below](#robots)).
+  `Tuning.Robot.MaxHealth` (50), which the rover and the blast of a charge take** ([below](#robots)).
 - Its body is an octagon of `constants.RobotApothem` (16 units), smaller than a scientist's, so it
   fits wherever the mesh lets a scientist go. **A door opens for it** as for a scientist who is up,
   and does not shut on it, and npcs keep clear of it as of a scientist. Its `CanEnter` keeps it out of
@@ -898,8 +898,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   stands in it and does not go back to where it would flee. One that fled on its way to a room gives
   that room up for the round, since its way there went by the body.
 - **A robot can be wrecked.** The rover hurts it as it does a scientist (`roverImpactSystem.touch`), so
-  two blows flat out wreck it, and the console's `smash` does at once; nothing else hurts it, since it is
-  a machine (no air, poison, or infection, and a charge or a burst hurts nobody). A robot with no health
+  two blows flat out wreck it; the blast of a charge hurts it as it does any body with health
+  ([charges](#charges)), so one within about two tiles of the charge is wrecked; and the console's
+  `smash` wrecks it at once. Nothing else hurts it, since it is a machine: no air, poison, or infection. A robot with no health
   left is a wreck (`World.Wrecked`): the health system exchanges its body for one named
   `constants.BodyRobotWreck`, of the same octagon, where it was and turned as it was, as it lays a
   fallen scientist down, and announces `EntityDied`. The robot system has a wreck let go of its room,
