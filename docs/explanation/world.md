@@ -479,7 +479,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`
   (`internal/game/world/npc_tuning.go`, since package `npc` imports this one), which
   [navigation.md](./navigation.md) names the paths of. `RoverDoor` is how long a rover door
-  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)). Every number that tunes the world is
+  takes from state to state (`OpeningMs` and `ClosingMs`, 1000 each, [doors](#doors)), and `Robot`
+  what a robot vacuum does ([robots](#robots)). Every number that tunes the world is
   on the struct, and what is left a constant is a shape, a size, or a number of
   `internal/constants` ([conventions.md](../reference/conventions.md#code)); a feature that adds
   a number adds it to a group.
@@ -1168,3 +1169,22 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The nearest alarm is the shortest walk, not the nearest in a line.** An alarm behind a wall is as
   far as the way round it. It costs a plan to each alarm when an npc reacts, which is once for each
   time an npc is roused from calm.
+- **A robot is an npc and not a scientist.** The npc group is what the movement and routine systems
+  walk, so a robot is steered, kept clear of, and re-routed as an npc is, with nothing copied; the
+  scientist group is what is infected, entered, counted, hurt, and suspicious, which a robot is not.
+  Chosen over a system of its own that walks it, which would be a second pathfinding, and over a
+  scientist with a flag, which every rule of the scientists would have to ask. It costs that what
+  walks the npc group (the console's `send`, the npc badges, the ring of suspicion) meets robots too.
+- **A robot cleans by keeping a routine of its own.** The sweep of a room is data, a routine of stops
+  given as `RoutineComponent.Own` as the auto-pilot is, so the routine system sends, retries, and gives
+  up its stops, and the movement system re-routes it when it is blocked. What is the robot's own is
+  only the plan of the sweep and the choice of the next room. It costs that a robot turns at the end of
+  a run within `Tuning.Routines.AtStopRadius` of its stop, short of the wall.
+- **The sweep takes the nearest run next, by a straight line.** Chosen over row after row, which took
+  the single tiles of two corridors of one room in turn and crossed the base between them on every row,
+  and over the walk to each run, which is a plan for each run of a room. It costs a walk round a wall
+  between two runs that are near in a line, which is the routine's walk to the next stop.
+- **A robot's suspicion is held at the most there is, and what it does with it is flee.** The body the
+  player holds is always infected in a game, so fleeing the infected is fleeing the player; a robot
+  that watched would stand in reach of the fever. It shows the ring, and it raises no alarm and spreads
+  no suspicion, since the suspicion system walks the scientists.
