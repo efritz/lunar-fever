@@ -261,21 +261,57 @@ func TestACalmNpcNearTheSubjectDoesNotBackAway(t *testing.T) {
 	assert.Equal(t, maps.TileCenter(4, 4), body.Position)
 }
 
-func TestAWatcherWithItsBackToAWallIsCornered(t *testing.T) {
-	w := newWatchScene(t)
+// withCollisions has the scene resolve collisions too, so that a wall stops a body.
+func (w *watchScene) withCollisions() {
 	ctx := w.scene.ctx
 	w.systems = append(w.systems, physics.NewCollisionResolutionSystem(ctx.ComponentManager, ctx.BodyIndex, &ctx.EntitiesCollided))
+	ctx.BodyIndex.Refresh()
+}
+
+func TestAWatcherWithItsBackToAWallStepsAlongIt(t *testing.T) {
+	w := newWatchScene(t)
+	w.withCollisions()
 	body := w.scene.npc.component.Body
 
-	// Room A ends at column 1, so a watcher there with the subject to its east has nowhere to go
-	w.player.Body.Position = maps.TileCenter(4, 2)
-	body.Position = maps.TileCenter(4, 1)
-	ctx.BodyIndex.Refresh()
+	// Room B ends at column 10, so straight away from a subject to the west is into the wall: it
+	// goes along the wall instead, and out of reach
+	w.player.Body.Position = maps.TileCenter(3, 9)
+	body.Position = maps.TileCenter(3, 10)
+	w.watch(true)
+	w.run(4000)
+
+	assert.Less(t, body.Position.X, float32(11*constants.TileSize), "it is stopped by the wall")
+	assert.Greater(t, w.distanceToPlayer(), world.InfectionReach, "and goes along it, out of reach")
+}
+
+func TestAWatcherInACornerGetsOutAlongAWall(t *testing.T) {
+	w := newWatchScene(t)
+	w.withCollisions()
+	body := w.scene.npc.component.Body
+
+	// The south east corner of room B, with the subject on the diagonal: straight away is into the
+	// corner
+	w.player.Body.Position = maps.TileCenter(4, 9)
+	body.Position = maps.TileCenter(5, 10)
+	w.watch(true)
+	w.run(4000)
+
+	assert.Greater(t, w.distanceToPlayer(), world.InfectionReach, "it gets out of the corner, out of reach")
+}
+
+func TestAWatcherAtTheEndOfADeadEndIsCornered(t *testing.T) {
+	w := newWatchScene(t)
+	w.withCollisions()
+	body := w.scene.npc.component.Body
+
+	// The sealed closet is one tile wide: with the subject at its mouth, every way that does not go
+	// toward it is a wall
+	w.player.Body.Position = maps.TileCenter(11, 1)
+	body.Position = maps.TileCenter(12, 1)
 	w.watch(true)
 	w.run(3000)
 
-	assert.Greater(t, body.Position.X, float32(constants.TileSize), "it is stopped by the wall")
-	assert.Less(t, w.distanceToPlayer(), world.InfectionReach, "and is still in reach of an infection")
+	assert.Less(t, w.distanceToPlayer(), world.InfectionReach, "it is still in reach of an infection")
 }
 
 func TestABackingWatcherAllocatesNothing(t *testing.T) {

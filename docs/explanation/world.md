@@ -368,7 +368,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
   it falls to before it goes on, `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
-  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), for a watcher `KeepAway` (2 tiles) and `BackAwayFactor` (0.75 of a walk),, and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
+  `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), for a watcher `KeepAway` (2 tiles), `BackAwayFactor` (0.75 of a walk), and `BackAwayProbe` (32 units),, and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
   npcs. What the controlled body is doing is worked out once for the update, from a table of
   `signals` (a name, a test of the subject, a rate, the cause it alerts for, and an observer it does not raise): it is **running** (on its own feet, not at the

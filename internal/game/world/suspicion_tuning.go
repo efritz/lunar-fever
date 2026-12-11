@@ -59,6 +59,11 @@ type SuspicionTuning struct {
 	// length of the direction it is steered along), so that a body that walks at it gains on it.
 	KeepAway       float32
 	BackAwayFactor float32
+
+	// BackAwayProbe is how far ahead of a backing watcher, in units, the floor is to be walkable and
+	// clear for it to back that way: further than its own half width, so that a wall beside it is seen
+	// before it is pressed against.
+	BackAwayProbe float32
 }
 
 // SuspicionMax is the most suspicion an npc has, in points.
@@ -94,5 +99,6 @@ func DefaultSuspicionTuning() SuspicionTuning {
 
 		KeepAway:       2 * 64,
 		BackAwayFactor: 0.75,
+		BackAwayProbe:  32,
 	}
 }

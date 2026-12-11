@@ -57,9 +57,9 @@ What the suspicion MVP leaves open. The topic document is
 - The mark is held by tests of its pure parts (`suspicionMarkAt`, `arcPoints`), since a render
   system needs a GL context. `render/suspicion_test.go`
 - `NpcAlerted` has no sound, which waits for the playtest.
-- A watcher backs away along a straight line and not a path (`npc/watch.go`), so it backs through an
-  open doorway into another room, and slides along a wall it backs into; `KeepAway` and
-  `BackAwayFactor` are chosen and not tuned by playing.
+- A watcher chooses which way to back from what is within two tiles of it (`backAwayDirection` in
+  `npc/watch.go`), so a room whose way out is past the subject, further than that, still corners
+  it; `KeepAway`, `BackAwayFactor`, and `BackAwayProbe` are chosen and not tuned by playing.
   [explanation/navigation.md](../docs/explanation/navigation.md)
 
 ## Objects

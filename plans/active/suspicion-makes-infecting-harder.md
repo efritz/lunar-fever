@@ -175,8 +175,12 @@ What turned out to be true of the code that the plan did not expect, with what s
   byte-identical before and after. The nearest an npc of `-suspicion` comes to the carrier is two
   tiles, which is `KeepAway` and not within it, so the scenarios of milestone 3 are what show it.
 - 2026-12-10: A velocity cannot keep a watcher in its room, as milestone 1 said it would: it backs
-  through an open doorway as any body walks through one. Left so, and a line of debt, until the
-  playtest says it matters.
+  through an open doorway as any body walks through one. The owner, having played it: that is
+  good, since it lets a player drive a watcher into an air lock, so it is kept.
+- 2026-12-11: Backing straight away let a player pin a watcher against a wall or in a corner that it
+  could have stepped out of (the owner, playing it). It now weighs a fan of ways and takes the one
+  that leaves it furthest from the body (`backAwayDirection`), and is cornered only at the end of a
+  dead end.
 
 ## Where it went in docs
 
