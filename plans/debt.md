@@ -100,6 +100,8 @@ What the suspicion MVP leaves open. The topic document is
   wall, so with a `CleanReach` of 22 the motes at the ends of the lanes are not taken up; its snake
   steps along the long side of a room, as the owner drew it, which is more turns than lanes along it.
   Whether it should do more is the owner's to say by playing.
+  The sections of the robots are decided once: a room a seal splits off later is in no section, so
+  no robot cleans it, and a wrecked robot's section stays unswept.
 - Poison has no source in play: spores were removed, and the `v` cheat, a breach scenario of the simulator, and a test are what make it. Nothing in the game puts poison in the air, so what its motes, its infection, and the vents that carry it are for waits for a feature that does.
 
 - The stiffness and damping of the camera's spring (`cameraSpringOmega` and `cameraSpringDamping` in `controls/camera_follow_system.go`) are chosen, and have no file or console: how elastic it should be is the owner's to say by playing.

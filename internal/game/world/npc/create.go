@@ -6,7 +6,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/component"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -93,7 +92,7 @@ func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
 	ctx.PhysicsComponentManager.AddComponent(robot, &physics.PhysicsComponent{Body: body})
 
 	path := newPathfindingComponent(BehaviorReroute)
-	path.CanEnter = func(room rooms.ID) bool { return !ctx.IsAirLockRoom(room) }
+	path.CanEnter = ctx.RobotMayEnter
 	NewComponents(ctx).AddComponent(robot, path)
 
 	ctx.RoutineComponentManager.AddComponent(robot, world.NewRoutineComponent(0))

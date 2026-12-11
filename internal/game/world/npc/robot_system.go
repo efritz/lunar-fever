@@ -45,6 +45,8 @@ func NewRobotSystem(ctx *world.World) system.System {
 }
 
 func (s *robotSystem) Process(elapsedMs int64) {
+	s.divide()
+
 	for _, e := range s.RobotCollection.Entities() {
 		robot, ok := s.RobotComponentManager.GetComponent(e)
 		if !ok {
@@ -88,6 +90,39 @@ func (s *robotSystem) Process(elapsedMs int64) {
 		}
 
 		s.clean(robot, routine, path, physicsComponent.Body.Position, elapsedMs)
+	}
+}
+
+// divide gives each robot its section of the base (world.DivideSections), from where the robots
+// are, on the first update that has a robot with none: the first update of a level that has
+// robots, as the base is built. A robot made after that has the rooms divided again among every
+// robot there is, a wreck among them, whose section is then not swept. The robots are taken in the
+// order of the collection, which is the order they were made.
+func (s *robotSystem) divide() {
+	robots := s.RobotCollection.Entities()
+
+	divided := true
+	for _, e := range robots {
+		if robot, ok := s.RobotComponentManager.GetComponent(e); ok && !robot.Sectioned {
+			divided = false
+		}
+	}
+	if divided {
+		return
+	}
+
+	starts := make([]math.Vector, len(robots))
+	for i, e := range robots {
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(e); ok {
+			starts[i] = physicsComponent.Body.Position
+		}
+	}
+
+	sections := world.DivideSections(s.World, starts, s.RobotMayEnter)
+	for i, e := range robots {
+		if robot, ok := s.RobotComponentManager.GetComponent(e); ok {
+			robot.Section, robot.Sectioned = sections[i], true
+		}
 	}
 }
 
@@ -279,7 +314,7 @@ func (s *robotSystem) nearestRoom(robot *world.RobotComponent, path *Pathfinding
 	)
 
 	for _, room := range s.Rooms.Rooms() {
-		if slices.Contains(robot.Cleaned, room.ID) || (path.CanEnter != nil && !path.CanEnter(room.ID)) {
+		if !slices.Contains(robot.Section, room.ID) || slices.Contains(robot.Cleaned, room.ID) || (path.CanEnter != nil && !path.CanEnter(room.ID)) {
 			continue
 		}
 

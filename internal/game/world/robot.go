@@ -20,6 +20,13 @@ type RobotComponent struct {
 	Room     rooms.ID
 	Sweeping bool
 
+	// Section is the rooms the robot cleans, and no others, in the order of their ids: its part of
+	// the base (DivideSections), which the robot system decides once there are robots, and Sectioned
+	// says it has. A room a breach merges away is gone from it, and its tiles are the section of the
+	// robot whose room they joined.
+	Section   []rooms.ID
+	Sectioned bool
+
 	// Cleaned are the rooms swept in this round, in the order they were swept. A round ends when
 	// no room that the robot may go to is left out of it, and the next begins with none.
 	Cleaned []rooms.ID

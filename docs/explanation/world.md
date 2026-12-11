@@ -854,7 +854,7 @@ only a schedule reads. A routine holds phases or stops and not both.
   the chamber of an air lock (`World.IsAirLockRoom`), whose doors it does not work, and a breach is not
   sealed on one (`CanSeal`).
 - **A robot cleans room after room** (`npc.NewRobotSystem`, `npc/robot_system.go`, before the routine
-  system). With no room it picks the nearest that it may enter and has not cleaned in this round,
+  system). With no room it picks the nearest of its section ([below](#robots)) that it has not cleaned in this round,
   measured in a straight line to the nearest tile of it that holds an item (`world.NearestTile`; of
   two as near, the lower id), and that a route of rooms reaches (`Partition.Route`), and is given a
   routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
@@ -872,6 +872,16 @@ only a schedule reads. A routine holds phases or stops and not both.
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.
+- **The robots divide the base into sections, one each** (`world.DivideSections`,
+  `world/robot_section.go`). On its first update the robot system gives every robot that has none a
+  section (`RobotComponent.Section`, `Sectioned`): the rooms that a robot may enter
+  (`World.RobotMayEnter`, any but the chamber of an air lock, whose doors it does not work) and that
+  are nearer it by a walk from door to door, as `Partition.Route` measures it, than any other robot.
+  It is a search outward from every robot at once over the crossings of the doors; the room a robot
+  starts in is its own, and of two robots as near a room it is the one made first, so the same base
+  gives the same sections. A robot cleans only the rooms of its section. A room merged by a breach
+  keeps the lower id, so it is the section of whichever robot had that room; the section of a wrecked
+  robot is not taken up by another and stays unswept.
 - **A robot cleans as it goes**: it takes up the dust and poison within `Tuning.Robot.CleanReach` of
   it wherever it is ([motes](#motes)), and stirs none out of its way. It turns at the end of a lane short of the
   stop, so the ends of the lanes are left.
@@ -1271,6 +1281,12 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   would leave it undrawn and walked into as nothing, and over a body that collides with nothing, which
   npcs and the air would walk and blow through. It costs that a wreck is in the way where a fallen
   scientist would be, a little smaller, and that what asks `Fallen` of an npc meets wrecks too.
+- **Each robot has a section of the base, decided once.** The owner chose sections, one per robot,
+  decided when the base is built, over robots that share every room, which sent both to the same
+  rooms (2026-12-11). They are found by the nearest robot by walk, over the graph of rooms, rather
+  than by tiles, since a robot cleans a room whole. They are decided on the first update rather than
+  in `CreateRobot`, so that every robot of the level is made first. A wrecked robot's section is left
+  unswept rather than divided again among the others, which is the simpler of the two.
 - **A robot cleans in the motes system, after the step, and stirs nothing.** Chosen over the robot
   system, which runs before the motes are moved, so a mote stepped into its reach would be left for
   an update; and over taking up only while it sweeps, since a vacuum cleans wherever it goes (the
