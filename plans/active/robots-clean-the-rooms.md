@@ -69,7 +69,7 @@ sweep, the re-route, and the flight; the robot scenario shows them in `cmd/simul
 
 - [x] 2026-12-11: A robot is an entity that walks.
 - [x] 2026-12-11: A robot sweeps room to room.
-- [ ] A robot suspects the player and flees the infected.
+- [x] 2026-12-11: A robot suspects the player and flees the infected.
 - [ ] It is drawn, placed, and in the default level.
 - [ ] A simulator scenario.
 - [ ] Documentation: every page of docs that the work touches says what is now true.

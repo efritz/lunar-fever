@@ -134,3 +134,35 @@ func (s *npcMovementSystem) watching(npc entity.Entity) (entity.Entity, bool) {
 
 	return world.Watching(s.World, npc)
 }
+
+// flee takes a robot that flees an infected body through an update: it goes the way that takes it
+// furthest from the body (backAwayDirection, as a watcher backs), at Tuning.Robot.FleeFactor of a
+// walk, and turns to face where it is going, no faster than the steering's maximum turn rate. Like a
+// watcher's, its order is kept and not followed, and only the path it had worked out is dropped.
+func (s *npcMovementSystem) flee(body *physics.Body, path *PathfindingComponent, from entity.Entity, elapsedMs int64) {
+	path.Waypoints = nil
+	path.BlockedMs = 0
+
+	fromBody, ok := s.PhysicsComponentManager.GetComponent(from)
+	if !ok || s.Swept(body.Position) {
+		walking.BrakeBody(body, elapsedMs)
+		return
+	}
+
+	away := body.Position.Sub(fromBody.Body.Position)
+	distance := away.Len()
+	if distance <= 0.0001 {
+		away, distance = body.Rotation.Mul(math.Vector{X: 0, Y: -1}), 1
+	}
+
+	direction := s.backAwayDirection(body, from, away.Divs(distance))
+	walking.SteerBody(body, direction.Muls(s.Tuning.Robot.FleeFactor), elapsedMs)
+
+	dt := float32(elapsedMs) / 1000
+	maxDelta := s.Tuning.Steering.MaxTurnRate * dt
+	delta := math.Clamp(math.ShortestAngleDiff(body.Orient, walking.Facing(direction)), -maxDelta, maxDelta)
+
+	if turned := math.NormalizeAngle(body.Orient + delta); body.Orient != turned {
+		body.SetOrient(turned)
+	}
+}

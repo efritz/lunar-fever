@@ -17,7 +17,7 @@ import (
 // up after Tuning.Routines.GiveUpMs, so that the loop goes on. It keeps no state of its own: it is
 // on the components, and the npcs are walked in the order of the collection.
 //
-// An npc that is infected, fallen, or watching is not the routine's, and nor is one that has been
+// An npc that is infected, fallen, or watching, or a robot that flees, is not the routine's, and nor is one that has been
 // sent somewhere that the routine did not send it: it is left as it is, and the step is gone on
 // with when it has no target again.
 type routineSystem struct {
@@ -46,6 +46,11 @@ func (s *routineSystem) Process(elapsedMs int64) {
 		}
 
 		if _, watching := world.Watching(s.World, e); watching {
+			continue
+		}
+
+		// A robot that flees is held, and goes on from where it was when it is clear
+		if _, fleeing := world.Fleeing(s.World, e); fleeing {
 			continue
 		}
 

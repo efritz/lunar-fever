@@ -97,3 +97,69 @@ func TestABlockedRobotGoesRoundAndSweepsOn(t *testing.T) {
 	assert.True(t, seen[maps.Tile{Row: 1, Col: 10}], "past the scientist, to the end of its row")
 	assert.Less(t, blocker.Body().Position.Sub(maps.TileCenter(1, 8)).Len(), float32(constants.TileSize), "which stood where it was")
 }
+
+// A robot is always suspicious of the body the player controls, at the most there is, and it
+// watches nobody and alerts nobody for it.
+func TestARobotIsAlwaysSuspiciousOfThePlayer(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	world.CreatePlayer(ctx, maps.TileCenter(12, 10))
+	robot := scene.AddRobot(maps.TileCenter(4, 3))
+
+	alerted := 0
+	ctx.NpcAlerted.Subscribe(func(world.NpcAlertedEvent) { alerted++ })
+	scene.Run(1000)
+
+	assert.Equal(t, int64(world.SuspicionMax), world.Suspicion(ctx, robot.Entity), "though it cannot see the player")
+	_, watching := world.Watching(ctx, robot.Entity)
+	assert.False(t, watching)
+	assert.Zero(t, alerted)
+}
+
+// An infected scientist stands in room B, two tiles from a robot that is sweeping it. The robot
+// flees it, out past the reach it flees from, and when the scientist is gone it is calm again and
+// sweeps the room to the end.
+func TestARobotFleesTheInfectedAndGoesOnWhenClear(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	robot := scene.AddRobot(maps.TileCenter(3, 9))
+	patient := scene.AddNpc(maps.TileCenter(3, 7))
+	world.Infect(ctx, patient.Entity)
+	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
+	require.True(t, ok)
+
+	fled := false
+	scene.Run(3000, func() {
+		if from, fleeing := world.Fleeing(ctx, robot.Entity); fleeing {
+			fled = true
+			assert.Equal(t, patient.Entity, from)
+		}
+	})
+
+	assert.True(t, fled, "the robot fled")
+	assert.Greater(t, robot.Body().Position.Sub(patient.Body().Position).Len(), ctx.Tuning.Robot.FleeReach, "out of the reach it flees from")
+
+	// The scientist is taken out of the room, behind the walls
+	patient.Body().Position = maps.TileCenter(12, 10)
+	scene.Run(40000)
+
+	_, fleeing := world.Fleeing(ctx, robot.Entity)
+	assert.False(t, fleeing, "it is calm again")
+	assert.Contains(t, component.Cleaned, ctx.Rooms.At(3, 9), "and swept room B")
+}
+
+// A scientist who is not infected is not fled.
+func TestARobotDoesNotFleeTheUninfected(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	ctx := scene.World
+
+	robot := scene.AddRobot(maps.TileCenter(3, 9))
+	scene.AddNpc(maps.TileCenter(3, 7))
+
+	scene.Run(3000, func() {
+		_, fleeing := world.Fleeing(ctx, robot.Entity)
+		require.False(t, fleeing)
+	})
+}

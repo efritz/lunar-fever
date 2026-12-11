@@ -837,6 +837,16 @@ only a schedule reads. A routine holds phases or stops and not both.
   (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
   ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
   the head of its sweep.
+- **A robot is always suspicious of the player and flees the infected.** The robot system holds its
+  `SuspicionComponent` at `SuspicionMax` whether or not it sees the body the player holds, so the
+  ring of a suspicious npc is drawn over it; it never watches, alerts nobody (`NpcAlerted`), and
+  spreads nothing, since the suspicion system walks the scientists. What it does is flee: the
+  nearest infected scientist who is up, or the body the player controls, that it sees within
+  `Tuning.Robot.FleeReach` (three tiles; `World.Sees` with eyes all round) makes it flee
+  (`RobotComponent.Fleeing`, `world.Fleeing`) until it sees none within `CalmReach` (five tiles).
+  The routine system leaves a fleeing robot alone, so the step it was at waits, and the movement
+  system takes it away by the way a watcher backs (`backAwayDirection`,
+  [navigation.md](./navigation.md)) at `FleeFactor` of a walk (1). Once calm it goes on with its sweep.
 
 ## The clock
 
@@ -868,8 +878,8 @@ so a system added there runs in both. In order:
    long enough ([above](#infecting-a-scientist)).
 9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
    watching it ([above](#suspicion)).
-10. Each robot picks the room it cleans next, or plans the sweep of the room it has come into
-    ([robots](#robots)). Npcs that keep a routine are sent to the stop of their step, and the body the
+10. Each robot decides whether it flees, and picks the room it cleans next or plans the sweep of the
+    room it has come into ([robots](#robots)). Npcs that keep a routine are sent to the stop of their step, and the body the
     player holds goes on to its next ([routines](#routines)).
 11. Npcs plan and steer.
 12. Suffocation, once everything has said where each scientist is and who is driving.

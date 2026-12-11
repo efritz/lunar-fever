@@ -119,6 +119,13 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// A robot that flees goes away from the infected, and its order waits
+		if from, fleeing := world.Fleeing(s.World, entity); fleeing {
+			s.flee(physicsComponent.Body, pathfindingComponent, from, elapsedMs)
+			s.crowd.sped(physicsComponent.Body.LinearVelocity)
+			continue
+		}
+
 		// A watching npc stands and faces the body it suspects, and its order waits: the
 		// work it was walking to, and the doors it asked for, are not gone on with
 		if subject, watching := s.watching(entity); watching {
