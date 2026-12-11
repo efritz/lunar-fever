@@ -56,12 +56,14 @@ func TestADoorOfNoAirLockOffersOpenAndCloseGrey(t *testing.T) {
 	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorIn}), 5)
 }
 
-func TestADoorThatStopsBeingAnAirLocksOffersOpenAndCloseGrey(t *testing.T) {
+func TestADoorThatStopsBeingAnAirLocksStillOffersOpenAndClose(t *testing.T) {
 	ctx := newOperatedAirLock(t)
 	player := CreatePlayer(ctx, maps.TileCenter(2, 3))
 	assert.True(t, doorChoice(ctx, player, doorOut, ActionOpenDoor).Enabled)
 
+	// It is an air lock door still, which is worked at the door, switch or not
 	require.True(t, Breach(ctx, doorIn.Row, doorIn.Col, doorIn.Edge))
-	assert.False(t, doorChoice(ctx, player, doorOut, ActionOpenDoor).Enabled)
+	assert.True(t, doorChoice(ctx, player, doorOut, ActionOpenDoor).Enabled)
+	assert.False(t, doorChoice(ctx, player, doorOut, ActionCloseDoor).Enabled)
 	assert.Len(t, Choices(ctx, player, Interactable{Kind: InteractableDoorway, Edge: doorOut}), 5)
 }

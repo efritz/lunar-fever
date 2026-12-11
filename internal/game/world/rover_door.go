@@ -114,7 +114,7 @@ func (w *World) AddRoverDoor(tile maps.Tile) error {
 		return RoverDoorProblem{Tile: tile, Reason: "no door stands on an edge of the tile"}
 	}
 
-	if _, _, ok := w.AirLockOf(edge); ok {
+	if w.IsAirLockDoor(edge) {
 		return RoverDoorProblem{Tile: tile, Reason: "its doorway is an air lock's"}
 	}
 

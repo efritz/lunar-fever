@@ -62,9 +62,9 @@ type World struct {
 	airLocks     []*AirLock
 	airLockDoors map[maps.EdgeRef]airLockDoor
 
-	// airLockNodes says which doorway of an air lock each doorway node of the navigation graph
-	// is, by the first edge of the doorway, and is worked out when it is asked for after the
-	// air locks or the mesh have changed (airLockNodesBuild is the build of the mesh it was
+	// airLockNodes says which doorway of air lock doors each doorway node of the navigation
+	// graph is, by the first edge of the doorway, and is worked out when it is asked for after
+	// the air locks or the mesh have changed (airLockNodesBuild is the build of the mesh it was
 	// worked out for, and zero before it was).
 	airLockNodes      map[int]maps.EdgeRef
 	airLockNodesBuild int
@@ -129,12 +129,13 @@ type World struct {
 	RoutineComponentManager     *component.TypedManager[*RoutineComponent, RoutineComponentType]
 	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
 
-	PlayerCollection    *entity.Collection
-	ScientistCollection *entity.Collection
-	NpcCollection       *entity.Collection
-	RoverCollection     *entity.Collection
-	DoorCollection      *entity.Collection
-	ObjectCollection    *entity.Collection
+	PlayerCollection      *entity.Collection
+	ScientistCollection   *entity.Collection
+	NpcCollection         *entity.Collection
+	RoverCollection       *entity.Collection
+	DoorCollection        *entity.Collection
+	AirLockDoorCollection *entity.Collection
+	ObjectCollection      *entity.Collection
 
 	// What happens in the world is announced on these.
 	EntityMoved      event.Topic[physics.EntityMovedEvent]
@@ -266,14 +267,15 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		RoutineComponentManager:     component.NewTypedManager[*RoutineComponent](componentManager),
 		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
 
-		PlayerCollection:    entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
-		ScientistCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
-		NpcCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
-		RoverCollection:     entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupRover), entityManager),
-		DoorCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
-		ObjectCollection:    entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
-		PhysicsCollection:   physicsCollection,
-		BodyIndex:           physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
+		PlayerCollection:      entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
+		ScientistCollection:   entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),
+		NpcCollection:         entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupNpc), entityManager),
+		RoverCollection:       entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupRover), entityManager),
+		DoorCollection:        entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindDoor), entityManager),
+		AirLockDoorCollection: entity.NewCollection(group.NewEntityMatcher(groupManager, constants.GroupAirLockDoor), entityManager),
+		ObjectCollection:      entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindObject), entityManager),
+		PhysicsCollection:     physicsCollection,
+		BodyIndex:             physics.NewBodyIndex(componentManager, physicsCollection, mapArea, constants.TileSize),
 	}
 
 	w.sight.init(w)

@@ -22,8 +22,9 @@ type DoorComponent struct {
 	// clear it, and the door opens as soon as the rules allow it.
 	Refused bool
 
-	// Operated is true for a door of a doorway that has a switch, and for one of an air lock. It
-	// opens when it is held (SetDoorHeld) and not when someone comes near it.
+	// Operated is true for a door of a doorway that has a switch, and for an air lock door
+	// (World.IsAirLockDoor), whether or not its air lock is one still. It opens when it is held
+	// (SetDoorHeld) and not when someone comes near it.
 	Operated bool
 
 	// Held is true while an operated door has been asked to be open. A held door is open
@@ -165,9 +166,10 @@ func (w *World) doorway(edge maps.EdgeRef) (first, last maps.EdgeRef, _ bool) {
 	return first, last, true
 }
 
-// shutBySwitch returns true if a door is one of a doorway that a switch operates, that is not
-// an air lock's, and that nobody has asked to be open. Its door is worked at the switch, which
-// an npc does not walk to on its way, so an npc plans around it.
+// shutBySwitch returns true if a door is one of a doorway that a switch operates, that is no
+// air lock door, and that nobody has asked to be open. Its door is worked at the switch, which
+// an npc does not walk to on its way, so an npc plans around it. An air lock door is opened at
+// the door, which an npc does on its way.
 func (w *World) shutBySwitch(component *DoorComponent) bool {
 	if !component.Operated {
 		return false
@@ -183,7 +185,7 @@ func (w *World) shutBySwitch(component *DoorComponent) bool {
 		return false
 	}
 
-	if _, _, ok := w.AirLockOf(component.Edge); ok {
+	if w.IsAirLockDoor(component.Edge) {
 		return false
 	}
 
@@ -226,7 +228,7 @@ func alongEdge(edge maps.EdgeRef, tiles int) maps.EdgeRef {
 
 // findLockedNodes returns, by the id of its node, whether each doorway of the navigation
 // graph is one that no npc plans its way through: it has a locked door in it, or it is
-// operated by a switch (and is no air lock's) and is not held open. It is nil when there is
+// operated by a switch (and is no air lock door) and is not held open. It is nil when there is
 // none, which is nearly always. The mesh numbers its nodes afresh when it is built, so this is
 // worked out again then, and it is worked out again when a lock or a switch changes.
 func (w *World) findLockedNodes() []bool {
