@@ -593,8 +593,7 @@ func actionRank(action Action) int {
 func alwaysShown(ctx *World, scientist entity.Entity, target Interactable, action Action) bool {
 	switch target.Kind {
 	case InteractableDoorway:
-		_, _, airLock := ctx.AirLockOf(target.Edge)
-		return airLock && (action == ActionOpenDoor || action == ActionPressurizeDoor || action == ActionDepressurizeDoor)
+		return ctx.IsAirLockDoor(target.Edge) && (action == ActionOpenDoor || action == ActionPressurizeDoor || action == ActionDepressurizeDoor)
 	case InteractableSwitch:
 		return action == ActionOpenDoor || action == ActionCloseDoor
 	case InteractableLocker:
@@ -695,10 +694,11 @@ func AppendMenuChoices(choices []Choice, ctx *World, scientist entity.Entity, ta
 func doorwayChoices(choices []Choice, ctx *World, scientist entity.Entity, target Interactable) []Choice {
 	locked := ctx.DoorLocked(target.Edge)
 
-	// Open and Close are the choices of a door of an air lock. A door of none keeps the places,
-	// and has them grey, since a ring keeps its length. The third place of a door of an air lock
-	// is the one whose action follows the air: Open, or Pressurize or Depressurize.
-	_, _, airLock := ctx.AirLockOf(target.Edge)
+	// Open and Close are the choices of an air lock door, whether or not its air lock is one
+	// still. Any other door keeps the places, and has them grey, since a ring keeps its length.
+	// The third place of a door of an air lock is the one whose action follows the air: Open, or
+	// Pressurize or Depressurize.
+	airLock := ctx.IsAirLockDoor(target.Edge)
 
 	first := Choice{Action: ActionOpenDoor}
 	if air, ok := ctx.airOfDoor(target.Edge); ok {

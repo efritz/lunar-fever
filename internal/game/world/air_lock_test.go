@@ -122,16 +122,6 @@ func TestADoorwayThatStopsBeingAnAirLocksIsOperatedOnlyByASwitch(t *testing.T) {
 	assert.True(t, ctx.DoorHeld(doorOut))
 }
 
-func TestADoorwayThatLosesItsAirLockAndHasNoSwitchIsNotHeld(t *testing.T) {
-	ctx := newAirLockWorld(maps.NewAirLockTestMap())
-	require.NoError(t, ctx.AddAirLock(maps.AirLockTestChamber))
-	require.True(t, SetDoorHeld(ctx, doorOut, true))
-
-	require.True(t, Breach(ctx, doorIn.Row, doorIn.Col, doorIn.Edge))
-	assert.False(t, ctx.doorOnComponent(t, doorOut).Operated)
-	assert.False(t, ctx.DoorHeld(doorOut), "nothing asked for it now that it is no air lock's, and it is shut by the opener")
-}
-
 func TestADoorwayNodeOfAnAirLockIsFoundByItsNode(t *testing.T) {
 	ctx := newAirLockWorld(maps.NewAirLockTestMap())
 	_, found := ctx.AirLockDoorwayAt(0)

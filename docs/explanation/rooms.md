@@ -125,12 +125,22 @@ way through.
   scientist is at it and the rules say no, and clear when the door opens or nobody is there.
   It is no lock: `Locked` is the player's and `Refused` is the rules', and neither sets or
   clears the other. A refused door is drawn in amber and a locked one in red, the lock first.
-- **The doors of an air lock are operated** (`DoorComponent.Operated`, set by `AddAirLock` and
-  again by `refreshAirLocks`): nobody opens one by being near it, and it opens when it is
-  asked to (`Open`, `SetDoorHeld`), as the rules allow. A doorway that stops being an air lock's
-  after a breach is operated only if a switch is paired with it, and is no longer held if not.
-- **An npc opens a door of an air lock on its way** as the player does, by choosing `Open` and
-  `Close` (`npc/doors.go`, [navigation.md](./navigation.md)). It waits at a door that the
+- **A door made a door of an air lock is an air lock door for good** (`World.IsAirLockDoor`):
+  `AddAirLock` puts every body of its doors in the group `constants.GroupAirLockDoor`
+  (`World.AirLockDoorCollection`), and a chamber that `refreshAirLocks` keeps with other doors
+  puts those in too. Nothing takes a body out of the group; a door that a breach takes away
+  goes with its bodies. It is drawn thicker, with a sprite of its own ([client.md](./client.md#drawing)).
+- **An air lock door is operated** (`DoorComponent.Operated`, set by `refreshOperated`): nobody
+  opens one by being near it, and it opens when it is asked to (`Open` at the door,
+  `SetDoorHeld`), as the rules allow while its air lock is one. One whose air lock a breach has
+  ended stays operated and keeps whether it was asked to be open, and from then on no rule is
+  asked of it (`AirLockOf` is false, so `MayOpen` and `mayHold` let it be): it opens and shuts
+  whenever it is asked, can be locked, offers `Override` grey, as there is no chamber to open
+  past, and loses `Overridden`.
+- **An npc opens an air lock door on its way** as the player does, by choosing `Open` and
+  `Close` (`npc/doors.go`, [navigation.md](./navigation.md)), whether or not its air lock is one
+  still: `World.AirLockDoorwayAt` finds the doorways of air lock doors by their node, so a lone
+  one is no door that an npc stops at for good. It waits at a door that the
   rules refuse, and asks again. Two npcs who come from both sides at once do not wait for each
   other for good, because the one that came second waits only until the first has shut the door
   behind it (`simulation.AirLockScenarios`, "air-lock-both-ways").
@@ -481,8 +491,19 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The doors of an air lock are operated by hand, and the rules are asked when one is opened,
   not when someone is near.** Chosen over keeping proximity opening for npcs, or a request that
   waits until the rules allow it, so that getting through a chamber is a sequence the player
-  does and an npc does the same by choosing. Whether a door is an air lock's is `AirLockOf`, not a
-  flag of the door, so `Operated` is set again whenever the air locks are refreshed.
+  does and an npc does the same by choosing. Whether a door is an air lock's now is `AirLockOf`,
+  not a flag of the door, so `Operated` is set again whenever the air locks are refreshed.
+- **An air lock door is a kind of door that it stays, a group of its bodies
+  (`constants.GroupAirLockDoor`), and is operated for good.** Chosen over a door that is operated
+  only while `AirLockOf` finds it, which leaves the door of a chamber whose other door was
+  breached opening for whoever is near it. A group was chosen over a field of `DoorComponent`, because it is how
+  the repository already says what else an entity is beside its kind (`GroupNpc` on a
+  scientist), it gives a collection (`AirLockDoorCollection`) for "is there any", and whoever
+  holds a body asks it as they ask its kind. A rover door was not the model: it is a record of
+  the world over a doorway with states of its own, and an air lock door has none. The body stays
+  named `door`, so collisions, sight, and the rooms see a door. The cost is that the air lock
+  rules are not asked of a lone air lock door, so nothing keeps it from letting air out but
+  whoever opens it, as for any door with no chamber.
 - **A keycard is a choice of its own, `Override`, and no rule.** Chosen over a rule that
   Allows, which would turn the first place to `Open` for one asker and `Depressurize` for
   another, where a menu offers the same to everyone and only whether it can be done depends on

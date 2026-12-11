@@ -1,0 +1,1 @@
+screenshot.sh cannot show a place far from the player's spawn (an air lock on the default map is ~2000 units away, and the camera follows the player and does not pan): I edited defaultPlayerSpawn locally to take the shot, then reverted it. A -at X,Y or teleport verb would do.

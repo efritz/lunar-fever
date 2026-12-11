@@ -16,7 +16,7 @@ const SwitchPairingDistance = float32(6 * constants.TileSize)
 // Switch is the control of a doorway, a thing beside it that a scientist works at to open and
 // close it. A doorway that has a switch is operated: it opens when someone chooses `Open`, and
 // not when they come near it, which is how a rover, whose driver cannot stand at a door, gets
-// through one.
+// through one. An air lock door is operated without one.
 type Switch struct {
 	// Tile is the tile the switch was placed on.
 	Tile maps.Tile
@@ -87,9 +87,11 @@ func (w *World) setDoorwayOperated(edge maps.EdgeRef) {
 	w.eachDoorOfDoorway(edge, func(component *DoorComponent) { component.Operated = true })
 }
 
-// refreshOperated makes the doors that are operated the doors of a doorway of an air lock and
-// those of a doorway that has a switch paired with it, and no others. A door that stops being
-// operated, as the door of a chamber that a breach has ended, is not held any longer.
+// refreshOperated makes the doors that are operated the air lock doors, those of a rover door
+// that is not destroyed, and those of a doorway that has a switch paired with it, and no others.
+// A door that stops being operated, as what a breach left of a rover door, is not held any
+// longer. An air lock door whose chamber a breach has ended stays operated, and keeps what it
+// was asked, but is no longer overridden, as there is no chamber whose rules it is opened past.
 func (w *World) refreshOperated() {
 	for _, door := range w.DoorCollection.Entities() {
 		component, ok := w.DoorComponentManager.GetComponent(door)
@@ -102,7 +104,8 @@ func (w *World) refreshOperated() {
 			// What a breach left of a rover door is a doorway like any other, which a switch
 			// still near it does not work.
 			operated = rover.State != RoverDoorDestroyed
-		} else if _, _, ok := w.AirLockOf(component.Edge); ok {
+		} else if w.IsAirLockDoor(component.Edge) {
+			// An air lock door is operated whether or not its air lock is one still
 			operated = true
 		} else if first, _, ok := w.doorway(component.Edge); ok {
 			for _, candidate := range w.switches {

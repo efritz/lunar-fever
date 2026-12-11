@@ -3,15 +3,40 @@ package render
 import (
 	stdmath "math"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
 type doorRenderSystem struct {
 	*client.GameContext
-	texture rendering.Texture
+	texture        rendering.Texture
+	airLockTexture rendering.Texture
+}
+
+// airLockDoorHalfThickness is half the thickness an air lock door is drawn at, across the edge it
+// stands on, which is more than the bodies of a door cover (they reach constants.WallHalfThickness
+// past the edge on each side, one unit into the far tile and three into their own). It is how
+// thick the door looks and not how thick it is: its bodies, which the navigation mesh is inset
+// from, are those of any door.
+const airLockDoorHalfThickness = float32(5)
+
+// airLockDoorBounds returns where an air lock door is drawn: as long as the body of the door
+// along the edge, and airLockDoorHalfThickness to either side of the edge across it, so that
+// the two bodies of a door draw the same strip.
+func airLockDoorBounds(bounds math.Rect, edge maps.EdgeRef) math.Rect {
+	from, _ := edge.Ends()
+	if edge.Edge == maps.EastEdge {
+		bounds.Min.X, bounds.Max.X = from.X-airLockDoorHalfThickness, from.X+airLockDoorHalfThickness
+	} else {
+		bounds.Min.Y, bounds.Max.Y = from.Y-airLockDoorHalfThickness, from.Y+airLockDoorHalfThickness
+	}
+
+	return bounds
 }
 
 func NewDoorRenderSystem(ctx *client.GameContext) system.System {
@@ -63,6 +88,7 @@ func airLockDoorColor(color rendering.Color, air world.DoorAir) rendering.Color 
 
 func (s *doorRenderSystem) Init() {
 	s.texture = s.Sprites.Door
+	s.airLockTexture = s.Sprites.AirLockDoor
 }
 
 // doorColor returns the color a shut door is drawn in: its own, unless it is locked, an air
@@ -107,7 +133,13 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		bounds := component.Body.CoverBound()
+		// An air lock door, whether or not its air lock is one still, is drawn thicker and with
+		// its own sprite, under the same colors as any door
+		bounds, texture := component.Body.CoverBound(), s.texture
+		doorComponent, hasDoor := s.DoorComponentManager.GetComponent(entity)
+		if hasDoor && s.GroupManager.HasGroup(entity, constants.GroupAirLockDoor) {
+			bounds, texture = airLockDoorBounds(bounds, doorComponent.Edge), s.airLockTexture
+		}
 		w, h := bounds.Width(), bounds.Height()
 
 		// The options are filled in here and not handed over as functions: a slice of
@@ -121,7 +153,7 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 
 		// A locked door is drawn in red, so that it can be told from one that will open, and
 		// one that an air lock refuses in amber, and one that is operated in pale blue
-		if doorComponent, ok := s.DoorComponentManager.GetComponent(entity); ok {
+		if hasDoor {
 			options.Color = doorColor(doorComponent)
 
 			// A shut door of an air lock is in the color of its air
@@ -137,7 +169,7 @@ func (s *doorRenderSystem) Process(elapsedMs int64) {
 			}
 		}
 
-		s.SpriteBatch.DrawWithOptions(s.texture, bounds.Min.X, bounds.Min.Y, w, h, options)
+		s.SpriteBatch.DrawWithOptions(texture, bounds.Min.X, bounds.Min.Y, w, h, options)
 	}
 
 	s.SpriteBatch.End()

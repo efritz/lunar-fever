@@ -8,7 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
-// doorOrder is the doorway of an air lock that an npc has chosen `Open` at, and has yet to
+// doorOrder is the doorway of air lock doors that an npc has chosen `Open` at, and has yet to
 // choose `Close` at.
 type doorOrder struct {
 	// Doorway is the first door of the doorway.
@@ -19,16 +19,16 @@ type doorOrder struct {
 	Opened bool
 }
 
-// door carries an npc through the doorways of an air lock that are in its way, once the npc has
-// moved in an update. The doors of an air lock open for whoever chooses `Open` at them, and
-// an npc chooses as the player does: it asks for the doorway ahead of it while that is shut
+// door carries an npc through the doorways of air lock doors that are in its way, whether their
+// air lock is one still or a breach has ended it, once the npc has moved in an update. Air lock
+// doors open for whoever chooses `Open` at them, and an npc chooses as the player does: it asks for the doorway ahead of it while that is shut
 // and nobody has asked for it, so that it opens as the npc comes up to it; and asks for it to be
 // shut once the npc is on its way somewhere else, which a doorway left open would keep the
 // other of its chamber from opening for good. A door that is open already it walks
 // through, and one that shuts in front of it it asks for again. A refusal is asked again at
 // the next update, which is how it waits for the other door of the chamber to shut.
 func (s *npcMovementSystem) door(npc entity.Entity, path *PathfindingComponent) {
-	if len(s.AirLocks()) == 0 {
+	if !s.AnyAirLockDoor() {
 		path.door = doorOrder{}
 		return
 	}
@@ -101,9 +101,9 @@ func (s *npcMovementSystem) askDoorway(npc entity.Entity, doorway maps.EdgeRef, 
 	}
 }
 
-// doorwayAhead returns the doorway of an air lock that the way the npc was last given goes
+// doorwayAhead returns the doorway of air lock doors that the way the npc was last given goes
 // through next, if the next doorway on it is one: the first door of it. The flag is false for
-// an npc with no way, and when the next doorway is a door of no air lock.
+// an npc with no way, and when the next doorway is no air lock door.
 func (s *npcMovementSystem) doorwayAhead(npc entity.Entity, path *PathfindingComponent) (maps.EdgeRef, bool) {
 	planned := &path.planned
 	if !planned.held || !planned.found || path.Target == nil {

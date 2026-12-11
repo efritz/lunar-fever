@@ -5,6 +5,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -130,4 +131,29 @@ func TestAnNpcInASealedSuitCrossesToTheSurfaceWhole(t *testing.T) {
 	assert.Equal(t, float32(100), sealed)
 	assert.Less(t, open, float32(100))
 	assert.InDelta(t, bare, open, 0.01, "an open helmet is no protection")
+}
+
+// An npc goes through the door that is left of an air lock whose other door is breached: the door
+// opens for nobody who is near it, and the npc opens it on its way, and shuts it behind it.
+func TestAnNpcGoesThroughTheDoorLeftOfABreachedAirLock(t *testing.T) {
+	sim := OnMap(maps.NewAirLockTestMap())
+	doorOut := maps.EdgeRef{Row: 2, Col: 5, Edge: maps.EastEdge}
+
+	var everOpen, heldAtEnd bool
+	result := sim.Run(Scenario{
+		Name: "air-lock-door-alone", Start: maps.TileCenter(2, 2), Inputs: []Input{{Target: maps.TileCenter(2, 8)}}, DurationMs: 30000,
+		Base:     level.Level{AirLocks: []maps.Tile{maps.AirLockTestChamber}},
+		Breaches: []Breach{{EdgeRef: maps.EdgeRef{Row: 2, Col: 3, Edge: maps.EastEdge}}},
+		Each: func(ctx *world.World, _ int64) {
+			require.True(t, ctx.IsAirLockDoor(doorOut))
+			everOpen = everOpen || ctx.DoorHeld(doorOut)
+			heldAtEnd = ctx.DoorHeld(doorOut)
+		},
+	})
+	require.Empty(t, result.Problems)
+	require.True(t, result.Breached())
+
+	assert.NotEqual(t, int64(-1), result.Tracks[0].Metrics().ArrivedAtMs, "the npc arrives")
+	assert.True(t, everOpen, "the npc asked for the door")
+	assert.False(t, heldAtEnd, "and shut it behind it")
 }

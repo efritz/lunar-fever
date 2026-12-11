@@ -97,6 +97,11 @@ const (
 	// GroupRover holds the rovers, of which a level has as many as it parks.
 	GroupRover = "rover"
 
+	// GroupAirLockDoor holds the bodies of the doors that were made doors of an air lock, which
+	// stay in it after the air lock is gone. Their bodies are named for doors, as they are doors
+	// still.
+	GroupAirLockDoor = "air-lock-door"
+
 	// A fallen scientist's body is named for no group, as it is still a scientist, and a rover's
 	// is named for the group of the rovers.
 	BodyFallenScientist = "scientist-dead"

@@ -923,9 +923,10 @@ update to what the player did.
 - **No door shuts on a body that is in it.** An open door stays open while a scientist's
   or a rover's bounds touch its own, standing or fallen, so a body lying across a doorway
   keeps that door open.
-- **A doorway that has a switch, or that is a doorway of an air lock, is operated**
+- **A doorway that has a switch, or whose doors are air lock doors, is operated**
   (`World.AddSwitch`, `World.AddAirLock`, `DoorComponent.Operated`, which `refreshOperated`
-  keeps true after a breach: a door that is neither is not operated and not held).
+  keeps true after a breach: an air lock door stays one when its air lock is gone, and a door
+  that is neither is not operated and not held).
   A switch is placed on a tile and paired with the doorway whose middle is nearest it, within
   six tiles (`SwitchPairingDistance`), and the doors of that doorway open when it is asked to
   (`SetDoorHeld`, `DoorComponent.Held`, for all the doors side by side) and not when someone
@@ -937,7 +938,7 @@ update to what the player did.
   opened it from the seat, and a door does not shut on it. A driver reaches a switch from 72 units of
   the rover's body and the rover is 242 long, so one switch is out of reach once the rover is
   clear of the doorway: put a switch on each side to shut it from the far side
-  (`systems/rover_door_test.go`). Npcs plan around a doorway of a switch (not an air lock's)
+  (`systems/rover_door_test.go`). Npcs plan around a doorway of a switch (not of air lock doors)
   while it is not held, as around a locked one, and through it when it is
   ([rooms.md](./rooms.md#locking-a-door)).
 - **A rover door is a doorway with a state of its own** (`rover_door.go`, `World.AddRoverDoor`):

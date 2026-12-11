@@ -42,7 +42,7 @@ What each is, how it is built, and what it behaves like is in
 
 | a rover    | `world.CreateRover`     | rover             | physics, rover                                |
 | a wall     | `world.CreateMapBodies` | wall              | physics                                       |
-| a door     | `world.CreateMapBodies` | door              | physics, door                                 |
+| a door     | `world.CreateMapBodies` | door, and air-lock-door once `AddAirLock` makes it one | physics, door |
 | a fixture  | `world.CreateMapBodies` | bench             | physics                                       |
 | an object  | `world.CreateObject`    | object            | physics, object                               |
 
@@ -53,5 +53,7 @@ component to another, and the body left joins the npc group
 ## Collections of the `World`
 
 `PlayerCollection`, `ScientistCollection`, `NpcCollection`, `RoverCollection`,
-`DoorCollection`, `ObjectCollection`, `RobotCollection`, and `PhysicsCollection` (every entity with a physics
-component). They are fields of `internal/game/world/world.go`.
+`DoorCollection`, `AirLockDoorCollection` (the bodies of the doors in the air-lock-door group,
+which stay in it after their air lock is gone,
+[explanation/rooms.md](../explanation/rooms.md#air-locks)), `ObjectCollection`, `RobotCollection`, and
+`PhysicsCollection` (every entity with a physics component). They are fields of `internal/game/world/world.go`.

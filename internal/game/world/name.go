@@ -12,7 +12,7 @@ func NameOf(ctx *World, target Interactable) string {
 		if _, ok := ctx.RoverDoorOf(target.Edge); ok {
 			return "Rover door"
 		}
-		if _, _, ok := ctx.AirLockOf(target.Edge); ok {
+		if ctx.IsAirLockDoor(target.Edge) {
 			return "Air lock door"
 		}
 
