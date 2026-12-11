@@ -22,7 +22,7 @@ const (
 	Hurt      audio.Sound = "hurt"
 	Death     audio.Sound = "death"
 	Thud      audio.Sound = "thud"
-	Hum       audio.Sound = "hum"
+	Siren     audio.Sound = "siren"
 
 	DoorOpen    audio.Sound = "door_open"
 	DoorShut    audio.Sound = "door_shut"
@@ -33,7 +33,7 @@ const (
 )
 
 // Sounds are all of them, for a test that holds that each has a file.
-var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Hum, DoorOpen, DoorShut, DoorRefused, SuitRustle, SuitSeal}
+var Sounds = []audio.Sound{Breach, Explosion, FuseTick, Hurt, Death, Thud, Siren, DoorOpen, DoorShut, DoorRefused, SuitRustle, SuitSeal}
 
 const (
 	// hearingRange is how far from the middle of the view a sound can still be heard: twenty

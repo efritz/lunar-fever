@@ -17,11 +17,19 @@ const setPieceHalfSize = float32(constants.TileSize / 4)
 // setPieceRimWidth is how far the rim of a set piece with no sprite reaches in from its edge.
 const setPieceRimWidth = float32(3)
 
-// raisedAlarmColor is the middle of an alarm that has been raised.
+// alarmHalfSize is half the side of the button of an alarm, which is drawn against the face of
+// its wall, and raisedAlarmBlinkMs how long a blink of one that is raised lasts, lit and then not.
+const (
+	alarmHalfSize      = float32(10)
+	raisedAlarmBlinkMs = int64(500)
+)
+
+// raisedAlarmColor is the middle of an alarm that has been raised, while it is lit.
 var raisedAlarmColor = rendering.Color{1, 0.15, 0.1, 1}
 
 // setPieceRenderSystem draws the receiving lockers, the racks of suits, the terminals, and the alarms of the base, each as the
-// sprite of its item, or as a square of its color if its kind has none. They are not solid, so
+// sprite of its item, or as a square of its color if its kind has none. An alarm is smaller, and
+// drawn against the wall it is a button on. They are not solid, so
 // bodies cross them, and are drawn under the bodies.
 type setPieceRenderSystem struct {
 	*client.GameContext
@@ -49,12 +57,15 @@ func (s *setPieceRenderSystem) Process(elapsedMs int64) {
 		s.draw(view, maps.ItemTerminal, terminal.Position)
 	}
 
-	// An alarm that is raised is drawn with a red middle, a placeholder for a light of its own
+	// An alarm is a button on its wall, and one that is raised blinks red in its middle. The blink
+	// is worked out from the clock of the world, so it stops with the world under the radial menu.
+	lit := s.Clock()%raisedAlarmBlinkMs < raisedAlarmBlinkMs/2
 	for _, alarm := range s.Alarms() {
-		s.draw(view, maps.ItemAlarm, alarm.Position)
-		if alarm.Raised {
-			half := setPieceHalfSize / 2
-			s.SpriteBatch.FillRect(alarm.Position.X-half, alarm.Position.Y-half, 2*half, 2*half, raisedAlarmColor)
+		at := alarm.Button.Sub(alarm.Wall.Direction().Muls(alarmHalfSize))
+		s.drawSized(view, maps.ItemAlarm, at, alarmHalfSize)
+		if alarm.Raised && lit {
+			half := alarmHalfSize / 2
+			s.SpriteBatch.FillRect(at.X-half, at.Y-half, 2*half, 2*half, raisedAlarmColor)
 		}
 	}
 
@@ -63,7 +74,12 @@ func (s *setPieceRenderSystem) Process(elapsedMs int64) {
 
 // draw draws an item of a kind with its middle at a position, if any of it is in view.
 func (s *setPieceRenderSystem) draw(view math.Rect, kind maps.ItemKind, at math.Vector) {
-	half := setPieceHalfSize
+	s.drawSized(view, kind, at, setPieceHalfSize)
+}
+
+// drawSized draws an item of a kind as a square with its middle at a position and half a side of
+// half, if any of it is in view.
+func (s *setPieceRenderSystem) drawSized(view math.Rect, kind maps.ItemKind, at math.Vector, half float32) {
 	if !view.Intersects(math.BoundsOf(
 		math.Vector{X: at.X - half, Y: at.Y - half},
 		math.Vector{X: at.X + half, Y: at.Y + half},

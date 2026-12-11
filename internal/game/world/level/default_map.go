@@ -95,10 +95,11 @@ var (
 	defaultTerminals = []maps.Tile{{Row: 5, Col: 22}}
 )
 
-// defaultAlarms are where the alarms of the base stand: one in the hub, one in the mess hall, and one
-// in the concourse west of the receiving locker, so that a wary npc of any sector has one near. Each
-// is clear of the doors and stands in the open.
-var defaultAlarms = []maps.Tile{{Row: 9, Col: 11}, {Row: 8, Col: 38}, {Row: 25, Col: 36}}
+// defaultAlarms are where the alarms of the base stand: one on the south wall of the hub, one on the
+// south wall of the mess hall, and one on the north wall of the concourse west of the receiving
+// locker, so that a wary npc of any sector has one near. Each is a button on a wall, clear of
+// the doors.
+var defaultAlarms = []maps.Tile{{Row: 9, Col: 13}, {Row: 9, Col: 40}, {Row: 24, Col: 36}}
 
 // defaultRobots are where the two robot vacuums start: one in the hub, in a corner away from the
 // player, and one in the mess hall.
@@ -406,7 +407,7 @@ func (b builder) surface() {
 
 // furnishOperations puts the fixtures in the rooms of the old core. Each has some, against its
 // walls and clear of what has to be reached: the doors and the openings into the passages, the
-// places where the npcs, the charges, and the beacon start, and where the player starts, so that
+// places where the npcs, and the charges start, and where the player starts, so that
 // no one is born inside one and every room can still be crossed.
 func (b builder) furnishOperations() {
 	// The hub: a table with a chair at it, and a bench by the passage to the lab
@@ -657,8 +658,7 @@ func DefaultNpcSpawns() []npc.Spawn {
 // defaultObjectSpawns returns the objects that the default level starts with: a charge
 // across the room from the player, and one in a corner of the room above, of the room
 // below, and of the hangar, one in the mess hall, the workshop, the greenhouse, the reactor, and the
-// concourse, and a beacon in the west end of the gallery, which hums where the player can
-// hear it from the hub, two crates on the walk of the garage, and a canister of air by each air lock. Each lies clear of the doors and of where the npcs start.
+// concourse, two crates on the walk of the garage, and a canister of air by each air lock. Each lies clear of the doors and of where the npcs start.
 func defaultObjectSpawns() []ObjectSpawn {
 	spawns := []ObjectSpawn{
 		{Kind: world.ObjectCharge, Position: math.Vector{X: 672, Y: 288}},
@@ -670,7 +670,6 @@ func defaultObjectSpawns() []ObjectSpawn {
 		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 11)},
 		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 40)},
 		{Kind: world.ObjectCharge, Position: maps.TileCenter(35, 47)},
-		{Kind: world.ObjectBeacon, Position: maps.TileCenter(2, 12)},
 
 		// Two crates on the walk of the garage, by the first two bays, which a body pushes to a
 		// rover and the rover loads

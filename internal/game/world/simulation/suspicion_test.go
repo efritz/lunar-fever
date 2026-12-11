@@ -149,5 +149,5 @@ func TestAnNpcThatSeesARunRaisesTheNearestAlarm(t *testing.T) {
 
 	require.Len(t, result.Alarms, 1)
 	assert.Equal(t, "npc", result.Alarms[0].Actor)
-	assert.Equal(t, maps.Tile{Row: 2, Col: 8}, result.Alarms[0].Tile, "the one in room B, a shorter walk than room C's")
+	assert.Equal(t, maps.Tile{Row: 1, Col: 8}, result.Alarms[0].Tile, "the one in room B, a shorter walk than room C's")
 }

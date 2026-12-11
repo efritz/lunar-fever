@@ -13,7 +13,7 @@ are announced by the world ([world.md](./world.md), [engine.md](./engine.md#even
 world event ──▶ client/sound ──▶ window.Context.Play ──▶ MixingPlayer ──▶ oto ──▶ device
                 (cue, placed)     (audio.Context)         (core: loads,    (window/audio,
                                                            mixes)           output.go)
-beacon on the floor ─▶ client/sound ──▶ the same, and a Voice that is updated every update
+raised alarm ──▶ client/sound ──▶ the same, and a Voice that is updated every update
 ```
 
 - **`engine/core/audio` is everything but the device.** `Sound` is a name, `Player` is the
@@ -63,7 +63,7 @@ long as an append or a read takes.
   either side.
 - **A voice that loops starts its clip again when it ends**, until it is stopped, at any pitch.
   A loop has to join up with itself, which the file's end and start are made to do (`hiss`,
-  `hum`). It is read when the sound is played, and an `Update` does not change it.
+  `siren`). It is read when the sound is played, and an `Update` does not change it.
 - **`Voice.Update` is a ramp and not a step.** The gains a read starts with are those the last
   one ended with, and they move in a straight line to the new ones across the read, so a
   volume that follows a moving thing is smooth. `Update` and `Stop` on a voice whose sound
@@ -91,7 +91,7 @@ It stands still beneath a menu with the rest of the game.
 | a door of an air lock refusing      | `DoorRefused`, at most every 600 ms for a door                   | `door_refused` |
 | a suit put on, taken off, or its helmet opened | `SuitChanged`, at the scientist, with the helmet open | `suit_rustle` |
 | a helmet shut                       | `SuitChanged`, at the scientist, with the helmet sealed          | `suit_seal` |
-| a beacon on the floor, in earshot   | not an event: the beacons, each update (below)                   | `hum`       |
+| a raised alarm, in earshot          | not an event: the alarms, each update (below)                    | `siren`     |
 
 - **A sound is placed by where it happened, as heard from the middle of the camera**
   (`Listener`): twenty tiles away it is gone, it is quieter by the square of how much of
@@ -114,28 +114,25 @@ It stands still beneath a menu with the rest of the game.
 - A sound that follows its source on a breach (the `hiss`, which is in `assets/sounds` and
   not played) is not made.
 
-## A sound that lasts: the beacon
+## A sound that lasts: the alarm
 
-`internal/game/client/sound/beacon_system.go`, and `world.ObjectBeacon`
-([world.md](./world.md#objects)). A beacon is an object that lies on the floor, is pushed and
-carried as a charge is, and does nothing the world can tell. It hums, which only the client
-knows.
+`internal/game/client/sound/alarm_system.go`, and `world.Alarm`
+([interaction.md](./interaction.md#in-the-world)). An alarm is a button on a wall, and one that is
+raised sounds a siren from that button until it is reset, which only the client knows.
 
-- **This is the one sound that is not played because of an event.** A hum is a state that
-  lasts, and its volume follows a view that moves on every update. The `beaconSystem` is in
-  the update manager after the cue system, and each update walks the objects: a beacon on
-  the floor within eight tiles of the middle of the view gets a looping `Play` of `hum` the
-  first time and an `Update` after, and one that is carried, gone, or out of range has its
-  voice stopped. A beacon that is carried is silent, and heard again where it is set down.
-- **It is louder and higher the nearer the view is**: the volume falls with the square of
-  what is left of the eight tiles (`Listener.Place`), and the pitch goes from 0.85 at the edge
-  to 1.2 at the middle (`Listener.Closeness`). It is panned by where it lies.
+- **This is the one sound that is not played because of an event.** A siren is a state that
+  lasts, and its volume follows a view that moves on every update. The `alarmSystem` is in the
+  update manager after the cue system, and each update walks the alarms: one that is raised and
+  within thirty tiles of the middle of the view gets a looping `Play` of `siren` the first time
+  and an `Update` after, and one that is reset or out of range has its voice stopped.
+- **It carries further than any other sound**: the volume falls with the square of what is left
+  of the thirty tiles (`Listener.Place`), so a raised alarm is heard over much of the base. It is
+  panned by where its button is. Its pitch does not change: the two tones of the siren are its
+  own.
 - **It is in the update and not in a render**, because the view is moved by an update, and
   the mixer smooths from one update to the next. Nothing follows the frame faster than that.
-- The default map has one, in the west end of the gallery. **The editor has no tool for it**:
-  a tool for one is a decision about the palette.
-  A hum goes on at its last volume beneath the pause menu, since no update runs there.
-- Tested against a `Recorder` (`beacon_system_test.go`) and, for the voice, against the
+  A siren goes on at its last volume beneath the pause menu, since no update runs there.
+- Tested against a `Recorder` (`alarm_system_test.go`) and, for the voice, against the
   mixer (`voice_test.go`), with no device.
 
 ## Where the sounds come from
@@ -157,7 +154,7 @@ its list. How to add one is [how to add a sound](../how-to/add-a-sound.md).
 ## Decisions
 
 - **A sound is played because an event was announced, and for no other reason but a state
-  that lasts** (the beacon's hum, above). The world announces what happened on its topics, which the game's cue system subscribes to, and the
+  that lasts** (a raised alarm's siren, above). The world announces what happened on its topics, which the game's cue system subscribes to, and the
   cue system looks at no state to find something to play. The world must run without a
   device and without a clock, and a sound would be neither. When something should be heard
   and nothing is announced, the world gains the event (`ChargeDetonated`,

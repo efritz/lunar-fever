@@ -36,7 +36,7 @@ var sounds = []sound{
 	{"death", "a scientist falling: a slow fall in pitch, fading out", death},
 	{"thud", "two bodies meeting: a very short low knock", thud},
 	{"hiss", "air through a hole, 1.5 seconds that join up with themselves to be looped", hiss},
-	{"hum", "a beacon: a low steady tone with a slow beat, 2 seconds that join up with themselves to be looped", hum},
+	{"siren", "a raised alarm: a high tone and a lower one by turns, 1 second that joins up with itself to be looped", siren},
 	{"door_open", "a door sliding open: a short rising whoosh of noise under a low motor note", doorOpen},
 	{"door_shut", "a door shutting: a short falling whoosh ending in a low clunk", doorShut},
 	{"door_refused", "a door that will not open: two short flat buzzes", doorRefused},
@@ -320,16 +320,19 @@ func writeWAV(path string, samples []float64) error {
 	return binary.Write(file, binary.LittleEndian, pcm)
 }
 
-// hum is a fundamental with two overtones that wavers slowly. Every frequency is a whole number
-// of cycles over the two seconds of the sound, and so is the waver (3 Hz), so the end of it runs
-// into its start without a click when it is looped.
-func hum(*noise) []float64 {
-	out := make([]float64, seconds(2))
+// siren is two tones by turns, half a second each: 880 Hz and then 660, each with a little of its
+// third overtone to make it hard. Each tone is a whole number of cycles over its half second and
+// starts from nothing, so one runs into the next, and the end of the sound into its start when it
+// is looped, without a click.
+func siren(*noise) []float64 {
+	out := make([]float64, seconds(1))
+	half := len(out) / 2
 	for i := range out {
-		t := at(i)
-		tone := math.Sin(2*math.Pi*110*t) + 0.5*math.Sin(2*math.Pi*220*t) + 0.25*math.Sin(2*math.Pi*330*t)
-		waver := 1 + 0.25*math.Sin(2*math.Pi*3*t)
-		out[i] = tone * waver
+		frequency, t := 880.0, at(i)
+		if i >= half {
+			frequency, t = 660, at(i-half)
+		}
+		out[i] = math.Sin(2*math.Pi*frequency*t) + 0.3*math.Sin(2*math.Pi*3*frequency*t)
 	}
 	return out
 }

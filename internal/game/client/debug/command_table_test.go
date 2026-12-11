@@ -100,9 +100,9 @@ func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 	require.True(t, ok)
 	_, ok = world.CreateCarriedObject(ctx, world.ObjectCharge, player)
 	require.True(t, ok)
-	world.CreateObject(ctx, world.ObjectBeacon, math.Vector{X: 40, Y: 40})
+	world.CreateObject(ctx, world.ObjectCanister, math.Vector{X: 40, Y: 40})
 	other := npc.Create(ctx, npc.Spawn{Position: math.Vector{X: 200, Y: 40}, Infected: true})
-	_, ok = world.CreateCarriedObject(ctx, world.ObjectBeacon, other)
+	_, ok = world.CreateCarriedObject(ctx, world.ObjectCanister, other)
 	require.True(t, ok)
 
 	for _, tc := range []struct {
@@ -111,8 +111,8 @@ func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 		want  []string
 	}{
 		{"the player", math.Vector{X: 96, Y: 96}, []string{"scientist: the body you hold, alive, infected, carrying charge", "room 1"}},
-		{"an infected scientist", math.Vector{X: 200, Y: 40}, []string{"scientist: alive, infected, carrying badge, beacon", "room 2"}},
-		{"an object", math.Vector{X: 42, Y: 38}, []string{"object: beacon", "room 1: 4 tiles, pressure 1.00"}},
+		{"an infected scientist", math.Vector{X: 200, Y: 40}, []string{"scientist: alive, infected, carrying badge, canister", "room 2"}},
+		{"an object", math.Vector{X: 42, Y: 38}, []string{"object: canister", "room 1: 4 tiles, pressure 1.00"}},
 		{"a door", math.Vector{X: 128, Y: 96}, []string{"door: unlocked, at row 1 column 1"}},
 		{"nothing", math.Vector{X: 10, Y: 100}, []string{"nothing near the mouse", "room 1"}},
 		{"outside", math.Vector{X: 600, Y: 600}, []string{"nothing near the mouse", "outside: no air"}},

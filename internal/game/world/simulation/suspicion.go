@@ -170,7 +170,7 @@ func SuspicionScenarios() []Scenario {
 		// door and not the one at the far end of room C, once it is calm enough to go on
 		{
 			Name: "suspicion-alarm", Start: maps.TileCenter(5, 3), DurationMs: 40000,
-			Base: level.Level{Alarms: []maps.Tile{{Row: 2, Col: 8}, {Row: 12, Col: 10}}},
+			Base: level.Level{Alarms: []maps.Tile{{Row: 1, Col: 8}, {Row: 12, Col: 10}}},
 			Others: []Actor{{
 				Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1),
 				Inputs: append(legs(3, 5)[:4], Input{AtMs: 0, Target: maps.TileCenter(10, 4)}),

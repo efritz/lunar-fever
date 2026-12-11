@@ -78,6 +78,15 @@ func (m *TileMap) HasBarrier(row, col int, side TileSide) bool {
 		m.GetBit(nRow, nCol, side.facingWall) || m.GetBit(nRow, nCol, side.facingDoor)
 }
 
+// HasWall returns true if a wall stands on the given side of the tile at (row, col), as recorded
+// on either tile: a wall between two rooms, or the wall of the base where the neighbor is not
+// floor. A door is not a wall, and neither is a fixture.
+func (m *TileMap) HasWall(row, col int, side TileSide) bool {
+	nRow, nCol := side.Neighbor(row, col)
+
+	return m.GetBit(row, col, side.wall) || m.GetBit(nRow, nCol, side.facingWall)
+}
+
 // TileEdge is one of the two edges of a tile that a wall or door is addressed by. The other
 // two edges belong to the tiles above and to the left.
 type TileEdge int

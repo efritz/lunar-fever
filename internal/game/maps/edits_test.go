@@ -229,6 +229,25 @@ func TestHasBarrier(t *testing.T) {
 	assert.False(t, m.HasBarrier(2, 2, east))
 }
 
+func TestHasWall(t *testing.T) {
+	m := room(6, 5, 1, 1, 3, 4)
+	north, south, west, east := maps.TileSides[0], maps.TileSides[1], maps.TileSides[2], maps.TileSides[3]
+
+	assert.True(t, m.HasWall(1, 2, north), "the wall around the floor")
+	assert.False(t, m.HasWall(2, 2, east))
+
+	m.SetEdge(2, 2, maps.EastEdge, maps.EdgeWall)
+	assert.True(t, m.HasWall(2, 2, east))
+	assert.True(t, m.HasWall(2, 3, west), "from the far side")
+
+	m.SetEdge(2, 2, maps.SouthEdge, maps.EdgeDoor)
+	assert.False(t, m.HasWall(2, 2, south), "a door is not a wall")
+
+	m.SetEdge(2, 2, maps.EastEdge, maps.EdgeOpen)
+	m.PlaceFixture(2, 3, maps.Fixtures[maps.FixtureBench])
+	assert.False(t, m.HasWall(2, 2, east), "nor is a fixture")
+}
+
 func TestOppositeSide(t *testing.T) {
 	for _, side := range maps.TileSides {
 		row, col := side.Neighbor(3, 3)

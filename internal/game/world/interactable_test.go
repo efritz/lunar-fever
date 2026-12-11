@@ -52,7 +52,7 @@ func TestAKindsRingKeepsItsLength(t *testing.T) {
 	lockerTile, terminalTile := maps.Tile{Row: 4, Col: 7}, maps.Tile{Row: 4, Col: 8}
 	require.NoError(t, ctx.AddLocker(lockerTile))
 	require.NoError(t, ctx.AddTerminal(terminalTile))
-	alarmTile := maps.Tile{Row: 4, Col: 9}
+	alarmTile := maps.Tile{Row: 4, Col: 10}
 	require.NoError(t, ctx.AddAlarm(alarmTile))
 
 	targets := map[InteractableKind]Interactable{

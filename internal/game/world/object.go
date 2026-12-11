@@ -19,10 +19,6 @@ const (
 	// armed and its fuse has run out (Arm).
 	ObjectCharge ObjectKind = iota
 
-	// ObjectBeacon is a small emitter that does nothing the world can tell. It hums, which
-	// is for the game's client to decide: the world only has it lie there and be carried.
-	ObjectBeacon
-
 	// ObjectCase is a sample case: something to be taken, carried, and handed over. The world
 	// can tell nothing of what is in it.
 	ObjectCase
@@ -88,8 +84,6 @@ func (k ObjectKind) Name() string {
 	switch k {
 	case ObjectCharge:
 		return "Charge"
-	case ObjectBeacon:
-		return "Beacon"
 	case ObjectCase:
 		return "Case"
 	case ObjectBadge:

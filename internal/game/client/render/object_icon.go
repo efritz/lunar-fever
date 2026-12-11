@@ -13,7 +13,7 @@ const objectIconInset = float32(2)
 
 // drawObjectSprite draws the sprite of a kind of object in a box, the same sprite that the floor
 // and the editor show, and returns true. It returns false, and draws nothing, for a kind that has
-// none (the beacon) or where there is no atlas, which the caller draws as a square of the color
+// none or where there is no atlas, which the caller draws as a square of the color
 // of the kind and its letter.
 func drawObjectSprite(sb *rendering.SpriteBatch, set *sprites.Set, kind world.ObjectKind, box math.Rect) bool {
 	item, ok := objectItem(kind)

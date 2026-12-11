@@ -9,11 +9,11 @@ import (
 
 func TestObjectKindsAreEveryKindThatHasAName(t *testing.T) {
 	assert.Contains(t, world.ObjectKinds(), world.ObjectCharge)
-	assert.Contains(t, world.ObjectKinds(), world.ObjectBeacon)
+	assert.Contains(t, world.ObjectKinds(), world.ObjectCanister)
 
-	kind, ok := world.ObjectKindNamed("bEaCoN")
+	kind, ok := world.ObjectKindNamed("cAnIsTeR")
 	assert.True(t, ok)
-	assert.Equal(t, world.ObjectBeacon, kind)
+	assert.Equal(t, world.ObjectCanister, kind)
 
 	_, ok = world.ObjectKindNamed("nothing")
 	assert.False(t, ok)

@@ -16,7 +16,7 @@ const objectRimWidth = float32(3)
 var objectRimColor = rendering.Color{0.12, 0.12, 0.14, 1}
 
 // objectItem returns the kind of item that an object is, which the editor places it as and
-// whose sprite and color it has. The beacon is placed by the default map alone, so it is none.
+// whose sprite and color it has. Every kind is one.
 func objectItem(kind world.ObjectKind) (maps.ItemKind, bool) {
 	switch kind {
 	case world.ObjectCharge:
@@ -45,12 +45,7 @@ func objectColor(kind world.ObjectKind) rendering.Color {
 		return maprender.ItemColor(item)
 	}
 
-	switch kind {
-	case world.ObjectBeacon:
-		return rendering.Color{0.2, 0.8, 0.8, 1}
-	default:
-		return rendering.Color{0.7, 0.7, 0.7, 1}
-	}
+	return rendering.Color{0.7, 0.7, 0.7, 1}
 }
 
 const (

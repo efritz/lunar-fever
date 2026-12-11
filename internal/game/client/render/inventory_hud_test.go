@@ -58,7 +58,7 @@ func TestTheSuitLineSaysWhetherTheHelmetIsSealed(t *testing.T) {
 }
 
 // Two kinds that share a letter (the case and the charge are both C) are told apart by a sprite
-// each, and only a kind with no sprite is left to a letter.
+// each, and every kind has one.
 func TestKindsThatShareALetterHaveASpriteEach(t *testing.T) {
 	assert.Equal(t, objectLetter(world.ObjectCase), objectLetter(world.ObjectCharge), "the letter does not tell them apart")
 
@@ -69,13 +69,12 @@ func TestKindsThatShareALetterHaveASpriteEach(t *testing.T) {
 	assert.NotEqual(t, charge, boxed, "each has an item of its own, and so a sprite")
 
 	for _, kind := range world.ObjectKinds() {
-		if _, ok := objectItem(kind); !ok {
-			assert.Equal(t, world.ObjectBeacon, kind, "only the beacon is left to a square and a letter")
-		}
+		_, ok := objectItem(kind)
+		assert.True(t, ok, "%s has a sprite", kind.Name())
 	}
 }
 
 func TestWithoutAnAtlasAnObjectIsASquareAndALetter(t *testing.T) {
 	assert.False(t, drawObjectSprite(nil, nil, world.ObjectCase, inventorySlot(0)), "no atlas, no sprite, and nothing drawn")
-	assert.False(t, drawObjectSprite(nil, nil, world.ObjectBeacon, inventorySlot(0)), "a kind with no item")
+	assert.False(t, drawObjectSprite(nil, nil, world.ObjectKind(-1), inventorySlot(0)), "a kind with no item")
 }

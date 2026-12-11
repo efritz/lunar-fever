@@ -16,7 +16,7 @@ func TestAPickUpThatIsGreyIsSaidToBeBecauseTheInventoryIsFullOrTheChargeArmed(t 
 
 	assert.Empty(t, Why(ctx, player, target, ActionPickUp), "it can be done")
 
-	_, ok := CreateCarriedObject(ctx, ObjectBeacon, player)
+	_, ok := CreateCarriedObject(ctx, ObjectCanister, player)
 	require.True(t, ok)
 	assert.Equal(t, "Inventory full", Why(ctx, player, target, ActionPickUp))
 

@@ -62,7 +62,7 @@ func TestAnItemMovesBetweenTheInventoryAndALockerToAPlaceThatIsChosen(t *testing
 
 	// An inventory and a locker do not trade two objects, which would take a place of the one to
 	// put the other in
-	third, _ := CreateCarriedObject(ctx, ObjectBeacon, player)
+	third, _ := CreateCarriedObject(ctx, ObjectCanister, player)
 	_ = third
 	assert.False(t, MoveItem(ctx, player, inventoryPlace(0), lockerPlace(0)))
 }

@@ -123,7 +123,10 @@ everything that does not need a window, so it is tested without one:
   in reach.
 - **A receiving locker, a rack of suits, a terminal, and an alarm are set pieces**: each is placed as an item on a tile of
   free floor, is not solid, and is a record on the `World` (`locker.go`, `terminal.go`, `alarm.go`), as a
-  switch is, and measured to the middle of its tile. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
+  switch is, and measured to the middle of its tile. **An alarm is a button on a wall**: its tile
+  needs a wall on one side (`maps.TileMap.HasWall`; a door is not one), and `AddAlarm` puts the
+  button on the first in the order north, south, west, east (`Alarm.Wall`, `Alarm.Button` on the
+  face of that wall), and refuses a tile with none. A locker has `Tuning.Fixtures.LockerCapacity` (8) **slots**,
   each holding one object or none, and offers `Open` alone on its ring, one place however many
   slots it has, since a ring keeps its length. The world does nothing for `Open`
   (`ActionOpenLocker`: `Interact` returns false), and the client shows the panel of the slots
@@ -150,8 +153,8 @@ everything that does not need a window, so it is tested without one:
   (`world.TerminalReading`). An npc that looks up changes nothing the player sees. An **alarm**
   offers `Raise alarm` alone, enabled for a scientist who is up while the alarm is not raised:
   `world.RaiseAlarm` sets `Alarm.Raised` and announces `AlarmRaised` once, and it stays raised until
-  `world.ResetAlarms` (the console's `alarm reset`). What the base does about a raised alarm is not
-  built; a wary npc raises one as a reaction ([world.md](./world.md#suspicion)). A role with a routine goes to the
+  `world.ResetAlarms` (the console's `alarm reset`). A raised alarm sounds a siren from its button until it is reset ([audio.md](./audio.md)); what
+  else the base does about it is not built; a wary npc raises one as a reaction ([world.md](./world.md#suspicion)). A role with a routine goes to the
   names of its stops, and one with none, the scientist's, goes anywhere. The line of the role of the body the player holds says
   which step of its loop it is at and which is next ("you are at stores, and then the bay"): the
   cursor of the held body goes on when the player has stood at the stop of its step for the dwell, and

@@ -2,17 +2,25 @@ package world
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
 
-// Alarm is a call point of the base: a scientist at it raises the alarm. It is a set piece on a
-// tile of floor, not solid and not part of the tile map, as a terminal is. What the base does about
-// an alarm that is raised is a later feature: here it is raised, announced, and drawn.
+// Alarm is a call point of the base: a button on a wall, which a scientist on the tile of floor in
+// front of it presses to raise the alarm. It is a set piece, not solid and not part of the tile map,
+// as a terminal is. What the base does about an alarm that is raised is a later feature: here it is
+// raised, announced, drawn, and heard.
 type Alarm struct {
-	// Tile is the tile the alarm was placed on, and Position the middle of it.
+	// Tile is the tile of floor the alarm was placed on, and Position the middle of it, which is
+	// where a scientist stands to press it and what reach is measured to.
 	Tile     maps.Tile
 	Position math.Vector
+
+	// Wall is the side of the tile whose wall the button is on, and Button the point on the face of
+	// that wall where it is, which is where it is drawn and sounds from.
+	Wall   maps.TileSide
+	Button math.Vector
 
 	// Raised is true from when a scientist raised it until it is reset (ResetAlarms).
 	Raised bool
@@ -24,16 +32,35 @@ type AlarmRaisedEvent struct {
 	Tile maps.Tile
 }
 
-// AddAlarm places an alarm on a tile of floor. It returns a problem, and changes nothing, if the
-// tile is not floor or has a set piece on it already.
+// alarmButtonReach is how far the button of an alarm is from the middle of its tile: to the face of
+// the wall, which stands in from the edge of the tile by its inset and half its thickness.
+const alarmButtonReach = float32(constants.TileSize/2 - constants.WallInset - constants.WallHalfThickness)
+
+// AddAlarm places an alarm on a tile of floor, as a button on the first wall of the tile, in the
+// order of maps.TileSides. It returns a problem, and changes nothing, if the tile is not floor, has
+// a set piece on it already, or has no wall to put the button on.
 func (w *World) AddAlarm(tile maps.Tile) error {
 	if err := w.checkSetPiece("alarm", tile); err != nil {
 		return err
 	}
 
-	w.alarms = append(w.alarms, Alarm{Tile: tile, Position: maps.TileCenter(tile.Row, tile.Col)})
+	for _, side := range maps.TileSides {
+		if !w.TileMap.HasWall(tile.Row, tile.Col, side) {
+			continue
+		}
 
-	return nil
+		position := maps.TileCenter(tile.Row, tile.Col)
+		w.alarms = append(w.alarms, Alarm{
+			Tile:     tile,
+			Position: position,
+			Wall:     side,
+			Button:   position.Add(side.Direction().Muls(alarmButtonReach)),
+		})
+
+		return nil
+	}
+
+	return FixtureProblem{Name: "alarm", Tile: tile, Reason: "no wall is beside the tile to put the button on"}
 }
 
 // Alarms returns the alarms, in the order they were added.

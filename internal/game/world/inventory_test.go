@@ -346,7 +346,7 @@ func TestAnInventoryIsPlacesAndNotAStack(t *testing.T) {
 	player, inventory := carrier(t, ctx)
 	first, _ := CreateCarriedObject(ctx, ObjectCase, player)
 	second, _ := CreateCarriedObject(ctx, ObjectCharge, player)
-	third, _ := CreateCarriedObject(ctx, ObjectBeacon, player)
+	third, _ := CreateCarriedObject(ctx, ObjectCanister, player)
 	assert.Equal(t, []entity.Entity{first, second, third}, inventory.Items())
 
 	require.True(t, DropObject(ctx, player, second))

@@ -197,7 +197,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	require.True(t, g.ctx.StockAt(tile, world.ObjectCase, 1))
 	require.True(t, g.ctx.StockAt(tile, world.ObjectCharge, 2))
-	_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectBeacon, g.player)
+	_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectCanister, g.player)
 	require.True(t, ok)
 	_, ok = world.CreateCarriedObject(g.ctx.World, world.ObjectKeycard, g.player)
 	require.True(t, ok)
@@ -211,7 +211,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 	require.True(t, ok)
 	g.click(g.pointOnSlot(1))
 	assert.Equal(t, []string{"", "", "Charge", "", "", "", "", ""}, g.slots())
-	assert.Equal(t, []string{"Beacon", "Keycard", "Case"}, g.carried())
+	assert.Equal(t, []string{"Canister", "Keycard", "Case"}, g.carried())
 	assert.Positive(t, cooldown.CooldownTimer, "choosing a slot is an interaction like any other")
 	assert.True(t, g.ctx.SlotPanel.Open(), "the panel stays up through the cooldown")
 
@@ -230,7 +230,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 
 	g.tap(glfw.KeyEnter)
 	assert.Equal(t, []string{"", "", "Charge", "Case", "", "", "", ""}, g.slots(), "the last carried went in the fourth slot")
-	assert.Equal(t, []string{"Beacon", "Keycard"}, g.carried())
+	assert.Equal(t, []string{"Canister", "Keycard"}, g.carried())
 	assert.Empty(t, g.ctx.SlotPanel.Notice)
 
 	// Enter on a filled slot takes it out
@@ -246,7 +246,7 @@ func TestLockerPanelChoosesASlotWithTheMouseAndTheKeys(t *testing.T) {
 	g.ctx.SlotPanel.Slot = 2
 	g.tap(glfw.KeyEnter)
 	assert.Equal(t, []string{"", "", "", "Case", "", "", "", ""}, g.slots())
-	assert.Equal(t, []string{"Beacon", "Keycard", "Charge"}, g.carried(), "what is taken out goes in the first place that is empty, and the others stay where they were")
+	assert.Equal(t, []string{"Canister", "Keycard", "Charge"}, g.carried(), "what is taken out goes in the first place that is empty, and the others stay where they were")
 }
 
 // What the panel puts in a full slot, or takes out with no room to carry it, is refused by the
@@ -264,7 +264,7 @@ func TestLockerPanelSaysWhyItWasRefused(t *testing.T) {
 	assert.Equal(t, "Nothing carried to put in.", g.ctx.SlotPanel.Notice, "slot 2 is empty and nothing is carried")
 
 	for range g.ctx.Tuning.Body.InventoryCapacity {
-		_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectBeacon, g.player)
+		_, ok := world.CreateCarriedObject(g.ctx.World, world.ObjectCanister, g.player)
 		require.True(t, ok)
 	}
 

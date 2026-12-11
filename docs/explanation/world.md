@@ -94,10 +94,7 @@ The things, what makes each, and the components each carries are a table in
 - **An object is a thing of the world that is neither part of the base nor a scientist**,
   and that a scientist can carry, but for the crate. What sort it is, is its
   `ObjectComponent.Kind`. There are seven (the suit is [below](#the-rover)), of which the crate is large: the explosive charge (`ObjectCharge`), which breaches a wall
-  ([below](#charges)), and the beacon (`ObjectBeacon`), which does nothing in the world and
-  hums louder and higher as the view nears it ([audio.md](./audio.md)). The beacon is
-  placed in the default map and has no editor tool. The other three have a tool and are
-  taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
+  ([below](#charges)), and three more that have a tool and are taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
   `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: the scientist's
   and the freight handler's); and the keycard (`ObjectKeycard`), whose
@@ -655,8 +652,9 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   `level.defaultVents`: the gallery with the mess hall, the store with the workshop, the wardroom
   with the last cabin, the ward with the greenhouse, the greenhouse with the reactor, and the
   hangar with the concourse ([rooms.md](./rooms.md#vents)).
-- **Three alarms** stand in the open: in the hub, in the mess hall, and in the concourse west of the
-  receiving locker (`defaultAlarms`), so that a wary npc of any sector has one near
+- **Three alarms** are buttons on walls clear of the doors: the south walls of the hub and the mess
+  hall, and the north wall of the concourse west of the receiving locker (`defaultAlarms`), so that a
+  wary npc of any sector has one near
   ([interaction.md](./interaction.md)).
 - **The player starts in the hub with a patient beside them.** There are thirty-three npcs, and
   with the player and the patient thirty-five scientists, two of them infected, so the game is

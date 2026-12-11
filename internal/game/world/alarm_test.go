@@ -8,8 +8,29 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// alarmTile is a tile of room B of the test map.
-var alarmTile = maps.Tile{Row: 4, Col: 9}
+// alarmTile is a tile of room B of the test map, against its east wall.
+var alarmTile = maps.Tile{Row: 4, Col: 10}
+
+func TestAnAlarmIsAButtonOnTheWallOfItsTile(t *testing.T) {
+	ctx := newTestScene().ctx
+
+	middle := maps.Tile{Row: 3, Col: 8}
+	var problem FixtureProblem
+	require.ErrorAs(t, ctx.AddAlarm(middle), &problem, "in the middle of room B, with no wall beside it")
+	assert.Contains(t, problem.Reason, "no wall")
+
+	require.NoError(t, ctx.AddAlarm(alarmTile))
+	alarm := ctx.Alarms()[0]
+	center := maps.TileCenter(alarmTile.Row, alarmTile.Col)
+	assert.Equal(t, maps.EastSide, alarm.Wall)
+	assert.Equal(t, center, alarm.Position, "where a scientist stands to press it")
+	assert.InDelta(t, center.Y, alarm.Button.Y, 1e-4)
+	assert.InDelta(t, center.X+29, alarm.Button.X, 1e-4, "on the face of the wall")
+
+	// Where two walls meet, the first side in the order of the sides: north before east
+	require.NoError(t, ctx.AddAlarm(maps.Tile{Row: 1, Col: 10}))
+	assert.Equal(t, maps.NorthSide, ctx.Alarms()[1].Wall)
+}
 
 func TestAnAlarmGoesOnFreeFloorOnceAndNotOnAnotherSetPiece(t *testing.T) {
 	ctx := newTestScene().ctx
