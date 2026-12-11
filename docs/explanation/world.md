@@ -431,6 +431,16 @@ in the bays of the garage ([the default level](#the-default-level)).
   rover is never left with a driver who is an npc). The body that is left may have fallen:
   a player who has died can move on. **Distance is not asked**: whoever offers the switch
   asks it (`Interactable`, [interaction.md](./interaction.md)).
+- **A player whose body falls is moved into the nearest infected body that is up**, in the
+  update it falls in (`world.NewPossessionSystem`, `possession_system.go`), in the game and in
+  the simulator. Fallen, having run out of health, is the only way a body stops acting.
+  `world.Successor` picks it: of the scientists the player could move into (`CanPossess`),
+  the nearest in a straight line from body to body, and of those as near, the lowest id, so
+  that the choice does not depend on the order the scientists are walked in. The switch is
+  `Possess`, so it is announced as any other, and the camera and the menu follow it
+  ([client.md](./client.md)). A driver who dies is moved once the rover has let them out,
+  in the update after at the latest. With no infected body up, the player stays where they
+  fell, and the game is lost ([the objective](#the-objective)).
 - **Only infected bodies can be entered**, so the body that is left can be returned to only
   if it is infected: `level.Populate` infects the player, who is patient zero. `world.CreatePlayer` does not infect; a test that wants a
   player who can be gone back to infects it.
@@ -552,8 +562,9 @@ in the bays of the garage ([the default level](#the-default-level)).
   hosts when it is asked and kept nowhere. It is **won** when no living scientist is
   uninfected and the player controls a body that is infected and up. It is **lost** when no
   scientist that is up is infected: the player can only move into an infected body, so
-  they have none. A game is **playing** otherwise, which includes one whose player has
-  fallen while another infected scientist is up, since they can move into it. Poison
+  they have none. A game is **playing** otherwise. A player who has fallen while another
+  infected scientist is up is moved into it before the outcome is asked
+  ([the controlled body](#the-controlled-body)), so the outcome is of that body. Poison
   that is still in the air when the last infected body falls is not counted: nothing
   can be switched to it. A world with no scientist at all has no host to infect and is won
   as soon as it is asked; a world with no player is never won, since nobody controls a body.
@@ -890,7 +901,9 @@ so a system added there runs in both. In order:
    leaves it. The next update turns it into velocity.
 14. The motes, last: they are carried by the air as decompression left it, and the
     scientists that poison reached are infected ([above](#motes)).
-15. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
+15. A player whose body has fallen is moved into the nearest infected body that is up
+    ([the controlled body](#the-controlled-body)), after everything that hurts.
+16. The outcome, after everything that infects or hurts: `GameWon` or `GameLost` is announced
     in the update the game ends in, once ([the objective](#the-objective)).
 
 Controllers run after physics and before doors and npcs so that both react in the same

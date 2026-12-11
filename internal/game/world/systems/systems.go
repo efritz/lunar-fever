@@ -67,6 +67,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// body is.
 	manager.Add(world.NewMotesSystem(ctx), 0)
 
+	// After everything that hurts a scientist, and before the outcome, so that a player whose
+	// body fell in this update is in another by the time the outcome is asked.
+	manager.Add(world.NewPossessionSystem(ctx), 0)
+
 	// Last, so that the outcome is of the world as the update leaves it, and announced in the
 	// update that makes it so.
 	manager.Add(world.NewOutcomeSystem(ctx), 0)

@@ -77,7 +77,7 @@ func TestTheGameGoesOnWhenTheControlledBodyDiesAndAnotherInfectedBodyIsUp(t *tes
 
 	world.Damage(ctx, player, 1000)
 	scene.Run(1000)
-	assert.Zero(t, scene.won+scene.lost, "another infected body is up, which the player can move into")
+	assert.Zero(t, scene.won+scene.lost, "another infected body is up, which the player is moved into")
 }
 
 func TestAWorldWithNoScientistIsWonWhenItStarts(t *testing.T) {
@@ -86,4 +86,29 @@ func TestAWorldWithNoScientistIsWonWhenItStarts(t *testing.T) {
 	scene.Run(constants.StepMs)
 	assert.Equal(t, 1, scene.won)
 	assert.Zero(t, scene.lost)
+}
+
+// The player's body dies while every system runs: the player is moved into the nearest
+// infected body that is up in the same update, and not into a nearer one that is not
+// infected, and the game goes on.
+func TestTheControlledBodyThatDiesIsLeftForTheNearestInfectedBody(t *testing.T) {
+	scene := newOutcomeScene()
+	ctx := scene.World
+	player := world.CreatePlayer(ctx, maps.TileCenter(1, 1))
+	require.True(t, world.Infect(ctx, player))
+	scene.AddNpc(maps.TileCenter(2, 1))
+	near := scene.AddNpc(maps.TileCenter(3, 3))
+	require.True(t, world.Infect(ctx, near.Entity))
+	far := scene.AddNpc(maps.TileCenter(6, 6))
+	require.True(t, world.Infect(ctx, far.Entity))
+
+	scene.Run(1000)
+	world.Damage(ctx, player, 1000)
+	scene.Run(constants.StepMs)
+
+	controlled, ok := ctx.Controlled()
+	require.True(t, ok)
+	assert.Equal(t, near.Entity, controlled)
+	assert.Equal(t, world.Playing, ctx.Outcome())
+	assert.Zero(t, scene.won+scene.lost)
 }

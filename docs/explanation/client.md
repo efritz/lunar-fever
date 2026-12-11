@@ -246,8 +246,8 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
 - **What follows the player is found through `PlayerCollection` on every update and frame**,
   and not kept: the controls, the HUDs, the prompt, and the centering key read the body the
   player is now. A switch of bodies ([world.md](./world.md#the-controlled-body)) therefore
-  needs nothing of them but the menu, which the interaction system closes when it does the
-  choice, and nothing of the cooldown, which the world sets and counts
+  needs nothing of them but the menu, which the interaction system closes when it hears
+  `EntityPossessed` (the switch the world makes of itself when the body falls included), and nothing of the cooldown, which the world sets and counts
   ([interaction.md](./interaction.md)). A body that was left is an npc and is drawn as one,
   with a health bar and a badge.
 - **The ring around a body the player can switch to** (`render/switch_marker_render_system.go`)

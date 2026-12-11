@@ -59,9 +59,9 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	g.EntityDied.Subscribe(func(e world.EntityDeathEvent) { deaths = append(deaths, e.Entity) })
 
 	player := g.PlayerCollection.Entities()[0]
-	npc := g.NpcCollection.Entities()[0]
+	walker := g.NpcCollection.Entities()[0]
 	playerPhysics, _ := g.PhysicsComponentManager.GetComponent(player)
-	npcPhysics, _ := g.PhysicsComponentManager.GetComponent(npc)
+	npcPhysics, _ := g.PhysicsComponentManager.GetComponent(walker)
 	health, _ := g.HealthComponentManager.GetComponent(player)
 	interaction, _ := g.InteractionComponentManager.GetComponent(player)
 
@@ -159,16 +159,11 @@ func TestPlayerDiesInARunningGame(t *testing.T) {
 	assert.Len(t, deaths, 1, "a body that is hit again does not die again")
 	assert.Same(t, fallen, playerPhysics.Body)
 
-	// A click sends the infected npcs to the far side of the room, and the body is in its way
-	world.Infect(g.World, npc)
+	// The npc is sent to the far side of the room, and the body is in its way. It is not
+	// infected, or the player would be moved into it (world.NewPossessionSystem)
 	target := math.Vector{X: 650, Y: lying.Center().Y}
 	npcPhysics.Body.Position.Y = target.Y
-	// in the window, where the camera that follows the body shows it
-	view := g.Camera.Bounds()
-	g.Mouse.OnPositionChange(float64(target.X-view.Min.X), float64(target.Y-view.Min.Y))
-	g.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Press)
-	update(1)
-	g.Mouse.OnButtonChange(glfw.MouseButtonLeft, glfw.Release)
+	npc.SendTo(g.World, target)
 
 	farthestFromLine := float32(0)
 	for range 1800 {

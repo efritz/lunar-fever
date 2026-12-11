@@ -36,7 +36,7 @@ func (o Outcome) String() string {
 //     air is not counted.
 //   - A world with no living scientist that is not infected, and with a living infected body
 //     that is the player's, is won. If the player's body has fallen but another infected
-//     scientist is up, the game goes on: the player can move into it (Possess).
+//     scientist is up, the game goes on: the possession system moves the player into it.
 //   - Anything else is being played.
 func (w *World) Outcome() Outcome {
 	hosts := w.Hosts()

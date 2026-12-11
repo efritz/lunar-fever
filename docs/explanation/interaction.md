@@ -205,7 +205,8 @@ the entry that offers it; to add a choice to a kind, add it to the entry's `choi
   (`world.InteractionCooldownSystem`, which `systems.Add` runs before the controllers), for
   every scientist with an `InteractionComponent`, in the simulator as in the game. It also
   clears `Interacting`, so a reach lasts the update after it is made.
-- The menu closes without a choice when the player dies, when what it was opened on is no
+- The menu closes without a choice when the player dies, when the player is moved into
+  another body (`EntityPossessed`, which the world announces of itself when the body falls), when what it was opened on is no
   longer the nearest thing in reach, and when the game loses the focus to another view.
 - While it is open the player stands and faces what it is open on
   (`controls/player_movement_system.go`): the mouse is choosing, and the keys would walk

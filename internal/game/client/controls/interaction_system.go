@@ -35,6 +35,13 @@ func NewInteractionSystem(ctx *client.GameContext) system.System {
 
 const interactionKey = glfw.KeyE
 
+// Init closes the menu when the player moves into another body, which the world can do of
+// itself when the body the player held falls (world.NewPossessionSystem): what the menu was
+// opened on was in the reach of the body that was left.
+func (s *interactionSystem) Init() {
+	s.EntityPossessed.Subscribe(func(world.EntityPossessedEvent) { s.InteractionMenu.Close() })
+}
+
 func (s *interactionSystem) Process(_ int64) {
 	for _, player := range s.PlayerCollection.Entities() {
 		if !s.InteractionComponentManager.HasComponent(player) {
