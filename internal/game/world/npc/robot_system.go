@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -82,6 +83,11 @@ func (s *robotSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// A robot that is calm again is sent on to the stop it was at, which it was taken away from
+		if fled {
+			routine.Begun = false
+		}
+
 		// A robot that fled on its way to a room gives that room up for the round: its way there
 		// went by the body, which would only have it flee again. One that fled the body in the room
 		// it sweeps, and has it there still, leaves the room to it until later in the round: going
@@ -92,7 +98,7 @@ func (s *robotSystem) Process(elapsedMs int64) {
 			s.drop(robot, routine, path)
 		}
 
-		s.clean(robot, routine, path, physicsComponent.Body.Position, elapsedMs)
+		s.clean(e, robot, routine, path, physicsComponent.Body.Position, elapsedMs)
 	}
 }
 
@@ -213,7 +219,7 @@ func (s *robotSystem) wreck(e entity.Entity, robot *world.RobotComponent, routin
 }
 
 // clean takes one robot through an update of its cleaning.
-func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector, elapsedMs int64) {
+func (s *robotSystem) clean(e entity.Entity, robot *world.RobotComponent, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector, elapsedMs int64) {
 	// A room that a breach has merged into another is gone
 	if robot.Room != rooms.Outside {
 		if _, ok := s.Rooms.Room(robot.Room); !ok {
@@ -223,6 +229,7 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 
 	switch {
 	case robot.Room != rooms.Outside && robot.Sweeping:
+		s.skipBlocked(e, robot, routine, path, position)
 		if routine.Own == nil || routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
 			return
 		}
@@ -252,6 +259,65 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 
 	s.next(robot, routine, path, position)
 }
+
+// skipBlocked has a robot that sweeps go on past the stops of its sweep, from the one it is at, that
+// it cannot get to now, to the next in the order of the snake that it can: a stop with a body standing
+// on it (occupied), the stop it has got no nearer to for Tuning.Robot.SkipStuckMs, and one whose walk
+// ended short of it, where the routine system would send it again and again. A tile it leaves out is
+// swept the next time the room is. It goes on round the body or across the room by the walk to the
+// next stop, as the routine's walk takes it to any.
+func (s *robotSystem) skipBlocked(e entity.Entity, robot *world.RobotComponent, routine *world.RoutineComponent, path *PathfindingComponent, position math.Vector) {
+	if routine.Own == nil {
+		return
+	}
+
+	// Only the stop it was sent to can it have been stuck on the way to, or fallen short of
+	first := true
+	for routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
+		stop := routine.Own.StopAt(routine.Cursor)
+		middle := maps.TileCenter(stop.Tile.Row, stop.Tile.Col)
+
+		blocked := s.occupied(e, middle)
+		if first && routine.Begun {
+			sent := path.Target == &routine.Target
+			blocked = blocked ||
+				(sent && path.StuckMs >= s.Tuning.Robot.SkipStuckMs) ||
+				(path.Target == nil && position.Sub(middle).Len() > s.Tuning.Routines.AtStopRadius)
+		}
+		if !blocked {
+			return
+		}
+
+		if path.Target == &routine.Target {
+			path.Target = nil
+		}
+		routine.Next(routine.Own)
+		first = false
+	}
+}
+
+// occupied returns true if a body other than a robot's own stands at rest on the middle of a tile,
+// near enough that the robot cannot come to it: a scientist, up or fallen, or another robot.
+func (s *robotSystem) occupied(self entity.Entity, middle math.Vector) bool {
+	for _, collection := range [...][]entity.Entity{s.ScientistCollection.Entities(), s.RobotCollection.Entities()} {
+		for _, other := range collection {
+			if other == self {
+				continue
+			}
+
+			body, ok := s.PhysicsComponentManager.GetComponent(other)
+			if ok && !body.CollisionsDisabled && body.Body.LinearVelocity.Len() < constants.RestingSpeed && body.Body.Position.Sub(middle).Len() < occupiedReach {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// occupiedReach is how near the middle of a tile the middle of a body at rest is to be on it, in
+// units: near enough that a robot's body cannot come to the middle past it.
+const occupiedReach = constants.AgentRadius + constants.RobotApothem
 
 // controlledIn returns true if the body the player controls is up and in a room.
 func (s *robotSystem) controlledIn(room rooms.ID) bool {

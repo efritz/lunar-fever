@@ -31,13 +31,18 @@ type RobotTuning struct {
 	// next (PathfindingComponent.Through), in units: near enough that it goes over every tile and
 	// turns at the end of a lane and not before.
 	PassRadius float32
+
+	// SkipStuckMs is how long a robot that sweeps goes without getting nearer the tile it is going to
+	// before it leaves the tile out and goes on to the next (npc.robotSystem.skipBlocked).
+	SkipStuckMs int64
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
 // minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
 // tiles from it, takes up the motes within six units of its body, and has half the health of a
 // scientist, so that two blows of the rover flat out wreck it; one that gets no further for a second
-// and a half is cornered. It passes within twelve units of the middle of each tile of its sweep.
+// and a half is cornered. It passes within twelve units of the middle of each tile of its sweep, and leaves out
+// one it has got no nearer to in a second.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,
@@ -52,6 +57,7 @@ func DefaultRobotTuning() RobotTuning {
 
 		CorneredMs: 1500,
 
-		PassRadius: 12,
+		PassRadius:  12,
+		SkipStuckMs: 1000,
 	}
 }

@@ -871,7 +871,12 @@ only a schedule reads. A routine holds phases or stops and not both.
   the lane too. **It goes through each stop and does not stop at it**: its path is `Through`
   ([navigation.md](./navigation.md)), so it does not slow for a stop and has reached it within
   `Tuning.Robot.PassRadius` (12) of its middle, where an npc slows over 80 units and has arrived
-  within 30. When it has taken as many steps as the sweep has, the room is cleaned
+  within 30. **It leaves out a tile it cannot get to now and goes on to the next of the snake**
+  (`skipBlocked`), rather than being sent to it again and again: a tile a body stands on at rest (a
+  scientist, up or fallen, or another robot, within `AgentRadius` and `RobotApothem` of its middle),
+  the tile it has got no nearer to for `Tuning.Robot.SkipStuckMs` (a second), and one its walk ended
+  short of. It goes on past as many as are so, and a tile left out is swept the next time the room is.
+  A robot that is calm after fleeing is sent on to the tile it was at, which is not left out for it. When it has taken as many steps as the sweep has, the room is cleaned
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.
