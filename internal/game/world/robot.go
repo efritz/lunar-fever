@@ -127,7 +127,7 @@ func (w *World) IsAirLockRoom(room rooms.ID) bool {
 }
 
 // sweepDwellMs is how long a robot stands at a stop of its sweep: not at all, since a stop is
-// only the end of a straight stretch of floor it cleans on its way.
+// only a tile of floor it cleans on its way.
 const sweepDwellMs = 0
 
 // Sweep returns the routine that cleans a room as one snake over its tiles, from where a robot is:
@@ -138,11 +138,11 @@ const sweepDwellMs = 0
 // the first of top left, top right, bottom left, bottom right), and the lanes are taken from that
 // side, each the other way from the last that had a tile.
 //
-// A stop is put at each end of each straight stretch of a lane: the tiles of the lane side by side
-// with no wall between them. A tile that does not hold an item, or a wall across the lane, ends a
-// stretch, and the snake goes on with the next tile of the lane that does, which the routine's walk
-// takes the robot round to; so the robot does not slow at each tile, and goes round only what is in
-// its way. It returns false for a room with no such tile.
+// A stop is put on every tile of the snake, so that the robot is walked from tile to tile and covers
+// each, and does not cut across a corner of the snake that a walk between the ends of its lanes would
+// (PathfindingComponent.Through has it go through each stop without slowing). A tile that does not
+// hold an item is left out, and the routine's walk takes the robot round it to the next. It returns
+// false for a room with no such tile.
 func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
 	in := func(row, col int) bool {
 		return ctx.Rooms.At(row, col) == room && ctx.TileMap.CanHoldItem(row, col)
@@ -189,16 +189,10 @@ func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
 	// A lane is a column or a row, and along is the way through it; across is from lane to lane
 	byColumns := maxCol-minCol >= maxRow-minRow
 	lanes, length := maxCol-minCol+1, maxRow-minRow+1
-	laneStep, alongStep, alongSide := colStep, rowStep, maps.SouthSide
+	laneStep, alongStep := colStep, rowStep
 	if !byColumns {
 		lanes, length = length, lanes
-		laneStep, alongStep, alongSide = rowStep, colStep, maps.EastSide
-	}
-	if alongStep < 0 {
-		alongSide = maps.NorthSide
-		if !byColumns {
-			alongSide = maps.WestSide
-		}
+		laneStep, alongStep = rowStep, colStep
 	}
 
 	// tile returns the row and column of a place along a lane
@@ -218,74 +212,24 @@ func Sweep(ctx *World, room rooms.ID, from math.Vector) (Routine, bool) {
 	forward := true
 	for lane := range lanes {
 		had := false
-		var first, last maps.Tile
-		open := false
-
-		flush := func() {
-			if !open {
-				return
-			}
-
-			routine.Steps = append(routine.Steps, stop(first.Row, first.Col))
-			if last != first {
-				routine.Steps = append(routine.Steps, stop(last.Row, last.Col))
-			}
-			open = false
-		}
-
 		for i := range length {
 			along := i
 			if !forward {
 				along = length - 1 - i
 			}
 
-			row, col := tile(lane, along)
-			if !in(row, col) {
-				flush()
-				continue
+			if row, col := tile(lane, along); in(row, col) {
+				routine.Steps = append(routine.Steps, stop(row, col))
+				had = true
 			}
-
-			// The side of the last tile toward this one, the way the lane is walked now
-			side := alongSide
-			if !forward {
-				side = opposite(alongSide)
-			}
-			if open && joined(ctx, last, side) {
-				last = maps.Tile{Row: row, Col: col}
-				continue
-			}
-
-			flush()
-			first, last, open, had = maps.Tile{Row: row, Col: col}, maps.Tile{Row: row, Col: col}, true, true
 		}
 
-		flush()
 		if had {
 			forward = !forward
 		}
 	}
 
 	return routine, true
-}
-
-// joined returns true if a body walks straight on from a tile to its neighbor on a side: no wall,
-// door, or wall of a fixture stands between them.
-func joined(ctx *World, from maps.Tile, side maps.TileSide) bool {
-	return !ctx.TileMap.HasBarrier(from.Row, from.Col, side) && ctx.TileMap.CanStep(from.Row, from.Col, side)
-}
-
-// opposite returns the side of a tile across from a side.
-func opposite(side maps.TileSide) maps.TileSide {
-	switch side {
-	case maps.NorthSide:
-		return maps.SouthSide
-	case maps.SouthSide:
-		return maps.NorthSide
-	case maps.WestSide:
-		return maps.EastSide
-	default:
-		return maps.WestSide
-	}
 }
 
 // NearestTile returns the tile of a room nearest a point that holds an item, which is where a

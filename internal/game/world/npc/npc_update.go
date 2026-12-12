@@ -300,8 +300,8 @@ func (u *npcUpdate) approachVelocity(waypoint math.Vector) math.Vector {
 	speed := steering.DesiredSpeed
 
 	if len(u.path.Waypoints) == 1 {
-		// Slow down on the way in to the target
-		if distance := toWaypoint.Len(); distance < steering.SlowingRadius {
+		// Slow down on the way in to the target, unless it is one to go through
+		if distance := toWaypoint.Len(); distance < steering.SlowingRadius && (!u.path.Through || u.steppingAside) {
 			speed *= distance / steering.SlowingRadius
 		}
 	} else if distance := toWaypoint.Len(); distance < steering.CornerRadius {
@@ -473,8 +473,11 @@ func (u *npcUpdate) checkArrival(waypoint math.Vector) {
 	}
 
 	radius := u.s.Tuning.Steering.ArrivalRadius
-	if u.steppingAside {
+	switch {
+	case u.steppingAside:
 		radius = u.s.Tuning.StepAside.ArrivalRadius
+	case u.path.Through:
+		radius = u.s.Tuning.Robot.PassRadius
 	}
 	arrived := waypoint.Sub(u.body.Position).Len() < radius
 

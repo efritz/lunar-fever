@@ -23,6 +23,12 @@ type PathfindingComponent struct {
 	Waypoints []math.Vector
 	Behavior  Behavior
 
+	// Through is true for a body that goes through its target on its way to the next, as a robot
+	// does the tiles of its sweep: it does not slow for the target, and has reached it once it is
+	// within Tuning.Robot.PassRadius of it, so that it goes over each and turns at each, and does
+	// not cut a corner of the way it was given.
+	Through bool
+
 	// Patience is how long in milliseconds the npc stays stopped by another body before it
 	// counts as blocked. Zero means the default of the tuning (patience.default_ms).
 	Patience int64

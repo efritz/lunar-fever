@@ -865,10 +865,13 @@ only a schedule reads. A routine holds phases or stops and not both.
   taller than it is wide, so that the snake steps along the long side. It begins at the corner of the
   room's bounds nearest where the robot is (of two as near, the first of top left, top right, bottom
   left, bottom right), and each lane is gone the other way from the last that had a tile. A stop
-  ("sweep", no dwell) is put at each end of each straight stretch of a lane, tiles side by side with no
-  wall between them, so the robot does not slow at every tile: a tile under a fixture, a tile of
-  another room, or a wall across the lane ends a stretch, and the snake goes on with the next tile of
-  the lane that is the room's, which the routine's walk takes it round to. When it has taken as many steps as the sweep has, the room is cleaned
+  ("sweep", no dwell) is put on every tile of the snake, so the robot is walked from tile to tile and
+  does not cut a corner of the snake: a tile under a fixture or of another room is left out, and the
+  routine's walk takes it round to the next tile of the lane that is the room's, past a wall across
+  the lane too. **It goes through each stop and does not stop at it**: its path is `Through`
+  ([navigation.md](./navigation.md)), so it does not slow for a stop and has reached it within
+  `Tuning.Robot.PassRadius` (12) of its middle, where an npc slows over 80 units and has arrived
+  within 30. When it has taken as many steps as the sweep has, the room is cleaned
   (`RobotComponent.Cleaned`); when no room is left the round is over and the next begins. A room it
   has not got into in `Tuning.Robot.TravelGiveUpMs` (a minute) is given up for the round, and one a
   breach merged into another is let go.
@@ -883,8 +886,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   keeps the lower id, so it is the section of whichever robot had that room; the section of a wrecked
   robot is not taken up by another and stays unswept.
 - **A robot cleans as it goes**: it takes up the dust and poison within `Tuning.Robot.CleanReach` of
-  it wherever it is ([motes](#motes)), and stirs none out of its way. It turns at the end of a lane short of the
-  stop, so the ends of the lanes are left.
+  it wherever it is ([motes](#motes)), and stirs none out of its way. It goes to within twelve units of the
+  middle of the tile at the end of a lane before it turns, so with its `CleanReach` of 22 a little at
+  the wall is left.
 - **Being blocked is the npcs' rule**: a body in a lane has it step round and go on
   (`BehaviorReroute`), and a stop that no walk reaches is given up by the routine system
   ([routines](#routines)). The console's `send` breaks its loop as it does an npc's, and it goes on from
@@ -1251,13 +1255,17 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **A robot cleans by keeping a routine of its own.** The sweep of a room is data, a routine of stops
   given as `RoutineComponent.Own` as the auto-pilot is, so the routine system sends, retries, and gives
   up its stops, and the movement system re-routes it when it is blocked. What is the robot's own is
-  only the plan of the sweep and the choice of the next room. It costs that a robot turns at the end of
-  a run within `Tuning.Routines.AtStopRadius` of its stop, short of the wall.
-- **The sweep is a snake over the tiles, lane after lane, with a stop only at the ends of a stretch.**
-  The owner found the order of the sweep odd (2026-12-11), which took the run whose end was nearest the
-  last next and so jumped between runs, and asked for a boustrophedon over the tiles of the room
-  (down a column, over, and up the next). Chosen over a stop at every tile, which is the snake drawn
-  out dot by dot but has the robot slow at each, since a body slows as it comes to its stop. The lanes
+  only the plan of the sweep, the choice of the next room, and that its path goes through its stops
+  (`PathfindingComponent.Through`).
+- **The sweep is a snake over the tiles, lane after lane, with a stop on every tile that is gone
+  through.** The owner found the order of the sweep odd (2026-12-11), which took the run whose end was
+  nearest the last next and so jumped between runs, and asked for a boustrophedon over the tiles of the
+  room (down a column, over, and up the next), drawn dot by dot. A stop only at the ends of a stretch
+  was tried first, so that the robot would not slow at each tile; the walk between the ends of two
+  lanes is planned as any walk is, pulled taut on the mesh, and with the early arrival of an npc it cut
+  the corners of the snake (the owner, 2026-12-11). So every tile is a stop, and the robot goes through
+  each (`Through`) rather than the plan of a walk being changed for it: the paths of the npcs are as
+  they were. The lanes
   go across the short side, as in the owner's picture of a wide room swept down its columns. It costs
   that a lane broken by a fixture or a wall is walked round to its next tile, wherever that is, and
   more turns in a long room than lanes along its length would take.

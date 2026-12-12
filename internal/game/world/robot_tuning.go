@@ -26,13 +26,18 @@ type RobotTuning struct {
 	// CorneredMs is how long a fleeing robot goes without getting further from the body it flees
 	// before it is cornered, and calm where it is.
 	CorneredMs int64
+
+	// PassRadius is how near the middle of a tile of its sweep a robot goes before it turns for the
+	// next (PathfindingComponent.Through), in units: near enough that it goes over every tile and
+	// turns at the end of a lane and not before.
+	PassRadius float32
 }
 
 // DefaultRobotTuning returns the numbers as they were tuned by hand: a room not got into in a
 // minute is given up, and a robot flees the controlled body three tiles off, at a walk, until it is five
 // tiles from it, takes up the motes within six units of its body, and has half the health of a
 // scientist, so that two blows of the rover flat out wreck it; one that gets no further for a second
-// and a half is cornered.
+// and a half is cornered. It passes within twelve units of the middle of each tile of its sweep.
 func DefaultRobotTuning() RobotTuning {
 	return RobotTuning{
 		TravelGiveUpMs: 60_000,
@@ -46,5 +51,7 @@ func DefaultRobotTuning() RobotTuning {
 		MaxHealth: 50,
 
 		CorneredMs: 1500,
+
+		PassRadius: 12,
 	}
 }

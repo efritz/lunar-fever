@@ -112,11 +112,11 @@ func RobotScenarios() []Scenario {
 	carrier := Actor{
 		Name: "carrier", Start: maps.TileCenter(8, 8), Scripted: true, Carrier: true,
 		Inputs: []Input{
-			{AtMs: 24000, Target: maps.TileCenter(6, 8)},
-			{AtMs: 24000, Target: maps.TileCenter(4, 8)},
-			{AtMs: 30000, Target: maps.TileCenter(6, 8)},
-			{AtMs: 30000, Target: maps.TileCenter(9, 8)},
-			{AtMs: 30000, Target: maps.TileCenter(11, 10)},
+			{AtMs: 34000, Target: maps.TileCenter(6, 8)},
+			{AtMs: 34000, Target: maps.TileCenter(4, 8)},
+			{AtMs: 40000, Target: maps.TileCenter(6, 8)},
+			{AtMs: 40000, Target: maps.TileCenter(9, 8)},
+			{AtMs: 40000, Target: maps.TileCenter(11, 10)},
 		},
 		Facing: math.Vector{Y: -1},
 	}

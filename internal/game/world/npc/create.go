@@ -93,6 +93,7 @@ func CreateRobot(ctx *world.World, position math.Vector) entity.Entity {
 
 	path := newPathfindingComponent(BehaviorReroute)
 	path.CanEnter = ctx.RobotMayEnter
+	path.Through = true
 	NewComponents(ctx).AddComponent(robot, path)
 
 	ctx.RoutineComponentManager.AddComponent(robot, world.NewRoutineComponent(0))
