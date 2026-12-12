@@ -903,10 +903,11 @@ only a schedule reads. A routine holds phases or stops and not both.
 - **A robot does not go back and forth between fleeing and calm.** One that gets no further from the
   body for `Tuning.Robot.CorneredMs` (a second and a half, by more than four units) is cornered
   (`RobotComponent.Cornered`): it is calm where it is, and flees that body again only once it has been
-  out of `CalmReach` or out of sight. A robot that sweeps leaves out the stops of its sweep within
-  `CalmReach` of the body, as if swept (`passBy`), so it sweeps the rest of the room round a player who
-  stands in it and does not go back to where it would flee. One that fled on its way to a room gives
-  that room up for the round, since its way there went by the body.
+  out of `CalmReach` or out of sight. A robot that fled the body in the room it sweeps, and has
+  the body there still once calm, leaves the room to it until later in the round, and does not pick a
+  room the body is in: a room is swept whole or not at all, and sweeping round a player who stands in
+  it would bring it back to the body. One that fled on its way to a room gives that room up for the
+  round, since its way there went by the body.
 - **A robot can be wrecked.** The rover hurts it as it does a scientist (`roverImpactSystem.touch`), so
   two blows flat out wreck it; the blast of a charge hurts it as it does any body with health
   ([charges](#charges)), so one within about two tiles of the charge is wrecked; and the console's

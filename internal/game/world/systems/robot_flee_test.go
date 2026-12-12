@@ -1,10 +1,10 @@
 package systems_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/worldtest"
 	"github.com/stretchr/testify/assert"
@@ -36,7 +36,8 @@ func TestARobotWithThePlayerFarAwaySweepsAndDoesNotFlee(t *testing.T) {
 
 // The body the player controls stands in room B, two tiles from a robot that is sweeping it. The
 // robot flees it, and is calm within a few seconds: out of its calm reach, or cornered against the
-// east wall of the room. When the body is gone it sweeps the room to the end.
+// east wall of the room. It leaves room B to the body, and when the body is gone it comes back and
+// sweeps the room to the end.
 func TestARobotFleesTheControlledBodyAndGoesOnWhenClear(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
@@ -62,18 +63,25 @@ func TestARobotFleesTheControlledBodyAndGoesOnWhenClear(t *testing.T) {
 	assert.True(t, component.Cornered, "cornered, since it cannot get out of the reach of its calm in room B")
 	assert.Greater(t, robot.Body().Position.Sub(playerBody.Body.Position).Len(), maps.TileCenter(3, 9).Sub(maps.TileCenter(3, 7)).Len(), "further from the body than it was")
 
+	roomB := ctx.Rooms.At(3, 9)
+	assert.NotEqual(t, roomB, component.Room, "it has left room B to the body")
+
 	// The body is taken into the sealed closet, where the robot never sees it
 	playerBody.Body.Position = maps.TileCenter(11, 1)
-	cleaned := map[rooms.ID]bool{}
-	scene.Run(40000, func() {
+	cameBack, finished := false, false
+	scene.Run(120000, func() {
 		require.False(t, component.Fleeing)
-		for _, room := range component.Cleaned {
-			cleaned[room] = true
+		if component.Room == roomB && component.Sweeping {
+			cameBack = true
+		}
+		if cameBack && component.Room != roomB && slices.Contains(component.Cleaned, roomB) {
+			finished = true
 		}
 	})
 
 	assert.False(t, component.Cornered, "it is no longer cornered")
-	assert.True(t, cleaned[ctx.Rooms.At(3, 9)], "and swept room B")
+	assert.True(t, cameBack, "it came back to room B")
+	assert.True(t, finished, "and swept it to the end")
 }
 
 // The player comes up beside a robot that is sweeping room A, so that it flees, and goes away: the
@@ -105,10 +113,10 @@ func TestARobotGoesBackToSweepingWhenThePlayerLeaves(t *testing.T) {
 	assert.Equal(t, ctx.Rooms.At(4, 3), component.Room, "the room it was sweeping")
 }
 
-// The player stands still in the middle of room B while a robot sweeps it. The robot flees once,
-// leaves out the part of the room where it would not be calm, and finishes the room, and does not go
-// back and forth between the player and the edge of its calm.
-func TestARobotSweepsRoundAPlayerWhoStaysAndFleesOnce(t *testing.T) {
+// The player stands still in the middle of room B while a robot sweeps it. The robot flees once and
+// leaves the room to the player: it does not go back and forth between the player and the edge of
+// its calm, does not come back to room B while the player is there, and sweeps other rooms.
+func TestARobotLeavesAPlayerWhoStaysAndFleesOnce(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
 
@@ -117,14 +125,25 @@ func TestARobotSweepsRoundAPlayerWhoStaysAndFleesOnce(t *testing.T) {
 	component, ok := ctx.RobotComponentManager.GetComponent(robot.Entity)
 	require.True(t, ok)
 
-	flights, was := 0, false
-	scene.Run(30000, func() {
+	roomA, roomB := ctx.Rooms.At(4, 3), ctx.Rooms.At(3, 8)
+	flights, was, left, sweptA := 0, false, false, false
+	scene.Run(60000, func() {
 		if component.Fleeing && !was {
 			flights++
 		}
 		was = component.Fleeing
+
+		if component.Room != roomB {
+			left = true
+		} else if left {
+			require.False(t, component.Sweeping, "it does not come back to sweep room B while the player is there")
+		}
+		if slices.Contains(component.Cleaned, roomA) {
+			sweptA = true
+		}
 	})
 
 	assert.LessOrEqual(t, flights, 1, "it fled at most once")
-	assert.Contains(t, component.Cleaned, ctx.Rooms.At(3, 8), "and finished room B")
+	assert.True(t, left, "it left room B")
+	assert.True(t, sweptA, "and swept room A")
 }

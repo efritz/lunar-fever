@@ -83,8 +83,11 @@ func (s *robotSystem) Process(elapsedMs int64) {
 		}
 
 		// A robot that fled on its way to a room gives that room up for the round: its way there
-		// went by the body, which would only have it flee again
-		if fled && robot.Room != rooms.Outside && !robot.Sweeping {
+		// went by the body, which would only have it flee again. One that fled the body in the room
+		// it sweeps, and has it there still, leaves the room to it until later in the round: going
+		// on round it would only bring it back to the body, and a room it cannot sweep whole it
+		// does not sweep at all.
+		if fled && robot.Room != rooms.Outside && (!robot.Sweeping || s.controlledIn(robot.Room)) {
 			robot.Cleaned = append(robot.Cleaned, robot.Room)
 			s.drop(robot, routine, path)
 		}
@@ -220,7 +223,6 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 
 	switch {
 	case robot.Room != rooms.Outside && robot.Sweeping:
-		s.passBy(robot, routine)
 		if routine.Own == nil || routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
 			return
 		}
@@ -251,29 +253,16 @@ func (s *robotSystem) clean(robot *world.RobotComponent, routine *world.RoutineC
 	s.next(robot, routine, path, position)
 }
 
-// passBy has a robot that sweeps leave out the stops of its sweep, from the one it is at, that lie
-// within Tuning.Robot.CalmReach of the body the player controls, as if it had swept them: they are
-// where it would not be calm, so going to them would only have it flee again, and it would go back
-// and forth between the stop and the edge of its calm for as long as the body stood there.
-func (s *robotSystem) passBy(robot *world.RobotComponent, routine *world.RoutineComponent) {
+// controlledIn returns true if the body the player controls is up and in a room.
+func (s *robotSystem) controlledIn(room rooms.ID) bool {
 	controlled, ok := s.Controlled()
-	if !ok || s.Fallen(controlled) || routine.Own == nil {
-		return
+	if !ok || s.Fallen(controlled) {
+		return false
 	}
 
 	body, ok := s.PhysicsComponentManager.GetComponent(controlled)
-	if !ok {
-		return
-	}
 
-	for routine.Taken-robot.TakenAtStart < int64(len(routine.Own.Steps)) {
-		stop := routine.Own.StopAt(routine.Cursor)
-		if maps.TileCenter(stop.Tile.Row, stop.Tile.Col).Sub(body.Body.Position).Len() > s.Tuning.Robot.CalmReach {
-			return
-		}
-
-		routine.Next(routine.Own)
-	}
+	return ok && s.Rooms.AtPoint(body.Body.Position) == room
 }
 
 // robotWaitMs is how long a robot that has no room to go to waits before it looks again, so that
@@ -304,7 +293,8 @@ func (s *robotSystem) next(robot *world.RobotComponent, routine *world.RoutineCo
 	s.give(robot, routine, path, world.Routine{Steps: []world.Step{{Stop: world.Stop{Name: "next room", Tile: tile}}}})
 }
 
-// nearestRoom returns the room a robot goes to next, and the tile of it that it goes to.
+// nearestRoom returns the room a robot goes to next, and the tile of it that it goes to. A room that
+// the body the player controls is in is not one: the robot would only flee it there.
 func (s *robotSystem) nearestRoom(robot *world.RobotComponent, path *PathfindingComponent, position math.Vector) (rooms.ID, maps.Tile, bool) {
 	var (
 		best         rooms.ID
@@ -314,7 +304,7 @@ func (s *robotSystem) nearestRoom(robot *world.RobotComponent, path *Pathfinding
 	)
 
 	for _, room := range s.Rooms.Rooms() {
-		if !slices.Contains(robot.Section, room.ID) || slices.Contains(robot.Cleaned, room.ID) || (path.CanEnter != nil && !path.CanEnter(room.ID)) {
+		if !slices.Contains(robot.Section, room.ID) || slices.Contains(robot.Cleaned, room.ID) || (path.CanEnter != nil && !path.CanEnter(room.ID)) || s.controlledIn(room.ID) {
 			continue
 		}
 
