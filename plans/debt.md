@@ -84,11 +84,9 @@ What the suspicion MVP leaves open. The topic document is
 
 ## Mechanics
 
-- Infecting is *Infect* on the menu of a scientist and takes `Tuning.Body.InfectionMs` kept in reach, and
-  has no friction yet: the first body the player holds is infected from the start, there is no cost to
-  a try, and nothing but a wall, a helmet, or the rover stops one. The place to add it is
-  `CanStartInfection` and `StartInfection`
-  ([explanation/world.md](../docs/explanation/world.md#infecting-a-scientist)). The menu was
+- Infecting is *Infect* on the menu of a scientist. The first body the player holds is infected from
+  the start, there is no cost to a try, and nothing but a wall, a helmet, a watcher that backs away,
+  or the rover stops one ([explanation/world.md](../docs/explanation/world.md#infecting-a-scientist)). The menu was
   not looked at in the running game, and the scientist is the thing it opens on only when it is
   the nearest in reach, so one beside a door, a locker, or a rover can shadow it.
 

@@ -331,9 +331,9 @@ in the bays of the garage ([the default level](#the-default-level)).
   has one place, *Infect* (`InteractableScientist`, `ActionInfect`), and standing beside one
   infects nobody. `world.StartInfection(ctx, scientist, target)` is what choosing it calls, and
   returns whether it began; `world.CanStartInfection` asks the same without doing it, and `Why`
-  says what is wrong when it is grey. **This is the one place that a friction on infecting is asked
-  for**: whatever is to make it harder asks it of `CanStartInfection`, and holds the infection back in
-  `StartInfection` and the system.
+  says what is wrong when it is grey. **Infecting has no refusal for a suspicious scientist**: what
+  makes it harder is that a watcher backs out of reach ([suspicion](#suspicion)), so the time is not
+  kept, and `CanStartInfection` asks only for what is in reach at that moment.
 - **Who can begin it**: the body the player controls, if it is infected, up, not sealed in a suit, and
   not at the wheel of the rover (`canInfectAtAll`), on a scientist that `CanInfect`, who is not sealed
   and not in the rover, within `InfectionReach` (96 units, a tile and a half, a little more than
@@ -1157,7 +1157,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **Infecting is a choice from the radial menu, and takes the time the updates are told.** Chosen
   over infection by being near, which infected whoever the player stood beside, whether or not
   they meant to, and over a key of its own, since the menu is where every other thing worked at is
-  and a friction is one place to add to it. It costs that a scientist beside a door or a locker can
+  and a choice is one more place on it. It costs that a scientist beside a door or a locker can
   shadow it, as the nearest thing in reach is what the menu opens on; and a target that changes loses its time,
   so two scientists at nearly the same distance can keep each other from being infected.
 - **What is between two bodies is the static bodies the body index finds along the line.**
@@ -1230,6 +1230,21 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   over refusing the player anything: the levels fall on their own, so stealth and force both stay
   ways to play. A watcher backs out of reach of the body, so being watched costs the fever the
   infection of that npc unless it is cornered.
+- **The cost of being watched is in the npc's movement, not in `CanStartInfection`.** A refusal to
+  begin would tell the player no and say nothing about the world; a watcher that steps back is a fact
+  they can see and play around, and the rule that lets a target go when it leaves reach is the one
+  that already exists.
+- **Anyone kept within reach for `Tuning.Body.InfectionMs` is infected, suspicious or not.** There is
+  no refusal and no slower infection for a watcher, so one cornered is infected as fast as a calm
+  npc, and a player who means to take one that will not come near has to hold it there.
+- **A watcher backs at a fraction of a walk, `BackAwayFactor`, and not at a speed.** The physics
+  damps a body steered along a direction, so it settles below the speed it is steered at; a fraction
+  of the walk says "slower than the player" whatever the damping is. A body that walks at a watcher
+  gains on it, and one that runs is seen to.
+- **A watcher weighs a fan of ways to back and is cornered only at the end of a dead end.** Straight
+  away pinned it against a wall or in a corner it could have stepped out of.
+- **A watcher backs through an open doorway.** A velocity cannot keep it in its room, and it is kept
+  as good: a player can drive a watcher into an air lock.
 - **Humans learn that a body is infected by seeing it infect, not by its tint.** The green is for the
   player to read the world.
 - **Spread replaces the fall, and a sighting comes before a spread.** With the fall applied beside

@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist the player chooses
 from the menu, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
-other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). Robot vacuums sweep the rooms one after another, always suspicious of the player, and flee the body the player controls ([world.md](../docs/explanation/world.md#robots)). A human who sees the player's body run, carry a charge, infect, or stand where the role on its badge does not go grows suspicious, stops, and watches it, and makes those near it wary ([world.md](../docs/explanation/world.md#suspicion)). The game is won when every living
+other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). Robot vacuums sweep the rooms one after another, always suspicious of the player, and flee the body the player controls ([world.md](../docs/explanation/world.md#robots)). A human who sees the player's body run, carry a charge, infect, or stand where the role on its badge does not go grows suspicious, stops, and watches it, backs out of its reach so that it is not infected where it stands, and makes those near it wary, one of whom may go and raise an alarm ([world.md](../docs/explanation/world.md#suspicion)). The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
 ([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
@@ -82,7 +82,9 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
 | An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
-| Suspicion makes infecting harder              | Nothing.                                                                                                                                                                           | [draft](./active/suspicion-makes-infecting-harder.md)                               |
+| A watcher thwarts the infected further              | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| An npc that saw an infection tells those near it              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
@@ -128,14 +130,22 @@ so that the player who goes unseen and the player who does not both have a game.
   one of their bodies, worked at from the radial menu, and controlled. MVP: one drift, a
   zombie-like behavior as a placeholder (what the clues are is left to find out by trying it),
   which raises suspicion nearby, and which the player ends by attending to it.
-- **Suspicion makes infecting harder.** What it costs the fever to be suspected. MVP: a
-  suspicious npc keeps its distance, so the three seconds that an infection takes, kept in reach of it, are
-  not had, and a lower suspicion lets the fever near again. *Stated* (the owner, 2026-12-10): a
-  suspicious npc reacts (it runs, calls for help, or sounds an alarm, each tagged as a reaction),
-  and a watcher acts to avoid or otherwise thwart the infected; and anyone kept within reach long
-  enough is infected, suspicious or not, with no refusal and no slower infection. A suspicious npc may also turn on a host that it
-  knows is infected, whoever controls it, so the player has to look for clues they left. MVP: an
-  npc that has seen an infected body in the act tells those near it.
+- **A watcher thwarts the infected further.** *Stated* (the owner, 2026-12-13). A watcher backs out
+  of reach today ([world.md](../docs/explanation/world.md#suspicion)); more acts of the same kind, each
+  its own MVP: shut a door between itself and the body, keep a fixture between them, stand where
+  another npc sees it. Anyone kept within reach long enough is still infected, suspicious or not,
+  so each costs the fever a way to get there and refuses it nothing.
+- **A suspicious npc runs or calls for help.** *Stated* (the owner, 2026-12-10, kept 2026-12-13): the
+  reactions still to build, beside the alarm that a wary npc raises today
+  ([world.md](../docs/explanation/world.md#suspicion)). Run: the npc walks off from the body at a
+  run, which is the running signal to every npc that sees it. Call for help: the npcs within reach of
+  a call, seen or not, are raised as spread raises them, by what is heard and not seen.
+- **An npc that saw an infection tells those near it.** *Stated* (the owner, 2026-12-13). Today an
+  npc that sees a body infect gains suspicion of it, and an npc that sees a watcher gains some by
+  spread, so those near become wary and the nearest see it too; no npc is told what was seen, and
+  none knows that a body is infected. What is left: telling those near it what it saw, whether or not
+  they saw it, and a suspicious npc that turns on a host it knows is infected, whoever controls it,
+  which needs a set of known hosts on the observer and a reason to act on one.
 - **The fever can knock a human down.** *Stated* (the owner, 2026-12-10): a way to strike, knock
   out, or otherwise physically disable a human, which may need an item. Today nothing a body does
   holds a human in place, and a suspicious one keeps out of reach, so a human who will not come

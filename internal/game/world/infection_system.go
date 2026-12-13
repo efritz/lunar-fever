@@ -95,8 +95,7 @@ func canInfectAtAll(ctx *World, scientist entity.Entity) bool {
 
 // CanStartInfection returns true if a scientist can begin to infect another: they are the body the
 // player controls, infected, up, not sealed, and not at the wheel, and the other could be infected from
-// where they stand (the same rule that keeps it going, infectable). This is where a friction on
-// infecting is asked for.
+// where they stand (the same rule that keeps it going, infectable).
 func CanStartInfection(ctx *World, scientist, target entity.Entity) bool {
 	return canInfectAtAll(ctx, scientist) && ctx.infectable(scientist, target)
 }
