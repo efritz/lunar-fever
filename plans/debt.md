@@ -124,11 +124,14 @@ What the suspicion MVP leaves open. The topic document is
   are not counted for a game that is not yet lost
   ([explanation/world.md](../docs/explanation/world.md#the-objective)). Whether that is too harsh
   or too lenient is for play to say.
-- Some npcs of the random scenarios of `-map default` with a crowd never arrive: 62 of 400 with
-  `-random 10 -crowd 39`, and 81 of 240 with `-random 6 -mixed -crowd 39`, which stand behind an
-  idle body or deadlock (a `Wait` or `Hold` npc does not give way, by design), and it has not been
-  looked into. A lone npc arrives in all of 20 (`-random 20`).
-- Two npcs told to work at one thing wait on each other for the whole work timeout (60 seconds) when the second stands, as the first leaves, nearer to a doorway than to the thing: the doorway is what is in its reach, so it never asks, and walks to the place again where it began. Seen with two freight handlers sent to the receiving locker of the test map (`routine-delivery`, with a second begun at the same step). A routine whose crowd shares a stop meets it. [explanation/navigation.md](../docs/explanation/navigation.md)
+- Some npcs of the random scenarios of `-map default` with a crowd never arrive: 56 of 400 with
+  `-random 10 -crowd 39`, most only slow (376 of 400 arrive when the scenario runs 240 s, not 60 s).
+  About 24 are stalled: about 13 stand behind an arrived idle npc in a 1-wide corridor, since
+  `stepAsidePoint` (`npc/step_aside.go`) keeps clear of only the longest asker and so ping-pongs
+  when askers wait on both sides, and about 10 are deadlocked. Lanes hold some too: `negotiateLane`
+  (`npc/lanes.go`) has no fairness, and stalled holders still count for non-firm npcs. A few are
+  pinned with thousands of frames of obstacle contact and off the mesh, which is not diagnosed.
+- Two npcs told to work at one thing wait on each other for the whole work timeout (60 seconds) when the second stands, as the first leaves, nearer to a doorway than to the thing: the doorway is what is in its reach, so it never asks, and walks to the place again where it began. Seen with two freight handlers sent to the receiving locker of the test map (`routine-delivery`, with a second begun at the same step). A routine whose crowd shares a stop meets it. It also reproduces with a second freight handler started on some tiles (rows 5 to 7 of column 3) in `DeliveryScenarios`: the second picks another destination while the first holds the anchor, stops about 60 units from the locker with no target, and `stores` never finishes. Clearing the destination in `work()` was not enough, and the exact link between `approach()` and `work()` is not found. [explanation/navigation.md](../docs/explanation/navigation.md)
 - The simulator has no way to drive a rover, so there is no rover-door scenario: a driven rover
   through a bay door is a test of the world over the default map
   (`internal/game/world/systems/garage_test.go`).
@@ -203,9 +206,10 @@ pays. The breach is under its own heading above.
 `TODO`s of the engine, none described in a document. Whether each is still wanted is the
 owner's to say.
 
-- Two npcs can stay pressed together: seen once, for 8388 frames, in seed 4 of twenty runs of
-  the default map with forty npcs and the planned nodes refreshed every 500 ms, and not with
-  other intervals. Why is not known, and it has not been tried on the code as it is.
+- Two npcs stall nose to nose in a 1-wide corridor in `-fixed=false -map default -random 20 -crowd 39
+  -seed 3`: they meet head-on with `BlockedMs` 0, so neither step-aside nor reroute starts, then
+  both fall from suffocation and lie as overlapping corpses that the simulator counts as arrived.
+  Why they suffocate in a corridor of the default map is not diagnosed.
 - `Body.Orient` and `Body.Rotation` are exported fields where getters would keep them from
   being written around `SetOrient`, and the engine packages have no package documents.
 
