@@ -4,9 +4,8 @@ For: the feature "Suspicion makes infecting harder" in [goals.md](../goals.md). 
 for it to be specced (2026-12-09), after the suspicion MVP
 ([world.md](../../docs/explanation/world.md#suspicion)).
 
-**This is a draft, written ahead** ([README.md](../README.md#what-gets-a-plan)). It names code
-as it is on `main` on 2026-12-09, and is read against the code again before its first
-milestone.
+**This is in progress** ([README.md](../README.md#what-gets-a-plan)): milestones 1 and 3 and the alarm
+row of milestone 2 are built. It names code as it is on `main` on 2026-12-12.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -58,11 +57,14 @@ the commit that finishes a milestone also changes every page of `docs` that the 
 makes untrue.
 
 1. **A watcher backs away.** In `npc/watch.go`, a watching npc whose subject is within
-   `Tuning.Suspicion.KeepAway` (a new number, `InfectionReach` plus a margin: two tiles) steps
-   away from it, along the line from the subject through the npc, at `Tuning.Suspicion.BackAwaySpeed`,
-   and keeps facing it. It is a velocity written to the body, as the npc movement system writes
-   one for a walk, not a path: it is stopped by walls as any body is, and it does not leave a
-   room by way of a door it was not told to. At or beyond `KeepAway` it stands as it does today.
+   `Tuning.Suspicion.KeepAway` (`InfectionReach` plus a margin: two tiles) steps away from it at
+   `Tuning.Suspicion.BackAwayFactor` (0.75 of a walk), and keeps facing it. It weighs a fan of ways
+   (`backAwayDirection`, along each as far as `BackAwayProbe` times four) and takes the one that
+   leaves it furthest from the body, so that it backs straight away in the open, goes along a
+   wall or out of a corner, and is cornered only at the end of a dead end. It is a velocity
+   written to the body, as the npc movement system writes one for a walk, not a path: it is
+   stopped by walls as any body is, and it does leave a room by an open doorway, which is kept as
+   good (see Discoveries). At or beyond `KeepAway` it stands as it does today.
    The npc keeps its order (`Target`), which waits, as it does now. Checks: a test of the world
    that a watcher at 1 tile is farther after a second, that one at 3 tiles does not move, that
    one with its back to a wall settles against it, and that a calm npc does not move; the
@@ -80,16 +82,19 @@ makes untrue.
      is spread that is heard and not seen.
    - **Sound an alarm**: the npc goes to the nearest alarm point and raises the alarm, which "The
      base answers" turns into what the base does; here it is the walk and the event alone.
-   The alarm is built first (the owner, 2026-12-11); the others stay listed here until each is
+   The alarm is built (the owner, 2026-12-11), and is the one row of `reactions` in
+   `npc/reaction.go`; run and call for help are not built, and stay listed here until each is
    built or struck. Checks: for the row built, a test that a wary npc
    takes it once and a calm one does not, a scenario of `-suspicion` that shows it, and the
    `-random` and `-crowd` runs do not change (nobody is suspicious with no player).
-3. **A watcher is not infected where it stands.** No change to `StartInfection`: an npc that
-   backs at the speed of a walk is out of reach of a body that walks at it, and so the infection
-   is let go by the rule that exists. What is added is a scenario in `simulation/suspicion.go`
-   (`-suspicion`): a carrier beside a calm npc infects it, beside a watcher does not, and beside
-   a watcher that has its back to a wall does (it is cornered), so that the cost is shown to be
-   one a player can pay. Checks: those three scenarios and their lines in the output.
+3. **A watcher is not infected where it stands.** No change to `StartInfection`, and none was
+   made: an npc that backs at 0.75 of a walk is out of reach of a body that walks at it, and so the
+   infection is let go by the rule that exists. It is shown by the simulator: `simulation/suspicion.go` has the scenarios
+   `suspicion-beside-calm` (a carrier beside a calm npc infects it), `suspicion-beside-watcher`
+   (beside a watcher it does not) and `suspicion-beside-cornered` (beside a watcher at the end of a
+   dead end it does: it is cornered; with its back to a wall alone it steps along it), so that the
+   cost is shown to be one a player can pay. Checks: those three scenarios and their lines in the
+   output.
 4. **The player can tell why.** The ring already says a watcher is there. What the player needs is
    that the backing is read as caution and not as a bug: the npc faces the body while it backs
    (milestone 1) and the walk is slower than the player's. Played once with no console: can the
@@ -107,8 +112,8 @@ makes untrue.
 
 - `./scripts/check.sh` passes at every milestone, and `./scripts/harness-lint.sh --check plans`
   passes for this plan.
-- **The simulator.** `./scripts/go.sh run ./cmd/simulate -suspicion` prints the new scenarios
-  of milestones 2 and 3 and the lines of the others as they were. `-infect` prints what it did (no
+- **The simulator.** `./scripts/go.sh run ./cmd/simulate -suspicion` prints the alarm scenario
+  of milestone 2, the three scenarios of milestone 3, and the lines of the others as they were. `-infect` prints what it did (no
   npc there is suspicious, since they have no player to watch). Run twice, the same lines.
 - **In the game** (`./scripts/run.sh`, backtick, `on cheats`): `suspect 1000` on an npc and
   walk at it: it backs away facing you. `suspect 0` and it stands to be infected.
@@ -124,11 +129,7 @@ makes untrue.
    and say so in the commit; the second needs a set of known hosts on the observer and a
    reason for an npc to act on one, which is "The base answers" and "An infected host left alone
    grows strange", and stays a line of goals.
-2. **How fast does it back, and how far?** *Recommended:* two tiles from the subject, and
-   at three quarters of the walking speed of the player, so that a player who walks at one gains
-   on it and a player who runs is seen to (which is the first signal) and so is watched by
-   others. Both are numbers of `Tuning.Suspicion`, set from the console, and are changed by play.
-3. **What else does a watcher do to thwart the infected?** Backing away is the first. Others are
+2. **What else does a watcher do to thwart the infected?** Backing away is the first. Others are
    rows of the same kind, for after the playtest: shut a door between itself and the body, keep a
    fixture between them, or stand where another npc sees it. *Recommended:* none until the
    playtest of milestone 4 says backing away is not enough.
@@ -162,6 +163,11 @@ What was decided that the plan did not already say, and why, newest last.
   and a player who means to take one who will not come near needs a way to hold it there: a way to
   strike or knock out a human, which is a feature of its own in [goals.md](../goals.md) and not
   built here.
+- 2026-12-11: **How fast it backs, and how far, is as recommended: `KeepAway` two tiles and
+  `BackAwayFactor` 0.75 of a walk**, so that a player who walks at a watcher gains on it, and one
+  who runs is seen to (the first signal) and so watched by others. Both are numbers of
+  `Tuning.Suspicion`, set from the console. The owner has played it: "very obvious, and works great"
+  (2026-12-11).
 
 ## Discoveries
 
@@ -193,8 +199,9 @@ What turned out to be true of the code that the plan did not expect, with what s
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/world.md`: what a watcher does, in the suspicion section, and what it
-  now means for infecting a scientist.
-- [ ] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`.
+- [ ] `docs/explanation/world.md`: what a watcher does is in the suspicion section; what it now
+  means for infecting a scientist is not, and the infecting section still names `CanStartInfection`
+  as the place for a friction.
+- [x] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`.
 - [x] `docs/reference/events-and-topics.md`: the `NpcWary`, `NpcReacted`, and `AlarmRaised` topics.
 - [x] `docs/reference/scripts-and-commands.md`: the new scenarios of `-suspicion`.
