@@ -150,6 +150,26 @@ func SuspicionScenarios() []Scenario {
 			},
 		},
 
+		// The carrier stands beside a calm npc and infects it, as a player who is not seen does
+		{
+			Name: "suspicion-beside-calm", Start: maps.TileCenter(4, 3), DurationMs: 30000,
+			Others: []Actor{{Name: "carrier", Start: maps.TileCenter(4, 2), Scripted: true, Carrier: true, Infects: "npc"}},
+		},
+
+		// The same beside an npc that watches it: it backs out of the reach of the infection into
+		// the open room, which lets it go, and is not infected
+		{
+			Name: "suspicion-beside-watcher", Start: maps.TileCenter(4, 3), DurationMs: 30000, Suspicion: world.SuspicionMax,
+			Others: []Actor{{Name: "carrier", Start: maps.TileCenter(4, 2), Scripted: true, Carrier: true, Infects: "npc"}},
+		},
+
+		// The same with the watcher at the end of the closet, a dead end a tile wide, and the carrier
+		// between it and the way out: it backs to the wall, is cornered in reach, and is infected
+		{
+			Name: "suspicion-beside-cornered", Start: maps.TileCenter(11, 1), DurationMs: 30000, Suspicion: world.SuspicionMax,
+			Others: []Actor{{Name: "carrier", Start: maps.TileCenter(12, 1), Scripted: true, Carrier: true, Infects: "npc"}},
+		},
+
 		// The carrier walks past the npc with the badge of a freight handler, whose routine goes to
 		// room B only: it is out of place in room A, and is watched for it
 		{

@@ -230,7 +230,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 }
 
 func (s *Simulation) run(scenario Scenario) Result {
-	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior, Wears: scenario.Wears}
+	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior, Wears: scenario.Wears, Suspicion: scenario.Suspicion}
 
 	actors := []*actorState{s.npc}
 	for _, spec := range scenario.Others {

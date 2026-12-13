@@ -137,7 +137,7 @@ makes untrue.
 
 - [x] 2026-12-10: A watcher backs away.
 - [x] 2026-12-11: A suspicious npc reacts: the alarm row. Running and calling for help are rows still to build.
-- [ ] A watcher is not infected where it stands, and a cornered one is.
+- [x] 2026-12-12: A watcher is not infected where it stands, and a cornered one is.
 - [ ] The player can tell why.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -183,6 +183,13 @@ What turned out to be true of the code that the plan did not expect, with what s
   could have stepped out of (the owner, playing it). It now weighs a fan of ways and takes the one
   that leaves it furthest from the body (`backAwayDirection`), and is cornered only at the end of a
   dead end.
+- 2026-12-12: **The backing away gives the three outcomes of milestone 3 with no change to the code.**
+  `-suspicion` shows it: beside the carrier, a calm npc is infected at 3000ms; a watcher backs 70 units
+  into the open room, the infection is let go, and nobody is infected; and a watcher at the end of the
+  closet, a dead end a tile wide with the carrier at its mouth, backs to the wall and is infected at
+  3000ms, as soon as a calm one. The pocket above the wall stub of room A is not a dead end for this:
+  it is two tiles deep, and the watcher slips round the carrier and out of it. To start a watcher, an
+  actor of a scenario takes a starting level (`Actor.Suspicion`, `Scenario.Suspicion`).
 
 ## Where it went in docs
 
@@ -190,4 +197,4 @@ What turned out to be true of the code that the plan did not expect, with what s
   now means for infecting a scientist.
 - [ ] `docs/explanation/navigation.md`: a watching npc backs out of `KeepAway`.
 - [x] `docs/reference/events-and-topics.md`: the `NpcWary`, `NpcReacted`, and `AlarmRaised` topics.
-- [ ] `docs/reference/scripts-and-commands.md`: the new scenarios of `-suspicion`.
+- [x] `docs/reference/scripts-and-commands.md`: the new scenarios of `-suspicion`.

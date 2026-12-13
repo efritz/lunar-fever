@@ -3,6 +3,7 @@ package simulation
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/stretchr/testify/assert"
@@ -150,4 +151,31 @@ func TestAnNpcThatSeesARunRaisesTheNearestAlarm(t *testing.T) {
 	require.Len(t, result.Alarms, 1)
 	assert.Equal(t, "npc", result.Alarms[0].Actor)
 	assert.Equal(t, maps.Tile{Row: 1, Col: 8}, result.Alarms[0].Tile, "the one in room B, a shorter walk than room C's")
+}
+
+func TestACarrierBesideACalmNpcInfectsIt(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-beside-calm"))
+
+	require.Len(t, result.Infections, 1)
+	assert.Equal(t, "npc", result.Infections[0].Actor)
+	assert.Equal(t, world.DefaultTuning().Body.InfectionMs, result.Infections[0].TimeMs)
+}
+
+func TestACarrierBesideAWatcherDoesNotInfectItSinceItBacksOutOfReach(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-beside-watcher"))
+
+	assert.Empty(t, result.Infections)
+	assert.Equal(t, constants.StepMs, recordOf(t, result, "npc").WatchAtMs, "it watches from the first update")
+
+	track := result.Tracks[0]
+	end := track.Frames[len(track.Frames)-1].Position
+	assert.Greater(t, end.Sub(maps.TileCenter(4, 2)).Len(), world.InfectionReach, "it ends out of reach of the carrier")
+}
+
+func TestACarrierBesideACorneredWatcherInfectsIt(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "suspicion-beside-cornered"))
+
+	require.Len(t, result.Infections, 1)
+	assert.Equal(t, "npc", result.Infections[0].Actor)
+	assert.Equal(t, world.DefaultTuning().Body.InfectionMs, result.Infections[0].TimeMs, "in no more time than a calm npc takes")
 }

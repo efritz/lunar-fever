@@ -80,6 +80,11 @@ type Actor struct {
 	// room after room and flees the infected, and is never idle, so a scenario with one runs for
 	// all of its DurationMs. It is not scripted, and is no carrier.
 	Robot bool
+
+	// Suspicion is the level, in points, that the body starts the run with (world.SetSuspicion): at
+	// Tuning.Suspicion.WatchAt or more it watches the carrier from the first update. It is ignored by
+	// scripted bodies, which keep none.
+	Suspicion int64
 }
 
 type Scenario struct {
@@ -90,8 +95,10 @@ type Scenario struct {
 	Others     []Actor
 	DurationMs int64
 
-	// Wears is the suit that the npc of the scenario starts in (Actor.Wears).
-	Wears Wearing
+	// Wears is the suit that the npc of the scenario starts in (Actor.Wears), and Suspicion the
+	// level it starts with (Actor.Suspicion).
+	Wears     Wearing
+	Suspicion int64
 
 	// Breaches are the walls and doors that go during the run. A scenario with any is run
 	// on a map and a world of its own, so nothing of it is left for the next scenario.

@@ -35,6 +35,7 @@ func (a *actorState) reset(ctx *world.World) {
 	a.component.CollisionsDisabled = false
 
 	a.dress(ctx)
+	world.SetSuspicion(ctx, a.entity, a.spec.Suspicion)
 
 	a.inputs = a.spec.Inputs
 	a.destination = nil
