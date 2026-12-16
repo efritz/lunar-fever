@@ -1,6 +1,8 @@
 # Lunar Fever
 
-A top-down game about a base on the moon, written in Go on OpenGL and GLFW. Download it from
+A top-down game in which you are a virus in a base on the moon, in the spirit of *The Thing*:
+you infect the scientists one by one, and they grow wary of you. It is written in Go on OpenGL
+and GLFW. The base is one drawn by hand today; a generated one is planned. Download it from
 [lunarfever.com](https://www.lunarfever.com), or run it from a checkout:
 
 ```
