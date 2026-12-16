@@ -52,8 +52,14 @@ trust tiers of the same document are history only: suspicion replaced them ([goa
 Open questions, for the owner and for the plan's first read of the code:
 
 - What is in a profile beyond a name and a role, and does each field map to something the game reads,
-  so that it never lies? (The design document's psych stats are not wanted: see
-  [every-npc-has-a-name-and-a-look.md](./every-npc-has-a-name-and-a-look.md).)
+  so that it never lies? (Random stats are not wanted: the owner, 2026-12-16, under *Not wanted for
+  now* in [goals.md](../goals.md#not-wanted-for-now). Abilities are kept, and they and the persona add
+  fields to the identity, each when something reads it; the names plan draws none beyond a name and a
+  look: [every-npc-has-a-name-and-a-look.md](./every-npc-has-a-name-and-a-look.md).)
+- Which source tells the player what: the menu, `what`, and the badge (a name and a role), this
+  cabinet (a person), and a talk ([timed-conversation.md](./timed-conversation.md): role, habits, what
+  is carried)? Decided at the first rewrite of whichever of this and the talk comes first, so that the
+  two do not say the same thing.
 - Is the cabinet locked (a keycard), and is reading it an act the humans notice, a signal of suspicion
   or something that an npc finds the next day?
 - Does the file cover the whole base or one district, and can it be incomplete?

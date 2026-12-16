@@ -4,8 +4,12 @@
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `3bcab9f`, beside the draft
 [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), which it builds on and does not
-repeat (*What the alarm plan does, and what this adds*, below). Milestone 5 waits for milestone 3 of
-[hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md).
+repeat (*What the alarm plan does, and what this adds*, below). Its milestones are built at the places
+[goals.md](../goals.md#the-order-the-active-plans-are-built-in) gives them: milestones 1 and 2 after the
+alarm plan and milestone 3 of [hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md),
+and before [an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md),
+whose victim calls with the call of milestone 1; milestones 3 to 5 after that plan, whose milestone 2
+builds the run that milestone 3 here uses. Milestone 5 waits for milestone 3 of the hosts plan.
 
 For: two features of [goals.md](../goals.md), *A suspicious npc runs or calls for help* and *An npc
 that saw an infection tells those near it*, each of which links here, and the Suspicion line of
@@ -51,10 +55,15 @@ flee, which a runner reuses), and the draft
 - **Who infects** (`infection_system.go`): `isInfecting` is a signal; nothing keeps who was seen
   infecting, so no npc knows a host.
 
-Words of this plan: a **call** is a shout an npc gives where it stands; a **listener** is an npc within
-`CallReach` of a caller while it calls; a **runner** is an npc running from a body; a **known host** is a
-body an npc holds as infected, because it saw it infect or was told; **telling** passes known hosts from
-one npc to another near it.
+Words of this plan: a **call** (a call for help) is the one rise of suspicion that is heard and not
+seen, given by a **caller**, an npc with a `CallComponent`: a wary npc where it stands (milestone 1), a
+runner where it stops (milestone 3), and a frenzying victim that is not held
+([an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md), which
+uses this call and builds no other); a **listener** is an npc within `Call.Reach` of a caller while it
+calls; a **runner** is an npc with a run order (`RunComponent`, built by milestone 2 of the frenzy
+plan), whether it runs from a body or for an alarm; a **known host** is a body an npc holds as
+infected, because it saw it infect or was told; **telling** passes known hosts from one npc to another
+near it.
 
 ### What the alarm plan does, and what this adds
 
@@ -70,32 +79,52 @@ the siren, `AnswerComponent`, or `CauseAlarm`:
 | Who is raised | the answerer only, by a floor | every listener, by a rate to `SpreadCap`; the told, by known hosts |
 | Where | the alarm's tile | where the caller or teller stands |
 | What it carries | that something is wrong | the call: that something is wrong; the tell: which body |
-| New cause | `CauseAlarm`, refused by `sawItItself` | `CauseCall`, refused by `sawItItself`; `CauseTold`, taken by it |
+| New cause | `CauseAlarm`, refused by `sawItItself` | `CauseCall`, refused by `sawItItself`; `CauseTold`, taken by it: each an entry of the alarm plan's reportable causes |
 
 Where they meet: the reaction table holds both the alarm and the call, and a sighting takes one
-(milestone 1 says which); an answerer that hears a call keeps its floor and rises by the call too; and
-an npc told of a known host that answers an alarm watches that host if it sees it there.
+(milestone 1 says which); an answerer that hears a call keeps its floor (the alarm plan's floor, the
+highest an npc has) and rises by the call too; a caller's `Call.AlarmWalk` is measured to the nearest
+alarm that is not raised, since `nearestAlarm` skips a raised one (alarm plan, milestone 1); and an npc
+told of a known host that answers an alarm watches that host if it sees it there.
+
+### What this plan owns for the other plans
+
+- **The call**, the one heard rise: `CallComponent`, the listeners, `Tuning.Call`, `CauseCall`, and
+  `NpcCalled`. The frenzy plan's victim is a caller while it frenzies and is not held, with these
+  numbers; it adds no reach, rate, cap, or cause of its own (the owner, 2026-12-16).
+- **The order of the rises in an update**, written once in
+  [world.md](../../docs/explanation/world.md#suspicion) by milestone 1 and extended by the plans after:
+  the signals an npc sees, summed; else the higher of the heard rise (the call) and spread (from a
+  watcher or a runner seen); else the fall, which stops at the npc's floor (the alarm plan). One-time
+  raises (a corpse found, a tell) and the floor are applied after that one rise. The frenzy plan's
+  victim, the found body's find, and the hosts plan's strange subjects each say where they go in it.
 
 ## Plan of work
 
 1. **Call for help.** A row of `reactions` before the alarm, `ReactionCall`, taken by an npc that saw it
    itself (`sawItItself`) whose nearest alarm is a longer walk than `Call.AlarmWalk`, or that has none it
-   can walk to: an alarm near is better than a shout, and a shout is for one too far to reach in time.
+   can walk to: an alarm near is better than a call, and a call is for one too far to reach in time.
    The caller does not move: it is given a `CallComponent` (`call.go` of the world: `RemainingMs`) for
-   `Call.CallMs`, and the suspicion system, before the rest of the update, gives each listener (an npc
-   within `Call.Reach` of a caller in a straight line, through walls, that is not the caller, infected,
-   fallen, or controlled) the spread rate `SpreadPerSecond` while the call lasts, to `SpreadCap`, as a
-   watcher seen would, whether or not it sees the caller. A listener that becomes wary from a call does
-   so with `CauseCall`, which `sawItItself` refuses, so a call never chains into another call or an alarm.
-   `NpcCalled` (`Caller`, `Tile`) is announced once per call; the client plays a shout from its place
-   (a placeholder sound, [add-a-sound.md](../../docs/how-to/add-a-sound.md)). A group `Tuning.Call`
+   `Call.CallMs`. The suspicion system gathers the callers at the start of an update, as it gathers
+   watchers (every npc with a `CallComponent`, whoever gave it, so that the frenzy plan's victim is
+   gathered with no change here), and gives each listener (an npc within `Call.Reach` of a caller in a
+   straight line, through walls and shut doors, that is not the caller, infected, fallen, or controlled)
+   the spread rate `SpreadPerSecond` while the call lasts, to `SpreadCap`, as a watcher seen would,
+   whether or not it sees the caller; of several callers, one call is what it gains, never their sum.
+   The order of the rises is written in [world.md](../../docs/explanation/world.md#suspicion) here, as
+   *What this plan owns* gives it. A listener that becomes wary from a call does so with `CauseCall`,
+   which this milestone adds to the reportable causes as refused, so a call never chains into another
+   call or an alarm. `NpcCalled` (`Caller`, `Tile`) is announced once per call; the client plays the
+   call from its place (a placeholder sound, [add-a-sound.md](../../docs/how-to/add-a-sound.md)). A group `Tuning.Call`
    (`call_tuning.go`), all **chosen, not tuned**: `CallMs` 2000 (so a call heard whole raises a calm
    listener to exactly `WaryAt`, 200 points), `Reach` 6 tiles (384 units, the next room or two, under
    the alarm's thirty tiles of siren), `AlarmWalk` 8 tiles (512 units). Tests in
    `npc/reaction_test.go` and `suspicion_call_test.go`: an npc that sees a run with no alarm in reach
    calls, and one beside an alarm raises it instead; a listener behind a wall becomes wary with
    `CauseCall` and does not react; one beyond `Reach` hears nothing; a listener that also sees a watcher
-   gains the higher of the two rates, not both; the same levels at steps of 8, 16, and 33 ms. Simulator,
+   gains the higher of the two rates, not both; one between two callers gains one call; an npc given a
+   `CallComponent` by a test, not by a reaction, is heard as any caller; the same levels at steps of 8,
+   16, and 33 ms. Simulator,
    in `SuspicionScenarios`: `suspicion-call` (the carrier runs in front of a witness in a room with no
    alarm within `AlarmWalk`, set by the scenario's `Setup` if the test map has none so far; two npcs in
    the next room, out of sight, become wary with `CauseCall`) and `suspicion-call-far` (the listeners
@@ -108,26 +137,34 @@ an npc told of a known host that answers an alarm watches that host if it sees i
    tested as `suspicionMarkAt` is (`render/suspicion_test.go`).
 3. **Run.** A row of `reactions` before the call, `ReactionRun`, taken by an npc that became wary with
    `CauseInfecting` within `Run.Reach` of the body: one that sees an infection close by gets away first.
-   The runner is given a `RunComponent` (`RemainingMs`, `From`) and is walked by `run` in
-   `npc/watch.go`, beside `flee`: along `backAwayDirection` from `From` at `Run.Factor` of a walk, which
-   is above `RunningSpeed`, for `Run.Ms`, then it calls for help where it stopped (milestone 1's call,
-   whatever the alarm walk), and its order resumes as a watcher's does. A runner **is seen**: the
-   suspicion system counts a running npc as it counts a watcher for spread (an npc that sees a runner
-   rises at `SpreadPerSecond` to `SpreadCap`), since the npcs' one level is of the controlled body and
-   a runner is not a subject. Chosen: `Reach` 3 tiles, `Factor` 1.4 (a walk is about 0.23 units a
-   millisecond, so about 0.32, over `RunningSpeed`), `Ms` 3000. Tests in `npc/watch_test.go` and
-   `suspicion_run_test.go`: an npc beside an infection runs away and then calls; one that saw a run does
-   not run; an npc that sees a runner grows wary and no further than `SpreadCap`; a runner in a dead end
+   The runner is given the run that milestone 2 of
+   [an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md) builds
+   (`RunComponent`, with `From` the infecting body and `RemainingMs` set to `Run.Ms`, and no target, so it
+   goes by `run` in `npc/watch.go` along `backAwayDirection` from `From` at `Run.Factor` of a walk), and
+   when the run ends it calls for help where it stopped (milestone 1's call, whatever the alarm walk),
+   and its order resumes as a watcher's does. There is one run and one speed: this milestone adds no
+   factor, and `Tuning.Run` gains `Reach` and `Ms` beside the `Factor` that plan chose (the owner,
+   2026-12-16). A runner **is seen**: the suspicion system counts an npc with a `RunComponent` as it
+   counts a watcher for spread (an npc that sees a runner rises at `SpreadPerSecond` to `SpreadCap`),
+   since the npcs' one level is of the controlled body and a runner is not a subject. A frenzying victim
+   runs, so it is seen as a runner too; an npc that sees it and hears its call gains the higher of the
+   two, by the order of the rises, and not both. Chosen: `Reach` 3 tiles, `Ms` 3000. Tests in
+   `npc/watch_test.go` and `suspicion_run_test.go`: an npc beside an infection runs away and then calls;
+   one that saw a run does not run; an npc that sees a runner grows wary and no further than `SpreadCap`;
+   an npc that sees a frenzying victim run and hears it call rises by one rate; a runner in a dead end
    stops at its end. Simulator: `suspicion-run` (the carrier infects an npc beside a second, which runs
-   out of the room and calls, and a third that sees it run grows wary).
+   out of the room and calls, and a third that sees it run grows wary). It prints the whole of what the
+   infection sets off, the victim's frenzy among it (third owner decision, below).
 4. **Tell.** An npc that sees an infection (the `isInfecting` signal, while it sees it) adds the
    infecting body to its **known hosts** (`KnownHostsComponent`, `known.go` of the world: a short slice
    of entities, kept sorted by id, no more than `Tell.MaxKnown`). Each update, an npc with known hosts
    that is not watching or running tells each npc within `Tell.Reach` that it sees, and that sees it, its
    known hosts; the told npc adds them, and becomes wary with `CauseTold` if it was calm (raised to
-   `WaryAt`). Telling takes `Tell.Ms` of the two standing within reach, and is cut off if either walks
-   off, so that a tell is something a player can see and break up. `sawItItself` takes `CauseTold`: a
-   told npc may raise the alarm, since it knows something. The console's `known` lists the known hosts
+   `WaryAt`, a one-time raise, after the update's one rise). Telling takes `Tell.Ms` of the two standing
+   within reach, and is cut off if either walks off, so that a tell is something a player can see and
+   break up. `CauseTold` is added to the reportable causes as taken: a told npc may raise the alarm,
+   since it knows something. A rise from a tell leaves `Subject` by the rule of milestone 3 of the hosts
+   plan (a rise with no body of its own leaves it as it is). The console's `known` lists the known hosts
    of the npc at the mouse, and `what` says the count. Chosen: `Reach` 2 tiles, `Ms` 1500, `MaxKnown` 4.
    Tests in `known_test.go` and `npc/tell_test.go`: a witness of an infection knows the carrier; it tells
    a calm npc it meets, which knows it and is wary with `CauseTold`; a tell cut off halfway passes
@@ -150,8 +187,9 @@ an npc told of a known host that answers an alarm watches that host if it sees i
    (`reactions`, the comment of `reaction` that names running and calling, `Reaction`, `Cause`,
    `sawItItself`, `spreadTo`, the numbers), and make each say what is now true and nothing of what was or
    will be. The summary of the game at the top of `goals.md` says that a suspicious npc calls, runs, and
-   tells; the two feature lines are deleted, or cut to what is left. The alarm plan, if it is still a
-   draft, is read against the code and changed to match.
+   tells; the two feature lines are deleted, or cut to what is left. The drafts still waiting (the
+   frenzy, the found body) are read against the code and changed to match, and *What is shared* of
+   `goals.md` says the call is built.
 
 ## Validation
 
@@ -188,7 +226,7 @@ an npc told of a known host that answers an alarm watches that host if it sees i
 - 2026-12-16: A sighting takes one reaction, as the table says today, and the call is taken over the
   alarm only when the alarm is far (`AlarmWalk`). Both at once would double what one sighting does; the
   call alone everywhere would leave the alarms unused.
-- 2026-12-16: A call is heard through walls in a straight line, and not by the walk. It is a shout; a
+- 2026-12-16: A call is heard through walls in a straight line, and not by the walk. It is a cry for help; a
   walk through doors would make a locked door soundproof. Whether the hull or a shut door should muffle it
   is for the playtest.
 - 2026-12-16: A heard call raises by spread's rate to spread's cap, and not to watching. The goals line
@@ -199,6 +237,21 @@ an npc told of a known host that answers an alarm watches that host if it sees i
   nothing asks for.
 - 2026-12-16: Telling carries which body, and so needs known hosts, which the alarm and the call do not
   carry. A told npc is wary at once, since it knows something, but watches only once it sees the host.
+- 2026-12-16: **Decided by the owner**: *call for help* and the frenzy's shout are **one action**, the
+  call, defined once here and used by both plans. A frenzying victim that is not held is a caller, with
+  `Tuning.Call`'s reach, rate, and cap and `CauseCall`; the frenzy plan's `ShoutReach`, `ShoutPerSecond`,
+  `ShoutCap`, and `CauseShout` are deleted. The call passes walls and shut doors (the decision above),
+  so a door no longer silences a victim; it still cuts off its run to an alarm.
+- 2026-12-16: **Decided by the owner**: a frenzying victim uses **the same run** as a runner: one
+  mechanism (`RunComponent`, built by the frenzy plan's milestone 2) and one set of numbers
+  (`Tuning.Run`, one `Factor`, 1.5, chosen). This plan's own factor of 1.4 is deleted. A runner is an npc
+  with a run order, so a victim is seen as a runner; the order of the rises keeps its being seen and its
+  call from adding up.
+- 2026-12-16: **Decided by the owner**: the **whole cascade** of one infection is wanted together: a
+  bystander within `Run.Reach` runs and calls, the victim runs for an alarm calling, the alarm is
+  answered, and a witness tells what it saw. The frenzy is built after milestone 1 here and retuned
+  against it, and each scenario that infects prints the whole of what follows, so that the cascade is
+  read as one and stealth and force are both still played.
 - 2026-12-16: Not part of this plan: *A watcher thwarts the infected further* (shut a door, keep a fixture
   between, stand in another's view), which is a watcher's act and not a wary npc's reaction, and a line of
   goals of its own.
@@ -206,9 +259,11 @@ an npc told of a known host that answers an alarm watches that host if it sees i
 ## Discoveries
 
 None yet. To check before milestone 1: which rooms of the test map are further than `AlarmWalk` from both
-of its alarms, which decides whether `suspicion-call` needs its `Setup`. To check before milestone 3:
-whether `backAwayDirection` (`npc/watch.go`) can be called for a runner with no subject in reach, as
-`flee` calls it.
+of its alarms, which decides whether `suspicion-call` needs its `Setup`.
+
+**Open, for the owner** (not blocking): whether the witnesses of a frenzy learn that the victim is
+infected. Today nobody learns who is infected but by milestone 4, of the carrier only; if the owner
+wants it, it is a row of milestone 4 (a witness of a victim's frenzy adds the victim to its known hosts).
 
 ### With a generated base
 
@@ -222,27 +277,31 @@ people, a dense one many; `Call.Reach` and `Tell.Reach` are what a difficulty cu
 
 ### With open debt
 
+- *A wary npc looks the same whatever it saw* (Suspicion): milestone 2 owns the ring and that line for
+  every plan; the alarm's answerer and the found body's shaken npc add causes of the same ring and no look.
 - *Spread between coworkers has no effect while every npc is a scientist* (Suspicion): a call raises at
   spread's rate whatever the roles; a coworker's call heard louder is for when there are roles to try it.
 - *The numbers of `Tuning.Suspicion` are chosen, not tuned*: those of `Tuning.Call`, `Run`, and `Tell`
   join them.
-- *`NpcAlerted` has no sound*: the call's shout is the first sound of suspicion, and a placeholder.
+- *`NpcAlerted` has no sound*: the call's sound is the first sound of suspicion, and a placeholder.
 - *Only the controlled body is a subject* (Suspicion): milestone 5 is the second use of the subjects that
   [hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md) builds.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/world.md`: in Suspicion, the call (who, how far, the rate and the cap,
-  `CauseCall`), the run (who, how, seen by spread), known hosts and telling, and turning on a known host;
+- [ ] `docs/explanation/world.md`: in Suspicion, the call (who calls, the victim among them, how far, the
+  rate and the cap, `CauseCall`), the order of the rises in an update, the run (who, how, seen by
+  spread), known hosts and telling, and turning on a known host;
   in Decisions, why the call over a far alarm only, why through walls, why a runner is not a subject, and
   why a tell carries the body.
-- [ ] `docs/explanation/navigation.md`: the run as a way an npc is walked, beside watching and fleeing.
-- [ ] `docs/explanation/audio.md`: the shout of a call.
+- [ ] `docs/explanation/navigation.md`: a runner's run from a body, without a target (the run itself is
+  written there by the frenzy plan).
+- [ ] `docs/explanation/audio.md`: the sound of a call.
 - [ ] `docs/explanation/client.md`: the caller's ring, the console's `call` and `known`, and what `what`
   says.
 - [ ] `docs/reference/events-and-topics.md`: `NpcCalled`, `ReactionCall` and `ReactionRun`, and
   `CauseCall` and `CauseTold` among the causes of `NpcWary`.
-- [ ] `docs/reference/components-and-entities.md`: `CallComponent`, `RunComponent`, and
-  `KnownHostsComponent`.
+- [ ] `docs/reference/components-and-entities.md`: `CallComponent`, the run of a runner on the
+  `RunComponent`, and `KnownHostsComponent`.
 - [ ] `docs/reference/scripts-and-commands.md` and `docs/explanation/profiling.md`: the new scenarios of
   `-suspicion`.

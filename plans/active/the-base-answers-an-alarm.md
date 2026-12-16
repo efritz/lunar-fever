@@ -62,7 +62,24 @@ resumes), and [audio.md](../../docs/explanation/audio.md#a-sound-that-lasts-the-
 
 Words of this plan: the **answerer** is the npc sent to an alarm; it **answers** from being sent until
 its answer ends; it **looks** once it has arrived; it **clears** the alarm when it looked and saw
-nothing; an answer that ends any other way is **dropped**.
+nothing; an answer that ends any other way is **dropped**. A **floor** is a level below which an npc's
+suspicion does not fall while it lasts; a **reportable** cause is one that `sawItItself` takes.
+
+### What this plan owns for the other plans
+
+Five drafts meet in the suspicion system and the reactions (this one,
+[suspicious-npcs-act.md](./suspicious-npcs-act.md),
+[an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md),
+[a-found-body-unsettles-the-npcs.md](./a-found-body-unsettles-the-npcs.md), and
+[hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md)). This plan is built before
+the others that touch suspicion ([goals.md](../goals.md#the-order-the-active-plans-are-built-in)), and it
+builds three things once, which the others extend and do not build again:
+
+| What | Built in | What the other plans add |
+|---|---|---|
+| **The reportable causes**: `sawItItself` asks a set of causes, not `Cause != CauseNone` | milestone 2 | a row each: `CauseCall` refused (suspicious, milestone 1), `CauseTold` taken (suspicious, milestone 4), `CauseCorpse` taken (found body, milestone 1), `CauseStrange` taken (hosts, milestone 3) |
+| **The floor**: the fall stops at the highest floor an npc has | milestone 2 | a floor each: `CorpseFloor` while shaken (found body, milestone 1) |
+| **A raised alarm**: `nearestAlarm` skips an alarm that is raised | milestone 1 | nothing: every walk to an alarm (a wary npc, a caller's `Call.AlarmWalk`, a frenzying victim, a finder) goes through `nearestAlarm` and gets the rule |
 
 ## Plan of work
 
@@ -78,26 +95,42 @@ nothing; an answer that ends any other way is **dropped**.
    breaks its routine. It begins to look once it is within `ArriveReach` of the middle of the tile and
    slower than `world.StandingSpeed`, or when its walk has ended anywhere (another body on the tile),
    or after `GiveUpMs` of walking. The answer is dropped, and the component taken, if the answerer
-   falls, is infected, is entered, begins to watch, is given another target (a click, the console's
-   `send`), or the alarm is reset before it is cleared. New numbers, all **chosen, not tuned**:
+   falls, is infected, is entered, begins to watch, is given another target (the console's `send`;
+   a click orders only infected npcs, `npc.OrderTo`, and so never an answerer), or the alarm is reset
+   before it is cleared. **A raised alarm is skipped**: `nearestAlarm` passes over an alarm whose
+   `Raised` is set, so a second wary npc walks to the nearest alarm that is not raised (one that is
+   raised is answered already, and raising it again does nothing), and an npc whose every reachable
+   alarm is raised has none to walk to, as in a base with no alarm. New numbers, all **chosen, not tuned**:
    `Reach` 16 tiles (1024 units, about half the thirty tiles the siren is heard over, so the nearest
    two or three rooms), `ArriveReach` 2 tiles, `GiveUpMs` 30,000. Tests in `npc/answer_test.go`: the
    nearer by walk answers and not the nearer in a line (an alarm behind a wall); the raiser, an
    infected npc, a watcher, and a robot never answer; one beyond `Reach` does not; a second alarm
-   raised while the first is answered sends a second npc; a click on the answerer drops the answer;
-   the same answerer and arrival update at steps of 1, 16, and 33 ms.
-2. **An answerer is wary.** The suspicion system reads the `AnswerComponent`: an answerer's level is
-   raised to at least `WaryAt` points when it is sent and does not fall below them while it answers,
-   so it shows the ring and sees with `WarySightHalfAngle` all the way there. The floor is the fall's
-   only: a witness still rises by the signals and spread still raises it, so an answerer that sees a
-   run watches from 200 points instead of 0 (three seconds of running instead of four). It becomes
-   wary with a new `Cause`, `CauseAlarm`, which `sawItItself` does not take, so an answerer does not
-   turn round to raise another alarm; and since it is wary already, what it sees on the way does not
-   rouse it again, so it watches rather than running off. When the answer ends the floor goes and the
-   level falls as any does. `AnswerAt` 200 (`WaryAt`), chosen. Tests in
-   `suspicion_answer_test.go`: an answerer that sees nothing holds at 200 to the end of its answer and
-   then falls; one that sees a run watches sooner than a calm npc beside it that sees the same; an
-   answerer becomes wary with `CauseAlarm` and takes no reaction.
+   raised while the first is answered sends a second npc; the console's `send` on the answerer drops
+   the answer; a wary npc with a raised alarm and one not raised in reach walks to the one not raised,
+   even when it is the longer walk, and one with only raised alarms in reach walks to none; the same
+   answerer and arrival update at steps of 1, 16, and 33 ms.
+2. **An answerer is wary, on a floor, with a cause that is not reportable.** Two pieces the other
+   plans extend are built here, each with the answerer as its first use.
+   - **The floor.** The suspicion system asks each npc for its floor, the highest of the floors it has
+     now (`floorOf` in `suspicion_system.go`, one line per kind of floor, the answer the first: `AnswerAt`
+     while the npc has an `AnswerComponent`), and the fall stops there. A floor holds the fall only: a
+     witness still rises by the signals and the other rises still raise it. An answerer's level is
+     raised to its floor when it is sent, so it shows the ring and sees with `WarySightHalfAngle` all the
+     way there, and an answerer that sees a run watches from 200 points instead of 0 (three seconds of
+     running instead of four). When the answer ends its floor goes and the level falls as any does.
+     The found body plan adds `CorpseFloor` as a second line.
+   - **The reportable causes.** `sawItItself` stops being `Cause != CauseNone` and asks a set
+     (`reportable` in `npc/reaction.go`, one entry per `Cause`, true where a wary npc of that cause saw
+     something itself and may raise an alarm): `CauseNone` false, the signals' causes true, and a new
+     `CauseAlarm` false. An answerer becomes wary with `CauseAlarm`, so it does not turn round to raise
+     another alarm; and since it is wary already, what it sees on the way does not rouse it again, so it
+     watches rather than running off. A plan that adds a cause adds its entry, and a test of the set
+     fails for a cause with none.
+
+   `AnswerAt` 200 (`WaryAt`), chosen. Tests in `suspicion_answer_test.go`: an answerer that sees
+   nothing holds at 200 to the end of its answer and then falls; one that sees a run watches sooner
+   than a calm npc beside it that sees the same; an npc with two floors falls to the higher; an answerer
+   becomes wary with `CauseAlarm` and takes no reaction; every `Cause` has an entry in `reportable`.
 3. **The look, and the all clear.** While it looks the answerer stands where it arrived for `LookMs`,
    its routine held off (`world.InterruptRoutine`), and sees all round: the suspicion system gives a
    looking answerer no cone (`World.Sees` with a half angle of a half turn), so which way it faces
@@ -130,8 +163,9 @@ nothing; an answer that ends any other way is **dropped**.
    on `Alarm` and on `Cause`, the numbers), and make each say what is now true and nothing of what was
    or will be. The summary of the game at the top of `goals.md` says that a raised alarm is answered,
    and the line *answer an alarm* of *The base answers* is deleted, leaving the other responses. The
-   two drafts that wait for this plan are read against the code and changed to match (the rule of
-   [README.md](../README.md) for drafts).
+   drafts that build on this plan (those of *What this plan owns for the other plans*) are read against
+   the code and changed to match (the rule of [README.md](../README.md) for drafts), and the shared
+   pieces are listed under *What is shared* of `goals.md` as built.
 
 ## Validation
 
@@ -183,15 +217,25 @@ nothing; an answer that ends any other way is **dropped**.
 - 2026-12-16: Hearing the siren changes nobody else's suspicion. Every npc within thirty tiles growing
   wary at every alarm would make the alarm the strongest signal there is and turn a false alarm into a
   wary base; a call heard and not seen is *A suspicious npc runs or calls for help*.
+- 2026-12-16: This plan owns the reportable causes, the floor, and what a raised alarm is to
+  `nearestAlarm`, from the review of where the active plans meet. Each was about to be built twice:
+  `sawItItself` was to refuse three new causes and take three others across four plans, and the
+  answerer's floor and the found body's `CorpseFloor` are the same kind of thing. This plan is the
+  first of them to be built, so it builds each once and the others add a row.
+- 2026-12-16: `nearestAlarm` skips a raised alarm, rather than letting a second npc re-raise it. Raising
+  a raised alarm does nothing today, and the alarm is answered already; a victim, a finder, or a caller
+  that walked to one would spend its walk for nothing, and one that cleared it on arrival would be a
+  second answerer. With every alarm in reach raised, an npc has none to walk to, which the call of
+  [suspicious-npcs-act.md](./suspicious-npcs-act.md) then covers.
 - 2026-12-16: The answer is the same whatever the alarm was raised for. The `Cause` comment foresees an
   answer that differs for an infection seen and a run seen; the alarm does not carry the cause, and
   making it do so is for a later response.
 
 ## Discoveries
 
-None yet. To check before milestone 1: whether `nearestAlarm` skips an alarm that is raised already
-(it does not appear to, so a second wary npc walks to a raised alarm and is refused at it); this plan
-does not change that, but its tests should not stumble on it. To check before milestone 3: whether the
+None yet. To check before milestone 1: that `nearestAlarm` does not skip an alarm that is raised
+already (it does not appear to, so a second wary npc walks to a raised alarm and is refused at it),
+which milestone 1 changes. To check before milestone 3: whether the
 steering that turns a watcher to face its subject can be given a turn rate with no subject, or the look
 is better left standing still.
 
@@ -202,26 +246,32 @@ any base the world can be made of. A generator decides how well a base answers b
 alarms against where the crew works: an alarm in a sector nobody's routine visits within `Reach` is
 never answered and rings on, and one in a busy hub is answered in seconds. A check of the editor's
 problem list (an alarm with no stop of any routine within `Reach`) would let a generated map be read
-for it, and is not part of this plan.
+for it; it is one of the *Map checks for a generated base* of [goals.md](../goals.md#ideas-not-yet-placed),
+and is not part of this plan.
 
 ### With open debt
 
 - *Only the controlled body is a subject* (Suspicion, `debt.md`): the answerer is primed against
   whoever the player controls, wherever. As with spread, it is unease that stops below watching by
   itself.
-- *Two npcs told to work at one thing wait on each other* (Mechanics): the raiser stands on the alarm's
-  tile after raising it, and the answerer walks to it. `ArriveReach`, and a walk that ends anywhere
-  beginning the look, keep the answerer from waiting on the raiser; it may still nudge it.
+- *Two npcs told to work at one thing wait on each other* (Mechanics), which milestone 3 of
+  [a-crowd-arrives.md](./a-crowd-arrives.md) fixes before this plan starts: the raiser stands on the
+  alarm's tile after raising it, and the answerer walks to it. `ArriveReach`, and a walk that ends
+  anywhere beginning the look, keep the answerer from waiting on the raiser; it may still nudge it.
 - *A wary npc looks the same whatever it saw* (Suspicion): an answerer shows the same ring as a witness.
-  Whether a player can tell an answerer from a witness is a question of the playtest.
+  Whether a player can tell an answerer from a witness is a question of the playtest. The ring and that
+  line belong to milestone 2 of [suspicious-npcs-act.md](./suspicious-npcs-act.md), and this plan adds
+  no look of its own.
 - *The numbers of `Tuning.Suspicion` are chosen, not tuned*: those of `Tuning.Answer` join them.
 - *The game ends the moment the outcome is decided* (Mechanics): unaffected.
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/world.md`: in Suspicion, the answer (who, how far, the walk, the look, the all
-  clear), the floor of an answerer and `CauseAlarm`, and that `sawItItself` refuses it; in Decisions,
-  why one answerer, why to the alarm, why priming and not a rate, and why the siren raises nobody else.
+  clear), the floor (the highest an npc has, the answerer's the first), the reportable causes that
+  `sawItItself` asks and `CauseAlarm` among those refused, and that a raised alarm is skipped by the walk
+  to the nearest; in Decisions, why one answerer, why to the alarm, why priming and not a rate, why a
+  raised alarm is skipped, and why the siren raises nobody else.
 - [ ] `docs/explanation/interaction.md`: an alarm stays raised until it is reset or an answerer clears
   it (`ResetAlarm`).
 - [ ] `docs/explanation/navigation.md`: an answer is a third thing that gives an npc an order, beside a

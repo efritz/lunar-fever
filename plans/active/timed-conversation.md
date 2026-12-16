@@ -47,6 +47,13 @@ Open questions, for the owner and for the plan's first read of the code:
 - Does an npc lie, and does what it says depend on how suspicious it is?
 - Does it make the others wary if they hear it, or only the npc it is with?
 - Does it need the npc to be calm, or can a wary one be talked to?
+- `talking` raises only the npc talked to, which a row of the signal table cannot say today (every row
+  raises each npc that sees the subject): it needs a row whose `exempt` (`suspicion_system.go`) leaves
+  out every observer but the npc talked to.
+- Which source tells the player what: the menu, `what`, and the badge (a name and a role), the
+  psych-profile cabinet ([a-psych-profile-cabinet.md](./a-psych-profile-cabinet.md): a person), and a
+  talk (role, habits, what is carried)? Decided at the first rewrite of whichever of the two comes
+  first, so that they do not say the same thing.
 
 **Depends on:** every npc having a name and a look
 ([every-npc-has-a-name-and-a-look.md](./every-npc-has-a-name-and-a-look.md)), which the talk speaks

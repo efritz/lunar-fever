@@ -64,7 +64,12 @@ Open questions, for the owner and for the plan's first read of the code:
 - Is a district a region of one map, or a map of its own that the player moves to (a lift, an air
   lock)? The first needs the room graph; the second needs a way to carry the player between levels.
 - What is difficulty made of: the number of npcs, how watchful they are, how few places to hide,
-  or all of them? Which of those the world's tuning can already vary.
+  or all of them? Which of those the world's tuning can already vary. The drafts name these numbers
+  of `world.Tuning` as the knobs a curve would turn, each kept there so that it can: `Answer.Reach`
+  ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md)), `Call.Reach` and `Tell.Reach`
+  ([suspicious-npcs-act.md](./suspicious-npcs-act.md)), and `Strangeness.DriftPerSecond`
+  ([hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md)). The rewrite lists
+  them with the ones it adds.
 - Where is the history told, and does the player have to find it, or does it only decide the map?
 - What is the end: the last district, a room, a thing to do?
 

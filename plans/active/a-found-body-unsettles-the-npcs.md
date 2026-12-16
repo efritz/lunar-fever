@@ -6,7 +6,12 @@ from the code at `b2b136d`.
 
 **Depends on** [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), through its
 milestone 3 (the look, and the all clear): this plan ends at an alarm raised, and that plan is what
-answers it. It is built after that one, and is read against the code that plan leaves.
+answers it, and that plan builds the floor and the reportable causes this one adds to. It is built
+after that one, after milestone 3 of [hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md)
+(which says what a rise with no body of its own does to `Subject`), and after milestone 1 of
+[suspicious-npcs-act.md](./suspicious-npcs-act.md) (which writes the order of the rises in an update),
+at the place [goals.md](../goals.md#the-order-the-active-plans-are-built-in) gives it, and is read
+against the code they leave.
 
 For: the feature *A found body unsettles the npcs* in [goals.md](../goals.md), asked for by the
 owner through the supervisor on 2026-12-16, after the comparison of the early design document with
@@ -47,8 +52,9 @@ controlled body) and [navigation.md](../../docs/explanation/navigation.md) for w
   scientist and is not a corpse here (robots are set dressing, `debt.md`).
 - **A wary npc reacts** (`npc/reaction.go`): one that became wary of a `Cause` that `sawItItself`
   takes walks to the nearest alarm (`ReactionAlarm`), and the nearest other npc answers it
-  ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), which adds `CauseAlarm`, refused by
-  `sawItItself` as `CauseNone` is).
+  ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), which makes `sawItItself` ask a set
+  of reportable causes, adds `CauseAlarm` to it as refused, and gives the suspicion system a floor, the
+  highest an npc has, with the answerer's as its first line).
 - **The simulator** (`internal/game/world/simulation`) has `SuspicionScenarios` in `suspicion.go`
   on the test map, with a scripted carrier standing in for the player and `SuspicionRecord`s of each
   npc's peak and the update it began to watch. An `Actor` cannot start fallen today.
@@ -60,15 +66,18 @@ after a find in which an npc's suspicion does not fall below a floor.
 
 1. **A found corpse raises suspicion, once, and holds a floor.** The `SuspicionComponent` gains
    `Found []entity.Entity` (the corpses this npc has found, in the order found) and `ShakenMs` (what
-   is left of its unease). The suspicion system, after its pass over the signals and before the fall,
+   is left of its unease). The suspicion system, after the update's one rise and before the floor (the
+   order of the rises that milestone 1 of the suspicious plan writes, where a find is a one-time raise),
    asks of each npc that is up, not infected, and not controlled, whether it sees a fallen scientist
    it has not found (`World.Sees` with `CorpseReach` and its cone, the corpses walked in the order of
    the scientist collection; a corpse is never the observer). On a find the level is raised to at
    least `CorpseFoundAt`, `ShakenMs` is set to `CorpseShakenMs`, and the corpse is added to `Found`.
-   While `ShakenMs` is above zero the fall stops at `CorpseFloor` and `ShakenMs` counts down by the
-   milliseconds of the update, so any step length gives the same levels. A find in an update is
-   alerted for `CauseCorpse`, a new `Cause`, which `sawItItself` already takes, so the finder walks to
-   the alarm. The corpse's `Infected` state is not read. New numbers, all **chosen, not tuned**:
+   While `ShakenMs` is above zero the npc has a floor of `CorpseFloor`, a second line of the alarm plan's
+   `floorOf` (so an answerer that is shaken falls to the higher of the two), and `ShakenMs` counts down
+   by the milliseconds of the update, so any step length gives the same levels. A find in an update is
+   alerted for `CauseCorpse`, a new `Cause`, added to the reportable causes as taken, so the finder walks
+   to the alarm (the nearest not raised). A find leaves `Subject` by the rule of milestone 3 of the hosts
+   plan, since it has no body of its own. The corpse's `Infected` state is not read. New numbers, all **chosen, not tuned**:
    `CorpseReach` 5 tiles (`SightReach`), `CorpseFoundAt` 350 points (wary, below watching),
    `CorpseFloor` 250 (still wary, so the wider cone holds), `CorpseShakenMs` 90,000 (a minute and a
    half). Checked by tests of the world in `suspicion_corpse_test.go`: a find makes an npc wary with
@@ -161,12 +170,12 @@ found by nobody until seen, so the order the generator places things in does not
   controlled body too.
 - *A wary npc looks the same whatever it saw* (Suspicion): a shaken npc is one more cause of the same
   ring. The playtest asks whether a player can tell why a crowd went wary; if not, the ring wants a
-  cause, which is that line's work.
+  cause, which is that line's work, owned by milestone 2 of
+  [suspicious-npcs-act.md](./suspicious-npcs-act.md); this plan adds no look.
 - *Nothing answers an alarm*: answered by the plan this one depends on. A finder's alarm brings the
   nearest npc, primed, to the alarm; if the corpse is in its sight from there it finds it too and is
   shaken, so a body near an alarm unsettles two npcs. The answerer's floor (held at `WaryAt` while it
-  answers) is the same kind of thing as this plan's `CorpseFloor`; milestone 1 reads how that plan built
-  it and shares it if it fits.
+  answers) and this plan's `CorpseFloor` are two lines of the one floor that plan builds.
 - *The numbers of `Tuning.Suspicion` are chosen, not tuned*: four more join them.
 - *Two npcs stall nose to nose and lie as corpses* (Physics): in a run with a player those corpses
   would now shake the crew; the random runs have no player, so the measured numbers there stand.
