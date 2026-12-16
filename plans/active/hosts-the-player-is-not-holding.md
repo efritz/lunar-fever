@@ -2,8 +2,8 @@
 
 **A draft, written ahead at the owner's request (2026-12-16), and not started.** It is read
 against the code again before its first milestone ([README.md](../README.md)). It was written
-from the code at `3bcab9f`. **Milestone 4 waits for an answer of the owner** (below, under
-Decisions): what an infected host does by itself.
+from the code at `3bcab9f`. What a host does by itself when left is decided (below, under
+Decisions): it stays, and resuming its duties is a later option.
 
 For: two features of [goals.md](../goals.md), *The player controls a group of bodies* and *An
 infected host left alone grows strange*, and three lines of [debt.md](../debt.md) about the same
@@ -106,17 +106,27 @@ that grows without attention and falls with it; a host is **strange** from `Stra
    watches it) and `host-attended` (the same, with the carrier walking past it every 30 s: it never
    drifts), in a new `HostScenarios`, printed with each host's peak strangeness and each npc's peak
    suspicion and whom it watched.
-4. **What a host does by itself replaces the auto-pilot.** This waits for the owner's answer (below).
-   What is proposed, for the owner to keep or change: a left host **stays** where it was left, as in
-   milestone 1, and the radial menu of a host in reach offers *Stay* and *Resume duties*: resume puts it
-   back on the routine of the role its badge names (`RoutineComponent.Own` cleared, `Reset` to the
-   first step), so that a host can pass as crew by itself while it drifts, and stay takes it off.
-   Strangeness drifts in both, so a host on its duties is still a clock. `Autopilot`, `GiveAutopilot`,
-   `autopilotReach`, and `autopilotDwellMs` are deleted, and the `routine` console line no longer says
-   "auto-pilot". Tests in `routine_test.go`: a host told to resume walks its role's first stop; one told
-   to stay stands; a host of no role offers no *Resume duties*. Simulator: `host-duties` (a freight
-   handler infected and left on its duties keeps its loop until it is strange).
-5. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and
+4. **A left host stays, and the auto-pilot is gone.** The owner decided (2026-12-16) that **Stay is
+   the default**: a left host stands where it was left, as in milestone 1, and nothing but an order
+   moves it (strangeness drifts it from `StrangeAt`, milestone 3). `Autopilot`, `GiveAutopilot`,
+   `TakeAutopilot`, `autopilotReach`, and `autopilotDwellMs` are deleted, `GiveAutopilot` being unused
+   since milestone 1, and the `routine` console line no longer says "auto-pilot". Tests in
+   `routine_test.go`: a host left stands still, and no component of the auto-pilot is found.
+5. **Resume duties, an option the player gives a host.** Planned, after the default stands. The radial
+   menu of a host in reach (`interactable.go`) gains *Resume duties* beside the default *Stay*: resume
+   puts the host back on the routine of the role its badge names (`RoutineComponent.Own` cleared,
+   `Reset` to the first step), so that a host can pass as crew by itself while it drifts, and *Stay*
+   takes it off again. It needs: a role to resume (a host of no role offers no *Resume duties*, and the
+   badge is how the world knows the role); a state on the host saying which it is on, so that the menu
+   offers the other and `what` says it, by the conventions for a new state
+   ([conventions.md](../../docs/reference/conventions.md#code)); that the routine system, which leaves
+   every infected npc alone, runs the routine of a host that resumed; and that a switch to the host
+   (`Possess`) takes it off its duties as it takes the body. Strangeness drifts in both, so a host on
+   its duties is still a clock. Tests in `routine_test.go`: a host told to resume walks its role's
+   first stop; one told to stay stands; a host of no role offers no *Resume duties*. Simulator:
+   `host-duties` (a freight handler infected and left on its duties keeps its loop until it is
+   strange).
+6. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and
    search `docs`, the skills, `AGENTS.md`, and the comments of the code for what this work touched
    (`Autopilot`, auto-pilot, `GiveAutopilot`, `onPossessed`, `BehaviorReroute` for the left body,
    `Controlled()` in the suspicion system, the numbers), and make each say what is now true and nothing of
@@ -145,7 +155,8 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 - [ ] Switch at a key, and the left body stands.
 - [ ] A left host keeps its strangeness.
 - [ ] A strange host drifts, and is noticed.
-- [ ] What a host does by itself replaces the auto-pilot.
+- [ ] A left host stays, and the auto-pilot is gone.
+- [ ] Resume duties, an option the player gives a host.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -166,10 +177,10 @@ that grows without attention and falls with it; a host is **strange** from `Stra
   would answer *Only the controlled body is a subject* whole, and costs a map on every npc; one level
   whose `Subject` is the body that last raised it is enough for a watcher to face the right body, and
   [suspicious-npcs-act.md](./suspicious-npcs-act.md) builds its known hosts on these subjects.
-- 2026-12-16: **Asked of the owner, and not decided**: what an infected host does by itself (the debt
-  line of 2026-12-09). Milestone 4 proposes *Stay* and *Resume duties*, from the idea "a host told to stay
-  or to resume its duties" of goals.md. Milestones 1 to 3 stand whatever the answer: a left body stands,
-  and drifts once strange.
+- 2026-12-16: **Decided by the owner**: a left host **stays** where it was left, and that is the default.
+  *Resume duties* is a planned possibility going forward, as milestone 5, and is not part of the
+  default. This answers the debt line of 2026-12-09: the auto-pilot placeholder is deleted in
+  milestone 4. Milestones 1 to 3 stand as written: a left body stands, and drifts once strange.
 
 ## Discoveries
 
