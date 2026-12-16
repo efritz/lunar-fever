@@ -102,13 +102,13 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
+| The player controls a group of bodies         | Nothing.                                                                                                                                                                               | [draft](./active/hosts-the-player-is-not-holding.md) |
 | Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
-| An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
+| An infected host left alone grows strange     | Nothing.                                                | [draft](./active/hosts-the-player-is-not-holding.md) |
 | A watcher thwarts the infected further              | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| An npc that saw an infection tells those near it              | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | [draft](./active/suspicious-npcs-act.md) |
+| An npc that saw an infection tells those near it              | Nothing; turning on a known host waits for the hosts plan, milestone 3. | [draft](./active/suspicious-npcs-act.md) |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The base answers an alarm                     | Nothing.                                                                                      | [draft](./active/the-base-answers-an-alarm.md)                                      |
@@ -116,7 +116,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | A found body unsettles the npcs               | The base answers an alarm, milestone 3. | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
 | An infected npc frenzies before it turns      | The base answers an alarm, milestone 3. | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
-| A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
+| A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md).                                                                          | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -126,7 +126,8 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   cannot do today since it needs the body in reach. Before each key that moves a body, the
   player can say which body will move and where the other was left; and when the selected body
   falls, the player goes on in another, under the loss there is today. Two bodies are played
-  before formations or orders for the group are wanted. *Inferred*, 2026-12-07: that playtest
+  before formations or orders for the group are wanted. A draft plan, with the feature below:
+  [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md). *Inferred*, 2026-12-07: that playtest
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
@@ -157,7 +158,8 @@ so that the player who goes unseen and the player who does not both have a game.
   baseline of behaving normally, each by a different amount: the host in the player's view, near
   one of their bodies, worked at from the radial menu, and controlled. MVP: one drift, a
   zombie-like behavior as a placeholder (what the clues are is left to find out by trying it),
-  which raises suspicion nearby, and which the player ends by attending to it.
+  which raises suspicion nearby, and which the player ends by attending to it. A draft plan, with the group of
+  bodies: [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md).
 - **A watcher thwarts the infected further.** *Stated* (the owner, 2026-12-13). A watcher backs out
   of reach today ([world.md](../docs/explanation/world.md#suspicion)); more acts of the same kind, each
   its own MVP: shut a door between itself and the body, keep a fixture between them, stand where
@@ -167,13 +169,15 @@ so that the player who goes unseen and the player who does not both have a game.
   reactions still to build, beside the alarm that a wary npc raises today
   ([world.md](../docs/explanation/world.md#suspicion)). Run: the npc walks off from the body at a
   run, which is the running signal to every npc that sees it. Call for help: the npcs within reach of
-  a call, seen or not, are raised as spread raises them, by what is heard and not seen.
+  a call, seen or not, are raised as spread raises them, by what is heard and not seen. A draft plan, with
+  telling those near: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md).
 - **An npc that saw an infection tells those near it.** *Stated* (the owner, 2026-12-13). Today an
   npc that sees a body infect gains suspicion of it, and an npc that sees a watcher gains some by
   spread, so those near become wary and the nearest see it too; no npc is told what was seen, and
   none knows that a body is infected. What is left: telling those near it what it saw, whether or not
   they saw it, and a suspicious npc that turns on a host it knows is infected, whoever controls it,
-  which needs a set of known hosts on the observer and a reason to act on one.
+  which needs a set of known hosts on the observer and a reason to act on one. A draft plan, with
+  running and calling: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md).
 - **The fever can knock a human down.** *Stated* (the owner, 2026-12-10): a way to strike, knock
   out, or otherwise physically disable a human, which may need an item. Today nothing a body does
   holds a human in place, and a suspicious one keeps out of reach, so a human who will not come
