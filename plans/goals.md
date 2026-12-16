@@ -87,7 +87,11 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | An npc that saw an infection tells those near it              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
+| The base answers an alarm                     | Nothing.                                                                                      | [draft](./active/the-base-answers-an-alarm.md)                                      |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| A found body unsettles the npcs               | The base answers an alarm, milestone 3. | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
+| An infected npc frenzies before it turns      | The base answers an alarm, milestone 3. | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
+| Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
@@ -152,9 +156,21 @@ so that the player who goes unseen and the player who does not both have a game.
   near cannot be infected but by cornering it (`internal/game/world/infection_system.go`). Not
   specified further: whether it needs an item (the crowbar under [Ideas](#ideas-not-yet-placed) is
   one), how long a human stays down, and what it costs in suspicion are for its plan.
+- **A found body unsettles the npcs.** *Stated* (the owner, 2026-12-16, from the early design
+  document's trust, which a murdered body found lowers for the whole base): an npc that comes on a
+  fallen scientist grows suspicious and stays uneasy, and a body seen standing over one is suspect.
+  No npc learns from it who is infected. A draft plan:
+  [a-found-body-unsettles-the-npcs.md](./active/a-found-body-unsettles-the-npcs.md).
+- **An infected npc frenzies before it turns.** *Stated* (the owner, 2026-12-16, from the early
+  design document's infection, which is "not immediate"): the victim of an infection reacts, runs
+  off, and alerts others before it is a host the player can use, so that infecting is a risk and not
+  a free three seconds. A draft plan:
+  [an-infected-npc-frenzies-before-it-turns.md](./active/an-infected-npc-frenzies-before-it-turns.md).
 - **The base answers.** What the humans do with what they know, one response at a time, each
   its own MVP: answer an alarm (a wary npc raises one today, and nothing answers it:
-  [world.md](../docs/explanation/world.md#suspicion)), flee poison, shut an air lock or a door
+  [world.md](../docs/explanation/world.md#suspicion); the nearest npc walking over to look is a draft
+  plan, [the-base-answers-an-alarm.md](./active/the-base-answers-an-alarm.md), which the found body
+  and the frenzy wait for), flee poison, shut an air lock or a door
   against it, seal a breach, call reinforcements, fight. Using an air lock to keep poison out is here, and so is a
   human with a keycard opening one against the fever.
 - **The humans can kill the player's bodies.** *Stated* (the owner, 2026-12-07): there are
@@ -163,6 +179,14 @@ so that the player who goes unseen and the player who does not both have a game.
   body of the fever's, which is a new way to lose a body, and with it the player's choice of when
   to run and when to fight. A game is already lost when no living infected human is left
   ([explanation/world.md](../docs/explanation/world.md#the-objective)).
+
+### The crew are people
+
+- **Every npc has a name and a look.** *Stated* (the owner, 2026-12-16, from the early design
+  document's characters, each named and drawn from a pool): each scientist has a first name, a
+  surname, and a look from a pool, so that each is a person, the same for the same seed so that the
+  simulator is deterministic. A draft plan:
+  [every-npc-has-a-name-and-a-look.md](./active/every-npc-has-a-name-and-a-look.md).
 
 ### A first shift to play through
 
