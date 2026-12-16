@@ -5,8 +5,7 @@ its open questions, not a design. It is read against the code and rewritten befo
 milestone ([README.md](../README.md)).
 
 For: the idea *A psych-profile cabinet* under *Ideas not yet placed* in [goals.md](../goals.md),
-*stated* by the owner on 2026-12-16 from the early design document. It would go to *A host is read from
-what it carries*.
+*stated* by the owner on 2026-12-16 from the early design document. It would go to the badge and the terminal that say a role (built).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -21,7 +20,7 @@ plan a base before they walk in. It is seen in the game (a screen of profiles) a
 (the time spent at the cabinet, and what a watcher does about it).
 
 **Why:** the design document has the player learn the crew from a file kept by the base. It is the
-reading half of *A host is read from what it carries*: the badge and the terminal say a role, and a
+reading half of what the badge and the terminal do: they say a role, and a
 cabinet says a person.
 
 ## Context
@@ -61,8 +60,7 @@ Open questions, for the owner and for the plan's first read of the code:
 - Is there a copy that the humans use (*a thing is made for both sides*), such as the base reading it
   to place who should answer an alarm?
 
-**Depends on:** every npc having a name and a look (a file needs names); *A host is read from what it
-carries*, whose terminal is the nearest built thing; a medical bay (not built); and, if reading it is
+**Depends on:** every npc having a name and a look (a file needs names); the terminal, which is the nearest built thing; a medical bay (not built); and, if reading it is
 noticed, the base answering to what it sees ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md)).
 It would be fuller once *Abilities gained only by infecting*
 ([abilities-gained-only-by-infecting.md](./abilities-gained-only-by-infecting.md)) give a profile

@@ -5,8 +5,7 @@ its open questions, not a design. It is read against the code and rewritten befo
 milestone ([README.md](../README.md)).
 
 For: the idea *Timed conversation* under *Ideas not yet placed* in [goals.md](../goals.md), *stated* by
-the owner on 2026-12-16 from the early design document. It would go to *A host is read from what it
-carries*.
+the owner on 2026-12-16 from the early design document. It would go to the badge and the terminal that say a role (built).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -51,7 +50,7 @@ Open questions, for the owner and for the plan's first read of the code:
 
 **Depends on:** every npc having a name and a look
 ([every-npc-has-a-name-and-a-look.md](./every-npc-has-a-name-and-a-look.md)), which the talk speaks
-from; the badge and the terminal that already say a role (*A host is read from what it carries*);
+from; the badge and the terminal that already say a role ([world.md](../../docs/explanation/world.md#what-is-in-it), [interaction.md](../../docs/explanation/interaction.md));
 the suspicion model, which is built. If the answer to a wary npc is an alarm that someone walks to,
 the talk raises it in the same way ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md)).
 
