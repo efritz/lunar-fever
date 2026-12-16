@@ -37,6 +37,21 @@ names the districts and their order. Each district is a region of the map with a
 the generator reads to place npcs (`Level.Npcs`), the number of watchers, and the doors that gate it.
 The same seed gives the same history and the same order.
 
+**Names and tone from the design document.** The owner's wording from the early design document,
+kept unless the owner changes it; nothing here is invented.
+
+- *Setting:* occupied Luna, 2155. In 2067 the rail and freight giant NR-Sikong founds Heritage, a
+  helium-3 mining outpost of inflatable Kevlar tents in a mile-wide lava tube near the Marius Hills.
+  By 2155 the "Heritage Hole" is a boomtown dozens of miles deep, with a pirate economy.
+- *Districts:* named after Verne, Wells and Selene (the document says "and others"). They give a
+  narrative progression and a difficulty curve toward an endgame.
+- *Premise names:* the player is "the Fever", a "sentient virus simulator"; infected agents are
+  "Fevered"; the first host is "Patient Zero"; the targets are every human and animal on the Moon.
+- *Tone:* *The Thing* is the stated influence. The document's pages end in joke verse, so wit and
+  dark humor sit beside the dread.
+
+Heritage's district names and the tone are open to rename by the owner.
+
 ## Plan of work
 
 1. **One history, three districts, in order.** Name the districts of the default base by hand (a

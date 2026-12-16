@@ -28,6 +28,10 @@ a few seconds to be gone or to look like nobody. The player can raise one too, f
 menu, and an answer to it is a decoy. It is seen in the simulator (`alarm-answer-*` scenarios: who
 answered, when it arrived, whether it cleared the alarm), in tests of the world, and in the game.
 
+**Name from the design document.** The owner's wording, kept unless the owner changes it: a *Comm
+Link* makes a base's alarm global. It is not part of this plan, which has one answerer; it is named
+here for the plan that widens the answer.
+
 ## Context
 
 Read [world.md](../../docs/explanation/world.md#suspicion) (Suspicion, and how a wary npc reacts),

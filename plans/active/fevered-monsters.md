@@ -34,6 +34,17 @@ state*).
 bodies, so the world only has to hold the room for it. What a generator provides is the places it is
 good in, a room with a vent and an air filter, and the rooms are generated.
 
+**Names from the design document.** The owner's wording from the early design document, kept unless
+the owner changes it. The flesh monsters, named:
+
+- **Tubeworm:** tunnels, eats humans, struggles in corridors, unarmored.
+- **Pandora:** an immobile poison emitter, best placed by a base's air filter.
+- **Tank:** armored and slow, kills one human at a time.
+- **Bomb:** scales with the number of Fevered used.
+
+Infected agents are "Fevered" and the player is "the Fever" (see
+[lore-and-districts-with-a-difficulty-curve.md](./lore-and-districts-with-a-difficulty-curve.md)).
+
 ## Plan of work
 
 1. **Pandora, placed by hand.** One entity that does not move, is controlled like a body (the player

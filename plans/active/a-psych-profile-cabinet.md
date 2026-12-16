@@ -37,6 +37,11 @@ placed: the identities of the level, drawn from the seed ([every-npc-has-a-name-
 A generator places one cabinet in a room of the kind that holds it (a medical bay) and the file is
 filled in from the level's npcs. It needs no new data of its own beyond what an npc already has.
 
+**Name from the design document.** The owner's wording, kept unless the owner changes it: the
+profiles are "psych profiles", kept in a cabinet in a medical bay. The Communal, General and Personal
+trust tiers of the same document are history only: suspicion replaced them ([goals.md](../goals.md),
+*Suspicion is the model, and Trust is not*).
+
 ## Plan of work
 
 1. **A cabinet that lists the crew.** A fixture, placed by hand in a room of the test map, that is

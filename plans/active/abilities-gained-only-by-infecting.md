@@ -36,6 +36,12 @@ seed, so a generated crew has the same skills for the same seed and the generato
 which skills a role can have. A generator that wants a scene to be possible (a door only a technician
 can open) gives the skill to the npc it places for it.
 
+**Voice from the design document.** The owner's examples of an ability, kept unless the owner changes
+them: "Poet", "Makes great coffee", "Can pilot XA7 aircraft". They show the voice: a skill may be a
+joke, a hobby, or a real use, and wit and dark humor sit beside the dread ([goals.md](../goals.md),
+*Names and tone from the design document*). Only some such abilities would be something the game
+reads.
+
 ## Plan of work
 
 1. **One skill on the identity.** One skill, on a few npcs, drawn with the crew's identities from its

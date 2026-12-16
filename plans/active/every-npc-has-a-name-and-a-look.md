@@ -50,6 +50,12 @@ level, The default level) and [client.md](../../docs/explanation/client.md#drawi
 Words of this plan: an **identity** is a scientist's name and look; the **crew** is the identities of
 a level, drawn together.
 
+**Names and voice from the design document.** The owner's wording, kept unless the owner changes it:
+a character's name is a first name and a surname, drawn from pools restricted by type. Its abilities
+show the voice ("Poet", "Makes great coffee", "Can pilot XA7 aircraft"; see
+[abilities-gained-only-by-infecting.md](./abilities-gained-only-by-infecting.md)), with wit and dark
+humor beside the dread. The first host is "Patient Zero".
+
 ## Plan of work
 
 1. **The pool and the draw, beneath the world.** A new package, `crew` under `internal/game/world`, that imports
