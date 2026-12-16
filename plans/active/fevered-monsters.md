@@ -62,10 +62,14 @@ Open questions, for the owner and for the plan's first read of the code:
 - Are there other monsters than Pandora, and does each need a body of its own to draw?
 
 **Depends on:** rooms and gas, which are built; a poison that a fixture or a body can add to a room
-(the planter under *Set pieces with a state*, not built); the group of bodies (*Features wanted*); and
-the humans fleeing poison (*The base answers*, which this makes a use of:
+(the planter under *Set pieces with a state*, not built); milestone 1 of
+[hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md), the switch between bodies,
+whose `CanPossess` and `NextHost` accept only an infected, living scientist, so that switching to a
+creature is a change to them; **an owner's call on the loss** (it counts infected humans today, and the
+player would hold something that is not human: *How it is won and lost* in [goals.md](../goals.md),
+open); and the humans fleeing poison (*The base answers*, which this makes a use of:
 [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md) is the first of those answers, and
-this waits for more of them).
+this waits for more of them). Neither the poison source nor fleeing poison has a plan.
 
 ## Validation
 

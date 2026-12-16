@@ -13,7 +13,7 @@ someone else began, and when asked what is planned or what state something is in
 
 | File                         | What it holds                                                       |
 | ---------------------------- | ------------------------------------------------------------------- |
-| [goals.md](./goals.md)       | What the game is, what it is to become, and the features wanted.    |
+| [goals.md](./goals.md)       | What the game is, what it is to become, the features wanted, and the order the active plans are built in. |
 | [debt.md](./debt.md)         | What is known to be unfinished or wrong in what is already there.   |
 | [template.md](./template.md) | The shape of a plan. Copy it to start one.                          |
 | `active/`                    | One file per piece of work in flight. Made with the first plan put in it. |

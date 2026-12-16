@@ -76,7 +76,10 @@ cannot. The mesh hashes and `-random` runs do not change.
 
 ## Decisions
 
-None yet.
+- 2026-12-16: **Decided by the owner**: abilities are kept, and random stats stay out. The names plan
+  draws no attribute beyond a name and a look, and says so as "not drawn by this plan"; a skill is a
+  field this plan adds to the identity through that plan's per-index source, so that no name or look
+  changes. Random stats are under *Not wanted for now* in [goals.md](../goals.md#not-wanted-for-now).
 
 ## Discoveries
 

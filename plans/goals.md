@@ -58,7 +58,8 @@ founds Heritage in 2067, a helium-3 outpost in a lava tube near the Marius Hills
 the "Heritage Hole", a boomtown with a pirate economy and districts named after Verne, Wells and
 Selene ([lore plan](active/lore-and-districts-with-a-difficulty-curve.md)). *Premise:* the player
 is "the Fever", a "sentient virus simulator"; infected agents are "Fevered"; the first host is
-"Patient Zero". *Monsters:* Tubeworm, Pandora, Tank, Bomb
+"Patient Zero", which is a title of the first body beside its drawn name (the owner, 2026-12-16;
+[plan](active/every-npc-has-a-name-and-a-look.md)). *Monsters:* Tubeworm, Pandora, Tank, Bomb
 ([plan](active/fevered-monsters.md)). *Other names:* Comm Link, psych profiles. *Voice:* abilities
 like "Poet" or "Makes great coffee" ([plan](active/abilities-gained-only-by-infecting.md)), with
 wit and dark humor beside the dread. Heritage's district names and the tone are open to rename.
@@ -106,16 +107,16 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
 | An infected host left alone grows strange     | Nothing.                                                | [draft](./active/hosts-the-player-is-not-holding.md) |
 | A watcher thwarts the infected further              | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | [draft](./active/suspicious-npcs-act.md) |
-| An npc that saw an infection tells those near it              | Nothing; turning on a known host waits for the hosts plan, milestone 3. | [draft](./active/suspicious-npcs-act.md) |
+| A suspicious npc runs or calls for help              | The base answers an alarm, milestone 2 (the reportable causes), and the hosts plan, milestone 3 (the subjects); running waits for the frenzy, milestone 2 (the run). | [draft](./active/suspicious-npcs-act.md) |
+| An npc that saw an infection tells those near it              | The hosts plan, milestone 3 (the subjects), and the frenzy, milestone 2. | [draft](./active/suspicious-npcs-act.md) |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The base answers an alarm                     | Nothing.                                                                                      | [draft](./active/the-base-answers-an-alarm.md)                                      |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| A found body unsettles the npcs               | The base answers an alarm, milestone 3. | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
-| An infected npc frenzies before it turns      | The base answers an alarm, milestone 3. | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
+| A found body unsettles the npcs               | The base answers an alarm, milestone 3; the hosts plan, milestone 3; a suspicious npc runs or calls for help, milestone 1 (the order of the rises). | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
+| An infected npc frenzies before it turns      | The base answers an alarm, milestone 3; a suspicious npc runs or calls for help, milestone 1 (the call, which the victim gives). | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
-| A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md).                                                                          | none yet                                                                            |
+| A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md); a crowd arrives, [milestone 3](./active/a-crowd-arrives.md) (the handoff is two npcs at one locker). A named receiver is the names plan's milestone 2, and is not waited for. | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -130,6 +131,40 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
+
+### The order the active plans are built in
+
+*Inferred*, 2026-12-16, from a review of where the plans in `active/` meet, and kept to the owner's
+rule that a feature waits only for what it needs: this is the order that the waits of the table, and
+the pieces of suspicion that several plans share, give the plans already written. It is no ranking of
+what is wanted, and a step whose waits are met starts when someone takes it up. A plan that is written
+or rewritten says where it goes here.
+
+1. **Crowd, milestones 1 to 3** ([a-crowd-arrives.md](./active/a-crowd-arrives.md)), with **names,
+   milestones 1 to 4** ([every-npc-has-a-name-and-a-look.md](./active/every-npc-has-a-name-and-a-look.md))
+   and **hosts, milestones 1, 2, and 4**
+   ([hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md)) beside it: none
+   touches suspicion or steering. Crowd milestone 4 any time.
+2. **The alarm answer, milestones 1 to 4** ([the-base-answers-an-alarm.md](./active/the-base-answers-an-alarm.md)),
+   which builds the reportable causes, the floor, and what a raised alarm is to the walk.
+3. **Hosts, milestone 3**, which says what a rise with no body of its own does to the subject before
+   more rises are written.
+4. **Suspicious npcs, milestones 1 and 2** ([suspicious-npcs-act.md](./active/suspicious-npcs-act.md)),
+   which build the call and write the order of the rises.
+5. **The frenzy, milestones 1 to 4**
+   ([an-infected-npc-frenzies-before-it-turns.md](./active/an-infected-npc-frenzies-before-it-turns.md)),
+   on the call, which builds the run.
+6. **Suspicious npcs, milestones 3 to 5**, and **the found body, milestones 1 to 3**
+   ([a-found-body-unsettles-the-npcs.md](./active/a-found-body-unsettles-the-npcs.md)), in either order,
+   one at a time on the suspicion system.
+7. **Hosts, milestone 5** (resume duties), on the host's own role.
+8. **The stubs**, each when what it names is there: the talk
+   ([timed-conversation.md](./active/timed-conversation.md)); the cabinet, which needs a medical bay
+   ([a-psych-profile-cabinet.md](./active/a-psych-profile-cabinet.md)); abilities, which need the persona
+   and fixtures to work at ([abilities-gained-only-by-infecting.md](./active/abilities-gained-only-by-infecting.md));
+   the monsters, which need hosts milestone 1, a source of poison, fleeing poison, and an owner's call on
+   the loss ([fevered-monsters.md](./active/fevered-monsters.md)); and the lore, which needs the
+   generator ([lore-and-districts-with-a-difficulty-curve.md](./active/lore-and-districts-with-a-difficulty-curve.md)).
 
 ### The humans answer
 
@@ -246,6 +281,25 @@ stands on, built once, by the plan named, and called by the rest.
   fixture stands between two bodies (`World.ClearBetween` in `internal/game/world/sight.go`),
   which is where sight for suspicion can start.
 
+*Inferred*, 2026-12-16, from the review of where the active plans meet: the pieces of suspicion and
+movement that more than one draft stands on, none built yet. Each is built once, by the plan named,
+and the others add to it and do not build their own. They are built one plan at a time.
+
+- **The reportable causes**, the set `sawItItself` asks in place of `Cause != CauseNone`, and **the
+  floor**, the highest an npc's fall stops at, and **a raised alarm**, which the walk to the nearest
+  alarm skips: [the-base-answers-an-alarm.md](./active/the-base-answers-an-alarm.md).
+- **The call**, the one rise of suspicion that is heard and not seen, which a wary npc, a runner, and a
+  frenzying victim all give with one set of numbers, and **the order of the rises** in an update:
+  [suspicious-npcs-act.md](./active/suspicious-npcs-act.md), milestone 1.
+- **The run**, how an npc moves faster than a walk, on a path or away from a body, with one speed, used
+  by a frenzying victim and a runner:
+  [an-infected-npc-frenzies-before-it-turns.md](./active/an-infected-npc-frenzies-before-it-turns.md),
+  milestone 2.
+- **Subjects** beyond the held body, and which subject a rise with no body leaves:
+  [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md), milestone 3.
+- **Known hosts**, the bodies an npc holds as infected: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md),
+  milestone 4.
+
 ## Ideas not yet placed
 
 From two outside reviews of the code (2026-12-07), and not decided: none is wanted until the
@@ -305,6 +359,12 @@ would go to if kept (*inferred*, 2026-12-07), so that it is weighed with that fe
   infecting someone who has it. *Stated* (the owner, 2026-12-16, from the early design document). Would
   go to: Every npc has a name and a look. A draft plan:
   [abilities-gained-only-by-infecting.md](./active/abilities-gained-only-by-infecting.md).
+- **Map checks for a generated base**: lines of the editor's problem list that read a map for what three
+  drafts say a generator must get right: an alarm with no stop of any routine within the answer's reach
+  ([the-base-answers-an-alarm.md](./active/the-base-answers-an-alarm.md)), a room further than a frenzy's
+  run from every alarm ([an-infected-npc-frenzies-before-it-turns.md](./active/an-infected-npc-frenzies-before-it-turns.md)),
+  and a 1-wide corridor longer than a crowd can step aside in ([a-crowd-arrives.md](./active/a-crowd-arrives.md)).
+  *Inferred* (2026-12-16, from those drafts, none of which builds one). Would go to: the generated base.
 - **A psych-profile cabinet**: a file in a medical bay that tells the player what the npcs of a
   base are, if it is read unseen. *Stated* (the owner, 2026-12-16, from the early design document). Would
   go to: the badge and the terminal that say a role (built). A draft plan:
@@ -323,6 +383,11 @@ proposed again without it.
   premature while iteration in Go is this fast. The world is checked by linters and run
   headless without cgo, which a script would escape. Revisit if someone who does not write Go
   adds content, or the same behavior is written a third time with different numbers.
+- **Random stats for each npc.** The owner, 2026-12-16: the design document's psych stats drawn at
+  random are not wanted. An attribute of an npc is one the game reads: its role, its persona, an
+  ability ([abilities-gained-only-by-infecting.md](./active/abilities-gained-only-by-infecting.md)),
+  each added to the identity through the per-index source of
+  [every-npc-has-a-name-and-a-look.md](./active/every-npc-has-a-name-and-a-look.md).
 - **Code signing and notarizing the macOS binary.** The owner, 2026-12-05: not wanted. It
   costs an Apple Developer account, $99 a year, and matters only for the first download
   from a browser, since the game's own updates are not quarantined.

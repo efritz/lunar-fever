@@ -10,7 +10,11 @@ arrive* (the step-aside ping-pong, the deadlocks, and the lanes without fairness
 to work at one thing wait on each other for the whole work timeout*, and *A crowd that keeps a
 routine to a few shared stops costs the movement system a third more*. It is a plan of debt, which
 [goals.md](../goals.md) puts before the parts of features that need it: every feature of the npcs is
-measured in the simulator, and a crowd that stalls skews every scenario a feature adds.
+measured in the simulator, and a crowd that stalls skews every scenario a feature adds. Milestones 1
+to 3 come first of the active plans
+([goals.md](../goals.md#the-order-the-active-plans-are-built-in)), before the alarm, the suspicious
+npcs, the frenzy, and the found body pin their scenarios to exact updates; milestone 4 waits for nothing
+and starts any time.
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -81,7 +85,7 @@ lane while npcs keep coming through it the other way.
    them all (the 1-wide corridor with an asker at each end), it falls back to the place for the longest
    asker, as today, and **keeps that asker** until it has arrived or `StepAside.CommitMs` has passed, so
    that it walks out of the corridor one way instead of turning back at each cooldown. New number,
-   chosen and not tuned: `step_aside.commit_ms` 3000 (three cooldowns, long enough to walk four tiles at
+   chosen and not tuned: `Tuning.StepAside.CommitMs` 3000 (three cooldowns, long enough to walk four tiles at
    a walk). Tests in `npc/step_aside_test.go`: an idle npc in the middle of a 1-wide corridor with an
    asker at each end walks out by one end and does not turn back; one in a room with askers on two
    sides takes a place clear of both paths; with one asker the place is the one chosen today (the
@@ -94,7 +98,7 @@ lane while npcs keep coming through it the other way.
    `Lanes.FairAfterMs`, and waits instead, so the stream stops and the waiter goes through; a holder
    inside the lane is never sent back by this. `holdsLane` leaves out a holder that is `Stuck`, as
    `holdsFirm` does, so a non-firm npc does not wait on a claim that is going nowhere. New number,
-   chosen: `lanes.fair_after_ms` 4000 (about the time two npcs take to go through a 4-tile lane). Tests
+   chosen: `Tuning.Lanes.FairAfterMs` 4000 (about the time two npcs take to go through a 4-tile lane). Tests
    in `npc/lanes_test.go`: a stream of npcs through a doorway one way lets one waiting the other way
    through within `FairAfterMs` and a walk of the lane; a reroute npc does not wait for a stuck holder;
    two npcs that meet in a lane still resolve by the standoff (`standoff_test.go` stands). Check: the
@@ -122,7 +126,7 @@ lane while npcs keep coming through it the other way.
 5. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and
    search `docs`, the skills, `AGENTS.md`, and the comments of the code for what this work touched
    (`askers`, `stepAsidePoint`, `holdsLane`, `negotiateLane`, `InteractableInReachOf` in `work`, the
-   numbers of the random runs, `commit_ms`, `fair_after_ms`), and make each say what is now true and
+   numbers of the random runs, `CommitMs`, `FairAfterMs`), and make each say what is now true and
    nothing of what was or will be. The debt lines this plan serves are deleted, or cut to what is left.
 
 ## Validation
@@ -184,7 +188,8 @@ never to a room of the default map, so it carries over; what a generator should 
 the cost of a corridor: one longer than `StepAside.MaxDistance` (seven tiles) with traffic both ways has
 no place to step aside in, and a lane whose length times its traffic is over what `FairAfterMs` allows
 starves whoever waits at its far end. A check of the editor's problem list for a 1-wide corridor longer
-than that would let a generated map be read for it, and is not part of this plan. `cmd/scale` builds
+than that would let a generated map be read for it; it is one of the *Map checks for a generated base*
+of [goals.md](../goals.md#ideas-not-yet-placed), and is not part of this plan. `cmd/scale` builds
 bases of any size, and milestone 4 measures on the largest it is run at.
 
 ### With open debt
@@ -199,7 +204,7 @@ bases of any size, and milestone 4 measures on the largest it is run at.
 ## Where it went in docs
 
 - [ ] `docs/explanation/navigation.md`: an idle npc steps aside for every asker, and commits to one
-  where it cannot clear them all; a lane is fair after `fair_after_ms`, and a stuck holder is not waited
+  where it cannot clear them all; a lane is fair after `FairAfterMs`, and a stuck holder is not waited
   for; an npc at work asks for its target and not the nearest thing; in Decisions, why every asker, why a
   commit, and why fairness by time waited.
 - [ ] `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's

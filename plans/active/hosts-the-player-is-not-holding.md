@@ -11,6 +11,11 @@ code: *A body the player leaves walks a placeholder auto-pilot* (Mechanics), *A 
 leaves is an npc with the behavior `BehaviorReroute` whatever it was* (the end of the Mechanics line
 of the switch ring), and *Only the controlled body is a subject* (Suspicion). Each links here.
 [A first shift to play through](../goals.md#a-first-shift-to-play-through) waits on milestone 1.
+Milestones 1, 2, and 4 touch neither suspicion nor steering and start when someone takes them up;
+milestone 3 is built after [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md) and before
+the other plans that add rises of suspicion, since it says what each of them does to `Subject`; and
+milestone 5 after its role decision, below
+([goals.md](../goals.md#the-order-the-active-plans-are-built-in)).
 
 This plan is kept as the work goes on ([README.md](../README.md)). Progress, decisions, and
 discoveries are written here in the commit they belong to. It is deleted in the commit that
@@ -95,13 +100,21 @@ that grows without attention and falls with it; a host is **strange** from `Stra
    with none in sight it stands and turns slowly. A click still orders it, and an order ends the drift
    until the order is done. The suspicion system gains **subjects** beyond the held body: each strange
    host is one, and an npc that sees one gains `StrangePerSecond` (a signal of the table, `CauseStrange`,
-   which `sawItItself` takes, so a witness may raise the alarm); an npc keeps one level as today, and
+   added to the alarm plan's reportable causes as taken, so a witness may raise the alarm); the signals
+   of several subjects seen in one update add, as the signals of one body do today; an npc keeps one
+   level as today, and
    `SuspicionComponent.Subject` becomes the body that last raised it, which a watcher watches and backs
-   from (`npc/watch.go` reads `Subject` already). Chosen: `ShuffleFactor` 0.5, `StareReach` 1.5 tiles,
+   from (`npc/watch.go` reads `Subject` already). **This milestone owns the rule for a rise with no
+   body of its own** (spread, a call, a floor, a corpse found, a tell): it leaves `Subject` as it is, or
+   sets it to the held body if the npc has none, so that every plan that adds such a rise (the alarm's
+   floor, the suspicious plan's call and tell, the found body's find) follows it and writes no rule of
+   its own. Chosen: `ShuffleFactor` 0.5, `StareReach` 1.5 tiles,
    `StrangePerSecond` 150 (as out of place). Tests in `npc/drift_test.go` and `suspicion_strange_test.go`:
    a strange host walks to the nearest npc it sees and stops short; an npc that sees it grows wary and
    watches it, not the held body; one that sees the held body run and a strange host at once rises by
-   both and watches the last; a host below `StrangeAt` is no subject. Simulator: `host-alone` (a carrier
+   both and watches the last; a host below `StrangeAt` is no subject; an npc raised by spread after it
+   watched a strange host keeps that host as its `Subject`, and one with no `Subject` raised by spread
+   takes the held body. Simulator: `host-alone` (a carrier
    and a second host left in room B with an npc; after a minute the host drifts toward the npc, which
    watches it) and `host-attended` (the same, with the carrier walking past it every 30 s: it never
    drifts), in a new `HostScenarios`, printed with each host's peak strangeness and each npc's peak
@@ -114,16 +127,20 @@ that grows without attention and falls with it; a host is **strange** from `Stra
    `routine_test.go`: a host left stands still, and no component of the auto-pilot is found.
 5. **Resume duties, an option the player gives a host.** Planned, after the default stands. The radial
    menu of a host in reach (`interactable.go`) gains *Resume duties* beside the default *Stay*: resume
-   puts the host back on the routine of the role its badge names (`RoutineComponent.Own` cleared,
-   `Reset` to the first step), so that a host can pass as crew by itself while it drifts, and *Stay*
-   takes it off again. It needs: a role to resume (a host of no role offers no *Resume duties*, and the
-   badge is how the world knows the role); a state on the host saying which it is on, so that the menu
+   puts the host back on the routine of **its own role, the one its spawn gave it** (`RoutineComponent.Own`
+   cleared, `Reset` to the first step), so that a host can pass as crew by itself while it drifts, and
+   *Stay* takes it off again. It needs: a role to resume (a host of no role offers no *Resume duties*;
+   the role is the host's own, kept from its spawn, and not read from the badge it carries, which may be
+   another's: milestone 3 of [every-npc-has-a-name-and-a-look.md](./every-npc-has-a-name-and-a-look.md)
+   makes a looted badge name a former holder); once *Npcs choose their routine by persona* is built, the
+   routine is the one its persona picks; a state on the host saying which it is on, so that the menu
    offers the other and `what` says it, by the conventions for a new state
    ([conventions.md](../../docs/reference/conventions.md#code)); that the routine system, which leaves
    every infected npc alone, runs the routine of a host that resumed; and that a switch to the host
    (`Possess`) takes it off its duties as it takes the body. Strangeness drifts in both, so a host on
    its duties is still a clock. Tests in `routine_test.go`: a host told to resume walks its role's
-   first stop; one told to stay stands; a host of no role offers no *Resume duties*. Simulator:
+   first stop; one carrying another role's badge resumes its own role and not the badge's; one told to
+   stay stands; a host of no role offers no *Resume duties*. Simulator:
    `host-duties` (a freight handler infected and left on its duties keeps its loop until it is
    strange).
 6. **Bring the documentation up to date.** Read every page named under *Where it went in docs*, and
@@ -181,6 +198,12 @@ that grows without attention and falls with it; a host is **strange** from `Stra
   *Resume duties* is a planned possibility going forward, as milestone 5, and is not part of the
   default. This answers the debt line of 2026-12-09: the auto-pilot placeholder is deleted in
   milestone 4. Milestones 1 to 3 stand as written: a left body stands, and drifts once strange.
+- 2026-12-16: **Decided by the owner**: a host that resumes its duties follows **its own spawn role**,
+  not the badge it carries, and later its persona. A badge is loot that names a former holder (the names
+  plan), so reading the role from it would have a host with a looted badge walk someone else's routine.
+- 2026-12-16: Milestone 3 owns what a rise with no body of its own does to `Subject`, from the review of
+  where the active plans meet: four plans add such rises (a floor, a call, a find, a tell) and none said
+  which subject it leaves. Leaving it as it is keeps a watcher on the body it was watching.
 
 ## Discoveries
 
@@ -206,7 +229,11 @@ in `world.Tuning` so that it can.
   knows is infected, waits on the subjects of milestone 3 here.
 - [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md): an alarm raised for a strange host is
   answered as any other; the answerer is primed against the held body today, and against the subjects
-  once milestone 3 lands, which that plan's draft is read against then.
+  once milestone 3 lands, which that plan's draft is read against then. `CauseStrange` is an entry of
+  that plan's reportable causes.
+- [an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md): a body
+  that frenzies cannot be entered (`CanPossess`), so `NextHost` and `q` skip it; milestone 1 here is
+  built first, and the frenzy's milestone 1 adds the test that `q` skips a frenzying host.
 
 ## Where it went in docs
 

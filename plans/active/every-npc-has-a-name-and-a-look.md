@@ -54,7 +54,8 @@ a level, drawn together.
 a character's name is a first name and a surname, drawn from pools restricted by type. Its abilities
 show the voice ("Poet", "Makes great coffee", "Can pilot XA7 aircraft"; see
 [abilities-gained-only-by-infecting.md](./abilities-gained-only-by-infecting.md)), with wit and dark
-humor beside the dread. The first host is "Patient Zero".
+humor beside the dread. The first host is "Patient Zero", which this plan gives the player's first
+body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3).
 
 ## Plan of work
 
@@ -74,20 +75,28 @@ humor beside the dread. The first host is "Patient Zero".
 2. **An identity on every scientist.** `world.IdentityComponent` (`identity.go`: `First`, `Surname`,
    `Hair`) and `World.Seed()`, which returns what `WithSeed` was given. `level.PlaceOccupants` draws a
    crew of one more than the npcs and gives the first to the player's body and the rest to the npcs in
-   their order; `npc.Spawn` gains `Name` (and `Hair`), which, where set, are used in place of the draw
+   their order. The player's first body keeps its drawn name and is given the **title** "Patient Zero"
+   as well (`IdentityComponent.Title`, empty on every other body), which stays with that body whoever
+   holds it, alive or dead. `npc.Spawn` gains `Name` (and `Hair`), which, where set, are used in place of the draw
    for that spawn, so a scene can name its people (the first shift's receiver). The simulator gives its
-   actors identities the same way, in the order of the scenario, so its tests can ask for them; it
-   prints the names it has always printed. Robots have none. `world.FullName(ctx, e)` returns "Ines
-   Varga", and false for a body with none. No entity is made, so the ids, the mesh hashes, and every
-   golden run stay as they are. Tests: the default level with seed 1 gives a fixed list of names (a
-   golden list, changed only by a change of the pool); two levels of the same seed give the same crew;
-   a spawn's `Name` wins.
+   actors identities the same way, in the order of the scenario, so its tests can ask for them (the
+   carrier is the first, and carries the title); it prints the names it has always printed. Robots have
+   none. `world.FullName(ctx, e)` returns "Ines Varga", and false for a body with none. No entity is
+   made, so the ids, the mesh hashes, and every golden run stay as they are. Tests: the default level
+   with seed 1 gives a fixed list of names (a golden list, changed only by a change of the pool); two
+   levels of the same seed give the same crew; a spawn's `Name` wins; the player's first body, and only
+   it, has the title "Patient Zero", and its drawn name is the first of the crew all the same.
 3. **The name where the player reads.** `NameOf` gives a scientist's name ("Ines Varga", "Ines Varga,
-   infected", "Ines Varga, dead") where it has one and what it gives today where it has none; the
+   infected", "Ines Varga, dead") where it has one and what it gives today where it has none, with the
+   title beside the name where it has one ("Patient Zero Ines Varga", "Patient Zero Ines Varga, dead"),
+   so the radial menu says it; the objective (the corner of the window and the panel that tab holds up,
+   [client.md](../../docs/explanation/client.md#drawing)) names Patient Zero by the title and
+   its name, beside the counts; the
    badge is issued to its first holder (`ObjectComponent.IssuedTo`, set by `GiveBadge`) and named
    "Badge: freight handler, I. Varga", so a looted badge still says whose it was; `what` says the name;
-   and the row of the inventory at the foot of the window gains a label with the held host's name. Tests of `NameOf` and of the
-   console's `what`, and a screenshot of the menu on a scientist (the `screenshot` skill).
+   and the row of the inventory at the foot of the window gains a label with the held host's name. Tests of `NameOf` (with and
+   without the title) and of the console's `what`, and screenshots of the menu on a scientist and on
+   Patient Zero, and of the objective (the `screenshot` skill).
 4. **The look.** The head is drawn in the hair color of its identity, drawn toward the green of
    infection as the body is (`tintOf`), and the body keeps the tint of its role, so the role and the
    infection both still read. A scientist with no identity is drawn as today. Tested in the pure part
@@ -129,9 +138,16 @@ humor beside the dread. The first host is "Patient Zero".
   The body's tint is the role (a placeholder for a uniform, `debt.md`) and the green is the infection,
   and both have to read at a glance; the head is the part with nothing to say yet. More of a look (a
   face, a build, a cap) waits for art.
-- 2026-12-16: No gender, age, or other attribute is drawn. Nothing in the game would read it, and the
-  design document's stats and abilities are not wanted; the persona feature is where an attribute that
-  something reads would come from.
+- 2026-12-16: No gender, age, or other attribute is **drawn by this plan**. Nothing in the game would
+  read it yet. *Abilities gained only by infecting*
+  ([abilities-gained-only-by-infecting.md](./abilities-gained-only-by-infecting.md)) and the persona of
+  *Npcs choose their routine by persona* add fields to the identity through the per-index source of
+  milestone 1, each when something reads it. Random stats are not wanted (the owner, 2026-12-16, under
+  *Not wanted for now* in [goals.md](../goals.md#not-wanted-for-now)).
+- 2026-12-16: **Decided by the owner**: the first body is **Patient Zero**, as a title beside its drawn
+  name, in the menu and the objective, and not in place of the name and not lore only. It is applied in
+  milestones 2 and 3. A title keeps the first body a person of the crew, with a name like the others,
+  while the design document's name for the first host is what the player reads.
 - 2026-12-16: Robots have no names. They are set dressing (`debt.md`, the owner, 2026-12-11); a serial
   number is a small later step if the owner wants one.
 
@@ -159,15 +175,16 @@ renames them, so a generator should place people in an order that is stable for 
 - *Npcs choose their routine by persona* (`goals.md`): the identity is where the persona's attributes
   would be kept, and the per-index source of milestone 1 is made for them. The two plans do not wait on
   each other.
-- The badge that names its holder (built) makes a looted badge a
+- The badge that names its holder (milestone 3) makes a looted badge a
   clue to the player, and could be a clue to the npcs (a body carrying another's badge); that is a
   signal of suspicion for its own line, *inferred* and not planned here.
 
 ## Where it went in docs
 
-- [ ] `docs/explanation/world.md`: the identity, the draw and its seed, `Spawn.Name`, and the badge's
-  holder; in Decisions, why the crew has a source of its own and why the look is the hair.
-- [ ] `docs/explanation/client.md`: the head drawn in the hair color, the name on the menu, the label over the inventory,
-  and `what`.
+- [ ] `docs/explanation/world.md`: the identity, the draw and its seed, `Spawn.Name`, the title of
+  Patient Zero, and the badge's holder; in Decisions, why the crew has a source of its own, why the look
+  is the hair, and why Patient Zero is a title.
+- [ ] `docs/explanation/client.md`: the head drawn in the hair color, the name and title on the menu, the
+  label over the inventory, Patient Zero in the objective, and `what`.
 - [ ] `docs/reference/components-and-entities.md`: the `IdentityComponent` and `IssuedTo` of the badge.
 - [ ] `docs/reference/layering.md`: the new `crew` package and what it may import.
