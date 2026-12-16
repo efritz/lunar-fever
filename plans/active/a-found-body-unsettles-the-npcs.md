@@ -4,6 +4,10 @@
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `b2b136d`.
 
+**Depends on** [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), through its
+milestone 3 (the look, and the all clear): this plan ends at an alarm raised, and that plan is what
+answers it. It is built after that one, and is read against the code that plan leaves.
+
 For: the feature *A found body unsettles the npcs* in [goals.md](../goals.md), asked for by the
 owner through the supervisor on 2026-12-16, after the comparison of the early design document with
 the game (its Trust appendix: "a murdered body is found" lowers the trust of the whole base).
@@ -41,8 +45,10 @@ controlled body) and [navigation.md](../../docs/explanation/navigation.md) for w
 - **A fallen scientist** stays in the world and the scientist group with a lying body
   (`World.Fallen`, `health_system.go`). Infected or not, it looks the same. A robot's wreck is not a
   scientist and is not a corpse here (robots are set dressing, `debt.md`).
-- **A wary npc reacts** (`npc/reaction.go`): one that became wary of a `Cause` that is not
-  `CauseNone` walks to the nearest alarm (`ReactionAlarm`). Nothing answers an alarm yet.
+- **A wary npc reacts** (`npc/reaction.go`): one that became wary of a `Cause` that `sawItItself`
+  takes walks to the nearest alarm (`ReactionAlarm`), and the nearest other npc answers it
+  ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), which adds `CauseAlarm`, refused by
+  `sawItItself` as `CauseNone` is).
 - **The simulator** (`internal/game/world/simulation`) has `SuspicionScenarios` in `suspicion.go`
   on the test map, with a scripted carrier standing in for the player and `SuspicionRecord`s of each
   npc's peak and the update it began to watch. An `Actor` cannot start fallen today.
@@ -156,8 +162,11 @@ found by nobody until seen, so the order the generator places things in does not
 - *A wary npc looks the same whatever it saw* (Suspicion): a shaken npc is one more cause of the same
   ring. The playtest asks whether a player can tell why a crowd went wary; if not, the ring wants a
   cause, which is that line's work.
-- *Nothing answers an alarm* (The base answers, `goals.md`): a finder walks to an alarm that does
-  nothing, as every wary npc does today. The corpse is the strongest reason yet to build the answer.
+- *Nothing answers an alarm*: answered by the plan this one depends on. A finder's alarm brings the
+  nearest npc, primed, to the alarm; if the corpse is in its sight from there it finds it too and is
+  shaken, so a body near an alarm unsettles two npcs. The answerer's floor (held at `WaryAt` while it
+  answers) is the same kind of thing as this plan's `CorpseFloor`; milestone 1 reads how that plan built
+  it and shares it if it fits.
 - *The numbers of `Tuning.Suspicion` are chosen, not tuned*: four more join them.
 - *Two npcs stall nose to nose and lie as corpses* (Physics): in a run with a player those corpses
   would now shake the crew; the random runs have no player, so the measured numbers there stand.

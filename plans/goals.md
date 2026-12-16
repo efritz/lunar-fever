@@ -87,9 +87,10 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | An npc that saw an infection tells those near it              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
+| The base answers an alarm                     | Nothing.                                                                                      | [draft](./active/the-base-answers-an-alarm.md)                                      |
 | The humans can kill the player's bodies       | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| A found body unsettles the npcs               | Nothing.                                                                                                                                                                             | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
-| An infected npc frenzies before it turns      | Nothing.                                                                                                                                                                             | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
+| A found body unsettles the npcs               | The base answers an alarm, milestone 3. | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
+| An infected npc frenzies before it turns      | The base answers an alarm, milestone 3. | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
 
@@ -167,7 +168,9 @@ so that the player who goes unseen and the player who does not both have a game.
   [an-infected-npc-frenzies-before-it-turns.md](./active/an-infected-npc-frenzies-before-it-turns.md).
 - **The base answers.** What the humans do with what they know, one response at a time, each
   its own MVP: answer an alarm (a wary npc raises one today, and nothing answers it:
-  [world.md](../docs/explanation/world.md#suspicion)), flee poison, shut an air lock or a door
+  [world.md](../docs/explanation/world.md#suspicion); the nearest npc walking over to look is a draft
+  plan, [the-base-answers-an-alarm.md](./active/the-base-answers-an-alarm.md), which the found body
+  and the frenzy wait for), flee poison, shut an air lock or a door
   against it, seal a breach, call reinforcements, fight. Using an air lock to keep poison out is here, and so is a
   human with a keycard opening one against the fever.
 - **The humans can kill the player's bodies.** *Stated* (the owner, 2026-12-07): there are

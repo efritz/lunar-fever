@@ -4,6 +4,10 @@
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `b2b136d`.
 
+**Depends on** [the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md), through its
+milestone 3 (the look, and the all clear): this plan ends at an alarm raised, and that plan is what
+answers it. It is built after that one, and is read against the code that plan leaves.
+
 For: the feature *An infected npc frenzies before it turns* in [goals.md](../goals.md), asked for
 by the owner through the supervisor on 2026-12-16, after the comparison of the early design
 document with the game (its Infection appendix: infecting is "not immediate: the victim goes
@@ -40,7 +44,9 @@ and an order is followed).
   a witness, and spread from a watcher seen within `SpreadReach`, capped at `SpreadCap` and
   alerted for `CauseNone`, so it sends nobody to an alarm. A wary npc that saw something itself
   walks to the nearest alarm (`npc/reaction.go`, `soundTheAlarm`, `nearestAlarm`), which is
-  `world.RaiseAlarm` when it gets there (`alarm.go`). Nothing answers an alarm.
+  `world.RaiseAlarm` when it gets there (`alarm.go`). The nearest other npc then answers it: walks
+  over wary, looks, and clears it if it sees nothing
+  ([the-base-answers-an-alarm.md](./the-base-answers-an-alarm.md)).
 - **Moving off** (`npc/watch.go`): `flee` takes a robot away from the controlled body by
   `backAwayDirection`, at `Tuning.Robot.FleeFactor` of a walk. An npc follows an order along its
   waypoints at a walk (`npc/steering.go`); nothing walks an npc along a path faster than that today.
@@ -166,9 +172,12 @@ would let a generated map be read for it, and is not part of this plan.
 
 ### With open debt
 
-- *Nothing answers an alarm* (The base answers, `goals.md`): until something does, the raised alarm is
-  noise, and the frenzy's whole cost is the shout and the delay. Building *answer an alarm* next makes
-  this plan bite; it does not wait for it.
+- *Nothing answers an alarm*: answered by the plan this one depends on. A victim's alarm brings the
+  nearest npc, primed, to the alarm, where the victim stands once its frenzy ends; the answerer sees an
+  infected npc that does nothing wrong, and clears the alarm unless the player is seen. `CauseShout`
+  is refused by `sawItItself` beside the `CauseAlarm` that plan adds. A victim cannot answer an alarm
+  (it is infected), and a hearer of the shout may: milestone 4 reads whether the answerer of
+  `infection-frenzy-alarm` is the bystander, and says so in its expectations.
 - *Infecting costs nothing to try* (Mechanics, `debt.md`): this is that cost, for a try that succeeds.
   A try that is let go still costs nothing, which stays a line.
 - *The game ends the moment the outcome is decided* (Mechanics): the last victim's frenzy is not seen,
