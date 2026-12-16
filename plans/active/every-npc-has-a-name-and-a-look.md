@@ -159,7 +159,7 @@ renames them, so a generator should place people in an order that is stable for 
 - *Npcs choose their routine by persona* (`goals.md`): the identity is where the persona's attributes
   would be kept, and the per-index source of milestone 1 is made for them. The two plans do not wait on
   each other.
-- *A host is read from what it carries* (`goals.md`): the badge naming its holder makes a looted badge a
+- The badge that names its holder (built) makes a looted badge a
   clue to the player, and could be a clue to the npcs (a body carrying another's badge); that is a
   signal of suspicion for its own line, *inferred* and not planned here.
 

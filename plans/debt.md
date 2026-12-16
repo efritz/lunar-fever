@@ -46,11 +46,13 @@ What the suspicion MVP leaves open. The topic document is
   concourse and the hangar, open on each other. [explanation/world.md](../docs/explanation/world.md#decisions)
 - Only the controlled body is a subject. A body the player leaves keeps the level it had as an npc
   (the first body they held has none), and an infected host left alone is seen by nobody as
-  strange. [explanation/world.md](../docs/explanation/world.md#suspicion)
+  strange. [explanation/world.md](../docs/explanation/world.md#suspicion) A draft plan makes a strange
+  host a subject: [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md).
 - Spread between coworkers (`CoworkerFactor`, `CoworkerReach`) has no effect in the game while every
   npc is a scientist, and is held by a test with roles made for it. A wary npc looks the same
   whether it saw the player or a neighbor watch, so a player cannot tell which.
-  [explanation/world.md](../docs/explanation/world.md#suspicion)
+  [explanation/world.md](../docs/explanation/world.md#suspicion) A draft plan gives a caller a look of its
+  own: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md).
 - The wider cone of a wary npc (`WarySightHalfAngle`) is not drawn, so a player is seen from the side by
   an npc that looks no different from a calm one but for its ring, and `WarySightHalfAngle` is
   chosen and not tuned. [explanation/world.md](../docs/explanation/world.md#suspicion)
@@ -90,7 +92,7 @@ What the suspicion MVP leaves open. The topic document is
   not looked at in the running game, and the scientist is the thing it opens on only when it is
   the nearest in reach, so one beside a door, a locker, or a rover can shadow it.
 
-- A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09).
+- A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09). A draft plan: [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md).
 - A robot vacuum ([explanation/world.md](../docs/explanation/world.md#robots)) is set dressing: it raises no
   alarm and spreads no suspicion of the player to the humans (the owner, 2026-12-11). Its sprite and
   that of its wreck are placeholders, and it makes no sound, hurt or wrecked.
@@ -107,7 +109,8 @@ What the suspicion MVP leaves open. The topic document is
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
   ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
-  leaves is an npc with the behavior `BehaviorReroute` whatever it was.
+  leaves is an npc with the behavior `BehaviorReroute` whatever it was, which a draft plan fixes
+  ([hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md)).
 - The test that holds the controls table to the keys the game reads sees `glfw.Key` names in
   a fixed list of source files, and no mouse button or wheel: a new system file in another
   package, or a new click, is not caught until it is added to the test and the table by hand.
@@ -129,7 +132,8 @@ What the suspicion MVP leaves open. The topic document is
   when askers wait on both sides, and about 10 are deadlocked. Lanes hold some too: `negotiateLane`
   (`npc/lanes.go`) has no fairness, and stalled holders still count for non-firm npcs. A few are
   pinned with thousands of frames of obstacle contact and off the mesh, which is not diagnosed.
-- Two npcs told to work at one thing wait on each other for the whole work timeout (60 seconds) when the second stands, as the first leaves, nearer to a doorway than to the thing: the doorway is what is in its reach, so it never asks, and walks to the place again where it began. Seen with two freight handlers sent to the receiving locker of the test map (`routine-delivery`, with a second begun at the same step). A routine whose crowd shares a stop meets it. It also reproduces with a second freight handler started on some tiles (rows 5 to 7 of column 3) in `DeliveryScenarios`: the second picks another destination while the first holds the anchor, stops about 60 units from the locker with no target, and `stores` never finishes. Clearing the destination in `work()` was not enough, and the exact link between `approach()` and `work()` is not found. [explanation/navigation.md](../docs/explanation/navigation.md)
+  A draft plan: [a-crowd-arrives.md](./active/a-crowd-arrives.md).
+- Two npcs told to work at one thing wait on each other for the whole work timeout (60 seconds) when the second stands, as the first leaves, nearer to a doorway than to the thing: the doorway is what is in its reach, so it never asks, and walks to the place again where it began. Seen with two freight handlers sent to the receiving locker of the test map (`routine-delivery`, with a second begun at the same step). A routine whose crowd shares a stop meets it. It also reproduces with a second freight handler started on some tiles (rows 5 to 7 of column 3) in `DeliveryScenarios`: the second picks another destination while the first holds the anchor, stops about 60 units from the locker with no target, and `stores` never finishes. Clearing the destination in `work()` was not enough, and the exact link between `approach()` and `work()` is not found. [explanation/navigation.md](../docs/explanation/navigation.md) A draft plan: [a-crowd-arrives.md](./active/a-crowd-arrives.md).
 - The simulator has no way to drive a rover, so there is no rover-door scenario: a driven rover
   through a bay door is a test of the world over the default map
   (`internal/game/world/systems/garage_test.go`).
@@ -160,7 +164,8 @@ What the suspicion MVP leaves open. The topic document is
   that walks to random places, and five times the bytes a step: 3.9 ms against 2.6 ms and 170 KB
   against 34 KB at 768 npcs on 256 rooms with four stops (`cmd/scale -routines`). Where the cost is
   (lanes, destinations, or the avoidance of a crowd at one place) has not been looked at.
-  [explanation/profiling.md](../docs/explanation/profiling.md)
+  [explanation/profiling.md](../docs/explanation/profiling.md) A draft plan:
+  [a-crowd-arrives.md](./active/a-crowd-arrives.md).
 
 - The rates line shows a frame of 10 to 55 ms every few seconds of the default level, beside a
   median of 1.2 ms and a 99th percentile of 3 to 6 ms (`LUNAR_FEVER_START=gameplay`). It is not

@@ -19,7 +19,7 @@ A top-down game about a base on the moon, played alone. The player is the fever,
 scientist who walks the base and drives its rovers, which carry crates a body cannot ([world.md](../docs/explanation/world.md#the-rover)): it infects a scientist the player chooses
 from the menu, and takes control of an infected body in reach. The base has rooms whose air goes out through a breach, which a charge makes and
 the player can seal; doors that lock; air locks; vents; doorways worked from a switch; and receiving lockers, whose slots a panel at the locker shows, and objects that are moved by dragging between a body's places, a locker, and a rover's cargo ([interaction.md](../docs/explanation/interaction.md), [client.md](../docs/explanation/client.md#drawing)). A body takes a space suit from a rack by an air lock, shuts its helmet on the air in its canister, and crosses the surface unhurt, neither infecting nor infected by being near ([rooms.md](../docs/explanation/rooms.md#the-surface)). The
-other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). Robot vacuums sweep the rooms one after another, always suspicious of the player, and flee the body the player controls ([world.md](../docs/explanation/world.md#robots)). A human who sees the player's body run, carry a charge, infect, or stand where the role on its badge does not go grows suspicious, stops, and watches it, backs out of its reach so that it is not infected where it stands, and makes those near it wary, one of whom may go and raise an alarm ([world.md](../docs/explanation/world.md#suspicion)). The game is won when every living
+other scientists find their own way: a human of a role keeps a routine, a loop of stops that it walks and works at (the freight handlers carry a sample case from the receiving locker to the hangar and back), which an order, a fall, or a suspicion breaks and it begins again, and the infected bodies are sent with a click ([world.md](../docs/explanation/world.md#routines)). Robot vacuums sweep the rooms one after another, always suspicious of the player, and flee the body the player controls ([world.md](../docs/explanation/world.md#robots)). Every npc carries a badge that names its role, which the player reads in the inventory of a body they hold, and a terminal lists where each role goes ([world.md](../docs/explanation/world.md#routines), [interaction.md](../docs/explanation/interaction.md)). A human who sees the player's body run, carry a charge, infect, or stand where the role on its badge does not go grows suspicious, stops, and watches it, backs out of its reach so that it is not infected where it stands, and makes those near it wary, one of whom may go and raise an alarm ([world.md](../docs/explanation/world.md#suspicion)). The game is won when every living
 scientist is infected and the player holds an infected body, and lost when none is infected.
 Maps are drawn in an editor, which lists what is wrong with a map
 ([editor.md](../docs/explanation/editor.md)). How each of these works is in [docs](../docs/README.md).
@@ -102,13 +102,12 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 
 | Feature                                       | Waits for                                                                                                                                                                            | Plan                                                                                |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| The player controls a group of bodies         | Nothing.                                                                                                                                                                               | none yet                                                                            |
+| The player controls a group of bodies         | Nothing.                                                                                                                                                                               | [draft](./active/hosts-the-player-is-not-holding.md) |
 | Npcs choose their routine by persona          | Nothing.                                                                                                                                                                             | none yet                                                                            |
-| A host is read from what it carries           | Nothing: the freight handler is a second role.        | none yet                                                                            |
-| An infected host left alone grows strange     | Nothing.                                                | none yet                                                                            |
+| An infected host left alone grows strange     | Nothing.                                                | [draft](./active/hosts-the-player-is-not-holding.md) |
 | A watcher thwarts the infected further              | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | none yet                                                                            |
-| An npc that saw an infection tells those near it              | Nothing.                                                                                                                                                                           | none yet                                                                            |
+| A suspicious npc runs or calls for help              | Nothing.                                                                                                                                                                           | [draft](./active/suspicious-npcs-act.md) |
+| An npc that saw an infection tells those near it              | Nothing; turning on a known host waits for the hosts plan, milestone 3. | [draft](./active/suspicious-npcs-act.md) |
 | The fever can knock a human down              | Nothing.                                                                                                                                                                           | none yet                                                                            |
 | The base answers                              | Nothing.                                                                                      | none yet                                                                            |
 | The base answers an alarm                     | Nothing.                                                                                      | [draft](./active/the-base-answers-an-alarm.md)                                      |
@@ -116,7 +115,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | A found body unsettles the npcs               | The base answers an alarm, milestone 3. | [draft](./active/a-found-body-unsettles-the-npcs.md)                                |
 | An infected npc frenzies before it turns      | The base answers an alarm, milestone 3. | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
-| A first shift to play through                 | The group of bodies.                                                                                                                                        | none yet                                                                            |
+| A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md).                                                                          | none yet                                                                            |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -126,7 +125,8 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   cannot do today since it needs the body in reach. Before each key that moves a body, the
   player can say which body will move and where the other was left; and when the selected body
   falls, the player goes on in another, under the loss there is today. Two bodies are played
-  before formations or orders for the group are wanted. *Inferred*, 2026-12-07: that playtest
+  before formations or orders for the group are wanted. A draft plan, with the feature below:
+  [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md). *Inferred*, 2026-12-07: that playtest
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
@@ -144,20 +144,14 @@ so that the player who goes unseen and the player who does not both have a game.
   *Proposed* MVP, for the owner to keep or strike: a second routine for the freight handler and a
   rule that picks one of the two for each handler, from an attribute that the npc is made with, which
   the simulator and the terminal can show.
-- **A host is read from what it carries.** *Stated* (the owner, 2026-12-07): what a host is
-  expected to do is learned by watching the others, and from what it carries: a badge or a
-  keycard says its role and where it may go, and a role can be looked up at a computer
-  terminal. Nothing shows it to the player outright. MVP: each npc carries a badge that names its
-  role, seen in the inventory of the host the player holds, and a terminal that lists the roles
-  of the base and where each goes. *Inferred*, 2026-12-07: a badge is also a signal for
-  suspicion, since a body without the badge of a place it is in is out of place.
 - **An infected host left alone grows strange.** The longer an infected npc goes without the
   player's attention, the further its behavior drifts from its role, and the more of what it
   does is noticed by the npcs near it. Attention comes in scales that put a host back toward a
   baseline of behaving normally, each by a different amount: the host in the player's view, near
   one of their bodies, worked at from the radial menu, and controlled. MVP: one drift, a
   zombie-like behavior as a placeholder (what the clues are is left to find out by trying it),
-  which raises suspicion nearby, and which the player ends by attending to it.
+  which raises suspicion nearby, and which the player ends by attending to it. A draft plan, with the group of
+  bodies: [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md).
 - **A watcher thwarts the infected further.** *Stated* (the owner, 2026-12-13). A watcher backs out
   of reach today ([world.md](../docs/explanation/world.md#suspicion)); more acts of the same kind, each
   its own MVP: shut a door between itself and the body, keep a fixture between them, stand where
@@ -167,13 +161,15 @@ so that the player who goes unseen and the player who does not both have a game.
   reactions still to build, beside the alarm that a wary npc raises today
   ([world.md](../docs/explanation/world.md#suspicion)). Run: the npc walks off from the body at a
   run, which is the running signal to every npc that sees it. Call for help: the npcs within reach of
-  a call, seen or not, are raised as spread raises them, by what is heard and not seen.
+  a call, seen or not, are raised as spread raises them, by what is heard and not seen. A draft plan, with
+  telling those near: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md).
 - **An npc that saw an infection tells those near it.** *Stated* (the owner, 2026-12-13). Today an
   npc that sees a body infect gains suspicion of it, and an npc that sees a watcher gains some by
   spread, so those near become wary and the nearest see it too; no npc is told what was seen, and
   none knows that a body is infected. What is left: telling those near it what it saw, whether or not
   they saw it, and a suspicious npc that turns on a host it knows is infected, whoever controls it,
-  which needs a set of known hosts on the observer and a reason to act on one.
+  which needs a set of known hosts on the observer and a reason to act on one. A draft plan, with
+  running and calling: [suspicious-npcs-act.md](./active/suspicious-npcs-act.md).
 - **The fever can knock a human down.** *Stated* (the owner, 2026-12-10): a way to strike, knock
   out, or otherwise physically disable a human, which may need an item. Today nothing a body does
   holds a human in place, and a suspicious one keeps out of reach, so a human who will not come
@@ -303,7 +299,7 @@ would go to if kept (*inferred*, 2026-12-07), so that it is weighed with that fe
   [fevered-monsters.md](./active/fevered-monsters.md).
 - **Timed conversation**: a timed small talk with an npc that tells the player what it is, and
   that makes it more wary of the player. *Stated* (the owner, 2026-12-16, from the early design document).
-  Would go to: A host is read from what it carries. A draft plan:
+  Would go to: the badge and the terminal that say a role (built). A draft plan:
   [timed-conversation.md](./active/timed-conversation.md).
 - **Abilities gained only by infecting**: a skill an npc has that the player cannot learn but by
   infecting someone who has it. *Stated* (the owner, 2026-12-16, from the early design document). Would
@@ -311,7 +307,7 @@ would go to if kept (*inferred*, 2026-12-07), so that it is weighed with that fe
   [abilities-gained-only-by-infecting.md](./active/abilities-gained-only-by-infecting.md).
 - **A psych-profile cabinet**: a file in a medical bay that tells the player what the npcs of a
   base are, if it is read unseen. *Stated* (the owner, 2026-12-16, from the early design document). Would
-  go to: A host is read from what it carries. A draft plan:
+  go to: the badge and the terminal that say a role (built). A draft plan:
   [a-psych-profile-cabinet.md](./active/a-psych-profile-cabinet.md).
 
 ## Not wanted for now
