@@ -283,19 +283,19 @@ would go to if kept (*inferred*, 2026-12-07), so that it is weighed with that fe
   first two), How it is won and lost (the score), infection (the object), The base answers
   (decontamination), routines (the last two), and nothing above yet (the burst, the upgrades).
 - **Lore and districts** with a difficulty curve: a history of the base, and places of it, each
-  harder than the last, that lead to an end. *Inferred*, 2026-12-16, from the early design
-  document's setting. Would go to: the generated base, as what it is generated from.
+  harder than the last, that lead to an end. *Stated* (the owner, 2026-12-16, from the early design
+  document's setting). Would go to: the generated base, as what it is generated from.
 - **Fevered monsters**: Fevered bodies merged into a creature the player controls, such as
-  Pandora, which does not move and gives off poison, best put by an air filter. *Inferred*,
-  2026-12-16, from the early design document. Would go to: nothing above yet.
+  Pandora, which does not move and gives off poison, best put by an air filter. *Stated* (the owner,
+  2026-12-16, from the early design document). Would go to: nothing above yet.
 - **Timed conversation**: a timed small talk with an npc that tells the player what it is, and
-  that makes it more wary of the player. *Inferred*, 2026-12-16, from the early design document.
+  that makes it more wary of the player. *Stated* (the owner, 2026-12-16, from the early design document).
   Would go to: A host is read from what it carries.
 - **Abilities gained only by infecting**: a skill an npc has that the player cannot learn but by
-  infecting someone who has it. *Inferred*, 2026-12-16, from the early design document. Would
+  infecting someone who has it. *Stated* (the owner, 2026-12-16, from the early design document). Would
   go to: Every npc has a name and a look.
 - **A psych-profile cabinet**: a file in a medical bay that tells the player what the npcs of a
-  base are, if it is read unseen. *Inferred*, 2026-12-16, from the early design document. Would
+  base are, if it is read unseen. *Stated* (the owner, 2026-12-16, from the early design document). Would
   go to: A host is read from what it carries.
 
 ## Not wanted for now
