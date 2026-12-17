@@ -58,6 +58,7 @@ func (u *npcUpdate) chooseDestination() {
 
 	// An npc with nowhere to go moves out of the way of one that it has stopped
 	u.path.stepAside.cooldownMs = max(0, u.path.stepAside.cooldownMs-u.elapsedMs)
+	u.path.stepAside.commitMs = max(0, u.path.stepAside.commitMs-u.elapsedMs)
 	// Several npcs sent to one target each walk to a place of their own near it
 	u.path.destination.cooldownMs = max(0, u.path.destination.cooldownMs-u.elapsedMs)
 
@@ -81,7 +82,7 @@ func (u *npcUpdate) chooseDestination() {
 
 // chooseGoal decides where the npc walks to in this update: its destination, or a spot out
 // of the way of another npc. The askers are the npcs that each npc has stopped.
-func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
+func (u *npcUpdate) chooseGoal(askers map[entity.Entity][]entity.Entity) {
 	u.goal = u.path.destination.position
 	if u.goal != nil {
 		// One with somewhere to go only steps aside for an npc coming out of a lane
@@ -93,8 +94,8 @@ func (u *npcUpdate) chooseGoal(askers map[entity.Entity]entity.Entity) {
 		}
 	} else {
 		u.path.stepAside.forLane = false
-		if asker, ok := askers[u.entity]; ok && u.path.stepAside.position == nil && u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
-			u.beginStepAside(asker, false)
+		if asked := askers[u.entity]; len(asked) > 0 && u.path.stepAside.position == nil && u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
+			u.beginStepAside(asked, false)
 		}
 
 		u.goal = u.path.stepAside.position
@@ -162,7 +163,7 @@ func (u *npcUpdate) planRoute() {
 	// Two npcs that have stopped for each other get nowhere, and two that meet in
 	// a lane cannot pass. One of them gets out of the way and lets the other by.
 	if !u.steppingAside && u.path.Target != nil && u.path.stepAside.cooldownMs == 0 && u.s.yields(u.entity, u.path) {
-		u.beginStepAside(u.path.BlockedBy, true)
+		u.beginStepAside([]entity.Entity{u.path.BlockedBy}, true)
 	}
 }
 

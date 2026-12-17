@@ -222,6 +222,10 @@ type StepAsideTuning struct {
 	// to find one, before it looks for another.
 	CooldownMs int64
 
+	// CommitMs is how long an npc that found no place clear of every npc that asks it to move
+	// goes on making way for the one it chose, before it looks at all of them again.
+	CommitMs int64
+
 	// ArrivalRadius is how close an npc gets to the place it is stepping aside to.
 	ArrivalRadius float32
 
@@ -245,6 +249,7 @@ func DefaultStepAsideTuning() StepAsideTuning {
 	return StepAsideTuning{
 		DelayMs:       300,
 		CooldownMs:    1000,
+		CommitMs:      3000,
 		ArrivalRadius: 12,
 		MinClearance:  44,
 		MaxDistance:   448,

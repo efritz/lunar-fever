@@ -179,7 +179,7 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 		if waypoints[0].Sub(u.position).Dot(holderPosition.Sub(u.position)) <= 0 {
 			wait = false
 		} else if u.path.stepAside.cooldownMs == 0 && u.s.canStepAside(u.entity, u.path) {
-			u.beginStepAside(holder, true)
+			u.beginStepAside([]entity.Entity{holder}, true)
 		}
 	}
 

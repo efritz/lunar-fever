@@ -149,7 +149,7 @@ lane while npcs keep coming through it the other way.
 
 ## Progress
 
-- [ ] Step aside for every asker.
+- [x] 2026-12-17: Step aside for every asker.
 - [ ] Lanes are fair, and a stuck holder is not waited for.
 - [ ] Two npcs take turns at one thing.
 - [ ] A crowd on shared stops costs what one walking to random places does.
@@ -175,9 +175,14 @@ lane while npcs keep coming through it the other way.
 
 ## Discoveries
 
-None yet. To check before milestone 1: whether a 1-wide corridor of the default map has any place
-within `MaxDistance` that is clear of both askers' paths (if none, every such case is the fallback,
-and the commit is the fix). To check before milestone 3: whether the second handler's destination
+- Milestone 1, read against the code at `adc06a08`: the random run of `-map default -random 10 -crowd 39`
+  no longer ends with the counts the Goal cites. Seeds 1 to 3 end with `idle` 5, 4, 2 and `deadlock` 5, 2, 0
+  and 344, 345, 343 of 400 arrived, before and after milestone 1 alike (seed 1 prints the same lines; seeds 2
+  and 3 differ only in the contact and stuck totals by under 2%). The ping-pong is not what stalls those npcs
+  any more, or not in these seeds, so the aim of `idle` 3 or fewer is read against what the two other
+  milestones do. The behavior is held by `TestStepAsideCommitsInCorridor` in `npc/step_aside_test.go`.
+
+To check before milestone 3: whether the second handler's destination
 (`destinations.go`) is the place taken by the first, and `work` is reached with no target at all.
 
 ### With a generated base

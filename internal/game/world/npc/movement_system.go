@@ -41,11 +41,13 @@ type npcMovementSystem struct {
 	legs     []navmesh.LaneLeg
 	lanePath []math.Vector
 
-	// asked and askedFor are, for each body that an npc is asking to move, that npc and
-	// how long it has been stopped. They are made afresh on every update (askers), in maps
-	// that are kept.
-	asked    map[entity.Entity]entity.Entity
-	askedFor map[entity.Entity]int64
+	// asked is, for each body that npcs are asking to move, the npcs that it has stopped
+	// for long enough, the longest first. It is made afresh on every update (askers).
+	// askedBodies is its keys in the order they were met, and askerSlices keeps the slices
+	// it was made of from one update to the next.
+	asked       map[entity.Entity][]entity.Entity
+	askedBodies []entity.Entity
+	askerSlices [][]entity.Entity
 
 	// crowd is the bodies that an npc keeps clear of, its own among them, gathered once at
 	// the start of an update, and finds the ones near a place.
@@ -144,7 +146,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 }
 
 // move takes one npc through an update.
-func (s *npcMovementSystem) move(entity entity.Entity, body *physics.Body, path *PathfindingComponent, askers map[entity.Entity]entity.Entity, elapsedMs int64) {
+func (s *npcMovementSystem) move(entity entity.Entity, body *physics.Body, path *PathfindingComponent, askers map[entity.Entity][]entity.Entity, elapsedMs int64) {
 	// A burst of air carries off a body that is standing or lying still, which is
 	// braked against it where it would otherwise be stopped dead.
 	swept := s.Swept(body.Position)
