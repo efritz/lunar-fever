@@ -73,6 +73,29 @@ func runSuspect(c *commandContext, args []string) string {
 	return fmt.Sprintf("suspicion %d", world.Suspicion(c.World, scientist))
 }
 
+func runStrange(c *commandContext, args []string) string {
+	const usage = "strange takes the points of strangeness, from 0 to 1000"
+	if len(args) != 1 {
+		return usage
+	}
+
+	points, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil {
+		return usage
+	}
+
+	scientist, ok := nearestScientist(c)
+	if !ok {
+		return "no scientist near the mouse"
+	}
+
+	if !c.World.Infected(scientist) || !world.SetStrangeness(c.World, scientist, points) {
+		return "that scientist is no host: only an infected scientist grows strange"
+	}
+
+	return fmt.Sprintf("strangeness %d", world.Strangeness(c.World, scientist))
+}
+
 // runSend sends every npc to the mouse.
 func runSend(c *commandContext, _ []string) string {
 	npc.SendTo(c.World, c.Mouse)

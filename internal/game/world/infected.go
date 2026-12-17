@@ -6,7 +6,7 @@ import (
 )
 
 // InfectedComponent says that a scientist is infected: a member of the hive mind. It holds
-// nothing yet; being in the manager is the state. It is added by Infect and never removed:
+// nothing yet; being in the manager is the state. It is added by Infect, with the StrangeComponent, and never removed:
 // nothing cures.
 type InfectedComponent struct{}
 
@@ -37,6 +37,7 @@ func Infect(ctx *World, e entity.Entity) bool {
 	}
 
 	ctx.InfectedComponentManager.AddComponent(e, &InfectedComponent{})
+	ctx.StrangeComponentManager.AddComponent(e, &StrangeComponent{})
 	ctx.EntityInfected.Publish(EntityInfectedEvent{e})
 
 	return true

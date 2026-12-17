@@ -474,6 +474,27 @@ in the bays of the garage ([the default level](#the-default-level)).
 - The objective counts scientists, so a switch changes none of it: the body that is left
   and the one that is entered are both counted ([the objective](#the-objective)).
 
+## Strangeness
+
+`internal/game/world/strange.go`, `strange_tuning.go`.
+
+- **A host keeps a strangeness, a number of its own**: `StrangeComponent.Level`, in thousandths of
+  a point from 0 to `StrangenessMax` (1000), added to every host by `world.Infect`. It is what the
+  host is, and not a level of the npcs: suspicion is what an npc makes of it. Nothing acts on it yet.
+- **`world.NewStrangenessSystem` runs after the suspicion system.** The host the player holds is
+  0. Every other that is up rises by `Tuning.Strangeness.DriftPerSecond` (10) and falls by the
+  largest attention it has: `InViewPerSecond` (20) while the held body sees it (`World.Sees` with
+  the suspicion tuning's `SightReach` and `SightHalfAngle`, the world's stand-in for the camera, which
+  it does not know), `NearPerSecond` (50) while it is within `NearReach` (3 tiles) of the held body.
+  A fallen host keeps what it had. Levels are integers, so the same updates give the same level at
+  any length of step: a host left alone reaches `StrangeAt` (600 points, `world.IsStrange`) in a
+  minute.
+- **A choice from the radial menu of a host falls it by `WorkedAt` (500) points at once**
+  (`world.WorkAtHost`, called by `Interact` once the action is done, so the cooldown keeps it to
+  one for each choice).
+- **The numbers are chosen, not tuned.** The console's `strange <points>` sets the level
+  ([client.md](./client.md#the-debug-overlay)), and `what` says it.
+
 ## Motes
 
 `internal/game/world/motes` (the model) and `internal/game/world/motes_system.go`.
@@ -965,7 +986,8 @@ so a system added there runs in both. In order:
 8. The controlled body infects the scientist that the player chose, once it has been kept in reach
    long enough ([above](#infecting-a-scientist)).
 9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
-   watching it ([above](#suspicion)).
+   watching it ([above](#suspicion)). Then each host that the player has left grows strange or falls
+   back ([strangeness](#strangeness)).
 10. Each robot decides whether it flees, and picks the room it cleans next or plans the sweep of the
     room it has come into ([robots](#robots)). Npcs that keep a routine are sent to the stop of their step, and the body the
     player holds goes on to its next ([routines](#routines)).
@@ -1328,3 +1350,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   owner, 2026-12-11). A robot that stirred the motes as a body does pushed what lay before it out of
   its reach, so it is left out of the bodies that stir them. It costs one search of the grid for each
   robot in an update, over the few tiles its reach touches.
+- **`q` cycles through the hosts in the order of their ids, and there is no list to choose
+  from.** Two bodies are played before anything more is wanted, and with two a cycle is a toggle.
+  Chosen over a key for each host and a click on a host, which are for a larger group.
+- **Strangeness is a number apart from suspicion, and attention to it is measured from the
+  held body.** The world runs without a window, so "in the player's view" is what the held body sees
+  (`World.Sees`), and the camera follows the held body, so the two are near enough. It costs that a
+  host the camera shows but the held body does not see is not attended to.

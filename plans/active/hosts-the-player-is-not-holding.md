@@ -169,7 +169,7 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 ## Progress
 
 - [x] 2026-12-17: Switch at a key, and the left body stands.
-- [ ] A left host keeps its strangeness.
+- [x] 2026-12-17: A left host keeps its strangeness.
 - [ ] A strange host drifts, and is noticed.
 - [ ] A left host stays, and the auto-pilot is gone.
 - [ ] Resume duties, an option the player gives a host.
