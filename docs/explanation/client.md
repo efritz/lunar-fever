@@ -419,7 +419,7 @@ a display or a set.
 | `unload`           | has the body you hold set down the crate loaded last in the rover at the mouse (cheats) |
 | `empty`, `fill`    | takes all the air from the room at the mouse, or fills it (cheats) |
 | `npc [infected] [role]` | puts an npc, or an infected one, at the mouse, of a role (`handler`) that keeps its routine from its first step (cheats) |
-| `routine`          | where the loop of the scientist at the mouse is: its role, the step it is at ("going to" it, with how far, until it has arrived) and the next, the steps it has done, and whether it is on auto-pilot, held off, or broken off by an order |
+| `routine`          | where the loop of the scientist at the mouse is: its role, the step it is at ("going to" it, with how far, until it has arrived) and the next, the steps it has done, and whether it is held off, or broken off by an order |
 | `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |
 | `smash`            | wrecks the robot at the mouse, as two blows of the rover do (cheats) |
 | `help`             | the commands                                                 |

@@ -228,6 +228,7 @@ func TestABodyThePlayerLeavesStandsWhereItWasLeft(t *testing.T) {
 
 	if left, ok := ctx.RoutineComponentManager.GetComponent(player); ok {
 		assert.Nil(t, left.Own, "and has no routine of its own")
+		assert.Zero(t, left.Taken, "and has taken no step of one")
 	}
 
 	require.True(t, world.Possess(ctx, other.Entity, player))

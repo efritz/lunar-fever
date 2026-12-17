@@ -474,8 +474,6 @@ func runRoutine(c *commandContext, _ []string) string {
 	}
 
 	switch {
-	case component.Own != nil:
-		reply += "; on auto-pilot"
 	case component.InterruptedMs > 0:
 		reply += fmt.Sprintf("; held off for %d ms more", component.InterruptedMs)
 	case component.Broken:

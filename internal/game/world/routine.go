@@ -6,7 +6,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
-	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
 // Stop is a place that a routine takes an npc to, on a tile, and stands it at for a time once it
@@ -92,7 +91,7 @@ type RoutineComponent struct {
 	KnownRole bool
 
 	// Own is the routine that the body keeps in place of that of its role, if it has one: the
-	// auto-pilot of a body that the player left (Autopilot).
+	// sweep of a robot.
 	Own *Routine
 
 	// ElapsedMs is how long the body has stood at the step it is at, counted from its arrival.
@@ -508,74 +507,6 @@ func (w *World) RoutineFor(body entity.Entity) (*Routine, bool) {
 	}
 
 	return w.RoutineOf(role)
-}
-
-// autopilotReach is how far from where a body is left, in tiles, the stops of its auto-pilot are.
-const autopilotReach = 3
-
-// autopilotDwellMs is how long the auto-pilot stands at each of its stops.
-const autopilotDwellMs = 4000
-
-// Autopilot returns the routine of a body that the player has left at a point, so that it does not
-// stand where it was left: a loop between the tile it is on and up to three tiles of the same room
-// three tiles off, in the order east, south, west, north. It is a placeholder, and is data as any
-// routine is. It returns false for a point that is in no room, or in a room with no other tile
-// that far off, which has nothing to walk between.
-func Autopilot(ctx *World, at math.Vector) (Routine, bool) {
-	tile := maps.TileAt(at)
-	room := ctx.Rooms.At(tile.Row, tile.Col)
-	if room == rooms.Outside {
-		return Routine{}, false
-	}
-
-	routine := Routine{Steps: []Step{{Stop: Stop{Name: "here", Tile: tile, DwellMs: autopilotDwellMs}}}}
-	for _, offset := range [][2]int{{0, autopilotReach}, {autopilotReach, 0}, {0, -autopilotReach}, {-autopilotReach, 0}} {
-		other := maps.Tile{Row: tile.Row + offset[0], Col: tile.Col + offset[1]}
-		if ctx.Rooms.At(other.Row, other.Col) != room || !ctx.TileMap.CanHoldItem(other.Row, other.Col) {
-			continue
-		}
-
-		routine.Steps = append(routine.Steps, Step{Stop: Stop{Name: "about", Tile: other, DwellMs: autopilotDwellMs}})
-	}
-
-	return routine, len(routine.Steps) > 1
-}
-
-// GiveAutopilot has a body keep the auto-pilot for where it stands, which is the routine of its
-// own and not of its role, and begins it at its first stop. It returns false, and changes
-// nothing, if there is none to give (Autopilot).
-func GiveAutopilot(ctx *World, body entity.Entity) bool {
-	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(body)
-	if !ok {
-		return false
-	}
-
-	routine, ok := Autopilot(ctx, physicsComponent.Body.Position)
-	if !ok {
-		return false
-	}
-
-	component, ok := ctx.RoutineComponentManager.GetComponent(body)
-	if !ok {
-		component = NewRoutineComponent(0)
-		ctx.RoutineComponentManager.AddComponent(body, component)
-	}
-
-	component.Own = &routine
-	component.Reset(&routine)
-
-	return true
-}
-
-// TakeAutopilot has a body that the player has entered give up the auto-pilot it had.
-func TakeAutopilot(ctx *World, body entity.Entity) {
-	if component, ok := ctx.RoutineComponentManager.GetComponent(body); ok && component.Own != nil {
-		component.Own = nil
-		component.Cursor = component.Cursor[:0]
-		component.ElapsedMs, component.StepMs, component.RetryMs, component.Begun = 0, 0, 0, false
-		component.Retries, component.Told = 0, false
-		component.Broken, component.BrokenMs, component.InterruptedMs = false, 0, 0
-	}
 }
 
 // heldAt returns where the body the player holds is in its routine, if it is of a role: the step it

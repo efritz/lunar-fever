@@ -886,7 +886,7 @@ only a schedule reads. A routine holds phases or stops and not both.
   two as near, the lower id), and that a route of rooms reaches (`Partition.Route`), and is given a
   routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
   **Once it is in the room it plans the sweep** (`world.Sweep`) from where it came in and keeps that
-  as its routine (`RoutineComponent.Own`, as the auto-pilot is). **The sweep is one snake over the
+  as its routine (`RoutineComponent.Own`). **The sweep is one snake over the
   tiles of the room** that no fixture covers: down the first lane, over to the next and back up it, and
   so on, the lanes being the columns of a room at least as wide as it is tall and the rows of one
   taller than it is wide, so that the snake steps along the long side. It begins at the corner of the
@@ -1231,10 +1231,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   at, which for the body the player holds is the step they have stood at the stop of.
 - **A routine is data of a role, and the cursor is on the body.** What an npc holds is where it is in
   the loop, and the routine is found by role, so that the terminal's "where does this role go" cannot
-  disagree with what the npcs of that role do. Chosen over a routine on each npc. A body that is left
-  has a routine of its own (`Own`), found before that of its role, so that what a body does by itself is
+  disagree with what the npcs of that role do. Chosen over a routine on each npc. A body may keep a routine of its own
+  (`Own`, a robot's sweep), found before that of its role, so that what a body does by itself is
   a change of data. **An infected npc keeps no human's routine**: it is the fever's, which the click
-  orders, and the auto-pilot is what it does with no order.
+  orders, and it stands where it is with no order.
 - **The held body's cursor goes on by standing at the stop, not by doing the step.** The routine
   system cannot know that the player did the work of a stop, and reading every action would tie it to
   the interaction system. Standing at the stop for the dwell is what a person watching would see; a
@@ -1301,7 +1301,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   scientist with a flag, which every rule of the scientists would have to ask. It costs that what
   walks the npc group (the console's `send`, the npc badges, the ring of suspicion) meets robots too.
 - **A robot cleans by keeping a routine of its own.** The sweep of a room is data, a routine of stops
-  given as `RoutineComponent.Own` as the auto-pilot is, so the routine system sends, retries, and gives
+  given as `RoutineComponent.Own`, so the routine system sends, retries, and gives
   up its stops, and the movement system re-routes it when it is blocked. What is the robot's own is
   only the plan of the sweep, the choice of the next room, and that its path goes through its stops
   (`PathfindingComponent.Through`).
