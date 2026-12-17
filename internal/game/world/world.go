@@ -96,6 +96,9 @@ type World struct {
 	// walls have left. What it offers is asked of the world: RoomState, Bursts, PressureForce.
 	*air.Air
 
+	// seed is what WithSeed was given (Seed), which the crew of the level is drawn from.
+	seed int64
+
 	// Tuning is the numbers the world runs on, which the world made with WithTuning has as it
 	// was given them and the motes read through. It may be changed between updates.
 	Tuning Tuning
@@ -129,6 +132,7 @@ type World struct {
 	RoutineComponentManager     *component.TypedManager[*RoutineComponent, RoutineComponentType]
 	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
 	RobotComponentManager       *component.TypedManager[*RobotComponent, RobotComponentType]
+	IdentityComponentManager    *component.TypedManager[*IdentityComponent, IdentityComponentType]
 
 	PlayerCollection      *entity.Collection
 	ScientistCollection   *entity.Collection
@@ -212,6 +216,13 @@ func WithSeed(seed int64) Option {
 	return func(o *options) { o.seed = seed }
 }
 
+// Seed returns the seed that the world was made with (WithSeed, or DefaultSeed). The crew of a
+// level is drawn from it with a source of its own, and not from the world's source of randomness,
+// so that drawing it changes nothing that the update reads.
+func (w *World) Seed() int64 {
+	return w.seed
+}
+
 // WithTuning gives the world the numbers to run on, where it would have DefaultTuning. The
 // world keeps a copy.
 func WithTuning(tuning Tuning) Option {
@@ -243,6 +254,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 
 	w := &World{
 		Tuning:  settings.tuning,
+		seed:    settings.seed,
 		TileMap: tileMap,
 		Base:    base,
 		mesh:    mesh,
@@ -269,6 +281,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		RoutineComponentManager:     component.NewTypedManager[*RoutineComponent](componentManager),
 		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
 		RobotComponentManager:       component.NewTypedManager[*RobotComponent](componentManager),
+		IdentityComponentManager:    component.NewTypedManager[*IdentityComponent](componentManager),
 
 		PlayerCollection:      entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection:   entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),

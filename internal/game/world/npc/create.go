@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 )
 
 // Spawn is where an npc starts, how it deals with the bodies in its way, and what it has on
@@ -31,6 +32,11 @@ type Spawn struct {
 	// routines are placed.
 	Role      world.Role
 	StartStep int
+
+	// Identity is who the npc is, where a scene names its people: the first shift's receiver, say.
+	// An npc with none is given the next of the crew of the level when it is placed
+	// (level.PlaceOccupants), and one made by Create alone has none.
+	Identity *crew.Identity
 }
 
 // Components is how the pathfinding component of an npc is found.
@@ -56,6 +62,10 @@ func Create(ctx *world.World, spawn Spawn) entity.Entity {
 	ctx.InventoryComponentManager.AddComponent(npc, &world.InventoryComponent{})
 	ctx.InteractionComponentManager.AddComponent(npc, &world.InteractionComponent{})
 	ctx.SuspicionComponentManager.AddComponent(npc, world.NewSuspicionComponent())
+
+	if spawn.Identity != nil {
+		world.GiveIdentity(ctx, npc, *spawn.Identity, "")
+	}
 
 	// Every npc carries a badge, first, naming its role
 	world.GiveBadge(ctx, npc, spawn.Role)
