@@ -104,17 +104,13 @@ lane while npcs keep coming through it the other way.
    two npcs that meet in a lane still resolve by the standoff (`standoff_test.go` stands). Check: the
    `deadlock` count of the same run, and the fixed scenarios whose npcs meet in a doorway, read before
    and after.
-3. **Two npcs take turns at one thing.** First find the link: a scenario
-   `routine-delivery-pair` in `DeliveryScenarios` with the second handler on row 6 of column 3, and
-   `-trace` of both, until where the second stops and why `work` sends it back to its first place is
-   written in the discoveries. The fix expected from what is known: `work` asks whether **the work's
-   target** is within `InteractionReach` of the npc (a function beside `InteractableInReachOf` that is
-   given the target, so that a doorway nearer to the npc does not hide it), and an npc whose place is
-   taken while another works at the thing waits at the place it stands, rather than walking to the
-   anchor again, until the thing is free. Tests in `npc/work_test.go` (a new file, or the tests of
-   `work` where they are): two npcs told to `Put in` at one locker both finish within twice the time
-   of one; one that stops beside a doorway still finds the locker. Check: `routine-delivery-pair`
-   finishes `stores` for both handlers, and `routine-delivery` keeps its record.
+3. **Two npcs take turns at one thing.** `work` (`npc/work.go`) asks whether **the work's target** is
+   within reach of the npc (`world.InReachOf`, beside `InteractableInReachOf`, which is given the target
+   so that a doorway nearer to the npc does not hide it, and which `Interact` asks as well), and an npc
+   that has stopped within reach of it, short of the place it was sent to, asks there instead of
+   walking to the place again. Done: the behavior is held by `npc/work_test.go` and by
+   `TestTwoNpcsAtOneLockerTakeTurns` in `simulation/routine_test.go`. The scenario `routine-delivery-pair`
+   of the draft is dropped (see the decisions).
 4. **A crowd on shared stops costs what one walking to random places does.** Profile
    `cmd/scale -routines` at 768 npcs on 256 rooms against the same without `-routines` (the
    `profile-game` and `engine-scale` skills), write where the extra third and the five times the bytes
@@ -151,7 +147,7 @@ lane while npcs keep coming through it the other way.
 
 - [x] 2026-12-17: Step aside for every asker.
 - [x] 2026-12-17: Lanes are fair, and a stuck holder is not waited for.
-- [ ] Two npcs take turns at one thing.
+- [x] 2026-12-17: Two npcs take turns at one thing.
 - [ ] A crowd on shared stops costs what one walking to random places does.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -167,6 +163,13 @@ lane while npcs keep coming through it the other way.
 - 2026-12-16: Fairness is by how long an npc has waited, in milliseconds summed from the steps, and
   not by a queue of turns or a count of updates. A count of updates would give a different answer at a
   step of 8 ms than at 16 ms; milliseconds summed are what the routine and work timers keep.
+- 2026-12-17: Milestone 3 asks at the place the npc has stopped at, and does not wait for the place.
+  The draft expected a second npc to wait where it stands until the thing is free; there is nothing to
+  wait for, since taking out and putting in at a locker is done at once, and a first npc that has done
+  its work stays at the place for good. The scenario `routine-delivery-pair` is dropped: no start of a
+  second handler in `DeliveryScenarios` reproduced the stall through the routine, which gives up a stop
+  by its own time (`Routines.GiveUpMs`), and the stall is reproduced by two npcs told to work at one
+  locker (`TestTwoNpcsAtOneLockerTakeTurns`: five pairs of starts, each of which timed out at 60 s before).
 - 2026-12-16: Not part of this plan, and left as lines of debt: the nose-to-nose stall in a 1-wide
   corridor that `BlockedMs` misses (its suffocation is not diagnosed, and may be the air and not the
   walk), the few npcs pinned off the mesh with thousands of frames of obstacle contact (not diagnosed),
@@ -199,8 +202,7 @@ lane while npcs keep coming through it the other way.
   by milestones 1 and 2: the ending counts are 339 to 350 of 400. The npcs that do not arrive are mostly
   `moving` ones that are late, not stalled ones.
 
-To check before milestone 3: whether the second handler's destination
-(`destinations.go`) is the place taken by the first, and `work` is reached with no target at all.
+
 
 ### With a generated base
 
@@ -231,5 +233,4 @@ bases of any size, and milestone 4 measures on the largest it is run at.
   commit, and why fairness by time waited.
 - [ ] `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's
   counts if the page cites them.
-- [ ] `docs/reference/scripts-and-commands.md`: the scenario `routine-delivery-pair` of `-routine`, if
-  the table lists the scenarios.
+- [x] 2026-12-17: `docs/reference/scripts-and-commands.md`: dropped, no scenario was added to `-routine`.

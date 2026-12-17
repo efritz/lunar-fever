@@ -211,6 +211,36 @@ func InteractableInReachOf(ctx *World, scientist entity.Entity) (Interactable, b
 	return interactableInReach(ctx, physicsComponent.Body.Position, scientist == controlled)
 }
 
+// InReachOf returns true if a thing is in the reach of a scientist: it is what
+// InteractableInReachOf gives, or it is the nearest of its kind within reach, so that a doorway
+// that is nearer to where the scientist stands does not hide a locker that it is told to work at.
+// A scientist, who is offered to the body the player controls alone, is only what is nearest.
+func InReachOf(ctx *World, scientist entity.Entity, target Interactable) bool {
+	if nearest, ok := InteractableInReachOf(ctx, scientist); ok && nearest.Same(target) {
+		return true
+	}
+
+	if target.Kind == InteractableScientist || target.Kind == InteractableInfected || target.Kind == InteractableCarried {
+		return false
+	}
+	if _, driving := Driving(ctx, scientist); driving {
+		return false
+	}
+
+	physicsComponent, ok := ctx.PhysicsComponentManager.GetComponent(scientist)
+	if !ok {
+		return false
+	}
+
+	entry, ok := interactableEntryOf(target.Kind)
+	if !ok {
+		return false
+	}
+
+	candidate, _, found := entry.find(ctx, physicsComponent.Body.Position, ctx.Tuning.Body.InteractionReach)
+	return found && candidate.Same(target)
+}
+
 // InteractableOf returns a rover or an object that lies on the floor as something to work at,
 // found where it is now: what a script tells an npc to work at when it knows the thing and not
 // where it is. The flag is false for anything else, and for an object that is carried.
@@ -809,7 +839,7 @@ func interact(ctx *World, scientist entity.Entity, target Interactable, action A
 		if _, _, carried := ctx.carries(scientist, target.Entity); !carried {
 			return false
 		}
-	} else if inReach, ok := InteractableInReachOf(ctx, scientist); !ok || !inReach.Same(target) {
+	} else if !InReachOf(ctx, scientist, target) {
 		return false
 	}
 

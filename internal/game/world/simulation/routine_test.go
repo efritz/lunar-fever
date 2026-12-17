@@ -3,8 +3,11 @@ package simulation
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
+	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -160,5 +163,52 @@ func TestADeliveryRunTwiceGivesTheSameSteps(t *testing.T) {
 		a := OnMap(maps.NewTestMap()).Run(scenario)
 		b := OnMap(maps.NewTestMap()).Run(scenario)
 		assert.Equal(t, a.Routines, b.Routines, scenario.Name)
+	}
+}
+
+// Two npcs told to take out of one locker both do, whether the second stops by the doorway
+// beside the locker, or beside the locker with the first still standing at its place.
+func TestTwoNpcsAtOneLockerTakeTurns(t *testing.T) {
+	locker := maps.Tile{Row: 5, Col: 3}
+
+	for _, starts := range [][2]maps.Tile{
+		{{Row: 4, Col: 3}, {Row: 5, Col: 2}},
+		{{Row: 4, Col: 3}, {Row: 5, Col: 4}},
+		{{Row: 5, Col: 1}, {Row: 5, Col: 2}},
+		{{Row: 2, Col: 3}, {Row: 5, Col: 4}},
+		{{Row: 3, Col: 1}, {Row: 5, Col: 2}},
+	} {
+		done := map[entity.Entity]int64{}
+		told := false
+
+		scenario := Scenario{
+			Name: "locker-pair", Start: maps.TileCenter(starts[0].Row, starts[0].Col), DurationMs: 30000,
+			Base:   level.Level{Lockers: []maps.Tile{locker}},
+			Setup:  func(ctx *world.World) { ctx.Stock(locker, world.ObjectCase); ctx.Stock(locker, world.ObjectCase) },
+			Others: []Actor{{Name: "second", Start: maps.TileCenter(starts[1].Row, starts[1].Col), Behavior: npc.BehaviorReroute}},
+			Each: func(ctx *world.World, timeMs int64) {
+				target := world.Interactable{Kind: world.InteractableLocker, Position: maps.TileCenter(locker.Row, locker.Col), Tile: locker}
+				for _, e := range ctx.NpcCollection.Entities() {
+					if !told {
+						require.True(t, npc.Tell(ctx, e, target, world.ActionRetrieve))
+						continue
+					}
+
+					if path, _ := npc.NewComponents(ctx).GetComponent(e); path.Work.State == npc.WorkDone {
+						if _, ok := done[e]; !ok {
+							done[e] = timeMs
+						}
+					}
+				}
+				told = true
+			},
+		}
+
+		OnMap(maps.NewTestMap()).Run(scenario)
+
+		assert.Len(t, done, 2, "both take a case out, from %v", starts)
+		for _, ms := range done {
+			assert.Less(t, ms, int64(10000), "and do not wait out the work timeout, from %v", starts)
+		}
 	}
 }

@@ -210,11 +210,19 @@ func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent, 
 		switch {
 		case *path.Target != path.Work.anchor:
 			path.Work = Work{}
+			return
 		case timedOut:
 			path.Work.State = WorkRefused
 			path.Target = nil
+			return
 		}
-		return
+
+		// Stopped within reach of the thing, short of the place, which another that has done its
+		// work may never leave, or has been given another to stand at: it does not wait for the place
+		if !s.standingWithin(npc, path) {
+			return
+		}
+		path.Target = nil
 	}
 
 	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
@@ -234,7 +242,7 @@ func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent, 
 
 	// Stopped short of the thing, by another npc at the place it was to stand at: it goes to
 	// the place again, which is a different one once the other has left
-	if reach, ok := world.InteractableInReachOf(s.World, npc); !timedOut && (!ok || !reach.Same(path.Work.Target)) {
+	if !timedOut && !world.InReachOf(s.World, npc, path.Work.Target) {
 		target := path.Work.anchor
 		path.Target = &target
 		return
@@ -252,4 +260,15 @@ func (s *npcMovementSystem) work(npc entity.Entity, path *PathfindingComponent, 
 	if done {
 		path.Work.State = WorkDone
 	}
+}
+
+// standingWithin returns true if an npc is standing still within reach of the thing it was told
+// to work at.
+func (s *npcMovementSystem) standingWithin(npc entity.Entity, path *PathfindingComponent) bool {
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
+	if !ok || physicsComponent.Body.LinearVelocity.Len() >= world.StandingSpeed {
+		return false
+	}
+
+	return world.InReachOf(s.World, npc, path.Work.Target)
 }
