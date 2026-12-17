@@ -219,13 +219,17 @@ is the procedure; this is the reference for what exists and the last measurement
   motes of the world, which are the dust over every floor tile ([below](#what-scales-badly-today)).
 
 - **Routines cost the routine system nothing, and a crowd that shares four stops costs the
-  movement system a third more.** With `-routines` at 256 rooms and 768 npcs (load average 7 to 10,
-  so upper bounds) `game/world/npc.routineSystem` is 0.025 ms of a step of 4.4 ms (0.6%) and
-  allocates nothing (`TestTheRoutineSystemAllocatesNothingInAStep`), against a step of 3.4 ms with
-  the npcs walking to random places; what is added is `npcMovementSystem`, which goes from 2.6 ms to
-  3.9 ms, and 34 KB a step to 170 KB, since every npc walks to one of four places and meets the
-  others on the way (lanes and destinations, [navigation.md](./navigation.md)). `-ladder crowd
-  -routines` grows as npcs^1.55 from 160 to 640 npcs, as the walks to random places do.
+  movement system a quarter more.** With `-routines` at 256 rooms and 768 npcs (load average 2 to
+  3) `game/world/npc.routineSystem` is 0.025 ms of a step of 3.9 ms (0.6%) and allocates nothing
+  (`TestTheRoutineSystemAllocatesNothingInAStep`), against a step of 3.2 ms with the npcs walking to
+  random places and the same median (2.9 ms each): the mean is the handlers' walks across the base,
+  which they set out on together, so a step that plans many of them takes 27 ms at the 99th
+  percentile against 14 ms (`PlanWhere`, `Locate`, [navigation.md](./navigation.md)). A step
+  allocates 31 KB, against 22 KB with random walks. `destination`, which spreads the npcs sent to
+  one stop over places around it, keeps only the places within its rings of the stop (a crowd at one
+  stop made it weigh every npc's destination for each candidate place) in scratch space of the
+  system. `-ladder crowd -routines` grows as npcs^1.55 from 160 to 640 npcs, as the walks to random
+  places do.
 - **The suspicion system costs 0.2% to 0.5% of a step.** With `-player` (a running player, which
   the npcs in reach see, so that the look through the walls is made) `game/world.suspicionSystem` is
   under 0.001 ms at 16 rooms with 48 npcs, 0.002 ms at 64 with 192, 0.006 ms at 64 with 768, and 0.006

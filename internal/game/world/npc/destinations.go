@@ -37,21 +37,28 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 		return target
 	}
 
+	// Every place looked at below is within the rings of the anchor, so a place spoken for or
+	// a body standing further from the anchor than the rings and the spacing takes none of
+	// them, and is not kept: the crowd at one stop would otherwise be looked at once for
+	// each place, by each npc sent there.
+	reach := float32(destinationRings+1) * destinationSpacing
+
 	// The places already spoken for
-	var taken []math.Vector
+	taken := s.taken[:0]
 	for _, other := range s.NpcCollection.Entities() {
 		if component, ok := s.PathfindingComponentManager.GetComponent(other); ok && other != npc && component.Target != nil && component.destination.position != nil {
-			taken = append(taken, *component.destination.position)
+			if place := *component.destination.position; place.Sub(anchor).Len() < reach {
+				taken = append(taken, place)
+			}
 		}
 	}
 
-	// Every place looked at below is within the rings of the anchor, so a body standing
-	// further from the anchor than the rings and the spacing takes none of them.
-	for _, neighbor := range s.crowd.around(npc, anchor, float32(destinationRings+1)*destinationSpacing) {
+	for _, neighbor := range s.crowd.around(npc, anchor, reach) {
 		if s.standing(neighbor) {
 			taken = append(taken, neighbor.Position)
 		}
 	}
+	s.taken = taken
 
 	free := func(point math.Vector) bool {
 		for _, other := range taken {
@@ -69,11 +76,7 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 
 	// Look at the points of a hexagonal grid around the target, nearest first. Among points
 	// about as close to the target, prefer the one that is the shorter walk.
-	type candidate struct {
-		point math.Vector
-		cost  float32
-	}
-	var candidates []candidate
+	candidates := s.candidates[:0]
 	for q := -destinationRings; q <= destinationRings; q++ {
 		for r := -destinationRings; r <= destinationRings; r++ {
 			if (q == 0 && r == 0) || max(abs(q), abs(r), abs(q+r)) > destinationRings {
@@ -84,12 +87,14 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 				X: destinationSpacing * (float32(q) + float32(r)/2),
 				Y: destinationSpacing * float32(r) * float32(stdmath.Sqrt(3)/2),
 			})
-			candidates = append(candidates, candidate{point, point.Sub(anchor).Len() + tuning.WalkCost*point.Sub(position).Len()})
+			candidates = append(candidates, destinationCandidate{point, point.Sub(anchor).Len() + tuning.WalkCost*point.Sub(position).Len()})
 		}
 	}
-	slices.SortStableFunc(candidates, func(a, b candidate) int { return cmp.Compare(a.cost, b.cost) })
+	s.candidates = candidates
+	slices.SortStableFunc(candidates, func(a, b destinationCandidate) int { return cmp.Compare(a.cost, b.cost) })
 
-	triangles := s.Mesh().Within(anchor, float32(destinationRings+1)*destinationSpacing, nil)
+	triangles := s.Mesh().Within(anchor, reach, s.rings[:0])
+	s.rings = triangles
 
 	for _, candidate := range candidates {
 		point := candidate.point
@@ -104,6 +109,13 @@ func (s *npcMovementSystem) destination(npc entity.Entity, position, target math
 
 	// Nowhere near the target is free; go as close to it as the bodies there allow
 	return anchor
+}
+
+// destinationCandidate is a place that an npc may be sent to instead of its target, and what
+// it costs.
+type destinationCandidate struct {
+	point math.Vector
+	cost  float32
 }
 
 // destinationOccupied returns true if a body with nowhere to go, other than the npc's own,

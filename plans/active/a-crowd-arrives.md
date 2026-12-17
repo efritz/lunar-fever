@@ -148,7 +148,7 @@ lane while npcs keep coming through it the other way.
 - [x] 2026-12-17: Step aside for every asker.
 - [x] 2026-12-17: Lanes are fair, and a stuck holder is not waited for.
 - [x] 2026-12-17: Two npcs take turns at one thing.
-- [ ] A crowd on shared stops costs what one walking to random places does.
+- [x] 2026-12-17: A crowd on shared stops costs what one walking to random places does. Bytes reached (1.4 times), time not (see the discoveries).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -203,6 +203,21 @@ lane while npcs keep coming through it the other way.
   `moving` ones that are late, not stalled ones.
 
 
+- Milestone 4, `cmd/scale -rooms 256 -npcs 768`, random walks against `-routines`, before: 2.94 ms and
+  34.8 KB a step against 4.09 ms and 174 KB, at a load of 3 to 7 (the p50 is 2.67 against 2.96 ms; the
+  gap is the mean, which the p99 of 13 against 29 ms carries). The CPU profile put 0.69 s of 5.3 s in
+  `npcMovementSystem.destination` (0.50 s of it in the loop over the candidate places, each asking
+  `free` of every place spoken for, which was every npc's destination: 768 of them, for up to 90
+  candidates) and its allocations at 520 MB of 1.5 GB (the `taken` slice, rebuilt from every npc per
+  call). Only places within the rings of the anchor can matter, so `destination` keeps those, and its
+  `taken`, `candidates`, and triangles are scratch of the system: the digest is unchanged. A second
+  allocation, `world.WearsSuit` making a list of what is carried (70 MB), is now `FindCarried`, and
+  random walks gain from it too. After: 3.9 ms and 31 KB against 3.2 ms and 22 KB (1.4 times the
+  bytes, the aim being twice), 3.8 to 3.9 against 2.9 to 3.2 ms in four measurements: **+23% to +33%
+  of time, and the aim of 15% is not reached.** What is left is not shared stops: `destination` is 9%
+  and the rest is `planRoute` (`PlanWhere` 1.04 s against 0.64 s, 21% against 16%), since the handlers
+  walk long routes and set out together. A fix would be to spread replans over steps, which changes
+  when npcs move and is left as the debt line.
 
 ### With a generated base
 
@@ -231,6 +246,6 @@ bases of any size, and milestone 4 measures on the largest it is run at.
   where it cannot clear them all; a lane is fair after `FairAfterMs`, and a stuck holder is not waited
   for; an npc at work asks for its target and not the nearest thing; in Decisions, why every asker, why a
   commit, and why fairness by time waited.
-- [ ] `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's
+- [x] 2026-12-17: `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's
   counts if the page cites them.
 - [x] 2026-12-17: `docs/reference/scripts-and-commands.md`: dropped, no scenario was added to `-routine`.

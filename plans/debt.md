@@ -160,11 +160,11 @@ What the suspicion MVP leaves open. The topic document is
 
 ## Performance
 
-- A crowd that keeps a routine to a few shared stops costs the movement system a third more than one
-  that walks to random places, and five times the bytes a step: 3.9 ms against 2.6 ms and 170 KB
-  against 34 KB at 768 npcs on 256 rooms with four stops (`cmd/scale -routines`). Where the cost is
-  (lanes, destinations, or the avoidance of a crowd at one place) has not been looked at.
-  [explanation/profiling.md](../docs/explanation/profiling.md) A draft plan:
+- A crowd that keeps a routine to a few shared stops costs the movement system a quarter to a third
+  more time a step than one that walks to random places (3.9 ms against 3.2 ms at 768 npcs on 256
+  rooms with four stops, `cmd/scale -routines`), with the same median and a 99th percentile of 27 ms
+  against 14: the handlers' long walks across the base are planned when they set out together
+  (`PlanWhere`, `Locate`). [explanation/profiling.md](../docs/explanation/profiling.md) A draft plan:
   [a-crowd-arrives.md](./active/a-crowd-arrives.md).
 
 - The rates line shows a frame of 10 to 55 ms every few seconds of the default level, beside a

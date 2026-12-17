@@ -28,6 +28,12 @@ type npcMovementSystem struct {
 	// npc being moved, kept from one npc to the next to save allocating it.
 	nearby []navmesh.Bound
 
+	// taken and candidates are scratch space for the places that destination weighs, kept
+	// from one npc to the next.
+	taken      []math.Vector
+	candidates []destinationCandidate
+	rings      []navmesh.Bound
+
 	// reach is scratch space for the neighbors near enough to the npc being moved for it to
 	// meet soon (withinReach).
 	reach []avoidanceNeighbor

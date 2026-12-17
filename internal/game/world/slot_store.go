@@ -163,6 +163,18 @@ func (s *SlotStore) Slots(capacity int) []Slot {
 	return slots
 }
 
+// FindHeld returns the first object held, in the order of the slots, that the test accepts,
+// without making a list of them as Held does.
+func (s *SlotStore) FindHeld(accept func(entity.Entity) bool) (entity.Entity, bool) {
+	for _, slot := range s.slots {
+		if slot.Filled && accept(slot.Object) {
+			return slot.Object, true
+		}
+	}
+
+	return entity.Entity{}, false
+}
+
 // Held returns the objects in the slots, in the order of the slots, and nil if there are none.
 func (s *SlotStore) Held() []entity.Entity {
 	var held []entity.Entity
