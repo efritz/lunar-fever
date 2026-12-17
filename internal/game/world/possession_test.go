@@ -92,3 +92,33 @@ func TestAPlayerWhoHasDiedCanMoveOn(t *testing.T) {
 
 	assert.True(t, Possess(ctx, player, other))
 }
+
+func TestNextHostWrapsAndSkipsWhatThePlayerCannotEnter(t *testing.T) {
+	ctx, player := testWorld(t)
+	require.True(t, Infect(ctx, player))
+
+	_, ok := NextHost(ctx, player)
+	assert.False(t, ok, "with one host there is none to go to")
+
+	second := patient(t, ctx)
+	third := patient(t, ctx)
+	otherScientist(ctx)
+
+	next, ok := NextHost(ctx, player)
+	require.True(t, ok)
+	assert.Equal(t, second, next, "the next of the ids, and not the uninfected scientist between")
+
+	require.True(t, Possess(ctx, player, second))
+	next, _ = NextHost(ctx, second)
+	assert.Equal(t, third, next)
+
+	require.True(t, Possess(ctx, second, third))
+	next, _ = NextHost(ctx, third)
+	assert.Equal(t, player, next, "it wraps to the first")
+
+	health, _ := ctx.HealthComponentManager.GetComponent(second)
+	health.Health = 0
+	require.True(t, Possess(ctx, third, player))
+	next, _ = NextHost(ctx, player)
+	assert.Equal(t, third, next, "a fallen body is skipped")
+}

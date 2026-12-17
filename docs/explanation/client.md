@@ -184,6 +184,10 @@ the world's ([world.md](./world.md#the-rover)).
   zooms. When the player moves into another body it hears `EntityPossessed` and has the
   director ease the camera to that body over 600 milliseconds, and does not follow until the
   ease is over, when the spring begins again at the body, at rest.
+- **`q` moves the player into the next host** (`controls/host_switch_system.go`): it asks
+  `world.NextHost` for the infected scientist after the held body and `Possess`es it, wherever it
+  is, so the camera eases to it and the body left stands where it was left. It does nothing with
+  one host, and while a radial menu, a slot panel, or a drag is up.
 - `AddShake` keeps the larger of the shake under way and the one asked for. A shake loses
   one of its magnitude for each millisecond, so its magnitude is also how long it lasts.
   Today only a breach and a charge that goes off shake it.

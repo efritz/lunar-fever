@@ -71,8 +71,7 @@ that grows without attention and falls with it; a host is **strange** from `Stra
    only while no panel or console holds the keys), and the controls table and
    [controls.md](../../docs/reference/controls.md) gain the line. The body left **stands where it was
    left**: `onPossessed` no longer gives the auto-pilot, and the left body keeps the behavior it had as
-   an npc (the pathfinding component it had is reset and kept, and the first body is made with the
-   behavior of the level's spawn for it rather than `BehaviorReroute`). It still obeys a click, and the
+   an npc (the pathfinding component it had is reset and kept, and the first body is made with `BehaviorReroute`, the level having no spawn behavior for the player). It still obeys a click, and the
    routine system leaves it alone as it leaves every infected npc. `GiveAutopilot` stays, unused by the
    switch, until milestone 4 decides it. Tests in `possession_test.go` and
    `npc/possession_test.go`: `NextHost` wraps and skips a fallen or uninfected body; two hosts far
@@ -169,7 +168,7 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 
 ## Progress
 
-- [ ] Switch at a key, and the left body stands.
+- [x] 2026-12-17: Switch at a key, and the left body stands.
 - [ ] A left host keeps its strangeness.
 - [ ] A strange host drifts, and is noticed.
 - [ ] A left host stays, and the auto-pilot is gone.
@@ -207,8 +206,9 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 
 ## Discoveries
 
-None yet. To check before milestone 1: whether `level.Populate` gives the player's first body a spawn
-behavior to keep, or the level must say one. To check before milestone 3: whether `npc/watch.go` and the
+Milestone 1: `level.Populate` places the player by a position alone (`Level.Player`), so the level has no
+behavior to keep for the first body, and it is made with `BehaviorReroute` when first left; a level that
+wants another says it in a later change. To check before milestone 3: whether `npc/watch.go` and the
 avoidance treat a watcher's `Subject` that is not the player as they treat the player (they read the
 entity, so it appears they do).
 

@@ -455,12 +455,20 @@ in the bays of the garage ([the default level](#the-default-level)).
   ([client.md](./client.md)). A driver who dies is moved once the rover has let them out,
   in the update after at the latest. With no infected body up, the player stays where they
   fell, and the game is lost ([the objective](#the-objective)).
+- **`world.NextHost(ctx, from)` is the next of the player's hosts**: of the scientists the
+  player could move into (`CanPossess`), the one with the next entity id after `from`, wrapping
+  from the highest to the lowest, and false if there is none. The client's `q` key
+  (`controls/host_switch_system.go`) moves the player into it by `Possess`, wherever it is: with
+  two hosts the cycle is a toggle.
 - **Only infected bodies can be entered**, so the body that is left can be returned to only
   if it is infected: `level.Populate` infects the player, who is patient zero. `world.CreatePlayer` does not infect; a test that wants a
   player who can be gone back to infects it.
 - **The npc movement system takes the body that was left over where it stands**, with no
-  order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): the
-  first body was not made by `npc.Create` and has no pathfinding component until then. The
+  order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): its
+  pathfinding component is reset and keeps its behavior, so a body left stands where it was left
+  and does nothing until it is ordered. The first body was not made by `npc.Create` and has no
+  pathfinding component until then, and gets `BehaviorReroute` (the level places the player by a
+  position only). The
   body that is entered forgets its order. `npc.SendTo` sends whoever is an npc when it is
   called, which is never the controlled body; `npc.OrderTo`, which the click of the player calls, sends only the infected ones.
 - The objective counts scientists, so a switch changes none of it: the body that is left
@@ -820,11 +828,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   until the npc has no target for `ResumeMs`. Either ends in a **reset**: the cursor goes to the head of
   the loop it is in, and not back to the step it left. A suspicion or an alarm that has an npc stop
   does so without the routine knowing. A click orders the infected only (`npc.OrderTo`).
-- **A body the player leaves keeps an auto-pilot**, a routine of its own (`RoutineComponent.Own`,
-  `world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
-  tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
-  not stand where it was left. It is a placeholder, data like any routine, and the body that the player
-  enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one.
+- **A body the player leaves stands where it was left**, and keeps no routine: the routine
+  system leaves every infected npc alone, and only an order moves it ([the controlled
+  body](#the-controlled-body)).
 - **The body the player holds is not walked** (it is not an npc), but its cursor goes on when the
   player has stood within `AtStopRadius` of the stop of its step for the dwell
   (`routineSystem.followHeld`), so that `Expectation` of it says what a person of its role would be

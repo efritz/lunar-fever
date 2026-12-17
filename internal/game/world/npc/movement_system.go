@@ -62,25 +62,20 @@ func (s *npcMovementSystem) Init() {
 	s.NpcWary.Subscribe(s.onWary)
 }
 
-// onPossessed sets the body the player left down as an npc with no order, and the body they
-// entered goes without the order it had. The player's first body was not made by Create, and
-// has no pathfinding component until now.
+// onPossessed sets the body the player left down as an npc with no order, standing where it was
+// left, and the body they entered goes without the order it had. The player's first body was not
+// made by Create, and has no pathfinding component until now: the level places the player by a
+// position alone, so it gets BehaviorReroute, the behavior most of the level's npcs have.
 func (s *npcMovementSystem) onPossessed(e world.EntityPossessedEvent) {
 	if path, ok := s.PathfindingComponentManager.GetComponent(e.To); ok {
 		path.Reset()
 	}
-
-	// The body that is entered is the player's: it keeps no auto-pilot
-	world.TakeAutopilot(s.World, e.To)
 
 	if path, ok := s.PathfindingComponentManager.GetComponent(e.From); ok {
 		path.Reset()
 	} else {
 		s.PathfindingComponentManager.AddComponent(e.From, newPathfindingComponent(BehaviorReroute))
 	}
-
-	// The body that was left does not stand where it was left
-	world.GiveAutopilot(s.World, e.From)
 }
 
 func newMovementSystem(ctx *world.World) *npcMovementSystem {

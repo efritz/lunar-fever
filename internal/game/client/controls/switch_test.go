@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -50,4 +51,35 @@ func TestInteractionSystemTakesControlOfAnInfectedScientist(t *testing.T) {
 	}
 	assert.InDelta(t, 164, ctx.Camera.Bounds().Center().X, 2)
 	assert.InDelta(t, 100, ctx.Camera.Bounds().Center().Y, 2)
+}
+
+func TestHostSwitchSystemMovesThePlayerToTheNextHost(t *testing.T) {
+	ctx, player := clienttest.GameContext(t)
+	require.True(t, world.Infect(ctx.World, player))
+	s := NewHostSwitchSystem(ctx)
+
+	clienttest.Press(ctx, glfw.KeyQ)
+	s.Process(16)
+	controlled, _ := ctx.Controlled()
+	assert.Equal(t, player, controlled, "with one host the key does nothing")
+
+	other := npc.Create(ctx.World, npc.Spawn{Position: math.Vector{X: 1600, Y: 100}, Infected: true})
+
+	ctx.Keyboard.Update()
+	s.Process(16)
+	controlled, _ = ctx.Controlled()
+	assert.Equal(t, player, controlled, "holding the key does not switch")
+
+	clienttest.Release(ctx, glfw.KeyQ)
+	clienttest.Press(ctx, glfw.KeyQ)
+	s.Process(16)
+	controlled, _ = ctx.Controlled()
+	assert.Equal(t, other, controlled, "whatever the distance")
+
+	clienttest.Release(ctx, glfw.KeyQ)
+	ctx.InteractionMenu.Show(world.Interactable{}, nil)
+	clienttest.Press(ctx, glfw.KeyQ)
+	s.Process(16)
+	controlled, _ = ctx.Controlled()
+	assert.Equal(t, other, controlled, "not while a menu is open")
 }
