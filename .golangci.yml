@@ -201,6 +201,7 @@ linters:
           files:
             - "**/internal/game/world/*.go"
             - "**/internal/game/world/air/*.go"
+            - "**/internal/game/world/crew/*.go"
             - "**/internal/game/world/level/*.go"
             - "**/internal/game/world/motes/*.go"
             - "**/internal/game/world/npc/*.go"
