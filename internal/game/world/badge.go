@@ -26,7 +26,8 @@ func (r Role) Name() string {
 	}
 }
 
-// GiveBadge puts a new badge naming a role in the inventory of a scientist. It returns false,
+// GiveBadge puts a new badge naming a role in the inventory of a scientist. It is issued to
+// them (ObjectComponent.IssuedTo) if they have a name. It returns false,
 // and gives nothing, if the scientist has no inventory or no room in it.
 func GiveBadge(ctx *World, carrier entity.Entity, role Role) bool {
 	badge, ok := CreateCarriedObject(ctx, ObjectBadge, carrier)
@@ -36,6 +37,10 @@ func GiveBadge(ctx *World, carrier entity.Entity, role Role) bool {
 
 	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(badge); ok {
 		objectComponent.Role = role
+
+		if identity, ok := ctx.IdentityComponentManager.GetComponent(carrier); ok {
+			objectComponent.IssuedTo = identity.Initial()
+		}
 	}
 
 	return true

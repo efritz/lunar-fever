@@ -95,6 +95,10 @@ func describeNearest(w *world.World, point math.Vector) string {
 // carries.
 func describeScientist(w *world.World, scientist entity.Entity) string {
 	var facts []string
+	if name, ok := world.TitledName(w, scientist); ok {
+		facts = append(facts, name)
+	}
+
 	if w.TagManager.HasTag(scientist, constants.TagPlayer) {
 		facts = append(facts, "the body you hold")
 	}

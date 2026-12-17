@@ -135,6 +135,11 @@ type ObjectComponent struct {
 	// Role is the role a badge names. It is the scientist's for any other object, which has
 	// none.
 	Role Role
+
+	// IssuedTo is who a badge was issued to, as it is written on it ("I. Varga"), and is empty for
+	// a badge that was issued to nobody named and for any other object. It stays on the badge
+	// when someone else holds it, so a looted badge says whose it was.
+	IssuedTo string
 }
 
 type ObjectComponentType struct{}

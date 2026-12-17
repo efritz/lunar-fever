@@ -121,7 +121,7 @@ body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3
 
 - [x] 2026-12-17: The pool and the draw, beneath the world.
 - [x] 2026-12-17: An identity on every scientist.
-- [ ] The name where the player reads.
+- [x] 2026-12-17: The name where the player reads.
 - [ ] The look.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -157,6 +157,10 @@ body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3
 - 2026-12-17: The simulator's crew is drawn in the order of the scenario's actors, but the carrier
   is made the first of the crew whatever its place (the carrier is an `Others` actor, and the first
   actor is the scenario's own npc). It is the player's body there, and has the title.
+
+- 2026-12-17: The name on the inventory is drawn above the cargo and suit lines, and the objective
+  plate grows from 40 to 52 units to hold a third line for Patient Zero. The objective panel of tab
+  takes the name through a second question handed to it by the game, as it is for the hosts.
 
 ## Discoveries
 

@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -77,4 +79,16 @@ func TestKindsThatShareALetterHaveASpriteEach(t *testing.T) {
 func TestWithoutAnAtlasAnObjectIsASquareAndALetter(t *testing.T) {
 	assert.False(t, drawObjectSprite(nil, nil, world.ObjectCase, inventorySlot(0)), "no atlas, no sprite, and nothing drawn")
 	assert.False(t, drawObjectSprite(nil, nil, world.ObjectKind(-1), inventorySlot(0)), "a kind with no item")
+}
+
+func TestTheHostLabelIsTheTitledNameAndNothingForAnUnnamedBody(t *testing.T) {
+	ctx, player := clienttest.GameContext(t)
+
+	_, ok := hostLabel(ctx.World, player)
+	assert.False(t, ok)
+
+	world.GiveIdentity(ctx.World, player, crew.Identity{First: "Ines", Surname: "Varga"}, world.TitlePatientZero)
+	label, ok := hostLabel(ctx.World, player)
+	assert.True(t, ok)
+	assert.Equal(t, "Patient Zero Ines Varga", label)
 }

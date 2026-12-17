@@ -100,7 +100,9 @@ The things, what makes each, and the components each carries are a table in
   and hurts and throws what is about it ([below](#charges)), and three more that have a tool and are taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
   `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: the scientist's
-  and the freight handler's); and the keycard (`ObjectKeycard`), whose
+  and the freight handler's), and whose `ObjectComponent.IssuedTo` is who it was issued to, as
+  "I. Varga", set by `GiveBadge` when its first holder has a name and kept when another holds it,
+  so that a looted badge says whose it was ([the crew](#the-crew)); and the keycard (`ObjectKeycard`), whose
   holder (`world.HasKeycard`) is who may always open the door of an air lock (`Override` on its menu, `world.OverrideDoor`), which the
   rules of the air lock build on. **Every npc carries a badge**, in the first place of its
   inventory, so it is what the player reads of a host in the inventory of the body they
@@ -597,7 +599,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   whatever happens after. It runs last of the update. It carries nothing; whoever hears it
   asks the world for the hosts.
 - What the player is shown is said here too (`ObjectiveText`, `Hosts.Progress`), so the
-  two places that show it say the same.
+  two places that show it say the same. `world.PatientZero` is the name of the body that has the
+  title, with the title before it, which both places show under the count.
 
 ## Placing a level
 
@@ -719,6 +722,10 @@ and hold none of the names of the crew of the 1982 film (`crew_test.go`).
   keeps it whoever holds it, alive or dead; the rest are the npcs' in the order of `Level.Npcs`.
   A spawn that names its person (`npc.Spawn.Identity`) keeps them and still uses its place in the
   crew, so naming one renames no other. Robots have none.
+- **`world.NameOf` says who a scientist is** where it has an identity: "Ines Varga" for one who is
+  up, "Ines Varga, infected" and "Ines Varga, dead" for the others, with the title first for Patient
+  Zero ("Patient Zero Ines Varga, dead"). A scientist with none is "Scientist", "Infected scientist",
+  or "Fallen scientist". A badge issued to someone is named "Badge: freight handler, I. Varga".
 - **An identity is a component and makes no entity**, so the ids, the mesh hashes, and every run of
   the simulator are what they are without it. The crew has a source of its own, and the world's
   source, which the motes draw on, is not touched.

@@ -286,9 +286,10 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   and the count of hosts again when it changes, so that a frame lays out no text for
   the interface.
 - **The objective is always shown** (`render/objective_hud_render_system.go`): what is
-  asked, and under it how many scientists are infected, uninfected, and dead, in the top left
+  asked, and under it how many scientists are infected, uninfected, and dead, and under that Patient Zero by title and name
+  (`world.PatientZero`, laid out the first time the world has one), in the top left
   corner of the window. The panel that tab holds up says the same in the middle of the
-  window (`menu/menu_objectives.go`). Both ask the world
+  window (`menu/menu_objectives.go`, with the same line naming Patient Zero). Both ask the world
   ([world.md](./world.md#the-objective)), and the panel is handed the question by the
   game that opens it, since a menu has no world.
 - **A charge, case, badge, keycard, crate, suit, or canister on the floor is the sprite of the item that the editor
@@ -302,7 +303,10 @@ own), and it is not drawn once it can be passed ([world.md](./world.md#doors)). 
   may go. A crate is the sprite of its item at 40 units, and on the hull of a rover that carries it
   (`render/rover_render_system.go`, `cargoOffset`) it is drawn in a row down the middle of the hull,
   turned with the rover. A player who drives a rover sees `Cargo n/m` above the slots of the
-  inventory: how many of its cargo slots are full.
+  inventory: how many of its cargo slots are full. **The name of the held body is written above the
+  slots and above those lines** (`drawHostName`, `hostLabel`: its title and name, and nothing for a body with
+  none). The radial menu names a scientist by `world.NameOf`, and the debug console's `what` starts
+  its description of a scientist with the same title and name.
 - **A rover that runs into something that does not move throws sparks** (`effects/sparks.go`, from `RoverBumped`): three for a light bump and up to twenty-four for the hardest, about fourteen at full speed, flying away from what it hit in a fan, faster for a harder blow, orange fading to red, and gone in about half a second. **A charge that goes off throws 48 all round** (`blastSparks`, from `ChargeDetonated`), at up to 700 units a second. They are the interface's alone, on a random source of its own, and have no effect on the world; the dust of the same bump is the world's.
 - **A receiving locker, a rack of suits, a terminal, and an alarm are drawn as the sprite of their item** (`render/set_piece_render_system.go`), half a
   tile across in the middle of their tile and under the bodies; they are not solid. An alarm is a
