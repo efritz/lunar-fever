@@ -11,6 +11,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 )
 
 // infectedTint is the color an infected scientist is drawn in, in place of white: a sickly
@@ -31,7 +32,23 @@ func roleTint(role world.Role) rendering.Color {
 
 // tintOf returns the color that a scientist of a role is drawn in.
 func tintOf(role world.Role, infected bool) rendering.Color {
-	tint := roleTint(role)
+	return infectedOr(roleTint(role), infected)
+}
+
+// headTintOf returns the color that the head of a scientist is drawn in: the color of their hair,
+// where they have an identity, which is what the head is a picture of, drawn toward the green of
+// infection as the body is. A scientist with none is drawn as the body is, in the tint of the role.
+func headTintOf(hair *crew.Color, role world.Role, infected bool) rendering.Color {
+	if hair == nil {
+		return tintOf(role, infected)
+	}
+
+	return infectedOr(rendering.Color{R: float32(hair.R) / 255, G: float32(hair.G) / 255, B: float32(hair.B) / 255, A: 1}, infected)
+}
+
+// infectedOr returns a tint as it is, or, for an infected scientist, the green of infection drawn
+// toward it so that it is seen still.
+func infectedOr(tint rendering.Color, infected bool) rendering.Color {
 	if !infected {
 		return tint
 	}
@@ -127,7 +144,9 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 
 	animation := s.animation(entity)
 
-	tint := tintOf(world.RoleKept(s.World, entity), s.Infected(entity))
+	role, infected := world.RoleKept(s.World, entity), s.Infected(entity)
+	tint := tintOf(role, infected)
+	headTint := headTintOf(s.hairOf(entity), role, infected)
 
 	if s.Fallen(entity) {
 		// The health system has laid the body down, and the falling frames are drawn over
@@ -142,7 +161,7 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 		if head, offset, ok := s.sprites.fallenHead(frame); ok {
 			scale := w / fallFrameWidth
 			center := body.Position.Add(body.Rotation.Mul(math.Vector{offset.X * scale, offset.Y * scale}))
-			s.SpriteBatch.Draw(head, center.X-w/2, center.Y-w/2, w, w, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, w/2), rendering.WithColor(tint))
+			s.SpriteBatch.Draw(head, center.X-w/2, center.Y-w/2, w, w, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, w/2), rendering.WithColor(headTint))
 		}
 
 		return
@@ -171,7 +190,16 @@ func (s *scientistRenderSystem) render(elapsedMs int64, entity entity.Entity) {
 	s.SpriteBatch.Draw(frame.texture, x1, y1, w, h, rendering.WithRotation(rotation), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
 
 	// The head is always drawn, over the body
-	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2), rendering.WithColor(tint))
+	s.SpriteBatch.Draw(s.sprites.head(), x1, y1, w, h, rendering.WithRotation(body.Orient), rendering.WithOrigin(w/2, h/2), rendering.WithColor(headTint))
+}
+
+// hairOf returns the color of the hair of a scientist, and nil for one with no identity.
+func (s *scientistRenderSystem) hairOf(scientist entity.Entity) *crew.Color {
+	if identity, ok := s.IdentityComponentManager.GetComponent(scientist); ok {
+		return &identity.Hair
+	}
+
+	return nil
 }
 
 // suitColor is the color of the outline of a worn suit, and sealedColor the ring that shows its

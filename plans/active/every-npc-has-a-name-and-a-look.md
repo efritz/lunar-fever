@@ -1,6 +1,6 @@
 # Every npc has a name and a look: the crew are people
 
-**A draft, written ahead at the owner's request (2026-12-16), and in progress: milestones 1 to 4 are built together.** It is read
+**A draft, written ahead at the owner's request (2026-12-16). Milestones 1 to 4 are built (2026-12-17); the last, the read of the documentation, is left.** It is read
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `b2b136d`.
 
@@ -122,7 +122,7 @@ body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3
 - [x] 2026-12-17: The pool and the draw, beneath the world.
 - [x] 2026-12-17: An identity on every scientist.
 - [x] 2026-12-17: The name where the player reads.
-- [ ] The look.
+- [x] 2026-12-17: The look.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
