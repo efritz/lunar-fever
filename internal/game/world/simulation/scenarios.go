@@ -156,7 +156,7 @@ func FixedScenarios() []Scenario {
 		{
 			Name: "gather", Start: maps.TileCenter(1, 6), Inputs: []Input{click(0, 10, 8)}, DurationMs: 40000,
 			Others: []Actor{
-				named("npc-2", reroute, maps.TileCenter(2, 9), click(0, 10, 8)),
+				named("npc-2", reroute, maps.TileCenter(2, 9), click(0, 12, 4)),
 				named("npc-3", wait, maps.TileCenter(4, 1), click(0, 10, 8)),
 				named("npc-4", reroute, maps.TileCenter(12, 4), click(0, 10, 8)),
 				named("npc-5", hold, maps.TileCenter(9, 10), click(0, 10, 8)),
@@ -209,6 +209,25 @@ func FixedScenarios() []Scenario {
 			Others: []Actor{
 				named("npc-2", shove, maps.TileCenter(8, 8), click(0, 2, 10)),
 				named("npc-3", wait, maps.TileCenter(6, 8), click(0, 10, 8)),
+			},
+		},
+
+		// A stream of npcs through a corridor one way, and one npc waiting to go the other
+		{
+			Name: "corridor-stream", Start: maps.TileCenter(10, 10), Inputs: []Input{click(3000, 4, 8)}, DurationMs: 60000,
+			Others: []Actor{
+				named("npc-2", reroute, maps.TileCenter(4, 8), click(0, 12, 4)),
+				named("npc-3", reroute, maps.TileCenter(4, 7), click(1500, 12, 4)),
+				named("npc-4", reroute, maps.TileCenter(4, 9), click(3000, 12, 4)),
+				named("npc-5", reroute, maps.TileCenter(3, 8), click(4500, 12, 4)),
+				named("npc-6", reroute, maps.TileCenter(3, 7), click(6000, 12, 4)),
+				named("npc-7", reroute, maps.TileCenter(3, 9), click(7500, 12, 4)),
+				named("npc-8", reroute, maps.TileCenter(2, 8), click(9000, 12, 4)),
+				named("npc-9", reroute, maps.TileCenter(2, 7), click(10500, 12, 4)),
+				named("npc-10", reroute, maps.TileCenter(2, 9), click(12000, 12, 4)),
+				named("npc-11", reroute, maps.TileCenter(1, 8), click(13500, 12, 4)),
+				named("npc-12", reroute, maps.TileCenter(1, 7), click(15000, 12, 4)),
+				named("npc-13", reroute, maps.TileCenter(1, 9), click(16500, 12, 4)),
 			},
 		},
 

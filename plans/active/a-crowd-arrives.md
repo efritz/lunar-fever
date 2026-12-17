@@ -150,7 +150,7 @@ lane while npcs keep coming through it the other way.
 ## Progress
 
 - [x] 2026-12-17: Step aside for every asker.
-- [ ] Lanes are fair, and a stuck holder is not waited for.
+- [x] 2026-12-17: Lanes are fair, and a stuck holder is not waited for.
 - [ ] Two npcs take turns at one thing.
 - [ ] A crowd on shared stops costs what one walking to random places does.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -181,6 +181,23 @@ lane while npcs keep coming through it the other way.
   and 3 differ only in the contact and stuck totals by under 2%). The ping-pong is not what stalls those npcs
   any more, or not in these seeds, so the aim of `idle` 3 or fewer is read against what the two other
   milestones do. The behavior is held by `TestStepAsideCommitsInCorridor` in `npc/step_aside_test.go`.
+
+- Milestone 2, seeds 1 to 3 of the same run (arrived, `idle`, `deadlock`, summed or listed by seed):
+  after milestone 1: 344, 345, 343 (1032); 5, 4, 2; 5, 2, 0. With `holdsLane` leaving out a stuck
+  holder and no fairness: 346, 371, 353 (1070); 2, 2, 3; 5, 2, 4. With the fairness as first written
+  (a fair wait of any length): 342, 347, 349; 0, 0, 1; 8, 5, 8, so it made rings of waiting npcs and
+  is capped at `FairAfterMs` (`laneReservations.yield`). With the cap: 346, 350, 339 (1035); 1, 2, 2;
+  0, 4, 3. At `FairAfterMs` 8000 with the cap: 351, 354, 361 (1066); 7, 4, 0; 8, 2, 3. The runs are
+  chaotic, so a difference of a few npcs or of a deadlock is no more than noise between configurations,
+  and the stuck-holder change alone accounts for most of the arrival gain. The fair wait is kept at the
+  plan's 4000 ms, chosen and not tuned. It is held at the reservations by `TestLaneReservationsStarved`
+  and `TestLaneReservationsYield`, and a stream of 12 npcs through the corridor from room B to room C
+  one way with one npc waiting at the other end is the scenario `corridor-stream`, which arrives. A
+  scenario where the stream outlasts the wait is hard to make: the first shapes of it jammed at the
+  stream's own destination beside the corridor mouth, which blocked the waiter whatever was done.
+- The plan's aim for the whole run (380 or more of 400, `idle` and `deadlock` 3 or fewer) is not reached
+  by milestones 1 and 2: the ending counts are 339 to 350 of 400. The npcs that do not arrive are mostly
+  `moving` ones that are late, not stalled ones.
 
 To check before milestone 3: whether the second handler's destination
 (`destinations.go`) is the place taken by the first, and `work` is reached with no target at all.

@@ -201,6 +201,10 @@ type LanesTuning struct {
 
 	// PointTolerance is how far apart two ends of a lane may be and still be the same.
 	PointTolerance float32
+
+	// FairAfterMs is how long an npc may wait to go through a lane before the npcs about to go
+	// in the other way wait for it instead, in milliseconds.
+	FairAfterMs int64
 }
 
 // DefaultLanesTuning returns the lanes that the npcs were tuned to by hand.
@@ -209,6 +213,7 @@ func DefaultLanesTuning() LanesTuning {
 		RequestDistance: 160,
 		Standoff:        96,
 		PointTolerance:  16,
+		FairAfterMs:     4000,
 	}
 }
 

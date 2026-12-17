@@ -17,10 +17,27 @@ type laneHolder struct {
 	frame    int64 // the last update on which the npc was in or about to go into the lane
 }
 
+// laneWaiter is an npc that is waiting short of a lane for others to come out of it.
+type laneWaiter struct {
+	position math.Vector
+	leg      navmesh.LaneLeg
+	waitedMs int64 // how long the npc has waited, in the milliseconds of the updates it has
+	frame    int64 // the last update on which the npc waited
+}
+
 // laneReservations keeps track of which npcs are using each lane, so that an npc does not go
 // into a lane that others are coming through the other way.
 type laneReservations struct {
 	holders map[int]map[entity.Entity]laneHolder
+
+	// waiters are the npcs that wait for others to come out of a lane, which no one is
+	// let past for ever (starved).
+	waiters map[int]map[entity.Entity]laneWaiter
+
+	// yielded is, for each npc that waits for a waiter that has waited long, how long it has
+	// done so. It is let go after the fair time, so that no ring of npcs waiting for one
+	// another can hold for ever.
+	yielded map[entity.Entity]laneWaiter
 	frame   int64
 
 	// tuning is the world's, read on every call so that a change is seen at once.
@@ -28,7 +45,7 @@ type laneReservations struct {
 }
 
 func newLaneReservations(tuning *world.LanesTuning) *laneReservations {
-	return &laneReservations{holders: map[int]map[entity.Entity]laneHolder{}, tuning: tuning}
+	return &laneReservations{holders: map[int]map[entity.Entity]laneHolder{}, waiters: map[int]map[entity.Entity]laneWaiter{}, yielded: map[entity.Entity]laneWaiter{}, tuning: tuning}
 }
 
 // advance begins a new update. An npc that did not claim a lane during the last one no
@@ -42,6 +59,88 @@ func (r *laneReservations) advance() {
 			}
 		}
 	}
+	for npc, yielded := range r.yielded {
+		if yielded.frame < r.frame-1 {
+			delete(r.yielded, npc)
+		}
+	}
+	for _, waiters := range r.waiters {
+		for npc, waiter := range waiters {
+			if waiter.frame < r.frame-1 {
+				delete(waiters, npc)
+			}
+		}
+	}
+}
+
+// yield records that an npc waited for the length of an update for another that has waited
+// long, and reports whether it may go on waiting: it may for the fair time and no longer.
+func (r *laneReservations) yield(npc entity.Entity, elapsedMs int64) bool {
+	yielded := r.yielded[npc]
+	if yielded.waitedMs >= r.tuning.FairAfterMs {
+		return false
+	}
+
+	r.yielded[npc] = laneWaiter{waitedMs: yielded.waitedMs + elapsedMs, frame: r.frame}
+	return true
+}
+
+// wait records that an npc waited for the length of an update short of the lanes of a
+// crossing, and for how long it has waited in all.
+func (r *laneReservations) wait(npc entity.Entity, position math.Vector, crossing navmesh.LaneCrossing, elapsedMs int64) {
+	for _, leg := range crossing.Legs {
+		waiters, ok := r.waiters[leg.Lane]
+		if !ok {
+			waiters = map[entity.Entity]laneWaiter{}
+			r.waiters[leg.Lane] = waiters
+		}
+
+		waiters[npc] = laneWaiter{position: position, leg: leg, waitedMs: waiters[npc].waitedMs + elapsedMs, frame: r.frame}
+	}
+}
+
+// done forgets that an npc waited for the lanes of a crossing: it is going into them.
+func (r *laneReservations) done(npc entity.Entity, crossing navmesh.LaneCrossing) {
+	for _, leg := range crossing.Legs {
+		delete(r.waiters[leg.Lane], npc)
+	}
+}
+
+// starved returns the npc that has waited longest, and more than the fair time, to go through
+// a lane of a crossing the other way, if there is one, and has waited longer than the given
+// npc has (or as long, and has the lower id). The npc does not go in while there is: that stops the
+// stream of npcs that keeps a waiter out.
+func (r *laneReservations) starved(npc entity.Entity, crossing navmesh.LaneCrossing) (entity.Entity, bool) {
+	var longest entity.Entity
+	longestMs, found := int64(0), false
+
+	for _, leg := range crossing.Legs {
+		mine := r.waiters[leg.Lane][npc].waitedMs
+		for other, waiter := range r.waiters[leg.Lane] { //nolint:simulation_determinism // picks the longest wait, and the lower id of two equal
+			if other == npc || waiter.waitedMs <= r.tuning.FairAfterMs || !r.meets(waiter.leg, leg) {
+				continue
+			}
+			if waiter.waitedMs < mine || (waiter.waitedMs == mine && other.ID > npc.ID) {
+				continue
+			}
+
+			if !found || waiter.waitedMs > longestMs || (waiter.waitedMs == longestMs && other.ID < longest.ID) {
+				longest, longestMs, found = other, waiter.waitedMs, true
+			}
+		}
+	}
+
+	return longest, found
+}
+
+// meets returns true if an npc going through a lane the way of the first leg would meet one
+// going the way of the second head on.
+func (r *laneReservations) meets(held, mine navmesh.LaneLeg) bool {
+	// Two npcs meet if one is leaving where the other comes in, or if they are
+	// leaving by different ends
+	meets := held.Leaves && mine.Enters && r.same(held.Out, mine.In)
+	meets = meets || (held.Enters && mine.Leaves && r.same(mine.Out, held.In))
+	return meets || (held.Leaves && mine.Leaves && !r.same(held.Out, mine.Out))
 }
 
 // holds returns true if an npc claimed a lane on this update or the last.
@@ -109,8 +208,6 @@ func (r *laneReservations) ahead(npc entity.Entity, position math.Vector, crossi
 // would meet head on. The flag is false if there is none. Only the holders that the given
 // function accepts count.
 func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, crossing navmesh.LaneCrossing, counts func(entity.Entity) bool) (entity.Entity, bool) {
-	same := r.same
-
 	var closest entity.Entity
 	closestDistance, found := float32(0), false
 
@@ -120,12 +217,7 @@ func (r *laneReservations) opposing(npc entity.Entity, position math.Vector, cro
 				continue
 			}
 
-			// Two npcs meet if one is leaving where the other comes in, or if they are
-			// leaving by different ends
-			meets := holder.leg.Leaves && leg.Enters && same(holder.leg.Out, leg.In)
-			meets = meets || (holder.leg.Enters && leg.Leaves && same(leg.Out, holder.leg.In))
-			meets = meets || (holder.leg.Leaves && leg.Leaves && !same(holder.leg.Out, leg.Out))
-			if !meets {
+			if !r.meets(holder.leg, leg) {
 				continue
 			}
 
@@ -172,6 +264,15 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	}
 	wait := opposed && !crossing.Inside && !u.s.lanes.holds(u.entity, crossing.Legs[0].Lane)
 
+	// One that is about to go in does not while another has waited long for the lane the
+	// other way, so that a stream of npcs does not keep it out for ever
+	starved := false
+	if !wait && !crossing.Inside && !u.s.lanes.holds(u.entity, crossing.Legs[0].Lane) {
+		if waiter, ok := u.s.lanes.starved(u.entity, crossing); ok && u.s.lanes.yield(u.entity, u.elapsedMs) {
+			holder, wait, starved = waiter, true, true
+		}
+	}
+
 	// An npc that waits where it stops the one it is waiting for would wait
 	// forever. It goes on if that takes it away from the other npc, and
 	// otherwise gets out of its way.
@@ -184,9 +285,14 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	}
 
 	if wait {
+		if !starved {
+			u.s.lanes.wait(u.entity, u.position, crossing, u.elapsedMs)
+		}
+
 		u.waitingForLane, u.laneHolderID = true, holder.ID
 		u.path.Waypoints = math.TruncatePath(path, max(0, distance-u.s.Tuning.Lanes.Standoff))
 	} else {
+		u.s.lanes.done(u.entity, crossing)
 		u.s.lanes.claim(u.entity, u.position, crossing)
 	}
 
@@ -199,9 +305,11 @@ func (u *npcUpdate) negotiateLane(route []int, waypoints []math.Vector) {
 	}
 }
 
-// holdsLane accepts every npc that holds a lane.
-func (s *npcMovementSystem) holdsLane(entity.Entity) bool {
-	return true
+// holdsLane returns true if an npc holds a lane and is getting somewhere. The claim of one
+// that is stuck is not worth waiting for.
+func (s *npcMovementSystem) holdsLane(npc entity.Entity) bool {
+	component, ok := s.PathfindingComponentManager.GetComponent(npc)
+	return !ok || !component.Stuck(&s.Tuning.Patience)
 }
 
 // holdsFirm returns true if an npc is one that does not give way at a lane and is getting
