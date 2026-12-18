@@ -1,11 +1,11 @@
 # The base answers an alarm: a nearby npc walks over and looks
 
-**A draft, written ahead at the owner's request (2026-12-16), and not started.** It is read
-against the code again before its first milestone ([README.md](../README.md)). It was written
-from the code at `b2b136d`, with the drafts of
+**Started 2026-12-17.** It was written ahead as a draft at the owner's request (2026-12-16), from the
+code at `b2b136d`, with the drafts of
 [a-found-body-unsettles-the-npcs.md](./a-found-body-unsettles-the-npcs.md) and
 [an-infected-npc-frenzies-before-it-turns.md](./an-infected-npc-frenzies-before-it-turns.md),
-which both end at an alarm and wait for this plan to give it an answer.
+which both end at an alarm and wait for this plan to give it an answer, and read against the code
+again at `a62d685`, after the crowd, names, and hosts work landed, before milestone 1.
 
 For: *answer an alarm*, the first response of the feature *The base answers* in
 [goals.md](../goals.md), asked for by the owner through the supervisor on 2026-12-16: when an alarm
@@ -87,7 +87,7 @@ builds three things once, which the others extend and do not build again:
    alarm's; `Phase`, walking or looking; `RemainingMs`, what is left of the phase) and a group
    `Tuning.Answer` (`answer_tuning.go`). The npc movement system hears `AlarmRaised` and chooses one
    answerer (`npc/answer.go`, beside `reaction.go`): of the scientists that are up, not infected, not
-   controlled, not watching, not answering, and not the one that raised it, those within `Reach` of
+   controlled, not watching, not answering, not walking to raise an alarm itself, and not the one that raised it, those within `Reach` of
    the alarm in a straight line are asked for their walk to it (`Mesh.PlanWhere`, as `nearestAlarm`
    does, through the doors each may go through), and the one with the shortest walk no longer than
    `Reach` answers; of two as long, the first in the scientist collection. None in reach, none
@@ -127,10 +127,12 @@ builds three things once, which the others extend and do not build again:
      watches rather than running off. A plan that adds a cause adds its entry, and a test of the set
      fails for a cause with none.
 
-   `AnswerAt` 200 (`WaryAt`), chosen. Tests in `suspicion_answer_test.go`: an answerer that sees
+   `AnswerAt` 200 (`WaryAt`), chosen, in `Tuning.Suspicion`. Tests in `suspicion_answer_test.go`: an answerer that sees
    nothing holds at 200 to the end of its answer and then falls; one that sees a run watches sooner
-   than a calm npc beside it that sees the same; an npc with two floors falls to the higher; an answerer
-   becomes wary with `CauseAlarm` and takes no reaction; every `Cause` has an entry in `reportable`.
+   than a calm npc beside it that sees the same; one above its floor falls to it and no lower (an npc
+   with two floors falls to the higher is the found body plan's test, with the second floor); an answerer
+   becomes wary with `CauseAlarm`; and in `npc/reaction_test.go`, one wary with `CauseAlarm` takes no
+   reaction, and every `Cause` (`world.Causes`) has an entry in `reportable`.
 3. **The look, and the all clear.** While it looks the answerer stands where it arrived for `LookMs`,
    its routine held off (`world.InterruptRoutine`), and sees all round: the suspicion system gives a
    looking answerer no cone (`World.Sees` with a half angle of a half turn), so which way it faces
@@ -188,10 +190,10 @@ builds three things once, which the others extend and do not build again:
 
 ## Progress
 
-- [ ] Who answers, and the walk.
-- [ ] An answerer is wary.
-- [ ] The look, and the all clear.
-- [ ] The simulator and the console.
+- [x] 2026-12-17: Who answers, and the walk.
+- [x] 2026-12-17: An answerer is wary.
+- [x] 2026-12-17: The look, and the all clear.
+- [x] 2026-12-17: The simulator and the console.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -227,17 +229,50 @@ builds three things once, which the others extend and do not build again:
   that walked to one would spend its walk for nothing, and one that cleared it on arrival would be a
   second answerer. With every alarm in reach raised, an npc has none to walk to, which the call of
   [suspicious-npcs-act.md](./suspicious-npcs-act.md) then covers.
+- 2026-12-17: An npc on its way to raise an alarm (told `Raise alarm`, still walking) is not sent to
+  answer another: it saw something itself and has that to report, and sending it would undo its
+  reaction. Every other order is let go when an npc is sent to answer (`Work` is cleared with it).
+- 2026-12-17: The floor raises a level at the start of the suspicion system's update, and not when
+  the answerer is sent: the suspicion system is what announces `NpcWary` with a cause, so an answerer
+  sent by the npc movement system shows the ring from the next update. An answerer that sees something
+  itself in the update it is raised to its floor is wary for what it saw, which is reportable.
+- 2026-12-17: `AlarmAnswered` is announced for every answer that ends, `Cleared` false for one that was
+  dropped, and not only for one that cleared: the simulator's record of an answer (milestone 4) reads
+  the update it ended in from it.
+- 2026-12-17: A look that is dropped ends the hold on the routine at once (`world.ResumeRoutine`), so an
+  answerer that was sent elsewhere or watched goes on as after any order and not after the rest of the
+  look.
+- 2026-12-17: In `alarm-answer-caught` the carrier also wears the badge of a freight handler whose
+  routine keeps to room A, so that it is out of place in room B. A scripted run slows at every turn and
+  is a run (above `RunningSpeed`) only about half the time, so a run alone in room B raised the
+  answerer from 200 to about 400 in its eight seconds of looking and it cleared the alarm; with the
+  badge it watches within a second of arriving. A carrier raises an alarm by `Actor.Raises`, on the
+  first update it is in reach, by `world.Interact`.
+- 2026-12-17: The console's `answer` sends the scientist at the mouse to the raised alarm nearest it by
+  walk, whatever `Reach`, through `npc.Answer`, which refuses what the choice of an answerer refuses.
+  `AlarmAnswered` and the records of the simulator are of every answer, the console's among them.
 - 2026-12-16: The answer is the same whatever the alarm was raised for. The `Cause` comment foresees an
   answer that differs for an infection seen and a run seen; the alarm does not carry the cause, and
   making it do so is for a later response.
 
 ## Discoveries
 
-None yet. To check before milestone 1: that `nearestAlarm` does not skip an alarm that is raised
-already (it does not appear to, so a second wary npc walks to a raised alarm and is refused at it),
-which milestone 1 changes. To check before milestone 3: whether the
-steering that turns a watcher to face its subject can be given a turn rate with no subject, or the look
-is better left standing still.
+- 2026-12-17: `nearestAlarm` did not skip an alarm that was raised (it asked every alarm of
+  `World.Alarms`), so a second wary npc walked to a raised alarm and raised it for nothing; milestone 1
+  changed it, and `TestAWaryNpcWalksToTheNearestAlarmThatIsNotRaised` holds it.
+- 2026-12-17: The tests of the answer run every system (`worldtest`), so they are of package `npc_test`
+  in `npc/answer_test.go`; the tests of the reaction's walk to an alarm that is not raised are beside the
+  other reactions, in `npc/reaction_test.go`, which call the system directly.
+
+- 2026-12-17: `./scripts/go.sh run ./cmd/simulate -suspicion`: `alarm-answer-clear` sends the answerer
+  at 6408 ms (the update `suspicion-alarm` raises its alarm in), it arrives at 11480 ms and clears the
+  alarm at 19480 ms; `alarm-answer-decoy` is raised at 464 ms, arrived at at 3784 ms, and cleared at
+  11784 ms; `alarm-answer-caught` arrives at 11928 ms and watches at 12720 ms. In *caught* the npc that
+  raised the first alarm is roused again later and walks to the alarm in room C, since the one in room B
+  is raised, and nobody answers that one: the answerer is watching.
+- 2026-12-17: The steering that turns a watcher (`watch` in `npc/watch.go`) turns toward a subject and
+  has nothing to turn to without one, so the look turns the body itself (`look` in `npc/answer.go`), at
+  `LookTurnPerSecond`, with no subject; it stands as a watcher does and does not step aside.
 
 ### With a generated base
 
@@ -255,7 +290,7 @@ and is not part of this plan.
   whoever the player controls, wherever. As with spread, it is unease that stops below watching by
   itself.
 - *Two npcs told to work at one thing wait on each other* (Mechanics), which milestone 3 of
-  [a-crowd-arrives.md](./a-crowd-arrives.md) fixes before this plan starts: the raiser stands on the
+  [a-crowd-arrives.md](./a-crowd-arrives.md) fixed (2026-12-17) before this plan started: the raiser stands on the
   alarm's tile after raising it, and the answerer walks to it. `ArriveReach`, and a walk that ends
   anywhere beginning the look, keep the answerer from waiting on the raiser; it may still nudge it.
 - *A wary npc looks the same whatever it saw* (Suspicion): an answerer shows the same ring as a witness.

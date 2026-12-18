@@ -76,6 +76,21 @@ func handlerRoutine(col int) world.Routine {
 	}}
 }
 
+// runInRoomB returns the inputs of a carrier on row 3 of room A of the test map that, from the given
+// time, goes through the door into room B and runs round and round the middle of it, in front of its
+// alarm on row 1: ten times round a loop three tiles by two, whose corners are a quarter turn, so that
+// it slows less at each than it would turning back.
+func runInRoomB(fromMs int64) []Input {
+	inputs := []Input{{AtMs: fromMs, Target: maps.TileCenter(3, 7)}}
+	for range 10 {
+		for _, corner := range []maps.Tile{{Row: 2, Col: 7}, {Row: 2, Col: 10}, {Row: 4, Col: 10}, {Row: 4, Col: 7}} {
+			inputs = append(inputs, Input{AtMs: fromMs, Target: maps.TileCenter(corner.Row, corner.Col)})
+		}
+	}
+
+	return inputs
+}
+
 // SuspicionScenarios returns the scenarios in which a scripted body that is infected, and stands
 // in for the player, goes back and forth in room A in front of the npcs, on the map built by
 // maps.NewTestMap. Each npc watches what is in front of it: the one of the scenario faces up, and
@@ -194,6 +209,64 @@ func SuspicionScenarios() []Scenario {
 			Others: []Actor{{
 				Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1),
 				Inputs: append(legs(3, 5)[:4], Input{AtMs: 0, Target: maps.TileCenter(10, 4)}),
+			}},
+		},
+
+		// As suspicion-alarm, with a second npc in room C, east of its wall stub, which sees nothing of
+		// the carrier: once the alarm in room B is raised it walks to it, looks, sees nobody, and
+		// clears it
+		{
+			Name: "alarm-answer-clear", Start: maps.TileCenter(5, 3), DurationMs: 40000,
+			Base: level.Level{Alarms: []maps.Tile{{Row: 1, Col: 8}, {Row: 12, Col: 10}}},
+			Others: []Actor{
+				{
+					Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1),
+					Inputs: append(legs(3, 5)[:4], Input{AtMs: 0, Target: maps.TileCenter(10, 4)}),
+				},
+				{Name: "answerer", Start: maps.TileCenter(9, 9)},
+			},
+		},
+
+		// The same, with the carrier waiting in room A, out of sight of the alarm, until it is raised,
+		// and then running round in front of it in room B, with the badge of a freight handler whose
+		// routine keeps to room A, so that it is out of place there too: the answerer watches before its
+		// look ends, and the alarm is not cleared. A scripted run slows at every turn and reads as a run
+		// only some of the time, which alone would take longer than the look
+		{
+			Name: "alarm-answer-caught", Start: maps.TileCenter(5, 3), DurationMs: 40000,
+			Base: level.Level{Alarms: []maps.Tile{{Row: 1, Col: 8}, {Row: 12, Col: 10}}, Routines: []world.Routine{handlerRoutine(3)}},
+			Others: []Actor{
+				{
+					Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1), Role: world.RoleFreightHandler,
+					Inputs: append(legs(3, 5)[:4], runInRoomB(7000)...),
+				},
+				{Name: "answerer", Start: maps.TileCenter(9, 9)},
+			},
+		},
+
+		// As alarm-answer-clear, with an answer that reaches five tiles and the second npc further
+		// than that from the alarm: nobody answers, and the alarm rings to the end
+		{
+			Name: "alarm-answer-far", Start: maps.TileCenter(5, 3), DurationMs: 40000,
+			Base:  level.Level{Alarms: []maps.Tile{{Row: 1, Col: 8}, {Row: 12, Col: 10}}},
+			Setup: func(ctx *world.World) { ctx.Tuning.Answer.Reach = 5 * 64 },
+			Others: []Actor{
+				{
+					Name: "carrier", Scripted: true, Carrier: true, Run: true, Start: maps.TileCenter(3, 1),
+					Inputs: append(legs(3, 5)[:4], Input{AtMs: 0, Target: maps.TileCenter(10, 4)}),
+				},
+				{Name: "far", Start: maps.TileCenter(9, 9)},
+			},
+		},
+
+		// The carrier walks to the alarm in room B, raises it as the player does from the menu, and
+		// walks off down to room C: the npc in room A answers the decoy, sees nothing, and clears it
+		{
+			Name: "alarm-answer-decoy", Start: maps.TileCenter(5, 3), DurationMs: 40000,
+			Base: level.Level{Alarms: []maps.Tile{{Row: 1, Col: 8}}},
+			Others: []Actor{{
+				Name: "carrier", Scripted: true, Carrier: true, Start: maps.TileCenter(3, 7), Raises: &maps.Tile{Row: 1, Col: 8},
+				Inputs: []Input{{AtMs: 0, Target: maps.TileCenter(1, 8)}, {AtMs: 2000, Target: maps.TileCenter(11, 9)}},
 			}},
 		},
 

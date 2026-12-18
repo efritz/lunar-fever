@@ -17,6 +17,11 @@ type SuspicionTuning struct {
 	WatchAt int64
 	CalmAt  int64
 
+	// AnswerAt is the floor, in points, of an npc that answers an alarm: its level is raised to it
+	// when it is sent and does not fall below it until its answer ends, so that it is wary all the
+	// way there and while it looks.
+	AnswerAt int64
+
 	// SightReach is how far an npc sees a body, in units, and SightHalfAngle how far to either
 	// side of the way it faces, in radians. A body behind an npc is not seen. WarySightHalfAngle is
 	// the half angle of an npc that is wary (at or above WaryAt): it is alert, and looks around, so
@@ -77,6 +82,8 @@ func DefaultSuspicionTuning() SuspicionTuning {
 		WaryAt:  200,
 		WatchAt: 800,
 		CalmAt:  300,
+
+		AnswerAt: 200,
 
 		SightReach:         5 * 64,
 		SightHalfAngle:     100 * stdmath.Pi / 180,

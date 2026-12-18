@@ -67,8 +67,10 @@ type Result struct {
 	Releases   []ReleaseRecord
 	Infections []InfectionRecord
 
-	// Alarms says which alarms were raised, by whom, and when, in the order they were raised.
-	Alarms []AlarmRecord
+	// Alarms says which alarms were raised, by whom, and when, in the order they were raised, and
+	// Answers which npc answered each, in the order they were sent.
+	Alarms  []AlarmRecord
+	Answers []AnswerRecord
 
 	// Suspicions says, for each npc of a run that had a player, how suspicious it got and when it
 	// began to watch.
@@ -109,6 +111,18 @@ type AlarmRecord struct {
 	Actor  string
 	Tile   maps.Tile
 	TimeMs int64
+}
+
+// AnswerRecord says that an actor answered the alarm on a tile: by the end of which updates it was
+// sent, began to look (ArrivedMs), and ended its answer (EndedMs), each -1 if it did not by the end of
+// the run, and whether it cleared the alarm.
+type AnswerRecord struct {
+	Actor     string
+	Tile      maps.Tile
+	SentMs    int64
+	ArrivedMs int64
+	EndedMs   int64
+	Cleared   bool
 }
 
 // SuspicionRecord says how suspicious an npc of a run got of the body the player controlled: the

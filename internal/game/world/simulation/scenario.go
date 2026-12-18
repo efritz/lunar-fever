@@ -53,6 +53,10 @@ type Actor struct {
 	Infects  string
 	Behavior npc.Behavior // ignored by scripted bodies
 
+	// Raises is the tile of an alarm that a carrier raises, once, on the first update that it is
+	// within reach of it, as a player chooses Raise alarm from the menu (world.Interact). Nil is none.
+	Raises *maps.Tile
+
 	// Wears is the suit the body starts in. A scenario with a suit is run on a world of its own,
 	// and says the health the body ended with.
 	Wears Wearing

@@ -26,11 +26,28 @@ var reactions = []reaction{
 	{reaction: world.ReactionAlarm, takes: sawItItself, do: soundTheAlarm},
 }
 
-// sawItItself returns true for an npc that became wary from what it saw the body do, and not from a
-// watcher near it or the console: one made wary by spread has nothing of its own to report, and a
-// base whose every neighbor of a watcher ran for the alarm would answer one sighting with a crowd.
+// reportable says, for each cause, whether a wary npc of that cause saw something itself and may raise
+// an alarm. A feature that adds a cause adds its entry, and a test fails for a cause with none.
+var reportable = map[world.Cause]bool{
+	// Made wary by a watcher near it or the console: it has nothing of its own to report, and a base
+	// whose every neighbor of a watcher ran for the alarm would answer one sighting with a crowd
+	world.CauseNone: false,
+
+	// What it saw the body do
+	world.CauseRunning:    true,
+	world.CauseCharge:     true,
+	world.CauseInfecting:  true,
+	world.CauseOutOfPlace: true,
+
+	// Primed by answering an alarm, which says only that something is wrong: an answer never chains
+	// into another raise
+	world.CauseAlarm: false,
+}
+
+// sawItItself returns true for an npc that became wary from what it saw the body do, by the cause
+// it became wary for (reportable).
 func sawItItself(_ *npcMovementSystem, _ entity.Entity, e world.NpcWaryEvent) bool {
-	return e.Cause != world.CauseNone
+	return reportable[e.Cause]
 }
 
 // onWary has an npc that has become wary take the first reaction of the table that it takes, and
@@ -70,7 +87,9 @@ func soundTheAlarm(s *npcMovementSystem, npc entity.Entity) (world.Interactable,
 
 // nearestAlarm returns the alarm that is the shortest walk from an npc, by the way it would plan
 // there, through the doors it may go through: an alarm beyond a wall is as far as the way round it.
-// Of two as far, the one added first. It returns false if no alarm can be walked to.
+// Of two as far, the one added first. An alarm that is raised is passed over: it is answered already
+// (answer.go), and raising it again would do nothing. It returns false if no alarm that is not raised
+// can be walked to.
 func (s *npcMovementSystem) nearestAlarm(npc entity.Entity) (world.Alarm, bool) {
 	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
 	if !ok {
@@ -92,6 +111,10 @@ func (s *npcMovementSystem) nearestAlarm(npc entity.Entity) (world.Alarm, bool) 
 	)
 
 	for _, alarm := range s.Alarms() {
+		if alarm.Raised {
+			continue
+		}
+
 		waypoints, _, ok := s.Mesh().PlanWhere(position, alarm.Position, nil, enter)
 		if !ok {
 			continue

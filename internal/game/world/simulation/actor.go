@@ -17,6 +17,7 @@ type actorState struct {
 	path        *npc.PathfindingComponent // nil for scripted bodies
 	inputs      []Input                   // inputs not yet acted on
 	destination *math.Vector              // where a scripted body is currently walking to
+	raised      bool                      // whether the body has raised the alarm of Raises
 }
 
 func (a *actorState) reset(ctx *world.World) {
@@ -36,6 +37,10 @@ func (a *actorState) reset(ctx *world.World) {
 
 	a.dress(ctx)
 	world.SetSuspicion(ctx, a.entity, a.spec.Suspicion)
+
+	// The npc of the simulation, which is kept from one run to the next, answers no alarm of the last
+	ctx.AnswerComponentManager.RemoveComponent(a.entity)
+	a.raised = false
 
 	a.inputs = a.spec.Inputs
 	a.destination = nil

@@ -9,8 +9,8 @@ import (
 
 // Alarm is a call point of the base: a button on a wall, which a scientist on the tile of floor in
 // front of it presses to raise the alarm. It is a set piece, not solid and not part of the tile map,
-// as a terminal is. What the base does about an alarm that is raised is a later feature: here it is
-// raised, announced, drawn, and heard.
+// as a terminal is. An alarm that is raised is announced, drawn, and heard, and the nearest npc is
+// sent to answer it (npc/answer.go).
 type Alarm struct {
 	// Tile is the tile of floor the alarm was placed on, and Position the middle of it, which is
 	// where a scientist stands to press it and what reach is measured to.
@@ -22,7 +22,7 @@ type Alarm struct {
 	Wall   maps.TileSide
 	Button math.Vector
 
-	// Raised is true from when a scientist raised it until it is reset (ResetAlarms).
+	// Raised is true from when a scientist raised it until it is reset (ResetAlarm, ResetAlarms).
 	Raised bool
 }
 
@@ -85,6 +85,19 @@ func RaiseAlarm(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 	return true
 }
 
+// ResetAlarm puts the alarm on a tile back to not raised, and returns false if there is no alarm on
+// the tile or it was not raised. An answerer that saw nothing does it (npc/answer.go).
+func ResetAlarm(ctx *World, tile maps.Tile) bool {
+	alarm := ctx.alarmOn(tile)
+	if alarm == nil || !alarm.Raised {
+		return false
+	}
+
+	alarm.Raised = false
+
+	return true
+}
+
 // ResetAlarms puts every alarm back to not raised, and returns how many were raised.
 func ResetAlarms(ctx *World) int {
 	reset := 0
@@ -96,6 +109,15 @@ func ResetAlarms(ctx *World) int {
 	}
 
 	return reset
+}
+
+// AlarmOn returns the alarm on a tile, and false if there is none.
+func (w *World) AlarmOn(tile maps.Tile) (Alarm, bool) {
+	if alarm := w.alarmOn(tile); alarm != nil {
+		return *alarm, true
+	}
+
+	return Alarm{}, false
 }
 
 // alarmOn returns the alarm on a tile, or nil if there is none.

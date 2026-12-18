@@ -47,9 +47,10 @@ type Simulation struct {
 	// the record of after each update.
 	infected []entity.Entity
 
-	// raised are the alarms that the world has said were raised, which a run takes the record of
-	// after each update.
-	raised []world.AlarmRaisedEvent
+	// raised are the alarms that the world has said were raised, and answered the answers to them
+	// that it has said ended, which a run takes the record of after each update.
+	raised   []world.AlarmRaisedEvent
+	answered []world.AlarmAnsweredEvent
 
 	// ended is how the world last said the game ended, which a run clears when it starts.
 	ended world.Outcome
@@ -114,6 +115,7 @@ func New(lvl level.Level, options ...world.Option) *Simulation {
 	ctx.GameLost.Subscribe(func(world.GameLostEvent) { s.ended = world.Lost })
 	ctx.EntityInfected.Subscribe(func(e world.EntityInfectedEvent) { s.infected = append(s.infected, e.Entity) })
 	ctx.AlarmRaised.Subscribe(func(e world.AlarmRaisedEvent) { s.raised = append(s.raised, e) })
+	ctx.AlarmAnswered.Subscribe(func(e world.AlarmAnsweredEvent) { s.answered = append(s.answered, e) })
 
 	return s
 }
@@ -280,6 +282,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	suspicions := newSuspicionWatch(s.ctx, actors)
 	routines := newRoutineWatch(s.ctx, actors)
 	robots := newRobotWatch(s.ctx, actors)
+	answers := newAnswerWatch(s.ctx, actors)
 
 	for _, actor := range actors {
 		actor.reset(s.ctx)
@@ -294,6 +297,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	slices.SortStableFunc(releases, func(a, b Release) int { return cmp.Compare(a.AtMs, b.AtMs) })
 	s.infected = s.infected[:0]
 	s.raised = s.raised[:0]
+	s.answered = s.answered[:0]
 	s.ended = world.Playing
 	result.OutcomeAtMs = -1
 
@@ -314,11 +318,14 @@ func (s *Simulation) run(scenario Scenario) Result {
 		for _, actor := range actors {
 			actor.advance(timeMs)
 			s.infect(actor, actors)
+			s.raise(actor)
 		}
 
 		s.systems.Process(constants.StepMs)
 		result.Infections = append(result.Infections, s.infections(actors, timeMs+constants.StepMs)...)
 		result.Alarms = append(result.Alarms, s.alarms(actors, timeMs+constants.StepMs)...)
+		answering := answers.watch(s.answered, timeMs+constants.StepMs)
+		s.answered = s.answered[:0]
 
 		if s.ended != world.Playing && result.OutcomeAtMs < 0 {
 			result.Outcome, result.OutcomeAtMs = s.ended, timeMs+constants.StepMs
@@ -343,8 +350,8 @@ func (s *Simulation) run(scenario Scenario) Result {
 		// still in it, is not over
 		// An infection under way is not over either
 		_, infecting := s.ctx.Infecting()
-		// Nor is one in which an npc is still suspicious: it falls in time
-		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && !infecting && !suspicious
+		// Nor is one in which an npc is still suspicious, which falls in time, or answers an alarm
+		settled := len(pending) == 0 && len(releases) == 0 && len(s.ctx.Bursts) == 0 && s.ctx.Motes.Count(motes.Poison) == 0 && !infecting && !suspicious && !answering
 
 		// The npcs were turned after the collision system last looked at the bodies, and
 		// what is measured below is asked of the index.
@@ -390,6 +397,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	result.Suspicions = suspicions.records()
 	result.Routines = routines.recordsOf()
 	result.Robots = robots.records
+	result.Answers = answers.records
 
 	return result
 }
@@ -410,6 +418,24 @@ func (s *Simulation) infect(carrier *actorState, actors []*actorState) {
 			world.StartInfection(s.ctx, carrier.entity, target.entity)
 			return
 		}
+	}
+}
+
+// raise has a carrier that is to raise an alarm raise it, once, when it is within reach of it.
+func (s *Simulation) raise(carrier *actorState) {
+	if carrier.spec.Raises == nil || carrier.raised {
+		return
+	}
+
+	tile := *carrier.spec.Raises
+	alarm, ok := s.ctx.AlarmOn(tile)
+	if !ok {
+		return
+	}
+
+	target := world.Interactable{Kind: world.InteractableAlarm, Position: alarm.Position, Tile: tile}
+	if world.InReachOf(s.ctx, carrier.entity, target) && world.Interact(s.ctx, carrier.entity, target, world.ActionRaiseAlarm) {
+		carrier.raised = true
 	}
 }
 

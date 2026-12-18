@@ -332,6 +332,10 @@ func run(args []string, stdout io.Writer) (err error) {
 			for _, record := range result.Alarms {
 				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "alarm", report.Alarm(record))
 			}
+
+			for _, record := range result.Answers {
+				fmt.Fprintf(stdout, "%-22s %-8s %s\n", "", "answer", report.Answer(record))
+			}
 		}
 
 		// A run that infected nobody and had no player has nothing to say of hosts

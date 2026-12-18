@@ -209,6 +209,24 @@ func Alarm(r simulation.AlarmRecord) string {
 	return fmt.Sprintf("%s raised the alarm at row %d, column %d at %dms", r.Actor, r.Tile.Row, r.Tile.Col, r.TimeMs)
 }
 
+// Answer says who answered an alarm, when it was sent, arrived, and ended its answer, and whether it
+// cleared the alarm.
+func Answer(r simulation.AnswerRecord) string {
+	line := fmt.Sprintf("%s answered the alarm at row %d, column %d, sent at %dms", r.Actor, r.Tile.Row, r.Tile.Col, r.SentMs)
+	if r.ArrivedMs >= 0 {
+		line += fmt.Sprintf(", arrived at %dms", r.ArrivedMs)
+	}
+
+	switch {
+	case r.EndedMs < 0:
+		return line + ", and was answering still"
+	case r.Cleared:
+		return line + fmt.Sprintf(", and cleared it at %dms", r.EndedMs)
+	default:
+		return line + fmt.Sprintf(", and left it raised at %dms", r.EndedMs)
+	}
+}
+
 // Suspicion says how suspicious an npc got of the body the player controlled, and when it began to
 // watch it, if it did.
 func Suspicion(r simulation.SuspicionRecord) string {

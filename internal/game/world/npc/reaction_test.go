@@ -64,3 +64,50 @@ func TestAnNpcInABaseWithNoAlarmDoesNotReact(t *testing.T) {
 	assert.Empty(t, *reacted)
 	assert.Nil(t, scene.npc.path.Target)
 }
+
+// An alarm that is raised is answered already, and raising it again does nothing: a wary npc walks to
+// the nearest that is not raised, though it is the longer walk.
+func TestAWaryNpcWalksToTheNearestAlarmThatIsNotRaised(t *testing.T) {
+	scene, reacted := reactionScene(t)
+	near, far := maps.Tile{Row: 12, Col: 9}, maps.Tile{Row: 1, Col: 8}
+	require.NoError(t, scene.ctx.AddAlarm(near))
+	require.NoError(t, scene.ctx.AddAlarm(far))
+	require.True(t, world.RaiseAlarm(scene.ctx, scene.npc.entity, near))
+
+	becomesWary(scene, world.CauseRunning)
+
+	require.Len(t, *reacted, 1)
+	assert.Equal(t, far, (*reacted)[0].Tile)
+	assert.Equal(t, far, scene.npc.path.Work.Target.Tile)
+}
+
+func TestAWaryNpcWhoseEveryAlarmIsRaisedDoesNotReact(t *testing.T) {
+	scene, reacted := reactionScene(t)
+	tile := maps.Tile{Row: 12, Col: 9}
+	require.NoError(t, scene.ctx.AddAlarm(tile))
+	require.True(t, world.RaiseAlarm(scene.ctx, scene.npc.entity, tile))
+
+	becomesWary(scene, world.CauseRunning)
+
+	assert.Empty(t, *reacted, "as in a base with no alarm")
+	assert.Nil(t, scene.npc.path.Target)
+}
+
+func TestAnAnswererWaryForTheAlarmDoesNotReact(t *testing.T) {
+	scene, reacted := reactionScene(t)
+	require.NoError(t, scene.ctx.AddAlarm(maps.Tile{Row: 12, Col: 9}))
+
+	becomesWary(scene, world.CauseAlarm)
+
+	assert.Empty(t, *reacted, "an alarm says that something is wrong, and it saw nothing itself")
+	assert.Nil(t, scene.npc.path.Target)
+}
+
+func TestEveryCauseSaysWhetherItIsReportable(t *testing.T) {
+	for _, cause := range world.Causes() {
+		_, ok := reportable[cause]
+		assert.True(t, ok, "cause %d has no entry in reportable", cause)
+	}
+
+	assert.Len(t, reportable, len(world.Causes()), "and no entry is of a cause that is not")
+}
