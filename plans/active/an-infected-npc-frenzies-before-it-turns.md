@@ -232,8 +232,10 @@ would let a generated map be read for it; it is one of the *Map checks for a gen
   cannot hold a victim, but the alarm may go unraised.
 - *A watcher chooses which way to back from what is within two tiles* (Suspicion): the run of a victim
   with no alarm uses the same choice and is cornered by the same rooms.
-- *A body the player leaves walks a placeholder auto-pilot* and *an infected npc keeps no routine*: a
-  victim stands where its frenzy ends, often by an alarm, which a watching npc may then be near.
+- *A body the player leaves stands where it was left* (the debt line about the placeholder auto-pilot
+  is gone: [hosts-the-player-is-not-holding.md](./hosts-the-player-is-not-holding.md) deleted the
+  auto-pilot) and *an infected npc keeps no routine*: a victim stands where its frenzy ends, often by
+  an alarm, which a watching npc may then be near.
 
 ## Where it went in docs
 
