@@ -48,13 +48,10 @@ func WearsSuit(ctx *World, scientist entity.Entity) (entity.Entity, bool) {
 		return entity.Entity{}, false
 	}
 
-	for _, item := range inventoryComponent.Carried() {
-		if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item); ok && objectComponent.Kind == ObjectSuit && objectComponent.Worn {
-			return item, true
-		}
-	}
-
-	return entity.Entity{}, false
+	return inventoryComponent.FindCarried(func(item entity.Entity) bool {
+		objectComponent, ok := ctx.ObjectComponentManager.GetComponent(item)
+		return ok && objectComponent.Kind == ObjectSuit && objectComponent.Worn
+	})
 }
 
 // Sealed returns true if a scientist wears a suit whose helmet is shut: they breathe the air that

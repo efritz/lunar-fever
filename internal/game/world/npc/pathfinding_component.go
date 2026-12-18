@@ -191,6 +191,11 @@ type stepAsideState struct {
 	// forLane is true if the npc is stepping aside for one that it met at or in a lane on
 	// the way to its target. It goes on to its target afterward.
 	forLane bool
+
+	// committed is the asker that the npc is making way for, and commitMs how much longer it
+	// does so, if it found no place that was clear of every asker (beginStepAside).
+	committed entity.Entity
+	commitMs  int64
 }
 
 // Stuck returns true if the npc has gone without getting anywhere for longer than its patience.

@@ -162,8 +162,8 @@ everything that does not need a window, so it is tested without one:
   it is not asked to do the work of a stop.
 - **`Interact(ctx, scientist, target, action)` has a scientist do one, and checks it first**,
   by the same rules for every caller: the scientist is alive, has an `InteractionComponent`
-  and is over its cooldown, `target` is what is in its reach now (`InteractableInReachOf`,
-  `Same`), and the action is offered and enabled. A refusal does nothing and costs no
+  and is over its cooldown, `target` is in its reach now (`InReachOf`: it is what `InteractableInReachOf` gives,
+  or the nearest of its kind within reach, so that a doorway nearer to the scientist does not hide it), and the action is offered and enabled. A refusal does nothing and costs no
   cooldown. Whether the scientist is standing is not asked here but when an interaction
   starts (`InteractableFor`): a player who lets go of the key while walking still does it.
   What is done sets `Interacting` and the cooldown, `Tuning.Body.InteractionCooldownMs`

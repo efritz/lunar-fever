@@ -120,3 +120,75 @@ func TestNpcsLetGoOfLanesWhenTheMeshIsBuiltAgain(t *testing.T) {
 	assert.NotSame(t, lanes, s.lanes)
 	assert.Equal(t, float32(-1), scene.npc.path.laneRetreat)
 }
+
+func TestLaneReservationsStarved(t *testing.T) {
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
+	r.advance()
+
+	north, south := v(0, 0), v(0, 200)
+	southbound := navmesh.LaneLeg{Lane: 5, Enters: true, In: north, Leaves: true, Out: south}
+	northbound := navmesh.LaneLeg{Lane: 5, Enters: true, In: south, Leaves: true, Out: north}
+	goingSouth := navmesh.LaneCrossing{Entry: north, Legs: []navmesh.LaneLeg{southbound}}
+	goingNorth := navmesh.LaneCrossing{Entry: south, Legs: []navmesh.LaneLeg{northbound}}
+
+	waiter, stream := entity.Entity{ID: 1}, entity.Entity{ID: 2}
+
+	r.wait(waiter, v(0, 280), goingNorth, lanes.FairAfterMs)
+	_, ok := r.starved(stream, goingSouth)
+	assert.False(t, ok, "it has not waited longer than the fair time")
+
+	r.advance()
+	r.wait(waiter, v(0, 280), goingNorth, 1)
+	other, ok := r.starved(stream, goingSouth)
+	require.True(t, ok, "it has now")
+	assert.Equal(t, waiter, other)
+
+	_, ok = r.starved(stream, goingNorth)
+	assert.False(t, ok, "one going the same way does not wait for it")
+	_, ok = r.starved(waiter, goingNorth)
+	assert.False(t, ok, "nor does it wait for itself")
+
+	// One that has waited as long, or longer, is not made to wait for it
+	r.wait(stream, v(0, -80), goingSouth, lanes.FairAfterMs+2)
+	_, ok = r.starved(stream, goingSouth)
+	assert.False(t, ok, "the one that waited longest goes first")
+	_, ok = r.starved(waiter, goingNorth)
+	assert.True(t, ok)
+
+	// Once it goes in, or is gone, nobody waits for it
+	r.done(stream, goingSouth)
+	r.done(waiter, goingNorth)
+	_, ok = r.starved(stream, goingSouth)
+	assert.False(t, ok)
+
+	r.wait(waiter, v(0, 280), goingNorth, lanes.FairAfterMs+1)
+	r.advance()
+	r.advance()
+	_, ok = r.starved(stream, goingSouth)
+	assert.False(t, ok, "an npc that stops waiting is forgotten")
+}
+
+func TestHoldsLaneLeavesOutAStuckHolder(t *testing.T) {
+	sim, s := testMovementSystem(t)
+	assert.True(t, s.holdsLane(sim.npc.entity))
+
+	sim.npc.path.StuckMs = s.Tuning.Patience.DefaultMs
+	assert.False(t, s.holdsLane(sim.npc.entity), "a claim that goes nowhere is not waited for")
+	assert.True(t, s.holdsLane(entity.Entity{ID: 99999}), "a body that is not an npc is")
+}
+
+func TestLaneReservationsYield(t *testing.T) {
+	lanes := world.DefaultLanesTuning()
+	r := newLaneReservations(&lanes)
+	r.advance()
+
+	npc := entity.Entity{ID: 1}
+	assert.True(t, r.yield(npc, lanes.FairAfterMs-1))
+	assert.True(t, r.yield(npc, 1), "it may wait for the fair time")
+	assert.False(t, r.yield(npc, 1), "and no longer")
+
+	r.advance()
+	r.advance()
+	assert.True(t, r.yield(npc, 1), "an npc that went on is forgotten")
+}

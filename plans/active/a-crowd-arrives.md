@@ -104,17 +104,13 @@ lane while npcs keep coming through it the other way.
    two npcs that meet in a lane still resolve by the standoff (`standoff_test.go` stands). Check: the
    `deadlock` count of the same run, and the fixed scenarios whose npcs meet in a doorway, read before
    and after.
-3. **Two npcs take turns at one thing.** First find the link: a scenario
-   `routine-delivery-pair` in `DeliveryScenarios` with the second handler on row 6 of column 3, and
-   `-trace` of both, until where the second stops and why `work` sends it back to its first place is
-   written in the discoveries. The fix expected from what is known: `work` asks whether **the work's
-   target** is within `InteractionReach` of the npc (a function beside `InteractableInReachOf` that is
-   given the target, so that a doorway nearer to the npc does not hide it), and an npc whose place is
-   taken while another works at the thing waits at the place it stands, rather than walking to the
-   anchor again, until the thing is free. Tests in `npc/work_test.go` (a new file, or the tests of
-   `work` where they are): two npcs told to `Put in` at one locker both finish within twice the time
-   of one; one that stops beside a doorway still finds the locker. Check: `routine-delivery-pair`
-   finishes `stores` for both handlers, and `routine-delivery` keeps its record.
+3. **Two npcs take turns at one thing.** `work` (`npc/work.go`) asks whether **the work's target** is
+   within reach of the npc (`world.InReachOf`, beside `InteractableInReachOf`, which is given the target
+   so that a doorway nearer to the npc does not hide it, and which `Interact` asks as well), and an npc
+   that has stopped within reach of it, short of the place it was sent to, asks there instead of
+   walking to the place again. Done: the behavior is held by `npc/work_test.go` and by
+   `TestTwoNpcsAtOneLockerTakeTurns` in `simulation/routine_test.go`. The scenario `routine-delivery-pair`
+   of the draft is dropped (see the decisions).
 4. **A crowd on shared stops costs what one walking to random places does.** Profile
    `cmd/scale -routines` at 768 npcs on 256 rooms against the same without `-routines` (the
    `profile-game` and `engine-scale` skills), write where the extra third and the five times the bytes
@@ -149,10 +145,10 @@ lane while npcs keep coming through it the other way.
 
 ## Progress
 
-- [ ] Step aside for every asker.
-- [ ] Lanes are fair, and a stuck holder is not waited for.
-- [ ] Two npcs take turns at one thing.
-- [ ] A crowd on shared stops costs what one walking to random places does.
+- [x] 2026-12-17: Step aside for every asker.
+- [x] 2026-12-17: Lanes are fair, and a stuck holder is not waited for.
+- [x] 2026-12-17: Two npcs take turns at one thing.
+- [x] 2026-12-17: A crowd on shared stops costs what one walking to random places does. Bytes reached (1.4 times), time not (see the discoveries).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -167,6 +163,13 @@ lane while npcs keep coming through it the other way.
 - 2026-12-16: Fairness is by how long an npc has waited, in milliseconds summed from the steps, and
   not by a queue of turns or a count of updates. A count of updates would give a different answer at a
   step of 8 ms than at 16 ms; milliseconds summed are what the routine and work timers keep.
+- 2026-12-17: Milestone 3 asks at the place the npc has stopped at, and does not wait for the place.
+  The draft expected a second npc to wait where it stands until the thing is free; there is nothing to
+  wait for, since taking out and putting in at a locker is done at once, and a first npc that has done
+  its work stays at the place for good. The scenario `routine-delivery-pair` is dropped: no start of a
+  second handler in `DeliveryScenarios` reproduced the stall through the routine, which gives up a stop
+  by its own time (`Routines.GiveUpMs`), and the stall is reproduced by two npcs told to work at one
+  locker (`TestTwoNpcsAtOneLockerTakeTurns`: five pairs of starts, each of which timed out at 60 s before).
 - 2026-12-16: Not part of this plan, and left as lines of debt: the nose-to-nose stall in a 1-wide
   corridor that `BlockedMs` misses (its suffocation is not diagnosed, and may be the air and not the
   walk), the few npcs pinned off the mesh with thousands of frames of obstacle contact (not diagnosed),
@@ -175,10 +178,46 @@ lane while npcs keep coming through it the other way.
 
 ## Discoveries
 
-None yet. To check before milestone 1: whether a 1-wide corridor of the default map has any place
-within `MaxDistance` that is clear of both askers' paths (if none, every such case is the fallback,
-and the commit is the fix). To check before milestone 3: whether the second handler's destination
-(`destinations.go`) is the place taken by the first, and `work` is reached with no target at all.
+- Milestone 1, read against the code at `adc06a08`: the random run of `-map default -random 10 -crowd 39`
+  no longer ends with the counts the Goal cites. Seeds 1 to 3 end with `idle` 5, 4, 2 and `deadlock` 5, 2, 0
+  and 344, 345, 343 of 400 arrived, before and after milestone 1 alike (seed 1 prints the same lines; seeds 2
+  and 3 differ only in the contact and stuck totals by under 2%). The ping-pong is not what stalls those npcs
+  any more, or not in these seeds, so the aim of `idle` 3 or fewer is read against what the two other
+  milestones do. The behavior is held by `TestStepAsideCommitsInCorridor` in `npc/step_aside_test.go`.
+
+- Milestone 2, seeds 1 to 3 of the same run (arrived, `idle`, `deadlock`, summed or listed by seed):
+  after milestone 1: 344, 345, 343 (1032); 5, 4, 2; 5, 2, 0. With `holdsLane` leaving out a stuck
+  holder and no fairness: 346, 371, 353 (1070); 2, 2, 3; 5, 2, 4. With the fairness as first written
+  (a fair wait of any length): 342, 347, 349; 0, 0, 1; 8, 5, 8, so it made rings of waiting npcs and
+  is capped at `FairAfterMs` (`laneReservations.yield`). With the cap: 346, 350, 339 (1035); 1, 2, 2;
+  0, 4, 3. At `FairAfterMs` 8000 with the cap: 351, 354, 361 (1066); 7, 4, 0; 8, 2, 3. The runs are
+  chaotic, so a difference of a few npcs or of a deadlock is no more than noise between configurations,
+  and the stuck-holder change alone accounts for most of the arrival gain. The fair wait is kept at the
+  plan's 4000 ms, chosen and not tuned. It is held at the reservations by `TestLaneReservationsStarved`
+  and `TestLaneReservationsYield`, and a stream of 12 npcs through the corridor from room B to room C
+  one way with one npc waiting at the other end is the scenario `corridor-stream`, which arrives. A
+  scenario where the stream outlasts the wait is hard to make: the first shapes of it jammed at the
+  stream's own destination beside the corridor mouth, which blocked the waiter whatever was done.
+- The plan's aim for the whole run (380 or more of 400, `idle` and `deadlock` 3 or fewer) is not reached
+  by milestones 1 and 2: the ending counts are 339 to 350 of 400. The npcs that do not arrive are mostly
+  `moving` ones that are late, not stalled ones.
+
+
+- Milestone 4, `cmd/scale -rooms 256 -npcs 768`, random walks against `-routines`, before: 2.94 ms and
+  34.8 KB a step against 4.09 ms and 174 KB, at a load of 3 to 7 (the p50 is 2.67 against 2.96 ms; the
+  gap is the mean, which the p99 of 13 against 29 ms carries). The CPU profile put 0.69 s of 5.3 s in
+  `npcMovementSystem.destination` (0.50 s of it in the loop over the candidate places, each asking
+  `free` of every place spoken for, which was every npc's destination: 768 of them, for up to 90
+  candidates) and its allocations at 520 MB of 1.5 GB (the `taken` slice, rebuilt from every npc per
+  call). Only places within the rings of the anchor can matter, so `destination` keeps those, and its
+  `taken`, `candidates`, and triangles are scratch of the system: the digest is unchanged. A second
+  allocation, `world.WearsSuit` making a list of what is carried (70 MB), is now `FindCarried`, and
+  random walks gain from it too. After: 3.9 ms and 31 KB against 3.2 ms and 22 KB (1.4 times the
+  bytes, the aim being twice), 3.8 to 3.9 against 2.9 to 3.2 ms in four measurements: **+23% to +33%
+  of time, and the aim of 15% is not reached.** What is left is not shared stops: `destination` is 9%
+  and the rest is `planRoute` (`PlanWhere` 1.04 s against 0.64 s, 21% against 16%), since the handlers
+  walk long routes and set out together. A fix would be to spread replans over steps, which changes
+  when npcs move and is left as the debt line.
 
 ### With a generated base
 
@@ -207,7 +246,6 @@ bases of any size, and milestone 4 measures on the largest it is run at.
   where it cannot clear them all; a lane is fair after `FairAfterMs`, and a stuck holder is not waited
   for; an npc at work asks for its target and not the nearest thing; in Decisions, why every asker, why a
   commit, and why fairness by time waited.
-- [ ] `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's
+- [x] 2026-12-17: `docs/explanation/profiling.md`: the Scale rows of `-routines` taken again, and the random run's
   counts if the page cites them.
-- [ ] `docs/reference/scripts-and-commands.md`: the scenario `routine-delivery-pair` of `-routine`, if
-  the table lists the scenarios.
+- [x] 2026-12-17: `docs/reference/scripts-and-commands.md`: dropped, no scenario was added to `-routine`.

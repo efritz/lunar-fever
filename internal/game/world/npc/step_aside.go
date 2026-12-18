@@ -1,7 +1,9 @@
 package npc
 
 import (
+	"cmp"
 	stdmath "math"
+	"slices"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
@@ -21,17 +23,20 @@ var (
 )
 
 // askers returns, for each body that has stopped an npc for long enough to be asked to move,
-// the npc that it has stopped for the longest. The map is the system's, and holds what it
-// does until the next call.
-func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
+// every npc that it has stopped, the one it has stopped for the longest first and then in the
+// order of the npc collection. The map and its slices are the system's, and hold what they do
+// until the next call; a body that stops nobody for long enough has no entry.
+func (s *npcMovementSystem) askers() map[entity.Entity][]entity.Entity {
 	if s.asked == nil {
-		s.asked = map[entity.Entity]entity.Entity{}
-		s.askedFor = map[entity.Entity]int64{}
+		s.asked = map[entity.Entity][]entity.Entity{}
 	}
 
-	askers, longest := s.asked, s.askedFor
-	clear(askers)
-	clear(longest)
+	// The slices of the last update are kept for this one
+	for _, body := range s.askedBodies {
+		s.askerSlices = append(s.askerSlices, s.asked[body][:0])
+		delete(s.asked, body)
+	}
+	s.askedBodies = s.askedBodies[:0]
 
 	for _, npc := range s.NpcCollection.Entities() {
 		component, ok := s.PathfindingComponentManager.GetComponent(npc)
@@ -39,41 +44,75 @@ func (s *npcMovementSystem) askers() map[entity.Entity]entity.Entity {
 			continue
 		}
 
-		if component.BlockedMs > longest[component.BlockedBy] {
-			askers[component.BlockedBy] = npc
-			longest[component.BlockedBy] = component.BlockedMs
+		askers, ok := s.asked[component.BlockedBy]
+		if !ok {
+			s.askedBodies = append(s.askedBodies, component.BlockedBy)
+			if len(s.askerSlices) > 0 {
+				askers = s.askerSlices[len(s.askerSlices)-1]
+				s.askerSlices = s.askerSlices[:len(s.askerSlices)-1]
+			}
+		}
+		s.asked[component.BlockedBy] = append(askers, npc)
+	}
+
+	for _, body := range s.askedBodies {
+		if askers := s.asked[body]; len(askers) > 1 {
+			slices.SortStableFunc(askers, func(a, b entity.Entity) int {
+				return cmp.Compare(s.blockedMs(b), s.blockedMs(a))
+			})
 		}
 	}
 
-	return askers
+	return s.asked
 }
 
-// stepAsidePoint returns a place for an npc to stand that is out of the way of the npc it
+// blockedMs returns how long an npc has been stopped.
+func (s *npcMovementSystem) blockedMs(npc entity.Entity) int64 {
+	if component, ok := s.PathfindingComponentManager.GetComponent(npc); ok {
+		return component.BlockedMs
+	}
+
+	return 0
+}
+
+// stepAsidePoint returns a place for an npc to stand that is out of the way of the npcs it
 // has stopped. It is the place that costs the least to walk to among those that are clear of
-// the other npc's path and of every other body, and that the npc can reach without passing
-// the other npc.
-func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vector, asker entity.Entity) (math.Vector, bool) {
+// the path of every one of them and of every other body, and that the npc can reach without
+// passing any of them.
+func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vector, askers []entity.Entity) (math.Vector, bool) {
 	tuning := &s.Tuning.StepAside
 
-	askerPhysics, ok := s.PhysicsComponentManager.GetComponent(asker)
-	if !ok {
-		return math.Vector{}, false
+	// The parts of the paths of the askers to keep clear of, and where they stand: the npc
+	// cannot get past them
+	var paths [][]math.Vector
+	var blocked []navmesh.Obstruction
+	for _, asker := range askers {
+		askerPhysics, ok := s.PhysicsComponentManager.GetComponent(asker)
+		if !ok {
+			continue
+		}
+		askerPathfinding, ok := s.PathfindingComponentManager.GetComponent(asker)
+		if !ok || len(askerPathfinding.Waypoints) == 0 {
+			continue
+		}
+
+		start := askerPhysics.Body.Position
+		ahead := math.TruncatePath(append([]math.Vector{start}, askerPathfinding.Waypoints...), tuning.PathLength)
+		paths = append(paths, append([]math.Vector{start}, ahead...))
+		blocked = append(blocked, navmesh.Obstruction{Position: start, Reach: avoidanceRadius})
 	}
-	askerPathfinding, ok := s.PathfindingComponentManager.GetComponent(asker)
-	if !ok {
+	if len(paths) == 0 {
 		return math.Vector{}, false
 	}
 
-	// The part of the other npc's path to keep clear of
-	if len(askerPathfinding.Waypoints) == 0 {
-		return math.Vector{}, false
-	}
-	start := askerPhysics.Body.Position
-	ahead := math.TruncatePath(append([]math.Vector{start}, askerPathfinding.Waypoints...), tuning.PathLength)
-	path := append([]math.Vector{start}, ahead...)
-
+	// How far a place is from the nearest of the paths
 	clearance := func(point math.Vector) float32 {
-		return math.DistanceToPath(point, path)
+		nearest := float32(stdmath.MaxFloat32)
+		for _, path := range paths {
+			nearest = min(nearest, math.DistanceToPath(point, path))
+		}
+
+		return nearest
 	}
 
 	triangles := s.Mesh().Within(position, tuning.MaxDistance, nil)
@@ -90,9 +129,6 @@ func (s *npcMovementSystem) stepAsidePoint(npc entity.Entity, position math.Vect
 		candidates = append(candidates, bound.Vertices...)
 		candidates = append(candidates, math.Centroid(bound.Vertices))
 	}
-
-	// The npc cannot get past the one it has stopped
-	blocked := []navmesh.Obstruction{{Position: askerPhysics.Body.Position, Reach: avoidanceRadius}}
 
 	// No place further than the maximum distance is looked at, so the bodies that could be
 	// standing on one are no further than that and the room a body takes.
@@ -138,16 +174,38 @@ candidates:
 	return best, found
 }
 
-// beginStepAside looks for a spot out of the way of another npc for this one to walk to
+// beginStepAside looks for a spot out of the way of other npcs for this one to walk to
 // from the next update on. Whether or not there is one, the npc does not look again until
 // its cooldown has run out.
-func (u *npcUpdate) beginStepAside(asker entity.Entity, forLane bool) {
-	if point, ok := u.s.stepAsidePoint(u.entity, u.position, asker); ok {
-		u.path.stepAside.position = &point
-		if forLane {
-			u.path.stepAside.forLane = true
+//
+// A place clear of every asker is the one it walks to. Where there is none (an npc in the
+// middle of a corridor with an asker at each end), it commits to the one asked longest, and
+// goes on making way for that one alone until it has been three cooldowns, so that it walks
+// out of the corridor one way and does not turn back toward the other at each cooldown.
+func (u *npcUpdate) beginStepAside(askers []entity.Entity, forLane bool) {
+	state := &u.path.stepAside
+	tuning := &u.s.Tuning.StepAside
+
+	point, ok := math.Vector{}, false
+	if state.commitMs > 0 && slices.Contains(askers, state.committed) {
+		point, ok = u.s.stepAsidePoint(u.entity, u.position, []entity.Entity{state.committed})
+	} else {
+		state.commitMs = 0
+
+		point, ok = u.s.stepAsidePoint(u.entity, u.position, askers)
+		if !ok && len(askers) > 1 {
+			if point, ok = u.s.stepAsidePoint(u.entity, u.position, askers[:1]); ok {
+				state.committed, state.commitMs = askers[0], tuning.CommitMs
+			}
 		}
 	}
 
-	u.path.stepAside.cooldownMs = u.s.Tuning.StepAside.CooldownMs
+	if ok {
+		state.position = &point
+		if forLane {
+			state.forLane = true
+		}
+	}
+
+	state.cooldownMs = tuning.CooldownMs
 }

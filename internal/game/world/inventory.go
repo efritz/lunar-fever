@@ -93,6 +93,11 @@ func (c *InventoryComponent) Carried() []entity.Entity {
 	return c.store.Held()
 }
 
+// FindCarried returns the first object carried, in the order of the places, that the test accepts.
+func (c *InventoryComponent) FindCarried(accept func(entity.Entity) bool) (entity.Entity, bool) {
+	return c.store.FindHeld(accept)
+}
+
 // Count returns how many places hold an object.
 func (c *InventoryComponent) Count() int {
 	return c.store.Count()

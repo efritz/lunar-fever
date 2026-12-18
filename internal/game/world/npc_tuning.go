@@ -201,6 +201,10 @@ type LanesTuning struct {
 
 	// PointTolerance is how far apart two ends of a lane may be and still be the same.
 	PointTolerance float32
+
+	// FairAfterMs is how long an npc may wait to go through a lane before the npcs about to go
+	// in the other way wait for it instead, in milliseconds.
+	FairAfterMs int64
 }
 
 // DefaultLanesTuning returns the lanes that the npcs were tuned to by hand.
@@ -209,6 +213,7 @@ func DefaultLanesTuning() LanesTuning {
 		RequestDistance: 160,
 		Standoff:        96,
 		PointTolerance:  16,
+		FairAfterMs:     4000,
 	}
 }
 
@@ -221,6 +226,10 @@ type StepAsideTuning struct {
 	// CooldownMs is how long an npc waits after choosing a place to step aside to, or failing
 	// to find one, before it looks for another.
 	CooldownMs int64
+
+	// CommitMs is how long an npc that found no place clear of every npc that asks it to move
+	// goes on making way for the one it chose, before it looks at all of them again.
+	CommitMs int64
 
 	// ArrivalRadius is how close an npc gets to the place it is stepping aside to.
 	ArrivalRadius float32
@@ -245,6 +254,7 @@ func DefaultStepAsideTuning() StepAsideTuning {
 	return StepAsideTuning{
 		DelayMs:       300,
 		CooldownMs:    1000,
+		CommitMs:      3000,
 		ArrivalRadius: 12,
 		MinClearance:  44,
 		MaxDistance:   448,
