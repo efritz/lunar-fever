@@ -414,6 +414,7 @@ a display or a set.
 | `strange <points>` | sets the strangeness of the infected scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a host, and "strange" from `StrangeAt` |
 | `send`             | sends every npc, infected or not, to the mouse, which a click does only for the infected ones (cheats) |
 | `alarm [reset]`    | says how many alarms are raised; with reset, puts every one back (cheats) |
+| `answer`           | sends the scientist at the mouse to answer the raised alarm nearest it by walk, whatever the reach (`npc.Answer`), or says none is raised (cheats); `what` says of an answerer which alarm, whether it is walking or looking, and the time left of it |
 | `clock [ms]`       | says the world's clock in game milliseconds; with a time, sets it (cheats) |
 | `control`          | takes control of the infected scientist at the mouse, wherever it is (cheats) |
 | `give <kind>`      | puts an object of a kind in the inventory of the body you hold (cheats); a crate is too big |

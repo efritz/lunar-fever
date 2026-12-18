@@ -271,6 +271,34 @@ func TestSuspectIsRefusedWithoutTheCheats(t *testing.T) {
 	assert.Contains(t, reply, "cheats")
 }
 
+func TestAnswerSendsTheScientistAtTheMouseToTheRaisedAlarm(t *testing.T) {
+	c := cheating(t, 200, 40)
+	tile := maps.Tile{Row: 0, Col: 2}
+	require.NoError(t, c.World.AddAlarm(tile))
+	assert.Equal(t, "no alarm is raised", say(t, c, "answer"))
+
+	player, ok := c.World.Controlled()
+	require.True(t, ok)
+	require.True(t, world.RaiseAlarm(c.World, player, tile))
+	other := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	assert.Equal(t, "answering the alarm at row 0, column 2", say(t, c, "answer"))
+	answer, ok := world.Answering(c.World, other)
+	require.True(t, ok)
+	assert.Equal(t, tile, answer.Tile)
+	assert.Contains(t, say(t, c, "what"), "answering the alarm at row 0, column 2, walking, 30000ms left")
+
+	assert.Contains(t, say(t, c, "answer"), "cannot answer", "it answers already")
+}
+
+func TestAnswerIsRefusedWithoutTheCheats(t *testing.T) {
+	c := commandsOver(t, 200, 40)
+
+	reply, ok := runCommand(c, "answer")
+	require.True(t, ok)
+	assert.Contains(t, reply, "cheats")
+}
+
 func TestSendSendsEveryNpcToTheMouse(t *testing.T) {
 	c := cheating(t, 200, 40)
 	human := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 100, Y: 100}})

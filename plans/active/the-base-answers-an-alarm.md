@@ -193,7 +193,7 @@ builds three things once, which the others extend and do not build again:
 - [x] 2026-12-17: Who answers, and the walk.
 - [x] 2026-12-17: An answerer is wary.
 - [x] 2026-12-17: The look, and the all clear.
-- [ ] The simulator and the console.
+- [x] 2026-12-17: The simulator and the console.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -242,6 +242,15 @@ builds three things once, which the others extend and do not build again:
 - 2026-12-17: A look that is dropped ends the hold on the routine at once (`world.ResumeRoutine`), so an
   answerer that was sent elsewhere or watched goes on as after any order and not after the rest of the
   look.
+- 2026-12-17: In `alarm-answer-caught` the carrier also wears the badge of a freight handler whose
+  routine keeps to room A, so that it is out of place in room B. A scripted run slows at every turn and
+  is a run (above `RunningSpeed`) only about half the time, so a run alone in room B raised the
+  answerer from 200 to about 400 in its eight seconds of looking and it cleared the alarm; with the
+  badge it watches within a second of arriving. A carrier raises an alarm by `Actor.Raises`, on the
+  first update it is in reach, by `world.Interact`.
+- 2026-12-17: The console's `answer` sends the scientist at the mouse to the raised alarm nearest it by
+  walk, whatever `Reach`, through `npc.Answer`, which refuses what the choice of an answerer refuses.
+  `AlarmAnswered` and the records of the simulator are of every answer, the console's among them.
 - 2026-12-16: The answer is the same whatever the alarm was raised for. The `Cause` comment foresees an
   answer that differs for an infection seen and a run seen; the alarm does not carry the cause, and
   making it do so is for a later response.
@@ -255,6 +264,12 @@ builds three things once, which the others extend and do not build again:
   in `npc/answer_test.go`; the tests of the reaction's walk to an alarm that is not raised are beside the
   other reactions, in `npc/reaction_test.go`, which call the system directly.
 
+- 2026-12-17: `./scripts/go.sh run ./cmd/simulate -suspicion`: `alarm-answer-clear` sends the answerer
+  at 6408 ms (the update `suspicion-alarm` raises its alarm in), it arrives at 11480 ms and clears the
+  alarm at 19480 ms; `alarm-answer-decoy` is raised at 464 ms, arrived at at 3784 ms, and cleared at
+  11784 ms; `alarm-answer-caught` arrives at 11928 ms and watches at 12720 ms. In *caught* the npc that
+  raised the first alarm is roused again later and walks to the alarm in room C, since the one in room B
+  is raised, and nobody answers that one: the answerer is watching.
 - 2026-12-17: The steering that turns a watcher (`watch` in `npc/watch.go`) turns toward a subject and
   has nothing to turn to without one, so the look turns the body itself (`look` in `npc/answer.go`), at
   `LookTurnPerSecond`, with no subject; it stands as a watcher does and does not step aside.

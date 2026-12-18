@@ -45,6 +45,7 @@ func commandTable() []command {
 		{Name: "routine", Usage: "routine", Help: "where the routine of the scientist at the mouse is: its role, the step it is at and the next, and whether it is held off", Run: runRoutine},
 		{Name: "send", Usage: "send", Help: "send every npc, infected or not, to the mouse, as a click sends the infected ones", Changes: true, Run: runSend},
 		{Name: "alarm", Usage: "alarm [reset]", Help: "say which alarms are raised; with reset, put every alarm back (needs cheats)", Run: runAlarm},
+		{Name: "answer", Usage: "answer", Help: "send the scientist at the mouse to answer the nearest raised alarm, as the nearest npc is sent when one is raised", Changes: true, Run: runAnswer},
 		{Name: "clock", Usage: "clock [ms]", Help: "say the world's clock, in game milliseconds; with a number, set it (needs cheats)", Run: runClock},
 		{Name: "give", Usage: "give <kind>", Help: "put an object of a kind in the inventory of the body you hold", Changes: true, Run: runGive},
 		{Name: "stock", Usage: "stock <kind> [slot]", Help: "put an object of a kind in a slot of the receiving locker or rack at the mouse", Changes: true, Run: runStock},

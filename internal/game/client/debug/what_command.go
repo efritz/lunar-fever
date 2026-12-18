@@ -129,6 +129,10 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 		}
 	}
 
+	if answer, ok := world.Answering(w, scientist); ok {
+		facts = append(facts, fmt.Sprintf("answering the alarm at row %d, column %d, %s, %dms left", answer.Tile.Row, answer.Tile.Col, answer.Phase.Name(), max(answer.RemainingMs, 0)))
+	}
+
 	if role, ok := world.RoleOf(w, scientist); ok {
 		if expected, ok := world.Expectation(w, scientist); ok {
 			facts = append(facts, fmt.Sprintf("%s, at %s, then %s", strings.ToLower(role.Name()), expected.Stop.Name, expected.Next.Name))

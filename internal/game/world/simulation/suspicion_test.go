@@ -151,6 +151,79 @@ func TestAnNpcThatSeesARunRaisesTheNearestAlarm(t *testing.T) {
 	require.Len(t, result.Alarms, 1)
 	assert.Equal(t, "npc", result.Alarms[0].Actor)
 	assert.Equal(t, maps.Tile{Row: 1, Col: 8}, result.Alarms[0].Tile, "the one in room B, a shorter walk than room C's")
+	assert.Empty(t, result.Answers, "the one npc raised it, and does not answer its own alarm")
+}
+
+// raisedAtEnd returns true if the alarm on a tile was raised when a run on a world of its own ended.
+func raisedAtEnd(t *testing.T, result Result, tile maps.Tile) bool {
+	t.Helper()
+
+	require.NotNil(t, result.Aftermath())
+	alarm, ok := result.Aftermath().ctx.AlarmOn(tile)
+	require.True(t, ok)
+
+	return alarm.Raised
+}
+
+func TestTheNpcNearestAnAlarmAnswersItLooksAndClearsIt(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "alarm-answer-clear"))
+	alarm := maps.Tile{Row: 1, Col: 8}
+
+	require.Len(t, result.Alarms, 1)
+	require.Len(t, result.Answers, 1)
+	answer := result.Answers[0]
+	assert.Equal(t, "answerer", answer.Actor)
+	assert.Equal(t, alarm, answer.Tile)
+	assert.Equal(t, result.Alarms[0].TimeMs, answer.SentMs, "sent in the update the alarm was raised in")
+	assert.Greater(t, answer.ArrivedMs, answer.SentMs)
+	assert.Equal(t, answer.ArrivedMs+world.DefaultTuning().Answer.LookMs, answer.EndedMs, "it looks for LookMs")
+	assert.True(t, answer.Cleared)
+	assert.False(t, raisedAtEnd(t, result, alarm), "the alarm was put back")
+
+	answerer := recordOf(t, result, "answerer")
+	assert.Equal(t, world.DefaultTuning().Suspicion.AnswerAt, answerer.PeakPoints, "wary at its floor, and no more: it saw nothing")
+}
+
+func TestAnAnswererThatSeesTheBodyDoWrongDuringItsLookLeavesTheAlarmRaised(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "alarm-answer-caught"))
+	alarm := maps.Tile{Row: 1, Col: 8}
+
+	require.NotEmpty(t, result.Answers)
+	answer := result.Answers[0]
+	assert.Equal(t, "answerer", answer.Actor)
+	assert.False(t, answer.Cleared)
+	require.Positive(t, answer.ArrivedMs)
+	assert.Less(t, answer.EndedMs, answer.ArrivedMs+world.DefaultTuning().Answer.LookMs, "before its look would have ended")
+	assert.Equal(t, recordOf(t, result, "answerer").WatchAtMs, answer.EndedMs, "it ended when it began to watch")
+	assert.True(t, raisedAtEnd(t, result, alarm), "and the alarm rings on")
+
+	// Wary again of the run, the npc that raised it walks to the other alarm, since a raised one is
+	// passed over, and nobody is left to answer that
+	require.Len(t, result.Alarms, 2)
+	assert.Equal(t, maps.Tile{Row: 12, Col: 10}, result.Alarms[1].Tile)
+	assert.Len(t, result.Answers, 1)
+}
+
+func TestAnAlarmWithNobodyInReachIsNotAnswered(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "alarm-answer-far"))
+
+	require.Len(t, result.Alarms, 1)
+	assert.Empty(t, result.Answers)
+	assert.True(t, raisedAtEnd(t, result, maps.Tile{Row: 1, Col: 8}), "it rings to the end")
+	assert.Zero(t, recordOf(t, result, "far").PeakPoints)
+}
+
+func TestAnAlarmThePlayerRaisesIsAnsweredAsADecoy(t *testing.T) {
+	result := OnMap(maps.NewTestMap()).Run(suspicionScenario(t, "alarm-answer-decoy"))
+	alarm := maps.Tile{Row: 1, Col: 8}
+
+	require.Len(t, result.Alarms, 1)
+	assert.Equal(t, "carrier", result.Alarms[0].Actor)
+	require.Len(t, result.Answers, 1)
+	assert.Equal(t, "npc", result.Answers[0].Actor)
+	assert.Equal(t, result.Alarms[0].TimeMs, result.Answers[0].SentMs)
+	assert.True(t, result.Answers[0].Cleared, "the carrier walked off, and the npc saw nothing")
+	assert.False(t, raisedAtEnd(t, result, alarm))
 }
 
 func TestACarrierBesideACalmNpcInfectsIt(t *testing.T) {

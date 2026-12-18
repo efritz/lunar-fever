@@ -149,6 +149,29 @@ func runAlarm(c *commandContext, args []string) string {
 	return fmt.Sprintf("reset %d alarms", world.ResetAlarms(c.World))
 }
 
+func runAnswer(c *commandContext, _ []string) string {
+	raised := false
+	for _, alarm := range c.World.Alarms() {
+		raised = raised || alarm.Raised
+	}
+
+	if !raised {
+		return "no alarm is raised"
+	}
+
+	scientist, ok := nearestScientist(c)
+	if !ok {
+		return "no scientist near the mouse"
+	}
+
+	tile, ok := npc.Answer(c.World, scientist)
+	if !ok {
+		return "that scientist cannot answer: it is fallen, infected, the body you hold, watching, answering already, on its way to raise an alarm, or cannot walk to one that is raised"
+	}
+
+	return fmt.Sprintf("answering the alarm at row %d, column %d", tile.Row, tile.Col)
+}
+
 func runControl(c *commandContext, _ []string) string {
 	scientist, ok := nearestScientist(c)
 	if !ok {

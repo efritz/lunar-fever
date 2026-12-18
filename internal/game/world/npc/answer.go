@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
@@ -231,4 +232,57 @@ func (s *npcMovementSystem) dropAnswer(npc entity.Entity, answer *world.AnswerCo
 
 	s.AnswerComponentManager.RemoveComponent(npc)
 	s.AlarmAnswered.Publish(world.AlarmAnsweredEvent{By: npc, Tile: answer.Tile, Cleared: false})
+}
+
+// Answer sends an npc to answer the raised alarm that is the shortest walk from it, whatever the
+// reach, as the console's answer does. It returns the alarm's tile, and false, sending nobody, if no
+// alarm is raised that it can walk to, or it may not answer (it is fallen, infected, held, watching,
+// answering already, or on its way to raise an alarm).
+func Answer(ctx *world.World, npc entity.Entity) (maps.Tile, bool) {
+	s := newMovementSystem(ctx)
+	if !s.mayAnswer(npc) {
+		return maps.Tile{}, false
+	}
+
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
+	if !ok {
+		return maps.Tile{}, false
+	}
+
+	path, ok := s.PathfindingComponentManager.GetComponent(npc)
+	if !ok {
+		return maps.Tile{}, false
+	}
+
+	position := physicsComponent.Body.Position
+	enter := s.entering(path, position)
+
+	var (
+		nearest world.Alarm
+		best    float32
+		found   bool
+	)
+
+	for _, alarm := range s.Alarms() {
+		if !alarm.Raised {
+			continue
+		}
+
+		waypoints, _, ok := s.Mesh().PlanWhere(position, alarm.Position, nil, enter)
+		if !ok {
+			continue
+		}
+
+		if length := walkLength(position, waypoints); !found || length < best {
+			nearest, best, found = alarm, length, true
+		}
+	}
+
+	if !found {
+		return maps.Tile{}, false
+	}
+
+	s.sendToAnswer(npc, nearest)
+
+	return nearest.Tile, true
 }
