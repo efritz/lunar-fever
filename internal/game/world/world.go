@@ -134,6 +134,7 @@ type World struct {
 	StrangeComponentManager     *component.TypedManager[*StrangeComponent, StrangeComponentType]
 	RobotComponentManager       *component.TypedManager[*RobotComponent, RobotComponentType]
 	IdentityComponentManager    *component.TypedManager[*IdentityComponent, IdentityComponentType]
+	AnswerComponentManager      *component.TypedManager[*AnswerComponent, AnswerComponentType]
 
 	PlayerCollection      *entity.Collection
 	ScientistCollection   *entity.Collection
@@ -284,6 +285,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		StrangeComponentManager:     component.NewTypedManager[*StrangeComponent](componentManager),
 		RobotComponentManager:       component.NewTypedManager[*RobotComponent](componentManager),
 		IdentityComponentManager:    component.NewTypedManager[*IdentityComponent](componentManager),
+		AnswerComponentManager:      component.NewTypedManager[*AnswerComponent](componentManager),
 
 		PlayerCollection:      entity.NewCollection(tag.NewEntityMatcher(tagManager, constants.TagPlayer), entityManager),
 		ScientistCollection:   entity.NewCollection(group.NewEntityMatcher(groupManager, constants.KindScientist), entityManager),

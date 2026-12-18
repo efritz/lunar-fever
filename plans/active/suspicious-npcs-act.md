@@ -49,7 +49,7 @@ flee, which a runner reuses), and the draft
   that applies, once per rousing; its comment says that a feature adding a reaction "(running, calling
   for help) adds a row of reactions, and nothing else". The one row today is `ReactionAlarm`, taken by
   `sawItItself` (a cause other than `CauseNone`), which tells the npc to raise the alarm nearest by walk
-  (`nearestAlarm`). `NpcReacted` (`world/reaction.go`) is announced with the reaction and its tile.
+  (`nearestAlarm`, which passes over a raised one). `NpcReacted` (`world/reaction.go`) is announced with the reaction and its tile.
 - **Running** is a signal of the controlled body only (`isRunning`): faster than `RunningSpeed` (0.3).
   An npc that runs is not a subject, so nothing sees an npc run today.
 - **Who infects** (`infection_system.go`): `isInfecting` is a signal; nothing keeps who was seen

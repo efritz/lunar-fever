@@ -154,8 +154,8 @@ everything that does not need a window, so it is tested without one:
   (`world.TerminalReading`). An npc that looks up changes nothing the player sees. An **alarm**
   offers `Raise alarm` alone, enabled for a scientist who is up while the alarm is not raised:
   `world.RaiseAlarm` sets `Alarm.Raised` and announces `AlarmRaised` once, and it stays raised until
-  `world.ResetAlarms` (the console's `alarm reset`). A raised alarm sounds a siren from its button until it is reset ([audio.md](./audio.md)); what
-  else the base does about it is not built; a wary npc raises one as a reaction ([world.md](./world.md#suspicion)). A role with a routine goes to the
+  `world.ResetAlarms` (the console's `alarm reset`). A raised alarm sounds a siren from its button until it is reset ([audio.md](./audio.md)); the
+  nearest npc by walk within reach is sent to it, and a wary npc raises one as a reaction ([world.md](./world.md#suspicion)). A role with a routine goes to the
   names of its stops, and one with none, the scientist's, goes anywhere. The line of the role of the body the player holds says
   which step of its loop it is at and which is next ("you are at stores, and then the bay"): the
   cursor of the held body goes on when the player has stood at the stop of its step for the dwell, and

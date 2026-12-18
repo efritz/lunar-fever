@@ -418,11 +418,26 @@ in the bays of the garage ([the default level](#the-default-level)).
   `Reaction` and the tile it goes to. The one row is **sound the alarm** (`ReactionAlarm`), taken by an npc
   that became wary of what it saw itself (a `Cause` that is not `CauseNone`): it is told (`npc.Tell`)
   to `Raise alarm` at the alarm that is the shortest walk from it, by the way it would plan
-  (`Mesh.PlanWhere`, through the doors it may go through), the first added of two as far, and in a base
-  with no alarm it can walk to it does nothing. The order breaks its routine, as any order that is not
+  (`Mesh.PlanWhere`, through the doors it may go through), the first added of two as far, passing over
+  an alarm that is raised (it is answered already, and raising it again does nothing), and in a base
+  with no alarm that is not raised it can walk to it does nothing. The order breaks its routine, as any order that is not
   the routine's, and a watcher keeps it while it watches and goes on with it once calm
   ([navigation.md](./navigation.md)). A watcher's backing away is an act against the body and no
   reaction.
+- **A raised alarm is answered** (`npc/answer.go`): the npc movement system hears `AlarmRaised` and
+  sends one npc to the alarm. Of the scientists that are up, not infected, not the body the player
+  holds, not watching, not answering already, not on their way to raise an alarm, and not the one that
+  raised it, those within `Tuning.Answer.Reach` (16 tiles) of the alarm in a straight line are asked
+  for their walk to it, as for the nearest alarm, and the one with the shortest walk no longer than
+  `Reach` answers, the first in the scientist collection of two as long; with none in reach, none does.
+  The answerer gets an `AnswerComponent` (the alarm's `Tile`, the `Phase`, walking or looking, and
+  the `RemainingMs` of it) and the middle of the alarm's tile as its target, which breaks its
+  routine and lets go what it was told to work at. It begins to look once it is within `ArriveReach`
+  (2 tiles) of the middle and slower than `StandingSpeed`, or its walk has ended anywhere (another
+  body on the tile), or it has walked for `GiveUpMs` (30 seconds). The answer is dropped, and the
+  component taken, if the answerer falls, is infected, is entered, begins to watch, is given another
+  target (the console's `send`), or the alarm is reset. The answerer goes to the alarm, and not to
+  where the raiser saw anything: the alarm is all the base knows.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
   npc movement system's ([navigation.md](./navigation.md)): it faces the body, and backs away from it while it is within `KeepAway`, so that a watcher is kept in reach of an infection only when it is cornered. `NpcAlerted` is
@@ -1338,6 +1353,16 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The nearest alarm is the shortest walk, not the nearest in a line.** An alarm behind a wall is as
   far as the way round it. It costs a plan to each alarm when an npc reacts, which is once for each
   time an npc is roused from calm.
+- **One npc answers a raised alarm, the nearest by walk within `Tuning.Answer.Reach`.** More than one
+  would bring a crowd to every alarm, which is a response of its own (reinforcements). The shortest
+  walk for the reason of the nearest alarm. It costs a plan for each scientist in reach once for each
+  raise, and nothing in an update otherwise.
+- **The answerer goes to the alarm, not to where the raiser saw the body.** A wary npc keeps no place
+  of what it saw, and an alarm that told where the body was would be the start of npcs knowing who is
+  infected.
+- **The walk to the nearest alarm passes over a raised one.** Raising a raised alarm does nothing, and
+  it is answered already: an npc that walked to one would spend its walk for nothing. With every alarm
+  in reach raised, a wary npc has none to walk to, as in a base with no alarm.
 - **A robot is an npc and not a scientist.** The npc group is what the movement and routine systems
   walk, so a robot is steered, kept clear of, and re-routed as an npc is, with nothing copied; the
   scientist group is what is infected, entered, counted, hurt, and suspicious, which a robot is not.

@@ -54,6 +54,9 @@ type Tuning struct {
 
 	// Robot is what a robot vacuum does (robot.go).
 	Robot RobotTuning
+
+	// Answer is how an npc answers a raised alarm (answer.go).
+	Answer AnswerTuning
 }
 
 // BodyTuning is the numbers of what a body does with the world and with another body: how far
@@ -97,7 +100,7 @@ func DefaultTuning() Tuning {
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
 		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(), Strangeness: DefaultStrangenessTuning(), Routines: DefaultRoutineTuning(),
-		Robot: DefaultRobotTuning(),
+		Robot: DefaultRobotTuning(), Answer: DefaultAnswerTuning(),
 	}
 }
 

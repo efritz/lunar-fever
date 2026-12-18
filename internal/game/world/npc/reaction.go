@@ -70,7 +70,9 @@ func soundTheAlarm(s *npcMovementSystem, npc entity.Entity) (world.Interactable,
 
 // nearestAlarm returns the alarm that is the shortest walk from an npc, by the way it would plan
 // there, through the doors it may go through: an alarm beyond a wall is as far as the way round it.
-// Of two as far, the one added first. It returns false if no alarm can be walked to.
+// Of two as far, the one added first. An alarm that is raised is passed over: it is answered already
+// (answer.go), and raising it again would do nothing. It returns false if no alarm that is not raised
+// can be walked to.
 func (s *npcMovementSystem) nearestAlarm(npc entity.Entity) (world.Alarm, bool) {
 	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
 	if !ok {
@@ -92,6 +94,10 @@ func (s *npcMovementSystem) nearestAlarm(npc entity.Entity) (world.Alarm, bool) 
 	)
 
 	for _, alarm := range s.Alarms() {
+		if alarm.Raised {
+			continue
+		}
+
 		waypoints, _, ok := s.Mesh().PlanWhere(position, alarm.Position, nil, enter)
 		if !ok {
 			continue

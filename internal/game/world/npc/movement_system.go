@@ -64,10 +64,12 @@ func NewMovementSystem(ctx *world.World) system.System {
 	return newMovementSystem(ctx)
 }
 
-// Init has the system take over the body that the player leaves.
+// Init has the system take over the body that the player leaves, have an npc that becomes wary
+// react, and send an npc to answer an alarm that is raised.
 func (s *npcMovementSystem) Init() {
 	s.EntityPossessed.Subscribe(s.onPossessed)
 	s.NpcWary.Subscribe(s.onWary)
+	s.AlarmRaised.Subscribe(s.onAlarmRaised)
 }
 
 // onPossessed sets the body the player left down as an npc with no order, standing where it was
@@ -77,6 +79,11 @@ func (s *npcMovementSystem) Init() {
 func (s *npcMovementSystem) onPossessed(e world.EntityPossessedEvent) {
 	if path, ok := s.PathfindingComponentManager.GetComponent(e.To); ok {
 		path.Reset()
+	}
+
+	// The body entered answers no alarm
+	if answer, ok := s.AnswerComponentManager.GetComponent(e.To); ok {
+		s.dropAnswer(e.To, answer, nil)
 	}
 
 	if path, ok := s.PathfindingComponentManager.GetComponent(e.From); ok {
@@ -106,6 +113,8 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			}
 		}
 	}
+
+	s.answers(elapsedMs)
 
 	askers := s.askers()
 	s.lanes.advance()
