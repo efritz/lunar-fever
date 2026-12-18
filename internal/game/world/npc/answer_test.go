@@ -189,3 +189,23 @@ func TestTheSameAnswererArrivesAtAnyLengthOfStep(t *testing.T) {
 		assert.InDelta(t, arrivals[1], arrivals[stepMs], 100, "arrived at %dms with steps of 1ms, at %dms with steps of %dms", arrivals[1], arrivals[stepMs], stepMs)
 	}
 }
+
+// With a player in the base, an answerer is wary all the way to the alarm, for the alarm, and does not
+// turn round to raise another.
+func TestAnAnswererIsWaryOnItsWayAndRaisesNoOtherAlarm(t *testing.T) {
+	scene, raiser := answerScene(t)
+	require.NoError(t, scene.World.AddAlarm(secondAlarm))
+	world.CreatePlayer(scene.World, maps.TileCenter(10, 9))
+	answerer := scene.AddNpc(maps.TileCenter(5, 9))
+
+	var reacted []world.NpcReactedEvent
+	scene.World.NpcReacted.Subscribe(func(e world.NpcReactedEvent) { reacted = append(reacted, e) })
+
+	require.True(t, world.RaiseAlarm(scene.World, raiser.Entity, answerAlarm))
+	scene.Run(2000)
+
+	_, ok := answering(scene, answerer)
+	require.True(t, ok)
+	assert.Equal(t, scene.World.Tuning.Suspicion.AnswerAt, world.Suspicion(scene.World, answerer.Entity))
+	assert.Empty(t, reacted)
+}

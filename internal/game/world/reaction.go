@@ -7,8 +7,9 @@ import (
 
 // NpcWaryEvent says that an npc has become wary of the body the player controls: its suspicion
 // reached Tuning.Suspicion.WaryAt from a level that had fallen to nothing. Cause is the signal that
-// raised it the most in the update that took it there, and CauseNone for a level that spread or the
-// console raised, which the npc saw nothing of itself.
+// raised it the most in the update that took it there, CauseAlarm for an answerer that was primed to
+// its floor (AnswerAt), and CauseNone for a level that spread or the console raised, which the npc saw
+// nothing of itself.
 type NpcWaryEvent struct {
 	Observer entity.Entity
 	Subject  entity.Entity

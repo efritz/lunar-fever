@@ -6,9 +6,9 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 )
 
-// Cause is what an npc saw that made it begin to watch: the signal that raised its suspicion the
-// most in the update that took it to WatchAt. A later feature asks which: the answer of an alarm to a
-// body that was seen infecting is not that of one that was seen running.
+// Cause is why an npc's suspicion rose: the signal that raised it the most in the update that took it
+// to WaryAt or WatchAt, or the floor that primed it. Whether a wary npc of a cause saw something itself,
+// and so may raise an alarm, is the npcs' table of reportable causes (npc/reaction.go).
 type Cause int
 
 const (
@@ -23,7 +23,24 @@ const (
 	CauseCharge
 	CauseInfecting
 	CauseOutOfPlace
+
+	// CauseAlarm is an npc primed by answering an alarm (AnswerAt): it was told that something is
+	// wrong, and saw nothing of it.
+	CauseAlarm
+
+	// causeEnd is one past the last cause, so that Causes lists every one.
+	causeEnd
 )
+
+// Causes returns every cause, in order.
+func Causes() []Cause {
+	causes := make([]Cause, 0, causeEnd)
+	for cause := CauseNone; cause < causeEnd; cause++ {
+		causes = append(causes, cause)
+	}
+
+	return causes
+}
 
 // NpcAlertedEvent says that an npc has begun to watch the body the player controls: its
 // suspicion reached Tuning.Suspicion.WatchAt, for the Cause. It is announced once for each time an
@@ -215,8 +232,16 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 
 		rise, cause := s.riseFor(observer)
 
+		// A level below the floor the npc has now is raised to it, before it sees anything
+		floor, floorCause := s.floorOf(observer)
+		primed := component.Level < floor
+		if primed {
+			component.Level = floor
+		}
+
 		// An npc does one thing in an update, the first that applies: it rises by what it sees the
-		// subject do, or it rises by spread from a watcher it sees, or it falls
+		// subject do, or it rises by spread from a watcher it sees, or it falls, no lower than its
+		// floor
 		cone := s.coneOf(component)
 		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, cone)
 		switch {
@@ -225,12 +250,37 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 		case !component.Watching && s.spreadTo(observer, component, cone, elapsedMs):
 			cause = CauseNone
 		default:
-			component.Level = max(component.Level-s.Tuning.Suspicion.FallPerSecond*elapsedMs, 0)
+			component.Level = max(component.Level-s.Tuning.Suspicion.FallPerSecond*elapsedMs, floor)
 			cause = CauseNone
+		}
+
+		// What primed it is why it rose, unless it saw something itself
+		if primed && cause == CauseNone {
+			cause = floorCause
 		}
 
 		s.watch(observer, component, subject, hasSubject, cause)
 	}
+}
+
+// floorOf returns the level, in thousandths of a point, below which an npc's suspicion does not fall
+// now, and the cause it is primed with when it is raised to it: the highest of the floors it has, and
+// none (0) for an npc with none. A floor holds the fall only. A feature that adds a kind of floor adds
+// a line here.
+func (s *suspicionSystem) floorOf(observer entity.Entity) (int64, Cause) {
+	var (
+		floor int64
+		cause = CauseNone
+	)
+
+	// An npc that answers an alarm is wary until its answer ends
+	if _, answering := s.AnswerComponentManager.GetComponent(observer); answering {
+		if level := s.Tuning.Suspicion.AnswerAt * thousandths; level > floor {
+			floor, cause = level, CauseAlarm
+		}
+	}
+
+	return floor, cause
 }
 
 // coneOf returns the half angle an npc sees in, by the level it has at the start of the update: the

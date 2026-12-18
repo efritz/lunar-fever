@@ -127,10 +127,12 @@ builds three things once, which the others extend and do not build again:
      watches rather than running off. A plan that adds a cause adds its entry, and a test of the set
      fails for a cause with none.
 
-   `AnswerAt` 200 (`WaryAt`), chosen. Tests in `suspicion_answer_test.go`: an answerer that sees
+   `AnswerAt` 200 (`WaryAt`), chosen, in `Tuning.Suspicion`. Tests in `suspicion_answer_test.go`: an answerer that sees
    nothing holds at 200 to the end of its answer and then falls; one that sees a run watches sooner
-   than a calm npc beside it that sees the same; an npc with two floors falls to the higher; an answerer
-   becomes wary with `CauseAlarm` and takes no reaction; every `Cause` has an entry in `reportable`.
+   than a calm npc beside it that sees the same; one above its floor falls to it and no lower (an npc
+   with two floors falls to the higher is the found body plan's test, with the second floor); an answerer
+   becomes wary with `CauseAlarm`; and in `npc/reaction_test.go`, one wary with `CauseAlarm` takes no
+   reaction, and every `Cause` (`world.Causes`) has an entry in `reportable`.
 3. **The look, and the all clear.** While it looks the answerer stands where it arrived for `LookMs`,
    its routine held off (`world.InterruptRoutine`), and sees all round: the suspicion system gives a
    looking answerer no cone (`World.Sees` with a half angle of a half turn), so which way it faces
@@ -189,7 +191,7 @@ builds three things once, which the others extend and do not build again:
 ## Progress
 
 - [x] 2026-12-17: Who answers, and the walk.
-- [ ] An answerer is wary.
+- [x] 2026-12-17: An answerer is wary.
 - [ ] The look, and the all clear.
 - [ ] The simulator and the console.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -230,6 +232,10 @@ builds three things once, which the others extend and do not build again:
 - 2026-12-17: An npc on its way to raise an alarm (told `Raise alarm`, still walking) is not sent to
   answer another: it saw something itself and has that to report, and sending it would undo its
   reaction. Every other order is let go when an npc is sent to answer (`Work` is cleared with it).
+- 2026-12-17: The floor raises a level at the start of the suspicion system's update, and not when
+  the answerer is sent: the suspicion system is what announces `NpcWary` with a cause, so an answerer
+  sent by the npc movement system shows the ring from the next update. An answerer that sees something
+  itself in the update it is raised to its floor is wary for what it saw, which is reportable.
 - 2026-12-17: Until milestone 3 an answerer that arrived looks with no end: its routine takes it back
   after `ResumeMs`, which is another target and drops the answer. Milestone 3 gives the look its length.
 - 2026-12-16: The answer is the same whatever the alarm was raised for. The `Cause` comment foresees an

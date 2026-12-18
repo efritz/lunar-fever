@@ -383,7 +383,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   none, and `world.Watching(ctx, e)` returns the body an npc watches, if it does.
 - The numbers are `Tuning.Suspicion` (`SuspicionTuning`): `WaryAt` (200 points, from which an npc
   shows a mark), `WatchAt` (800) and `CalmAt` (300), the level it begins to watch at and the one
-  it falls to before it goes on, `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
+  it falls to before it goes on, `AnswerAt` (200, the floor of an npc that answers an alarm), `SightReach` (5 tiles), `SightHalfAngle` (100 degrees), and `WarySightHalfAngle` (140 degrees, which an npc at or above `WaryAt` sees in),
   `RunningSpeed` (0.3 units per millisecond), and the rates in points per second,
   `RunningPerSecond` (200), `ChargePerSecond` (400), `InfectingPerSecond` (400), `OutOfPlacePerSecond` (150), and `FallPerSecond` (130), for a watcher `KeepAway` (2 tiles), `BackAwayFactor` (0.75 of a walk), and `BackAwayProbe` (32 units),, and for spread `SpreadReach` (4 tiles), `SpreadPerSecond` (100), `SpreadCap` (400), `CoworkerFactor` (2), and `CoworkerReach` (8 tiles).
 - **The suspicion system** (`suspicion_system.go`) runs after the infection system and before the
@@ -393,8 +393,17 @@ in the bays of the garage ([the default level](#the-default-level)).
   that is shown adds its rate. The scientist being infected is exempt from the last: it is being infected, and an npc that is infected is no observer from then on. Only if one is shown does each npc ask whether it sees the body
   (`World.Sees`, with `SightReach` and the cone: `SightHalfAngle`, or `WarySightHalfAngle` for an npc that began the update at or above `WaryAt`, since a wary npc is alert and looks around); a **witness** gains the sum of the
   rates in points per second times the milliseconds of the update, and an npc that is not a
-  witness, or sees nothing wrong, falls at `FallPerSecond`. An infected, fallen, or controlled
-  scientist keeps none. The levels are integers on the components, the scientists are walked in
+  witness, or sees nothing wrong, falls at `FallPerSecond`, no lower than its floor. An infected, fallen, or controlled
+  scientist keeps none.
+- **A floor is a level below which an npc's suspicion does not fall while it lasts** (`floorOf`, one
+  line for each kind of floor, the highest of those an npc has): `AnswerAt` while it answers an alarm.
+  A level below the floor is raised to it at the start of the update, before the npc sees anything, and
+  an npc that becomes wary by being raised to it is wary for the floor's cause (`CauseAlarm`), unless it
+  saw something itself in the same update. A floor holds the fall only: a witness still rises by the
+  signals and spread still raises it. So an answerer shows the ring and sees with
+  `WarySightHalfAngle` all the way to the alarm, and one that sees a run watches from 200 points
+  instead of nothing (three seconds of running instead of four). When the answer ends the floor goes,
+  and the level falls as any does. The levels are integers on the components, the scientists are walked in
   the order of the collection, and there is no random source, so the same updates give the same
   levels at any length of step. A world with no controlled body raises nothing, and levels fall.
 - **Suspicion spreads from a watcher to the npcs that see it.** An npc that is not watching does
@@ -412,11 +421,15 @@ in the bays of the garage ([the default level](#the-default-level)).
 - **An npc becomes wary** (`Wary` of the component) when its level reaches `WaryAt`, and stays so until
   the level has fallen to nothing, so that it is roused once from calm and not again each time the
   level crosses `WaryAt`. `NpcWary` is announced when it becomes wary, with the `Cause` as for
-  `NpcAlerted` (`CauseNone` for a level that spread or the console raised).
+  `NpcAlerted` (`CauseNone` for a level that spread or the console raised, `CauseAlarm` for an answerer
+  raised to its floor).
 - **A wary npc reacts** (`npc/reaction.go`): the npc movement system hears `NpcWary` and takes the
   first row of the table `reactions` that the npc takes, once, and announces `NpcReacted` with the
   `Reaction` and the tile it goes to. The one row is **sound the alarm** (`ReactionAlarm`), taken by an npc
-  that became wary of what it saw itself (a `Cause` that is not `CauseNone`): it is told (`npc.Tell`)
+  that became wary of what it saw itself (`sawItItself`, by the table `reportable`, which says for each
+  `Cause` whether a wary npc of it saw something itself: the causes of the signals do, and `CauseNone`
+  and `CauseAlarm` do not, so an answer never chains into another raise; a test fails for a cause with
+  no entry): it is told (`npc.Tell`)
   to `Raise alarm` at the alarm that is the shortest walk from it, by the way it would plan
   (`Mesh.PlanWhere`, through the doors it may go through), the first added of two as far, passing over
   an alarm that is raised (it is answered already, and raising it again does nothing), and in a base
@@ -1353,6 +1366,13 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The nearest alarm is the shortest walk, not the nearest in a line.** An alarm behind a wall is as
   far as the way round it. It costs a plan to each alarm when an npc reacts, which is once for each
   time an npc is roused from calm.
+- **An answer raises suspicion by priming and not by a rate.** An answerer is held at `AnswerAt`
+  while it answers, so it sees more and watches sooner, and it gains nothing of its own: an alarm says
+  that something is wrong, not what or who. Its cause is `CauseAlarm`, not `CauseNone`, so that
+  `NpcWary` says why, and `reportable` refuses it, so that answering never chains into another raise.
+- **Hearing the siren changes nobody else's suspicion.** Every npc within its thirty tiles growing
+  wary at every alarm would make the alarm the strongest signal there is and turn a false alarm into a
+  wary base.
 - **One npc answers a raised alarm, the nearest by walk within `Tuning.Answer.Reach`.** More than one
   would bring a crowd to every alarm, which is a response of its own (reinforcements). The shortest
   walk for the reason of the nearest alarm. It costs a plan for each scientist in reach once for each

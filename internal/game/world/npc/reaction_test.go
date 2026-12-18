@@ -92,3 +92,22 @@ func TestAWaryNpcWhoseEveryAlarmIsRaisedDoesNotReact(t *testing.T) {
 	assert.Empty(t, *reacted, "as in a base with no alarm")
 	assert.Nil(t, scene.npc.path.Target)
 }
+
+func TestAnAnswererWaryForTheAlarmDoesNotReact(t *testing.T) {
+	scene, reacted := reactionScene(t)
+	require.NoError(t, scene.ctx.AddAlarm(maps.Tile{Row: 12, Col: 9}))
+
+	becomesWary(scene, world.CauseAlarm)
+
+	assert.Empty(t, *reacted, "an alarm says that something is wrong, and it saw nothing itself")
+	assert.Nil(t, scene.npc.path.Target)
+}
+
+func TestEveryCauseSaysWhetherItIsReportable(t *testing.T) {
+	for _, cause := range world.Causes() {
+		_, ok := reportable[cause]
+		assert.True(t, ok, "cause %d has no entry in reportable", cause)
+	}
+
+	assert.Len(t, reportable, len(world.Causes()), "and no entry is of a cause that is not")
+}
