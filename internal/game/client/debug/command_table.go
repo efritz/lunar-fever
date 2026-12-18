@@ -40,6 +40,7 @@ func commandTable() []command {
 		{Name: "what", Usage: "what", Help: "what is at the mouse: the scientist, object, door, locker, terminal, alarm, or room", Run: runWhat},
 		{Name: "infect", Usage: "infect", Help: "infect the scientist at the mouse", Changes: true, Run: runInfect},
 		{Name: "suspect", Usage: "suspect <points>", Help: "set the suspicion of the scientist at the mouse, from 0 to 1000: it watches the body you hold from 800", Changes: true, Run: runSuspect},
+		{Name: "strange", Usage: "strange <points>", Help: "set the strangeness of the infected scientist at the mouse, from 0 to 1000: a host left alone is strange from 600", Changes: true, Run: runStrange},
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
 		{Name: "routine", Usage: "routine", Help: "where the routine of the scientist at the mouse is: its role, the step it is at and the next, and whether it is held off", Run: runRoutine},
 		{Name: "send", Usage: "send", Help: "send every npc, infected or not, to the mouse, as a click sends the infected ones", Changes: true, Run: runSend},

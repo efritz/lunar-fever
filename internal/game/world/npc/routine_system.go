@@ -39,9 +39,8 @@ func (s *routineSystem) Process(elapsedMs int64) {
 			continue
 		}
 
-		// An infected npc is the fever's, and keeps no human's loop: only the auto-pilot that it
-		// was given when the player left it
-		if s.Infected(e) && routine.Own == nil {
+		// An infected npc is the fever's, and keeps no human's loop
+		if s.Infected(e) {
 			continue
 		}
 

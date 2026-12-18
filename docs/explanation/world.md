@@ -460,16 +460,45 @@ in the bays of the garage ([the default level](#the-default-level)).
   ([client.md](./client.md)). A driver who dies is moved once the rover has let them out,
   in the update after at the latest. With no infected body up, the player stays where they
   fell, and the game is lost ([the objective](#the-objective)).
+- **`world.NextHost(ctx, from)` is the next of the player's hosts**: of the scientists the
+  player could move into (`CanPossess`), the one with the next entity id after `from`, wrapping
+  from the highest to the lowest, and false if there is none. The client's `q` key
+  (`controls/host_switch_system.go`) moves the player into it by `Possess`, wherever it is: with
+  two hosts the cycle is a toggle.
 - **Only infected bodies can be entered**, so the body that is left can be returned to only
   if it is infected: `level.Populate` infects the player, who is patient zero. `world.CreatePlayer` does not infect; a test that wants a
   player who can be gone back to infects it.
 - **The npc movement system takes the body that was left over where it stands**, with no
-  order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): the
-  first body was not made by `npc.Create` and has no pathfinding component until then. The
+  order, by subscribing to `EntityPossessed` in `Init` (`npc/movement_system.go`): its
+  pathfinding component is reset and keeps its behavior, so a body left stands where it was left
+  and does nothing until it is ordered. The first body was not made by `npc.Create` and has no
+  pathfinding component until then, and gets `BehaviorReroute` (the level places the player by a
+  position only). The
   body that is entered forgets its order. `npc.SendTo` sends whoever is an npc when it is
   called, which is never the controlled body; `npc.OrderTo`, which the click of the player calls, sends only the infected ones.
 - The objective counts scientists, so a switch changes none of it: the body that is left
   and the one that is entered are both counted ([the objective](#the-objective)).
+
+## Strangeness
+
+`internal/game/world/strange.go`, `strange_tuning.go`.
+
+- **A host keeps a strangeness, a number of its own**: `StrangeComponent.Level`, in thousandths of
+  a point from 0 to `StrangenessMax` (1000), added to every host by `world.Infect`. It is what the
+  host is, and not a level of the npcs: suspicion is what an npc makes of it. Nothing acts on it yet.
+- **`world.NewStrangenessSystem` runs after the suspicion system.** The host the player holds is
+  0. Every other that is up rises by `Tuning.Strangeness.DriftPerSecond` (10) and falls by the
+  largest attention it has: `InViewPerSecond` (20) while the held body sees it (`World.Sees` with
+  the suspicion tuning's `SightReach` and `SightHalfAngle`, the world's stand-in for the camera, which
+  it does not know), `NearPerSecond` (50) while it is within `NearReach` (3 tiles) of the held body.
+  A fallen host keeps what it had. Levels are integers, so the same updates give the same level at
+  any length of step: a host left alone reaches `StrangeAt` (600 points, `world.IsStrange`) in a
+  minute.
+- **A choice from the radial menu of a host falls it by `WorkedAt` (500) points at once**
+  (`world.WorkAtHost`, called by `Interact` once the action is done, so the cooldown keeps it to
+  one for each choice).
+- **The numbers are chosen, not tuned.** The console's `strange <points>` sets the level
+  ([client.md](./client.md#the-debug-overlay)), and `what` says it.
 
 ## Motes
 
@@ -855,11 +884,9 @@ only a schedule reads. A routine holds phases or stops and not both.
   until the npc has no target for `ResumeMs`. Either ends in a **reset**: the cursor goes to the head of
   the loop it is in, and not back to the step it left. A suspicion or an alarm that has an npc stop
   does so without the routine knowing. A click orders the infected only (`npc.OrderTo`).
-- **A body the player leaves keeps an auto-pilot**, a routine of its own (`RoutineComponent.Own`,
-  `world.GiveAutopilot`, given by the movement system when the player leaves it): a loop between the
-  tile it is on and up to three tiles of its room three tiles off, four seconds at each, so that it does
-  not stand where it was left. It is a placeholder, data like any routine, and the body that the player
-  enters gives it up (`TakeAutopilot`). An infected npc keeps no routine but this one.
+- **A body the player leaves stands where it was left**, and keeps no routine: the routine
+  system leaves every infected npc alone, and only an order moves it ([the controlled
+  body](#the-controlled-body)).
 - **The body the player holds is not walked** (it is not an npc), but its cursor goes on when the
   player has stood within `AtStopRadius` of the stop of its step for the dwell
   (`routineSystem.followHeld`), so that `Expectation` of it says what a person of its role would be
@@ -894,7 +921,7 @@ only a schedule reads. A routine holds phases or stops and not both.
   two as near, the lower id), and that a route of rooms reaches (`Partition.Route`), and is given a
   routine of its own of one stop on that tile ("next room"), which the routine system walks it to.
   **Once it is in the room it plans the sweep** (`world.Sweep`) from where it came in and keeps that
-  as its routine (`RoutineComponent.Own`, as the auto-pilot is). **The sweep is one snake over the
+  as its routine (`RoutineComponent.Own`). **The sweep is one snake over the
   tiles of the room** that no fixture covers: down the first lane, over to the next and back up it, and
   so on, the lanes being the columns of a room at least as wide as it is tall and the rows of one
   taller than it is wide, so that the snake steps along the long side. It begins at the corner of the
@@ -994,7 +1021,8 @@ so a system added there runs in both. In order:
 8. The controlled body infects the scientist that the player chose, once it has been kept in reach
    long enough ([above](#infecting-a-scientist)).
 9. Npcs that see the controlled body run, carry a charge, or infect grow suspicious, and begin or stop
-   watching it ([above](#suspicion)).
+   watching it ([above](#suspicion)). Then each host that the player has left grows strange or falls
+   back ([strangeness](#strangeness)).
 10. Each robot decides whether it flees, and picks the room it cleans next or plans the sweep of the
     room it has come into ([robots](#robots)). Npcs that keep a routine are sent to the stop of their step, and the body the
     player holds goes on to its next ([routines](#routines)).
@@ -1247,10 +1275,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   at, which for the body the player holds is the step they have stood at the stop of.
 - **A routine is data of a role, and the cursor is on the body.** What an npc holds is where it is in
   the loop, and the routine is found by role, so that the terminal's "where does this role go" cannot
-  disagree with what the npcs of that role do. Chosen over a routine on each npc. A body that is left
-  has a routine of its own (`Own`), found before that of its role, so that what a body does by itself is
+  disagree with what the npcs of that role do. Chosen over a routine on each npc. A body may keep a routine of its own
+  (`Own`, a robot's sweep), found before that of its role, so that what a body does by itself is
   a change of data. **An infected npc keeps no human's routine**: it is the fever's, which the click
-  orders, and the auto-pilot is what it does with no order.
+  orders, and it stands where it is with no order.
 - **The held body's cursor goes on by standing at the stop, not by doing the step.** The routine
   system cannot know that the player did the work of a stop, and reading every action would tie it to
   the interaction system. Standing at the stop for the dwell is what a person watching would see; a
@@ -1317,7 +1345,7 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   scientist with a flag, which every rule of the scientists would have to ask. It costs that what
   walks the npc group (the console's `send`, the npc badges, the ring of suspicion) meets robots too.
 - **A robot cleans by keeping a routine of its own.** The sweep of a room is data, a routine of stops
-  given as `RoutineComponent.Own` as the auto-pilot is, so the routine system sends, retries, and gives
+  given as `RoutineComponent.Own`, so the routine system sends, retries, and gives
   up its stops, and the movement system re-routes it when it is blocked. What is the robot's own is
   only the plan of the sweep, the choice of the next room, and that its path goes through its stops
   (`PathfindingComponent.Through`).
@@ -1366,3 +1394,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   owner, 2026-12-11). A robot that stirred the motes as a body does pushed what lay before it out of
   its reach, so it is left out of the bodies that stir them. It costs one search of the grid for each
   robot in an update, over the few tiles its reach touches.
+- **`q` cycles through the hosts in the order of their ids, and there is no list to choose
+  from.** Two bodies are played before anything more is wanted, and with two a cycle is a toggle.
+  Chosen over a key for each host and a click on a host, which are for a larger group.
+- **Strangeness is a number apart from suspicion, and attention to it is measured from the
+  held body.** The world runs without a window, so "in the player's view" is what the held body sees
+  (`World.Sees`), and the camera follows the held body, so the two are near enough. It costs that a
+  host the camera shows but the held body does not see is not attended to.

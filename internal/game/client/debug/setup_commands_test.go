@@ -364,3 +364,23 @@ func TestSmashWrecksTheRobotAtTheMouse(t *testing.T) {
 	assert.True(t, c.World.Wrecked(robot))
 	assert.Equal(t, "that robot is a wreck already", say(t, c, "smash"))
 }
+
+func TestStrangeSetsTheStrangenessOfTheHostAtTheMouse(t *testing.T) {
+	c := cheating(t, 200, 40)
+	host := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}, Infected: true})
+
+	assert.Equal(t, "strangeness 400", say(t, c, "strange 400"))
+	assert.Equal(t, int64(400), world.Strangeness(c.World, host))
+	assert.Contains(t, say(t, c, "what"), "strangeness 400")
+	assert.Equal(t, "strangeness 1000", say(t, c, "strange 5000"))
+	assert.Contains(t, say(t, c, "what"), "strange, strangeness 1000")
+	assert.Contains(t, say(t, c, "strange"), "takes the points")
+	assert.Contains(t, say(t, c, "strange lots"), "takes the points")
+}
+
+func TestStrangeIsRefusedForAnUninfectedScientist(t *testing.T) {
+	c := cheating(t, 200, 40)
+	npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 40}})
+
+	assert.Contains(t, say(t, c, "strange 400"), "no host")
+}

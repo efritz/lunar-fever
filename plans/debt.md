@@ -92,7 +92,6 @@ What the suspicion MVP leaves open. The topic document is
   not looked at in the running game, and the scientist is the thing it opens on only when it is
   the nearest in reach, so one beside a door, a locker, or a rover can shadow it.
 
-- A body the player leaves walks a placeholder auto-pilot (a loop between its tile and up to three tiles of its room, `world.Autopilot`), and what an infected host should do by itself is the owner's to say (the owner, 2026-12-09). A draft plan: [hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md).
 - A robot vacuum ([explanation/world.md](../docs/explanation/world.md#robots)) is set dressing: it raises no
   alarm and spreads no suspicion of the player to the humans (the owner, 2026-12-11). Its sprite and
   that of its wreck are placeholders, and it makes no sound, hurt or wrecked.
@@ -108,9 +107,9 @@ What the suspicion MVP leaves open. The topic document is
   the fade and the streak in `effects/dust.go`) are the client's, and have no file or console.
 - The ring around a body the player can switch to, and the green of the patient item in the
   editor, are placeholders in no art style
-  ([explanation/client.md](../docs/explanation/client.md#drawing)). A body that the player
-  leaves is an npc with the behavior `BehaviorReroute` whatever it was, which a draft plan fixes
-  ([hosts-the-player-is-not-holding.md](./active/hosts-the-player-is-not-holding.md)).
+  ([explanation/client.md](../docs/explanation/client.md#drawing)). The player's first body,
+  once left, is an npc with the behavior `BehaviorReroute`, since the level places the player by a
+  position alone and names no behavior for it.
 - The test that holds the controls table to the keys the game reads sees `glfw.Key` names in
   a fixed list of source files, and no mouse button or wheel: a new system file in another
   package, or a new click, is not caught until it is added to the test and the table by hand.

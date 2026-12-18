@@ -131,6 +131,7 @@ type World struct {
 	InfectedComponentManager    *component.TypedManager[*InfectedComponent, InfectedComponentType]
 	RoutineComponentManager     *component.TypedManager[*RoutineComponent, RoutineComponentType]
 	SuspicionComponentManager   *component.TypedManager[*SuspicionComponent, SuspicionComponentType]
+	StrangeComponentManager     *component.TypedManager[*StrangeComponent, StrangeComponentType]
 	RobotComponentManager       *component.TypedManager[*RobotComponent, RobotComponentType]
 	IdentityComponentManager    *component.TypedManager[*IdentityComponent, IdentityComponentType]
 
@@ -280,6 +281,7 @@ func New(tileMap *maps.TileMap, base *navmesh.Base, opts ...Option) *World {
 		InfectedComponentManager:    component.NewTypedManager[*InfectedComponent](componentManager),
 		RoutineComponentManager:     component.NewTypedManager[*RoutineComponent](componentManager),
 		SuspicionComponentManager:   component.NewTypedManager[*SuspicionComponent](componentManager),
+		StrangeComponentManager:     component.NewTypedManager[*StrangeComponent](componentManager),
 		RobotComponentManager:       component.NewTypedManager[*RobotComponent](componentManager),
 		IdentityComponentManager:    component.NewTypedManager[*IdentityComponent](componentManager),
 

@@ -209,7 +209,7 @@ func TestANestedScheduleFollowsTheClockAtEveryLevel(t *testing.T) {
 	assert.Equal(t, []int{0, 0}, component.Cursor, "round again, in the first of the first")
 }
 
-func TestABodyThePlayerLeavesKeepsAnAutopilotAndTheOneItEntersKeepsNone(t *testing.T) {
+func TestABodyThePlayerLeavesStandsWhereItWasLeft(t *testing.T) {
 	scene := worldtest.NewTestMapScene()
 	ctx := scene.World
 
@@ -220,27 +220,19 @@ func TestABodyThePlayerLeavesKeepsAnAutopilotAndTheOneItEntersKeepsNone(t *testi
 
 	require.True(t, world.Possess(ctx, player, other.Entity))
 
-	left, ok := ctx.RoutineComponentManager.GetComponent(player)
-	require.True(t, ok, "the body that was left has a routine of its own")
-	require.NotNil(t, left.Own)
-	assert.Greater(t, len(left.Own.Steps), 1)
-
-	start := ctx.PhysicsComponentManager
-	body, _ := start.GetComponent(player)
+	body, _ := ctx.PhysicsComponentManager.GetComponent(player)
 	from := body.Body.Position
 
 	scene.Run(30_000)
-	assert.Greater(t, left.Taken, int64(2), "it goes round, and does not stand where it was left")
-	assert.NotEqual(t, from, body.Body.Position)
+	assert.Equal(t, from, body.Body.Position, "it stands where it was left")
 
-	if entered, ok := ctx.RoutineComponentManager.GetComponent(other.Entity); ok {
-		assert.Nil(t, entered.Own, "the body the player holds keeps no autopilot")
+	if left, ok := ctx.RoutineComponentManager.GetComponent(player); ok {
+		assert.Nil(t, left.Own, "and has no routine of its own")
+		assert.Zero(t, left.Taken, "and has taken no step of one")
 	}
 
-	// Taking the body again ends it
 	require.True(t, world.Possess(ctx, other.Entity, player))
-	assert.Nil(t, left.Own)
-	_, ok = world.Expectation(ctx, player)
+	_, ok := world.Expectation(ctx, player)
 	assert.False(t, ok)
 }
 

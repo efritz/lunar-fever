@@ -46,6 +46,9 @@ type Tuning struct {
 	// Suspicion is what makes an npc suspect a body, and watch it (suspicion.go).
 	Suspicion SuspicionTuning
 
+	// Strangeness is how a host that the player has left grows strange (strange.go).
+	Strangeness StrangenessTuning
+
 	// Routines is how an npc keeps its routine (routine.go).
 	Routines RoutineTuning
 
@@ -93,7 +96,7 @@ func DefaultTuning() Tuning {
 		Charge:   DefaultChargeTuning(),
 		Steering: DefaultSteeringTuning(), Avoidance: DefaultAvoidanceTuning(), Patience: DefaultPatienceTuning(),
 		Lanes: DefaultLanesTuning(), StepAside: DefaultStepAsideTuning(), Destinations: DefaultDestinationsTuning(),
-		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(), Routines: DefaultRoutineTuning(),
+		RoverDoor: DefaultRoverDoorTuning(), Suit: DefaultSuitTuning(), Suspicion: DefaultSuspicionTuning(), Strangeness: DefaultStrangenessTuning(), Routines: DefaultRoutineTuning(),
 		Robot: DefaultRobotTuning(),
 	}
 }

@@ -1,6 +1,6 @@
 # Hosts the player is not holding: switched between at a key, stood where left, and stranger the longer they are
 
-**A draft, written ahead at the owner's request (2026-12-16), and not started.** It is read
+**A draft, written ahead at the owner's request (2026-12-16); milestones 1, 2, and 4 are built.** It is read
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `3bcab9f`. What a host does by itself when left is decided (below, under
 Decisions): it stays, and resuming its duties is a later option.
@@ -45,11 +45,9 @@ Read [world.md](../../docs/explanation/world.md) at *The controlled body*, *Susp
   `possession_system.go`). `EntityPossessed` is announced; the camera, the menu, and the npc movement
   system follow it.
 - **The body left behind** (`npc/movement_system.go`, `onPossessed`). It joins the npcs; its
-  pathfinding component is reset, or made with `BehaviorReroute` if it had none (the player's first
-  body), and it is given the **auto-pilot** (`world.GiveAutopilot`, `routine.go`): a loop between its
-  tile and up to three tiles of its room three tiles off, `autopilotDwellMs` (4000) at each, kept as
-  `RoutineComponent.Own`. The body entered gives it up (`TakeAutopilot`). Robots keep their sweep as
-  `Own` too, so `Own` stays; the auto-pilot is the placeholder the owner left open (2026-12-09).
+  pathfinding component is reset and keeps its behavior, or is made with `BehaviorReroute` if it had
+  none (the player's first body), and it stands where it was left. The auto-pilot that it was once
+  given is deleted. Robots keep their sweep as `RoutineComponent.Own`.
 - **What the client shows**: a ring around every host other than the held one
   (`render/switch_marker_render_system.go`), and a click orders the infected npcs
   (`controls/npc_command_system.go`, `npc.OrderTo`) while the `cheats` display is up. `q` and `r` are
@@ -71,8 +69,7 @@ that grows without attention and falls with it; a host is **strange** from `Stra
    only while no panel or console holds the keys), and the controls table and
    [controls.md](../../docs/reference/controls.md) gain the line. The body left **stands where it was
    left**: `onPossessed` no longer gives the auto-pilot, and the left body keeps the behavior it had as
-   an npc (the pathfinding component it had is reset and kept, and the first body is made with the
-   behavior of the level's spawn for it rather than `BehaviorReroute`). It still obeys a click, and the
+   an npc (the pathfinding component it had is reset and kept, and the first body is made with `BehaviorReroute`, the level having no spawn behavior for the player). It still obeys a click, and the
    routine system leaves it alone as it leaves every infected npc. `GiveAutopilot` stays, unused by the
    switch, until milestone 4 decides it. Tests in `possession_test.go` and
    `npc/possession_test.go`: `NextHost` wraps and skips a fallen or uninfected body; two hosts far
@@ -169,10 +166,10 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 
 ## Progress
 
-- [ ] Switch at a key, and the left body stands.
-- [ ] A left host keeps its strangeness.
+- [x] 2026-12-17: Switch at a key, and the left body stands.
+- [x] 2026-12-17: A left host keeps its strangeness.
 - [ ] A strange host drifts, and is noticed.
-- [ ] A left host stays, and the auto-pilot is gone.
+- [x] 2026-12-17: A left host stays, and the auto-pilot is gone.
 - [ ] Resume duties, an option the player gives a host.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -207,8 +204,9 @@ that grows without attention and falls with it; a host is **strange** from `Stra
 
 ## Discoveries
 
-None yet. To check before milestone 1: whether `level.Populate` gives the player's first body a spawn
-behavior to keep, or the level must say one. To check before milestone 3: whether `npc/watch.go` and the
+Milestone 1: `level.Populate` places the player by a position alone (`Level.Player`), so the level has no
+behavior to keep for the first body, and it is made with `BehaviorReroute` when first left; a level that
+wants another says it in a later change. To check before milestone 3: whether `npc/watch.go` and the
 avoidance treat a watcher's `Subject` that is not the player as they treat the player (they read the
 entity, so it appears they do).
 

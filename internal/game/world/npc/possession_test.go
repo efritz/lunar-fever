@@ -37,3 +37,32 @@ func TestTheBodyThePlayerLeavesIsAnNpcWithNoOrder(t *testing.T) {
 	assert.Equal(t, v(300, 300), *left.Target)
 	assert.Nil(t, other.path.Target, "the player's body is not sent")
 }
+
+// A body the player leaves stands where it was left, with no order, and keeps the behavior it had.
+func TestTheBodyThePlayerLeavesStandsAndKeepsItsBehavior(t *testing.T) {
+	scene, system := testMovementSystem(t)
+	system.Init()
+	ctx := scene.ctx
+
+	player := world.CreatePlayer(ctx, v(200, 200))
+	require.True(t, world.Infect(ctx, player))
+	other := scene.npc
+	other.path.Behavior = BehaviorHold
+	require.True(t, world.Infect(ctx, other.entity))
+
+	// A body the level made with a behavior is left with it, and the first body is a reroute
+	require.True(t, world.Possess(ctx, player, other.entity))
+	first, _ := NewComponents(ctx).GetComponent(player)
+	assert.Equal(t, BehaviorReroute, first.Behavior)
+
+	require.True(t, world.Possess(ctx, other.entity, player))
+	assert.Equal(t, BehaviorHold, other.path.Behavior, "the body left keeps the behavior it had")
+	assert.Nil(t, other.path.Target)
+
+	body, _ := ctx.PhysicsComponentManager.GetComponent(other.entity)
+	at := body.Body.Position
+	for range 625 {
+		system.Process(16)
+	}
+	assert.Equal(t, at, body.Body.Position, "it stands still for ten seconds")
+}

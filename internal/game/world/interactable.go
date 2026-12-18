@@ -877,6 +877,10 @@ func interact(ctx *World, scientist entity.Entity, target Interactable, action A
 		interactionComponent.Interacting = true
 		interactionComponent.CooldownTimer = ctx.Tuning.Body.InteractionCooldownMs
 
+		if target.Kind == InteractableInfected {
+			WorkAtHost(ctx, target.Entity)
+		}
+
 		return true
 	}
 

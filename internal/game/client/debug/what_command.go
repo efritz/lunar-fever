@@ -113,6 +113,14 @@ func describeScientist(w *world.World, scientist entity.Entity) string {
 		facts = append(facts, "infected")
 	}
 
+	if w.Infected(scientist) && !w.TagManager.HasTag(scientist, constants.TagPlayer) && w.StrangeComponentManager.HasComponent(scientist) {
+		if world.IsStrange(w, scientist) {
+			facts = append(facts, fmt.Sprintf("strange, strangeness %d", world.Strangeness(w, scientist)))
+		} else {
+			facts = append(facts, fmt.Sprintf("strangeness %d", world.Strangeness(w, scientist)))
+		}
+	}
+
 	if w.SuspicionComponentManager.HasComponent(scientist) && !w.Infected(scientist) {
 		if _, watching := world.Watching(w, scientist); watching {
 			facts = append(facts, fmt.Sprintf("watching you, suspicion %d", world.Suspicion(w, scientist)))
