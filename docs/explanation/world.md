@@ -447,9 +447,15 @@ in the bays of the garage ([the default level](#the-default-level)).
   the `RemainingMs` of it) and the middle of the alarm's tile as its target, which breaks its
   routine and lets go what it was told to work at. It begins to look once it is within `ArriveReach`
   (2 tiles) of the middle and slower than `StandingSpeed`, or its walk has ended anywhere (another
-  body on the tile), or it has walked for `GiveUpMs` (30 seconds). The answer is dropped, and the
-  component taken, if the answerer falls, is infected, is entered, begins to watch, is given another
-  target (the console's `send`), or the alarm is reset. The answerer goes to the alarm, and not to
+  body on the tile), or it has walked for `GiveUpMs` (30 seconds). It then **looks** for `LookMs` (8
+  seconds): it stands where it arrived, its routine held off (`world.InterruptRoutine`), and sees all
+  round (the suspicion system gives a looking answerer a half angle of a half turn, `coneOf`), and it
+  turns in place at `LookTurnPerSecond` (a quarter turn a second), which is for show. At the end of the
+  look it **clears** the alarm: `world.ResetAlarm` puts it back, so the siren stops, and
+  `AlarmAnswered` is announced with `Cleared`, and its routine resets as after any order. The answer is
+  **dropped**, the component taken, and `AlarmAnswered` announced not cleared, if the answerer falls, is
+  infected, is entered, begins to watch (so one that sees the body do something wrong during its look
+  leaves the alarm ringing), is given another target (the console's `send`), or the alarm is reset. The answerer goes to the alarm, and not to
   where the raiser saw anything: the alarm is all the base knows.
 - **An npc watches** (`Watching` of the component) when its level reaches `WatchAt`, with the
   controlled body as its `Subject`, and goes on until it falls to `CalmAt`; what it does is the
@@ -1380,6 +1386,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
 - **The answerer goes to the alarm, not to where the raiser saw the body.** A wary npc keeps no place
   of what it saw, and an alarm that told where the body was would be the start of npcs knowing who is
   infected.
+- **An answerer that sees nothing clears the alarm**, which is how an alarm calms. Without it a raised
+  alarm rings until the console resets it, and the base has a siren it ignores. It costs that a player
+  who hides through the look silences the alarm, which is the reward for hiding; a player's own raise
+  is answered as any other, and so draws an answerer off as a decoy.
 - **The walk to the nearest alarm passes over a raised one.** Raising a raised alarm does nothing, and
   it is answered already: an npc that walked to one would spend its walk for nothing. With every alarm
   in reach raised, a wary npc has none to walk to, as in a base with no alarm.

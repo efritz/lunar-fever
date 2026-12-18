@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -208,4 +209,107 @@ func TestAnAnswererIsWaryOnItsWayAndRaisesNoOtherAlarm(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, scene.World.Tuning.Suspicion.AnswerAt, world.Suspicion(scene.World, answerer.Entity))
 	assert.Empty(t, reacted)
+}
+
+// runUntilLooking updates a scene until an answerer has begun to look, and returns how long that took.
+func runUntilLooking(t *testing.T, scene *worldtest.Scene, answerer *worldtest.Actor) int64 {
+	t.Helper()
+
+	for elapsedMs := int64(0); elapsedMs < 20_000; elapsedMs += constants.StepMs {
+		scene.Systems.Process(constants.StepMs)
+		if answer, ok := answering(scene, answerer); ok && answer.Phase == world.AnswerLooking {
+			return elapsedMs + constants.StepMs
+		}
+	}
+
+	require.Fail(t, "the answerer never began to look")
+	return 0
+}
+
+func answeredEvents(scene *worldtest.Scene) *[]world.AlarmAnsweredEvent {
+	var answered []world.AlarmAnsweredEvent
+	scene.World.AlarmAnswered.Subscribe(func(e world.AlarmAnsweredEvent) { answered = append(answered, e) })
+	return &answered
+}
+
+func raised(scene *worldtest.Scene, tile maps.Tile) bool {
+	alarm, ok := scene.World.AlarmOn(tile)
+	return ok && alarm.Raised
+}
+
+func TestAnAnswererThatSeesNothingClearsTheAlarmAtTheEndOfItsLook(t *testing.T) {
+	scene, raiser := answerScene(t)
+	world.CreatePlayer(scene.World, maps.TileCenter(12, 8))
+	answerer := scene.AddNpc(maps.TileCenter(5, 9))
+	answered := answeredEvents(scene)
+
+	require.True(t, world.RaiseAlarm(scene.World, raiser.Entity, answerAlarm))
+	runUntilLooking(t, scene, answerer)
+	facingAtArrival := answerer.Body().Orient
+
+	lookMs := scene.World.Tuning.Answer.LookMs
+	scene.Run(lookMs - 2*constants.StepMs)
+	assert.True(t, raised(scene, answerAlarm), "still looking")
+	assert.Empty(t, *answered)
+	assert.NotEqual(t, facingAtArrival, answerer.Body().Orient, "it turns in place as it looks")
+	assert.Less(t, answerer.Body().LinearVelocity.Len(), float32(world.StandingSpeed), "and stands")
+
+	scene.Run(2 * constants.StepMs)
+	assert.False(t, raised(scene, answerAlarm), "it saw nothing, and put the alarm back")
+	require.Len(t, *answered, 1)
+	assert.Equal(t, world.AlarmAnsweredEvent{By: answerer.Entity, Tile: answerAlarm, Cleared: true}, (*answered)[0])
+	_, ok := answering(scene, answerer)
+	assert.False(t, ok)
+}
+
+// The player runs back and forth in room B once the answerer has begun to look, behind it as often as
+// in front of it: it sees all round, watches before its look ends, and the alarm keeps ringing.
+func TestAnAnswererThatSeesARunDuringItsLookWatchesAndLeavesTheAlarmRaised(t *testing.T) {
+	scene, raiser := answerScene(t)
+	player := world.CreatePlayer(scene.World, maps.TileCenter(4, 10))
+	playerBody, ok := scene.World.PhysicsComponentManager.GetComponent(player)
+	require.True(t, ok)
+	answerer := scene.AddNpc(maps.TileCenter(5, 9))
+	answered := answeredEvents(scene)
+
+	require.True(t, world.RaiseAlarm(scene.World, raiser.Entity, answerAlarm))
+	runUntilLooking(t, scene, answerer)
+
+	watchedMs := int64(-1)
+	speed := float32(0.4)
+	for elapsedMs := int64(0); elapsedMs < scene.World.Tuning.Answer.LookMs; elapsedMs += constants.StepMs {
+		if x := playerBody.Body.Position.X; x > maps.TileCenter(4, 10).X {
+			speed = -0.4
+		} else if x < maps.TileCenter(4, 7).X {
+			speed = 0.4
+		}
+		playerBody.Body.LinearVelocity = worldtest.V(speed, 0)
+
+		scene.Systems.Process(constants.StepMs)
+		if _, watching := world.Watching(scene.World, answerer.Entity); watching && watchedMs < 0 {
+			watchedMs = elapsedMs
+		}
+	}
+
+	require.Positive(t, watchedMs, "it watches during its look")
+	assert.True(t, raised(scene, answerAlarm), "and the alarm keeps ringing")
+	require.Len(t, *answered, 1)
+	assert.Equal(t, world.AlarmAnsweredEvent{By: answerer.Entity, Tile: answerAlarm, Cleared: false}, (*answered)[0])
+}
+
+func TestAnAlarmResetByTheConsoleDropsTheAnswer(t *testing.T) {
+	scene, raiser := answerScene(t)
+	answerer := scene.AddNpc(maps.TileCenter(5, 9))
+	answered := answeredEvents(scene)
+
+	require.True(t, world.RaiseAlarm(scene.World, raiser.Entity, answerAlarm))
+	runUntilLooking(t, scene, answerer)
+
+	require.Equal(t, 1, world.ResetAlarms(scene.World))
+	scene.Run(constants.StepMs)
+
+	_, ok := answering(scene, answerer)
+	assert.False(t, ok)
+	require.Len(t, *answered, 1)
+	assert.False(t, (*answered)[0].Cleared)
 }

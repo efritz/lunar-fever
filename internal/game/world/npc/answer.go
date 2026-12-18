@@ -1,8 +1,11 @@
 package npc
 
 import (
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
 // onAlarmRaised sends one npc to answer an alarm that has been raised: of the scientists that may
@@ -117,8 +120,11 @@ func (s *npcMovementSystem) answers(elapsedMs int64) {
 			continue
 		}
 
-		if answer.Phase == world.AnswerWalking {
+		switch answer.Phase {
+		case world.AnswerWalking:
 			s.walkToAnswer(npc, answer, path, elapsedMs)
+		case world.AnswerLooking:
+			s.lookAtAlarm(npc, answer, elapsedMs)
 		}
 	}
 }
@@ -169,15 +175,60 @@ func (s *npcMovementSystem) walkToAnswer(npc entity.Entity, answer *world.Answer
 	}
 
 	path.Target = nil
-	answer.Phase, answer.RemainingMs = world.AnswerLooking, 0
+	answer.Phase, answer.RemainingMs = world.AnswerLooking, s.Tuning.Answer.LookMs
+	world.InterruptRoutine(s.World, npc, s.Tuning.Answer.LookMs)
 }
 
-// dropAnswer ends an answer that was broken: the component is taken, and the walk to the alarm, if it
-// is still the npc's, is let go.
+// lookAtAlarm counts down the look of an answerer, which sees all round while it looks (the suspicion
+// system's cone), and at the end of it clears the alarm: it is put back (world.ResetAlarm), so that the
+// siren stops, and the answer is announced cleared. One that began to watch during the look was dropped
+// before this, and leaves the alarm raised. Its routine, held off for the look, resets as after any
+// order.
+func (s *npcMovementSystem) lookAtAlarm(npc entity.Entity, answer *world.AnswerComponent, elapsedMs int64) {
+	answer.RemainingMs -= elapsedMs
+	if answer.RemainingMs > 0 {
+		return
+	}
+
+	world.ResetAlarm(s.World, answer.Tile)
+	s.AnswerComponentManager.RemoveComponent(npc)
+	s.AlarmAnswered.Publish(world.AlarmAnsweredEvent{By: npc, Tile: answer.Tile, Cleared: true})
+}
+
+// look takes an answerer that is looking through an update: it stands where it arrived and turns in
+// place at Tuning.Answer.LookTurnPerSecond, which is for show, since it sees all round. As a watcher,
+// it does not step aside for another body that asks it to.
+func (s *npcMovementSystem) look(body *physics.Body, path *PathfindingComponent, elapsedMs int64) {
+	path.Waypoints = nil
+	path.BlockedMs = 0
+
+	if s.Swept(body.Position) {
+		walking.BrakeBody(body, elapsedMs)
+	} else {
+		body.LinearVelocity = math.Vector{X: 0, Y: 0}
+	}
+
+	turn := s.Tuning.Answer.LookTurnPerSecond * float32(elapsedMs) / 1000
+	body.SetOrient(math.NormalizeAngle(body.Orient + turn))
+}
+
+// looking returns true for an answerer that is looking at its alarm.
+func (s *npcMovementSystem) looking(npc entity.Entity) bool {
+	answer, ok := s.AnswerComponentManager.GetComponent(npc)
+	return ok && answer.Phase == world.AnswerLooking
+}
+
+// dropAnswer ends an answer that was broken, and announces it not cleared: the component is taken, the
+// walk to the alarm, if it is still the npc's, is let go, and a routine held off for the look goes on.
 func (s *npcMovementSystem) dropAnswer(npc entity.Entity, answer *world.AnswerComponent, path *PathfindingComponent) {
 	if path != nil && path.Target == &answer.Target {
 		path.Target = nil
 	}
 
+	if answer.Phase == world.AnswerLooking {
+		world.ResumeRoutine(s.World, npc)
+	}
+
 	s.AnswerComponentManager.RemoveComponent(npc)
+	s.AlarmAnswered.Publish(world.AlarmAnsweredEvent{By: npc, Tile: answer.Tile, Cleared: false})
 }

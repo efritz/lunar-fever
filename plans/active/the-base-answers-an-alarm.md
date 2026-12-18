@@ -192,7 +192,7 @@ builds three things once, which the others extend and do not build again:
 
 - [x] 2026-12-17: Who answers, and the walk.
 - [x] 2026-12-17: An answerer is wary.
-- [ ] The look, and the all clear.
+- [x] 2026-12-17: The look, and the all clear.
 - [ ] The simulator and the console.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -236,8 +236,12 @@ builds three things once, which the others extend and do not build again:
   the answerer is sent: the suspicion system is what announces `NpcWary` with a cause, so an answerer
   sent by the npc movement system shows the ring from the next update. An answerer that sees something
   itself in the update it is raised to its floor is wary for what it saw, which is reportable.
-- 2026-12-17: Until milestone 3 an answerer that arrived looks with no end: its routine takes it back
-  after `ResumeMs`, which is another target and drops the answer. Milestone 3 gives the look its length.
+- 2026-12-17: `AlarmAnswered` is announced for every answer that ends, `Cleared` false for one that was
+  dropped, and not only for one that cleared: the simulator's record of an answer (milestone 4) reads
+  the update it ended in from it.
+- 2026-12-17: A look that is dropped ends the hold on the routine at once (`world.ResumeRoutine`), so an
+  answerer that was sent elsewhere or watched goes on as after any order and not after the rest of the
+  look.
 - 2026-12-16: The answer is the same whatever the alarm was raised for. The `Cause` comment foresees an
   answer that differs for an infection seen and a run seen; the alarm does not carry the cause, and
   making it do so is for a later response.
@@ -251,9 +255,9 @@ builds three things once, which the others extend and do not build again:
   in `npc/answer_test.go`; the tests of the reaction's walk to an alarm that is not raised are beside the
   other reactions, in `npc/reaction_test.go`, which call the system directly.
 
-To check before milestone 3: whether the
-steering that turns a watcher to face its subject can be given a turn rate with no subject, or the look
-is better left standing still.
+- 2026-12-17: The steering that turns a watcher (`watch` in `npc/watch.go`) turns toward a subject and
+  has nothing to turn to without one, so the look turns the body itself (`look` in `npc/answer.go`), at
+  `LookTurnPerSecond`, with no subject; it stands as a watcher does and does not step aside.
 
 ### With a generated base
 

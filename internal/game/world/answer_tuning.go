@@ -1,5 +1,7 @@
 package world
 
+import stdmath "math"
+
 // AnswerTuning is the numbers of how an npc answers a raised alarm, as a group of the world's Tuning
 // (answer.go). The numbers are chosen, not tuned.
 type AnswerTuning struct {
@@ -13,6 +15,12 @@ type AnswerTuning struct {
 
 	// GiveUpMs is how long an answerer walks before it begins to look wherever it is.
 	GiveUpMs int64
+
+	// LookMs is how long an answerer stands looking all round once it has arrived, and
+	// LookTurnPerSecond how fast it turns in place while it does, in radians a second, which is for
+	// show: it sees all round whichever way it faces.
+	LookMs            int64
+	LookTurnPerSecond float32
 }
 
 // DefaultAnswerTuning returns the numbers as they were chosen: an alarm is answered from about half
@@ -22,5 +30,8 @@ func DefaultAnswerTuning() AnswerTuning {
 		Reach:       16 * 64,
 		ArriveReach: 2 * 64,
 		GiveUpMs:    30000,
+
+		LookMs:            8000,
+		LookTurnPerSecond: stdmath.Pi / 2,
 	}
 }

@@ -22,7 +22,7 @@ type Alarm struct {
 	Wall   maps.TileSide
 	Button math.Vector
 
-	// Raised is true from when a scientist raised it until it is reset (ResetAlarms).
+	// Raised is true from when a scientist raised it until it is reset (ResetAlarm, ResetAlarms).
 	Raised bool
 }
 
@@ -81,6 +81,19 @@ func RaiseAlarm(ctx *World, scientist entity.Entity, tile maps.Tile) bool {
 		alarm.Raised = true
 		ctx.AlarmRaised.Publish(AlarmRaisedEvent{By: scientist, Tile: tile})
 	}
+
+	return true
+}
+
+// ResetAlarm puts the alarm on a tile back to not raised, and returns false if there is no alarm on
+// the tile or it was not raised. An answerer that saw nothing does it (npc/answer.go).
+func ResetAlarm(ctx *World, tile maps.Tile) bool {
+	alarm := ctx.alarmOn(tile)
+	if alarm == nil || !alarm.Raised {
+		return false
+	}
+
+	alarm.Raised = false
 
 	return true
 }

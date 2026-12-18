@@ -1,6 +1,8 @@
 package world
 
 import (
+	stdmath "math"
+
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
@@ -242,7 +244,7 @@ func (s *suspicionSystem) Process(elapsedMs int64) {
 		// An npc does one thing in an update, the first that applies: it rises by what it sees the
 		// subject do, or it rises by spread from a watcher it sees, or it falls, no lower than its
 		// floor
-		cone := s.coneOf(component)
+		cone := s.coneOf(observer, component)
 		witness := rise > 0 && s.Sees(observer, subject, s.Tuning.Suspicion.SightReach, cone)
 		switch {
 		case witness:
@@ -284,8 +286,13 @@ func (s *suspicionSystem) floorOf(observer entity.Entity) (int64, Cause) {
 }
 
 // coneOf returns the half angle an npc sees in, by the level it has at the start of the update: the
-// wider one of a wary npc, or the ordinary one of a calm npc.
-func (s *suspicionSystem) coneOf(component *SuspicionComponent) float32 {
+// wider one of a wary npc, or the ordinary one of a calm npc. An answerer that is looking at its alarm
+// sees all round, a half turn to either side, whichever way it faces.
+func (s *suspicionSystem) coneOf(observer entity.Entity, component *SuspicionComponent) float32 {
+	if answer, ok := s.AnswerComponentManager.GetComponent(observer); ok && answer.Phase == AnswerLooking {
+		return stdmath.Pi
+	}
+
 	if component.Level >= s.Tuning.Suspicion.WaryAt*thousandths {
 		return s.Tuning.Suspicion.WarySightHalfAngle
 	}

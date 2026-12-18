@@ -146,6 +146,14 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 			continue
 		}
 
+		// An answerer that has arrived stands at the alarm and looks all round
+		if s.looking(entity) {
+			s.look(physicsComponent.Body, pathfindingComponent, elapsedMs)
+			s.door(entity, pathfindingComponent)
+			s.crowd.sped(physicsComponent.Body.LinearVelocity)
+			continue
+		}
+
 		s.move(entity, physicsComponent.Body, pathfindingComponent, askers, elapsedMs)
 		s.work(entity, pathfindingComponent, elapsedMs)
 		s.door(entity, pathfindingComponent)

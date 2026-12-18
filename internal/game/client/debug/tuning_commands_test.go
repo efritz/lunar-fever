@@ -36,10 +36,10 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 153, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of the blast of a charge, of how an npc moves, of the rover door, of the suit, of suspicion, of strangeness, of routines, of the robots, and of the answer to an alarm")
+	assert.Len(t, lines, 155, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of the blast of a charge, of how an npc moves, of the rover door, of the suit, of suspicion, of strangeness, of routines, of the robots, and of the answer to an alarm")
 
 	// The numbers from the end of those of how an npc moves are counted back from the end of the robots'
-	end := len(lines) - 3
+	end := len(lines) - 5
 	assert.Equal(t, "motes.dust_density = 0", lines[0])
 	assert.Equal(t, "motes.max_step_sec = 0.05", lines[20])
 	assert.Equal(t, "motes.vent_exit_speed = 50", lines[24])
@@ -78,7 +78,8 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "robot.pass_radius = 12", lines[end-2])
 	assert.Equal(t, "robot.skip_stuck_ms = 1000", lines[end-1])
 	assert.Equal(t, "answer.reach = 1024", lines[end])
-	assert.Equal(t, "answer.give_up_ms = 30000", lines[len(lines)-1])
+	assert.Equal(t, "answer.give_up_ms = 30000", lines[end+2])
+	assert.Equal(t, "answer.look_ms = 8000", lines[end+3])
 }
 
 func TestTuningCommandsReadAndChangeTheNumbersOfNpcMovement(t *testing.T) {

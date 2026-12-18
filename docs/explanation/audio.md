@@ -118,7 +118,8 @@ It stands still beneath a menu with the rest of the game.
 
 `internal/game/client/sound/alarm_system.go`, and `world.Alarm`
 ([interaction.md](./interaction.md#in-the-world)). An alarm is a button on a wall, and one that is
-raised sounds a siren from that button until it is reset, which only the client knows.
+raised sounds a siren from that button until it is reset, by the console or by an answerer that
+looked and saw nothing ([world.md](./world.md#suspicion)), which only the client knows.
 
 - **This is the one sound that is not played because of an event.** A siren is a state that
   lasts, and its volume follows a view that moves on every update. The `alarmSystem` is in the

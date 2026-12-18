@@ -29,6 +29,16 @@ func (p AnswerPhase) Name() string {
 	}
 }
 
+// AlarmAnsweredEvent says that the answer of an npc to the alarm on a tile has ended. Cleared is true
+// for one that looked, saw nothing, and reset the alarm, and false for one that ended any other way
+// (it began to watch, fell, was sent elsewhere, or the alarm was reset), which leaves the alarm as it
+// is.
+type AlarmAnsweredEvent struct {
+	By      entity.Entity
+	Tile    maps.Tile
+	Cleared bool
+}
+
 // AnswerComponent is held by an npc that answers a raised alarm: the one scientist the movement
 // system sent to it when it was raised (npc/answer.go). It is added when the npc is sent and taken
 // when its answer ends.
@@ -37,7 +47,7 @@ type AnswerComponent struct {
 	Tile maps.Tile
 
 	// Phase is whether it is walking there or looking, and RemainingMs what is left of the phase:
-	// of Tuning.Answer.GiveUpMs while it walks.
+	// of Tuning.Answer.GiveUpMs while it walks, and of LookMs while it looks.
 	Phase       AnswerPhase
 	RemainingMs int64
 
