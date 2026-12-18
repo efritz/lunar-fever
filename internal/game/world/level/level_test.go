@@ -61,7 +61,9 @@ func TestPopulate(t *testing.T) {
 		require.Len(t, inventory.Items(), 1+len(spawn.Carries), "npc %d: its badge, then what it carries", i)
 		badge, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items()[0])
 		require.True(t, ok)
-		assert.Equal(t, &world.ObjectComponent{Kind: world.ObjectBadge, Carried: true, Role: spawn.Role}, badge, "npc %d", i)
+		identity, ok := ctx.IdentityComponentManager.GetComponent(npcs[i])
+		require.True(t, ok, "npc %d is named", i)
+		assert.Equal(t, &world.ObjectComponent{Kind: world.ObjectBadge, Carried: true, Role: spawn.Role, IssuedTo: identity.Initial()}, badge, "npc %d", i)
 		for j, kind := range spawn.Carries {
 			object, ok := ctx.ObjectComponentManager.GetComponent(inventory.Items()[1+j])
 			require.True(t, ok)

@@ -18,14 +18,18 @@ type ObjectiveMenu struct {
 	// hosts is asked on every frame for how far the objective of the game beneath the
 	// panel has got, which goes on while the panel is up.
 	hosts func() world.Hosts
+
+	// patient is asked on every frame for the name of Patient Zero with its title, and false
+	// when no body has it.
+	patient func() (string, bool)
 }
 
 // ObjectiveMenu returns the panel shown over the game for as long as tab is held. It
 // shows what the game asks of the player and how far that has got, which it asks of
-// hosts on every frame.
-func (s *Screens) ObjectiveMenu(hosts func() world.Hosts) view.View {
+// hosts on every frame, and names Patient Zero, which it asks of patient.
+func (s *Screens) ObjectiveMenu(hosts func() world.Hosts, patient func() (string, bool)) view.View {
 	return s.transition(func(transition *view.Transition) view.View {
-		return &ObjectiveMenu{Context: s.engineCtx, transition: transition, hosts: hosts}
+		return &ObjectiveMenu{Context: s.engineCtx, transition: transition, hosts: hosts, patient: patient}
 	})
 }
 
@@ -57,6 +61,9 @@ func (m *ObjectiveMenu) Render(elapsedMs int64) {
 	m.drawCentered(constants.DisplayHeight/2-20, "OBJECTIVE", 0.4, color)
 	m.drawCentered(constants.DisplayHeight/2+20, world.ObjectiveText, 0.6, color)
 	m.drawCentered(constants.DisplayHeight/2+60, hosts.Progress(), 0.4, color)
+	if name, ok := m.patient(); ok {
+		m.drawCentered(constants.DisplayHeight/2+100, name, 0.4, color)
+	}
 	m.SpriteBatch.End()
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -229,6 +230,32 @@ func (s *Simulation) Run(scenario Scenario) Result {
 	return s.run(scenario)
 }
 
+// name gives the scientists among the actors an identity from the crew of the seed of the
+// world, in the order of the scenario, except that the carrier, who is the player's body, is the
+// first of the crew and has the title of Patient Zero. A robot has none. Nothing the update
+// reads depends on it.
+func (s *Simulation) name(actors []*actorState) {
+	people := crew.Draw(s.ctx.Seed(), len(actors))
+
+	next := 0
+	for _, actor := range actors {
+		if actor.spec.Carrier {
+			world.GiveIdentity(s.ctx, actor.entity, people[next], world.TitlePatientZero)
+			next++
+			break
+		}
+	}
+
+	for _, actor := range actors {
+		if actor.spec.Robot || actor.spec.Carrier {
+			continue
+		}
+
+		world.GiveIdentity(s.ctx, actor.entity, people[next], "")
+		next++
+	}
+}
+
 func (s *Simulation) run(scenario Scenario) Result {
 	s.npc.spec = Actor{Name: "npc", Start: scenario.Start, Inputs: scenario.Inputs, Behavior: scenario.Behavior, Wears: scenario.Wears, Suspicion: scenario.Suspicion}
 
@@ -246,6 +273,7 @@ func (s *Simulation) run(scenario Scenario) Result {
 	for i, actor := range actors {
 		s.actorAt[actor.entity] = i
 	}
+	s.name(actors)
 
 	result := Result{}
 	arrivals := newVentWatch(s.ctx)

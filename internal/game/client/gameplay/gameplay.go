@@ -279,7 +279,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 		g.ViewManager.Add(g.screens.PauseMenu())
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
-		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts))
+		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts, func() (string, bool) { return world.PatientZero(g.World) }))
 	}
 
 	// Hide the debug overlay, or show what of it was last up

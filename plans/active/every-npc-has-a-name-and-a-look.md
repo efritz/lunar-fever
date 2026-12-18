@@ -1,6 +1,6 @@
 # Every npc has a name and a look: the crew are people
 
-**A draft, written ahead at the owner's request (2026-12-16), and not started.** It is read
+**A draft, written ahead at the owner's request (2026-12-16). Milestones 1 to 4 are built (2026-12-17); the last, the read of the documentation, is left.** It is read
 against the code again before its first milestone ([README.md](../README.md)). It was written
 from the code at `b2b136d`.
 
@@ -119,10 +119,10 @@ body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3
 
 ## Progress
 
-- [ ] The pool and the draw, beneath the world.
-- [ ] An identity on every scientist.
-- [ ] The name where the player reads.
-- [ ] The look.
+- [x] 2026-12-17: The pool and the draw, beneath the world.
+- [x] 2026-12-17: An identity on every scientist.
+- [x] 2026-12-17: The name where the player reads.
+- [x] 2026-12-17: The look.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -151,9 +151,21 @@ body as a title beside its drawn name (the owner, 2026-12-16; milestones 2 and 3
 - 2026-12-16: Robots have no names. They are set dressing (`debt.md`, the owner, 2026-12-11); a serial
   number is a small later step if the owner wants one.
 
+- 2026-12-17: `npc.Spawn` gains `Identity *crew.Identity` (a name, and the hair with it) in place
+  of the planned `Name` and `Hair` fields, so that a scene names a whole person with one field. A
+  spawn that has one still uses its place in the crew, so that naming one renames no other.
+- 2026-12-17: The simulator's crew is drawn in the order of the scenario's actors, but the carrier
+  is made the first of the crew whatever its place (the carrier is an `Others` actor, and the first
+  actor is the scenario's own npc). It is the player's body there, and has the title.
+
+- 2026-12-17: The name on the inventory is drawn above the cargo and suit lines, and the objective
+  plate grows from 40 to 52 units to hold a third line for Patient Zero. The objective panel of tab
+  takes the name through a second question handed to it by the game, as it is for the hosts.
+
 ## Discoveries
 
-None yet.
+- 2026-12-17: The simulator removes the actors of `Others` when a run ends, so a test of their
+  identities calls `Simulation.name` on actors it made, and does not read the world after `Run`.
 
 ### With a generated base
 

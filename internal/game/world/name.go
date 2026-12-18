@@ -1,6 +1,10 @@
 package world
 
-import "github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+import (
+	"strings"
+
+	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
+)
 
 // NameOf returns what a thing that can be worked at is called, in a few words, for the interface
 // to say what the player is working at: where a rover, its crate, the switch of its door, and the
@@ -38,11 +42,11 @@ func NameOf(ctx *World, target Interactable) string {
 	case InteractableRover:
 		return "Rover"
 	case InteractableFallen:
-		return "Fallen scientist"
+		return personNameOf(ctx, target.Entity, "dead", "Fallen scientist")
 	case InteractableInfected:
-		return "Infected scientist"
+		return personNameOf(ctx, target.Entity, "infected", "Infected scientist")
 	case InteractableScientist:
-		return "Scientist"
+		return personNameOf(ctx, target.Entity, "", "Scientist")
 	case InteractableObject, InteractableCarried:
 		return objectNameOf(ctx, target.Entity)
 	}
@@ -50,9 +54,42 @@ func NameOf(ctx *World, target Interactable) string {
 	return ""
 }
 
-// objectNameOf is the name of the kind of an object.
+// personNameOf is the name of a scientist with what it is beside it, "Ines Varga, infected", and
+// with its title before it where it has one, "Patient Zero Ines Varga, dead". A scientist with no
+// name is called what it is, as the one that is asked for, unnamed.
+func personNameOf(ctx *World, scientist entity.Entity, state, unnamed string) string {
+	name, ok := TitledName(ctx, scientist)
+	if !ok {
+		return unnamed
+	}
+
+	if state == "" {
+		return name
+	}
+
+	return name + ", " + state
+}
+
+// PatientZero returns the name of the first body of the player with its title, "Patient Zero Ines
+// Varga", wherever the player is now, and false if no body has the title.
+func PatientZero(ctx *World) (string, bool) {
+	for _, scientist := range ctx.ScientistCollection.Entities() {
+		if component, ok := ctx.IdentityComponentManager.GetComponent(scientist); ok && component.Title == TitlePatientZero {
+			return TitledName(ctx, scientist)
+		}
+	}
+
+	return "", false
+}
+
+// objectNameOf is the name of the kind of an object. A badge that was issued to someone says whose
+// it was and what it names, "Badge: freight handler, I. Varga", wherever it is now.
 func objectNameOf(ctx *World, object entity.Entity) string {
 	if objectComponent, ok := ctx.ObjectComponentManager.GetComponent(object); ok {
+		if objectComponent.Kind == ObjectBadge && objectComponent.IssuedTo != "" {
+			return objectComponent.Kind.Name() + ": " + strings.ToLower(objectComponent.Role.Name()) + ", " + objectComponent.IssuedTo
+		}
+
 		return objectComponent.Kind.Name()
 	}
 

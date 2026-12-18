@@ -9,6 +9,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/sprites"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -279,4 +280,22 @@ func TestAHandlerIsDrawnInItsRolesColorWhetherOrNotItIsInfected(t *testing.T) {
 	assert.NotEqual(t, infectedTint, infected, "an infected handler is not an infected scientist")
 	assert.NotEqual(t, handler, infected, "nor an uninfected handler")
 	assert.Greater(t, infected.G, infected.R, "and is still green")
+}
+
+func TestAHeadIsDrawnInItsHairAndTheBodyKeepsTheRole(t *testing.T) {
+	red := crew.Color{R: 168, G: 62, B: 34}
+
+	head := headTintOf(&red, world.RoleFreightHandler, false)
+	assert.InDelta(t, 168.0/255, head.R, 0.001)
+	assert.InDelta(t, 62.0/255, head.G, 0.001)
+	assert.NotEqual(t, tintOf(world.RoleFreightHandler, false), head, "the head is not the role's")
+
+	// Infection draws it toward green, as it does the body, and the hair is seen still
+	infected := headTintOf(&red, world.RoleFreightHandler, true)
+	assert.Greater(t, infected.G, infected.R, "green")
+	assert.NotEqual(t, headTintOf(&crew.Color{R: 28, G: 22, B: 20}, world.RoleFreightHandler, true), infected, "and the colors of hair are told apart")
+
+	// A scientist with no identity is drawn as it is today
+	assert.Equal(t, tintOf(world.RoleFreightHandler, false), headTintOf(nil, world.RoleFreightHandler, false))
+	assert.Equal(t, tintOf(world.RoleScientist, true), headTintOf(nil, world.RoleScientist, true))
 }

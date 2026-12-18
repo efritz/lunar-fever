@@ -171,6 +171,10 @@ A concern that needs nothing of the `World` is a package beneath it that does no
   holes. The `World` embeds an `air.Air`, and the decompression system, which needs the
   bodies of the world, stays in `world`.
 
+- `world/crew` is who the people of a level are: the pools of first names, surnames, and colors
+  of hair, and `Draw`, which makes the crew of a seed with a source of its own. It imports nothing
+  of the world; the `World` holds what it draws as the identity of a scientist.
+
 - `world/motes` is the specks in the air, dust and poison: how they come, are carried by the
   air, and are held by walls. It asks the air through an `Atmosphere` of functions and holds
   no entity. The `World` holds one, in `World.Motes`, and its motes system steps it.
@@ -205,7 +209,7 @@ on it, and steps them, so that the cost of the update can be measured as both gr
 built on `world/systems` and `world/npc` as the simulator is, reads no clock, and is not
 imported by them. `cmd/scale` times it and prints the report.
 
-**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
+**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/crew`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

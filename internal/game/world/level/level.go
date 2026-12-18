@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
 
@@ -163,9 +164,24 @@ func Populate(w *world.World, level Level) []error {
 // player is patient zero: infected from the start, so that the body they leave when they
 // switch is one they can come back to (world.Possess). A run that has its own actors, as the
 // simulator does, places the base alone.
+//
+// The scientists are named from a crew drawn for the seed of the world (crew.Draw), one more than
+// the npcs: the first is the player's, whose body is given the title of Patient Zero, and the rest
+// are the npcs' in their order, except that a spawn that names its own person (npc.Spawn.Identity)
+// keeps them, and still uses up its place in the crew, so that naming one renames no other. Robots
+// have no names. No entity is made for an identity, so the ids stay as they are.
 func PlaceOccupants(w *world.World, level Level) {
-	world.Infect(w, world.CreatePlayer(w, level.Player))
-	for _, spawn := range level.Npcs {
+	people := crew.Draw(w.Seed(), len(level.Npcs)+1)
+
+	player := world.CreatePlayer(w, level.Player)
+	world.GiveIdentity(w, player, people[0], world.TitlePatientZero)
+	world.Infect(w, player)
+
+	for i, spawn := range level.Npcs {
+		if spawn.Identity == nil {
+			spawn.Identity = &people[i+1]
+		}
+
 		npc.Create(w, spawn)
 	}
 	for _, position := range level.Robots {

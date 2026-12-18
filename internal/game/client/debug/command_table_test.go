@@ -8,6 +8,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/crew"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -110,7 +111,7 @@ func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 		point math.Vector
 		want  []string
 	}{
-		{"the player", math.Vector{X: 96, Y: 96}, []string{"scientist: the body you hold, alive, infected, carrying charge", "room 1"}},
+		{"the player", math.Vector{X: 96, Y: 96}, []string{"the body you hold, alive, infected, carrying charge", "room 1"}},
 		{"an infected scientist", math.Vector{X: 200, Y: 40}, []string{"scientist: alive, infected, carrying badge, canister", "room 2"}},
 		{"an object", math.Vector{X: 42, Y: 38}, []string{"object: canister", "room 1: 4 tiles, pressure 1.00"}},
 		{"a door", math.Vector{X: 128, Y: 96}, []string{"door: unlocked, at row 1 column 1"}},
@@ -125,6 +126,19 @@ func TestWhatAnswersWhatIsAtTheMouse(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWhatSaysTheNameOfAScientist(t *testing.T) {
+	c := commandsOver(t, 0, 0)
+	ctx := c.World
+
+	player, ok := ctx.Controlled()
+	require.True(t, ok)
+	world.GiveIdentity(ctx, player, crew.Identity{First: "Ines", Surname: "Varga"}, world.TitlePatientZero)
+	assert.Contains(t, describeScientist(ctx, player), "scientist: Patient Zero Ines Varga, the body you hold")
+
+	other := npc.Create(ctx, npc.Spawn{Position: math.Vector{X: 200, Y: 40}, Identity: &crew.Identity{First: "Mateo", Surname: "Okafor"}})
+	assert.Contains(t, describeScientist(ctx, other), "scientist: Mateo Okafor, alive")
 }
 
 func TestWhatSaysAFallenScientistAndALockedDoorAndAnArmedCharge(t *testing.T) {

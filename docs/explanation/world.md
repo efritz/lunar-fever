@@ -23,7 +23,10 @@ managers, the collections the systems walk, the index of bodies, and the topics 
   (`navmesh.Construct`), and builds the mesh, the lanes, the rooms, the motes, and the index
   of bodies. It makes no entities. It takes options: `world.WithSeed` seeds the source of
   randomness the world owns, which only the motes draw on, and the default is
-  `world.DefaultSeed` (1). `systems.NewWorld` passes them on.
+  `world.DefaultSeed` (1), and `World.Seed()` returns what it was given. `systems.NewWorld`
+  passes them on.
+- **A scientist has an identity**: a first name and a surname, the color of the hair, and for one
+  body a title (`world.IdentityComponent`, [the crew](#the-crew)). A robot has none.
 - **The mesh and the lanes are asked of the world each time they are needed and never
   kept** (`Base`, `Mesh()`, `LaneMap()`). A breach puts new ones in their place.
   `Navigation()` counts how often, for what must notice. The rooms are one `Partition` that
@@ -97,7 +100,9 @@ The things, what makes each, and the components each carries are a table in
   and hurts and throws what is about it ([below](#charges)), and three more that have a tool and are taken like any object: the sample case (`ObjectCase`), which the world can tell nothing of
   and is for carrying to a place and handing over; the badge (`ObjectBadge`), whose
   `ObjectComponent.Role` names the role of whoever carries it (`world.RoleOf`, `Role`: the scientist's
-  and the freight handler's); and the keycard (`ObjectKeycard`), whose
+  and the freight handler's), and whose `ObjectComponent.IssuedTo` is who it was issued to, as
+  "I. Varga", set by `GiveBadge` when its first holder has a name and kept when another holds it,
+  so that a looted badge says whose it was ([the crew](#the-crew)); and the keycard (`ObjectKeycard`), whose
   holder (`world.HasKeycard`) is who may always open the door of an air lock (`Override` on its menu, `world.OverrideDoor`), which the
   rules of the air lock build on. **Every npc carries a badge**, in the first place of its
   inventory, so it is what the player reads of a host in the inventory of the body they
@@ -594,7 +599,8 @@ in the bays of the garage ([the default level](#the-default-level)).
   whatever happens after. It runs last of the update. It carries nothing; whoever hears it
   asks the world for the hosts.
 - What the player is shown is said here too (`ObjectiveText`, `Hosts.Progress`), so the
-  two places that show it say the same.
+  two places that show it say the same. `world.PatientZero` is the name of the body that has the
+  title, with the title before it, which both places show under the count.
 
 ## Placing a level
 
@@ -698,6 +704,35 @@ garage and apron in front of them, with every fixture in its rooms. Its rooms of
   the workshop to the surface goes out through the air lock and arrives there out of air
   (`TestAScientistWalksOutThroughAnAirLockOntoTheSurface`), and one walks back in again past the
   rovers (`TestAScientistWalksBackInThroughAnAirLockPastTheRovers`).
+
+## The crew
+
+`internal/game/world/crew` draws who the people of a level are, and imports nothing of the world.
+`crew.Draw(seed, n)` returns `n` identities (`crew.Identity`: `First`, `Surname`, `Hair`): the pairs
+of a first name and a surname of the pools (48 of each, so 2,304) are shuffled by a source of its
+own that the seed alone makes, and the first `n` are taken, so no two of a crew share a full name,
+and the first `k` of a crew of `n` are the crew of `k`. Past 2,304 the shuffle begins again, and
+each surname has a numeral after it ("Varga 2"). The hair of the person at a place of the crew is
+drawn from a source of its own that the seed and the place alone make, so that a field added to an
+identity later changes no name and no earlier look. The pools are an international crew of 2155,
+and hold none of the names of the crew of the 1982 film (`crew_test.go`).
+
+- **`level.PlaceOccupants` draws a crew of one more than the npcs** from `World.Seed()`: the first is
+  the player's body, which is also given the title **Patient Zero** (`world.TitlePatientZero`) and
+  keeps it whoever holds it, alive or dead; the rest are the npcs' in the order of `Level.Npcs`.
+  A spawn that names its person (`npc.Spawn.Identity`) keeps them and still uses its place in the
+  crew, so naming one renames no other. Robots have none.
+- **`world.NameOf` says who a scientist is** where it has an identity: "Ines Varga" for one who is
+  up, "Ines Varga, infected" and "Ines Varga, dead" for the others, with the title first for Patient
+  Zero ("Patient Zero Ines Varga, dead"). A scientist with none is "Scientist", "Infected scientist",
+  or "Fallen scientist". A badge issued to someone is named "Badge: freight handler, I. Varga".
+- **An identity is a component and makes no entity**, so the ids, the mesh hashes, and every run of
+  the simulator are what they are without it. The crew has a source of its own, and the world's
+  source, which the motes draw on, is not touched.
+- **The simulator names its actors** in the order of the scenario (`Simulation.name`), except that
+  the carrier is the first of the crew and has the title. `world.FullName` returns "Ines Varga", and
+  false for a body with none (one made by `npc.Create` with no `Spawn.Identity`, as the scale
+  harness does).
 
 ## The tile map
 
@@ -1109,6 +1144,15 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   not a parameter, so that the many callers of `New` that have no use for it are unchanged.
   The game seeds its world from the shared random source, so that the motes differ between
   games; the simulator seeds a world of its own for each scenario that releases poison.
+- **The crew has a source of its own, drawn from the seed of the world and not from the world's
+  source of randomness.** The motes draw on the world's source, so a draw there would change every run
+  with dust or poison in it; the crew is a function of the seed and the number of people alone.
+- **Names are shuffled pairs, drawn as a crew**, so that a crew never repeats a full name, and each
+  identity's other fields come from a source of its own place, so that an attribute added later
+  reshuffles no name and no look.
+- **Patient Zero is a title beside the drawn name**, and not in place of it, so that the first body
+  is a person of the crew like the others, and the player reads the name the design document gives
+  the first host.
 - **A mote of poison infects one scientist and is used up**, chosen over a dose that thins or
   a mote that goes on to infect another, which is more to decide and shows nothing yet. A
   scientist takes one mote, whatever the number in reach.

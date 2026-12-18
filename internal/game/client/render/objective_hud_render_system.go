@@ -12,7 +12,7 @@ const (
 	// objectiveHudWidth and objectiveHudHeight are the size of the plate, which stands
 	// healthHudMargin from the left and top of the window.
 	objectiveHudWidth  = float32(250)
-	objectiveHudHeight = float32(40)
+	objectiveHudHeight = float32(52)
 
 	objectiveHudTextScale = float32(0.3)
 )
@@ -35,6 +35,10 @@ type objectiveHudRenderSystem struct {
 	// from the world at most once for each update, as nothing but an update can change who is
 	// infected or alive, and not on every frame.
 	counted uint64
+
+	// patient is the line that names Patient Zero, laid out the first time the world has one, and
+	// whose name never changes after that.
+	patient *rendering.PreparedText
 }
 
 func NewObjectiveHudRenderSystem(ctx *client.GameContext) system.System {
@@ -59,6 +63,17 @@ func (s *objectiveHudRenderSystem) Process(elapsedMs int64) {
 
 	s.counted = s.Updates
 
+	if s.patient == nil {
+		if name, ok := world.PatientZero(s.World); ok {
+			_, _, _, patient := objectiveHudLines()
+			s.patient = s.Font.Prepare(
+				patient.X, patient.Y, name,
+				rendering.WithTextScale(objectiveHudTextScale),
+				rendering.WithTextColor(rendering.White),
+			)
+		}
+	}
+
 	if hosts := s.Hosts(); hosts != s.shown || s.progress == nil {
 		s.shown = hosts
 
@@ -81,20 +96,31 @@ func (s *objectiveHudRenderSystem) draw() {
 	fillRect(s.SpriteBatch, plate, healthBarBacking)
 	s.SpriteBatch.DrawPrepared(s.title)
 	s.SpriteBatch.DrawPrepared(s.progress)
+	if s.patient != nil {
+		s.SpriteBatch.DrawPrepared(s.patient)
+	}
 	s.SpriteBatch.End()
 }
 
 // objectiveHud returns where the objective is drawn in the window: the plate behind it,
-// and the left end of the baseline of each of its two lines.
+// and the left end of the baseline of its first two lines.
 func objectiveHud() (plate math.Rect, title, progress math.Vector) {
+	plate, title, progress, _ = objectiveHudLines()
+	return plate, title, progress
+}
+
+// objectiveHudLines is objectiveHud with the left end of the baseline of the line that names
+// Patient Zero, under the other two.
+func objectiveHudLines() (plate math.Rect, title, progress, patient math.Vector) {
 	plate = math.Rect{
 		Min: math.Vector{X: healthHudMargin, Y: healthHudMargin},
 		Max: math.Vector{X: healthHudMargin + objectiveHudWidth, Y: healthHudMargin + objectiveHudHeight},
 	}
 
 	x := plate.Min.X + 2*healthHudPadding
-	title = math.Vector{X: x, Y: plate.Min.Y + objectiveHudHeight/2 - healthHudPadding}
-	progress = math.Vector{X: x, Y: plate.Max.Y - healthHudPadding - 2}
+	title = math.Vector{X: x, Y: plate.Min.Y + 20 - healthHudPadding}
+	progress = math.Vector{X: x, Y: plate.Min.Y + 32 - healthHudPadding}
+	patient = math.Vector{X: x, Y: plate.Max.Y - healthHudPadding - 2}
 
-	return plate, title, progress
+	return plate, title, progress, patient
 }

@@ -183,6 +183,7 @@ func (s *inventoryHudRenderSystem) Process(elapsedMs int64) {
 		s.drawHeld()
 		s.drawCargoCount(entity)
 		s.drawSuitState(entity)
+		s.drawHostName(entity)
 		s.SpriteBatch.End()
 	}
 }
@@ -243,6 +244,35 @@ func (s *inventoryHudRenderSystem) drawSuitState(player entity.Entity) {
 		s.Font, slot.Min.X, slot.Min.Y-inventorySlotGap-14, suitLine(world.Sealed(s.World, player)),
 		rendering.WithTextScale(inventoryLetterScale),
 	)
+}
+
+// drawHostName says, above the slots of the inventory and above whatever else is said there, who
+// the held body is, where it has a name.
+func (s *inventoryHudRenderSystem) drawHostName(player entity.Entity) {
+	name, ok := hostLabel(s.World, player)
+	if !ok {
+		return
+	}
+
+	lines := 0
+	if _, driving := world.Driving(s.World, player); driving {
+		lines++
+	}
+	if _, worn := world.WearsSuit(s.World, player); worn {
+		lines++
+	}
+
+	slot := inventorySlot(0)
+	s.SpriteBatch.DrawText(
+		s.Font, slot.Min.X, slot.Min.Y-inventorySlotGap-float32(lines)*14, name,
+		rendering.WithTextScale(inventoryLetterScale),
+	)
+}
+
+// hostLabel is what is written over the inventory of the body that the player holds: its name,
+// and its title where it has one.
+func hostLabel(w *world.World, host entity.Entity) (string, bool) {
+	return world.TitledName(w, host)
 }
 
 // suitLine is what is said of the suit a player has on.
