@@ -118,6 +118,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md); a crowd arrives, [milestone 3](./active/a-crowd-arrives.md) (the handoff is two npcs at one locker). A named receiver is the names plan's milestone 2, and is not waited for. | none yet                                                                            |
 | Telemetry mode                                | Nothing.                                                                                                                                                                             | [draft](./active/telemetry-mode.md)                                                 |
+| Scripted scenes                               | Nothing. The guard scene uses the found body, [milestone 1](./active/a-found-body-unsettles-the-npcs.md), if it has landed, and the tutorial seen once uses telemetry mode, [milestone 5](./active/telemetry-mode.md) (the settings file). | [draft](./active/scripted-scenes.md)                                                |
 | Sprite variants                               | Nothing to start; outfits for security, medic, and engineer are worn when those roles exist, and body builds wait for the art.                                                     | [draft](./active/sprite-variants.md)                                                |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
@@ -138,6 +139,12 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   publishes stats to the server during gameplay, on a cadence. The draft makes it opt-in, off by
   default, and counts only (the objective, suspicion, alarms, infections, frame time), and ends with
   the owner's open questions: [telemetry-mode.md](./active/telemetry-mode.md).
+
+- **Scripted scenes.** The owner, 2026-12-22, through the supervisor: scenes written declaratively,
+  as actions the world takes as inputs and plays out while it keeps running, with the player's
+  control set by the type of scene. The draft writes them in Go, adds an errand that returns an npc
+  to its routine, triggers, a skip, lines, and the camera of a cutscene, gives four example scenes,
+  and ends with the owner's open questions: [scripted-scenes.md](./active/scripted-scenes.md).
 
 - **Sprite variants.** The owner, 2026-12-22, through the supervisor: a styled look applied onto a
   base body animation (a security guard's uniform over the human walk cycle), built on a UV lookup
@@ -182,7 +189,13 @@ or rewritten says where it goes here.
    time and beside any step: it reads the world and changes nothing of it, and counts what the
    alarm answer and suspicion already announce. A step that adds an event worth counting adds it to
    the sample if this plan has landed.
-10. **Sprite variants, milestones 1 to 6** ([sprite-variants.md](./active/sprite-variants.md)), any
+10. **Scripted scenes, milestones 1 to 6** ([scripted-scenes.md](./active/scripted-scenes.md)), any
+    time and beside any step: the errand is a new kind of npc order beside the reactions and the
+    answer, and a scene only gives orders the world already carries out. Milestone 7's guard scene
+    uses the found body's find if step 6 has landed, and its own sight of a fallen body if not;
+    milestone 8 waits for telemetry milestone 5, the settings file. A step that adds an event a
+    scene could start on adds it to the triggers if this plan has landed.
+11. **Sprite variants, milestones 1 to 6** ([sprite-variants.md](./active/sprite-variants.md)), any
     time and beside any step: it draws and changes nothing the world reads but two fields of the crew
     that are drawn after the hair. It follows names milestone 4 (the hair it replaces), and milestone 7
     (builds) waits for the art. A plan that adds a role gives it an outfit if this plan has landed.
