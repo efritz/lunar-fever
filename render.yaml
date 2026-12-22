@@ -42,6 +42,14 @@ services:
         value: "5"
       - key: FEEDBACK_WINDOW
         value: 1h
+      - key: STATS_LIMIT
+        value: "120"
+      - key: STATS_WINDOW
+        value: 1h
+      - key: STATS_MAX_DAY_BYTES
+        value: "67108864"
+      - key: STATS_RETENTION
+        value: 720h
       - key: LOGIN_FAILURE_LIMIT
         value: "10"
       - key: LOGIN_FAILURE_WINDOW

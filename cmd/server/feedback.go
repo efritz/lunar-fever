@@ -527,14 +527,16 @@ func clearFeedback(store *feedbackStore) echo.HandlerFunc {
 }
 
 // publicFS is the directory the server keeps its files in, as anyone may read it: all of it
-// but the feedback.
+// but the feedback and the play stats.
 type publicFS struct {
 	fs.FS
 }
 
 func (f publicFS) Open(name string) (fs.File, error) {
-	if name == feedbackDir || strings.HasPrefix(name, feedbackDir+"/") {
-		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+	for _, private := range []string{feedbackDir, statsDir} {
+		if name == private || strings.HasPrefix(name, private+"/") {
+			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+		}
 	}
 
 	return f.FS.Open(name)

@@ -88,11 +88,19 @@ func TestLimitsFromEnv(t *testing.T) {
 		loginLimitEnvVar:     "3",
 		loginWindowEnvVar:    "1h",
 		proxyHopsEnvVar:      "0",
+		statsLimitEnvVar:     "7",
+		statsWindowEnvVar:    "2h",
+		statsDayBytesEnvVar:  "1024",
+		statsRetentionEnvVar: "48h",
 	}))
 	require.NoError(t, err)
 	assert.Equal(t, limits{
 		feedbackPerWindow:      2,
 		feedbackWindow:         30 * time.Minute,
+		statsPerWindow:         7,
+		statsWindow:            2 * time.Hour,
+		statsMaxDayBytes:       1024,
+		statsRetention:         48 * time.Hour,
 		loginFailuresPerWindow: 3,
 		loginWindow:            time.Hour,
 		trustedProxyHops:       0,
@@ -104,6 +112,9 @@ func TestLimitsFromEnv(t *testing.T) {
 		proxyHopsEnvVar:      "-1",
 		feedbackWindowEnvVar: "5",
 		loginWindowEnvVar:    "-1m",
+		statsLimitEnvVar:     "0",
+		statsDayBytesEnvVar:  "a lot",
+		statsRetentionEnvVar: "30d",
 	} {
 		_, err := limitsFromEnv(env(map[string]string{name: value}))
 		assert.ErrorContains(t, err, name)

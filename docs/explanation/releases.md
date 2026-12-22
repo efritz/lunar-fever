@@ -1,12 +1,12 @@
-# Releases, updates, feedback, and the release server
+# Releases, updates, feedback, play stats, and the release server
 
 **Kind:** explanation
 
 How a build reaches a player, and how what a player has to say reaches us: the release
 workflow, the server it uploads to, the check the game makes for a newer binary, and the
-feedback the game sends back. Read this before changing `scripts/release.sh` and the
-scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`,
-`internal/updates`, or `scripts/feedback.sh`. The first section is a contract between three of them that
+feedback and play stats the game sends back. Read this before changing `scripts/release.sh`
+and the scripts it calls, `.github/workflows/release.yml`, `cmd/server`, `render.yaml`,
+`internal/updates`, `scripts/feedback.sh`, or `scripts/stats.sh`. The first section is a contract between three of them that
 nothing compiles.
 
 ## The names are the contract
@@ -148,10 +148,11 @@ imports nothing from `internal`.
   (`RENDER_GIT_COMMIT`, which Render sets, or else the revision the Go toolchain stamped in),
   so that what is deployed can be told from what was pushed. It holds nothing secret.
 - `GET /assets/<name>` serves a file from that directory. This is where the game looks.
-  **Everything in the directory is served but the `feedback` directory**, which holds what
-  players wrote (`publicFS` in `cmd/server/feedback.go`). Anything else the server comes to
+  **Everything in the directory is served but the `feedback` and `stats` directories**, which
+  hold what players wrote and what their games sent (`publicFS` in `cmd/server/feedback.go`). Anything else the server comes to
   keep on the disk that is not for everyone needs the same.
-- `POST /feedback` and the routes under `/admin` are [feedback](#feedback), below.
+- `POST /feedback` and the routes under `/admin` are [feedback](#feedback), below, and
+  `POST /stats` and `/admin/stats` are [play stats](#play-stats).
 - `GET /` is the download page, made from the manifest on each request, so it follows a
   release without a deploy. The macOS binary is bare and unsigned, and a browser saves it
   quarantined and without the right to run, so the page says how to start it.
@@ -309,6 +310,49 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
   environment. It exits 0 when the server did what was asked, 1 when it refused, and 2
   when it could not be asked. `clear` is always told what to clear. A test in `cmd/server`
   runs the script against a server, which is all that holds the two together.
+
+## Play stats
+
+A game sends the server, in batches, samples of what the game was like
+([world.md](./world.md#play-stats)): counts of the objective, the npcs' suspicion, the alarms,
+the infections, and the frame times. The server keeps them for whoever has the password to read
+with `scripts/stats.sh`. **No game sends them yet**: the route is there for the game to come.
+
+- `POST /stats` takes one batch (`cmd/server/stats.go`): a header (`schema`, which is 1,
+  `session`, `seq` from 1, `version`, `os`, `arch`, `map` as `builtin` or `saved`, and
+  `sample_every_ms`) and from 1 to 60 `samples`, each the fields of `playstats.Sample` and,
+  optionally, the frame fields (`frame_ms_p50`, `frame_ms_p99`, `frame_ms_max`,
+  `update_ms_p99`, `fps`, `cpu_ms`, `gc_pause_ms_max`). It answers 202 with nothing in the
+  body.
+- **It is checked field by field, and refused with 400 for anything it does not know**: a
+  field that is not one of those (the server does not import the game, so its fields are
+  written again in `statsSample`), another `schema`, a session or label that is not a short
+  name of letters, digits, dots, dashes, and underscores, another `map`, an outcome other than
+  `playing`, `won`, or `lost`, a count or measure that is negative, and anything after the
+  batch. A game that sends more than it said is refused, not kept. A body past 64 KB is 413.
+- **What is kept is a line a batch, with the time it was received and nothing of who sent
+  it**: the batch as it was checked, written again from the fields the server read, appended to
+  `stats/<date>.jsonl` (the day in UTC) with one write to a file opened to append, under a lock.
+  The days are not held in memory.
+- **It is bounded as feedback is**: one sender may post 120 batches an hour (`STATS_LIMIT`,
+  `STATS_WINDOW`; a game posts about one a minute) and is answered 429 with a `Retry-After`
+  after that, on a limiter of its own, so a game's stats do not use up its player's feedback.
+  A day's file grows to at most 64 MB (`STATS_MAX_DAY_BYTES`), past which a batch is 507 until
+  the next day. A day is removed once it ended more than 30 days ago (`STATS_RETENTION`,
+  `720h`), by the first batch of each day (`pruneStats` in `cmd/server/prune.go`); nothing
+  else in the directory is touched. `render.yaml` declares the defaults.
+- The routes under `/admin` that read them ask the password, behind the same limit on failed
+  logins:
+
+  | Route                     | Does                                                         |
+  | ------------------------- | ------------------------------------------------------------ |
+  | `GET /admin/stats`        | lists the days there are stats of, with their sizes in bytes |
+  | `GET /admin/stats/<date>` | returns one day's file, a JSON line a batch                  |
+
+- `scripts/stats.sh` is those routes from a shell, with `AUTH_PASSWORD` in the environment:
+  `list`, `get <date>`, and `summary <date>`, which adds a day's batches up (sessions, versions,
+  platforms, how games ended, infections, suspicion, alarms, and the worst frames). It exits as
+  `scripts/feedback.sh` does, and a test in `cmd/server` runs it against a server.
 
 ## What a release does not cover
 

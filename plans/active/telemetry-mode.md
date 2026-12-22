@@ -219,7 +219,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 
 - [x] 2026-12-22: Count a sample from the world, headless (`world/playstats`): `Counter`, `Take`, and `Sample`, with tests.
 - [x] 2026-12-22: The simulator writes the samples (`cmd/simulate -stats`, `-stats-every`, `Simulation.SampleStats`), with a test of `cmd/simulate`.
-- [ ] The server takes batches (`POST /stats`, storage, limits, admin, the stats script).
+- [x] 2026-12-22: The server takes batches (`POST /stats`, storage, limits, admin, the stats script), with tests in `cmd/server` and one that runs `scripts/stats.sh`.
 - [ ] The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`).
 - [ ] The player opts in (settings file, menu entry, consent screen).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
@@ -259,6 +259,12 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   the time of the run, which on a world of the scenario's own is its clock; a scenario on the
   simulation's shared world clears the counter's counts first, and its `clock_ms` goes on from
   the scenarios before it.
+- 2026-12-22 (milestone 3): **A batch is one flat JSON object**: the header's fields at the top
+  and `samples` beside them, so that a stored line is the batch with `received` added and `jq`
+  reads it without a level between. **Days past keeping are pruned by the first batch of each
+  day**, not by an upload: uploads are rare, and the stats store is what knows the retention.
+  **The stats limiter is its own**, so a game's batches do not use up its player's five posts of
+  feedback.
 
 ## Discoveries
 
@@ -267,18 +273,26 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   finds none). Milestone 5 adds the first.
 - 2026-12-22: `prune` removes only files named `lunar-fever-*`, so a `stats/` directory is never
   pruned by it today, and retention has to be added (`cmd/server/prune.go`).
+- 2026-12-22 (milestone 3): **The release server's disk is 1 GB** (`render.yaml`), and the
+  releases share it (about 35 MB each). The plan's defaults would let play stats reach 64 MB a
+  day for 30 days, about 1.9 GB, before retention bounds them, so a flood of batches that each
+  sender's limit lets through could fill the disk the releases are on. Built with the plan's
+  defaults as written; the owner should lower `STATS_MAX_DAY_BYTES` (8 MB a day is 240 MB over
+  30 days) or grow the disk before milestone 5 lets released games send.
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/releases.md`: play stats on the server (the route, what is kept, the
   limits, the admin routes, retention) and what the game sends, as a decision about the players.
+  The server's part is in (*Play stats*, milestone 3); what the game sends waits for milestone 4.
 - [ ] `docs/explanation/client.md`: the stats system, the sender, the settings file, and the menu
   entry.
 - [x] 2026-12-22: `docs/explanation/world.md`: `world/playstats` and what it counts (Play stats).
 - [ ] `docs/reference/environment-variables.md`: `LUNAR_FEVER_STATS`, `LUNAR_FEVER_STATS_URL`,
-  and the server's `STATS_*`.
-- [ ] `docs/reference/scripts-and-commands.md`: the stats script and `cmd/simulate -stats`.
-- [ ] `docs/reference/layering.md`: the new packages on their layers' lines.
+  and the server's `STATS_*`. The server's `STATS_*` and `STATS_URL` are in (milestone 3).
+- [x] 2026-12-22: `docs/reference/scripts-and-commands.md`: the stats script and `cmd/simulate -stats`.
+- [ ] `docs/reference/layering.md`: the new packages on their layers' lines. `world/playstats` is
+  in (milestone 1); `client/playstats` waits for milestone 4.
 
 ## Open questions for the owner
 

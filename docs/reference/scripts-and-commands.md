@@ -35,6 +35,7 @@ or a failed step, and 2 means the check could not run, which says nothing about 
 | `scripts/release-upload.sh`  | uploads one release file                                                             | the file; needs `AUTH_PASSWORD`                        | 0 uploaded, 1 refused or missing input |
 | `cmd/relsign`                | `generate` makes a key pair for signing releases; `sign` and `verify` a manifest     | `generate`, `sign <manifest>`, `verify <manifest>`; run as `./scripts/go.sh run ./cmd/relsign generate` | 0 done, 1 does not verify, 2 could not run |
 | `scripts/feedback.sh`        | reads and manages the feedback players sent                                          | `list [new\|triaged] [--json]`, `show <id>`, `consolidate <text> <id>...`, `triage <id> <note>`, `reopen <id>`, `edit <id> <text>`, `remove <id>`, `clear triaged\|new\|all` | 0 done, 1 the server refused, 2 it could not be asked |
+| `scripts/stats.sh`           | reads the play stats games sent ([releases.md](../explanation/releases.md#play-stats)) | `list`, `get <date>`, `summary <date>`, a date being a day in UTC such as `2026-12-22` | 0 done, 1 the server refused, 2 it could not be asked |
 
 `run.sh`, `screenshot.sh`, `release-build.sh`, and `check.sh` run `generate.sh` first. The
 variables the scripts read are in [environment variables](./environment-variables.md).

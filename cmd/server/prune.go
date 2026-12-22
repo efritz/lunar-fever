@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,4 +93,47 @@ func pruneReleases(dir string, now time.Time) ([]string, error) {
 	}
 
 	return removed, errors.Join(errs...)
+}
+
+// pruneStats removes the files of the days of play stats in dir (the stats directory) that
+// ended more than retention before now, and returns their names. Nothing but the file of a day
+// is touched.
+func pruneStats(dir string, now time.Time, retention time.Duration) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	var removed []string
+	var errs []error
+	for _, entry := range entries {
+		date, ok := statsDate(entry)
+		if !ok || now.Sub(date.Add(24*time.Hour)) <= retention {
+			continue
+		}
+
+		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+
+		removed = append(removed, entry.Name())
+	}
+
+	return removed, errors.Join(errs...)
+}
+
+// pruneStatsLogged prunes the days of play stats past keeping, and logs what it did. A prune
+// that fails does not stop a batch being kept.
+func pruneStatsLogged(dir string, now time.Time, retention time.Duration) {
+	removed, err := pruneStats(dir, now, retention)
+	if err != nil {
+		slog.Warn("pruning old play stats", "error", err)
+	}
+	if len(removed) > 0 {
+		slog.Info("pruned old play stats", "files", removed)
+	}
 }
