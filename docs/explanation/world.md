@@ -665,6 +665,23 @@ in the bays of the garage ([the default level](#the-default-level)).
   two places that show it say the same. `world.PatientZero` is the name of the body that has the
   title, with the title before it, which both places show under the count.
 
+## Play stats
+
+`internal/game/world/playstats`.
+
+- **A `Sample` is what a game is like at one moment of the world's clock**, in counts only:
+  the clock, the outcome, the hosts, how many npcs keep suspicion and how many of them are wary
+  and watching, their highest and mean suspicion in whole points, and how many alarms ring. To
+  that it adds what happened since the sample before: alarms raised, answered, and cleared,
+  npcs that became wary or began to watch, infections started and completed, switches,
+  deaths, and breaches. It holds no position, entity, or name. Its JSON names are those the
+  release server keeps.
+- **A `Counter` is made with a world and lives as long as it does**: it subscribes to the
+  topics of those events when it is made, and topics cannot be unsubscribed from. `Take` reads
+  the state, adds the counts, clears them, and returns the sample. It reads the world and
+  changes nothing of it, and it is deterministic, so two worlds run alike give the same
+  samples.
+
 ## Placing a level
 
 `internal/game/world/level`. A `Level` is a tile map and where the player, the rover, and

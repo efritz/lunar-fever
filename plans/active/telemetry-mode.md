@@ -1,8 +1,8 @@
 # Telemetry mode: a game whose player opts in sends its play stats to the server as it runs
 
-**Draft.** Written ahead at the owner's request (through the supervisor, 2026-12-22), from the code
-at `7140192`, and not started. It names files and functions that will move before it is built, so it
-is read against the code again before its first milestone ([README.md](../README.md)).
+**In progress.** Written ahead at the owner's request (through the supervisor, 2026-12-22), from the
+code at `7140192`, and read against the code again before milestone 1. The owner said to build it;
+milestones 1 to 3 are being built first, and 4 and later wait.
 
 For: *Telemetry mode*, in the table of [goals.md](../goals.md), added there for this plan, since the
 work was only asked for: the owner asked for a mode of the game that publishes stats to the server
@@ -217,7 +217,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 
 ## Progress
 
-- [ ] Count a sample from the world, headless (`world/playstats`).
+- [x] 2026-12-22: Count a sample from the world, headless (`world/playstats`): `Counter`, `Take`, and `Sample`, with tests.
 - [ ] The simulator writes the samples (`cmd/simulate -stats`).
 - [ ] The server takes batches (`POST /stats`, storage, limits, admin, the stats script).
 - [ ] The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`).
@@ -244,6 +244,14 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   which is more data kept on a player's machine for little gain.
 - 2026-12-22: **Append-only day files on the server, not one JSON file in memory as feedback is**,
   since stats grow without bound and are read in bulk, not edited.
+- 2026-12-22: **The open questions are built as the plan recommends until the owner says
+  otherwise** (the owner said to build it): no prompt at first launch, a random id for each run,
+  the measures of the table, no crash line, 10 s samples in batches of six, 30 days kept, the data
+  only on the release server's disk, and development builds treated as released ones.
+- 2026-12-22 (milestone 1): **`suspicion_mean` is a whole number, rounded down**, as the table
+  says "in whole points", and **`deaths` counts every `EntityDeathEvent`**, robots included,
+  since the plan names the event and not the kind. `watching` counts every npc whose suspicion
+  component says it watches, which is always the controlled body.
 
 ## Discoveries
 
@@ -259,7 +267,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   limits, the admin routes, retention) and what the game sends, as a decision about the players.
 - [ ] `docs/explanation/client.md`: the stats system, the sender, the settings file, and the menu
   entry.
-- [ ] `docs/explanation/world.md`: `world/playstats` and what it counts.
+- [x] 2026-12-22: `docs/explanation/world.md`: `world/playstats` and what it counts (Play stats).
 - [ ] `docs/reference/environment-variables.md`: `LUNAR_FEVER_STATS`, `LUNAR_FEVER_STATS_URL`,
   and the server's `STATS_*`.
 - [ ] `docs/reference/scripts-and-commands.md`: the stats script and `cmd/simulate -stats`.

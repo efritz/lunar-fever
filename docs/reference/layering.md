@@ -191,6 +191,9 @@ The rest imports `world` and is not imported by it:
 - `world/systems` adds the systems of the world to an update manager in the order they run.
   It is the one place that knows all of them, so the game and the simulator run the same ones.
   `systems.NewWorld` is a world over a map with its walls and all of them, initialized.
+- `world/playstats` counts what a game is like as play stats: a `Counter` hears the world's
+  topics and `Take` returns a `Sample` of the world's state with the counts since the last one.
+  It reads the world and changes nothing of it, so the simulator samples what the game would.
 - `world/worldtest` is that world for tests, with an npc to put in it and the loop that
   steps it. The tests of `world/systems`, and those of `world` in package `world_test`, run
   every system together on it. It imports `world/npc` and `world/systems`, so a test in
@@ -209,7 +212,7 @@ on it, and steps them, so that the cost of the update can be measured as both gr
 built on `world/systems` and `world/npc` as the simulator is, reads no clock, and is not
 imported by them. `cmd/scale` times it and prints the report.
 
-**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/crew`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
+**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/crew`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/playstats`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes
