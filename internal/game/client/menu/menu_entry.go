@@ -16,6 +16,10 @@ type MenuEntry struct {
 	// frame the menu is up.
 	label string
 
+	// textOf, when it is set, says the text of an entry that changes, such as a setting's
+	// state, and is asked on every update.
+	textOf func() string
+
 	// shownMs is how long the entry has been in a menu that is up, and fades it in while it
 	// is under entryFadeMs: an entry added to a menu that is up (the update, once the check
 	// finds one) appears and does not jump in.
@@ -45,6 +49,17 @@ func (e *MenuEntry) Update(elapsedMs int64, selected bool) {
 	if e.shownMs < entryFadeMs {
 		e.shownMs += elapsedMs
 	}
+
+	if e.textOf != nil {
+		if text := e.textOf(); text != e.text {
+			e.text, e.label = text, strings.ToUpper(text)
+		}
+	}
+}
+
+// Text returns the text of the entry as it was last made.
+func (e *MenuEntry) Text() string {
+	return e.text
 }
 
 // rowTop is the top of the row of the entry at the index, which is where the mouse chooses

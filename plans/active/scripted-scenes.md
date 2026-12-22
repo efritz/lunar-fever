@@ -97,8 +97,7 @@ What there is today, which the scenes stand on and do not replace:
   (`scenario.go`), written in Go, whose actors follow timed `Input`s (`actor.go`); a scripted body is
   steered as the player is. It prints a `Summary` that runs are compared by, and the `-random` runs
   and the mesh hashes must not change.
-- **Saving.** Nothing of a game in progress is saved, and no setting is: the telemetry plan
-  ([telemetry-mode.md](./telemetry-mode.md), milestone 5) adds the first settings file.
+- **Saving.** Nothing of a game in progress is saved, and no setting is: telemetry mode adds the first settings file.
 - **The objective and outcome.** A scene changes neither: it is presentation and orders, and the game
   is won and lost as it is today.
 
@@ -272,7 +271,7 @@ simulator plays a scene only when a scenario or a flag asks for it.
 
 8. **What has played outlives the run.** `World.Scenes` holds only plain values (names, step indices,
    ms, entity ids, counts) and gets a `SceneRecord` that says what has played, which the client writes
-   to the settings file of [telemetry-mode.md](./telemetry-mode.md) (milestone 5) as `scenes_seen`, so
+   to the settings file telemetry mode added, as `scenes_seen`, so
    that a `Once` scene marked `OncePerPlayer` (the tutorial) is not played to a player who has seen it.
    A menu entry under the pause menu's Controls, *Show tutorial again*, clears it. This milestone
    waits for the settings file and is dropped if the owner answers that the opening and tutorial play

@@ -2,6 +2,7 @@ package menu
 
 import (
 	"errors"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
 	"testing"
 	"time"
 
@@ -40,7 +41,7 @@ func mainMenuWith(offer *fakeOffer) (*Menu, *updateInstall, *window.Context) {
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 
-	menu := (&Screens{engineCtx: engineCtx, update: offer}).mainMenu(nil)
+	menu := (&Screens{engineCtx: engineCtx, update: offer, playStats: playstats.NewSession(nil)}).mainMenu(nil)
 	tap(menu, engineCtx, glfw.KeyUp)
 
 	return menu, menu.delegate.(*mainDelegate).install, engineCtx

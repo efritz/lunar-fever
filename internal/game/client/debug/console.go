@@ -30,6 +30,21 @@ type Console struct {
 	scrolled int
 
 	open bool
+
+	// stats is what the stats command asks of play stats, and nil in a game without them.
+	stats PlayStats
+}
+
+// PlayStats is what the console asks of play stats (client/playstats.StatsSystem): a line of
+// what they are doing, and to send what is held at once.
+type PlayStats interface {
+	Describe() string
+	Flush()
+}
+
+// SetPlayStats gives the console the play stats its stats command asks.
+func (c *Console) SetPlayStats(stats PlayStats) {
+	c.stats = stats
 }
 
 // NewConsole returns a closed console with nothing typed.

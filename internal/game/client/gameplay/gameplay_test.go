@@ -11,6 +11,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
@@ -315,9 +316,10 @@ func TestGameplayEscapeClosesTheLockerPanelAndNotThePauseMenu(t *testing.T) {
 func TestLoadLevelPlaysTheDefaultLevelWithoutASavedMap(t *testing.T) {
 	t.Chdir(t.TempDir())
 
-	played, err := loadLevel()
+	played, mapName, err := loadLevel()
 	require.NoError(t, err)
 	assert.Equal(t, level.Default().TileMap, played.TileMap)
+	assert.Equal(t, playstats.MapBuiltin, mapName)
 }
 
 func TestLoadLevelPlaysTheSavedMap(t *testing.T) {
@@ -326,15 +328,17 @@ func TestLoadLevelPlaysTheSavedMap(t *testing.T) {
 	charge := maps.Item{Kind: maps.ItemCharge, Tile: maps.Tile{Row: 1, Col: 2}}
 	require.NoError(t, savedmap.Write(tileMap, maps.NewItems(charge)))
 
-	played, err := loadLevel()
+	played, mapName, err := loadLevel()
 	require.NoError(t, err)
 	assert.Equal(t, tileMap, played.TileMap)
+	assert.Equal(t, playstats.MapSaved, mapName, "play stats say the map was saved, and nothing of it")
 	assert.Equal(t, []level.ObjectSpawn{{Kind: world.ObjectCharge, Position: maps.TileCenter(1, 2)}}, played.Objects)
 
 	t.Setenv(defaultMapEnvVar, "default")
-	played, err = loadLevel()
+	played, mapName, err = loadLevel()
 	require.NoError(t, err)
 	assert.Equal(t, level.Default().TileMap, played.TileMap, "the default map is played when asked for")
+	assert.Equal(t, playstats.MapBuiltin, mapName)
 }
 
 // A saved map that cannot be read is not replaced by the default level: New returns the main
@@ -343,7 +347,7 @@ func TestNewShowsTheMainMenuOnASavedMapItCannotRead(t *testing.T) {
 	t.Chdir(t.TempDir())
 	require.NoError(t, os.WriteFile(savedmap.Path, []byte{0x04}, 0o644))
 
-	_, err := loadLevel()
+	_, _, err := loadLevel()
 	require.Error(t, err)
 
 	engineCtx := clienttest.EngineContext()
@@ -359,7 +363,7 @@ func TestNewShowsTheMainMenuOnASavedMapItCannotRead(t *testing.T) {
 
 	// The default map is still playable beside a file that cannot be read.
 	t.Setenv(defaultMapEnvVar, "default")
-	_, err = loadLevel()
+	_, _, err = loadLevel()
 	assert.NoError(t, err)
 }
 

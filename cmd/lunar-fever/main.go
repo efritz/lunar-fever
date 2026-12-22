@@ -13,6 +13,8 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/debug"
 	"github.com/efritz/lunar-fever/internal/game/client/gameplay"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
+	"github.com/efritz/lunar-fever/internal/game/client/settings"
 )
 
 func main() {
@@ -27,16 +29,27 @@ func main() {
 		Audio: audio.Config{Assets: assets.Source{}},
 	}
 
+	// The play stats of this run, which the screens are given when the window is up, and
+	// which are told the rates too.
+	var stats *playstats.Session
+
 	// The true rate is read from the terminal, where nothing is drawn in the window for it.
 	rates := debug.OpenRatesLine(os.Stdout)
 	config.OnRates = func(r window.Rates) {
 		rates.Report(r)
+		if stats != nil {
+			stats.AddRates(r)
+		}
 	}
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
 		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
 			return gameplay.New(engineCtx, screens)
 		})
+
+		// Play stats are on if the player chose them in the menus, or the environment says
+		stats = screens.PlayStats()
+		screens.StartPlayStats(settings.Default(), os.Getenv(playstats.EnvVar))
 
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {
@@ -50,6 +63,12 @@ func main() {
 
 		return screens.MainMenu()
 	})
+
+	// What play stats hold is given a second to be sent, and then dropped. The game left
+	// (gameplay's Exit) handed it its last batch.
+	if stats != nil {
+		stats.Close()
+	}
 
 	// Before anything is printed and before any exit, so that what is printed does not
 	// land after the rate.

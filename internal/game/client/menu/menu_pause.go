@@ -20,6 +20,7 @@ func (s *Screens) PauseMenu() view.View {
 		menu.AddEntry("Main menu", s.load(s.MainMenu))
 		menu.AddEntry("Feedback", func() { s.engineCtx.ViewManager.Add(s.FeedbackMenu()) })
 		menu.AddEntry("Controls", func() { s.engineCtx.ViewManager.Add(s.ControlsMenu()) })
+		menu.AddChangingEntry(s.playStatsLabel, s.choosePlayStats)
 		menu.AddEntry("Exit", s.engineCtx.Quit)
 
 		return menu

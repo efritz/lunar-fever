@@ -23,6 +23,10 @@ const (
 // updates as fast as it can and tells each update how long it has been.
 const StepMs = int64(8)
 
+// PlayStatsSampleEveryMs is how much of the world's clock passes between two play stats
+// samples, in the game (client/playstats) and by default in the simulator (cmd/simulate -stats).
+const PlayStatsSampleEveryMs = int64(10000)
+
 // The sizes below are shared by the navigation mesh, the physical bodies made for the map
 // and the things that walk on it. The mesh is inset from walls by an amount worked out from
 // them, so a body built with a literal of its own would quietly stop fitting the mesh.

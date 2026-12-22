@@ -2,6 +2,7 @@ package menu
 
 import (
 	"errors"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ func launchScreens(release chan struct{}, offer updateOffer, err error, notes ..
 		InputContext: input.Context{Keyboard: input.NewKeyboardState(), Mouse: input.NewMouseState()},
 	}
 
-	screens := &Screens{engineCtx: engineCtx}
+	screens := &Screens{engineCtx: engineCtx, playStats: playstats.NewSession(nil)}
 	screens.check = func(notify func(string)) (updateOffer, error) {
 		for _, note := range notes {
 			notify(note)
@@ -65,12 +66,12 @@ func TestLaunchMenuIsUpBeforeTheUpdateCheckHasAnswered(t *testing.T) {
 	menu := screens.mainMenu(nil)
 	menu.Update(16, true)
 	menu.Update(16, true)
-	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Exit"}, entryLabels(menu))
+	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Share play stats: off", "Exit"}, entryLabels(menu))
 	assert.Empty(t, screens.Notices(), "a check that has not answered has said nothing")
 
 	// It is not blocked: the keys work meanwhile, and choosing Exit quits.
 	tap(menu, engineCtx, glfw.KeyUp)
-	assert.Equal(t, 3, menu.selected)
+	assert.Equal(t, 4, menu.selected)
 	tap(menu, engineCtx, glfw.KeyEnter)
 }
 
@@ -83,11 +84,11 @@ func TestUpdateEntryAppearsLastOnceTheCheckFindsOne(t *testing.T) {
 
 	menu := screens.mainMenu(nil)
 	menu.Update(16, true)
-	require.Equal(t, []string{"Play", "Tile editor", "Controls", "Exit"}, entryLabels(menu))
+	require.Equal(t, []string{"Play", "Tile editor", "Controls", "Share play stats: off", "Exit"}, entryLabels(menu))
 
 	close(release)
-	awaitEntries(t, menu, 5)
-	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Exit", "Download update (v1 -> v2)"}, entryLabels(menu))
+	awaitEntries(t, menu, 6)
+	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Share play stats: off", "Exit", "Download update (v1 -> v2)"}, entryLabels(menu))
 	assert.Zero(t, menu.selected, "the selection stays where it was")
 	assert.Empty(t, screens.Notices())
 
@@ -99,7 +100,7 @@ func TestUpdateEntryAppearsLastOnceTheCheckFindsOne(t *testing.T) {
 
 	// It can be chosen by the keys or the mouse.
 	close(offer.release)
-	x, y := rowPoint(4)
+	x, y := rowPoint(5)
 	moveMouse(later, engineCtx, x, y)
 	click(later, engineCtx)
 	assert.Equal(t, "Downloading update...", later.delegate.(*mainDelegate).install.status)
@@ -118,7 +119,7 @@ func TestNoUpdateLeavesTheMenuAsItIs(t *testing.T) {
 		return screens.checked == nil
 	}, 5*time.Second, time.Millisecond, "the answer is taken")
 
-	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Exit"}, entryLabels(menu))
+	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Share play stats: off", "Exit"}, entryLabels(menu))
 	assert.Empty(t, screens.Notices())
 }
 
@@ -137,7 +138,7 @@ func TestFailedCheckIsSaidInTheNotices(t *testing.T) {
 	}, 5*time.Second, time.Millisecond)
 
 	assert.Equal(t, []Notice{{Text: "update check: fetching manifest.json: 503 Service Unavailable", Error: true}}, screens.Notices())
-	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Exit"}, entryLabels(menu))
+	assert.Equal(t, []string{"Play", "Tile editor", "Controls", "Share play stats: off", "Exit"}, entryLabels(menu))
 }
 
 // What a build says of its check is a note, shown as soon as it is said and not when the

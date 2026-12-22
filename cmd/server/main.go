@@ -1,7 +1,8 @@
 // Command server is the release server behind www.lunarfever.com. It takes the files that
 // scripts/release.sh uploads, serves them under /assets, where a running game looks for an
 // update, and links the current release of each platform from its front page. It also takes
-// the feedback a player sends from the game, and lets whoever has the password read it.
+// the feedback a player sends from the game and the play stats a game that shares them sends,
+// and lets whoever has the password read them.
 package main
 
 import (
@@ -92,12 +93,19 @@ func newServerWith(dir, authPassword string, now func() time.Time, lim limits) (
 	feedbackLimit := limitSenders(newRateLimiter(lim.feedbackPerWindow, lim.feedbackWindow, now), lim.trustedProxyHops)
 	e.POST("/feedback", sendFeedback(feedback), feedbackLimit, middleware.BodyLimit(maxFeedbackBody))
 
+	// Anyone may send play stats, and only someone with the password may read them.
+	stats := newStatsStore(dir, now, lim)
+	statsLimit := limitSenders(newRateLimiter(lim.statsPerWindow, lim.statsWindow, now), lim.trustedProxyHops)
+	e.POST("/stats", sendStats(stats), statsLimit, middleware.BodyLimit(maxStatsBody))
+
 	admin := e.Group("/admin", logins, auth)
 	admin.GET("/feedback", listFeedback(feedback))
 	admin.DELETE("/feedback", clearFeedback(feedback))
 	admin.POST("/feedback/consolidate", consolidateFeedback(feedback))
 	admin.PATCH("/feedback/:id", editFeedback(feedback))
 	admin.DELETE("/feedback/:id", removeFeedback(feedback))
+	admin.GET("/stats", listStats(stats))
+	admin.GET("/stats/:date", getStats(stats))
 
 	return e, nil
 }

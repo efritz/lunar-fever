@@ -3,6 +3,8 @@
 package main
 
 import (
+	"bufio"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -15,6 +17,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/level"
+	"github.com/efritz/lunar-fever/internal/game/world/playstats"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation"
 	"github.com/efritz/lunar-fever/internal/game/world/simulation/report"
 )
@@ -54,12 +57,17 @@ func run(args []string, stdout io.Writer) (err error) {
 	cpuProfile := flags.String("cpuprofile", "", "file to write a cpu profile of the run to")
 	memProfile := flags.String("memprofile", "", "file to write an allocation profile of the run to")
 	telemetry := flags.Bool("telemetry", false, "print how much time each system took once the run is over")
+	statsPath := flags.String("stats", "", "file to write the play stats samples of every scenario run to, as JSON lines with the scenario's name")
+	statsEveryMs := flags.Int64("stats-every", constants.PlayStatsSampleEveryMs, "milliseconds of the world's clock between two play stats samples of a scenario (with -stats)")
 	tuningPath := flags.String("tuning", "", "JSON file of the numbers that tune the world, by path, laid over the defaults: {\"motes\": {\"dust_density\": 3}}")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 	if flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
+	if *statsEveryMs <= 0 {
+		return fmt.Errorf("-stats-every must be a positive number of milliseconds, not %d", *statsEveryMs)
 	}
 	if *breach && *mapPath != "" {
 		// Dropping them without a word would look like a run in which nothing was breached
@@ -149,6 +157,21 @@ func run(args []string, stdout io.Writer) (err error) {
 		fmt.Fprintln(stdout, "level:", problem)
 	}
 
+	var stats *statsWriter
+	if *statsPath != "" {
+		stats, err = newStatsWriter(*statsPath)
+		if err != nil {
+			return err
+		}
+		defer func() {
+			if closeErr := stats.Close(); err == nil {
+				err = closeErr
+			}
+		}()
+
+		sim.SampleStats(*statsEveryMs)
+	}
+
 	scenarios := simulation.FixedScenarios()
 	if *mapPath != "" || !*fixed || *airLock {
 		scenarios = nil
@@ -210,6 +233,12 @@ func run(args []string, stdout io.Writer) (err error) {
 
 		result := sim.Run(scenario)
 		summary.Add(result)
+
+		if stats != nil {
+			if err := stats.Write(scenario.Name, result.Stats); err != nil {
+				return err
+			}
+		}
 
 		if *trace > 0 {
 			// An interval shorter than an update prints every update
@@ -364,4 +393,47 @@ func readTuning(path string) (world.Tuning, error) {
 	}
 
 	return tuning, nil
+}
+
+// statsWriter writes the play stats samples of the scenarios to a file, one JSON line a sample.
+type statsWriter struct {
+	file *os.File
+	out  *bufio.Writer
+}
+
+// statsLine is a line of the file of -stats: a sample with the name of the scenario it is of.
+type statsLine struct {
+	Scenario string `json:"scenario"`
+	playstats.Sample
+}
+
+func newStatsWriter(path string) (*statsWriter, error) {
+	file, err := os.Create(path)
+	if err != nil {
+		return nil, fmt.Errorf("creating the stats file: %w", err)
+	}
+
+	return &statsWriter{file: file, out: bufio.NewWriter(file)}, nil
+}
+
+// Write writes the samples of one scenario.
+func (w *statsWriter) Write(scenario string, samples []playstats.Sample) error {
+	encoder := json.NewEncoder(w.out)
+	for _, sample := range samples {
+		if err := encoder.Encode(statsLine{Scenario: scenario, Sample: sample}); err != nil {
+			return fmt.Errorf("writing the stats file: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// Close writes what is left and closes the file.
+func (w *statsWriter) Close() error {
+	if err := w.out.Flush(); err != nil {
+		w.file.Close()
+		return fmt.Errorf("writing the stats file: %w", err)
+	}
+
+	return w.file.Close()
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -458,4 +459,61 @@ func TestRunWithATuningFileOfNpcMovement(t *testing.T) {
 		changed, _ := simulate(t, append([]string{"-tuning", file(tuning)}, args...)...)
 		assert.NotEqual(t, plain, changed, "a number of the %s is taken", name)
 	}
+}
+
+// The play stats of a run are the same on every run of the same flags, are taken on the world's
+// clock, count what the run did, and change nothing of what is printed.
+func TestRunWritesThePlayStatsSamples(t *testing.T) {
+	statsOf := func(args ...string) (string, []statsLine) {
+		t.Helper()
+
+		path := filepath.Join(t.TempDir(), "stats.jsonl")
+		text, _ := simulate(t, append([]string{"-stats", path}, args...)...)
+
+		data, err := os.ReadFile(path)
+		require.NoError(t, err)
+
+		var lines []statsLine
+		for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+			var parsed statsLine
+			require.NoError(t, json.Unmarshal([]byte(line), &parsed), "%q is a sample", line)
+			lines = append(lines, parsed)
+		}
+
+		return text, lines
+	}
+
+	infect := []string{"-fixed=false", "-infect", "-closeups", "0"}
+	text, lines := statsOf(infect...)
+	again, sameLines := statsOf(infect...)
+	assert.Equal(t, text, again)
+	assert.Equal(t, lines, sameLines, "the same flags write the same samples")
+
+	plain, _ := simulate(t, infect...)
+	assert.Equal(t, plain, text, "taking samples changes nothing that is printed")
+
+	completed := 0
+	for _, line := range lines {
+		if line.Scenario == "carrier-stands" {
+			completed += line.InfectionsCompleted
+		}
+	}
+	assert.Positive(t, completed, "the carrier that stands infects the npc beside it")
+
+	var vented []int64
+	for _, line := range lines {
+		if line.Scenario == "carrier-vented" {
+			vented = append(vented, line.ClockMs)
+		}
+	}
+	require.Greater(t, len(vented), 2)
+	assert.Equal(t, []int64{10000, 20000, 30000}, vented[:3], "a sample every ten seconds of the world's clock")
+	assert.Greater(t, vented[len(vented)-1], int64(30000), "and one at the end of the run")
+
+	_, fine := statsOf(append([]string{"-stats-every", "1000"}, infect...)...)
+	assert.Greater(t, len(fine), len(lines), "a shorter cadence takes more samples")
+
+	var stdout bytes.Buffer
+	err := run([]string{"-out", t.TempDir(), "-stats", filepath.Join(t.TempDir(), "s.jsonl"), "-stats-every", "0"}, &stdout)
+	assert.ErrorContains(t, err, "-stats-every")
 }

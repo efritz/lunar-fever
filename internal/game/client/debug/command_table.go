@@ -16,6 +16,9 @@ type commandContext struct {
 	World   *world.World
 	Overlay *client.DebugOverlay
 	Mouse   math.Vector
+
+	// Stats is the game's play stats, and nil where the game has none.
+	Stats PlayStats
 }
 
 // command is one entry of the table of commands. A feature that has a state to set up adds
@@ -57,6 +60,7 @@ func commandTable() []command {
 		{Name: "npc", Usage: "npc [infected] [role]", Help: "put an npc at the mouse, infected, and of a role (handler) that keeps its routine from its first step", Changes: true, Run: runNpc},
 		{Name: "bay", Usage: "bay [open|close]", Help: "open or shut the rover door at the mouse as its switch does, and say its state", Changes: true, Run: runBay},
 		{Name: "smash", Usage: "smash", Help: "wreck the robot at the mouse, as the rover does", Changes: true, Run: runSmash},
+		{Name: "stats", Usage: "stats [flush]", Help: "say whether play stats are on, the session, and the batches sent, dropped, and queued; with flush, send what is held now", Run: runStats},
 		{Name: "help", Usage: "help", Help: "this", Run: runHelp},
 	}
 }

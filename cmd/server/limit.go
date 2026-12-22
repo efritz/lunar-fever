@@ -27,6 +27,16 @@ type limits struct {
 	feedbackPerWindow int
 	feedbackWindow    time.Duration
 
+	// statsPerWindow is how many batches of play stats one sender may post in statsWindow. A
+	// game posts about one a minute, and a restart or two posts more.
+	statsPerWindow int
+	statsWindow    time.Duration
+
+	// statsMaxDayBytes is the most bytes the play stats of one day are let grow to, past which
+	// a batch is refused until the next day, and statsRetention how long a day is kept.
+	statsMaxDayBytes int
+	statsRetention   time.Duration
+
 	// loginFailuresPerWindow is how many failed logins one sender may make in loginWindow
 	// before it is refused, whatever password it tries next.
 	loginFailuresPerWindow int
@@ -43,6 +53,10 @@ type limits struct {
 var defaultLimits = limits{
 	feedbackPerWindow:      5,
 	feedbackWindow:         time.Hour,
+	statsPerWindow:         120,
+	statsWindow:            time.Hour,
+	statsMaxDayBytes:       8 << 20,
+	statsRetention:         720 * time.Hour,
 	loginFailuresPerWindow: 10,
 	loginWindow:            15 * time.Minute,
 	trustedProxyHops:       1,
@@ -52,6 +66,10 @@ var defaultLimits = limits{
 const (
 	feedbackLimitEnvVar  = "FEEDBACK_LIMIT"
 	feedbackWindowEnvVar = "FEEDBACK_WINDOW"
+	statsLimitEnvVar     = "STATS_LIMIT"
+	statsWindowEnvVar    = "STATS_WINDOW"
+	statsDayBytesEnvVar  = "STATS_MAX_DAY_BYTES"
+	statsRetentionEnvVar = "STATS_RETENTION"
 	loginLimitEnvVar     = "LOGIN_FAILURE_LIMIT"
 	loginWindowEnvVar    = "LOGIN_FAILURE_WINDOW"
 	proxyHopsEnvVar      = "TRUSTED_PROXY_HOPS"
@@ -69,6 +87,8 @@ func limitsFromEnv(getenv func(string) string) (limits, error) {
 		min  int
 	}{
 		{feedbackLimitEnvVar, &l.feedbackPerWindow, 1},
+		{statsLimitEnvVar, &l.statsPerWindow, 1},
+		{statsDayBytesEnvVar, &l.statsMaxDayBytes, 1},
 		{loginLimitEnvVar, &l.loginFailuresPerWindow, 1},
 		{proxyHopsEnvVar, &l.trustedProxyHops, 0},
 	}
@@ -90,6 +110,8 @@ func limitsFromEnv(getenv func(string) string) (limits, error) {
 		into *time.Duration
 	}{
 		{feedbackWindowEnvVar, &l.feedbackWindow},
+		{statsWindowEnvVar, &l.statsWindow},
+		{statsRetentionEnvVar, &l.statsRetention},
 		{loginWindowEnvVar, &l.loginWindow},
 	}
 	for _, w := range windows {
