@@ -58,7 +58,7 @@ func run(args []string, stdout io.Writer) (err error) {
 	memProfile := flags.String("memprofile", "", "file to write an allocation profile of the run to")
 	telemetry := flags.Bool("telemetry", false, "print how much time each system took once the run is over")
 	statsPath := flags.String("stats", "", "file to write the play stats samples of every scenario run to, as JSON lines with the scenario's name")
-	statsEveryMs := flags.Int64("stats-every", 10000, "milliseconds of the world's clock between two play stats samples of a scenario (with -stats)")
+	statsEveryMs := flags.Int64("stats-every", constants.PlayStatsSampleEveryMs, "milliseconds of the world's clock between two play stats samples of a scenario (with -stats)")
 	tuningPath := flags.String("tuning", "", "JSON file of the numbers that tune the world, by path, laid over the defaults: {\"motes\": {\"dust_density\": 3}}")
 	if err := flags.Parse(args); err != nil {
 		return err

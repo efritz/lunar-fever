@@ -14,6 +14,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/effects"
 	"github.com/efritz/lunar-fever/internal/game/client/maprender"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
 	"github.com/efritz/lunar-fever/internal/game/client/render"
 	"github.com/efritz/lunar-fever/internal/game/client/savedmap"
 	"github.com/efritz/lunar-fever/internal/game/client/sound"
@@ -62,13 +63,13 @@ type Gameplay struct {
 // map saved from the editor if there is one. If that map cannot be read, it returns the main
 // menu, which says why in its notices.
 func New(engineCtx *window.Context, screens *menu.Screens) view.View {
-	played, err := loadLevel()
+	played, mapName, err := loadLevel()
 	if err != nil {
 		screens.Report(err)
 		return screens.MainMenu()
 	}
 
-	return newGameplay(engineCtx, screens, played)
+	return newGameplayOn(engineCtx, screens, played, mapName)
 }
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
@@ -82,35 +83,48 @@ const tuningEnvVar = "LUNAR_FEVER_TUNING"
 // loadLevel returns the level over the map saved from the editor. If there is no such map,
 // or the default one is asked for, it returns the default level. A saved map that cannot be
 // read is an error and not the default level: the player asked for their map. Nothing else
-// in the game reads the map file or the environment to decide what is played.
-func loadLevel() (level.Level, error) {
+// in the game reads the map file or the environment to decide what is played. The map it
+// returns is which of the two it is, as play stats say it.
+func loadLevel() (level.Level, playstats.Map, error) {
 	if os.Getenv(defaultMapEnvVar) == "default" {
-		return level.Default(), nil
+		return level.Default(), playstats.MapBuiltin, nil
 	}
 
 	tileMap, items, found, err := savedmap.Read()
 	if err != nil {
-		return level.Level{}, err
+		return level.Level{}, "", err
 	}
 	if !found {
-		return level.Default(), nil
+		return level.Default(), playstats.MapBuiltin, nil
 	}
 
-	return level.Edited(tileMap, items), nil
+	return level.Edited(tileMap, items), playstats.MapSaved, nil
 }
 
-// newGameplay returns a game over a level: its world, the systems that update and draw it,
-// and everything the level places in it.
+// newGameplay returns a game over a level of the built-in map: its world, the systems that
+// update and draw it, and everything the level places in it.
 func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.Level) *Gameplay {
+	return newGameplayOn(engineCtx, screens, played, playstats.MapBuiltin)
+}
+
+// newGameplayOn returns a game over a level, whose play stats say it is played on mapName. A
+// game with no screens, as in a test, keeps no play stats.
+func newGameplayOn(engineCtx *window.Context, screens *menu.Screens, played level.Level, mapName playstats.Map) *Gameplay {
 	base := navmesh.Construct(played.TileMap)
 	gameCtx := client.NewGameContext(engineCtx, played.TileMap, base)
 	shockwaves := effects.NewShockwaves(gameCtx)
 	console := debug.NewConsole()
 
+	var stats *playstats.StatsSystem
+	if screens != nil {
+		stats = playstats.NewStatsSystem(gameCtx.World, screens.PlayStats(), mapName)
+		console.SetPlayStats(stats)
+	}
+
 	g := &Gameplay{
 		GameContext:             gameCtx,
 		screens:                 screens,
-		updateSystemManager:     newUpdateSystems(gameCtx, console, os.Getenv(tuningEnvVar)),
+		updateSystemManager:     newUpdateSystems(gameCtx, console, os.Getenv(tuningEnvVar), stats),
 		sceneSystemManager:      newSceneSystems(gameCtx),
 		distortionSystemManager: newDistortionSystems(gameCtx, shockwaves),
 		overlaySystemManager:    newOverlaySystems(gameCtx),
@@ -132,9 +146,9 @@ func newGameplay(engineCtx *window.Context, screens *menu.Screens, played level.
 
 // newUpdateSystems returns what runs on every update: the systems of the world, with the
 // systems that turn the keyboard and mouse into what the player does in the place the world
-// leaves for them, then the camera, the reload of a file of tuning if one was named, and then
-// the sounds.
-func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tuningPath string) *system.Manager {
+// leaves for them, then the camera, the reload of a file of tuning if one was named, the
+// sounds, and the play stats if the game keeps them.
+func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tuningPath string, stats *playstats.StatsSystem) *system.Manager {
 	manager := system.NewManager()
 	systems.Add(
 		manager,
@@ -164,6 +178,11 @@ func newUpdateSystems(gameCtx *client.GameContext, console *debug.Console, tunin
 	// the simulator, which has no one to hear it, does not build this.
 	manager.Add(sound.NewCueSystem(gameCtx), 0)
 	manager.Add(sound.NewAlarmSystem(gameCtx), 0)
+
+	// Last of all, so that a sample counts everything the update did
+	if stats != nil {
+		manager.Add(stats, 0)
+	}
 
 	return manager
 }

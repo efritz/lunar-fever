@@ -316,7 +316,24 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 A game sends the server, in batches, samples of what the game was like
 ([world.md](./world.md#play-stats)): counts of the objective, the npcs' suspicion, the alarms,
 the infections, and the frame times. The server keeps them for whoever has the password to read
-with `scripts/stats.sh`. **No game sends them yet**: the route is there for the game to come.
+with `scripts/stats.sh`. A game sends them only when it is run with `LUNAR_FEVER_STATS=on`
+([client.md](./client.md#play-stats) says how it sends).
+
+- **The game sends counts of the game and frame times, the version, the platform, and whether
+  the map is the built-in one or one saved from the editor, and nothing else**: no position,
+  entity, or name, nothing the player typed, nothing of the machine, and a session id that is
+  random, made at launch, and kept nowhere, so the batches of one run go together and two runs
+  cannot be put together. Adding to that is a decision about the players and not a detail of
+  the code.
+- **`updates.SendStats` posts a batch the client wrote** (`internal/updates/stats.go`), so
+  `updates` still imports nothing of the game, to `https://www.lunarfever.com/stats` or to
+  `LUNAR_FEVER_STATS_URL`, and gives up after five seconds. Only 202 is sent. Anything else is
+  an `updates.StatsError` that says whether to try the batch again: the network, a 5xx (507 is
+  a full day), or a 429, whose `Retry-After` it reads, yes; any other 4xx, no.
+- **A development build sends its version as a label the server takes**: `scripts/run.sh` names
+  it `dev (<commit>)`, whose space and brackets the server refuses, so each run of other
+  characters becomes a dash (`dev-<commit>`) and it is cut at 64 (`label`,
+  `client/playstats/batch.go`).
 
 - `POST /stats` takes one batch (`cmd/server/stats.go`): a header (`schema`, which is 1,
   `session`, `seq` from 1, `version`, `os`, `arch`, `map` as `builtin` or `saved`, and

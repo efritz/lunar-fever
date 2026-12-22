@@ -427,6 +427,7 @@ a display or a set.
 | `routine`          | where the loop of the scientist at the mouse is: its role, the step it is at ("going to" it, with how far, until it has arrived) and the next, the steps it has done, and whether it is held off, or broken off by an order |
 | `bay [open\|close]` | asks the rover door at the mouse to open or shut, and says its state (cheats) |
 | `smash`            | wrecks the robot at the mouse, as two blows of the rover do (cheats) |
+| `stats [flush]`    | whether play stats are on, the session, and the batches sent, dropped, and queued, the last error, and whether the server stopped them ([play stats](#play-stats)); with flush, takes a sample and sends what is held at once |
 | `help`             | the commands                                                 |
 
 **A command is an entry of one table** (`commandTable`, `debug/command_table.go`): a name, its
@@ -498,6 +499,48 @@ first and costs nothing when it is off. Something worth seeing while working on 
 added there and not printed. The one thing there that does not wait for a display is the
 shake of the camera at a breach, which is part of the game and lives beside the key that
 breaches.
+
+## Play stats
+
+`internal/game/client/playstats`. While play stats are on, the game sends the release server
+batches of samples of what the game was like ([world.md](./world.md#play-stats) counts them,
+[releases.md](./releases.md#play-stats) says what the server keeps and what is sent). Nothing
+of it makes the game wait: the network is on a goroutine of its own, and the game hands it a
+batch with a send that never blocks.
+
+- **A `Session` is one run of the binary**, made by `menu.NewScreens` and held by the
+  `Screens` (`Screens.PlayStats`), so it outlives the games played in it. It holds a random id
+  made at launch and kept nowhere, the number of the last batch (`seq`, from 1, counted whether
+  or not the batch was sent, so a gap the server sees is a batch lost), whether play stats are
+  on, and the sender while they are. `cmd/lunar-fever/main.go` turns them on when
+  `LUNAR_FEVER_STATS=on`, hands the session each second's `window.Rates` from `OnRates`, and
+  calls `Session.Close` after the window is gone.
+- **A `StatsSystem` is one game's**, added last of the update in `newUpdateSystems` (so a sample
+  counts everything the update did) by `newGameplayOn` when the game has screens; a game a test
+  makes without them keeps none. It owns a `world/playstats.Counter` and takes a sample every
+  `constants.PlayStatsSampleEveryMs` (10 s) of the world's clock, so a paused game, or the
+  radial menu's slow world, samples less. Each sample carries the frame times of the seconds
+  since the one before: the median of the seconds' median frame, rate, and thread time, and the
+  worst of their 99th percentile and longest frame, 99th percentile update, and collection
+  pause (`withRates`, `playstats/batch.go`). The session keeps the rates only while a game is
+  played and play stats are on, at most 600 seconds of them.
+- **A batch is handed over every sixth sample, at a win or a loss** (in the update after the
+  world announces it), **and when the game is left**, to the main menu or by exiting, since the
+  view's `Exit` reaches the system's. Turning play stats on in a game starts the counts and the
+  cadence afresh, and turning them off drops the samples not yet sent.
+- **The `Sender` posts one batch at a time** with `updates.SendStats`. `Offer` puts a batch on a
+  channel of ten and returns at once, and a batch with no room is dropped. A batch that fails
+  for the network, a 5xx, or a 429 is kept, at most ten (ten minutes of play) with the oldest
+  dropped past that, and tried again after 30 s, doubling to 10 minutes, or after as long as
+  a 429's `Retry-After` said. A 4xx other than 429 is a batch the server will never take, and
+  stops the sender for the session. Turning play stats off stops it at once and drops what it
+  holds. At exit `Session.Close` has it post what it holds, at once and once each, and waits at
+  most a second; what is left is dropped. Nothing is written to disk.
+- **The console's `stats` says what it is doing**, and `stats flush` sends now
+  ([the console](#the-debug-overlay)). The console is handed the system with
+  `Console.SetPlayStats`, through an interface of its own, so `client/debug` does not import
+  `client/playstats`.
+- `Screens.Offline` gives the screens a session whose sender posts nowhere.
 
 ## Menus and screens
 

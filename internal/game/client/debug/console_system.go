@@ -95,7 +95,7 @@ func (s *consoleSystem) run(line string) string {
 		return reply
 	}
 
-	commands := &commandContext{World: s.World, Overlay: &s.Debug, Mouse: s.Camera.Unproject(s.Mouse.Position())}
+	commands := &commandContext{World: s.World, Overlay: &s.Debug, Mouse: s.Camera.Unproject(s.Mouse.Position()), Stats: s.console.stats}
 	if reply, ok := runCommand(commands, line); ok {
 		return reply
 	}

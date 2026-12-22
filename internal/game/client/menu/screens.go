@@ -6,6 +6,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
+	"github.com/efritz/lunar-fever/internal/game/client/playstats"
 	"github.com/efritz/lunar-fever/internal/updates"
 )
 
@@ -32,6 +33,10 @@ type Screens struct {
 	// sendFeedback sends the release server what a player wrote in the feedback box. It
 	// waits on the network.
 	sendFeedback func(text string) error
+
+	// playStats is the play stats of this run of the binary, which every game played in it
+	// takes its samples for.
+	playStats *playstats.Session
 }
 
 // NewScreens returns the screens of a game whose gameplay view is made by newGameplay.
@@ -41,7 +46,13 @@ func NewScreens(engineCtx *window.Context, newGameplay func(engineCtx *window.Co
 		newGameplay:  newGameplay,
 		sendFeedback: updates.SendFeedback,
 		check:        checkRelease,
+		playStats:    playstats.NewSession(updates.SendStats),
 	}
+}
+
+// PlayStats returns the play stats of this run of the binary.
+func (s *Screens) PlayStats() *playstats.Session {
+	return s.playStats
 }
 
 // Report puts an error in the notices of the menus, from any thread.
@@ -60,11 +71,12 @@ func (s *Screens) Notices() []Notice {
 }
 
 // Offline makes the screens send nothing to the network: feedback that is written in the box is
-// not sent, and the box says so, and no update is looked for. It is for a program that plays
+// not sent, and the box says so, no update is looked for, and no play stats are sent. It is for a program that plays
 // the game by script, which must not post to the release server whatever keys it presses.
 func (s *Screens) Offline() *Screens {
 	s.sendFeedback = func(string) error { return errOffline }
 	s.check = func(func(string)) (updateOffer, error) { return nil, errOffline }
+	s.playStats = playstats.NewSession(func([]byte) error { return errOffline })
 	return s
 }
 

@@ -220,7 +220,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 - [x] 2026-12-22: Count a sample from the world, headless (`world/playstats`): `Counter`, `Take`, and `Sample`, with tests.
 - [x] 2026-12-22: The simulator writes the samples (`cmd/simulate -stats`, `-stats-every`, `Simulation.SampleStats`), with a test of `cmd/simulate`.
 - [x] 2026-12-22: The server takes batches (`POST /stats`, storage, limits, admin, the stats script), with tests in `cmd/server` and one that runs `scripts/stats.sh`.
-- [ ] The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`).
+- [x] 2026-12-22: The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`: `Session`, `StatsSystem`, `Sender`), with the console's `stats` and `stats flush`, and tests of each.
 - [ ] The player opts in (settings file, menu entry, consent screen).
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
@@ -266,6 +266,19 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   **The stats limiter is its own**, so a game's batches do not use up its player's five posts of
   feedback.
 
+- 2026-12-22 (milestone 4): **The session is held by `menu.Screens`**, which is made once where
+  the program starts and handed to every game, so `seq` runs on across the games of a run; `seq`
+  counts every batch made, sent or not. **The cadence of 10 s is `constants.PlayStatsSampleEveryMs`**,
+  since the simulator's default and the game share it. **Turning play stats on in a game counts
+  afresh** from that moment, and leaving a game takes a last sample only if the world's clock
+  moved since the one before, so a game left after its end sends no empty sample. **A 507 (a full
+  day) is tried again** like any 5xx, with the backoff. **A version is made a label the server
+  takes** (`dev (<commit>)` becomes `dev-<commit>`), since the server refuses spaces and a
+  development build would otherwise be stopped for the session by its first batch. **The test
+  that the game never waits is a thousand updates, each handing over a batch, finishing against a
+  sender that never returns**, with the batches past the channel's ten dropped, and not a timing
+  against a game without the system, which on a shared machine is noise.
+
 ## Discoveries
 
 - 2026-12-22: No setting of the game is saved anywhere today; every choice is an environment
@@ -273,6 +286,9 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   finds none). Milestone 5 adds the first.
 - 2026-12-22: `prune` removes only files named `lunar-fever-*`, so a `stats/` directory is never
   pruned by it today, and retention has to be added (`cmd/server/prune.go`).
+- 2026-12-22 (milestone 4): `scripts/run.sh` names a development build `dev (<commit>)`
+  (`internal/updates/update.go`), which the server's label check refuses (`isLabel`,
+  `cmd/server/stats.go`).
 - 2026-12-22 (milestone 3): **The release server's disk is 1 GB** (`render.yaml`), and the
   releases share it (about 35 MB each). The plan's defaults would let play stats reach 64 MB a
   day for 30 days, about 1.9 GB, before retention bounds them, so a flood of batches that each
@@ -284,15 +300,18 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 
 - [ ] `docs/explanation/releases.md`: play stats on the server (the route, what is kept, the
   limits, the admin routes, retention) and what the game sends, as a decision about the players.
-  The server's part is in (*Play stats*, milestone 3); what the game sends waits for milestone 4.
+  The server's part is in (*Play stats*, milestone 3), and what the game sends and how
+  (milestone 4); the opt-in waits for milestone 5.
 - [ ] `docs/explanation/client.md`: the stats system, the sender, the settings file, and the menu
-  entry.
+  entry. *Play stats* and the console's `stats` are in (milestone 4); the settings file and the
+  menu entry wait for milestone 5.
 - [x] 2026-12-22: `docs/explanation/world.md`: `world/playstats` and what it counts (Play stats).
 - [ ] `docs/reference/environment-variables.md`: `LUNAR_FEVER_STATS`, `LUNAR_FEVER_STATS_URL`,
-  and the server's `STATS_*`. The server's `STATS_*` and `STATS_URL` are in (milestone 3).
+  and the server's `STATS_*`. All are in (milestones 3 and 4); milestone 5 changes what
+  `LUNAR_FEVER_STATS` does.
 - [x] 2026-12-22: `docs/reference/scripts-and-commands.md`: the stats script and `cmd/simulate -stats`.
 - [ ] `docs/reference/layering.md`: the new packages on their layers' lines. `world/playstats` is
-  in (milestone 1); `client/playstats` waits for milestone 4.
+  in (milestone 1), and `client/playstats` (milestone 4); `client/settings` waits for milestone 5.
 
 ## Open questions for the owner
 
