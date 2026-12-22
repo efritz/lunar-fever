@@ -512,9 +512,22 @@ batch with a send that never blocks.
   `Screens` (`Screens.PlayStats`), so it outlives the games played in it. It holds a random id
   made at launch and kept nowhere, the number of the last batch (`seq`, from 1, counted whether
   or not the batch was sent, so a gap the server sees is a batch lost), whether play stats are
-  on, and the sender while they are. `cmd/lunar-fever/main.go` turns them on when
-  `LUNAR_FEVER_STATS=on`, hands the session each second's `window.Rates` from `OnRates`, and
-  calls `Session.Close` after the window is gone.
+  on, and the sender while they are. `cmd/lunar-fever/main.go` calls `Screens.StartPlayStats`
+  with the settings file and `LUNAR_FEVER_STATS` (below), hands the session each second's
+  `window.Rates` from `OnRates`, and calls `Session.Close` after the window is gone.
+- **They are off unless the player turns them on**, with *Share play stats* in the main or the
+  pause menu ([menus](#menus-and-screens)), and the choice is kept in the settings file
+  (`client/settings`): `settings.json` in `os.UserConfigDir()` under `lunar-fever`, which holds
+  `{"share_play_stats": false}` until then. A file that is missing or cannot be read or decoded
+  is every default, so off; a write is made beside the file and renamed over it. A machine with
+  no configuration directory keeps nothing, and a choice that cannot be kept holds for the run
+  and says so in the notices. `client/settings` is the one place that touches the file, as
+  `client/savedmap` is for `map.dat`, and `Screens` reads it only from `StartPlayStats`: until
+  then it keeps nothing, so no test writes a player's settings.
+- **`LUNAR_FEVER_STATS` decides over the file**: `off` keeps play stats off whatever it says,
+  and `on` turns them on without it. Either way the menus cannot change them, and choosing the
+  entry says why in the notices. `Screens.Offline` keeps them off the same way and gives the
+  session a sender that posts nowhere, so the screenshot tool sends nothing.
 - **A `StatsSystem` is one game's**, added last of the update in `newUpdateSystems` (so a sample
   counts everything the update did) by `newGameplayOn` when the game has screens; a game a test
   makes without them keeps none. It owns a `world/playstats.Counter` and takes a sample every
@@ -540,8 +553,6 @@ batch with a send that never blocks.
   ([the console](#the-debug-overlay)). The console is handed the system with
   `Console.SetPlayStats`, through an interface of its own, so `client/debug` does not import
   `client/playstats`.
-- `Screens.Offline` gives the screens a session whose sender posts nowhere.
-
 ## Menus and screens
 
 `internal/game/client/menu`.
@@ -577,13 +588,14 @@ batch with a send that never blocks.
 
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
-  | main      | Play, Tile editor, Controls, Exit, and Download update under them when there is one | starting the game |
-  | pause     | Resume, Main menu, Feedback, Controls, Exit. Space resumes as well; escape does not | escape in the game |
+  | main      | Play, Tile editor, Controls, Share play stats, Exit, and Download update under them when there is one | starting the game |
+  | pause     | Resume, Main menu, Feedback, Controls, Share play stats, Exit. Space resumes as well; escape does not | escape in the game |
   | controls  | Back: the list of the controls beside it. Escape closes it                | Controls in the pause or main menu |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
   | end       | Play again, Main menu, Exit; says whether the fever spread or is gone     | the game being won or lost |
   | feedback  | none: a box to write in. Enter sends it, and escape closes it             | Feedback in the pause menu |
+  | play stats | Turn on, Leave off, beside what play stats send and what they do not. Escape leaves them off | Share play stats in the main or pause menu, while they are off |
 - **A menu reads input only while it has the focus.** The Controls panel and the feedback box are
   views over the menu that opened them, so a click on Back or an enter in the box is not also
   read by the entries beneath. A view that is closing gives the focus back at once, so the
@@ -623,6 +635,14 @@ batch with a send that never blocks.
   update and says so under itself. What was sent is cleared, and what was not stays in
   the box for enter to try again. A test puts its own sender on the `Screens`, so none
   reaches the server.
+- **Share play stats says its state** (*Share play stats: on* or *off*): `Menu.AddChangingEntry`
+  asks the entry's text again on every update. Chosen while play stats are off, it opens the
+  screen that says what they send (`menu/menu_play_stats.go`, `Screens.PlayStatsMenu`), whose
+  Turn on, the entry enter chooses first, turns them on and keeps the choice; Leave off and
+  escape change nothing. Chosen while they are on, it turns them off at once, with nothing to
+  confirm, and keeps that. **The screen's text is what a player agrees to** (`playStatsText`),
+  so it changes with what is sent ([releases.md](./releases.md#play-stats)). The game does not
+  ask at first launch.
 - `LUNAR_FEVER_START=gameplay` starts in the game without the menu or the update check,
   for unattended runs ([profiling.md](./profiling.md)).
 

@@ -55,7 +55,7 @@ var defaultLimits = limits{
 	feedbackWindow:         time.Hour,
 	statsPerWindow:         120,
 	statsWindow:            time.Hour,
-	statsMaxDayBytes:       64 << 20,
+	statsMaxDayBytes:       8 << 20,
 	statsRetention:         720 * time.Hour,
 	loginFailuresPerWindow: 10,
 	loginWindow:            15 * time.Minute,

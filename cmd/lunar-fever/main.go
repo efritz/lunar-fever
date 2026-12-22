@@ -14,6 +14,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/gameplay"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/client/playstats"
+	"github.com/efritz/lunar-fever/internal/game/client/settings"
 )
 
 func main() {
@@ -46,8 +47,9 @@ func main() {
 			return gameplay.New(engineCtx, screens)
 		})
 
+		// Play stats are on if the player chose them in the menus, or the environment says
 		stats = screens.PlayStats()
-		stats.SetOn(os.Getenv(playstats.EnvVar) == "on")
+		screens.StartPlayStats(settings.Default(), os.Getenv(playstats.EnvVar))
 
 		// An unattended profiling run has no one to click through the menu
 		if os.Getenv("LUNAR_FEVER_START") == "gameplay" {

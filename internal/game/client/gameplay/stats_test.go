@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/constants"
+	"github.com/efritz/lunar-fever/internal/game/client/settings"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/updates"
 	"github.com/stretchr/testify/assert"
@@ -47,22 +48,24 @@ func statsServer(t *testing.T) func() []map[string]any {
 	}
 }
 
-// A game with play stats on sends the end of the game at once, and what is left when it is
-// left; one with them off sends nothing.
+// A game with play stats turned on sends the end of the game at once, and nothing after it;
+// one whose player never turned them on sends nothing.
 func TestAGameSendsItsPlayStatsOnlyWhenTheyAreOn(t *testing.T) {
 	batches := statsServer(t)
 
 	g, _ := endedGame(t)
+	g.screens.StartPlayStats(settings.At(t.TempDir()), "")
 	for range 100 {
 		g.Update(constants.StepMs, true)
 	}
 	g.Exit()
 	g.screens.PlayStats().Close()
-	assert.Empty(t, batches(), "play stats are off unless the player turns them on")
+	assert.Empty(t, batches(), "with no settings file, play stats are off")
 
 	g, _ = endedGame(t)
+	g.screens.StartPlayStats(settings.At(t.TempDir()), "")
+	g.screens.SetSharePlayStats(true)
 	session := g.screens.PlayStats()
-	session.SetOn(true)
 	for range 100 {
 		g.Update(constants.StepMs, true)
 	}

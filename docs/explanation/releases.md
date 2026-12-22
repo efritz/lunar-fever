@@ -316,8 +316,10 @@ reads it. The `harvest-feedback` skill is how it is read and turned into goals.
 A game sends the server, in batches, samples of what the game was like
 ([world.md](./world.md#play-stats)): counts of the objective, the npcs' suspicion, the alarms,
 the infections, and the frame times. The server keeps them for whoever has the password to read
-with `scripts/stats.sh`. A game sends them only when it is run with `LUNAR_FEVER_STATS=on`
-([client.md](./client.md#play-stats) says how it sends).
+with `scripts/stats.sh`. **A game sends them only when its player turned them on** in the menus,
+after a screen that says what is sent, or when it is run with `LUNAR_FEVER_STATS=on`
+([client.md](./client.md#play-stats) says how it sends and how the choice is kept). They are
+off by default, and the game does not ask at first launch.
 
 - **The game sends counts of the game and frame times, the version, the platform, and whether
   the map is the built-in one or one saved from the editor, and nothing else**: no position,
@@ -354,8 +356,10 @@ with `scripts/stats.sh`. A game sends them only when it is run with `LUNAR_FEVER
 - **It is bounded as feedback is**: one sender may post 120 batches an hour (`STATS_LIMIT`,
   `STATS_WINDOW`; a game posts about one a minute) and is answered 429 with a `Retry-After`
   after that, on a limiter of its own, so a game's stats do not use up its player's feedback.
-  A day's file grows to at most 64 MB (`STATS_MAX_DAY_BYTES`), past which a batch is 507 until
-  the next day. A day is removed once it ended more than 30 days ago (`STATS_RETENTION`,
+  A day's file grows to at most 8 MB (`STATS_MAX_DAY_BYTES`), past which a batch is 507 until
+  the next day, so the 30 days kept are at most 240 MB of the disk's 1 GB, which the releases
+  (about 35 MB each) share. A batch of six samples is about 4 KB, so a day holds about two
+  thousand batches: some thirty hours of play. A day is removed once it ended more than 30 days ago (`STATS_RETENTION`,
   `720h`), by the first batch of each day (`pruneStats` in `cmd/server/prune.go`); nothing
   else in the directory is touched. `render.yaml` declares the defaults.
 - The routes under `/admin` that read them ask the password, behind the same limit on failed

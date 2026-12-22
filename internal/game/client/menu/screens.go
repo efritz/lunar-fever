@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client/editor"
 	"github.com/efritz/lunar-fever/internal/game/client/playstats"
+	"github.com/efritz/lunar-fever/internal/game/client/settings"
 	"github.com/efritz/lunar-fever/internal/updates"
 )
 
@@ -35,8 +36,12 @@ type Screens struct {
 	sendFeedback func(text string) error
 
 	// playStats is the play stats of this run of the binary, which every game played in it
-	// takes its samples for.
-	playStats *playstats.Session
+	// takes its samples for. settings is where the player's choice of them is kept, which
+	// keeps nothing until StartPlayStats names it, and statsForced says why the menus cannot
+	// change them, empty when they can.
+	playStats   *playstats.Session
+	settings    settings.Store
+	statsForced string
 }
 
 // NewScreens returns the screens of a game whose gameplay view is made by newGameplay.
@@ -76,7 +81,11 @@ func (s *Screens) Notices() []Notice {
 func (s *Screens) Offline() *Screens {
 	s.sendFeedback = func(string) error { return errOffline }
 	s.check = func(func(string)) (updateOffer, error) { return nil, errOffline }
+	if s.playStats != nil {
+		s.playStats.SetOn(false)
+	}
 	s.playStats = playstats.NewSession(func([]byte) error { return errOffline })
+	s.statsForced = "play stats are off: " + errOffline.Error()
 	return s
 }
 

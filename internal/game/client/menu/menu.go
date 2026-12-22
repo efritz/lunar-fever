@@ -72,6 +72,13 @@ func (m *Menu) AddEntry(text string, onSelect func()) {
 	}
 }
 
+// AddChangingEntry adds an entry whose text is what text says, asked again on every update:
+// a setting that says its state.
+func (m *Menu) AddChangingEntry(text func() string, onSelect func()) {
+	m.AddEntry(text(), onSelect)
+	m.entries[len(m.entries)-1].textOf = text
+}
+
 func (m *Menu) Init() {
 	if m.delegate != nil {
 		m.delegate.Init()

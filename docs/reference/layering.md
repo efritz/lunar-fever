@@ -244,6 +244,9 @@ it:
   be read means.
 - `client/playstats` sends play stats while they are on: the session of a run, the system
   that takes a game's samples, and the sender that posts them off the game's thread.
+- `client/settings` reads and writes `settings.json`, the choices of the menus that outlive the
+  run. It is the one place that touches that file, and that says what a file that cannot be
+  read means: every default.
 - `client/clienttest` builds a game context without a window for the tests of the others.
 - `client/sprites` is what the game draws, found once in the atlas: the one place that knows a
   sprite's name and which frames make an animation.
@@ -251,7 +254,7 @@ it:
   the menus and the screens the game moves between. The check for a newer release that the
   main menu offers is not of the game: it is the `updates` layer.
 
-**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/effects`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/playstats`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/screenshot`, `internal/game/client/sound`, `internal/game/client/sprites`.
+**Packages:** `internal/game/client`, `internal/game/client/clienttest`, `internal/game/client/controls`, `internal/game/client/debug`, `internal/game/client/editor`, `internal/game/client/effects`, `internal/game/client/gameplay`, `internal/game/client/maprender`, `internal/game/client/menu`, `internal/game/client/playstats`, `internal/game/client/render`, `internal/game/client/savedmap`, `internal/game/client/screenshot`, `internal/game/client/settings`, `internal/game/client/sound`, `internal/game/client/sprites`.
 **Rule:** none. It is the top of `internal`, and nothing below it may import it, which the rules of the other layers hold.
 
 ### cmd

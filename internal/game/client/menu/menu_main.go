@@ -113,6 +113,7 @@ func (s *Screens) mainMenu(transition *view.Transition) *Menu {
 	menu.AddEntry("Play", s.load(s.Gameplay))
 	menu.AddEntry("Tile editor", s.load(s.Editor))
 	menu.AddEntry("Controls", func() { s.engineCtx.ViewManager.Add(s.ControlsMenu()) })
+	menu.AddChangingEntry(s.playStatsLabel, s.choosePlayStats)
 	menu.AddEntry("Exit", s.engineCtx.Quit)
 
 	main.menu = menu
@@ -230,7 +231,7 @@ func (u *updateInstall) Render(elapsedMs int64) {
 
 	u.SpriteBatch.Begin()
 	u.SpriteBatch.DrawText(
-		u.Font, menuLeft, entriesTop+entryStep*5, Fit(u.Font, u.status, 0.3, 800),
+		u.Font, menuLeft, entriesTop+entryStep*6, Fit(u.Font, u.status, 0.3, 800),
 		rendering.WithTextScale(0.3), rendering.WithTextColor(NoteColor(1)),
 	)
 	u.SpriteBatch.End()

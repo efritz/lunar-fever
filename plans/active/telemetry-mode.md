@@ -141,7 +141,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
    lock with `O_APPEND` and one `Write`. `publicFS` hides `stats/` as it hides `feedback/`. It is
    bounded as feedback is: `STATS_LIMIT` and `STATS_WINDOW` (default 120 an hour for each sender:
    one a minute is 60, and a restart or two sends more), a cap on the day's file
-   (`STATS_MAX_DAY_BYTES`, default 64 MB, then 507), and days older than `STATS_RETENTION` (default
+   (`STATS_MAX_DAY_BYTES`, default 8 MB since milestone 5, then 507), and days older than `STATS_RETENTION` (default
    `720h`) removed by `prune`, which leaves them alone today since they are not release files.
    `render.yaml` declares the defaults. `/admin/stats` lists the days with their sizes and
    `/admin/stats/<date>` returns one, behind the password and the login limit, and the stats script
@@ -221,7 +221,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 - [x] 2026-12-22: The simulator writes the samples (`cmd/simulate -stats`, `-stats-every`, `Simulation.SampleStats`), with a test of `cmd/simulate`.
 - [x] 2026-12-22: The server takes batches (`POST /stats`, storage, limits, admin, the stats script), with tests in `cmd/server` and one that runs `scripts/stats.sh`.
 - [x] 2026-12-22: The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`: `Session`, `StatsSystem`, `Sender`), with the console's `stats` and `stats flush`, and tests of each.
-- [ ] The player opts in (settings file, menu entry, consent screen).
+- [x] 2026-12-22: The player opts in (`client/settings` and `settings.json`, *Share play stats* in the main and pause menus, the screen that says what is sent, `Screens.StartPlayStats`), with tests of the menu, the file, and a game with no file; the server's `STATS_MAX_DAY_BYTES` is 8 MB.
 - [ ] Documentation: every page of docs that the work touches says what is now true.
 
 ## Decisions
@@ -279,6 +279,22 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   sender that never returns**, with the batches past the channel's ten dropped, and not a timing
   against a game without the system, which on a shared machine is noise.
 
+- 2026-12-22 (milestone 5): **The server keeps at most 8 MB of play stats a day
+  (`STATS_MAX_DAY_BYTES` 8388608 in `render.yaml` and `defaultLimits`), not 64 MB**, so the 30
+  days kept are at most 240 MB of the release disk's 1 GB, beside the releases (about 35 MB
+  each), where 64 MB a day could reach 1.9 GB and fill it. A stored batch of six samples is about
+  3.8 KB, so 8 MB is about two thousand batches a day, some thirty hours of play; past it a
+  batch is 507 and the game tries it again later. **`LUNAR_FEVER_STATS=on` or `off`, and
+  offline screens, decide play stats for the run and the menus cannot change them**: choosing the
+  entry says why in the notices, and the settings file is neither read nor written, so the
+  screenshot tool and the owner's runs leave a player's choice alone. Any other value of the
+  variable is the file's choice. **`Screens` keeps no settings until `StartPlayStats` names the
+  store** (`settings.Default()` from `main.go`), so no test can write the settings of the
+  machine it runs on. **A choice that cannot be written holds for the run** and is reported in
+  the notices. **No prompt at first launch**, as the plan recommends (the open question stays
+  the owner's). **The screen is a `Menu` with Turn on and Leave off**, the first chosen by enter,
+  so the mouse works on it as on every menu; escape leaves play stats off.
+
 ## Discoveries
 
 - 2026-12-22: No setting of the game is saved anywhere today; every choice is an environment
@@ -291,27 +307,24 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   `cmd/server/stats.go`).
 - 2026-12-22 (milestone 3): **The release server's disk is 1 GB** (`render.yaml`), and the
   releases share it (about 35 MB each). The plan's defaults would let play stats reach 64 MB a
-  day for 30 days, about 1.9 GB, before retention bounds them, so a flood of batches that each
-  sender's limit lets through could fill the disk the releases are on. Built with the plan's
-  defaults as written; the owner should lower `STATS_MAX_DAY_BYTES` (8 MB a day is 240 MB over
-  30 days) or grow the disk before milestone 5 lets released games send.
+  day for 30 days, about 1.9 GB, before retention bounds them. Milestone 5 lowered the cap
+  (Decisions).
 
 ## Where it went in docs
 
 - [ ] `docs/explanation/releases.md`: play stats on the server (the route, what is kept, the
   limits, the admin routes, retention) and what the game sends, as a decision about the players.
-  The server's part is in (*Play stats*, milestone 3), and what the game sends and how
-  (milestone 4); the opt-in waits for milestone 5.
+  The server's part is in (*Play stats*, milestone 3), what the game sends and how
+  (milestone 4), and the opt-in and the 8 MB cap (milestone 5).
 - [ ] `docs/explanation/client.md`: the stats system, the sender, the settings file, and the menu
-  entry. *Play stats* and the console's `stats` are in (milestone 4); the settings file and the
-  menu entry wait for milestone 5.
+  entry. *Play stats* and the console's `stats` are in (milestone 4), and the settings file,
+  the entry, and the screen (milestone 5).
 - [x] 2026-12-22: `docs/explanation/world.md`: `world/playstats` and what it counts (Play stats).
 - [ ] `docs/reference/environment-variables.md`: `LUNAR_FEVER_STATS`, `LUNAR_FEVER_STATS_URL`,
-  and the server's `STATS_*`. All are in (milestones 3 and 4); milestone 5 changes what
-  `LUNAR_FEVER_STATS` does.
+  and the server's `STATS_*`. All are in (milestones 3 to 5).
 - [x] 2026-12-22: `docs/reference/scripts-and-commands.md`: the stats script and `cmd/simulate -stats`.
 - [ ] `docs/reference/layering.md`: the new packages on their layers' lines. `world/playstats` is
-  in (milestone 1), and `client/playstats` (milestone 4); `client/settings` waits for milestone 5.
+  in (milestone 1), `client/playstats` (milestone 4), and `client/settings` (milestone 5).
 
 ## Open questions for the owner
 

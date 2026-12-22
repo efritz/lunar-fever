@@ -14,7 +14,7 @@ The simulator and the screenshot tool take flags, listed by `-help`.
 | `LUNAR_FEVER_START`           | `gameplay` starts in the game and skips the menu and the update check | the main menu                    | `cmd/lunar-fever/main.go`                       |
 | `LUNAR_FEVER_VOLUME`          | a number from 0 to 1; 0 opens no sound device               | 0.5                              | `internal/engine/window/audio/context.go`       |
 | `LUNAR_FEVER_TUNING`          | the path of a JSON file of the numbers that tune the world, such as `{"motes": {"dust_density": 3}}`; the game reads it again whenever it changes | no file is read | `internal/game/client/gameplay/gameplay.go` |
-| `LUNAR_FEVER_STATS`           | `on` sends play stats to the release server for this run   | off                              | `cmd/lunar-fever/main.go`                       |
+| `LUNAR_FEVER_STATS`           | `on` sends play stats to the release server for this run, and `off` sends none, whatever the player chose; the menus cannot change either | what the player chose in the menus (`settings.json`), else off | `cmd/lunar-fever/main.go`                       |
 | `LUNAR_FEVER_STATS_URL`       | another place to post play stats, such as `http://localhost:8080/stats` for a server run from a checkout | `https://www.lunarfever.com/stats` | `internal/updates/stats.go` |
 
 A volume that is not a number from 0 to 1 stops the game from starting. A tuning file that is
@@ -59,7 +59,7 @@ sends the npcs in (a click, with the `cheats` display up) measures the render pa
 | `RELEASE_PUBLIC_KEYS` | `scripts/release-build.sh`, `scripts/release.sh`, `cmd/relsign`, the release workflow (a variable) | the comma separated base64 public keys that the binaries trust, linked into them; a release build is refused without one |
 | `FEEDBACK_LIMIT`, `FEEDBACK_WINDOW` | `cmd/server`                                      | posts of feedback one sender may make (default `5`) in a window (default `1h`)             |
 | `STATS_LIMIT`, `STATS_WINDOW` | `cmd/server`                                            | batches of play stats one sender may post (default `120`) in a window (default `1h`)       |
-| `STATS_MAX_DAY_BYTES` | `cmd/server`                                                  | the most bytes the play stats of one day grow to (default `67108864`, 64 MB), past which a batch is answered 507 until the next day |
+| `STATS_MAX_DAY_BYTES` | `cmd/server`                                                  | the most bytes the play stats of one day grow to (default `8388608`, 8 MB, so the 30 days kept are at most 240 MB of the server's 1 GB disk), past which a batch is answered 507 until the next day |
 | `STATS_RETENTION`    | `cmd/server`                                                   | how long a day of play stats is kept after it ends (default `720h`, a Go duration)         |
 | `LOGIN_FAILURE_LIMIT`, `LOGIN_FAILURE_WINDOW` | `cmd/server`                            | failed logins one sender may make (default `10`) in a window (default `15m`) before it is refused |
 | `TRUSTED_PROXY_HOPS` | `cmd/server`                                                   | how many proxies in front of the server append to `X-Forwarded-For` (default `1`, `0` for none; `render.yaml` sets `2`, Cloudflare and Render) |
