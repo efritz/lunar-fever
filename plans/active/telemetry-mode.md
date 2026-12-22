@@ -218,7 +218,7 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
 ## Progress
 
 - [x] 2026-12-22: Count a sample from the world, headless (`world/playstats`): `Counter`, `Take`, and `Sample`, with tests.
-- [ ] The simulator writes the samples (`cmd/simulate -stats`).
+- [x] 2026-12-22: The simulator writes the samples (`cmd/simulate -stats`, `-stats-every`, `Simulation.SampleStats`), with a test of `cmd/simulate`.
 - [ ] The server takes batches (`POST /stats`, storage, limits, admin, the stats script).
 - [ ] The game sends, behind `LUNAR_FEVER_STATS=on` (`updates.SendStats`, `client/playstats`).
 - [ ] The player opts in (settings file, menu entry, consent screen).
@@ -252,6 +252,13 @@ the player turns it on. Until milestone 5 nothing is sent from a released game.
   says "in whole points", and **`deaths` counts every `EntityDeathEvent`**, robots included,
   since the plan names the event and not the kind. `watching` counts every npc whose suspicion
   component says it watches, which is always the controlled body.
+- 2026-12-22 (milestone 2): **The simulator samples every scenario it runs, and once more at the
+  end of each run.** No scenario plays a whole level with its crew (the simulator places a level's
+  base and its own actors), so "each scenario that runs a whole level" is read as each scenario;
+  most end before 10 s, and without the sample at the end they would write none. The cadence is
+  the time of the run, which on a world of the scenario's own is its clock; a scenario on the
+  simulation's shared world clears the counter's counts first, and its `clock_ms` goes on from
+  the scenarios before it.
 
 ## Discoveries
 

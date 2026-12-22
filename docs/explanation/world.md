@@ -681,6 +681,10 @@ in the bays of the garage ([the default level](#the-default-level)).
   the state, adds the counts, clears them, and returns the sample. It reads the world and
   changes nothing of it, and it is deterministic, so two worlds run alike give the same
   samples.
+- **The simulator takes them** (`cmd/simulate -stats`, `Simulation.SampleStats`): every so many
+  milliseconds of each scenario's run and once at its end, into `Result.Stats`. A scenario on the
+  simulation's own world clears the counts when it starts, so what an earlier one did is not
+  counted in it.
 
 ## Placing a level
 

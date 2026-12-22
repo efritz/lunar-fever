@@ -74,6 +74,8 @@ variables the scripts read are in [environment variables](./environment-variable
 | `-trace`            | 0                                    | prints where every body is every this many milliseconds                              |
 | `-cpuprofile`, `-memprofile` | none                        | files to write a CPU or allocation profile to                                     |
 | `-telemetry`        | false                                | prints how much time each system took                                             |
+| `-stats`            | none                                 | a file to write the play stats samples of every scenario run to (`playstats.Sample`, [world.md](../explanation/world.md#play-stats)), one JSON line a sample with the scenario's name in `scenario`: one every `-stats-every` milliseconds of the run and one when it ends. What is printed does not change |
+| `-stats-every`      | 10000                                | milliseconds between two samples of `-stats`, the game's cadence; must be positive |
 | `-tuning`           | none                                 | a JSON file of the numbers that tune the world, by path, laid over the defaults: `{"motes": {"dust_density": 3}}` (`world.ParseTuning`). A path that is none is an error that names it |
 
 It exits 1 on an error and prints it with the `simulate:` prefix.

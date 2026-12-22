@@ -17,6 +17,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/efritz/lunar-fever/internal/game/world/motes"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/efritz/lunar-fever/internal/game/world/playstats"
 	"github.com/efritz/lunar-fever/internal/game/world/systems"
 )
 
@@ -54,6 +55,11 @@ type Simulation struct {
 
 	// ended is how the world last said the game ended, which a run clears when it starts.
 	ended world.Outcome
+
+	// statsEveryMs is how often a run takes a play stats sample (SampleStats), and zero when it
+	// takes none. counter is what takes them, made with the world the first time a run asks.
+	statsEveryMs int64
+	counter      *playstats.Counter
 
 	// actorAt is where each body of the scenario being run is among its actors.
 	actorAt map[entity.Entity]int
@@ -118,6 +124,12 @@ func New(lvl level.Level, options ...world.Option) *Simulation {
 	ctx.AlarmAnswered.Subscribe(func(e world.AlarmAnsweredEvent) { s.answered = append(s.answered, e) })
 
 	return s
+}
+
+// SampleStats has every run from now on take a play stats sample of the world every so many
+// milliseconds of the run, and one more when it ends, into Result.Stats. Zero takes none.
+func (s *Simulation) SampleStats(everyMs int64) {
+	s.statsEveryMs = everyMs
 }
 
 // addActor creates a body with the same collider as every other scientist. A scripted body
@@ -219,6 +231,7 @@ func (s *Simulation) Run(scenario Scenario) Result {
 		}
 
 		fork := New(scenario.laidOver(s.level, s.level.TileMap.Clone()), options...)
+		fork.statsEveryMs = s.statsEveryMs
 		if scenario.Setup != nil {
 			scenario.Setup(fork.ctx)
 		}
@@ -301,6 +314,9 @@ func (s *Simulation) run(scenario Scenario) Result {
 	s.ended = world.Playing
 	result.OutcomeAtMs = -1
 
+	stats := s.statsCounter()
+	nextStatsMs := s.statsEveryMs
+
 	settledMs := int64(0)
 	for timeMs := int64(0); timeMs < scenario.DurationMs; timeMs += constants.StepMs {
 		for len(pending) > 0 && pending[0].AtMs <= timeMs {
@@ -329,6 +345,11 @@ func (s *Simulation) run(scenario Scenario) Result {
 
 		if s.ended != world.Playing && result.OutcomeAtMs < 0 {
 			result.Outcome, result.OutcomeAtMs = s.ended, timeMs+constants.StepMs
+		}
+
+		if stats != nil && timeMs+constants.StepMs >= nextStatsMs {
+			result.Stats = append(result.Stats, stats.Take())
+			nextStatsMs += s.statsEveryMs
 		}
 
 		result.VentArrivals = arrivals.watch(result.VentArrivals, timeMs+constants.StepMs)
@@ -392,6 +413,11 @@ func (s *Simulation) run(scenario Scenario) Result {
 		result.Vented = s.vented()
 	}
 
+	// The end of a run is sampled as the end of a game is, unless it fell on a sample
+	if stats != nil && (len(result.Stats) == 0 || result.Stats[len(result.Stats)-1].ClockMs != s.ctx.Clock()) {
+		result.Stats = append(result.Stats, stats.Take())
+	}
+
 	result.Hosts = s.ctx.Hosts()
 	_, result.HasPlayer = s.ctx.Controlled()
 	result.Suspicions = suspicions.records()
@@ -400,6 +426,21 @@ func (s *Simulation) run(scenario Scenario) Result {
 	result.Answers = answers.records
 
 	return result
+}
+
+// statsCounter returns the counter of the world's play stats with its counts cleared, so that what
+// an earlier run on the world did is not counted in this one, and nil if no samples are asked for.
+func (s *Simulation) statsCounter() *playstats.Counter {
+	if s.statsEveryMs <= 0 {
+		return nil
+	}
+
+	if s.counter == nil {
+		s.counter = playstats.NewCounter(s.ctx)
+	}
+	s.counter.Take()
+
+	return s.counter
 }
 
 // infect has a carrier that is to infect an actor begin on them, if nobody is being infected and it

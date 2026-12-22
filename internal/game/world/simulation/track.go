@@ -5,6 +5,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/playstats"
 )
 
 // Frame is a snapshot of one body taken after each update step.
@@ -94,6 +95,10 @@ type Result struct {
 	HasPlayer   bool
 	Outcome     world.Outcome
 	OutcomeAtMs int64
+
+	// Stats are the play stats samples of the run (SampleStats), taken every so many milliseconds
+	// of it and once more when it ends, and nil unless they were asked for.
+	Stats []playstats.Sample
 
 	// world is the simulation that a scenario with a breach or a release was run on. Its map,
 	// mesh, and walls are as the run left them, which is what an image of the run is drawn over.
