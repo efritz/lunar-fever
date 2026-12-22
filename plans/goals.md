@@ -118,6 +118,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md); a crowd arrives, [milestone 3](./active/a-crowd-arrives.md) (the handoff is two npcs at one locker). A named receiver is the names plan's milestone 2, and is not waited for. | none yet                                                                            |
 | Telemetry mode                                | Nothing.                                                                                                                                                                             | [draft](./active/telemetry-mode.md)                                                 |
+| Sprite variants                               | Nothing to start; outfits for security, medic, and engineer are worn when those roles exist, and body builds wait for the art.                                                     | [draft](./active/sprite-variants.md)                                                |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -137,6 +138,12 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   publishes stats to the server during gameplay, on a cadence. The draft makes it opt-in, off by
   default, and counts only (the objective, suspicion, alarms, infections, frame time), and ends with
   the owner's open questions: [telemetry-mode.md](./active/telemetry-mode.md).
+
+- **Sprite variants.** The owner, 2026-12-22, through the supervisor: a styled look applied onto a
+  base body animation (a security guard's uniform over the human walk cycle), built on a UV lookup
+  after the Astortion devlog, with layered sprites as the fallback (the owner's decision). The draft
+  gives every scientist a skin tone, hair, a build, and the outfit of its role over one set of frames,
+  and ends with the owner's open questions: [sprite-variants.md](./active/sprite-variants.md).
 
 ### The order the active plans are built in
 
@@ -175,6 +182,10 @@ or rewritten says where it goes here.
    time and beside any step: it reads the world and changes nothing of it, and counts what the
    alarm answer and suspicion already announce. A step that adds an event worth counting adds it to
    the sample if this plan has landed.
+10. **Sprite variants, milestones 1 to 6** ([sprite-variants.md](./active/sprite-variants.md)), any
+    time and beside any step: it draws and changes nothing the world reads but two fields of the crew
+    that are drawn after the hair. It follows names milestone 4 (the hair it replaces), and milestone 7
+    (builds) waits for the art. A plan that adds a role gives it an outfit if this plan has landed.
 
 ### The humans answer
 
