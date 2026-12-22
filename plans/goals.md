@@ -117,6 +117,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | An infected npc frenzies before it turns      | The base answers an alarm, milestone 3; a suspicious npc runs or calls for help, milestone 1 (the call, which the victim gives). | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md); a crowd arrives, [milestone 3](./active/a-crowd-arrives.md) (the handoff is two npcs at one locker). A named receiver is the names plan's milestone 2, and is not waited for. | none yet                                                                            |
+| Telemetry mode                                | Nothing.                                                                                                                                                                             | [draft](./active/telemetry-mode.md)                                                 |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
   a switch leaves the body it left standing. Wanted: more than one body at once, and a way to
@@ -131,6 +132,11 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
   needs no new action of the world, since the keys move the selected body as they move the
   player's today. A body that acts while it is not selected (holds a station, works a switch)
   is what the "Hold this station" idea, below, needs.
+
+- **Telemetry mode.** The owner, 2026-12-22, through the supervisor: a mode of the game that
+  publishes stats to the server during gameplay, on a cadence. The draft makes it opt-in, off by
+  default, and counts only (the objective, suspicion, alarms, infections, frame time), and ends with
+  the owner's open questions: [telemetry-mode.md](./active/telemetry-mode.md).
 
 ### The order the active plans are built in
 
@@ -165,6 +171,10 @@ or rewritten says where it goes here.
    the monsters, which need hosts milestone 1, a source of poison, fleeing poison, and an owner's call on
    the loss ([fevered-monsters.md](./active/fevered-monsters.md)); and the lore, which needs the
    generator ([lore-and-districts-with-a-difficulty-curve.md](./active/lore-and-districts-with-a-difficulty-curve.md)).
+9. **Telemetry mode, milestones 1 to 6** ([telemetry-mode.md](./active/telemetry-mode.md)), any
+   time and beside any step: it reads the world and changes nothing of it, and counts what the
+   alarm answer and suspicion already announce. A step that adds an event worth counting adds it to
+   the sample if this plan has landed.
 
 ### The humans answer
 
