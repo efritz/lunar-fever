@@ -3,6 +3,7 @@ package menu
 import (
 	"fmt"
 
+	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
@@ -230,8 +231,11 @@ func (u *updateInstall) Render(elapsedMs int64) {
 	}
 
 	u.SpriteBatch.Begin()
+	// Beside the entry of the update, the last of the menu, which has no room under it above
+	// the notices
+	x := float32(menuLeft - 16 + entryWidth + 24)
 	u.SpriteBatch.DrawText(
-		u.Font, menuLeft, entriesTop+entryStep*6, Fit(u.Font, u.status, 0.3, 800),
+		u.Font, x, entriesTop+entryStep*5, Fit(u.Font, u.status, 0.3, constants.DisplayWidth-x-32),
 		rendering.WithTextScale(0.3), rendering.WithTextColor(NoteColor(1)),
 	)
 	u.SpriteBatch.End()

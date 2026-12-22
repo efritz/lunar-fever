@@ -253,6 +253,5 @@ What sharing play stats leaves open. The topic documents are
   with `scripts/stats.sh`, stopped the server midway, or pointed the game at a server that never
   answers. `cmd/server` keeps its files in `/var/data` (`uploadDir`, `cmd/server/main.go`), so it
   does not run from a checkout on a machine without that directory.
-- The screen that turns play stats on was not looked at: the screenshot tool's screens are
-  offline, which keeps play stats off, so its entry opens nothing there.
-  `menu/menu_play_stats.go`
+- The screenshot tool cannot show the screen that turns play stats on: its screens are offline,
+  which keeps play stats off, so the entry opens nothing there. `menu/menu_play_stats.go`
