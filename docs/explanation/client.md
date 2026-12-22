@@ -687,3 +687,22 @@ belongs here.
 - **The frame rate is written to stdout and not drawn.** Chosen over a counter in the window,
   which adds a draw to the frame it measures. The cost is that the rate is read from the
   terminal the game was started in, and is not seen at all from a launcher that has none.
+- **A play stats sample is taken on the world's clock, and a batch sent on its sixth sample.**
+  A sample every 10 s of world time follows play, so a paused game sends nothing new, and six to
+  a batch keeps the requests to about one a minute. Chosen over sampling on wall time, which
+  sends samples of a pause. Frame times come from `window.Rates`, which the window measures
+  anyway, and not from the telemetry spans, which cost time in every frame they record.
+- **Play stats are off until the player turns them on in the menus, and the game does not ask at
+  first launch.** Fewer players find a switch than answer a question, which costs data; asking
+  every player is the owner's to decide, and until then the game does not. The screen that turns
+  them on says what is sent before anything is, and turning them off asks nothing.
+- **The session of play stats is the `Screens`', not a game's**, since `Screens` is made once where
+  the program starts and handed to every game: its id and `seq` run across the games of a run, and
+  `seq` counts every batch made, sent or not, so the server can see a batch lost.
+- **`LUNAR_FEVER_STATS` and offline screens decide play stats for the run, and the menus cannot
+  change them**, so the owner's runs and the screenshot tool neither read nor write a player's
+  settings; choosing the entry says why. `Screens` keeps no settings until `StartPlayStats` names
+  the store, so no test writes the settings of the machine it runs on.
+- **The test that play stats never make the game wait is a thousand updates**, each handing over
+  a batch, finishing against a sender that never returns, with what has no room dropped. Chosen
+  over timing the game with and without the system, which on a shared machine is noise.

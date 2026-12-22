@@ -1477,3 +1477,10 @@ costs. [README.md](../how-to/write-a-document.md#where-a-fact-goes) says what be
   held body.** The world runs without a window, so "in the player's view" is what the held body sees
   (`World.Sees`), and the camera follows the held body, so the two are near enough. It costs that a
   host the camera shows but the held body does not see is not attended to.
+- **Play stats are counted in the world layer** (`world/playstats`), and sent from the client and
+  `updates`, so the simulator and the world's tests take exactly the samples a game sends, and the
+  network stays in the one layer that knows the server. A sample holds counts and no position,
+  entity, or name. `suspicion_mean` is rounded down to whole points, as `Suspicion` gives them,
+  and `deaths` counts every `EntityDeathEvent`, robots included, since the event is what is
+  counted and not a kind of body. A feature that adds an event worth counting adds it to
+  `Sample` and to the server's `statsSample` (which refuses a field it does not know) together.

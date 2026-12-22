@@ -235,3 +235,24 @@ What the effects of the air leave open. The topic document is
 - A door held open by an override has no look of its own: it is drawn as any open door, so
   nothing says the chamber was opened by a keycard.
   [explanation/rooms.md](../docs/explanation/rooms.md#air-locks)
+
+## Play stats
+
+What sharing play stats leaves open. The topic documents are
+[explanation/releases.md](../docs/explanation/releases.md#play-stats) and
+[explanation/client.md](../docs/explanation/client.md#play-stats).
+
+- Built on the recommendations of questions the owner has not answered: no prompt at first launch;
+  a random id for each run rather than one for the install; the measures of `Sample` and the frame
+  times; no line when the game crashes or a frame takes over a second; a sample every 10 s of world
+  time, six to a batch, and 30 days kept; the data only on the release server's disk; and
+  development builds sending as released ones do.
+- The game has not been played with play stats on against a server: each part is tested
+  (`client/playstats`, `gameplay/stats_test.go`, `cmd/server`), and a batch the game builds is
+  accepted by the server's handler, but nobody has played two minutes and read the batches back
+  with `scripts/stats.sh`, stopped the server midway, or pointed the game at a server that never
+  answers. `cmd/server` keeps its files in `/var/data` (`uploadDir`, `cmd/server/main.go`), so it
+  does not run from a checkout on a machine without that directory.
+- The screen that turns play stats on was not looked at: the screenshot tool's screens are
+  offline, which keeps play stats off, so its entry opens nothing there.
+  `menu/menu_play_stats.go`

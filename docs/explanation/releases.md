@@ -419,3 +419,22 @@ off by default, and the game does not ask at first launch.
 - **How many proxies are believed is a setting and not a constant**, because the chain in
   front of the server (Cloudflare, then Render) is the host's and can change; the setting was
   found by posting past the limit to the deployed server, which a unit test cannot do.
+- **Play stats are opt-in, off by default, and counts only**, since what the game sends is a
+  decision about the players: nothing a player wrote, nothing that names a machine or a person,
+  and a session id that lives only as long as the process. Chosen over an id kept for the install
+  in the settings file, which links one player's runs and is nearer personal data. The server keeps
+  no address with a batch.
+- **Nothing of play stats is written to the player's disk but the choice.** A batch that cannot be
+  sent within ten minutes, or by the second the game gives it at exit, is dropped. Chosen over a
+  spool file that a later run sends, which keeps more on a player's machine for little gain.
+- **A day of play stats is an append-only file, not one JSON file held in memory as feedback is**,
+  since stats grow without end and are read in bulk, not edited. A batch is stored as one flat
+  object, the header's fields beside `samples` with `received` added, so `jq` reads a line
+  without a level between. Days past keeping are pruned by the first batch of each day, since
+  uploads are rare and the store is what knows the retention. The stats have a limiter of their
+  own, so a game's batches do not use up its player's posts of feedback.
+- **A day of play stats is capped at 8 MB** (`STATS_MAX_DAY_BYTES`), so the 30 days kept are at
+  most 240 MB of the 1 GB disk the releases are on; 64 MB a day would let them reach 1.9 GB and
+  fill it. 8 MB is about two thousand batches, some thirty hours of play a day; a game whose
+  batch is refused as the day is full tries it again later. A busier game wants a larger disk or
+  a place for the data off this server.

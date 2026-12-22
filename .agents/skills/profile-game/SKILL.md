@@ -35,6 +35,12 @@ the HTTP endpoints: [references/collecting.md](./references/collecting.md).
 | Render path, GL, swap, hitches, load time          | **Real game, unattended**: `LUNAR_FEVER_START=gameplay LUNAR_FEVER_PROFILE_DIR=<out-dir> LUNAR_FEVER_PROFILE_SECONDS=30 ./scripts/run.sh` (opens a window) |
 | Something a person does (clicking, editor, menus)  | **Real game, live**: `LUNAR_FEVER_PPROF=1 ./scripts/run.sh`, then pull from `localhost:6060` while they play |
 
+**What players' frames are like** is in the play stats of the players who turned them on:
+`scripts/stats.sh summary <date>` gives a day's worst frames, and each sample holds the
+median, 99th percentile, and longest frame of its ten seconds
+([releases.md](../../../docs/explanation/releases.md#play-stats)). It says where to look, not
+why: profile a workload like theirs.
+
 The headless script runs the simulator twice with the same seed: once for CPU and allocation
 profiles with telemetry **off** (so measuring does not pollute the profile), once for
 telemetry. Both are needed; do not read the telemetry run's profile.
