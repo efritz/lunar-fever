@@ -18,7 +18,7 @@ func openFeedback(t *testing.T, screens *Screens, engineCtx *window.Context) *Fe
 	t.Helper()
 
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 
 	box := screens.FeedbackMenu()
@@ -31,7 +31,7 @@ func openFeedback(t *testing.T, screens *Screens, engineCtx *window.Context) *Fe
 func TestPauseMenuOpensTheFeedbackBox(t *testing.T) {
 	screens, engineCtx, _, _ := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 
 	// The third entry of the pause menu is the feedback box.

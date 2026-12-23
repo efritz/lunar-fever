@@ -99,7 +99,7 @@ func TestLoadShowsTheViewOnceItIsBuilt(t *testing.T) {
 func TestPauseMenuResumes(t *testing.T) {
 	screens, engineCtx, gameplay, _ := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 
 	tapKey(engineCtx, glfw.KeyEnter)
@@ -113,7 +113,7 @@ func TestPauseMenuResumes(t *testing.T) {
 func TestPauseMenuLeadsToTheMainMenuAndBackToTheGame(t *testing.T) {
 	screens, engineCtx, gameplay, games := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 	require.Equal(t, 1, *games)
 

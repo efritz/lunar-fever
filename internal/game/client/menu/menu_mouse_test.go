@@ -146,7 +146,7 @@ func clickView(engineCtx *window.Context, x, y float32) {
 func TestPauseMenuIsChosenByTheMouse(t *testing.T) {
 	screens, engineCtx, gameplay, games := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 	require.Equal(t, 2, engineCtx.ViewManager.NumViews())
 

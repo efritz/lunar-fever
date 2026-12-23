@@ -1100,8 +1100,17 @@ joins or splits the rooms is followed. A body that was first looked at inside th
 player switched into there, has not entered it. A cutscene so triggered starts only if the body is
 still in the room when it does: one whose body left while it waited for calm is dropped.
 
-`World.SceneAllows` says which of the player's inputs the running scenes leave, which is all of them
-until the client reads it. Scene state (`World.Scenes`) is plain values and is not saved.
+**What a scene leaves the player** is the client's to enforce, and the world's to say:
+`World.SceneAllows` holds for an input (walking, the radial menu, the inventory, the locker panel,
+switching bodies) unless a running cutscene takes them all or a running prompt lists the ones it leaves
+(`Scene.Allow`; nil leaves all). A beat takes none. `World.SceneSlows` holds while a prompt's line is
+shown, and the client slows the clock for it as for the radial menu. A line with no `Ms` is held until
+its scene ends (`SceneLine.Held`), which is how a prompt stays up until its event.
+**A cutscene can be skipped** (`World.SkipScene`, which `World.SceneSkippable` says is possible):
+on the next update each of its cast is given the last errand or work of the steps it was not yet given,
+so that the world is where the scene would have left it, the scene ends (`SceneEnded` with `Skipped`),
+and its lines and its camera go at once. The scenes that follow it trigger as after any end.
+Scene state (`World.Scenes`) is plain values and is not saved.
 
 ## The update
 

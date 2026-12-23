@@ -242,6 +242,7 @@ func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewInfectionRenderSystem(gameCtx), 9)
 	manager.Add(render.NewSuspicionRenderSystem(gameCtx), 9)
 	manager.Add(debug.NewSuspicionRenderSystem(gameCtx), 9)
+	manager.Add(render.NewSceneLineRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
 	return manager
@@ -256,6 +257,7 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewTerminalHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewLockerPanelRenderSystem(gameCtx), 0)
+	manager.Add(render.NewScenePromptRenderSystem(gameCtx), 0)
 	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 
 	return manager
@@ -295,8 +297,14 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// Menu management
 	// Escape shuts the panel of a locker's slots when one is open, and is not also the pause
 	// menu's: the panel's system reads it later in this update.
+	// While a cutscene runs, the pause menu offers to skip it.
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) && !g.SlotPanel.Open() {
-		g.ViewManager.Add(g.screens.PauseMenu())
+		var skip func()
+		if g.SceneSkippable() {
+			skip = g.SkipScene
+		}
+
+		g.ViewManager.Add(g.screens.PauseMenu(skip))
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
 		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts, func() (string, bool) { return world.PatientZero(g.World) }))
@@ -311,8 +319,9 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// choose from it. The remainder of the division is carried, as updates may be a
 	// millisecond long and each would otherwise round to none or to all of it. Every system
 	// still runs on every update, so no key is missed, and an update may then be told of
-	// no time: it moves nothing, which every system takes in its stride.
-	if g.InteractionMenu.Open() {
+	// no time: it moves nothing, which every system takes in its stride. A prompt of a scene
+	// slows it by as much, while it is shown.
+	if g.InteractionMenu.Open() || g.SceneSlows() {
 		g.slowedCarryMs += elapsedMs
 		elapsedMs = g.slowedCarryMs / client.InteractionMenuSlowdown
 		g.slowedCarryMs %= client.InteractionMenuSlowdown

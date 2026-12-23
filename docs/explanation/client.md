@@ -164,6 +164,11 @@ the one that shakes the camera when anything is breached or a charge goes off.
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
 the tests of the world have it too.
 
+**A scene limits the keys** by `World.SceneAllows` ([world.md](./world.md)): while a cutscene runs
+the player's body brakes and does not turn to the mouse, the rover brakes, the radial menu, a slot
+panel, and a drag close, and `q` does nothing; a prompt takes the inputs it does not list; escape
+always opens the pause menu, which has Skip scene while a cutscene runs.
+
 The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
 keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
 while the radial menu is open. How that drives the rover, and getting in and out of it, are
@@ -229,6 +234,11 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
+- **A scene's lines are text** (`render/scene_line_render_system.go`). A line whose speaker is on
+  the screen is drawn over the speaker, wrapped, under the speaker's name (an overlay); one whose
+  speaker is off the screen is a subtitle at the bottom of the window, after the name. A prompt is
+  drawn in a plate at the top of the window, and "Esc to skip" in the corner while a cutscene runs
+  (both on the interface layer).
 - **A robot vacuum is drawn as the sprite of its item** (`render/robot_render_system.go`,
   `world/item/robot`, a round body with a sensor at its front), a pixel wider than its collider and
   turned as its body is, with the scientists. Being an npc, it has the badge of its behavior and its
@@ -590,7 +600,7 @@ batch with a send that never blocks.
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
   | main      | Play, Tile editor, Controls, Share play stats, Exit, and Download update under them when there is one | starting the game |
-  | pause     | Resume, Main menu, Feedback, Controls, Share play stats, Exit. Space resumes as well; escape does not | escape in the game |
+  | pause     | Resume, then Skip scene while a cutscene runs, Main menu, Feedback, Controls, Share play stats, Exit. Space resumes as well; escape does not | escape in the game |
   | controls  | Back: the list of the controls beside it. Escape closes it                | Controls in the pause or main menu |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |

@@ -52,12 +52,16 @@ func (s *interactionSystem) Process(_ int64) {
 		// wants to know of it (the prompt) reads it from the context.
 		s.Reach.Update(s.World, player)
 
-		if s.InteractionMenu.Open() {
+		// A scene that takes the radial menu closes one that is open, and opens none
+		switch {
+		case !s.SceneAllows(world.SceneInputRadialMenu):
+			s.InteractionMenu.Close()
+		case s.InteractionMenu.Open():
 			s.updateMenu(player)
-		} else if s.Keyboard.IsKeyNewlyDown(interactionKey) && s.Reach.Found {
+		case s.Keyboard.IsKeyNewlyDown(interactionKey) && s.Reach.Found:
 			s.held = interactionKey
 			s.InteractionMenu.Show(s.Reach.Target, s.Reach.Choices)
-		} else {
+		case s.SceneAllows(world.SceneInputInventory):
 			s.openCarried(player)
 		}
 	}

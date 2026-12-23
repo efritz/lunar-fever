@@ -1,6 +1,8 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 )
@@ -31,6 +33,10 @@ type Scene struct {
 
 	// Steps are the actions of the scene, in order.
 	Steps []SceneStep
+
+	// Allow is what a prompt leaves the player while it runs, and nil for a prompt that narrows
+	// nothing. A cutscene leaves none of the inputs and a beat all of them, whatever it says.
+	Allow []SceneInput
 }
 
 // SceneType is what the player keeps while a scene runs.
@@ -153,7 +159,8 @@ type SceneCast struct {
 type SceneDo int
 
 const (
-	// DoSay shows Text over Who for Ms of the clock (World.SceneLines).
+	// DoSay shows Text over Who for Ms of the clock (World.SceneLines), or, with no Ms, until the
+	// scene ends.
 	DoSay SceneDo = iota
 
 	// DoErrand sends Who on an errand (npc.SendOnErrand) to Tile, or beside the member At, to stand
@@ -176,7 +183,8 @@ const (
 	// A scene of another type does not move the camera, and the step does nothing.
 	DoCamera
 
-	// DoPrompt shows a prompt's Text for Ms (World.SceneLines, with no speaker).
+	// DoPrompt shows a prompt's Text for Ms (World.SceneLines, with no speaker), or, with no Ms,
+	// until the scene ends.
 	DoPrompt
 
 	// DoWait waits Ms, or, with Who, until Who's errand is over. It always waits.
@@ -235,13 +243,14 @@ type RunningScene struct {
 }
 
 // SceneLine is a line that a scene shows: Text over Speaker, or, with no speaker (Prompt), a prompt
-// in window space, for RemainingMs more of the clock.
+// in window space, for RemainingMs more of the clock, or, Held, until its scene ends.
 type SceneLine struct {
 	Scene       string
 	Speaker     entity.Entity
 	Prompt      bool
 	Text        string
 	RemainingMs int64
+	Held        bool
 }
 
 // SceneCamera is where a cutscene holds the camera: on the body Target or, with no target
@@ -280,6 +289,10 @@ type SceneState struct {
 	// Camera is where a cutscene holds the camera, while HoldsCamera is true.
 	Camera      SceneCamera
 	HoldsCamera bool
+
+	// SkipAsked is true from a skip asked for (SkipScene) until the scene system's next update,
+	// which skips the running cutscene.
+	SkipAsked bool
 }
 
 // AddScene gives the world a scene to play when its trigger comes. A scene on a new game is given
@@ -315,10 +328,55 @@ const (
 	SceneInputLockerPanel
 )
 
-// SceneAllows returns true if the running scenes leave the player an input. Every input is left
-// for now: nothing reads it yet.
-func (w *World) SceneAllows(SceneInput) bool {
+// SceneAllows returns true if the running scenes leave the player an input: a cutscene leaves none,
+// a beat leaves every one, and a prompt those its scene allows (Scene.Allow), every one where it
+// says none. Pause, the objective, the debug overlay, and the console are not inputs a scene takes.
+func (w *World) SceneAllows(input SceneInput) bool {
+	for _, running := range w.Scenes.Running {
+		scene := &w.Scenes.All[running.Scene]
+
+		switch scene.Type {
+		case SceneCutscene:
+			return false
+		case ScenePrompt:
+			if scene.Allow != nil && !slices.Contains(scene.Allow, input) {
+				return false
+			}
+		case SceneBeat:
+		}
+	}
+
 	return true
+}
+
+// SceneSlows returns true while a prompt is shown, during which the world runs slowly, as it does
+// under the radial menu.
+func (w *World) SceneSlows() bool {
+	for _, line := range w.Scenes.Lines {
+		if line.Prompt {
+			return true
+		}
+	}
+
+	return false
+}
+
+// SceneSkippable returns true while a cutscene runs, which the pause menu offers to skip.
+func (w *World) SceneSkippable() bool {
+	for _, running := range w.Scenes.Running {
+		if w.Scenes.All[running.Scene].Type == SceneCutscene {
+			return true
+		}
+	}
+
+	return false
+}
+
+// SkipScene asks for the running cutscene to be skipped, which the scene system does in its next
+// update: its lines, its camera, and its waits are dropped, and each member of its cast is given the
+// last errand or work that was left for it. A skip asked for while no cutscene runs does nothing.
+func (w *World) SkipScene() {
+	w.Scenes.SkipAsked = true
 }
 
 // Calm returns true if the world is calm enough for a cutscene to start: no npc is watching the body

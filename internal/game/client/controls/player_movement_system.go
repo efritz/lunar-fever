@@ -34,6 +34,13 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 		playerXDir, playerYDir = 0, 0
 	}
 
+	// A scene that takes the walking keys (a cutscene) has the player brake where they stand,
+	// facing the way they were: the mouse is not theirs either.
+	walks := s.SceneAllows(world.SceneInputWalk)
+	if !walks {
+		playerXDir, playerYDir = 0, 0
+	}
+
 	for _, entity := range s.PlayerCollection.Entities() {
 		physicsComponent, ok := s.PhysicsComponentManager.GetComponent(entity)
 		if !ok {
@@ -59,7 +66,7 @@ func (s *playerMovementSystem) Process(elapsedMs int64) {
 
 		angle := walking.Facing(facing.Sub(physicsComponent.Body.Position))
 
-		if physicsComponent.Body.Orient != angle {
+		if walks && physicsComponent.Body.Orient != angle {
 			physicsComponent.Body.SetOrient(angle)
 		}
 

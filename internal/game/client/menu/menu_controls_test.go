@@ -20,7 +20,7 @@ func pauseGame(t *testing.T) *window.Context {
 
 	screens, engineCtx, _, _ := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
-	engineCtx.ViewManager.Add(screens.PauseMenu())
+	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 	engineCtx.ViewManager.Update(fadeMs)
 	require.Equal(t, 2, engineCtx.ViewManager.NumViews())

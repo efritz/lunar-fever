@@ -54,6 +54,7 @@ func (s *sceneSystem) Process(elapsedMs int64) {
 	}
 
 	s.showLines(elapsedMs)
+	s.skip()
 	s.triggers()
 	s.startPending()
 	s.run(elapsedMs)
@@ -61,16 +62,70 @@ func (s *sceneSystem) Process(elapsedMs int64) {
 	s.reacted = s.reacted[:0]
 }
 
-// showLines counts the time of each line shown down, and takes away the ones whose time is up.
+// showLines counts the time of each line shown down, and takes away the ones whose time is up. A
+// line held until its scene ends is not counted.
 func (s *sceneSystem) showLines(elapsedMs int64) {
 	lines := s.Scenes.Lines[:0]
 	for _, line := range s.Scenes.Lines {
+		if line.Held {
+			lines = append(lines, line)
+			continue
+		}
+
 		if line.RemainingMs -= elapsedMs; line.RemainingMs > 0 {
 			lines = append(lines, line)
 		}
 	}
 
 	s.Scenes.Lines = lines
+}
+
+// skip skips the running cutscene if a skip was asked for since the update before: each member of
+// its cast is given the last errand or work of the steps that are left for it, so that the world
+// goes on with what the scene meant to set going, and the scene ends, skipped, with its lines and
+// its camera. The scenes that follow it start in the next update, as after any end.
+func (s *sceneSystem) skip() {
+	if !s.Scenes.SkipAsked {
+		return
+	}
+
+	s.Scenes.SkipAsked = false
+
+	for i := range s.Scenes.Running {
+		running := &s.Scenes.Running[i]
+		scene := &s.Scenes.All[running.Scene]
+		if scene.Type != world.SceneCutscene {
+			continue
+		}
+
+		s.giveLast(scene, running)
+		s.end(i, false, true)
+
+		return
+	}
+}
+
+// giveLast gives each member of a running scene's cast the last errand or work of the steps not yet
+// given, if one is left for it.
+func (s *sceneSystem) giveLast(scene *world.Scene, running *world.RunningScene) {
+	first := running.Step
+	if running.Begun {
+		first++
+	}
+
+	for _, member := range running.Cast {
+		if member.IsTile {
+			continue
+		}
+
+		for k := len(scene.Steps) - 1; k >= first; k-- {
+			step := &scene.Steps[k]
+			if step.Who == member.Name && (step.Do == world.DoErrand || step.Do == world.DoWork) {
+				s.give(scene, running, step)
+				break
+			}
+		}
+	}
 }
 
 // triggers makes pending the scenes whose trigger has come since the update before: those of a new
@@ -407,7 +462,7 @@ func (s *sceneSystem) run(elapsedMs int64) {
 			continue
 		}
 
-		s.end(i, broken)
+		s.end(i, broken, false)
 	}
 }
 
@@ -481,7 +536,7 @@ func (s *sceneSystem) give(scene *world.Scene, running *world.RunningScene, step
 
 	switch step.Do {
 	case world.DoSay, world.DoPrompt:
-		line := world.SceneLine{Scene: scene.Name, Prompt: step.Do == world.DoPrompt, Text: fill(s.World, step.Text, running.Cast), RemainingMs: step.Ms}
+		line := world.SceneLine{Scene: scene.Name, Prompt: step.Do == world.DoPrompt, Text: fill(s.World, step.Text, running.Cast), RemainingMs: step.Ms, Held: step.Ms <= 0}
 		if !line.Prompt {
 			if !hasWho {
 				return
@@ -611,8 +666,9 @@ func (s *sceneSystem) errandPoint(running *world.RunningScene, step *world.Scene
 
 // end ends a running scene: the camera it holds is let go, it is announced, and the scenes that
 // follow it are triggered in the next update. What it told its cast is kept, and its lines are shown
-// out their time.
-func (s *sceneSystem) end(i int, broken bool) {
+// out their time, but for those held until it ends; a scene that is skipped takes all of its lines
+// with it.
+func (s *sceneSystem) end(i int, broken, skipped bool) {
 	running := s.Scenes.Running[i]
 	name := s.Scenes.All[running.Scene].Name
 
@@ -623,8 +679,12 @@ func (s *sceneSystem) end(i int, broken bool) {
 		s.Scenes.Camera, s.Scenes.HoldsCamera = world.SceneCamera{}, false
 	}
 
+	s.Scenes.Lines = slices.DeleteFunc(s.Scenes.Lines, func(line world.SceneLine) bool {
+		return line.Scene == name && (line.Held || skipped)
+	})
+
 	s.ended = append(s.ended, name)
-	s.SceneEnded.Publish(world.SceneEndedEvent{Scene: name, Broken: broken})
+	s.SceneEnded.Publish(world.SceneEndedEvent{Scene: name, Skipped: skipped, Broken: broken})
 }
 
 // unnamed is what a member of a cast with no identity is called in a scene's text.

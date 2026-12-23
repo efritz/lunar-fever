@@ -371,7 +371,12 @@ and the guard's role (milestone 9).
   `OnRoomEntered` with `SceneTrigger.Body` and `Tile`, the watches in `SceneState.Rooms`, the
   pending entry's `SceneTriggered`, `CastTriggerBody` and `CastTriggerTile`, and the tests in
   `world/scene/system_test.go`. world.md says it.
-- [ ] 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
+- [x] 2026-12-22: 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
+  `Scene.Allow`, `SceneLine.Held`, `World.SceneAllows`, `SceneSlows`, `SceneSkippable`, and
+  `SkipScene` in `world/scene.go`, the skip in `world/scene/system.go`, the keys in the controls, the
+  slow and the pause menu's *Skip scene* in `gameplay.go` and `menu_pause.go`, the drawing in
+  `render/scene_line_render_system.go`, and the tests in `world/scene/skip_test.go`,
+  `gameplay/scene_test.go`, and `render/scene_line_test.go`. world.md, client.md, and controls.md say it.
 - [ ] 5. The camera of a cutscene.
 - [ ] 6. The Patient Zero opening and the tutorial, on New game.
 - [ ] 7. Scenes in the simulator and the console.
@@ -487,6 +492,16 @@ quoted, and what each changed in the plan follows:
 - 2026-12-22 (milestone 3): **The first room-trigger scene is left to milestone 6, in the plan's shape**
   (a `Once` beat or cutscene on entering a room of `level.Default`). Milestone 3 builds and tests the
   trigger on the test map; which room is still the owner's open question below.
+- 2026-12-22 (milestone 4): **A prompt lists the inputs it leaves** (`Scene.Allow`; nil leaves all),
+  a cutscene takes them all, and a beat none. In a cutscene the player's body brakes and does not
+  turn to the mouse, the rover brakes, and the radial menu, a slot panel, and a drag close.
+- 2026-12-22 (milestone 4): **A line or prompt with no `Ms` is held until its scene ends**
+  (`SceneLine.Held`), so a tutorial prompt stays up until the event its scene waits for.
+- 2026-12-22 (milestone 4): **The world slows while a prompt's line is shown**, by the radial menu's
+  factor, and not for the whole of a prompt scene.
+- 2026-12-22 (milestone 4): **A skip gives each member of the cast the last errand or work of the
+  steps it was not yet given**, ends the scene `Skipped`, and drops its lines and camera at once; the
+  scenes that follow trigger in the next update as after any end. A line off the screen is a subtitle.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 

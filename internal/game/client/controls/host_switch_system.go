@@ -23,7 +23,7 @@ func NewHostSwitchSystem(ctx *client.GameContext) system.System {
 }
 
 func (s *hostSwitchSystem) Process(elapsedMs int64) {
-	if !s.Keyboard.IsKeyNewlyDown(hostSwitchKey) || s.InteractionMenu.Open() || s.SlotPanel.Open() || s.Drag.Active {
+	if !s.Keyboard.IsKeyNewlyDown(hostSwitchKey) || s.InteractionMenu.Open() || s.SlotPanel.Open() || s.Drag.Active || !s.SceneAllows(world.SceneInputSwitchBody) {
 		return
 	}
 
