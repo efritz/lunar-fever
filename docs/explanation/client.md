@@ -412,6 +412,7 @@ a display or a set.
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `suspect <points>` | sets the suspicion of the scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a scientist that keeps one |
 | `strange <points>` | sets the strangeness of the infected scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a host, and "strange" from `StrangeAt` |
+| `errand`           | sends the scientist at the mouse on an errand to the middle of a tile (`errand <row> <col> [ms]`), to stand there for the time given or two seconds (`npc.SendOnErrand`); a routine waits it out and goes on at the step it was at (cheats) |
 | `send`             | sends every npc, infected or not, to the mouse, which a click does only for the infected ones (cheats) |
 | `alarm [reset]`    | says how many alarms are raised; with reset, puts every one back (cheats) |
 | `answer`           | sends the scientist at the mouse to answer the raised alarm nearest it by walk, whatever the reach (`npc.Answer`), or says none is raised (cheats); `what` says of an answerer which alarm, whether it is walking or looking, and the time left of it |

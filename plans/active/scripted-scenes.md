@@ -1,6 +1,6 @@
 # Scripted scenes: a scene written as data plays out in the running world
 
-**Draft.** Written ahead at the owner's request (through the supervisor, 2026-12-22), from the code
+**In progress** (milestones 1 to 3 being built, 2026-12-22). Written ahead at the owner's request (through the supervisor, 2026-12-22), from the code
 at `2f073c8`, and not started. It names files and functions that will move before it is built, so it
 is read against the code again before its first milestone ([README.md](../README.md)). The owner
 answered its eleven open questions on 2026-12-23: the answers are under [Decisions](#decisions), and
@@ -357,7 +357,11 @@ and the guard's role (milestone 9).
 
 ## Progress
 
-- [ ] 1. The errand: an npc does what it is told and goes back to its routine.
+- [x] 2026-12-22: 1. The errand: an npc does what it is told and goes back to its routine.
+  `npc/errand.go` (`SendOnErrand`, `TellOnErrand`, `ErrandOf`), the hold and restart in
+  `routine_system.go`, the console's `errand <row> <col> [ms]`, and the tests in
+  `systems/errand_test.go` and the console's. navigation.md, world.md, client.md, and
+  components-and-entities.md say it.
 - [ ] 2. The scene runner, headless, with the calm rule.
 - [ ] 3. The room trigger.
 - [ ] 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
@@ -436,6 +440,16 @@ quoted, and what each changed in the plan follows:
 - 2026-12-23: **Saving a game in progress is not wanted yet, so scene state is not saved.** *"Saving a
   game in progress is not wanted yet, so scene state is not saved."* The plain-values test of the
   scene state is dropped with the persistence milestone.
+- 2026-12-22 (milestone 1): **The errand lives on the `PathfindingComponent` and is kept by the movement
+  system; the routine holds only a flag** (`RoutineComponent.Errand`). The plan put it on the
+  `RoutineComponent`, but scientists of the scientist's role have no routine component, and the
+  opening sends the nearest scientist on one; so the errand is an npc order beside `Work`, which any
+  npc runs, and the routine waits while `path.Errand.Active()` and begins its step afresh
+  (`RoutineComponent.Restart`) when it is over. The give-up (`Tuning.Routines.GiveUpMs`) counts the
+  walk only, so a long dwell is stood out. An errand given while the loop is broken clears the break:
+  it is an order the routine waits out.
+- 2026-12-22 (milestone 1): **The console's errand is `errand <row> <col> [ms]`** for the scientist at
+  the mouse, as every other command picks its npc, with a dwell of two seconds when no time is given.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
@@ -450,6 +464,9 @@ quoted, and what each changed in the plan follows:
   a scene that names a member of the crew of a level casts by identity with nothing new on the spawn.
 
 ## Where it went in docs
+
+The errand (milestone 1) is in navigation.md, world.md (routines), client.md (the console's
+`errand`), and components-and-entities.md; the boxes below are ticked when the whole of each is in.
 
 - [ ] `scenes.md` in `docs/explanation` (new, with a row in `docs/README.md`): what a scene is, the types,
   triggers, cast, steps, the errand, the calm rule, the skip, the slow of a prompt, the guard's rounds, and why scenes are Go and the world keeps their state.

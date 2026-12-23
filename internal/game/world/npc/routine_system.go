@@ -19,7 +19,8 @@ import (
 //
 // An npc that is infected, fallen, or watching, or a robot that flees, is not the routine's, and nor is one that has been
 // sent somewhere that the routine did not send it: it is left as it is, and the step is gone on
-// with when it has no target again.
+// with when it has no target again. An npc on an errand (SendOnErrand) is held, and goes on with the
+// step it was at, begun afresh, when the errand is over.
 type routineSystem struct {
 	*world.World
 	paths *Components
@@ -128,6 +129,22 @@ func (s *routineSystem) step(npc entity.Entity, keep *world.Routine, routine *wo
 		}
 
 		return
+	}
+
+	// An errand holds the loop, and when it is over the step the npc was at is begun afresh, unless
+	// another order took the npc from it, which breaks the loop as any order does
+	if path.Errand.Active() {
+		routine.Errand, routine.Broken, routine.BrokenMs = true, false, 0
+		return
+	}
+
+	if routine.Errand {
+		routine.Restart()
+
+		if path.Target != nil {
+			routine.Broken, routine.BrokenMs = true, 0
+			return
+		}
 	}
 
 	// An order that was not the routine's breaks the loop. Once the npc has no target the routine

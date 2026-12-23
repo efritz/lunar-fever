@@ -118,12 +118,24 @@ type RoutineComponent struct {
 	BrokenMs      int64
 	InterruptedMs int64
 
+	// Errand is true while the npc is on an errand (npc.SendOnErrand), which holds the loop: when
+	// it is over the step the npc was at is begun afresh, and the loop goes on from it.
+	Errand bool
+
 	// Taken is how many steps the body has finished, or given up, which a run counts to say how
 	// far a body has got.
 	Taken   int64
 	Target  math.Vector
 	StepMs  int64
 	RetryMs int64
+}
+
+// Restart begins the step that the cursor is at afresh, as though the body had not yet been sent to
+// it, which is where a routine goes on from after an errand.
+func (c *RoutineComponent) Restart() {
+	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
+	c.Retries, c.Told = 0, false
+	c.Errand = false
 }
 
 // Next puts the cursor at the step after the one it is at, in the innermost routine, which is the
@@ -392,6 +404,7 @@ func (c *RoutineComponent) Reset(r *Routine) {
 	c.ElapsedMs, c.StepMs, c.RetryMs, c.Begun = 0, 0, 0, false
 	c.Retries, c.Told = 0, false
 	c.Broken, c.BrokenMs, c.InterruptedMs = false, 0, 0
+	c.Errand = false
 }
 
 // InterruptRoutine holds the routine of an npc off for a time, in game milliseconds: it is left
@@ -422,11 +435,11 @@ func ResumeRoutine(ctx *World, npc entity.Entity) bool {
 	return true
 }
 
-// RoutineInterrupted returns true for an npc whose routine is held off, by an interruption or by
-// an order that was not the routine's.
+// RoutineInterrupted returns true for an npc whose routine is held off, by an interruption, by
+// an order that was not the routine's, or by an errand.
 func RoutineInterrupted(ctx *World, npc entity.Entity) bool {
 	component, ok := ctx.RoutineComponentManager.GetComponent(npc)
-	return ok && (component.InterruptedMs > 0 || component.Broken)
+	return ok && (component.InterruptedMs > 0 || component.Broken || component.Errand)
 }
 
 // FollowClock puts the cursor in the phase that the clock is at, at each level of a schedule: a

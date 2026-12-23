@@ -939,6 +939,10 @@ only a schedule reads. A routine holds phases or stops and not both.
   until the npc has no target for `ResumeMs`. Either ends in a **reset**: the cursor goes to the head of
   the loop it is in, and not back to the step it left. A suspicion or an alarm that has an npc stop
   does so without the routine knowing. A click orders the infected only (`npc.OrderTo`).
+- **An errand is waited out, and the loop goes on from where it was.** An npc sent on an errand
+  (`npc.SendOnErrand`, or `npc.TellOnErrand` for work at a thing; the console's `errand`) holds its
+  loop (`RoutineComponent.Errand`) until the errand is over, and then begins the step it was at
+  afresh, and not the head of the loop ([navigation.md](./navigation.md)).
 - **A body the player leaves stands where it was left**, and keeps no routine: the routine
   system leaves every infected npc alone, and only an order moves it ([the controlled
   body](#the-controlled-body)).
