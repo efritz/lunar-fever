@@ -119,7 +119,7 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 | An infected npc frenzies before it turns      | The base answers an alarm, milestone 3; a suspicious npc runs or calls for help, milestone 1 (the call, which the victim gives). | [draft](./active/an-infected-npc-frenzies-before-it-turns.md)                       |
 | Every npc has a name and a look               | Nothing.                                                                                                                                                                             | [draft](./active/every-npc-has-a-name-and-a-look.md)                                |
 | A first shift to play through                 | The group of bodies, [milestone 1](./active/hosts-the-player-is-not-holding.md); a crowd arrives, [milestone 3](./active/a-crowd-arrives.md) (the handoff is two npcs at one locker). A named receiver is the names plan's milestone 2, and is not waited for. | none yet                                                                            |
-| Scripted scenes                               | Nothing. The guard scene uses the found body, [milestone 1](./active/a-found-body-unsettles-the-npcs.md), if it has landed, and the tutorial seen once uses the settings file of telemetry mode, which has landed. | [draft](./active/scripted-scenes.md)                                                |
+| Scripted scenes                               | Nothing. The guard scene (milestone 9, after a new guard role) uses the found body, [milestone 1](./active/a-found-body-unsettles-the-npcs.md), if it has landed. | [draft](./active/scripted-scenes.md)                                                |
 | Sprite variants                               | Nothing to start; outfits for security, medic, and engineer are worn when those roles exist, and body builds wait for the art.                                                     | [draft](./active/sprite-variants.md)                                                |
 
 - **The player controls a group of bodies.** The player is one body at a time today, and
@@ -139,8 +139,9 @@ playtests are set up with [the console](../docs/explanation/client.md#the-debug-
 - **Scripted scenes.** The owner, 2026-12-22, through the supervisor: scenes written declaratively,
   as actions the world takes as inputs and plays out while it keeps running, with the player's
   control set by the type of scene. The draft writes them in Go, adds an errand that returns an npc
-  to its routine, triggers, a skip, lines, and the camera of a cutscene, gives four example scenes,
-  and ends with the owner's open questions: [scripted-scenes.md](./active/scripted-scenes.md).
+  to its routine, triggers, a skip from the pause menu, lines, and the camera of a cutscene, and
+  gives the Patient Zero opening and the tutorial on New game first. The owner answered its open
+  questions on 2026-12-23, and three remain: [scripted-scenes.md](./active/scripted-scenes.md).
 
 - **Sprite variants.** The owner, 2026-12-22, through the supervisor: a styled look applied onto a
   base body animation (a security guard's uniform over the human walk cycle), built on a UV lookup
@@ -181,11 +182,11 @@ or rewritten says where it goes here.
    the monsters, which need hosts milestone 1, a source of poison, fleeing poison, and an owner's call on
    the loss ([fevered-monsters.md](./active/fevered-monsters.md)); and the lore, which needs the
    generator ([lore-and-districts-with-a-difficulty-curve.md](./active/lore-and-districts-with-a-difficulty-curve.md)).
-9. **Scripted scenes, milestones 1 to 6** ([scripted-scenes.md](./active/scripted-scenes.md)), any
+9. **Scripted scenes, milestones 1 to 7** ([scripted-scenes.md](./active/scripted-scenes.md)), any
     time and beside any step: the errand is a new kind of npc order beside the reactions and the
-    answer, and a scene only gives orders the world already carries out. Milestone 7's guard scene
-    uses the found body's find if step 6 has landed, and its own sight of a fallen body if not;
-    milestone 8 uses the settings file that telemetry mode added. A step that adds an event a
+    answer, and a scene only gives orders the world already carries out. Milestone 9's guard scene
+    (with a new guard role) uses the found body's find if step 6 has landed, and its own sight of a
+    fallen body if not. A step that adds an event a
     scene could start on adds it to the triggers if this plan has landed.
 10. **Sprite variants, milestones 1 to 6** ([sprite-variants.md](./active/sprite-variants.md)), any
     time and beside any step: it draws and changes nothing the world reads but two fields of the crew
