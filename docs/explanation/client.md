@@ -189,6 +189,11 @@ the world's ([world.md](./world.md#the-rover)).
   zooms. When the player moves into another body it hears `EntityPossessed` and has the
   director ease the camera to that body over 600 milliseconds, and does not follow until the
   ease is over, when the spring begins again at the body, at rest.
+- **A cutscene can hold the camera** (`World.SceneCamera`, [world.md](./world.md)): the follow system
+  has the director ease the camera to each camera step's body or tile over the step's time, and then
+  follows the body by the spring, or holds still on the tile. When the scene lets it go, the camera
+  eases back to the held body over 600 milliseconds as after a switch, and a scene that was skipped
+  gives it back at once. The shake and the zoom are the player's throughout.
 - **`q` moves the player into the next host** (`controls/host_switch_system.go`): it asks
   `world.NextHost` for the infected scientist after the held body and `Possess`es it, wherever it
   is, so the camera eases to it and the body left stands where it was left. It does nothing with

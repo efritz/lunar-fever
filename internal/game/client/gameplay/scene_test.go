@@ -3,12 +3,14 @@ package gameplay
 import (
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
 	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
@@ -151,4 +153,62 @@ func TestAPromptSlowsTheClockWhileItIsShown(t *testing.T) {
 		g.step()
 	}
 	assert.Equal(t, from+10*constants.StepMs, g.Clock(), "at speed once it ends")
+}
+
+// cameraScene holds the camera on a tile of the open room, eased to over 300 ms, and then waits.
+func cameraScene(waitMs int64) world.Scene {
+	return world.Scene{Type: world.SceneCutscene, Steps: []world.SceneStep{
+		{Do: world.DoCamera, Tile: maps.Tile{Row: 5, Col: 10}, Ms: 300},
+		{Do: world.DoWait, Ms: waitMs},
+	}}
+}
+
+func (g *sceneGame) cameraCenter() math.Vector {
+	return g.Camera.Bounds().Center()
+}
+
+func (g *sceneGame) playerCenter() math.Vector {
+	physicsComponent, _ := g.PhysicsComponentManager.GetComponent(g.PlayerCollection.Entities()[0])
+	return physicsComponent.Body.CoverBound().Center()
+}
+
+func TestACutsceneTakesTheCameraToItsTileAndEasesItBackWhenItEnds(t *testing.T) {
+	g := newSceneGame(t, cameraScene(1000))
+	tile := maps.TileCenter(5, 10)
+	g.step()
+	g.step()
+	assert.Greater(t, g.cameraCenter().Sub(tile).Len(), float32(50), "the camera eases, and is not yet there")
+
+	for range 400 / constants.StepMs {
+		g.step()
+	}
+	assert.InDelta(t, 0, g.cameraCenter().Sub(tile).Len(), 1, "it is on the tile once the ease is over")
+
+	for range 400 / constants.StepMs {
+		g.step()
+	}
+	assert.InDelta(t, 0, g.cameraCenter().Sub(tile).Len(), 1, "and held there")
+
+	for g.SceneSkippable() {
+		g.step()
+	}
+	g.step()
+	assert.Greater(t, g.cameraCenter().Sub(g.playerCenter()).Len(), float32(50), "the end eases back, and does not jump")
+
+	for range 800 / constants.StepMs {
+		g.step()
+	}
+	assert.InDelta(t, 0, g.cameraCenter().Sub(g.playerCenter()).Len(), 1, "it is on the player's body again")
+}
+
+func TestASkippedCutsceneGivesTheCameraBackAtOnce(t *testing.T) {
+	g := newSceneGame(t, cameraScene(60_000))
+	for range 600 / constants.StepMs {
+		g.step()
+	}
+	require.InDelta(t, 0, g.cameraCenter().Sub(maps.TileCenter(5, 10)).Len(), 1)
+
+	g.SkipScene()
+	g.step()
+	assert.InDelta(t, 0, g.cameraCenter().Sub(g.playerCenter()).Len(), 1, "on the player's body on the update of the skip")
 }

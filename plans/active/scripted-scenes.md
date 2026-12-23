@@ -377,7 +377,9 @@ and the guard's role (milestone 9).
   slow and the pause menu's *Skip scene* in `gameplay.go` and `menu_pause.go`, the drawing in
   `render/scene_line_render_system.go`, and the tests in `world/scene/skip_test.go`,
   `gameplay/scene_test.go`, and `render/scene_line_test.go`. world.md, client.md, and controls.md say it.
-- [ ] 5. The camera of a cutscene.
+- [x] 2026-12-22: 5. The camera of a cutscene.
+  The follow system (`controls/camera_follow_system.go`) hands the camera to `World.SceneCamera`
+  and back, and the tests are in `gameplay/scene_test.go`. client.md says it.
 - [ ] 6. The Patient Zero opening and the tutorial, on New game.
 - [ ] 7. Scenes in the simulator and the console.
 - [ ] 8. The other triggers.
@@ -502,6 +504,10 @@ quoted, and what each changed in the plan follows:
 - 2026-12-22 (milestone 4): **A skip gives each member of the cast the last errand or work of the
   steps it was not yet given**, ends the scene `Skipped`, and drops its lines and camera at once; the
   scenes that follow trigger in the next update as after any end. A line off the screen is a subtitle.
+- 2026-12-22 (milestone 5): **The camera of a cutscene is the follow system's third state**, beside
+  following and easing after a switch: each camera step is eased to by the director and then
+  followed (a body by the spring, a tile held still); the end eases back over the switch's 600 ms,
+  and a skip is back at once.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
