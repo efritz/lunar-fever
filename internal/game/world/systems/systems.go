@@ -7,6 +7,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/maps/navmesh"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
+	"github.com/efritz/lunar-fever/internal/game/world/scene"
 )
 
 // Add adds the systems that move bodies around the base to an update manager.
@@ -29,6 +30,10 @@ func Add(manager *system.Manager, ctx *world.World, controllers ...system.System
 	// Before the controllers, which are what call Interact, so that a reach lasts the update it
 	// is made in and the cooldown is counted from the update after.
 	manager.Add(world.NewInteractionCooldownSystem(ctx), 0)
+
+	// Before the controllers, so that what a scene leaves the player holds in the update it is
+	// set, and before the npcs, so that what it tells them is walked in the update.
+	manager.Add(scene.NewSystem(ctx), 0)
 
 	for _, controller := range controllers {
 		manager.Add(controller, 0)

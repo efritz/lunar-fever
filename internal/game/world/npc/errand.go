@@ -4,6 +4,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/walking"
 )
 
 // ErrandState is how far an npc has got with an errand.
@@ -52,11 +53,21 @@ type Errand struct {
 	DwellMs  int64
 	StoodMs  int64
 	WalkedMs int64
+
+	// Face is true for an errand that stands where the npc is and turns it toward FaceAt
+	// (FaceOnErrand), which AimErrand moves.
+	Face   bool
+	FaceAt math.Vector
 }
 
 // Active returns true for an errand that is not over: the npc is walking or standing it.
 func (e Errand) Active() bool {
-	return e.State == ErrandWalking || e.State == ErrandStanding
+	return e.State.Active()
+}
+
+// Active returns true for the state of an errand that is not over.
+func (s ErrandState) Active() bool {
+	return s == ErrandWalking || s == ErrandStanding
 }
 
 // SendOnErrand sends an npc to a point, to stand there for dwellMs once it has arrived, as an
@@ -117,6 +128,43 @@ func TellOnErrand(ctx *world.World, npc entity.Entity, target world.Interactable
 	}
 
 	path.Errand = Errand{State: ErrandWalking, Work: true, DwellMs: dwellMs}
+
+	return true
+}
+
+// FaceOnErrand has an npc stand where it is for dwellMs, as an errand, turning toward a point at
+// the steering's maximum turn rate: its routine waits until then and goes on at the step it was at.
+// It replaces whatever order the npc had. It returns false, and changes nothing, where SendOnErrand
+// would for the npc.
+func FaceOnErrand(ctx *world.World, npc entity.Entity, point math.Vector, dwellMs int64) bool {
+	path, ok := NewComponents(ctx).GetComponent(npc)
+	if !ok || !mayRunErrand(ctx, npc) {
+		return false
+	}
+
+	if path.Work.State == WorkWalking && path.Target != nil && *path.Target == path.Work.anchor {
+		path.Target = nil
+	}
+
+	if path.Target == &path.Errand.Target {
+		path.Target = nil
+	}
+
+	path.Work = Work{}
+	path.Errand = Errand{State: ErrandStanding, DwellMs: dwellMs, Face: true, FaceAt: point}
+
+	return true
+}
+
+// AimErrand turns the face of an npc's errand to another point, so that it follows what it faces as
+// that moves. It returns false, and changes nothing, for an npc that is not facing on an errand.
+func AimErrand(ctx *world.World, npc entity.Entity, point math.Vector) bool {
+	path, ok := NewComponents(ctx).GetComponent(npc)
+	if !ok || !path.Errand.Active() || !path.Errand.Face {
+		return false
+	}
+
+	path.Errand.FaceAt = point
 
 	return true
 }
@@ -184,9 +232,35 @@ func (s *npcMovementSystem) errand(npc entity.Entity, path *PathfindingComponent
 		errand.State = ErrandStanding
 	}
 
+	if errand.Face {
+		s.faceErrand(npc, errand, elapsedMs)
+	}
+
 	errand.StoodMs += elapsedMs
 	if errand.StoodMs >= errand.DwellMs {
 		errand.State = ErrandDone
+	}
+}
+
+// faceErrand turns an npc that stands on its errand toward the point it faces, no faster than the
+// steering's maximum turn rate, as a watcher turns.
+func (s *npcMovementSystem) faceErrand(npc entity.Entity, errand *Errand, elapsedMs int64) {
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(npc)
+	if !ok {
+		return
+	}
+
+	body := physicsComponent.Body
+	toward := errand.FaceAt.Sub(body.Position)
+	if toward.Len() <= 0.0001 {
+		return
+	}
+
+	maxDelta := s.Tuning.Steering.MaxTurnRate * float32(elapsedMs) / 1000
+	delta := math.Clamp(math.ShortestAngleDiff(body.Orient, walking.Facing(toward)), -maxDelta, maxDelta)
+
+	if turned := math.NormalizeAngle(body.Orient + delta); body.Orient != turned {
+		body.SetOrient(turned)
 	}
 }
 

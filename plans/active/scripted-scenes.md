@@ -362,7 +362,11 @@ and the guard's role (milestone 9).
   `routine_system.go`, the console's `errand <row> <col> [ms]`, and the tests in
   `systems/errand_test.go` and the console's. navigation.md, world.md, client.md, and
   components-and-entities.md say it.
-- [ ] 2. The scene runner, headless, with the calm rule.
+- [x] 2026-12-22: 2. The scene runner, headless, with the calm rule.
+  The scene data and state in `world/scene.go` (`Scene`, `SceneState` on `World.Scenes`,
+  `World.Calm`, the four scene topics), the system in `world/scene` (after the interaction
+  cooldown, before the controllers), `npc.FaceOnErrand` and `AimErrand`, and the tests in
+  `world/scene/system_test.go`. world.md, navigation.md, layering.md, and events-and-topics.md say it.
 - [ ] 3. The room trigger.
 - [ ] 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
 - [ ] 5. The camera of a cutscene.
@@ -450,6 +454,20 @@ quoted, and what each changed in the plan follows:
   it is an order the routine waits out.
 - 2026-12-22 (milestone 1): **The console's errand is `errand <row> <col> [ms]`** for the scientist at
   the mouse, as every other command picks its npc, with a dwell of two seconds when no time is given.
+- 2026-12-22 (milestone 2): **The calm rule is the plan's three conditions, with no start-anyway
+  timeout.** No npc's suspicion is `Watching` with the controlled body as its subject, no alarm is
+  `Raised`, and `World.Bursts` is empty (a burst is air leaving a room through a hole or an open door;
+  a door's burst ends when the pressures even out). A cutscene in a base that is never calm waits
+  indefinitely; a timeout can be added when a level shows the need.
+- 2026-12-22 (milestone 2): **A face step is an errand that stands and turns** (`npc.FaceOnErrand`,
+  kept pointed at a moving cast member by `AimErrand`), not the answer's look, so the routine waits it
+  out as it waits out any errand.
+- 2026-12-22 (milestone 2): **A cast member is lost** when it falls, is infected after it was cast,
+  reacts (`NpcReacted`), or answers an alarm; an errand of the scene that is dropped breaks it too. A
+  member infected before casting may be cast (the opening's Patient Zero is).
+- 2026-12-22 (milestone 2): **A scene that follows another starts in the update after the one it
+  follows ends**, so the end's handlers have run first. Lines already shown outlive a broken scene and
+  run their time out. `World.SceneAllows` allows every input until milestone 4 gives it the types.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
@@ -466,7 +484,9 @@ quoted, and what each changed in the plan follows:
 ## Where it went in docs
 
 The errand (milestone 1) is in navigation.md, world.md (routines), client.md (the console's
-`errand`), and components-and-entities.md; the boxes below are ticked when the whole of each is in.
+`errand`), and components-and-entities.md. The runner and the calm rule (milestone 2) are in
+world.md (*Scenes*, and the update order), navigation.md (the face errand), layering.md
+(`world/scene`), and events-and-topics.md (the four scene topics); the boxes below are ticked when the whole of each is in.
 
 - [ ] `scenes.md` in `docs/explanation` (new, with a row in `docs/README.md`): what a scene is, the types,
   triggers, cast, steps, the errand, the calm rule, the skip, the slow of a prompt, the guard's rounds, and why scenes are Go and the world keeps their state.
@@ -486,6 +506,6 @@ The errand (milestone 1) is in navigation.md, world.md (routines), client.md (th
 
 ## Open questions for the owner
 
-- The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones, and does a cutscene that has waited too long (a base that is never calm) start anyway, or never?
+- The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones? Milestone 2 built them with no timeout (see Decisions); tune when the opening plays.
 - Which room, and which scene, is the first use of the room trigger?
 - What are the guard's rounds: which corridors and stops, how many guards, and does a guard also watch for the player's body as a scientist does?

@@ -1059,6 +1059,39 @@ may depend on: there is no wall clock in the world. It counts less while the gam
 less time, as the radial menu does ([interaction.md](./interaction.md)). The console's `clock`
 says it, and with cheats sets it (`World.SetClock`).
 
+## Scenes
+
+A **scene** (`world.Scene`, `scene.go`) is a script written in Go as plain data, as a routine
+is: a type, a trigger, a cast, and steps. A world plays the scenes it is given
+(`World.AddScene`); none is given today, so nothing plays one. The scene system
+(`internal/game/world/scene`) starts a scene when its trigger comes (`OnNewGame`, the first update
+of a world given it before; `OnSceneEnded`, the update after the scene it follows ends), and
+casts it: each member, in the order of the cast, is the body the player holds (`CastPlayer`), the
+scientist with a title or a full name (`CastTitle`, `CastIdentity`), or the nearest scientist of a
+role to a member cast before it or to a tile (`CastNearestOfRole`), all in the order of the
+collections, so two worlds built alike cast alike. A scene whose cast cannot be filled (a member is
+not there, has fallen, or is in another running scene) does not start. A `Once` scene plays once; one
+that is not waits `CooldownMs` after it ends before its trigger is heard again, and a trigger that
+comes while it runs or waits is let go.
+
+Its steps are given to the world one after another, as orders it already carries out: a line
+(`DoSay`, `DoPrompt`) is kept in `World.SceneLines` for its `Ms`; an errand, work, or a face
+(`DoErrand`, `DoWork`, `DoFace`) is an errand of [navigation.md](./navigation.md) (`SendOnErrand`,
+`TellOnErrand`, `FaceOnErrand`); a hold is `InterruptRoutine`; and a cutscene's camera step is kept in
+`World.SceneCamera` for the client, and the world does not act on it. A step that waits (`Wait`)
+holds the scene until its line has been shown, its errand is over, or its `Ms` has passed; one that
+does not is given and the next follows in the same update. A member that falls, is infected after it
+was cast, takes a reaction, or answers an alarm ends the scene where it is (`SceneEnded` with
+`Broken`), and what it told its cast is kept: the world goes on. A scene is announced as it starts,
+steps, ends, and shows a line ([events-and-topics.md](../reference/events-and-topics.md)).
+
+**A cutscene waits for calm.** At most one cutscene runs at a time, and one whose trigger has come
+is pending until the first update in which `World.Calm()` holds: no npc is watching the body the
+player holds, no alarm is raised, and no room is losing air (no burst of air is under way). Beats and
+prompts do not wait, and run beside it and each other, but no body is in two scenes.
+`World.SceneAllows` says which of the player's inputs the running scenes leave, which is all of them
+until the client reads it. Scene state (`World.Scenes`) is plain values and is not saved.
+
 ## The update
 
 `internal/game/world/systems/systems.go` adds the systems of the world to a manager, and is
@@ -1072,7 +1105,9 @@ so a system added there runs in both. In order:
 4. The cooldown of every scientist's interaction is counted down
    ([interaction.md](./interaction.md)), so that the **controllers**, which call `Interact`,
    find it counted for the update: whatever decides from outside the world where bodies go. In
-   the game these read the keyboard and mouse. The simulator has none.
+   the game these read the keyboard and mouse. The simulator has none. Before them the scenes
+   are run ([scenes](#scenes)), so that what a scene leaves the player holds in the update it is
+   set, and the npcs walk what a scene told them in the same update.
 5. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
    wall and hurts and throws what is about it, so that the doors and npcs of the same update meet the base as it now is.
 6. The rover is driven as its driver asked, and carries them.
