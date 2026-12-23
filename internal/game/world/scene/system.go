@@ -13,6 +13,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/maps"
+	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
 )
@@ -73,14 +74,15 @@ func (s *sceneSystem) showLines(elapsedMs int64) {
 }
 
 // triggers makes pending the scenes whose trigger has come since the update before: those of a new
-// game in the first update, and those that follow a scene that has ended.
+// game in the first update, those that follow a scene that has ended, and those whose body has
+// entered their room.
 func (s *sceneSystem) triggers() {
 	if !s.begun {
 		s.begun = true
 
 		for i, scene := range s.Scenes.All {
 			if scene.Trigger.On == world.OnNewGame {
-				s.trigger(i)
+				s.trigger(i, world.SceneTriggered{})
 			}
 		}
 	}
@@ -88,20 +90,53 @@ func (s *sceneSystem) triggers() {
 	for _, name := range s.ended {
 		for i, scene := range s.Scenes.All {
 			if scene.Trigger.On == world.OnSceneEnded && scene.Trigger.Scene == name {
-				s.trigger(i)
+				s.trigger(i, world.SceneTriggered{})
 			}
 		}
 	}
 
 	s.ended = s.ended[:0]
+
+	s.roomTriggers()
+}
+
+// roomTriggers looks at the body of each scene armed with OnRoomEntered, and triggers the scene if
+// the body is in the room of its tile and was not in the update before. A body first looked at, or
+// one that is not the body looked at before (the player switched bodies), has not entered: it was
+// put there, not walked in.
+func (s *sceneSystem) roomTriggers() {
+	for k := range s.Scenes.Rooms {
+		watch := &s.Scenes.Rooms[k]
+		trigger := s.Scenes.All[watch.Scene].Trigger
+
+		body, ok := s.find(trigger.Body, nil, world.SceneTriggered{})
+		inside := ok && s.inRoom(body, trigger.Tile)
+
+		if inside && watch.Checked && watch.Body == body && !watch.Inside {
+			s.trigger(watch.Scene, world.SceneTriggered{Body: body, HasBody: true, Tile: trigger.Tile, HasTile: true})
+		}
+
+		watch.Checked, watch.Body, watch.Inside = ok, body, inside
+	}
+}
+
+// inRoom returns true if a body is in the room of a tile, which is a room and not the outside.
+func (s *sceneSystem) inRoom(body entity.Entity, tile maps.Tile) bool {
+	position, ok := s.position(body)
+	if !ok {
+		return false
+	}
+
+	room := s.Rooms.At(tile.Row, tile.Col)
+	return room != rooms.Outside && s.Rooms.AtPoint(position) == room
 }
 
 // trigger makes a scene pending, unless it is running or pending already, or has played and is
 // Once, or ended less than its CooldownMs ago: the trigger is then let go.
-func (s *sceneSystem) trigger(i int) {
+func (s *sceneSystem) trigger(i int, triggered world.SceneTriggered) {
 	scene := &s.Scenes.All[i]
 
-	if s.running(i) || slices.Contains(s.Scenes.Pending, i) {
+	if s.running(i) || s.pending(i) {
 		return
 	}
 
@@ -113,7 +148,18 @@ func (s *sceneSystem) trigger(i int) {
 		return
 	}
 
-	s.Scenes.Pending = append(s.Scenes.Pending, i)
+	s.Scenes.Pending = append(s.Scenes.Pending, world.PendingScene{Scene: i, Triggered: triggered})
+}
+
+// pending returns true if a scene's trigger has come and it has not started.
+func (s *sceneSystem) pending(i int) bool {
+	for _, pending := range s.Scenes.Pending {
+		if pending.Scene == i {
+			return true
+		}
+	}
+
+	return false
 }
 
 // running returns true if a scene is playing.
@@ -127,21 +173,27 @@ func (s *sceneSystem) running(i int) bool {
 	return false
 }
 
-// startPending starts the pending scenes, in the order their triggers came. A cutscene waits while
-// another runs or the world is not calm, and stays pending; a scene that cannot fill its cast does
-// not start, and is no longer pending.
+// startPending starts the pending scenes, in the order their triggers came. A scene entered by a
+// body whose body has left the room again is dropped. A cutscene waits while another runs or the
+// world is not calm, and stays pending; a scene that cannot fill its cast does not start, and is no
+// longer pending.
 func (s *sceneSystem) startPending() {
 	pending := s.Scenes.Pending[:0]
 
-	for _, i := range s.Scenes.Pending {
+	for _, entry := range s.Scenes.Pending {
+		i := entry.Scene
 		scene := &s.Scenes.All[i]
 
-		if scene.Type == world.SceneCutscene && (s.cutsceneRunning() || !s.Calm()) {
-			pending = append(pending, i)
+		if scene.Trigger.On == world.OnRoomEntered && !s.inRoom(entry.Triggered.Body, scene.Trigger.Tile) {
 			continue
 		}
 
-		cast, ok := s.cast(scene)
+		if scene.Type == world.SceneCutscene && (s.cutsceneRunning() || !s.Calm()) {
+			pending = append(pending, entry)
+			continue
+		}
+
+		cast, ok := s.cast(scene, entry.Triggered)
 		if !ok {
 			continue
 		}
@@ -149,9 +201,20 @@ func (s *sceneSystem) startPending() {
 		s.Scenes.Running = append(s.Scenes.Running, world.RunningScene{Scene: i, Cast: cast})
 		s.Scenes.Played[i]++
 		s.SceneStarted.Publish(world.SceneStartedEvent{Scene: scene.Name})
+
+		if scene.Once {
+			s.disarm(i)
+		}
 	}
 
 	s.Scenes.Pending = pending
+}
+
+// disarm stops watching the room of a scene that will not play again.
+func (s *sceneSystem) disarm(i int) {
+	s.Scenes.Rooms = slices.DeleteFunc(s.Scenes.Rooms, func(watch world.RoomWatch) bool {
+		return watch.Scene == i
+	})
 }
 
 // cutsceneRunning returns true if a cutscene is playing.
@@ -165,13 +228,23 @@ func (s *sceneSystem) cutsceneRunning() bool {
 	return false
 }
 
-// cast binds each member of a scene's cast to a body, in the order of the cast, and returns false
-// if one cannot be found: it is not there, has fallen, or is in a scene already.
-func (s *sceneSystem) cast(scene *world.Scene) ([]world.SceneCastMember, bool) {
+// cast binds each member of a scene's cast to a body (or, for CastTriggerTile, to a place), in the
+// order of the cast, and returns false if one cannot be found: it is not there, has fallen, or is in
+// a scene already, or the trigger brought no such body or tile.
+func (s *sceneSystem) cast(scene *world.Scene, triggered world.SceneTriggered) ([]world.SceneCastMember, bool) {
 	cast := make([]world.SceneCastMember, 0, len(scene.Cast))
 
 	for _, member := range scene.Cast {
-		body, ok := s.find(member, cast)
+		if member.By == world.CastTriggerTile {
+			if !triggered.HasTile {
+				return nil, false
+			}
+
+			cast = append(cast, world.SceneCastMember{Name: member.Name, Tile: triggered.Tile, IsTile: true})
+			continue
+		}
+
+		body, ok := s.find(member, cast, triggered)
 		if !ok || s.Fallen(body) || s.inScene(body) || inCast(cast, body) {
 			return nil, false
 		}
@@ -182,11 +255,15 @@ func (s *sceneSystem) cast(scene *world.Scene) ([]world.SceneCastMember, bool) {
 	return cast, true
 }
 
-// find returns the body a member of a cast is bound to, given the members cast before it.
-func (s *sceneSystem) find(member world.SceneCast, cast []world.SceneCastMember) (entity.Entity, bool) {
+// find returns the body a member of a cast is bound to, given the members cast before it and what
+// the trigger brought.
+func (s *sceneSystem) find(member world.SceneCast, cast []world.SceneCastMember, triggered world.SceneTriggered) (entity.Entity, bool) {
 	switch member.By {
 	case world.CastPlayer:
 		return s.Controlled()
+
+	case world.CastTriggerBody:
+		return triggered.Body, triggered.HasBody
 
 	case world.CastTitle:
 		return s.first(func(scientist entity.Entity) bool {
@@ -203,12 +280,8 @@ func (s *sceneSystem) find(member world.SceneCast, cast []world.SceneCastMember)
 	case world.CastNearestOfRole:
 		from := maps.TileCenter(member.Tile.Row, member.Tile.Col)
 		if member.To != "" {
-			to, ok := memberNamed(cast, member.To)
-			if !ok {
-				return entity.Entity{}, false
-			}
-
-			if from, ok = s.position(to); !ok {
+			var ok bool
+			if from, ok = s.memberPoint(cast, member.To); !ok {
 				return entity.Entity{}, false
 			}
 		}
@@ -273,7 +346,7 @@ func (s *sceneSystem) inScene(body entity.Entity) bool {
 
 func inCast(cast []world.SceneCastMember, body entity.Entity) bool {
 	for _, member := range cast {
-		if member.Entity == body {
+		if !member.IsTile && member.Entity == body {
 			return true
 		}
 	}
@@ -281,14 +354,37 @@ func inCast(cast []world.SceneCastMember, body entity.Entity) bool {
 	return false
 }
 
+// memberNamed returns the body of the member of a cast with a name, and false for a member that is a
+// place.
 func memberNamed(cast []world.SceneCastMember, name string) (entity.Entity, bool) {
+	member, ok := memberOf(cast, name)
+	return member.Entity, ok && !member.IsTile
+}
+
+// memberOf returns the member of a cast with a name.
+func memberOf(cast []world.SceneCastMember, name string) (world.SceneCastMember, bool) {
 	for _, member := range cast {
 		if member.Name == name {
-			return member.Entity, true
+			return member, true
 		}
 	}
 
-	return entity.Entity{}, false
+	return world.SceneCastMember{}, false
+}
+
+// memberPoint returns where the member of a cast with a name is: where its body is, or the middle of
+// its tile for a member that is a place.
+func (s *sceneSystem) memberPoint(cast []world.SceneCastMember, name string) (math.Vector, bool) {
+	member, ok := memberOf(cast, name)
+	if !ok {
+		return math.Vector{}, false
+	}
+
+	if member.IsTile {
+		return maps.TileCenter(member.Tile.Row, member.Tile.Col), true
+	}
+
+	return s.position(member.Entity)
 }
 
 // position returns where a body is, and false for an entity with no body.
@@ -363,6 +459,10 @@ func (s *sceneSystem) advance(running *world.RunningScene, elapsedMs int64) (boo
 // cast, taken a reaction, or been sent to answer an alarm.
 func (s *sceneSystem) lost(running *world.RunningScene) bool {
 	for _, member := range running.Cast {
+		if member.IsTile {
+			continue
+		}
+
 		if s.Fallen(member.Entity) || (!member.Infected && s.Infected(member.Entity)) || slices.Contains(s.reacted, member.Entity) {
 			return true
 		}
@@ -421,12 +521,16 @@ func (s *sceneSystem) give(scene *world.Scene, running *world.RunningScene, step
 
 		camera := world.SceneCamera{Scene: scene.Name, Tile: step.Tile, EaseMs: step.Ms}
 		if step.At != "" {
-			at, ok := memberNamed(running.Cast, step.At)
+			member, ok := memberOf(running.Cast, step.At)
 			if !ok {
 				return
 			}
 
-			camera.Target, camera.HasTarget = at, true
+			if member.IsTile {
+				camera.Tile = member.Tile
+			} else {
+				camera.Target, camera.HasTarget = member.Entity, true
+			}
 		}
 
 		s.Scenes.Camera, s.Scenes.HoldsCamera = camera, true
@@ -480,12 +584,7 @@ func (s *sceneSystem) pointOf(running *world.RunningScene, step *world.SceneStep
 		return maps.TileCenter(step.Tile.Row, step.Tile.Col), true
 	}
 
-	at, ok := memberNamed(running.Cast, step.At)
-	if !ok {
-		return math.Vector{}, false
-	}
-
-	return s.position(at)
+	return s.memberPoint(running.Cast, step.At)
 }
 
 // errandPoint returns where an errand goes: the middle of Tile, or, for an errand to the member At,
@@ -495,12 +594,7 @@ func (s *sceneSystem) errandPoint(running *world.RunningScene, step *world.Scene
 		return maps.TileCenter(step.Tile.Row, step.Tile.Col), true
 	}
 
-	at, ok := memberNamed(running.Cast, step.At)
-	if !ok {
-		return math.Vector{}, false
-	}
-
-	to, ok := s.position(at)
+	to, ok := s.memberPoint(running.Cast, step.At)
 	if !ok {
 		return math.Vector{}, false
 	}
@@ -544,6 +638,10 @@ func fill(ctx *world.World, text string, cast []world.SceneCastMember) string {
 	}
 
 	for _, member := range cast {
+		if member.IsTile {
+			continue
+		}
+
 		name, ok := world.TitledName(ctx, member.Entity)
 		if !ok {
 			name = unnamed

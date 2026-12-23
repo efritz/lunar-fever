@@ -367,7 +367,10 @@ and the guard's role (milestone 9).
   `World.Calm`, the four scene topics), the system in `world/scene` (after the interaction
   cooldown, before the controllers), `npc.FaceOnErrand` and `AimErrand`, and the tests in
   `world/scene/system_test.go`. world.md, navigation.md, layering.md, and events-and-topics.md say it.
-- [ ] 3. The room trigger.
+- [x] 2026-12-22: 3. The room trigger.
+  `OnRoomEntered` with `SceneTrigger.Body` and `Tile`, the watches in `SceneState.Rooms`, the
+  pending entry's `SceneTriggered`, `CastTriggerBody` and `CastTriggerTile`, and the tests in
+  `world/scene/system_test.go`. world.md says it.
 - [ ] 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
 - [ ] 5. The camera of a cutscene.
 - [ ] 6. The Patient Zero opening and the tutorial, on New game.
@@ -468,6 +471,22 @@ quoted, and what each changed in the plan follows:
 - 2026-12-22 (milestone 2): **A scene that follows another starts in the update after the one it
   follows ends**, so the end's handlers have run first. Lines already shown outlive a broken scene and
   run their time out. `World.SceneAllows` allows every input until milestone 4 gives it the types.
+- 2026-12-22 (milestone 3): **Entering is crossing in: in the room this update and not in it the
+  update before, for the same body.** A body first looked at inside the room (the player who starts
+  there) and a body the player switches into inside it have not entered. Each armed scene keeps what
+  it saw (`RoomWatch`) on the world with the rest of the scene state, and the room of the tile is
+  looked up afresh each update, so a breach is followed; the room tile's being the outside never
+  counts as a room.
+- 2026-12-22 (milestone 3): **The trigger's body is found as a cast member is** (`SceneTrigger.Body`
+  is a `SceneCast`, by default `CastPlayer`), and **the trigger's tile is a cast member that is a
+  place** (`CastTriggerTile`): a step may name it as `At` (a face, an errand beside it, the camera),
+  and `CastNearestOfRole` may measure from it, but it is no step's `Who`.
+- 2026-12-22 (milestone 3): **A pending scene of the room trigger is dropped as soon as its body is out
+  of the room**, checked each update while it waits and not only when the world turns calm; a later
+  entry triggers it again.
+- 2026-12-22 (milestone 3): **The first room-trigger scene is left to milestone 6, in the plan's shape**
+  (a `Once` beat or cutscene on entering a room of `level.Default`). Milestone 3 builds and tests the
+  trigger on the test map; which room is still the owner's open question below.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
@@ -486,7 +505,8 @@ quoted, and what each changed in the plan follows:
 The errand (milestone 1) is in navigation.md, world.md (routines), client.md (the console's
 `errand`), and components-and-entities.md. The runner and the calm rule (milestone 2) are in
 world.md (*Scenes*, and the update order), navigation.md (the face errand), layering.md
-(`world/scene`), and events-and-topics.md (the four scene topics); the boxes below are ticked when the whole of each is in.
+(`world/scene`), and events-and-topics.md (the four scene topics). The room trigger (milestone 3)
+is in world.md (*Scenes*); the boxes below are ticked when the whole of each is in.
 
 - [ ] `scenes.md` in `docs/explanation` (new, with a row in `docs/README.md`): what a scene is, the types,
   triggers, cast, steps, the errand, the calm rule, the skip, the slow of a prompt, the guard's rounds, and why scenes are Go and the world keeps their state.
@@ -507,5 +527,5 @@ world.md (*Scenes*, and the update order), navigation.md (the face errand), laye
 ## Open questions for the owner
 
 - The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones? Milestone 2 built them with no timeout (see Decisions); tune when the opening plays.
-- Which room, and which scene, is the first use of the room trigger?
+- Which room, and which scene, is the first use of the room trigger? The trigger is built (milestone 3); the scene is placed in milestone 6.
 - What are the guard's rounds: which corridors and stops, how many guards, and does a guard also watch for the player's body as a scientist does?

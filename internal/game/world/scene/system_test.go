@@ -254,7 +254,7 @@ func TestACutsceneWaitsForCalm(t *testing.T) {
 				updates++
 
 				if !started {
-					require.Equal(t, []int{0}, scene.World.Scenes.Pending)
+					require.Equal(t, []world.PendingScene{{Scene: 0}}, scene.World.Scenes.Pending)
 				}
 			}
 
@@ -273,4 +273,191 @@ func playerScene() (*worldtest.Scene, entity.Entity) {
 func watch(ctx *world.World, watcher, subject entity.Entity) {
 	component, _ := ctx.SuspicionComponentManager.GetComponent(watcher)
 	component.Level, component.Watching, component.Subject = world.SuspicionMax*1000, true, subject
+}
+
+// roomScene is a scene of a type started by the player's body entering room B of the test map, that
+// says a line over the body that entered.
+func roomScene(kind world.SceneType, once bool, cooldownMs int64) world.Scene {
+	return world.Scene{
+		Name: "room", Type: kind, Once: once, CooldownMs: cooldownMs,
+		Trigger: world.SceneTrigger{On: world.OnRoomEntered, Tile: maps.Tile{Row: 3, Col: 8}},
+		Cast: []world.SceneCast{
+			{Name: "who", By: world.CastTriggerBody},
+			{Name: "where", By: world.CastTriggerTile},
+		},
+		Steps: []world.SceneStep{
+			{Do: world.DoFace, Who: "who", At: "where", Ms: 16, Wait: true},
+			{Do: world.DoSay, Who: "who", Text: "in", Ms: 400, Wait: true},
+		},
+	}
+}
+
+// put moves a body to the middle of a tile, as if it had walked there.
+func put(ctx *world.World, body entity.Entity, row, col int) {
+	component, _ := ctx.PhysicsComponentManager.GetComponent(body)
+	component.Body.Position = maps.TileCenter(row, col)
+}
+
+// inA and inB are tiles of rooms A and B of the test map.
+var (
+	inA = maps.Tile{Row: 3, Col: 2}
+	inB = maps.Tile{Row: 3, Col: 8}
+)
+
+func TestEnteringARoomStartsItsSceneOnce(t *testing.T) {
+	scene, player := playerScene()
+	scene.World.AddScene(roomScene(world.SceneBeat, false, 0))
+	h := listen(scene.World)
+
+	scene.Run(200)
+	require.Empty(t, h.started, "the body was in room A")
+
+	put(scene.World, player, inB.Row, inB.Col)
+	scene.Run(2_000)
+
+	assert.Equal(t, []string{"room"}, h.started, "staying in the room is one entry")
+	assert.Equal(t, []world.SceneEndedEvent{{Scene: "room"}}, h.ended)
+	require.Len(t, scene.World.Scenes.Lines, 0)
+	assert.Equal(t, []int{1}, scene.World.Scenes.Played)
+}
+
+func TestABodyThatStartsInTheRoomHasNotEnteredIt(t *testing.T) {
+	scene, _ := playerScene()
+	put(scene.World, mustPlayer(t, scene), inB.Row, inB.Col)
+	scene.World.AddScene(roomScene(world.SceneBeat, false, 0))
+	h := listen(scene.World)
+
+	scene.Run(1_000)
+
+	assert.Empty(t, h.started)
+}
+
+func TestAOnceScenePlaysOnceForTwoEntries(t *testing.T) {
+	scene, player := playerScene()
+	scene.World.AddScene(roomScene(world.SceneBeat, true, 0))
+	h := listen(scene.World)
+
+	for range 2 {
+		scene.Run(100)
+		put(scene.World, player, inB.Row, inB.Col)
+		scene.Run(1_000)
+		put(scene.World, player, inA.Row, inA.Col)
+	}
+	scene.Run(100)
+
+	assert.Equal(t, []string{"room"}, h.started)
+	assert.Empty(t, scene.World.Scenes.Rooms, "a Once scene that has played is no longer watched")
+}
+
+func TestASceneThatIsNotOncePlaysAgainAfterItsCooldown(t *testing.T) {
+	scene, player := playerScene()
+	scene.World.AddScene(roomScene(world.SceneBeat, false, 3_000))
+	h := listen(scene.World)
+
+	enter := func() {
+		put(scene.World, player, inA.Row, inA.Col)
+		scene.Run(100)
+		put(scene.World, player, inB.Row, inB.Col)
+		scene.Run(1_000)
+	}
+
+	scene.Run(100)
+	enter()
+	enter()
+	assert.Equal(t, []string{"room"}, h.started, "an entry within the cooldown is let go")
+
+	scene.Run(3_000)
+	enter()
+	assert.Equal(t, []string{"room", "room"}, h.started)
+}
+
+func TestAnEntryWhileTheSceneRunsIsLetGo(t *testing.T) {
+	scene, player := playerScene()
+	long := roomScene(world.SceneBeat, false, 0)
+	long.Steps = append(long.Steps, world.SceneStep{Do: world.DoWait, Ms: 5_000})
+	scene.World.AddScene(long)
+	h := listen(scene.World)
+
+	scene.Run(100)
+	put(scene.World, player, inB.Row, inB.Col)
+	scene.Run(500)
+	require.Len(t, scene.World.Scenes.Running, 1)
+
+	put(scene.World, player, inA.Row, inA.Col)
+	scene.Run(100)
+	put(scene.World, player, inB.Row, inB.Col)
+	scene.Run(10_000)
+
+	assert.Equal(t, []string{"room"}, h.started)
+	assert.Empty(t, scene.World.Scenes.Pending)
+}
+
+// raise raises an alarm in room C of the test map, so that the world is not calm until it is
+// answered.
+func raise(t *testing.T, scene *worldtest.Scene, by entity.Entity) {
+	t.Helper()
+	scene.AddNpc(maps.TileCenter(10, 5))
+	require.NoError(t, scene.World.AddAlarm(maps.Tile{Row: 12, Col: 5}))
+	require.True(t, world.RaiseAlarm(scene.World, by, maps.Tile{Row: 12, Col: 5}))
+	require.False(t, scene.World.Calm())
+}
+
+func TestACutsceneEnteredAndLeftBeforeCalmIsDropped(t *testing.T) {
+	scene, player := playerScene()
+	scene.World.AddScene(roomScene(world.SceneCutscene, false, 0))
+	h := listen(scene.World)
+	raise(t, scene, player)
+
+	scene.Run(100)
+	put(scene.World, player, inB.Row, inB.Col)
+	scene.Run(constants.StepMs)
+	require.Equal(t, []world.PendingScene{{
+		Scene:     0,
+		Triggered: world.SceneTriggered{Body: player, HasBody: true, Tile: inB, HasTile: true},
+	}}, scene.World.Scenes.Pending)
+
+	put(scene.World, player, inA.Row, inA.Col)
+	scene.Run(constants.StepMs)
+	assert.Empty(t, scene.World.Scenes.Pending, "the body left before the world was calm")
+
+	scene.Run(60_000)
+	require.True(t, scene.World.Calm())
+	assert.Empty(t, h.started)
+}
+
+// A breach between the entry and the start of a cutscene that waits for calm joins rooms A and B;
+// the body that walked back into A is still in the room of the tile, as the rooms are now, and the
+// scene starts when the world is calm.
+func TestTheRoomOfACutsceneWaitingForCalmFollowsABreach(t *testing.T) {
+	scene, player := playerScene()
+	scene.World.AddScene(roomScene(world.SceneCutscene, false, 0))
+	h := listen(scene.World)
+	raise(t, scene, player)
+
+	scene.Run(100)
+	put(scene.World, player, inB.Row, inB.Col)
+	scene.Run(constants.StepMs)
+	require.Len(t, scene.World.Scenes.Pending, 1)
+
+	require.True(t, world.Breach(scene.World, 1, 5, maps.EastEdge))
+	put(scene.World, player, inA.Row, inA.Col)
+	scene.Run(60_000)
+
+	assert.Equal(t, []string{"room"}, h.started)
+}
+
+func TestAWorldWithNoSceneArmedWatchesNoRoom(t *testing.T) {
+	scene, _ := playerScene()
+	scene.World.AddScene(errandScene("opening"))
+	assert.Empty(t, scene.World.Scenes.Rooms)
+
+	scene.World.AddScene(roomScene(world.SceneBeat, true, 0))
+	assert.Equal(t, []world.RoomWatch{{Scene: 1}}, scene.World.Scenes.Rooms)
+}
+
+func mustPlayer(t *testing.T, scene *worldtest.Scene) entity.Entity {
+	t.Helper()
+	player, ok := scene.World.Controlled()
+	require.True(t, ok)
+	return player
 }

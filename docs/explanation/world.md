@@ -1065,10 +1065,12 @@ A **scene** (`world.Scene`, `scene.go`) is a script written in Go as plain data,
 is: a type, a trigger, a cast, and steps. A world plays the scenes it is given
 (`World.AddScene`); none is given today, so nothing plays one. The scene system
 (`internal/game/world/scene`) starts a scene when its trigger comes (`OnNewGame`, the first update
-of a world given it before; `OnSceneEnded`, the update after the scene it follows ends), and
-casts it: each member, in the order of the cast, is the body the player holds (`CastPlayer`), the
-scientist with a title or a full name (`CastTitle`, `CastIdentity`), or the nearest scientist of a
-role to a member cast before it or to a tile (`CastNearestOfRole`), all in the order of the
+of a world given it before; `OnSceneEnded`, the update after the scene it follows ends;
+`OnRoomEntered`, below), and casts it: each member, in the order of the cast, is the body the player
+holds (`CastPlayer`), the scientist with a title or a full name (`CastTitle`, `CastIdentity`), the
+nearest scientist of a role to a member cast before it or to a tile (`CastNearestOfRole`), or what
+the trigger brought: the body that tripped it (`CastTriggerBody`) and the tile it is about
+(`CastTriggerTile`, a place a step may name as `At` but not as `Who`). It casts in the order of the
 collections, so two worlds built alike cast alike. A scene whose cast cannot be filled (a member is
 not there, has fallen, or is in another running scene) does not start. A `Once` scene plays once; one
 that is not waits `CooldownMs` after it ends before its trigger is heard again, and a trigger that
@@ -1089,6 +1091,15 @@ steps, ends, and shows a line ([events-and-topics.md](../reference/events-and-to
 is pending until the first update in which `World.Calm()` holds: no npc is watching the body the
 player holds, no alarm is raised, and no room is losing air (no burst of air is under way). Beats and
 prompts do not wait, and run beside it and each other, but no body is in two scenes.
+**The room trigger.** A scene armed with `OnRoomEntered` is watched each update
+(`SceneState.Rooms`; a world with none armed does no room work, and a `Once` scene is no longer
+watched once it has started): its trigger's body (the player's by default, or the scientist of a
+title or an identity) has entered when it is in the room of the trigger's tile and was not in the
+update before. The room is looked up afresh each update (`Rooms.At`, `Rooms.AtPoint`), so a breach that
+joins or splits the rooms is followed. A body that was first looked at inside the room, or that the
+player switched into there, has not entered it. A cutscene so triggered starts only if the body is
+still in the room when it does: one whose body left while it waited for calm is dropped.
+
 `World.SceneAllows` says which of the player's inputs the running scenes leave, which is all of them
 until the client reads it. Scene state (`World.Scenes`) is plain values and is not saved.
 

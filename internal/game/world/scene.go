@@ -59,6 +59,11 @@ const (
 
 	// OnSceneEnded is the end of the scene that SceneTrigger.Scene names, skipped or not.
 	OnSceneEnded
+
+	// OnRoomEntered is SceneTrigger.Body entering the room that SceneTrigger.Tile is in: in one
+	// update it is in that room and in the update before it was not. The room is the one the tile
+	// is in at the update, so a breach that joins or splits the rooms is followed.
+	OnRoomEntered
 )
 
 // SceneTrigger is what starts a scene.
@@ -67,6 +72,38 @@ type SceneTrigger struct {
 
 	// Scene is the name of the scene whose end starts this one, for OnSceneEnded.
 	Scene string
+
+	// Body is how the body that enters the room is found, for OnRoomEntered: the player's body by
+	// default (CastPlayer), or the scientist of a title or an identity. Tile is the tile whose room
+	// it enters.
+	Body SceneCast
+	Tile maps.Tile
+}
+
+// SceneTriggered is what a trigger brought with it: the body that tripped it and the tile it is
+// about, which the cast may name (CastTriggerBody, CastTriggerTile).
+type SceneTriggered struct {
+	Body    entity.Entity
+	HasBody bool
+	Tile    maps.Tile
+	HasTile bool
+}
+
+// PendingScene is a scene whose trigger has come and that has not started, with what the trigger
+// brought.
+type PendingScene struct {
+	Scene     int
+	Triggered SceneTriggered
+}
+
+// RoomWatch is a scene armed with OnRoomEntered: the body its trigger watched in the update before,
+// and whether that body was in the room. A scene that is Once is no longer watched once it has
+// started.
+type RoomWatch struct {
+	Scene   int
+	Checked bool
+	Body    entity.Entity
+	Inside  bool
 }
 
 // CastBy is how a member of a scene's cast is found when the scene starts.
@@ -86,6 +123,14 @@ const (
 	// to SceneCast.Tile where To is empty, that is up, not infected, and not the body the player
 	// holds. A scientist with no badge is of RoleScientist.
 	CastNearestOfRole
+
+	// CastTriggerBody is the body that tripped the trigger (the body that entered the room).
+	CastTriggerBody
+
+	// CastTriggerTile is the tile the trigger is about (the tile whose room was entered). It is a
+	// place, not a body: a step may name it as At, and CastNearestOfRole may measure from it, but
+	// it is no step's Who.
+	CastTriggerTile
 )
 
 // SceneCast is one member of a scene's cast: a name the steps call it by, and how it is found.
@@ -169,11 +214,14 @@ type SceneStep struct {
 }
 
 // SceneCastMember is a member of the cast of a running scene: its name and the body it was bound
-// to, and whether that body was infected when it was (an infection after it ends the scene).
+// to, and whether that body was infected when it was (an infection after it ends the scene). A
+// member cast by CastTriggerTile is the place Tile (IsTile) and has no body.
 type SceneCastMember struct {
 	Name     string
 	Entity   entity.Entity
 	Infected bool
+	Tile     maps.Tile
+	IsTile   bool
 }
 
 // RunningScene is a scene that is playing: which of the world's scenes it is, the step it is at,
@@ -220,7 +268,11 @@ type SceneState struct {
 	// Running are the scenes playing, in the order they started, and Pending the scenes whose
 	// trigger has come and that have not started, which is a cutscene waiting for calm.
 	Running []RunningScene
-	Pending []int
+	Pending []PendingScene
+
+	// Rooms are the scenes armed with OnRoomEntered, in the order they were given. The room check
+	// of each update looks at these alone, so a world with none armed does no room work.
+	Rooms []RoomWatch
 
 	// Lines are the lines being shown, in the order they were said.
 	Lines []SceneLine
@@ -236,6 +288,10 @@ func (w *World) AddScene(scene Scene) {
 	w.Scenes.All = append(w.Scenes.All, scene)
 	w.Scenes.Played = append(w.Scenes.Played, 0)
 	w.Scenes.EndedAt = append(w.Scenes.EndedAt, -1)
+
+	if scene.Trigger.On == OnRoomEntered {
+		w.Scenes.Rooms = append(w.Scenes.Rooms, RoomWatch{Scene: len(w.Scenes.All) - 1})
+	}
 }
 
 // SceneLines returns the lines the running scenes are showing, in the order they were said.
