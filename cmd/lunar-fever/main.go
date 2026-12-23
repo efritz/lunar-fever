@@ -43,8 +43,8 @@ func main() {
 	}
 
 	err := window.Run(config, func(engineCtx *window.Context) view.View {
-		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens) view.View {
-			return gameplay.New(engineCtx, screens)
+		screens := menu.NewScreens(engineCtx, func(engineCtx *window.Context, screens *menu.Screens, newGame bool) view.View {
+			return gameplay.New(engineCtx, screens, newGame)
 		})
 
 		// Play stats are on if the player chose them in the menus, or the environment says

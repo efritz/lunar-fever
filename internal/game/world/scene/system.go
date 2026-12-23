@@ -32,6 +32,9 @@ type sceneSystem struct {
 	// before, which leave the scenes they are in.
 	ended   []string
 	reacted []entity.Entity
+
+	// heard is what the player has done since the update before that a DoWait may wait for.
+	heard []world.SceneUntil
 }
 
 func NewSystem(ctx *world.World) system.System {
@@ -45,6 +48,21 @@ func (s *sceneSystem) Init() {
 			s.reacted = append(s.reacted, e.Npc)
 		}
 	})
+	s.InfectionStarted.Subscribe(func(e world.InfectionStartedEvent) {
+		if player, ok := s.Controlled(); ok && player == e.Source {
+			s.hear(world.UntilInfects)
+		}
+	})
+	s.EntityPossessed.Subscribe(func(world.EntityPossessedEvent) {
+		s.hear(world.UntilPossesses)
+	})
+}
+
+// hear keeps what the player has done for the waits of the running scenes.
+func (s *sceneSystem) hear(deed world.SceneUntil) {
+	if len(s.Scenes.Running) > 0 {
+		s.heard = append(s.heard, deed)
+	}
 }
 
 func (s *sceneSystem) Process(elapsedMs int64) {
@@ -60,6 +78,7 @@ func (s *sceneSystem) Process(elapsedMs int64) {
 	s.run(elapsedMs)
 
 	s.reacted = s.reacted[:0]
+	s.heard = s.heard[:0]
 }
 
 // showLines counts the time of each line shown down, and takes away the ones whose time is up. A
@@ -482,6 +501,9 @@ func (s *sceneSystem) advance(running *world.RunningScene, elapsedMs int64) (boo
 	for running.Step < len(scene.Steps) {
 		step := &scene.Steps[running.Step]
 
+		// A step given in this update has heard nothing the player did since: what was heard
+		// came before it
+		given := !running.Begun
 		if !running.Begun {
 			running.Begun, running.StepMs = true, 0
 			s.SceneStepped.Publish(world.SceneSteppedEvent{Scene: scene.Name, Step: running.Step})
@@ -493,7 +515,7 @@ func (s *sceneSystem) advance(running *world.RunningScene, elapsedMs int64) (boo
 			s.give(scene, running, step)
 		}
 
-		done, broken := s.done(running, step)
+		done, broken := s.done(running, step, given)
 		if broken {
 			return true, true
 		}
@@ -596,7 +618,7 @@ func (s *sceneSystem) give(scene *world.Scene, running *world.RunningScene, step
 
 // done returns true if the step a scene is at is done, and, as the second result, true if it can
 // never be because the errand it waits on was let go.
-func (s *sceneSystem) done(running *world.RunningScene, step *world.SceneStep) (bool, bool) {
+func (s *sceneSystem) done(running *world.RunningScene, step *world.SceneStep, given bool) (bool, bool) {
 	if !step.Wait && step.Do != world.DoWait {
 		return true, false
 	}
@@ -604,6 +626,8 @@ func (s *sceneSystem) done(running *world.RunningScene, step *world.SceneStep) (
 	who, hasWho := memberNamed(running.Cast, step.Who)
 
 	switch {
+	case step.Do == world.DoWait && step.Until != world.UntilNothing:
+		return !given && slices.Contains(s.heard, step.Until), false
 	case step.Do == world.DoErrand || step.Do == world.DoWork || (step.Do == world.DoWait && step.Who != ""):
 		if !hasWho {
 			return true, false
@@ -708,6 +732,12 @@ func fill(ctx *world.World, text string, cast []world.SceneCastMember) string {
 		}
 
 		text = strings.ReplaceAll(text, "{"+member.Name+"}", name)
+
+		first := unnamed
+		if identity, ok := ctx.IdentityComponentManager.GetComponent(member.Entity); ok {
+			first = identity.First
+		}
+		text = strings.ReplaceAll(text, "{"+member.Name+".first}", first)
 	}
 
 	return text

@@ -12,6 +12,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
+	"github.com/efritz/lunar-fever/internal/game/world/level"
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -34,7 +35,7 @@ func newSceneGame(t *testing.T, scene world.Scene) *sceneGame {
 
 	engineCtx := clienttest.EngineContext()
 	engineCtx.ViewManager = view.NewManager()
-	screens := menu.NewScreens(engineCtx, func(*window.Context, *menu.Screens) view.View { return nil })
+	screens := menu.NewScreens(engineCtx, func(*window.Context, *menu.Screens, bool) view.View { return nil })
 
 	g := newGameplay(engineCtx, screens, openRoomLevel())
 	g.updateSystemManager.Init()
@@ -211,4 +212,25 @@ func TestASkippedCutsceneGivesTheCameraBackAtOnce(t *testing.T) {
 	g.SkipScene()
 	g.step()
 	assert.InDelta(t, 0, g.cameraCenter().Sub(g.playerCenter()).Len(), 1, "on the player's body on the update of the skip")
+}
+
+// A new game from the main menu plays the scenes of its level, unless LUNAR_FEVER_SCENES is off,
+// and any other game plays none.
+func TestOnlyANewGamePlaysTheScenesOfItsLevel(t *testing.T) {
+	t.Chdir(t.TempDir())
+
+	scenesOf := func(newGame bool) int {
+		engineCtx := clienttest.EngineContext()
+		screens := menu.NewScreens(engineCtx, nil).Offline()
+		g, ok := New(engineCtx, screens, newGame).(*Gameplay)
+		require.True(t, ok)
+
+		return len(g.Scenes.All)
+	}
+
+	assert.Equal(t, len(level.Default().Scenes), scenesOf(true), "a new game plays them")
+	assert.Zero(t, scenesOf(false), "another game does not")
+
+	t.Setenv(scenesEnvVar, "off")
+	assert.Zero(t, scenesOf(true), "nor a new game with scenes off")
 }

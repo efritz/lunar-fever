@@ -29,7 +29,9 @@ that has changed how something looks, a test of a whole screen, a record of how 
   '600 key enter' -do '800 mouse 700,300' -do '900 type npc infected' -do '1000 key enter' -do
   '1200 type control' -do '1300 key enter' -do '1900 shot /tmp/handoff.png'`. Each line is
   entered by its own `key enter`, 100 ms or more after the text.
-- **It begins at a screen** (`-screen`): `gameplay`, `main`, or `editor`. Everything else is
+- **It begins at a screen** (`-screen`): `gameplay`, `newgame`, `main`, or `editor`. `newgame` is the
+  game that the main menu's Play begins, which plays the opening and the tutorial (Play itself
+  replaces every view, which ends a script); `gameplay` plays no scene. Everything else is
   reached as a player reaches it: escape opens the pause menu, whose third entry is the
   feedback box, tab held opens the objective, and escape in the editor opens its menu.
 - **Times are milliseconds of the frames drawn since the first.** The game goes at its own

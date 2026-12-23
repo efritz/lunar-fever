@@ -17,14 +17,13 @@ import (
 // objective, and so on.
 var screens = map[string]func(ctx *window.Context, screens *menu.Screens) (view.View, *client.GameContext){
 	"gameplay": func(ctx *window.Context, screens *menu.Screens) (view.View, *client.GameContext) {
-		v := gameplay.New(ctx, screens)
+		return game(gameplay.New(ctx, screens, false))
+	},
 
-		// A game that could not be loaded ends the game when it is initialized, and has no context
-		if g, ok := v.(*gameplay.Gameplay); ok {
-			return v, g.GameContext
-		}
-
-		return v, nil
+	// newgame is the game that the main menu's Play begins, with the scenes of its level: Play
+	// itself replaces every view, which ends a script.
+	"newgame": func(ctx *window.Context, screens *menu.Screens) (view.View, *client.GameContext) {
+		return game(gameplay.New(ctx, screens, true))
 	},
 
 	"main": func(_ *window.Context, screens *menu.Screens) (view.View, *client.GameContext) {
@@ -34,6 +33,16 @@ var screens = map[string]func(ctx *window.Context, screens *menu.Screens) (view.
 	"editor": func(_ *window.Context, screens *menu.Screens) (view.View, *client.GameContext) {
 		return screens.Editor(), nil
 	},
+}
+
+// game returns a view of a game and its context. A game that could not be loaded ends the game when
+// it is initialized, and has no context.
+func game(v view.View) (view.View, *client.GameContext) {
+	if g, ok := v.(*gameplay.Gameplay); ok {
+		return v, g.GameContext
+	}
+
+	return v, nil
 }
 
 // Screens returns the names of the screens a script can begin at.
@@ -55,9 +64,9 @@ func NewScreen(name string, ctx *window.Context) (view.View, *client.GameContext
 		return nil, nil, fmt.Errorf("no screen is called %q, and those that are are %s", name, strings.Join(Screens(), " "))
 	}
 
-	played := menu.NewScreens(ctx, func(ctx *window.Context, played *menu.Screens) view.View {
-		v, _ := screens["gameplay"](ctx, played)
-		return v
+	// A game begun from the main menu's Play plays the scenes of its level, as in the game
+	played := menu.NewScreens(ctx, func(ctx *window.Context, played *menu.Screens, newGame bool) view.View {
+		return gameplay.New(ctx, played, newGame)
 	}).Offline()
 
 	v, game := build(ctx, played)

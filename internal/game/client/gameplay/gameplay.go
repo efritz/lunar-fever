@@ -61,16 +61,21 @@ type Gameplay struct {
 
 // New returns a new game, which opens its menus from the given screens. It plays the
 // map saved from the editor if there is one. If that map cannot be read, it returns the main
-// menu, which says why in its notices.
-func New(engineCtx *window.Context, screens *menu.Screens) view.View {
+// menu, which says why in its notices. A new game (the main menu's Play) plays the scenes of the
+// level, unless LUNAR_FEVER_SCENES is off.
+func New(engineCtx *window.Context, screens *menu.Screens, newGame bool) view.View {
 	played, mapName, err := loadLevel()
 	if err != nil {
 		screens.Report(err)
 		return screens.MainMenu()
 	}
+	played.PlayScenes = newGame && os.Getenv(scenesEnvVar) != "off"
 
 	return newGameplayOn(engineCtx, screens, played, mapName)
 }
+
+// scenesEnvVar, set to off, has a new game play no scene: no opening and no tutorial.
+const scenesEnvVar = "LUNAR_FEVER_SCENES"
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"

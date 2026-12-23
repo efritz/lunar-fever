@@ -284,18 +284,18 @@ func TestEveryScreenCanBeBuiltAndAGameHasAContext(t *testing.T) {
 	t.Setenv("LUNAR_FEVER_MAP", "default")
 	t.Chdir(t.TempDir())
 
-	assert.Equal(t, []string{"editor", "gameplay", "main"}, Screens())
+	assert.Equal(t, []string{"editor", "gameplay", "main", "newgame"}, Screens())
 
 	for _, name := range Screens() {
 		inner, game, err := NewScreen(name, clienttest.EngineContext())
 		require.NoError(t, err, name)
 		assert.NotNil(t, inner, name)
-		assert.Equal(t, name == "gameplay", game != nil, "only a game has a context to breach and show debug on: %s", name)
+		assert.Equal(t, name == "gameplay" || name == "newgame", game != nil, "only a game has a context to breach and show debug on: %s", name)
 	}
 
 	_, _, err := NewScreen("lobby", clienttest.EngineContext())
 	if assert.Error(t, err) {
-		assert.Contains(t, err.Error(), "editor gameplay main")
+		assert.Contains(t, err.Error(), "editor gameplay main newgame")
 	}
 }
 

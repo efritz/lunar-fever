@@ -169,6 +169,7 @@ func Default() Level {
 		Racks:     slices.Clone(defaultRacks),
 		Terminals: slices.Clone(defaultTerminals),
 		Alarms:    slices.Clone(defaultAlarms),
+		Scenes:    defaultScenes(),
 	}
 }
 

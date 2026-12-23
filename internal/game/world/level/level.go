@@ -64,6 +64,12 @@ type Level struct {
 	// and Populate says of each.
 	Vents      [][2]maps.Tile
 	LooseVents []maps.Tile
+
+	// Scenes are the scenes written for the level's map, and PlayScenes says that they are to be
+	// played: Populate gives them to the world only then, which a new game from the main menu asks
+	// for and nothing else does, so the simulator and the tests play none unless they ask.
+	Scenes     []world.Scene
+	PlayScenes bool
 }
 
 // Stocking is an object that a receiving locker starts with.
@@ -152,12 +158,21 @@ func Edited(tileMap *maps.TileMap, items *maps.Items) Level {
 
 // Populate creates everything a level places in the world made over its map: who is in it
 // (PlaceOccupants) and then its base (PlaceBase). They are created in that order, so that
-// entities get the same ids on every run.
+// entities get the same ids on every run. It gives the world the level's scenes if it is to play
+// them (PlayScenes).
 //
 // It returns what PlaceBase returns.
 func Populate(w *world.World, level Level) []error {
 	PlaceOccupants(w, level)
-	return PlaceBase(w, level)
+	problems := PlaceBase(w, level)
+
+	if level.PlayScenes {
+		for _, scene := range level.Scenes {
+			w.AddScene(scene)
+		}
+	}
+
+	return problems
 }
 
 // PlaceOccupants creates who is in the level: the player, the npcs, and the robots, in that order. The

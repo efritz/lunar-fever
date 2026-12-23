@@ -633,7 +633,10 @@ batch with a send that never blocks.
   the panel when the update that announced it is over, once: a menu is not opened in the
   middle of an update. The panel is not an overlay, so it takes the focus and the world is
   not updated beneath it, as beneath the pause menu. Play again loads a new game from the
-  same screens as the main menu's Play. A map from the editor with no npc on it is won in its
+  same screens as the main menu's Play, but plays no scene: only the main menu's Play
+  (`Screens.NewGame`, `gameplay.New` with `newGame`) plays the scenes of the level, the opening and
+  the tutorial ([world.md](./world.md#scenes)), unless `LUNAR_FEVER_SCENES=off`. Nor does
+  `LUNAR_FEVER_START=gameplay`. A map from the editor with no npc on it is won in its
   first update.
 - **The main menu is up before the check for an update has answered**
   (`Screens.StartUpdateCheck`, `menu/menu_main.go`, [releases.md](./releases.md#the-update-check)).

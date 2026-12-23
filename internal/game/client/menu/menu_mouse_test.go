@@ -165,7 +165,7 @@ func TestPauseMenuIsChosenByTheMouse(t *testing.T) {
 }
 
 func TestEndMenuIsChosenByTheMouse(t *testing.T) {
-	screens, engineCtx, _, games := testScreens()
+	screens, engineCtx, gameplay, games := testScreens()
 	engineCtx.ViewManager.Add(screens.Gameplay())
 	engineCtx.ViewManager.Add(screens.EndMenu(world.Won))
 	engineCtx.ViewManager.Update(fadeMs)
@@ -174,6 +174,7 @@ func TestEndMenuIsChosenByTheMouse(t *testing.T) {
 	clickView(engineCtx, x, y)
 	awaitLoaded(t, engineCtx)
 	assert.Equal(t, 2, *games, "play again starts a new game")
+	assert.False(t, gameplay.newGame, "which plays no scene")
 }
 
 // The click that opens a menu is still being made while it fades in, and is not read.

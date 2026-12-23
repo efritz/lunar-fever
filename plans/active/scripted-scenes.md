@@ -380,7 +380,14 @@ and the guard's role (milestone 9).
 - [x] 2026-12-22: 5. The camera of a cutscene.
   The follow system (`controls/camera_follow_system.go`) hands the camera to `World.SceneCamera`
   and back, and the tests are in `gameplay/scene_test.go`. client.md says it.
-- [ ] 6. The Patient Zero opening and the tutorial, on New game.
+- [x] 2026-12-22: 6. The Patient Zero opening and the tutorial, on New game.
+  The scenes of the default level in `level/default_scenes.go` (the opening, the two tutorial
+  prompts, and the ward's beat), `Level.Scenes` and `PlayScenes` in `level/level.go`, the wait
+  `Until` a deed of the player and `{name.first}` in `world/scene.go` and `world/scene/system.go`,
+  `Screens.NewGame` and `gameplay.New(..., newGame)` with `LUNAR_FEVER_SCENES`, the screenshot
+  tool's `-screen newgame`, and the tests in `systems/default_scenes_test.go` and
+  `gameplay/scene_test.go`. Seen in the game by screenshot: the opening, the skip, and the first
+  prompt. world.md, client.md, environment-variables.md, and screenshot-tool.md say it.
 - [ ] 7. Scenes in the simulator and the console.
 - [ ] 8. The other triggers.
 - [ ] 9. The guard, and the scenes that need the other triggers.
@@ -508,6 +515,22 @@ quoted, and what each changed in the plan follows:
   following and easing after a switch: each camera step is eased to by the director and then
   followed (a body by the spring, a tile held still); the end eases back over the switch's 600 ms,
   and a skip is back at once.
+- 2026-12-22 (milestone 6): **Only the main menu's Play plays the scenes of a level**
+  (`Screens.NewGame` sets `Level.PlayScenes`). *Play again* from the end menu,
+  `LUNAR_FEVER_START=gameplay`, the screenshot tool's `gameplay` screen, the simulator, and tests play
+  none, and `LUNAR_FEVER_SCENES=off` turns them off; the screenshot tool's `newgame` screen plays them.
+- 2026-12-22 (milestone 6): **A wait can last until a deed of the player** (`SceneStep.Until`:
+  `UntilInfects`, the player's body begins an infection; `UntilPossesses`, a host switch), counting
+  only what happens after the step is given. The tutorial is two prompt scenes, the second following
+  the first, so each held prompt goes when its own scene ends.
+- 2026-12-22 (milestone 6): **Text may name a member of the cast by first name** (`{name.first}`).
+  The opening's first line is "Operations hub. My head is splitting.", not "Med bay. Again.", because
+  the player's body starts in the operations hub.
+- 2026-12-22 (milestone 6): **The first scene of the room trigger is the medbay's ward** (tile 31,21,
+  rows 28–35, columns 19–23 of the default level): a `Once` beat in which the scientist nearest the
+  ward turns to whoever entered and says "Back again, {patient.first}? Sit down, I'll find you a
+  bed." The ward was chosen because the opening calls the player unwell, and a beat leaves the keys
+  with the player on a room they will walk into early. This answers the open question.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
@@ -527,7 +550,10 @@ The errand (milestone 1) is in navigation.md, world.md (routines), client.md (th
 `errand`), and components-and-entities.md. The runner and the calm rule (milestone 2) are in
 world.md (*Scenes*, and the update order), navigation.md (the face errand), layering.md
 (`world/scene`), and events-and-topics.md (the four scene topics). The room trigger (milestone 3)
-is in world.md (*Scenes*); the boxes below are ticked when the whole of each is in.
+is in world.md (*Scenes*). The lines, keys, slow, and skip (milestone 4) are in world.md, client.md,
+and controls.md; the cutscene camera (milestone 5) in client.md; the level's scenes, New game, and
+`LUNAR_FEVER_SCENES` (milestone 6) in world.md, client.md, environment-variables.md, and
+screenshot-tool.md. The boxes below are ticked when the whole of each is in.
 
 - [ ] `scenes.md` in `docs/explanation` (new, with a row in `docs/README.md`): what a scene is, the types,
   triggers, cast, steps, the errand, the calm rule, the skip, the slow of a prompt, the guard's rounds, and why scenes are Go and the world keeps their state.
@@ -548,5 +574,4 @@ is in world.md (*Scenes*); the boxes below are ticked when the whole of each is 
 ## Open questions for the owner
 
 - The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones? Milestone 2 built them with no timeout (see Decisions); tune when the opening plays.
-- Which room, and which scene, is the first use of the room trigger? The trigger is built (milestone 3); the scene is placed in milestone 6.
 - What are the guard's rounds: which corridors and stops, how many guards, and does a guard also watch for the player's body as a scientist does?

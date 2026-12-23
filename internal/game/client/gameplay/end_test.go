@@ -20,7 +20,7 @@ func endedGame(t *testing.T) (*Gameplay, *window.Context) {
 
 	engineCtx := clienttest.EngineContext()
 	engineCtx.ViewManager = view.NewManager()
-	screens := menu.NewScreens(engineCtx, func(*window.Context, *menu.Screens) view.View { return nil })
+	screens := menu.NewScreens(engineCtx, func(*window.Context, *menu.Screens, bool) view.View { return nil })
 
 	g := newGameplay(engineCtx, screens, openRoomLevel())
 	g.updateSystemManager.Init()

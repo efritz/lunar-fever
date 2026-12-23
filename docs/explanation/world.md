@@ -1063,7 +1063,10 @@ says it, and with cheats sets it (`World.SetClock`).
 
 A **scene** (`world.Scene`, `scene.go`) is a script written in Go as plain data, as a routine
 is: a type, a trigger, a cast, and steps. A world plays the scenes it is given
-(`World.AddScene`); none is given today, so nothing plays one. The scene system
+(`World.AddScene`). A level carries its scenes (`Level.Scenes`; the default level's are in
+`level/default_scenes.go`, and an edited map has none), and `level.Populate` gives them to the world
+only when `Level.PlayScenes` is set, which only a new game from the main menu does
+([client.md](./client.md#menus-and-screens)); the simulator and tests play none unless they add one. The scene system
 (`internal/game/world/scene`) starts a scene when its trigger comes (`OnNewGame`, the first update
 of a world given it before; `OnSceneEnded`, the update after the scene it follows ends;
 `OnRoomEntered`, below), and casts it: each member, in the order of the cast, is the body the player
@@ -1082,7 +1085,10 @@ Its steps are given to the world one after another, as orders it already carries
 `TellOnErrand`, `FaceOnErrand`); a hold is `InterruptRoutine`; and a cutscene's camera step is kept in
 `World.SceneCamera` for the client, and the world does not act on it. A step that waits (`Wait`)
 holds the scene until its line has been shown, its errand is over, or its `Ms` has passed; one that
-does not is given and the next follows in the same update. A member that falls, is infected after it
+does not is given and the next follows in the same update. A `DoWait` with `Until` holds until a deed
+of the player that happens after it is given: `UntilInfects`, the player's body begins an infection
+(`InfectionStarted`), or `UntilPossesses`, the player switches bodies (`EntityPossessed`). A line's
+text may name a member of the cast by first name (`{zero.first}`). A member that falls, is infected after it
 was cast, takes a reaction, or answers an alarm ends the scene where it is (`SceneEnded` with
 `Broken`), and what it told its cast is kept: the world goes on. A scene is announced as it starts,
 steps, ends, and shows a line ([events-and-topics.md](../reference/events-and-topics.md)).
@@ -1111,6 +1117,11 @@ on the next update each of its cast is given the last errand or work of the step
 so that the world is where the scene would have left it, the scene ends (`SceneEnded` with `Skipped`),
 and its lines and its camera go at once. The scenes that follow it trigger as after any end.
 Scene state (`World.Scenes`) is plain values and is not saved.
+**The default level's scenes** are the Patient Zero opening (a cutscene on a new game: the camera on
+the player's body in the operations hub, a line, then the nearest scientist walks over and speaks to
+them by name), the tutorial that follows it (two prompts, one held until the player begins an
+infection and the next until they switch bodies), and a `Once` beat in the medbay's ward, where the
+scientist nearest it greets whoever walks in.
 
 ## The update
 

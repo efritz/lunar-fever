@@ -16,7 +16,7 @@ import (
 // value that knows how to make each is built where the program starts and handed to both.
 type Screens struct {
 	engineCtx   *window.Context
-	newGameplay func(engineCtx *window.Context, screens *Screens) view.View
+	newGameplay NewGameplay
 
 	// update is the newer binary the main menu offers, and nil when there is none or none
 	// was looked for.
@@ -44,8 +44,12 @@ type Screens struct {
 	statsForced string
 }
 
+// NewGameplay makes the view of a game, which opens its menus from screens. newGame is true for
+// the new game that the main menu's Play begins, which plays the scenes of its level.
+type NewGameplay func(engineCtx *window.Context, screens *Screens, newGame bool) view.View
+
 // NewScreens returns the screens of a game whose gameplay view is made by newGameplay.
-func NewScreens(engineCtx *window.Context, newGameplay func(engineCtx *window.Context, screens *Screens) view.View) *Screens {
+func NewScreens(engineCtx *window.Context, newGameplay NewGameplay) *Screens {
 	return &Screens{
 		engineCtx:    engineCtx,
 		newGameplay:  newGameplay,
@@ -92,9 +96,15 @@ func (s *Screens) Offline() *Screens {
 // errOffline is what a screen that is offline says of what it was asked to send.
 var errOffline = errors.New("this game is offline")
 
-// Gameplay returns a new game.
+// Gameplay returns a game, which plays no scene: Play again, and a game begun without the menu.
 func (s *Screens) Gameplay() view.View {
-	return s.newGameplay(s.engineCtx, s)
+	return s.newGameplay(s.engineCtx, s, false)
+}
+
+// NewGame returns the new game that the main menu's Play begins, which plays the scenes of its
+// level.
+func (s *Screens) NewGame() view.View {
+	return s.newGameplay(s.engineCtx, s, true)
 }
 
 // Editor returns the tile editor, which opens the editor menu on escape.

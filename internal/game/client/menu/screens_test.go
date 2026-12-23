@@ -19,6 +19,9 @@ const fadeMs = 1000
 // stubView is a view that does nothing but count how often it was ended.
 type stubView struct {
 	exits int
+
+	// newGame says that the last game made was a new game, which plays the scenes of its level.
+	newGame bool
 }
 
 func (v *stubView) Init()                                 {}
@@ -38,8 +41,9 @@ func testScreens() (*Screens, *window.Context, *stubView, *int) {
 
 	games := 0
 	gameplay := &stubView{}
-	screens := NewScreens(engineCtx, func(*window.Context, *Screens) view.View {
+	screens := NewScreens(engineCtx, func(_ *window.Context, _ *Screens, newGame bool) view.View {
 		games++
+		gameplay.newGame = newGame
 		return gameplay
 	})
 
@@ -116,6 +120,7 @@ func TestPauseMenuLeadsToTheMainMenuAndBackToTheGame(t *testing.T) {
 	engineCtx.ViewManager.Add(screens.PauseMenu(nil))
 	engineCtx.ViewManager.Update(fadeMs)
 	require.Equal(t, 1, *games)
+	require.False(t, gameplay.newGame)
 
 	// The second entry of the pause menu is the main menu.
 	tapKey(engineCtx, glfw.KeyDown)
@@ -128,6 +133,7 @@ func TestPauseMenuLeadsToTheMainMenuAndBackToTheGame(t *testing.T) {
 	tapKey(engineCtx, glfw.KeyEnter)
 	awaitLoaded(t, engineCtx)
 	assert.Equal(t, 2, *games, "playing from the main menu starts the game again")
+	assert.True(t, gameplay.newGame, "as a new game, which plays the scenes of its level")
 }
 
 func TestAnOfflineGameSendsNoFeedback(t *testing.T) {

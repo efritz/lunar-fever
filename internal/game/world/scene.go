@@ -187,7 +187,8 @@ const (
 	// until the scene ends.
 	DoPrompt
 
-	// DoWait waits Ms, or, with Who, until Who's errand is over. It always waits.
+	// DoWait waits Ms, or, with Who, until Who's errand is over, or, with Until, until the player
+	// has done what it names since the step was given. It always waits.
 	DoWait
 
 	// DoEnd ends the scene.
@@ -209,8 +210,12 @@ type SceneStep struct {
 	Thing  InteractableKind
 	Action Action
 
-	// Text is what is said, with "{name}" for the titled name of a member of the cast.
+	// Text is what is said, with "{name}" for the titled name of a member of the cast and
+	// "{name.first}" for its first name.
 	Text string
+
+	// Until is what the player does that ends a DoWait.
+	Until SceneUntil
 
 	// Ms is how long the step lasts, on the world's clock.
 	Ms int64
@@ -220,6 +225,20 @@ type SceneStep struct {
 	// given and the next follows in the same update.
 	Wait bool
 }
+
+// SceneUntil is something the player does, which a DoWait may wait for.
+type SceneUntil int
+
+const (
+	// UntilNothing is a wait that is for no deed of the player's.
+	UntilNothing SceneUntil = iota
+
+	// UntilInfects is the body the player holds beginning to infect a scientist (InfectionStarted).
+	UntilInfects
+
+	// UntilPossesses is the player moving into another body (EntityPossessed).
+	UntilPossesses
+)
 
 // SceneCastMember is a member of the cast of a running scene: its name and the body it was bound
 // to, and whether that body was infected when it was (an infection after it ends the scene). A
