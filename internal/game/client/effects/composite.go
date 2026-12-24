@@ -3,6 +3,8 @@ package effects
 import (
 	_ "embed"
 	"fmt"
+	"os"
+	"strconv"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
@@ -172,6 +174,8 @@ func drawComposite(batch *rendering.SpriteBatch, shader *rendering.Shader, in co
 	shader.SetVec4("u_view", in.view.Min.X, in.view.Min.Y, in.view.Width(), in.view.Height())
 	shader.SetVec2("u_mapSize", in.mapSize)
 	shader.SetFloat("u_time", in.timeSec)
+	style, _ := strconv.Atoi(os.Getenv("LF_WIND_STYLE")) // PROTOTYPE
+	shader.SetInt("u_style", int32(style))
 
 	shader.SetInt("u_distortion", 1)
 	shader.SetInt("u_flow", 2)

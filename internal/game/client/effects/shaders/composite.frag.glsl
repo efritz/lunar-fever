@@ -13,6 +13,7 @@ uniform float u_zoom;   // how many units of the window a unit of the world is
 uniform vec4 u_view;    // the part of the world the window shows: x, y, width, height
 uniform vec2 u_mapSize; // the size of the map, which the flow covers, in units of the world
 uniform float u_time;   // seconds, for what moves
+uniform int u_style;    // PROTOTYPE: 0 heat shimmer (today), 1 white streaks, 2 streaks and a push along the flow, 3 motion smear
 
 in vec2 vTexCoord;
 in vec4 vColor;
@@ -82,14 +83,64 @@ vec2 wind(vec2 world) {
     return (across * (n - 0.5) * 2.0 + along * (n - 0.5) * 0.6) * 9.0 * strength;
 }
 
+// whiteStreaks is the brightness of thin lines that go along the flow, from zero to one.
+float whiteStreaks(vec2 world, vec2 along, float strength) {
+    vec2 across = vec2(-along.y, along.x);
+    float a = dot(world, along);
+    float b = dot(world, across);
+    float total = 0.0;
+    // three lanes of lines, each at its own speed, thin across and long along
+    for (int i = 0; i < 3; i++) {
+        float speed = (260.0 + 140.0 * float(i)) * (0.5 + strength);
+        float n = noise(vec2((a - u_time * speed) / (110.0 + 40.0 * float(i)), b / (5.0 + 2.0 * float(i)) + 31.0 * float(i)));
+        total += smoothstep(0.72, 0.9, n);
+    }
+    return clamp(total, 0.0, 1.0);
+}
+
 void main() {
     vec2 screenUV = vec2(vTexCoord.x, 1.0 - vTexCoord.y);
     vec2 world = u_view.xy + screenUV * u_view.zw;
 
     // The distortion has the scene's orientation: a vertical coordinate that grows upward,
     // where the displacement it holds points down the window as y does in the world.
-    vec2 displacement = (texture(u_distortion, vTexCoord).xy + wind(world)) * u_zoom;
+    vec2 shimmer = u_style == 0 ? wind(world) : vec2(0.0);
+    vec2 flow = vec2(0.0);
+    float magnitude = 0.0;
+    vec2 uvw = world / u_mapSize;
+    if (u_style != 0 && uvw.x >= 0.0 && uvw.y >= 0.0 && uvw.x <= 1.0 && uvw.y <= 1.0) {
+        flow = texture(u_flow, uvw).xy;
+        magnitude = length(flow);
+    }
+    vec2 along = magnitude > 0.02 ? flow / magnitude : vec2(1.0, 0.0);
+    float strength = magnitude > 0.02 ? clamp(magnitude / 2.0, 0.0, 1.0) : 0.0;
+    if (u_style == 2) {
+        shimmer = along * 3.0 * strength * (noise(world / 40.0 - along * u_time * 3.0) - 0.5);
+    }
+
+    vec2 displacement = (texture(u_distortion, vTexCoord).xy + shimmer) * u_zoom;
     vec2 uv = vTexCoord + vec2(displacement.x, -displacement.y) / u_screen;
 
-    fragColor = texture(u_texture, uv);
+    vec4 color = texture(u_texture, uv);
+
+    if (u_style == 3 && strength > 0.0) {
+        // smear: average the picture along the flow, further where it blows harder
+        vec2 step = vec2(along.x, -along.y) * (10.0 * strength * u_zoom) / u_screen;
+        vec4 sum = color;
+        for (int i = 1; i <= 4; i++) {
+            sum += texture(u_texture, uv + step * float(i)) + texture(u_texture, uv - step * float(i));
+        }
+        color = sum / 9.0;
+    }
+
+    if (u_style == 1 || u_style == 2) {
+        float w = whiteStreaks(world, along, strength) * smoothstep(0.03, 0.4, strength);
+        color.rgb = mix(color.rgb, vec3(1.0), w * 0.55 * min(1.0, strength * 1.5 + 0.2));
+    }
+    if (u_style == 3 && strength > 0.0) {
+        float w = whiteStreaks(world, along, strength) * smoothstep(0.03, 0.4, strength);
+        color.rgb = mix(color.rgb, vec3(1.0), w * 0.3);
+    }
+
+    fragColor = color;
 }
