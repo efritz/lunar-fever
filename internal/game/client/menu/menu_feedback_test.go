@@ -98,8 +98,9 @@ func TestFeedbackBoxSendsWhatIsWritten(t *testing.T) {
 	assert.Equal(t, "Feedback sent, thank you", box.status)
 	assert.Empty(t, box.typed, "the box is empty for the next")
 
-	// Escape closes the box and leaves the pause menu, which escape does not close.
+	// Escape closes the box and leaves the pause menu, which that same tap does not also close.
 	tapKey(engineCtx, glfw.KeyEscape)
+	engineCtx.ViewManager.Update(fadeMs)
 	engineCtx.ViewManager.Update(fadeMs)
 	assert.Equal(t, 2, engineCtx.ViewManager.NumViews())
 }

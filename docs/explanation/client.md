@@ -83,7 +83,8 @@ manager, and a render manager, and is the only place the systems of the game are
   carried, so most updates of a millisecond are then told of no time and none of it is
   lost.
 - The keys the view itself reads: escape for the pause menu (not while the locker panel is up, which
-  escape shuts), tab for the objective, `p` for the debug overlay.
+  escape shuts; the pause menu takes escape too, to resume, one update late so that the game does
+  not read the same press), tab for the objective, `p` for the debug overlay.
 
 ## Effects
 
@@ -167,7 +168,8 @@ the tests of the world have it too.
 **A scene limits the keys** by `World.SceneAllows` ([world.md](./world.md)): while a cutscene runs
 the player's body brakes and does not turn to the mouse, the rover brakes, the radial menu, a slot
 panel, and a drag close, and `q` does nothing; a prompt takes the inputs it does not list; escape
-always opens the pause menu, which has Skip scene while a cutscene runs.
+always opens the pause menu, which has Skip scene while a cutscene or the tutorial runs. A prompt
+does not slow the world.
 
 The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
 keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
@@ -242,7 +244,7 @@ told that debug is on.
 - **A scene's lines are text** (`render/scene_line_render_system.go`). A line whose speaker is on
   the screen is drawn over the speaker, wrapped, under the speaker's name (an overlay); one whose
   speaker is off the screen is a subtitle at the bottom of the window, after the name. A prompt is
-  drawn in a plate at the top of the window, and "Esc to skip" in the corner while a cutscene runs
+  drawn in a plate at the top of the window, and "Esc to skip" in the corner while a cutscene or the tutorial runs
   (both on the interface layer).
 - **A robot vacuum is drawn as the sprite of its item** (`render/robot_render_system.go`,
   `world/item/robot`, a round body with a sensor at its front), a pixel wider than its collider and
@@ -605,7 +607,7 @@ batch with a send that never blocks.
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
   | main      | Play, Tile editor, Controls, Share play stats, Exit, and Download update under them when there is one | starting the game |
-  | pause     | Resume, then Skip scene while a cutscene runs, Main menu, Feedback, Controls, Share play stats, Exit. Space resumes as well; escape does not | escape in the game |
+  | pause     | Resume, then Skip scene while a cutscene or the tutorial runs, Main menu, Feedback, Controls, Share play stats, Exit. Space and escape resume | escape in the game |
   | controls  | Back: the list of the controls beside it. Escape closes it                | Controls in the pause or main menu |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |

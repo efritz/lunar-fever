@@ -302,7 +302,7 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// Menu management
 	// Escape shuts the panel of a locker's slots when one is open, and is not also the pause
 	// menu's: the panel's system reads it later in this update.
-	// While a cutscene runs, the pause menu offers to skip it.
+	// While a cutscene or the tutorial runs, the pause menu offers to skip it.
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) && !g.SlotPanel.Open() {
 		var skip func()
 		if g.SceneSkippable() {
@@ -324,9 +324,8 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// choose from it. The remainder of the division is carried, as updates may be a
 	// millisecond long and each would otherwise round to none or to all of it. Every system
 	// still runs on every update, so no key is missed, and an update may then be told of
-	// no time: it moves nothing, which every system takes in its stride. A prompt of a scene
-	// slows it by as much, while it is shown.
-	if g.InteractionMenu.Open() || g.SceneSlows() {
+	// no time: it moves nothing, which every system takes in its stride.
+	if g.InteractionMenu.Open() {
 		g.slowedCarryMs += elapsedMs
 		elapsedMs = g.slowedCarryMs / client.InteractionMenuSlowdown
 		g.slowedCarryMs %= client.InteractionMenuSlowdown

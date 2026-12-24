@@ -24,7 +24,8 @@ var defaultWardTile = maps.Tile{Row: 31, Col: 21}
 //     goes back to their routine as the camera comes back.
 //   - The tutorial, directly after the opening ends or is skipped: a prompt to infect a scientist,
 //     shown until the player's body begins to, and then one to move into another host, shown until
-//     the player does.
+//     the player does. The doors are locked from the first prompt until the second is done, so
+//     the player has few places to go, and are given back if the pause menu skips the tutorial.
 //   - The ward, a beat the first time the player's body enters the ward of the medbay: the nearest
 //     scientist turns to them and says a line.
 func defaultScenes() []world.Scene {
@@ -48,23 +49,27 @@ func defaultScenes() []world.Scene {
 			},
 		},
 		{
-			Name:    SceneTutorialInfect,
-			Type:    world.ScenePrompt,
-			Trigger: world.SceneTrigger{On: world.OnSceneEnded, Scene: SceneOpening},
-			Once:    true,
+			Name:      SceneTutorialInfect,
+			Type:      world.ScenePrompt,
+			Trigger:   world.SceneTrigger{On: world.OnSceneEnded, Scene: SceneOpening},
+			Once:      true,
+			Skippable: true,
 			Steps: []world.SceneStep{
+				{Do: world.DoLockDoors},
 				{Do: world.DoPrompt, Text: "Hold E near a scientist and choose Infect."},
 				{Do: world.DoWait, Until: world.UntilInfects},
 			},
 		},
 		{
-			Name:    SceneTutorialSwitch,
-			Type:    world.ScenePrompt,
-			Trigger: world.SceneTrigger{On: world.OnSceneEnded, Scene: SceneTutorialInfect},
-			Once:    true,
+			Name:      SceneTutorialSwitch,
+			Type:      world.ScenePrompt,
+			Trigger:   world.SceneTrigger{On: world.OnSceneEnded, Scene: SceneTutorialInfect, UnlessSkipped: true},
+			Once:      true,
+			Skippable: true,
 			Steps: []world.SceneStep{
 				{Do: world.DoPrompt, Text: "Press Q to move into another host."},
 				{Do: world.DoWait, Until: world.UntilPossesses},
+				{Do: world.DoUnlockDoors},
 			},
 		},
 		{

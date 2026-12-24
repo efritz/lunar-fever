@@ -28,7 +28,7 @@ scientist is infected, an alarm rings, a body is seen), it picks its cast and ha
 one after another, as orders the world already knows how to carry out, while the world goes on around
 them. A cutscene waits until the situation is calm, then takes the player's keys and the camera until
 it ends or is skipped from the pause menu; a beat and a prompt leave the player in control, and a
-prompt slows the world as the radial menu does. Lines are text. It is seen first in the game as the
+prompt may lock the doors while the tutorial runs. Lines are text. It is seen first in the game as the
 Patient Zero opening on *New game*, directly followed by the tutorial, and as a scene that plays when
 the player enters a room; later as a guard finding a body and the alarm beat. It is seen in the
 simulator (`cmd/simulate -scene`, and the scene lines of its summary), in the console (`scene`), and
@@ -170,7 +170,7 @@ seen in the game before it is anywhere else. The example scenes were split: the 
 tutorial are milestone 6, and the guard and the alarm beat wait for the other triggers and the new
 role (milestones 8 and 9). The clock trigger, the persistence milestone (`scenes_seen` in the
 settings file), and the plan to play scenes on editor maps are gone.
-New: the calm rule (milestone 2), the slow of a prompt and the skip in the pause menu (milestone 4),
+New: the calm rule (milestone 2), the skip in the pause menu (milestone 4) and the doors the tutorial locks (revision of 2026-12-24),
 and the guard's role (milestone 9).
 
 1. **The errand: an npc does what it is told and goes back to its routine.** `npc.SendOnErrand(ctx,
@@ -276,8 +276,9 @@ and the guard's role (milestone 9).
      and the keys are given back. About eight seconds; the world runs throughout, so the freight
      handler is somewhere else in the loop when it ends. It waits for calm, which a new game is.
    - **The tutorial** (prompts, **directly after the opening ends or is skipped**, every new game): "Hold
-     E near a scientist to infect them", narrowing nothing, slowing the world while it shows (milestone
-     4), and ended by `InfectionStarted` of the player's body; a second, "Press Q to move into another
+     E near a scientist to infect them", narrowing nothing, narrowing nothing but locking every door from the first prompt
+     until the second is done (revision of 2026-12-24; they are given back by `DoUnlockDoors`, or at
+     once if the pause menu skips the tutorial), and ended by `InfectionStarted` of the player's body; a second, "Press Q to move into another
      host", ended by `EntityPossessed`. It plays now, with nothing remembering that it has played.
    - **A scene on entering a room** (beat or cutscene, `Once`): the first use of milestone 3 in the
      game, in the room the owner picks (an open question below).
@@ -339,14 +340,14 @@ and the guard's role (milestone 9).
 - **Tests** hold each milestone as it says: the errand returns an npc to the step it left; a scene
   runs its steps on the clock, casts the same in two worlds built alike, and ends where a cast member
   is lost; a cutscene waits for calm; each trigger starts its scene once; a cutscene takes the keys
-  and gives them back and is skipped from the pause menu; a prompt slows the clock; the camera goes
+  and gives them back and is skipped from the pause menu; the tutorial locks the doors and a skip gives them back; the camera goes
   and comes back.
 - **The simulator:** with no `-scene` and no `Scenes`, every summary, the `-random` runs, and the
   mesh hashes are as they are at `2f073c8`. With `-scene` for each example scene on the default level,
   two runs print the same summary, and the scene lines show it starting and ending at the expected ms.
 - **In the game** (with the screenshot tool, and by hand): *New game* from the main menu opens on the
   Patient Zero opening, which can be skipped from the pause menu and gives the keys back with the
-  camera on the player; the tutorial prompts follow it directly, slow the world while shown, and end
+  camera on the player; the tutorial prompts follow it directly, keep the doors locked while shown, and end
   on an infection and a switch of body; entering the chosen room plays its scene once. After
   milestones 8 and 9: raising an alarm gives the alarm beat while the player walks on; killing a
   scientist where a guard sees it gives the guard's line. Pausing during a cutscene stops it, and the
@@ -450,7 +451,7 @@ quoted, and what each changed in the plan follows:
 - 2026-12-23: **Skip is a pause menu option: skip or resume, not holding space.** *"Skip is a pause menu
   option: skip or resume, not holding space."* Space is not read; the pause menu shows *Skip scene*
   while a cutscene runs (milestone 4). A skip skips the whole cutscene, not a line.
-- 2026-12-23: **A prompt slows the world, as the radial menu does.** *"A prompt slows the world, as
+- 2026-12-23 (withdrawn 2026-12-24, see the progress notes): **A prompt slows the world, as the radial menu does.** *"A prompt slows the world, as
   the radial menu does."* It counts the clock by `client.InteractionMenuSlowdown` while it is shown
   (milestone 4). A cutscene and a beat do not slow it.
 - 2026-12-23: **Lines are text only for now.** *"Lines are text only for now; sound and other features
@@ -507,7 +508,16 @@ quoted, and what each changed in the plan follows:
 - 2026-12-22 (milestone 4): **A line or prompt with no `Ms` is held until its scene ends**
   (`SceneLine.Held`), so a tutorial prompt stays up until the event its scene waits for.
 - 2026-12-22 (milestone 4): **The world slows while a prompt's line is shown**, by the radial menu's
-  factor, and not for the whole of a prompt scene.
+  factor, and not for the whole of a prompt scene. Withdrawn on 2026-12-24 (next entry).
+- 2026-12-24: **The tutorial locks the doors instead of slowing the world** (the owner's playtest).
+  `World.SceneSlows` and the slow in `gameplay.Update` are gone. `DoLockDoors` and `DoUnlockDoors`
+  steps lock every unlocked door and give back those and no others (`SceneState.LockedDoors`); the
+  first prompt locks, the second unlocks when the player has switched bodies. A prompt marked
+  `Scene.Skippable` (both tutorial prompts) is skipped from the pause menu as a cutscene is: it ends
+  `Skipped` with the doors given back, and a scene that follows with `SceneTrigger.UnlessSkipped`
+  (the second prompt) does not start. Skipping the opening still plays the tutorial. Escape resumes
+  from the pause menu (one update late, so the game does not read the same press and pause again),
+  as space does; the feedback box closes the same way.
 - 2026-12-22 (milestone 4): **A skip gives each member of the cast the last errand or work of the
   steps it was not yet given**, ends the scene `Skipped`, and drops its lines and camera at once; the
   scenes that follow trigger in the next update as after any end. A line off the screen is a subtitle.

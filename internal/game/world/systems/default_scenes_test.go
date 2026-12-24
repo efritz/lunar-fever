@@ -91,7 +91,7 @@ func TestANewGameOfTheDefaultLevelPlaysTheOpeningAndThenTheTutorial(t *testing.T
 	require.NoError(t, err)
 	assert.Less(t, at, int64(8_000), "the colleague's line is said within the eight seconds")
 
-	assert.True(t, ctx.SceneSlows(), "the prompt slows the world")
+	assert.True(t, doorsLocked(ctx), "the doors are locked while the tutorial runs")
 	run(manager, 5_000)
 	assert.Len(t, log.lines, 3, "and is shown until the player infects someone")
 
@@ -114,7 +114,7 @@ func TestANewGameOfTheDefaultLevelPlaysTheOpeningAndThenTheTutorial(t *testing.T
 
 	assert.Empty(t, ctx.Scenes.Running)
 	assert.Empty(t, ctx.Scenes.Lines)
-	assert.False(t, ctx.SceneSlows())
+	assert.False(t, doorsLocked(ctx), "and given back when it is done")
 }
 
 // The first time the player's body enters the ward of the medbay, the nearest scientist turns to
@@ -199,4 +199,71 @@ func teleport(t *testing.T, ctx *world.World, body entity.Entity, to math.Vector
 
 	physicsBody := bodyOf(t, ctx, body)
 	physicsBody.Position, physicsBody.LinearVelocity = to, math.Vector{}
+}
+
+// doorsLocked is true while the tutorial holds doors it locked.
+func doorsLocked(ctx *world.World) bool {
+	return len(ctx.Scenes.LockedDoors) > 0
+}
+
+// lockedCount is how many doors of the world are locked.
+func lockedCount(ctx *world.World) int {
+	count := 0
+	for _, door := range ctx.DoorCollection.Entities() {
+		if component, ok := ctx.DoorComponentManager.GetComponent(door); ok && component.Locked {
+			count++
+		}
+	}
+
+	return count
+}
+
+func TestTheTutorialLocksTheDoorsUntilItIsDone(t *testing.T) {
+	ctx, manager := defaultLevelWithScenes(t)
+	player, _ := ctx.Controlled()
+
+	before := lockedCount(ctx)
+	run(manager, 12_000)
+	require.True(t, doorsLocked(ctx), "locked once the tutorial begins")
+	require.Greater(t, lockedCount(ctx), before)
+
+	target := nearestUninfected(t, ctx, player)
+	place(t, ctx, player, target)
+	require.True(t, world.StartInfection(ctx, player, target))
+	run(manager, 4*constants.StepMs)
+	assert.True(t, doorsLocked(ctx), "still locked for the second prompt")
+
+	require.True(t, world.Possess(ctx, player, otherHost(t, ctx, player)))
+	run(manager, 4*constants.StepMs)
+	assert.False(t, doorsLocked(ctx), "given back when the player has switched")
+	assert.Equal(t, before, lockedCount(ctx), "and those that were locked before stay so")
+}
+
+func TestSkippingTheTutorialGivesBackTheDoorsAndEndsIt(t *testing.T) {
+	ctx, manager := defaultLevelWithScenes(t)
+	log := listenToScenes(ctx)
+
+	run(manager, 12_000)
+	require.True(t, doorsLocked(ctx))
+	require.True(t, ctx.SceneSkippable())
+
+	ctx.SkipScene()
+	run(manager, 1_000)
+
+	assert.False(t, doorsLocked(ctx))
+	assert.False(t, ctx.SceneSkippable())
+	assert.Empty(t, ctx.Scenes.Running, "the second prompt does not follow a skipped first")
+	assert.Equal(t, []string{level.SceneOpening, level.SceneTutorialInfect}, log.starts)
+}
+
+func TestSkippingTheOpeningStillPlaysTheTutorial(t *testing.T) {
+	ctx, manager := defaultLevelWithScenes(t)
+	log := listenToScenes(ctx)
+
+	run(manager, 1_000)
+	ctx.SkipScene()
+	run(manager, 1_000)
+
+	assert.Equal(t, []string{level.SceneOpening, level.SceneTutorialInfect}, log.starts)
+	assert.True(t, doorsLocked(ctx))
 }

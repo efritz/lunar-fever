@@ -30,11 +30,17 @@ type sceneSystem struct {
 	// ended are the names of the scenes that ended in the update before, which start the scenes
 	// that follow them in this one, and reacted the npcs that took a reaction since the update
 	// before, which leave the scenes they are in.
-	ended   []string
+	ended   []endedScene
 	reacted []entity.Entity
 
 	// heard is what the player has done since the update before that a DoWait may wait for.
 	heard []world.SceneUntil
+}
+
+// endedScene is a scene that ended, and whether it was skipped.
+type endedScene struct {
+	name    string
+	skipped bool
 }
 
 func NewSystem(ctx *world.World) system.System {
@@ -99,7 +105,7 @@ func (s *sceneSystem) showLines(elapsedMs int64) {
 	s.Scenes.Lines = lines
 }
 
-// skip skips the running cutscene if a skip was asked for since the update before: each member of
+// skip skips the running cutscene or skippable prompt if a skip was asked for since the update before: each member of
 // its cast is given the last errand or work of the steps that are left for it, so that the world
 // goes on with what the scene meant to set going, and the scene ends, skipped, with its lines and
 // its camera. The scenes that follow it start in the next update, as after any end.
@@ -113,7 +119,7 @@ func (s *sceneSystem) skip() {
 	for i := range s.Scenes.Running {
 		running := &s.Scenes.Running[i]
 		scene := &s.Scenes.All[running.Scene]
-		if scene.Type != world.SceneCutscene {
+		if !scene.CanSkip() {
 			continue
 		}
 
@@ -161,9 +167,9 @@ func (s *sceneSystem) triggers() {
 		}
 	}
 
-	for _, name := range s.ended {
+	for _, ended := range s.ended {
 		for i, scene := range s.Scenes.All {
-			if scene.Trigger.On == world.OnSceneEnded && scene.Trigger.Scene == name {
+			if scene.Trigger.On == world.OnSceneEnded && scene.Trigger.Scene == ended.name && (!ended.skipped || !scene.Trigger.UnlessSkipped) {
 				s.trigger(i, world.SceneTriggered{})
 			}
 		}
@@ -612,6 +618,12 @@ func (s *sceneSystem) give(scene *world.Scene, running *world.RunningScene, step
 
 		s.Scenes.Camera, s.Scenes.HoldsCamera = camera, true
 
+	case world.DoLockDoors:
+		s.lockDoors()
+
+	case world.DoUnlockDoors:
+		s.unlockDoors()
+
 	case world.DoWait, world.DoEnd:
 	}
 }
@@ -694,7 +706,8 @@ func (s *sceneSystem) errandPoint(running *world.RunningScene, step *world.Scene
 // with it.
 func (s *sceneSystem) end(i int, broken, skipped bool) {
 	running := s.Scenes.Running[i]
-	name := s.Scenes.All[running.Scene].Name
+	scene := &s.Scenes.All[running.Scene]
+	name := scene.Name
 
 	s.Scenes.Running = slices.Delete(s.Scenes.Running, i, i+1)
 	s.Scenes.EndedAt[running.Scene] = s.Clock()
@@ -707,8 +720,36 @@ func (s *sceneSystem) end(i int, broken, skipped bool) {
 		return line.Scene == name && (line.Held || skipped)
 	})
 
-	s.ended = append(s.ended, name)
+	// A scene that is skipped gives back the doors it locked: the player has chosen to go on
+	if skipped && scene.CanSkip() {
+		s.unlockDoors()
+	}
+
+	s.ended = append(s.ended, endedScene{name: name, skipped: skipped})
 	s.SceneEnded.Publish(world.SceneEndedEvent{Scene: name, Skipped: skipped, Broken: broken})
+}
+
+// lockDoors locks each door that is not locked, and keeps the ones it locked.
+func (s *sceneSystem) lockDoors() {
+	for _, door := range s.DoorCollection.Entities() {
+		component, ok := s.DoorComponentManager.GetComponent(door)
+		if !ok || component.Locked {
+			continue
+		}
+
+		if world.SetDoorLocked(s.World, component.Edge, true) {
+			s.Scenes.LockedDoors = append(s.Scenes.LockedDoors, component.Edge)
+		}
+	}
+}
+
+// unlockDoors gives back the doors that lockDoors locked.
+func (s *sceneSystem) unlockDoors() {
+	for _, edge := range s.Scenes.LockedDoors {
+		world.SetDoorLocked(s.World, edge, false)
+	}
+
+	s.Scenes.LockedDoors = s.Scenes.LockedDoors[:0]
 }
 
 // unnamed is what a member of a cast with no identity is called in a scene's text.

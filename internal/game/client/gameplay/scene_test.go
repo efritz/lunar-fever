@@ -7,7 +7,6 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/window"
 	"github.com/efritz/lunar-fever/internal/engine/window/view"
-	"github.com/efritz/lunar-fever/internal/game/client"
 	"github.com/efritz/lunar-fever/internal/game/client/clienttest"
 	"github.com/efritz/lunar-fever/internal/game/client/menu"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -48,7 +47,15 @@ func newSceneGame(t *testing.T, scene world.Scene) *sceneGame {
 
 func (g *sceneGame) step() {
 	g.Keyboard.Update()
-	g.Update(constants.StepMs, g.engineCtx.ViewManager.NumViews() == 0)
+	views := g.engineCtx.ViewManager.NumViews()
+	g.Update(constants.StepMs, views == 0)
+
+	// In the game this view is one of the manager's, so a view it opens is not updated in the same
+	// pass: the key that opened it is not read by it
+	if g.engineCtx.ViewManager.NumViews() > views {
+		g.Keyboard.Update()
+	}
+
 	g.engineCtx.ViewManager.Update(menuFadeMs)
 }
 
@@ -132,30 +139,6 @@ func TestABeatLeavesTheKeys(t *testing.T) {
 	}
 }
 
-// A prompt slows the world's clock by as much as the radial menu does while it is shown, and the
-// clock goes at its speed again once it is gone.
-func TestAPromptSlowsTheClockWhileItIsShown(t *testing.T) {
-	g := newSceneGame(t, world.Scene{Type: world.ScenePrompt, Steps: []world.SceneStep{{Do: world.DoPrompt, Text: "go", Ms: 400, Wait: true}}})
-	g.step()
-	require.True(t, g.SceneSlows())
-
-	from := g.Clock()
-	for range 40 {
-		g.step()
-	}
-	assert.Equal(t, from+40*constants.StepMs/client.InteractionMenuSlowdown, g.Clock(), "slowed as under the radial menu")
-
-	for g.SceneSlows() {
-		g.step()
-	}
-
-	from = g.Clock()
-	for range 10 {
-		g.step()
-	}
-	assert.Equal(t, from+10*constants.StepMs, g.Clock(), "at speed once it ends")
-}
-
 // cameraScene holds the camera on a tile of the open room, eased to over 300 ms, and then waits.
 func cameraScene(waitMs int64) world.Scene {
 	return world.Scene{Type: world.SceneCutscene, Steps: []world.SceneStep{
@@ -233,4 +216,32 @@ func TestOnlyANewGamePlaysTheScenesOfItsLevel(t *testing.T) {
 
 	t.Setenv(scenesEnvVar, "off")
 	assert.Zero(t, scenesOf(true), "nor a new game with scenes off")
+}
+
+// Escape resumes from the pause menu, and the escape that does is not read again by the game, which
+// would open the menu anew.
+func TestEscapeInThePauseMenuResumesAndTheTutorialCanBeSkipped(t *testing.T) {
+	g := newSceneGame(t, world.Scene{Type: world.ScenePrompt, Skippable: true, Steps: []world.SceneStep{{Do: world.DoLockDoors}, {Do: world.DoPrompt, Text: "go"}, {Do: world.DoWait, Ms: 60_000}}})
+	var ended []world.SceneEndedEvent
+	g.SceneEnded.Subscribe(func(e world.SceneEndedEvent) { ended = append(ended, e) })
+	g.step()
+	require.True(t, g.SceneSkippable(), "a skippable prompt is skippable from the pause menu")
+
+	clock := g.Clock()
+	g.tap(glfw.KeyEscape)
+	require.Equal(t, 1, g.engineCtx.ViewManager.NumViews())
+	assert.Equal(t, clock+constants.StepMs, g.Clock(), "the world stood still under the menu")
+
+	g.tap(glfw.KeyEscape)
+	g.step()
+	assert.Zero(t, g.engineCtx.ViewManager.NumViews(), "escape resumed the game and did not open the menu again")
+	assert.Empty(t, ended)
+
+	g.tap(glfw.KeyEscape)
+	g.tap(glfw.KeyDown)
+	g.tap(glfw.KeyEnter)
+	g.step()
+	g.step()
+	assert.Equal(t, []world.SceneEndedEvent{{Scene: "scene", Skipped: true}}, ended)
+	assert.Empty(t, g.Scenes.LockedDoors)
 }

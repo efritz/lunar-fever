@@ -9,10 +9,16 @@ import (
 type PauseMenu struct {
 	*window.Context
 	transition *view.Transition
+
+	// resume is true from the key that resumes until the update after, which closes the menu. A
+	// menu that is closing gives the game beneath the focus at once, and the game would read the
+	// same escape and open the pause menu again.
+	resume bool
 }
 
-// PauseMenu returns the menu shown over a game that is paused. A game paused in a cutscene gives
-// skip, which skips it, and the menu offers Skip scene under Resume; one with no cutscene gives nil.
+// PauseMenu returns the menu shown over a game that is paused. A game paused in a cutscene or
+// the tutorial gives skip, which skips it, and the menu offers Skip scene under Resume; one with
+// nothing to skip gives nil. Space and escape resume.
 func (s *Screens) PauseMenu(skip func()) view.View {
 	return s.transition(func(transition *view.Transition) view.View {
 		menu := NewMenu(s.engineCtx, transition, &PauseMenu{Context: s.engineCtx, transition: transition})
@@ -39,8 +45,13 @@ func (m *PauseMenu) Init() {}
 func (m *PauseMenu) Exit() {}
 
 func (m *PauseMenu) Update(elapsedMs int64, hasFocus bool) {
-	if hasFocus && m.Keyboard.IsKeyNewlyDown(glfw.KeySpace) {
+	if m.resume {
 		m.transition.Close()
+		return
+	}
+
+	if hasFocus && (m.Keyboard.IsKeyNewlyDown(glfw.KeySpace) || m.Keyboard.IsKeyNewlyDown(glfw.KeyEscape)) {
+		m.resume = true
 	}
 }
 

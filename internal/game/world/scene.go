@@ -37,6 +37,11 @@ type Scene struct {
 	// Allow is what a prompt leaves the player while it runs, and nil for a prompt that narrows
 	// nothing. A cutscene leaves none of the inputs and a beat all of them, whatever it says.
 	Allow []SceneInput
+
+	// Skippable is true for a prompt that the pause menu offers to skip (a cutscene always is):
+	// it ends, skipped, with the doors it locked given back, and the scenes whose trigger is its
+	// end and says UnlessSkipped do not start.
+	Skippable bool
 }
 
 // SceneType is what the player keeps while a scene runs.
@@ -78,6 +83,10 @@ type SceneTrigger struct {
 
 	// Scene is the name of the scene whose end starts this one, for OnSceneEnded.
 	Scene string
+
+	// UnlessSkipped is true for a scene that follows another's end only if it was not skipped,
+	// for OnSceneEnded.
+	UnlessSkipped bool
 
 	// Body is how the body that enters the room is found, for OnRoomEntered: the player's body by
 	// default (CastPlayer), or the scientist of a title or an identity. Tile is the tile whose room
@@ -190,6 +199,13 @@ const (
 	// DoWait waits Ms, or, with Who, until Who's errand is over, or, with Until, until the player
 	// has done what it names since the step was given. It always waits.
 	DoWait
+
+	// DoLockDoors locks every door that is not locked (SetDoorLocked), and keeps which it locked,
+	// so that DoUnlockDoors, or the skip of the scene, gives back those and no other.
+	DoLockDoors
+
+	// DoUnlockDoors unlocks the doors that DoLockDoors locked.
+	DoUnlockDoors
 
 	// DoEnd ends the scene.
 	DoEnd
@@ -309,6 +325,10 @@ type SceneState struct {
 	Camera      SceneCamera
 	HoldsCamera bool
 
+	// LockedDoors are the doors that a scene locked and has not given back, one edge for each
+	// doorway, in the order they were locked.
+	LockedDoors []maps.EdgeRef
+
 	// SkipAsked is true from a skip asked for (SkipScene) until the scene system's next update,
 	// which skips the running cutscene.
 	SkipAsked bool
@@ -368,11 +388,11 @@ func (w *World) SceneAllows(input SceneInput) bool {
 	return true
 }
 
-// SceneSlows returns true while a prompt is shown, during which the world runs slowly, as it does
-// under the radial menu.
-func (w *World) SceneSlows() bool {
-	for _, line := range w.Scenes.Lines {
-		if line.Prompt {
+// SceneSkippable returns true while a cutscene or a skippable prompt runs, which the pause menu
+// offers to skip.
+func (w *World) SceneSkippable() bool {
+	for _, running := range w.Scenes.Running {
+		if w.Scenes.All[running.Scene].CanSkip() {
 			return true
 		}
 	}
@@ -380,15 +400,9 @@ func (w *World) SceneSlows() bool {
 	return false
 }
 
-// SceneSkippable returns true while a cutscene runs, which the pause menu offers to skip.
-func (w *World) SceneSkippable() bool {
-	for _, running := range w.Scenes.Running {
-		if w.Scenes.All[running.Scene].Type == SceneCutscene {
-			return true
-		}
-	}
-
-	return false
+// CanSkip returns true for a cutscene and for a prompt marked Skippable.
+func (s *Scene) CanSkip() bool {
+	return s.Type == SceneCutscene || s.Type == ScenePrompt && s.Skippable
 }
 
 // SkipScene asks for the running cutscene to be skipped, which the scene system does in its next

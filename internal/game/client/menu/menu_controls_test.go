@@ -106,6 +106,7 @@ func TestMainMenuOpensTheControlsToo(t *testing.T) {
 	tapKey(engineCtx, glfw.KeyEscape)
 	engineCtx.ViewManager.Update(fadeMs)
 	engineCtx.ViewManager.Update(fadeMs)
+	engineCtx.ViewManager.Update(fadeMs)
 	assert.Equal(t, 1, engineCtx.ViewManager.NumViews())
 }
 
@@ -212,4 +213,15 @@ func TestControlsTableHasEveryKeyTheGameReads(t *testing.T) {
 	for key := range listed {
 		assert.True(t, read[key], "%s is in controlsTable and no system reads it", key)
 	}
+}
+
+// Escape resumes from the pause menu, as space does.
+func TestEscapeResumesFromThePauseMenu(t *testing.T) {
+	engineCtx := pauseGame(t)
+
+	tapKey(engineCtx, glfw.KeyEscape)
+	engineCtx.ViewManager.Update(fadeMs)
+	engineCtx.ViewManager.Update(fadeMs)
+	engineCtx.ViewManager.Update(fadeMs)
+	assert.Equal(t, 1, engineCtx.ViewManager.NumViews(), "only the game is left")
 }

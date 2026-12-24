@@ -76,12 +76,11 @@ func TestWhatEachTypeOfSceneLeavesThePlayer(t *testing.T) {
 		name  string
 		scene world.Scene
 		left  []world.SceneInput
-		slows bool
 	}{
-		{"cutscene", world.Scene{Type: world.SceneCutscene, Steps: []world.SceneStep{{Do: world.DoWait, Ms: 1_000}}}, nil, false},
-		{"beat", world.Scene{Type: world.SceneBeat, Steps: []world.SceneStep{{Do: world.DoWait, Ms: 1_000}}}, inputs, false},
-		{"prompt", world.Scene{Type: world.ScenePrompt, Steps: []world.SceneStep{{Do: world.DoPrompt, Text: "go", Ms: 1_000, Wait: true}}}, inputs, true},
-		{"narrowed prompt", world.Scene{Type: world.ScenePrompt, Allow: []world.SceneInput{world.SceneInputWalk}, Steps: []world.SceneStep{{Do: world.DoPrompt, Text: "walk", Ms: 1_000, Wait: true}}}, []world.SceneInput{world.SceneInputWalk}, true},
+		{"cutscene", world.Scene{Type: world.SceneCutscene, Steps: []world.SceneStep{{Do: world.DoWait, Ms: 1_000}}}, nil},
+		{"beat", world.Scene{Type: world.SceneBeat, Steps: []world.SceneStep{{Do: world.DoWait, Ms: 1_000}}}, inputs},
+		{"prompt", world.Scene{Type: world.ScenePrompt, Steps: []world.SceneStep{{Do: world.DoPrompt, Text: "go", Ms: 1_000, Wait: true}}}, inputs},
+		{"narrowed prompt", world.Scene{Type: world.ScenePrompt, Allow: []world.SceneInput{world.SceneInputWalk}, Steps: []world.SceneStep{{Do: world.DoPrompt, Text: "walk", Ms: 1_000, Wait: true}}}, []world.SceneInput{world.SceneInputWalk}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scene := worldtest.NewTestMapScene()
@@ -97,14 +96,12 @@ func TestWhatEachTypeOfSceneLeavesThePlayer(t *testing.T) {
 			for _, input := range inputs {
 				assert.Equal(t, contains(tc.left, input), scene.World.SceneAllows(input), "input %d", input)
 			}
-			assert.Equal(t, tc.slows, scene.World.SceneSlows())
 
 			scene.Run(2_000)
 			require.Empty(t, scene.World.Scenes.Running)
 			for _, input := range inputs {
 				assert.True(t, scene.World.SceneAllows(input), "after it ends")
 			}
-			assert.False(t, scene.World.SceneSlows())
 		})
 	}
 }
@@ -133,4 +130,20 @@ func contains(inputs []world.SceneInput, input world.SceneInput) bool {
 	}
 
 	return false
+}
+
+func TestLockedDoorsOnlyTheOnesThatWereNotLockedAreGivenBack(t *testing.T) {
+	scene := worldtest.NewTestMapScene()
+	scene.World.AddScene(world.Scene{
+		Name: "lock", Type: world.ScenePrompt, Skippable: true, Trigger: world.SceneTrigger{On: world.OnNewGame},
+		Steps: []world.SceneStep{{Do: world.DoLockDoors}, {Do: world.DoWait, Ms: 60_000}},
+	})
+
+	scene.Run(200)
+	locked := scene.World.AnyDoorLocked()
+	scene.World.SkipScene()
+	scene.Run(200)
+
+	assert.False(t, scene.World.AnyDoorLocked(), "a skip gives them back (they were locked: %v)", locked)
+	assert.Empty(t, scene.World.Scenes.LockedDoors)
 }
