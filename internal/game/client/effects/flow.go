@@ -11,6 +11,13 @@ import (
 // the burst does not push but the air still goes through.
 const pastHoleShare = float32(0.6)
 
+// pastHoleReach is how many tiles past the hole of a burst the air is drawn going out, and
+// pastHoleFade how much of the force of the tile before it each has.
+const (
+	pastHoleReach = 6
+	pastHoleFade  = float32(0.85)
+)
+
 // flowGrid is the way the air goes on each tile of the map, as the force that a burst puts on
 // a body there: two numbers a tile, in rows from the top. It is what the wind is drawn from.
 //
@@ -52,20 +59,28 @@ func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst
 	}
 
 	for _, burst := range bursts {
-		row, col := burst.Side.Neighbor(burst.Tile.Row, burst.Tile.Col)
-		if row < 0 || row >= g.height || col < 0 || col >= g.width {
-			continue
-		}
-
-		// Another burst, or the push of this one past the hull, is already there
-		i := (row*g.width + col) * 2
-		if g.values[i] != 0 || g.values[i+1] != 0 {
-			continue
-		}
-
 		atHole := force(maps.TileCenter(burst.Tile.Row, burst.Tile.Col)).Len()
-		out := burst.Side.Direction().Muls(atHole * pastHoleShare)
-		g.values[i], g.values[i+1] = out.X, out.Y
+		dir := burst.Side.Direction()
+		row, col := burst.Tile.Row, burst.Tile.Col
+
+		// The air goes out through the hole and on into the low-pressure space beyond it,
+		// fading with each tile, so that the wind is seen well past the hole
+		share := pastHoleShare
+		for i := 0; i < pastHoleReach; i++ {
+			row, col = burst.Side.Neighbor(row, col)
+			if row < 0 || row >= g.height || col < 0 || col >= g.width {
+				break
+			}
+
+			// Another burst, or the push of this one, is already there
+			j := (row*g.width + col) * 2
+			if g.values[j] == 0 && g.values[j+1] == 0 {
+				out := dir.Muls(atHole * share)
+				g.values[j], g.values[j+1] = out.X, out.Y
+			}
+
+			share *= pastHoleFade
+		}
 	}
 
 	g.set = true

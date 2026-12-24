@@ -220,8 +220,8 @@ an orientation, and velocities. There are no circles: round things are octagons
   bookkeeping: `Begin` sets nothing in GL, and what a send needs (the program, its matrix,
   the blend) is set then, and only if it is not set already. A frame of a base at rest is the
   scene, the overlay, and the interface, drawn over the window with no target between them
-  ([client.md](./client.md#the-gameplay-view)); one in which a ring or the wind moves the picture
-  is the scene into its target, the composite, and the rest.
+  ([client.md](./client.md#the-gameplay-view)); one in which a ring moves the picture or the wind
+  crosses it is the scene into its target, the composite, and the rest.
 - **Whatever changes where drawing goes, or reads what was drawn, sends what is held first.**
   `TargetStack.Push` and `Pop` and `Context.Screenshot` do. Code that reads the framebuffer
   by `ReadPixels`, or clears it with `Clear`, outside a frame is not deferred and has nothing
