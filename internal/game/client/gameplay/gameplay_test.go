@@ -352,7 +352,7 @@ func TestNewShowsTheMainMenuOnASavedMapItCannotRead(t *testing.T) {
 
 	engineCtx := clienttest.EngineContext()
 	screens := menu.NewScreens(engineCtx, nil)
-	v := New(engineCtx, screens)
+	v := New(engineCtx, screens, true)
 	assert.NotNil(t, v)
 	assert.NoError(t, engineCtx.Err(), "the game is not ended by a map it cannot read")
 

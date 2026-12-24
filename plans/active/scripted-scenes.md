@@ -1,6 +1,6 @@
 # Scripted scenes: a scene written as data plays out in the running world
 
-**Draft.** Written ahead at the owner's request (through the supervisor, 2026-12-22), from the code
+**In progress** (milestones 1 to 3 being built, 2026-12-22). Written ahead at the owner's request (through the supervisor, 2026-12-22), from the code
 at `2f073c8`, and not started. It names files and functions that will move before it is built, so it
 is read against the code again before its first milestone ([README.md](../README.md)). The owner
 answered its eleven open questions on 2026-12-23: the answers are under [Decisions](#decisions), and
@@ -28,7 +28,7 @@ scientist is infected, an alarm rings, a body is seen), it picks its cast and ha
 one after another, as orders the world already knows how to carry out, while the world goes on around
 them. A cutscene waits until the situation is calm, then takes the player's keys and the camera until
 it ends or is skipped from the pause menu; a beat and a prompt leave the player in control, and a
-prompt slows the world as the radial menu does. Lines are text. It is seen first in the game as the
+prompt may lock the doors while the tutorial runs. Lines are text. It is seen first in the game as the
 Patient Zero opening on *New game*, directly followed by the tutorial, and as a scene that plays when
 the player enters a room; later as a guard finding a body and the alarm beat. It is seen in the
 simulator (`cmd/simulate -scene`, and the scene lines of its summary), in the console (`scene`), and
@@ -170,7 +170,7 @@ seen in the game before it is anywhere else. The example scenes were split: the 
 tutorial are milestone 6, and the guard and the alarm beat wait for the other triggers and the new
 role (milestones 8 and 9). The clock trigger, the persistence milestone (`scenes_seen` in the
 settings file), and the plan to play scenes on editor maps are gone.
-New: the calm rule (milestone 2), the slow of a prompt and the skip in the pause menu (milestone 4),
+New: the calm rule (milestone 2), the skip in the pause menu (milestone 4) and the doors the tutorial locks (revision of 2026-12-24),
 and the guard's role (milestone 9).
 
 1. **The errand: an npc does what it is told and goes back to its routine.** `npc.SendOnErrand(ctx,
@@ -276,8 +276,9 @@ and the guard's role (milestone 9).
      and the keys are given back. About eight seconds; the world runs throughout, so the freight
      handler is somewhere else in the loop when it ends. It waits for calm, which a new game is.
    - **The tutorial** (prompts, **directly after the opening ends or is skipped**, every new game): "Hold
-     E near a scientist to infect them", narrowing nothing, slowing the world while it shows (milestone
-     4), and ended by `InfectionStarted` of the player's body; a second, "Press Q to move into another
+     E near a scientist to infect them", narrowing nothing, narrowing nothing but locking every door from the first prompt
+     until the second is done (revision of 2026-12-24; they are given back by `DoUnlockDoors`, or at
+     once if the pause menu skips the tutorial), and ended by `InfectionStarted` of the player's body; a second, "Press Q to move into another
      host", ended by `EntityPossessed`. It plays now, with nothing remembering that it has played.
    - **A scene on entering a room** (beat or cutscene, `Once`): the first use of milestone 3 in the
      game, in the room the owner picks (an open question below).
@@ -339,14 +340,14 @@ and the guard's role (milestone 9).
 - **Tests** hold each milestone as it says: the errand returns an npc to the step it left; a scene
   runs its steps on the clock, casts the same in two worlds built alike, and ends where a cast member
   is lost; a cutscene waits for calm; each trigger starts its scene once; a cutscene takes the keys
-  and gives them back and is skipped from the pause menu; a prompt slows the clock; the camera goes
+  and gives them back and is skipped from the pause menu; the tutorial locks the doors and a skip gives them back; the camera goes
   and comes back.
 - **The simulator:** with no `-scene` and no `Scenes`, every summary, the `-random` runs, and the
   mesh hashes are as they are at `2f073c8`. With `-scene` for each example scene on the default level,
   two runs print the same summary, and the scene lines show it starting and ending at the expected ms.
 - **In the game** (with the screenshot tool, and by hand): *New game* from the main menu opens on the
   Patient Zero opening, which can be skipped from the pause menu and gives the keys back with the
-  camera on the player; the tutorial prompts follow it directly, slow the world while shown, and end
+  camera on the player; the tutorial prompts follow it directly, keep the doors locked while shown, and end
   on an infection and a switch of body; entering the chosen room plays its scene once. After
   milestones 8 and 9: raising an alarm gives the alarm beat while the player walks on; killing a
   scientist where a guard sees it gives the guard's line. Pausing during a cutscene stops it, and the
@@ -357,12 +358,37 @@ and the guard's role (milestone 9).
 
 ## Progress
 
-- [ ] 1. The errand: an npc does what it is told and goes back to its routine.
-- [ ] 2. The scene runner, headless, with the calm rule.
-- [ ] 3. The room trigger.
-- [ ] 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
-- [ ] 5. The camera of a cutscene.
-- [ ] 6. The Patient Zero opening and the tutorial, on New game.
+- [x] 2026-12-22: 1. The errand: an npc does what it is told and goes back to its routine.
+  `npc/errand.go` (`SendOnErrand`, `TellOnErrand`, `ErrandOf`), the hold and restart in
+  `routine_system.go`, the console's `errand <row> <col> [ms]`, and the tests in
+  `systems/errand_test.go` and the console's. navigation.md, world.md, client.md, and
+  components-and-entities.md say it.
+- [x] 2026-12-22: 2. The scene runner, headless, with the calm rule.
+  The scene data and state in `world/scene.go` (`Scene`, `SceneState` on `World.Scenes`,
+  `World.Calm`, the four scene topics), the system in `world/scene` (after the interaction
+  cooldown, before the controllers), `npc.FaceOnErrand` and `AimErrand`, and the tests in
+  `world/scene/system_test.go`. world.md, navigation.md, layering.md, and events-and-topics.md say it.
+- [x] 2026-12-22: 3. The room trigger.
+  `OnRoomEntered` with `SceneTrigger.Body` and `Tile`, the watches in `SceneState.Rooms`, the
+  pending entry's `SceneTriggered`, `CastTriggerBody` and `CastTriggerTile`, and the tests in
+  `world/scene/system_test.go`. world.md says it.
+- [x] 2026-12-22: 4. Lines on the screen, the player's keys by scene type, the slow of a prompt, and a skip from the pause menu.
+  `Scene.Allow`, `SceneLine.Held`, `World.SceneAllows`, `SceneSlows`, `SceneSkippable`, and
+  `SkipScene` in `world/scene.go`, the skip in `world/scene/system.go`, the keys in the controls, the
+  slow and the pause menu's *Skip scene* in `gameplay.go` and `menu_pause.go`, the drawing in
+  `render/scene_line_render_system.go`, and the tests in `world/scene/skip_test.go`,
+  `gameplay/scene_test.go`, and `render/scene_line_test.go`. world.md, client.md, and controls.md say it.
+- [x] 2026-12-22: 5. The camera of a cutscene.
+  The follow system (`controls/camera_follow_system.go`) hands the camera to `World.SceneCamera`
+  and back, and the tests are in `gameplay/scene_test.go`. client.md says it.
+- [x] 2026-12-22: 6. The Patient Zero opening and the tutorial, on New game.
+  The scenes of the default level in `level/default_scenes.go` (the opening, the two tutorial
+  prompts, and the ward's beat), `Level.Scenes` and `PlayScenes` in `level/level.go`, the wait
+  `Until` a deed of the player and `{name.first}` in `world/scene.go` and `world/scene/system.go`,
+  `Screens.NewGame` and `gameplay.New(..., newGame)` with `LUNAR_FEVER_SCENES`, the screenshot
+  tool's `-screen newgame`, and the tests in `systems/default_scenes_test.go` and
+  `gameplay/scene_test.go`. Seen in the game by screenshot: the opening, the skip, and the first
+  prompt. world.md, client.md, environment-variables.md, and screenshot-tool.md say it.
 - [ ] 7. Scenes in the simulator and the console.
 - [ ] 8. The other triggers.
 - [ ] 9. The guard, and the scenes that need the other triggers.
@@ -425,7 +451,7 @@ quoted, and what each changed in the plan follows:
 - 2026-12-23: **Skip is a pause menu option: skip or resume, not holding space.** *"Skip is a pause menu
   option: skip or resume, not holding space."* Space is not read; the pause menu shows *Skip scene*
   while a cutscene runs (milestone 4). A skip skips the whole cutscene, not a line.
-- 2026-12-23: **A prompt slows the world, as the radial menu does.** *"A prompt slows the world, as
+- 2026-12-23 (withdrawn 2026-12-24, see the progress notes): **A prompt slows the world, as the radial menu does.** *"A prompt slows the world, as
   the radial menu does."* It counts the clock by `client.InteractionMenuSlowdown` while it is shown
   (milestone 4). A cutscene and a beat do not slow it.
 - 2026-12-23: **Lines are text only for now.** *"Lines are text only for now; sound and other features
@@ -436,6 +462,85 @@ quoted, and what each changed in the plan follows:
 - 2026-12-23: **Saving a game in progress is not wanted yet, so scene state is not saved.** *"Saving a
   game in progress is not wanted yet, so scene state is not saved."* The plain-values test of the
   scene state is dropped with the persistence milestone.
+- 2026-12-22 (milestone 1): **The errand lives on the `PathfindingComponent` and is kept by the movement
+  system; the routine holds only a flag** (`RoutineComponent.Errand`). The plan put it on the
+  `RoutineComponent`, but scientists of the scientist's role have no routine component, and the
+  opening sends the nearest scientist on one; so the errand is an npc order beside `Work`, which any
+  npc runs, and the routine waits while `path.Errand.Active()` and begins its step afresh
+  (`RoutineComponent.Restart`) when it is over. The give-up (`Tuning.Routines.GiveUpMs`) counts the
+  walk only, so a long dwell is stood out. An errand given while the loop is broken clears the break:
+  it is an order the routine waits out.
+- 2026-12-22 (milestone 1): **The console's errand is `errand <row> <col> [ms]`** for the scientist at
+  the mouse, as every other command picks its npc, with a dwell of two seconds when no time is given.
+- 2026-12-22 (milestone 2): **The calm rule is the plan's three conditions, with no start-anyway
+  timeout.** No npc's suspicion is `Watching` with the controlled body as its subject, no alarm is
+  `Raised`, and `World.Bursts` is empty (a burst is air leaving a room through a hole or an open door;
+  a door's burst ends when the pressures even out). A cutscene in a base that is never calm waits
+  indefinitely; a timeout can be added when a level shows the need.
+- 2026-12-22 (milestone 2): **A face step is an errand that stands and turns** (`npc.FaceOnErrand`,
+  kept pointed at a moving cast member by `AimErrand`), not the answer's look, so the routine waits it
+  out as it waits out any errand.
+- 2026-12-22 (milestone 2): **A cast member is lost** when it falls, is infected after it was cast,
+  reacts (`NpcReacted`), or answers an alarm; an errand of the scene that is dropped breaks it too. A
+  member infected before casting may be cast (the opening's Patient Zero is).
+- 2026-12-22 (milestone 2): **A scene that follows another starts in the update after the one it
+  follows ends**, so the end's handlers have run first. Lines already shown outlive a broken scene and
+  run their time out. `World.SceneAllows` allows every input until milestone 4 gives it the types.
+- 2026-12-22 (milestone 3): **Entering is crossing in: in the room this update and not in it the
+  update before, for the same body.** A body first looked at inside the room (the player who starts
+  there) and a body the player switches into inside it have not entered. Each armed scene keeps what
+  it saw (`RoomWatch`) on the world with the rest of the scene state, and the room of the tile is
+  looked up afresh each update, so a breach is followed; the room tile's being the outside never
+  counts as a room.
+- 2026-12-22 (milestone 3): **The trigger's body is found as a cast member is** (`SceneTrigger.Body`
+  is a `SceneCast`, by default `CastPlayer`), and **the trigger's tile is a cast member that is a
+  place** (`CastTriggerTile`): a step may name it as `At` (a face, an errand beside it, the camera),
+  and `CastNearestOfRole` may measure from it, but it is no step's `Who`.
+- 2026-12-22 (milestone 3): **A pending scene of the room trigger is dropped as soon as its body is out
+  of the room**, checked each update while it waits and not only when the world turns calm; a later
+  entry triggers it again.
+- 2026-12-22 (milestone 3): **The first room-trigger scene is left to milestone 6, in the plan's shape**
+  (a `Once` beat or cutscene on entering a room of `level.Default`). Milestone 3 builds and tests the
+  trigger on the test map; which room is still the owner's open question below.
+- 2026-12-22 (milestone 4): **A prompt lists the inputs it leaves** (`Scene.Allow`; nil leaves all),
+  a cutscene takes them all, and a beat none. In a cutscene the player's body brakes and does not
+  turn to the mouse, the rover brakes, and the radial menu, a slot panel, and a drag close.
+- 2026-12-22 (milestone 4): **A line or prompt with no `Ms` is held until its scene ends**
+  (`SceneLine.Held`), so a tutorial prompt stays up until the event its scene waits for.
+- 2026-12-22 (milestone 4): **The world slows while a prompt's line is shown**, by the radial menu's
+  factor, and not for the whole of a prompt scene. Withdrawn on 2026-12-24 (next entry).
+- 2026-12-24: **The tutorial locks the doors instead of slowing the world** (the owner's playtest).
+  `World.SceneSlows` and the slow in `gameplay.Update` are gone. `DoLockDoors` and `DoUnlockDoors`
+  steps lock every unlocked door and give back those and no others (`SceneState.LockedDoors`); the
+  first prompt locks, the second unlocks when the player has switched bodies. A prompt marked
+  `Scene.Skippable` (both tutorial prompts) is skipped from the pause menu as a cutscene is: it ends
+  `Skipped` with the doors given back, and a scene that follows with `SceneTrigger.UnlessSkipped`
+  (the second prompt) does not start. Skipping the opening still plays the tutorial. Escape resumes
+  from the pause menu (one update late, so the game does not read the same press and pause again),
+  as space does; the feedback box closes the same way.
+- 2026-12-22 (milestone 4): **A skip gives each member of the cast the last errand or work of the
+  steps it was not yet given**, ends the scene `Skipped`, and drops its lines and camera at once; the
+  scenes that follow trigger in the next update as after any end. A line off the screen is a subtitle.
+- 2026-12-22 (milestone 5): **The camera of a cutscene is the follow system's third state**, beside
+  following and easing after a switch: each camera step is eased to by the director and then
+  followed (a body by the spring, a tile held still); the end eases back over the switch's 600 ms,
+  and a skip is back at once.
+- 2026-12-22 (milestone 6): **Only the main menu's Play plays the scenes of a level**
+  (`Screens.NewGame` sets `Level.PlayScenes`). *Play again* from the end menu,
+  `LUNAR_FEVER_START=gameplay`, the screenshot tool's `gameplay` screen, the simulator, and tests play
+  none, and `LUNAR_FEVER_SCENES=off` turns them off; the screenshot tool's `newgame` screen plays them.
+- 2026-12-22 (milestone 6): **A wait can last until a deed of the player** (`SceneStep.Until`:
+  `UntilInfects`, the player's body begins an infection; `UntilPossesses`, a host switch), counting
+  only what happens after the step is given. The tutorial is two prompt scenes, the second following
+  the first, so each held prompt goes when its own scene ends.
+- 2026-12-22 (milestone 6): **Text may name a member of the cast by first name** (`{name.first}`).
+  The opening's first line is "Operations hub. My head is splitting.", not "Med bay. Again.", because
+  the player's body starts in the operations hub.
+- 2026-12-22 (milestone 6): **The first scene of the room trigger is the medbay's ward** (tile 31,21,
+  rows 28–35, columns 19–23 of the default level): a `Once` beat in which the scientist nearest the
+  ward turns to whoever entered and says "Back again, {patient.first}? Sit down, I'll find you a
+  bed." The ward was chosen because the opening calls the player unwell, and a beat leaves the keys
+  with the player on a room they will walk into early. This answers the open question.
 - 2026-12-23: **The milestones were reordered** so that the first six deliver the room trigger, the
   opening, and the tutorial; what moved is written at the head of [Plan of work](#plan-of-work).
 
@@ -450,6 +555,15 @@ quoted, and what each changed in the plan follows:
   a scene that names a member of the crew of a level casts by identity with nothing new on the spawn.
 
 ## Where it went in docs
+
+The errand (milestone 1) is in navigation.md, world.md (routines), client.md (the console's
+`errand`), and components-and-entities.md. The runner and the calm rule (milestone 2) are in
+world.md (*Scenes*, and the update order), navigation.md (the face errand), layering.md
+(`world/scene`), and events-and-topics.md (the four scene topics). The room trigger (milestone 3)
+is in world.md (*Scenes*). The lines, keys, slow, and skip (milestone 4) are in world.md, client.md,
+and controls.md; the cutscene camera (milestone 5) in client.md; the level's scenes, New game, and
+`LUNAR_FEVER_SCENES` (milestone 6) in world.md, client.md, environment-variables.md, and
+screenshot-tool.md. The boxes below are ticked when the whole of each is in.
 
 - [ ] `scenes.md` in `docs/explanation` (new, with a row in `docs/README.md`): what a scene is, the types,
   triggers, cast, steps, the errand, the calm rule, the skip, the slow of a prompt, the guard's rounds, and why scenes are Go and the world keeps their state.
@@ -469,6 +583,5 @@ quoted, and what each changed in the plan follows:
 
 ## Open questions for the owner
 
-- The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones, and does a cutscene that has waited too long (a base that is never calm) start anyway, or never?
-- Which room, and which scene, is the first use of the room trigger?
+- The exact rule of calm: are the three conditions (no npc watching the player's body, no alarm, no room losing air) the right ones? Milestone 2 built them with no timeout (see Decisions); tune when the opening plays.
 - What are the guard's rounds: which corridors and stops, how many guards, and does a guard also watch for the player's body as a scientist does?

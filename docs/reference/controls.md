@@ -31,7 +31,9 @@ when the first column of Playing below and the table differ, so change both.
 | `p`                      | hides the debug overlay, or shows what of it was last up                               | `gameplay/gameplay.go`                                   |
 | backtick                 | opens the debug console, and closes it; escape closes it too, and does not also open the pause menu | `internal/game/client/debug/console_system.go`              |
 | tab                      | held, shows the objective                                                              | `gameplay/gameplay.go`, `menu/menu_objectives.go`        |
-| escape                   | opens the pause menu; shuts the locker panel instead, while it is open                 | `gameplay/gameplay.go`                                   |
+| escape                   | opens the pause menu, which has Skip scene while a cutscene or the tutorial runs, and resumes from it; shuts the locker panel instead, while it is open | `gameplay/gameplay.go`                                   |
+
+While a cutscene runs, the keys of the table do nothing but escape, the backtick, `p`, and tab; a prompt of a scene can take some of them while it is shown ([world.md](../explanation/world.md)).
 
 ## The locker panel
 

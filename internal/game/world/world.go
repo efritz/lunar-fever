@@ -180,6 +180,16 @@ type World struct {
 	AlarmRaised   event.Topic[AlarmRaisedEvent]
 	AlarmAnswered event.Topic[AlarmAnsweredEvent]
 
+	// SceneStarted, SceneStepped, SceneEnded, and SceneLine are announced by the scene system
+	// as a scene starts, begins a step, ends, and shows a line.
+	SceneStarted event.Topic[SceneStartedEvent]
+	SceneStepped event.Topic[SceneSteppedEvent]
+	SceneEnded   event.Topic[SceneEndedEvent]
+	SceneLine    event.Topic[SceneLineEvent]
+
+	// Scenes are the scenes the world was given, and what of them is playing (scene.go).
+	Scenes SceneState
+
 	// infecting is the infection under way, which the infection system keeps and
 	// Infecting returns; infectingNow says whether there is one.
 	infecting    Infecting

@@ -412,3 +412,19 @@ func TestStrangeIsRefusedForAnUninfectedScientist(t *testing.T) {
 
 	assert.Contains(t, say(t, c, "strange 400"), "no host")
 }
+
+func TestErrandSendsTheScientistAtTheMouseToATile(t *testing.T) {
+	c := cheating(t, 200, 100)
+	scientist := npc.Create(c.World, npc.Spawn{Position: math.Vector{X: 200, Y: 100}})
+
+	assert.Contains(t, say(t, c, "errand 1"), "errand takes a row and a column")
+	assert.Contains(t, say(t, c, "errand a b"), "whole numbers")
+	assert.Contains(t, say(t, c, "errand 1 2 -5"), "a time is a number")
+	assert.Equal(t, "no scientist near the mouse", say(t, &commandContext{World: c.World, Overlay: c.Overlay, Mouse: math.Vector{X: 900, Y: 900}}, "errand 1 2"))
+
+	assert.Contains(t, say(t, c, "errand -40 -40"), "cannot walk to that tile")
+	assert.Equal(t, npc.ErrandRefused, npc.ErrandOf(c.World, scientist))
+
+	assert.Equal(t, "on an errand to row 0, column 2, for 2000 ms", say(t, c, "errand 0 2"))
+	assert.Equal(t, npc.ErrandWalking, npc.ErrandOf(c.World, scientist))
+}

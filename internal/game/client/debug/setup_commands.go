@@ -7,6 +7,7 @@ import (
 
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/entity"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/maps/rooms"
 	"github.com/efritz/lunar-fever/internal/game/world"
 	"github.com/efritz/lunar-fever/internal/game/world/npc"
@@ -101,6 +102,42 @@ func runSend(c *commandContext, _ []string) string {
 	npc.SendTo(c.World, c.Mouse)
 
 	return "sent every npc to the mouse"
+}
+
+// errandDwellMs is how long an npc sent on an errand by the console stands at its tile, when the
+// command is not given a time.
+const errandDwellMs = 2000
+
+// runErrand sends the scientist at the mouse on an errand to the middle of a tile.
+func runErrand(c *commandContext, args []string) string {
+	if len(args) < 2 || len(args) > 3 {
+		return "errand takes a row and a column, and a time in milliseconds to stand there if you want one"
+	}
+
+	row, rowErr := strconv.Atoi(args[0])
+	col, colErr := strconv.Atoi(args[1])
+	if rowErr != nil || colErr != nil {
+		return "a row and a column are whole numbers"
+	}
+
+	dwellMs := int64(errandDwellMs)
+	if len(args) == 3 {
+		var err error
+		if dwellMs, err = strconv.ParseInt(args[2], 10, 64); err != nil || dwellMs < 0 {
+			return fmt.Sprintf("a time is a number of milliseconds from 0, and not %q", args[2])
+		}
+	}
+
+	scientist, ok := nearestScientist(c)
+	if !ok {
+		return "no scientist near the mouse"
+	}
+
+	if !npc.SendOnErrand(c.World, scientist, maps.TileCenter(row, col), dwellMs) {
+		return "that scientist cannot go: it is fallen, infected, the body you hold, or cannot walk to that tile"
+	}
+
+	return fmt.Sprintf("on an errand to row %d, column %d, for %d ms", row, col, dwellMs)
 }
 
 // runClock says the clock of the world, and sets it when it is given a time and the cheats are up.

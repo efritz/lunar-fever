@@ -39,7 +39,7 @@ func (s *inventoryDragSystem) Process(_ int64) {
 	}
 
 	player := players[0]
-	if healthComponent, ok := s.HealthComponentManager.GetComponent(player); !ok || !healthComponent.Alive() {
+	if healthComponent, ok := s.HealthComponentManager.GetComponent(player); !ok || !healthComponent.Alive() || !s.SceneAllows(world.SceneInputInventory) {
 		s.Drag.Drop()
 		return
 	}

@@ -111,7 +111,7 @@ func (s *Screens) mainMenu(transition *view.Transition) *Menu {
 	menu := NewMenu(s.engineCtx, transition, main)
 	menu.SetTitle("LUNAR FEVER", "Infect every scientist before the base is lost.")
 	menu.SetNotices(s.Notices)
-	menu.AddEntry("Play", s.load(s.Gameplay))
+	menu.AddEntry("Play", s.load(s.NewGame))
 	menu.AddEntry("Tile editor", s.load(s.Editor))
 	menu.AddEntry("Controls", func() { s.engineCtx.ViewManager.Add(s.ControlsMenu()) })
 	menu.AddChangingEntry(s.playStatsLabel, s.choosePlayStats)

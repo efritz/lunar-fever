@@ -134,6 +134,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		// A robot that flees goes away from the body the player controls, and its order waits
 		if from, fleeing := world.Fleeing(s.World, entity); fleeing {
 			s.flee(physicsComponent.Body, pathfindingComponent, from, elapsedMs)
+			s.errand(entity, pathfindingComponent, elapsedMs)
 			s.crowd.sped(physicsComponent.Body.LinearVelocity)
 			continue
 		}
@@ -142,6 +143,7 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		// work it was walking to, and the doors it asked for, are not gone on with
 		if subject, watching := s.watching(entity); watching {
 			s.watch(physicsComponent.Body, pathfindingComponent, subject, elapsedMs)
+			s.errand(entity, pathfindingComponent, elapsedMs)
 			s.crowd.sped(physicsComponent.Body.LinearVelocity)
 			continue
 		}
@@ -150,12 +152,14 @@ func (s *npcMovementSystem) Process(elapsedMs int64) {
 		if s.looking(entity) {
 			s.look(physicsComponent.Body, pathfindingComponent, elapsedMs)
 			s.door(entity, pathfindingComponent)
+			s.errand(entity, pathfindingComponent, elapsedMs)
 			s.crowd.sped(physicsComponent.Body.LinearVelocity)
 			continue
 		}
 
 		s.move(entity, physicsComponent.Body, pathfindingComponent, askers, elapsedMs)
 		s.work(entity, pathfindingComponent, elapsedMs)
+		s.errand(entity, pathfindingComponent, elapsedMs)
 		s.door(entity, pathfindingComponent)
 
 		// The npcs moved after this one may meet it at the speed it now has.

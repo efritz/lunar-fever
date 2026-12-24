@@ -35,7 +35,10 @@ func (s *roverMovementSystem) Process(elapsedMs int64) {
 		roverComponent.Steer = float32(s.Keyboard.Axis(glfw.KeyA, glfw.KeyD))
 
 		// A driver with the interaction menu open is choosing from it, and has to have
-		// stopped to get out
+		// stopped to get out. A scene that takes the walking keys stops the rover too.
 		roverComponent.Brake = s.InteractionMenu.Open()
+		if !s.SceneAllows(world.SceneInputWalk) {
+			roverComponent.Throttle, roverComponent.Steer, roverComponent.Brake = 0, 0, true
+		}
 	}
 }

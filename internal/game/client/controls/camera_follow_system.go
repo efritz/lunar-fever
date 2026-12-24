@@ -5,6 +5,7 @@ import (
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/ecs/system"
 	"github.com/efritz/lunar-fever/internal/game/client"
+	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world"
 )
 
@@ -69,12 +70,23 @@ func (c *cameraSpring) follow(target math.Vector, elapsedMs int64) math.Vector {
 // cameraFollowSystem keeps the camera on the body the player holds, on every update, by a spring: it
 // is a little behind a body that walks and a little past one that stops. When the player moves into
 // another body the camera eases to it first, over cameraSwitchMs, and follows it from then on.
+//
+// While a cutscene holds the camera (World.SceneCamera) it is the scene's instead: each camera step
+// is eased to over the step's time and then followed, a body by the spring and a tile held still.
+// When the scene lets it go the camera eases back to the held body over cameraSwitchMs, or, when the
+// scene was skipped, is there at once.
 type cameraFollowSystem struct {
 	*client.GameContext
 
 	// easingMs is how much of the ease to a new body is left, during which the director moves
 	// the camera and this system does not.
 	easingMs int64
+
+	// scene is the camera step of a cutscene that the camera was last handed, while held is true,
+	// and skipped says that the scene that held it was skipped.
+	scene   world.SceneCamera
+	held    bool
+	skipped bool
 
 	spring cameraSpring
 }
@@ -85,20 +97,88 @@ func NewCameraFollowSystem(ctx *client.GameContext) system.System {
 
 func (s *cameraFollowSystem) Init() {
 	s.EntityPossessed.Subscribe(s.onPossessed)
+	s.SceneEnded.Subscribe(s.onSceneEnded)
 }
 
 func (s *cameraFollowSystem) Process(elapsedMs int64) {
+	target, ok := s.target()
+	if !ok {
+		return
+	}
+
 	if s.easingMs > 0 {
 		s.easingMs -= elapsedMs
 		return
 	}
 
-	for _, player := range s.PlayerCollection.Entities() {
-		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(player); ok {
-			center := s.spring.follow(physicsComponent.Body.CoverBound().Center(), elapsedMs)
-			s.Camera.LookAt(center.X, center.Y)
+	center := s.spring.follow(target, elapsedMs)
+	s.Camera.LookAt(center.X, center.Y)
+}
+
+// target returns the point that the camera is to follow on this update, and false where there is
+// none. It hands the camera to a cutscene, and back, as the scene asks.
+func (s *cameraFollowSystem) target() (math.Vector, bool) {
+	if camera, ok := s.SceneCamera(); ok {
+		point, found := s.scenePoint(camera)
+		if !s.held || camera != s.scene {
+			s.scene, s.held = camera, true
+			if found {
+				s.easeTo(point, camera.EaseMs)
+			}
+		}
+
+		return point, found
+	}
+
+	point, found := s.heldBody()
+	if s.held {
+		s.held = false
+		if s.skipped {
+			// A skip brings the camera back at once: the ease under way is let go, and the spring
+			// begins again at the body
+			s.skipped = false
+			s.easingMs = 0
+			s.CameraDirector.LookAt(point.X, point.Y, 0)
+			s.spring.restart()
+		} else if found {
+			s.easeTo(point, cameraSwitchMs)
 		}
 	}
+
+	return point, found
+}
+
+// easeTo has the director ease the camera to a point over timeMs, after which the spring begins
+// again there, at rest.
+func (s *cameraFollowSystem) easeTo(point math.Vector, timeMs int64) {
+	s.CameraDirector.LookAt(point.X, point.Y, timeMs)
+	s.easingMs = timeMs
+	s.spring.restart()
+}
+
+// heldBody returns the middle of the body the player holds.
+func (s *cameraFollowSystem) heldBody() (math.Vector, bool) {
+	for _, player := range s.PlayerCollection.Entities() {
+		if physicsComponent, ok := s.PhysicsComponentManager.GetComponent(player); ok {
+			return physicsComponent.Body.CoverBound().Center(), true
+		}
+	}
+
+	return math.Vector{}, false
+}
+
+// scenePoint returns where a cutscene's camera step looks: the middle of its body, or of its tile.
+func (s *cameraFollowSystem) scenePoint(camera world.SceneCamera) (math.Vector, bool) {
+	if !camera.HasTarget {
+		return maps.TileCenter(camera.Tile.Row, camera.Tile.Col), true
+	}
+
+	physicsComponent, ok := s.PhysicsComponentManager.GetComponent(camera.Target)
+	if !ok {
+		return math.Vector{}, false
+	}
+
+	return physicsComponent.Body.CoverBound().Center(), true
 }
 
 func (s *cameraFollowSystem) onPossessed(e world.EntityPossessedEvent) {
@@ -108,9 +188,11 @@ func (s *cameraFollowSystem) onPossessed(e world.EntityPossessedEvent) {
 	}
 
 	center := physicsComponent.Body.CoverBound().Center()
-	s.CameraDirector.LookAt(center.X, center.Y, cameraSwitchMs)
-	s.easingMs = cameraSwitchMs
+	s.easeTo(center, cameraSwitchMs)
+}
 
-	// The spring begins again where the ease ends, at rest
-	s.spring.restart()
+func (s *cameraFollowSystem) onSceneEnded(e world.SceneEndedEvent) {
+	if s.held && e.Skipped && e.Scene == s.scene.Scene {
+		s.skipped = true
+	}
 }

@@ -83,7 +83,8 @@ manager, and a render manager, and is the only place the systems of the game are
   carried, so most updates of a millisecond are then told of no time and none of it is
   lost.
 - The keys the view itself reads: escape for the pause menu (not while the locker panel is up, which
-  escape shuts), tab for the objective, `p` for the debug overlay.
+  escape shuts; the pause menu takes escape too, to resume, one update late so that the game does
+  not read the same press), tab for the objective, `p` for the debug overlay.
 
 ## Effects
 
@@ -164,6 +165,12 @@ the one that shakes the camera when anything is breached or a charge goes off.
 `walking.SteerBody`, and the rule about what happens is in the world, where the simulator and
 the tests of the world have it too.
 
+**A scene limits the keys** by `World.SceneAllows` ([world.md](./world.md)): while a cutscene runs
+the player's body brakes and does not turn to the mouse, the rover brakes, the radial menu, a slot
+panel, and a drag close, and `q` does nothing; a prompt takes the inputs it does not list; escape
+always opens the pause menu, which has Skip scene while a cutscene or the tutorial runs. A prompt
+does not slow the world.
+
 The rover is the example to follow. `controls/rover_movement_system.go` only writes what the
 keys ask onto the `world.RoverComponent` of the rover the player is driving, and brakes it
 while the radial menu is open. How that drives the rover, and getting in and out of it, are
@@ -184,6 +191,11 @@ the world's ([world.md](./world.md#the-rover)).
   zooms. When the player moves into another body it hears `EntityPossessed` and has the
   director ease the camera to that body over 600 milliseconds, and does not follow until the
   ease is over, when the spring begins again at the body, at rest.
+- **A cutscene can hold the camera** (`World.SceneCamera`, [world.md](./world.md)): the follow system
+  has the director ease the camera to each camera step's body or tile over the step's time, and then
+  follows the body by the spring, or holds still on the tile. When the scene lets it go, the camera
+  eases back to the held body over 600 milliseconds as after a switch, and a scene that was skipped
+  gives it back at once. The shake and the zoom are the player's throughout.
 - **`q` moves the player into the next host** (`controls/host_switch_system.go`): it asks
   `world.NextHost` for the infected scientist after the held body and `Possess`es it, wherever it
   is, so the camera eases to it and the body left stands where it was left. It does nothing with
@@ -229,6 +241,11 @@ told that debug is on.
 - A render system is told the time since the last frame as it passed. Slowing the game
   slows the world and not what animates it, so a sprite's frames turn over at their usual
   rate while the radial menu is open.
+- **A scene's lines are text** (`render/scene_line_render_system.go`). A line whose speaker is on
+  the screen is drawn over the speaker, wrapped, under the speaker's name (an overlay); one whose
+  speaker is off the screen is a subtitle at the bottom of the window, after the name. A prompt is
+  drawn in a plate at the top of the window, and "Esc to skip" in the corner while a cutscene or the tutorial runs
+  (both on the interface layer).
 - **A robot vacuum is drawn as the sprite of its item** (`render/robot_render_system.go`,
   `world/item/robot`, a round body with a sensor at its front), a pixel wider than its collider and
   turned as its body is, with the scientists. Being an npc, it has the badge of its behavior and its
@@ -412,6 +429,7 @@ a display or a set.
 | `infect`           | infects the scientist at the mouse (cheats)                  |
 | `suspect <points>` | sets the suspicion of the scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a scientist that keeps one |
 | `strange <points>` | sets the strangeness of the infected scientist at the mouse, from 0 to 1000 (cheats); `what` says the level of a host, and "strange" from `StrangeAt` |
+| `errand`           | sends the scientist at the mouse on an errand to the middle of a tile (`errand <row> <col> [ms]`), to stand there for the time given or two seconds (`npc.SendOnErrand`); a routine waits it out and goes on at the step it was at (cheats) |
 | `send`             | sends every npc, infected or not, to the mouse, which a click does only for the infected ones (cheats) |
 | `alarm [reset]`    | says how many alarms are raised; with reset, puts every one back (cheats) |
 | `answer`           | sends the scientist at the mouse to answer the raised alarm nearest it by walk, whatever the reach (`npc.Answer`), or says none is raised (cheats); `what` says of an answerer which alarm, whether it is walking or looking, and the time left of it |
@@ -589,7 +607,7 @@ batch with a send that never blocks.
   | Menu      | Entries                                                                   | Opened by                  |
   | --------- | ------------------------------------------------------------------------- | -------------------------- |
   | main      | Play, Tile editor, Controls, Share play stats, Exit, and Download update under them when there is one | starting the game |
-  | pause     | Resume, Main menu, Feedback, Controls, Share play stats, Exit. Space resumes as well; escape does not | escape in the game |
+  | pause     | Resume, then Skip scene while a cutscene or the tutorial runs, Main menu, Feedback, Controls, Share play stats, Exit. Space and escape resume | escape in the game |
   | controls  | Back: the list of the controls beside it. Escape closes it                | Controls in the pause or main menu |
   | editor    | Save, Cancel, Main menu. Escape closes it                                 | escape in the editor       |
   | objective | none: a panel with the objective, for as long as tab is held              | tab in the game            |
@@ -617,7 +635,10 @@ batch with a send that never blocks.
   the panel when the update that announced it is over, once: a menu is not opened in the
   middle of an update. The panel is not an overlay, so it takes the focus and the world is
   not updated beneath it, as beneath the pause menu. Play again loads a new game from the
-  same screens as the main menu's Play. A map from the editor with no npc on it is won in its
+  same screens as the main menu's Play, but plays no scene: only the main menu's Play
+  (`Screens.NewGame`, `gameplay.New` with `newGame`) plays the scenes of the level, the opening and
+  the tutorial ([world.md](./world.md#scenes)), unless `LUNAR_FEVER_SCENES=off`. Nor does
+  `LUNAR_FEVER_START=gameplay`. A map from the editor with no npc on it is won in its
   first update.
 - **The main menu is up before the check for an update has answered**
   (`Screens.StartUpdateCheck`, `menu/menu_main.go`, [releases.md](./releases.md#the-update-check)).

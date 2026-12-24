@@ -939,6 +939,10 @@ only a schedule reads. A routine holds phases or stops and not both.
   until the npc has no target for `ResumeMs`. Either ends in a **reset**: the cursor goes to the head of
   the loop it is in, and not back to the step it left. A suspicion or an alarm that has an npc stop
   does so without the routine knowing. A click orders the infected only (`npc.OrderTo`).
+- **An errand is waited out, and the loop goes on from where it was.** An npc sent on an errand
+  (`npc.SendOnErrand`, or `npc.TellOnErrand` for work at a thing; the console's `errand`) holds its
+  loop (`RoutineComponent.Errand`) until the errand is over, and then begins the step it was at
+  afresh, and not the head of the loop ([navigation.md](./navigation.md)).
 - **A body the player leaves stands where it was left**, and keeps no routine: the routine
   system leaves every infected npc alone, and only an order moves it ([the controlled
   body](#the-controlled-body)).
@@ -1055,6 +1059,76 @@ may depend on: there is no wall clock in the world. It counts less while the gam
 less time, as the radial menu does ([interaction.md](./interaction.md)). The console's `clock`
 says it, and with cheats sets it (`World.SetClock`).
 
+## Scenes
+
+A **scene** (`world.Scene`, `scene.go`) is a script written in Go as plain data, as a routine
+is: a type, a trigger, a cast, and steps. A world plays the scenes it is given
+(`World.AddScene`). A level carries its scenes (`Level.Scenes`; the default level's are in
+`level/default_scenes.go`, and an edited map has none), and `level.Populate` gives them to the world
+only when `Level.PlayScenes` is set, which only a new game from the main menu does
+([client.md](./client.md#menus-and-screens)); the simulator and tests play none unless they add one. The scene system
+(`internal/game/world/scene`) starts a scene when its trigger comes (`OnNewGame`, the first update
+of a world given it before; `OnSceneEnded`, the update after the scene it follows ends;
+`OnRoomEntered`, below), and casts it: each member, in the order of the cast, is the body the player
+holds (`CastPlayer`), the scientist with a title or a full name (`CastTitle`, `CastIdentity`), the
+nearest scientist of a role to a member cast before it or to a tile (`CastNearestOfRole`), or what
+the trigger brought: the body that tripped it (`CastTriggerBody`) and the tile it is about
+(`CastTriggerTile`, a place a step may name as `At` but not as `Who`). It casts in the order of the
+collections, so two worlds built alike cast alike. A scene whose cast cannot be filled (a member is
+not there, has fallen, or is in another running scene) does not start. A `Once` scene plays once; one
+that is not waits `CooldownMs` after it ends before its trigger is heard again, and a trigger that
+comes while it runs or waits is let go.
+
+Its steps are given to the world one after another, as orders it already carries out: a line
+(`DoSay`, `DoPrompt`) is kept in `World.SceneLines` for its `Ms`; an errand, work, or a face
+(`DoErrand`, `DoWork`, `DoFace`) is an errand of [navigation.md](./navigation.md) (`SendOnErrand`,
+`TellOnErrand`, `FaceOnErrand`); a hold is `InterruptRoutine`; and a cutscene's camera step is kept in
+`World.SceneCamera` for the client, and the world does not act on it. A step that waits (`Wait`)
+holds the scene until its line has been shown, its errand is over, or its `Ms` has passed; one that
+does not is given and the next follows in the same update. A `DoWait` with `Until` holds until a deed
+of the player that happens after it is given: `UntilInfects`, the player's body begins an infection
+(`InfectionStarted`), or `UntilPossesses`, the player switches bodies (`EntityPossessed`). A line's
+text may name a member of the cast by first name (`{zero.first}`). A member that falls, is infected after it
+was cast, takes a reaction, or answers an alarm ends the scene where it is (`SceneEnded` with
+`Broken`), and what it told its cast is kept: the world goes on. A scene is announced as it starts,
+steps, ends, and shows a line ([events-and-topics.md](../reference/events-and-topics.md)).
+
+**A cutscene waits for calm.** At most one cutscene runs at a time, and one whose trigger has come
+is pending until the first update in which `World.Calm()` holds: no npc is watching the body the
+player holds, no alarm is raised, and no room is losing air (no burst of air is under way). Beats and
+prompts do not wait, and run beside it and each other, but no body is in two scenes.
+**The room trigger.** A scene armed with `OnRoomEntered` is watched each update
+(`SceneState.Rooms`; a world with none armed does no room work, and a `Once` scene is no longer
+watched once it has started): its trigger's body (the player's by default, or the scientist of a
+title or an identity) has entered when it is in the room of the trigger's tile and was not in the
+update before. The room is looked up afresh each update (`Rooms.At`, `Rooms.AtPoint`), so a breach that
+joins or splits the rooms is followed. A body that was first looked at inside the room, or that the
+player switched into there, has not entered it. A cutscene so triggered starts only if the body is
+still in the room when it does: one whose body left while it waited for calm is dropped.
+
+**What a scene leaves the player** is the client's to enforce, and the world's to say:
+`World.SceneAllows` holds for an input (walking, the radial menu, the inventory, the locker panel,
+switching bodies) unless a running cutscene takes them all or a running prompt lists the ones it leaves
+(`Scene.Allow`; nil leaves all). A beat takes none. A prompt does not slow the world. A line with no `Ms` is held until
+its scene ends (`SceneLine.Held`), which is how a prompt stays up until its event.
+**A scene can lock the doors.** `DoLockDoors` locks every door that is not locked (`SetDoorLocked`) and
+keeps which it locked (`SceneState.LockedDoors`); `DoUnlockDoors` gives back those and no other, so a
+door the level locked stays locked. A scene ended by a skip gives them back as well.
+**A cutscene, or a prompt marked `Scene.Skippable`, can be skipped** (`World.SkipScene`, which
+`World.SceneSkippable` says is possible):
+on the next update each of its cast is given the last errand or work of the steps it was not yet given,
+so that the world is where the scene would have left it, the scene ends (`SceneEnded` with `Skipped`),
+and its lines and its camera go at once. The scenes that follow it trigger as after any end, but for
+those whose trigger says `UnlessSkipped`, which do not.
+Scene state (`World.Scenes`) is plain values and is not saved.
+**The default level's scenes** are the Patient Zero opening (a cutscene on a new game: the camera on
+the player's body in the operations hub, a line, then the nearest scientist walks over and speaks to
+them by name), the tutorial that follows it (two prompts, one held until the player begins an
+infection and the next until they switch bodies, with every door locked from the first until the
+second is done, so that the player has few places to go; skipping it from the pause menu ends both
+and gives the doors back), and a `Once` beat in the medbay's ward, where the
+scientist nearest it greets whoever walks in.
+
 ## The update
 
 `internal/game/world/systems/systems.go` adds the systems of the world to a manager, and is
@@ -1068,7 +1142,9 @@ so a system added there runs in both. In order:
 4. The cooldown of every scientist's interaction is counted down
    ([interaction.md](./interaction.md)), so that the **controllers**, which call `Interact`,
    find it counted for the update: whatever decides from outside the world where bodies go. In
-   the game these read the keyboard and mouse. The simulator has none.
+   the game these read the keyboard and mouse. The simulator has none. Before them the scenes
+   are run ([scenes](#scenes)), so that what a scene leaves the player holds in the update it is
+   set, and the npcs walk what a scene told them in the same update.
 5. The fuses of armed charges run down, and a charge whose fuse has run out breaches its
    wall and hurts and throws what is about it, so that the doors and npcs of the same update meet the base as it now is.
 6. The rover is driven as its driver asked, and carries them.

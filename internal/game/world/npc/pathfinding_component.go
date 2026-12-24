@@ -36,6 +36,10 @@ type PathfindingComponent struct {
 	// Work is the action the npc was told to do at a thing (Tell), and what became of it.
 	Work Work
 
+	// Errand is the errand the npc was last sent on (SendOnErrand, TellOnErrand), and what became of
+	// it.
+	Errand Errand
+
 	// door is the doorway of an air lock that the npc has opened on its way, and is to shut.
 	door doorOrder
 

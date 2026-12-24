@@ -32,7 +32,7 @@ var controlsTable = []Control{
 	{Keys: "Hold 1-4", Does: "Choose what to do with what is in that place of the inventory; let go to do it", Doc: "`1` to `4`", Reads: []string{"Key1", "Key2", "Key3", "Key4"}},
 	{Keys: "Q", Does: "Move into the next of your infected hosts; the body you leave stands where it was", Doc: "`q`", Reads: []string{"KeyQ"}},
 	{Keys: "Hold Tab", Does: "Show the objective", Doc: "tab", Reads: []string{"KeyTab"}},
-	{Keys: "Esc", Does: "Pause", Doc: "escape", Reads: []string{"KeyEscape"}},
+	{Keys: "Esc", Does: "Pause, or resume from the pause menu", Doc: "escape", Reads: []string{"KeyEscape"}},
 
 	{Keys: "B", Does: "Hurt the player (cheats)", Debug: true, Doc: "`b`", Reads: []string{"KeyB"}},
 	{Keys: "V", Does: "Release poison at the mouse (cheats)", Debug: true, Doc: "`v`", Reads: []string{"KeyV"}},

@@ -40,6 +40,10 @@ type Work struct {
 	Slot   int
 	Object entity.Entity
 
+	// Errand is true for work that was told as an errand (TellOnErrand), which the routine waits out
+	// and does not take as the work of its own step.
+	Errand bool
+
 	// anchor is the place the npc walks to, so that it can tell that it has been sent
 	// elsewhere since.
 	anchor math.Vector

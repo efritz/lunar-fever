@@ -41,7 +41,7 @@ func (s *lockerPanelSystem) Process(_ int64) {
 	}
 
 	target, ok := s.inReach(player)
-	if !ok || s.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+	if !ok || s.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) || !s.SceneAllows(world.SceneInputLockerPanel) {
 		s.SlotPanel.Close()
 		return
 	}

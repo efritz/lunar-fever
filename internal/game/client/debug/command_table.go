@@ -46,6 +46,7 @@ func commandTable() []command {
 		{Name: "strange", Usage: "strange <points>", Help: "set the strangeness of the infected scientist at the mouse, from 0 to 1000: a host left alone is strange from 600", Changes: true, Run: runStrange},
 		{Name: "control", Usage: "control", Help: "take control of the infected scientist at the mouse, wherever it is", Changes: true, Run: runControl},
 		{Name: "routine", Usage: "routine", Help: "where the routine of the scientist at the mouse is: its role, the step it is at and the next, and whether it is held off", Run: runRoutine},
+		{Name: "errand", Usage: "errand <row> <col> [ms]", Help: "send the scientist at the mouse on an errand to a tile, to stand there for ms (2000 if not given); a routine waits it out and goes on at the step it was at", Changes: true, Run: runErrand},
 		{Name: "send", Usage: "send", Help: "send every npc, infected or not, to the mouse, as a click sends the infected ones", Changes: true, Run: runSend},
 		{Name: "alarm", Usage: "alarm [reset]", Help: "say which alarms are raised; with reset, put every alarm back (needs cheats)", Run: runAlarm},
 		{Name: "answer", Usage: "answer", Help: "send the scientist at the mouse to answer the nearest raised alarm, as the nearest npc is sent when one is raised", Changes: true, Run: runAnswer},

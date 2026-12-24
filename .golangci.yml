@@ -206,6 +206,7 @@ linters:
             - "**/internal/game/world/motes/*.go"
             - "**/internal/game/world/npc/*.go"
             - "**/internal/game/world/playstats/*.go"
+            - "**/internal/game/world/scene/*.go"
             - "**/internal/game/world/simulation/*.go"
             - "**/internal/game/world/simulation/report/*.go"
             - "**/internal/game/world/simulation/scale/*.go"

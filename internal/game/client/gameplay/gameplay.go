@@ -61,16 +61,21 @@ type Gameplay struct {
 
 // New returns a new game, which opens its menus from the given screens. It plays the
 // map saved from the editor if there is one. If that map cannot be read, it returns the main
-// menu, which says why in its notices.
-func New(engineCtx *window.Context, screens *menu.Screens) view.View {
+// menu, which says why in its notices. A new game (the main menu's Play) plays the scenes of the
+// level, unless LUNAR_FEVER_SCENES is off.
+func New(engineCtx *window.Context, screens *menu.Screens, newGame bool) view.View {
 	played, mapName, err := loadLevel()
 	if err != nil {
 		screens.Report(err)
 		return screens.MainMenu()
 	}
+	played.PlayScenes = newGame && os.Getenv(scenesEnvVar) != "off"
 
 	return newGameplayOn(engineCtx, screens, played, mapName)
 }
+
+// scenesEnvVar, set to off, has a new game play no scene: no opening and no tutorial.
+const scenesEnvVar = "LUNAR_FEVER_SCENES"
 
 // defaultMapEnvVar selects the default level even when a map has been saved from the editor.
 const defaultMapEnvVar = "LUNAR_FEVER_MAP"
@@ -242,6 +247,7 @@ func newOverlaySystems(gameCtx *client.GameContext) *system.Manager {
 	manager.Add(render.NewInfectionRenderSystem(gameCtx), 9)
 	manager.Add(render.NewSuspicionRenderSystem(gameCtx), 9)
 	manager.Add(debug.NewSuspicionRenderSystem(gameCtx), 9)
+	manager.Add(render.NewSceneLineRenderSystem(gameCtx), 9)
 	manager.Add(render.NewInteractionMenuRenderSystem(gameCtx), 10)
 
 	return manager
@@ -256,6 +262,7 @@ func newInterfaceSystems(gameCtx *client.GameContext, console *debug.Console) *s
 	manager.Add(render.NewObjectiveHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewTerminalHudRenderSystem(gameCtx), 0)
 	manager.Add(render.NewLockerPanelRenderSystem(gameCtx), 0)
+	manager.Add(render.NewScenePromptRenderSystem(gameCtx), 0)
 	manager.Add(debug.NewConsoleRenderSystem(gameCtx, console), 1)
 
 	return manager
@@ -295,8 +302,14 @@ func (g *Gameplay) Update(elapsedMs int64, hasFocus bool) {
 	// Menu management
 	// Escape shuts the panel of a locker's slots when one is open, and is not also the pause
 	// menu's: the panel's system reads it later in this update.
+	// While a cutscene or the tutorial runs, the pause menu offers to skip it.
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) && !g.SlotPanel.Open() {
-		g.ViewManager.Add(g.screens.PauseMenu())
+		var skip func()
+		if g.SceneSkippable() {
+			skip = g.SkipScene
+		}
+
+		g.ViewManager.Add(g.screens.PauseMenu(skip))
 	}
 	if g.Keyboard.IsKeyNewlyDown(glfw.KeyTab) {
 		g.ViewManager.Add(g.screens.ObjectiveMenu(g.Hosts, func() (string, bool) { return world.PatientZero(g.World) }))

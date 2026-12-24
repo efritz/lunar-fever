@@ -188,6 +188,8 @@ The rest imports `world` and is not imported by it:
 
 - `world/npc` is the npcs: the pathfinding component and the system that walks them.
 - `world/level` is somewhere to play: a map, who starts where on it, and the default one.
+- `world/scene` runs the scenes of a world (`world.Scene`): it starts each when its trigger
+  comes, casts it, and gives its steps to the world as npc orders, so it imports `world/npc`.
 - `world/systems` adds the systems of the world to an update manager in the order they run.
   It is the one place that knows all of them, so the game and the simulator run the same ones.
   `systems.NewWorld` is a world over a map with its walls and all of them, initialized.
@@ -212,7 +214,7 @@ on it, and steps them, so that the cost of the update can be measured as both gr
 built on `world/systems` and `world/npc` as the simulator is, reads no clock, and is not
 imported by them. `cmd/scale` times it and prints the report.
 
-**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/crew`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/playstats`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
+**Packages:** `internal/game/world`, `internal/game/world/air`, `internal/game/world/crew`, `internal/game/world/level`, `internal/game/world/motes`, `internal/game/world/npc`, `internal/game/world/playstats`, `internal/game/world/scene`, `internal/game/world/simulation`, `internal/game/world/simulation/report`, `internal/game/world/simulation/scale`, `internal/game/world/systems`, `internal/game/world/tuning`, `internal/game/world/walking`, `internal/game/world/worldtest`.
 **Rule:** `world-is-headless`
 **Headless:** yes
 **Deterministic:** yes

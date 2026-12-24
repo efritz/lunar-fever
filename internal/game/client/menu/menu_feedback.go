@@ -16,6 +16,9 @@ type FeedbackMenu struct {
 	*window.Context
 	transition *view.Transition
 
+	// closing is true from escape until the update after, which closes the box.
+	closing bool
+
 	// send sends the release server what was written. It waits on the network, so it is
 	// called on a goroutine of its own and never on the game's thread.
 	send func(text string) error
@@ -63,8 +66,15 @@ func (m *FeedbackMenu) Init() {}
 func (m *FeedbackMenu) Exit() {}
 
 func (m *FeedbackMenu) Update(elapsedMs int64, hasFocus bool) {
-	if m.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+	// Closing on the update after the key, as the pause menu does: the menu beneath is given the
+	// focus at once by a view that closes, and would read the same escape.
+	if m.closing {
 		m.transition.Close()
+		return
+	}
+
+	if m.Keyboard.IsKeyNewlyDown(glfw.KeyEscape) {
+		m.closing = true
 		return
 	}
 
