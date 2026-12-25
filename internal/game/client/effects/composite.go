@@ -88,7 +88,7 @@ func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager, c
 	compositing := telemetry.Start("composite")
 	defer compositing.End()
 
-	if err := c.flow.Update(c.PressureForce, c.Bursts); err != nil {
+	if err := c.flow.Update(c.PressureForce, c.Bursts, elapsedMs); err != nil {
 		return fmt.Errorf("flow field: %w", err)
 	}
 

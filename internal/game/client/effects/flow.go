@@ -16,35 +16,60 @@ const pastHoleShare = float32(0.6)
 // after the last, so that the wind fades out and does not stop.
 const pastHoleReach = 7
 
+// windDecaySec is how long the wind takes to ease down to nothing once the burst that made it
+// is over, because the rooms are no longer joined: a door shut, a hole sealed. It is the wind
+// that is drawn that eases, in a straight line; the pressure it is drawn from is the world's, and
+// is already settled.
+const windDecaySec = float32(1)
+
 // flowGrid is the way the air goes on each tile of the map, as the force that a burst puts on
 // a body there: two numbers a tile, in rows from the top. It is what the wind is drawn from.
 //
-// It is rebuilt on every frame that a burst is under way, and zeroed once when the last
-// burst ends, so that a base that nothing has breached costs nothing.
+// It is rebuilt on every frame that a burst is under way, at full strength with no lag. When
+// the last burst ends the grid it had is eased to zero over windDecaySec, and then not touched
+// again, so that a base that nothing has breached costs nothing.
 type flowGrid struct {
 	width, height int
 	values        []float32
+
+	// live is the grid of the last frame that a burst was under way, and strength how much of
+	// it is drawn: one while a burst is under way, and less each frame after the last ends,
+	// until it is nothing.
+	live     []float32
+	strength float32
 
 	// set is true if values holds anything but zero.
 	set bool
 }
 
 func newFlowGrid(width, height int) *flowGrid {
-	return &flowGrid{width: width, height: height, values: make([]float32, width*height*2)}
+	return &flowGrid{width: width, height: height, values: make([]float32, width*height*2), live: make([]float32, width*height*2)}
 }
 
 // fill works the grid out again from the force at the middle of each tile, and returns true
-// if it is not what it was: there are bursts, or there were. The tile across the hole of a
+// if it is not what it was: there are bursts, or there were, and the wind is yet to die away.
+// elapsedMs is the time since the last frame, which eases the wind once the bursts are over. The tile across the hole of a
 // burst is not one that it empties, so no force is put on a body there, but the air goes out
 // through it, and it is given a share of the force at the hole.
-func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst) bool {
+func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst, elapsedMs int64) bool {
 	if len(bursts) == 0 {
 		if !g.set {
 			return false
 		}
 
-		clear(g.values)
-		g.set = false
+		g.strength -= float32(elapsedMs) / 1000 / windDecaySec
+		if g.strength <= 0 {
+			clear(g.values)
+			clear(g.live)
+			g.strength = 0
+			g.set = false
+			return true
+		}
+
+		for i, v := range g.live {
+			g.values[i] = v * g.strength
+		}
+
 		return true
 	}
 
@@ -79,6 +104,8 @@ func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst
 		}
 	}
 
+	copy(g.live, g.values)
+	g.strength = 1
 	g.set = true
 	return true
 }
@@ -95,8 +122,8 @@ func NewFlowField(width, height int) *FlowField {
 }
 
 // Update sends the texture the way the air goes now, where that has changed.
-func (f *FlowField) Update(force func(math.Vector) math.Vector, bursts []*air.Burst) error {
-	if !f.grid.fill(force, bursts) {
+func (f *FlowField) Update(force func(math.Vector) math.Vector, bursts []*air.Burst, elapsedMs int64) error {
+	if !f.grid.fill(force, bursts, elapsedMs) {
 		return nil
 	}
 

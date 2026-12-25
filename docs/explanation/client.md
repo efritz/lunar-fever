@@ -44,7 +44,7 @@ manager, and a render manager, and is the only place the systems of the game are
     (no burst, and a flow field that holds nothing, `FlowField.Quiet`) is the systems of the
     scene drawn over the window and nothing else: no scene target, no distortion buffer, and
     no pass. That is every frame of a base that nothing has breached. The frame after the
-    last burst ends is still the full pass, which writes the zeroed field.
+    last burst ends is still the full pass, as are those of the second after it in which the wind dies away.
   - **The overlay** (layers 6 to 10) is drawn through the camera onto the window over that
     picture, so nothing that moves the scene reaches the prompts, labels, bars, and the
     radial menu.
@@ -102,7 +102,7 @@ world, after it is drawn.
   shader as a texture of two floats a tile (`flowGrid`), and the shader draws white streaks
   over the picture: thin lines, long along the way the air goes and short across it, in four
   lanes that go along it at speeds of their own, the same everywhere and at all times (a speed that changed with the strength, times the time of the game, would shear the lines and run them backwards). It is rebuilt on each frame that a
-  burst is under way, zeroed once when the last ends, and costs nothing in a base that
+  burst is under way at full strength, and when the last ends (a door shut, a hole sealed) the grid it had is eased to zero in a straight line over `windDecaySec` (1 second), then left alone; it costs nothing in a base that
   nothing has breached. The tiles past the hole of a burst are not ones that it empties, but
   the air goes out through them, so the seven after the hole (`pastHoleReach`) are given 0.6 of
   the force at the hole, falling in a line to nothing (`pastHoleShare`), and the

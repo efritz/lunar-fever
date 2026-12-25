@@ -475,18 +475,18 @@ func TestTheFlowGridIsTheForceOnEachTileAndIsZeroedOnceWhenTheBurstsEnd(t *testi
 		return math.Vector{}
 	}
 
-	assert.False(t, grid.fill(force, nil), "nothing to say of a base nothing has breached")
+	assert.False(t, grid.fill(force, nil, 16), "nothing to say of a base nothing has breached")
 
 	bursts := []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}
-	assert.True(t, grid.fill(force, bursts))
+	assert.True(t, grid.fill(force, bursts, 16))
 	assert.InDeltaSlice(t, []float32{
 		0, -1.5 * pastHoleShare, 0, 0, 0, 0, // row 0: the tile across the hole, above the tile it leaves
 		1.5, 0, 0, 0, 0, 0, // row 1: the force, on the tile that is emptied
 	}, grid.values, 0.0001)
 
-	assert.True(t, grid.fill(force, nil), "the end of the bursts is said once")
+	assert.True(t, grid.fill(force, nil, 2000), "the end of the bursts is said once")
 	assert.Equal(t, make([]float32, 12), grid.values)
-	assert.False(t, grid.fill(force, nil))
+	assert.False(t, grid.fill(force, nil, 16))
 }
 
 func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
@@ -501,18 +501,18 @@ func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
 	}
 
 	// The air leaves the tile at row 1, column 1 through its east side, to column 2
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.EastSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.EastSide}}, 16)
 	across := (1*3 + 2) * 2
 	assert.InDelta(t, 2*pastHoleShare, grid.values[across], 0.0001)
 	assert.Zero(t, grid.values[across+1])
 
 	// Out of the map there is nothing to show it on
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.SouthSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.SouthSide}}, 16)
 	assert.Equal(t, 2.0, float64(grid.values[(1*3+1)*2]), "and nothing is written past the end")
 
 	// A tile that has force of its own is left as it is
 	force = func(p math.Vector) math.Vector { return math.Vector{X: 1, Y: 1} }
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 0}, Side: maps.EastSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 0}, Side: maps.EastSide}}, 16)
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2])
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2+1])
 }
@@ -522,11 +522,11 @@ func TestTheFlowFieldIsQuietUntilABurstWritesToItAndOnceTheEndIsDrawn(t *testing
 	force := func(math.Vector) math.Vector { return math.Vector{X: 1} }
 	assert.True(t, field.Quiet())
 
-	field.grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}})
+	field.grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}, 16)
 	assert.False(t, field.Quiet())
 
 	// The frame after the last burst is drawn with the field it still holds, which it zeroes
-	field.grid.fill(force, nil)
+	field.grid.fill(force, nil, 2000)
 	assert.True(t, field.Quiet())
 }
 
@@ -554,7 +554,7 @@ func TestTheAirPastAHoleGoesOutAndFadesToNothing(t *testing.T) {
 		return math.Vector{}
 	}
 
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 1}, Side: maps.EastSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 1}, Side: maps.EastSide}}, 16)
 
 	// It goes the way of the force, from the high pressure through the hole, and never back
 	previous := grid.values[1*2]
@@ -569,4 +569,39 @@ func TestTheAirPastAHoleGoesOutAndFadesToNothing(t *testing.T) {
 	// and the tile after the last is still, so that it ends in nothing
 	assert.Zero(t, grid.values[(2+pastHoleReach)*2])
 	assert.Less(t, previous, 2*pastHoleShare/pastHoleReach+0.0001)
+}
+
+func TestTheWindEasesToNothingOverTheDecayWhenTheBurstsEnd(t *testing.T) {
+	grid := newFlowGrid(3, 2)
+	force := func(p math.Vector) math.Vector {
+		if maps.TileAt(p) == (maps.Tile{Row: 1, Col: 0}) {
+			return math.Vector{X: 2}
+		}
+
+		return math.Vector{}
+	}
+
+	// A burst that goes on is at full strength with no lag
+	bursts := []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}
+	grid.fill(force, bursts, 16)
+	assert.InDelta(t, 2, grid.values[(1*3+0)*2], 0.0001)
+	grid.fill(force, bursts, 16)
+	assert.InDelta(t, 2, grid.values[(1*3+0)*2], 0.0001)
+
+	// The connection is cut: the wind falls in a straight line, and is nonzero until the end
+	const stepMs = 100
+	steps := int(windDecaySec * 1000 / stepMs)
+	previous := float32(2)
+	for i := 1; i < steps; i++ {
+		assert.True(t, grid.fill(force, nil, stepMs))
+		got := grid.values[(1*3+0)*2]
+		assert.Greater(t, got, float32(0), "step %d", i)
+		assert.Less(t, got, previous, "step %d", i)
+		assert.InDelta(t, 2*(1-float32(i)/float32(steps)), got, 0.001)
+		previous = got
+	}
+
+	assert.True(t, grid.fill(force, nil, stepMs))
+	assert.Equal(t, make([]float32, 12), grid.values)
+	assert.False(t, grid.fill(force, nil, stepMs))
 }
