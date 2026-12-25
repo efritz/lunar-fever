@@ -101,15 +101,17 @@ world, after it is drawn.
   puts on a body at the middle of each tile of the map (`World.PressureForce`) is sent to the
   shader as a texture of two floats a tile (`flowGrid`), and the shader draws white streaks
   over the picture: thin lines, long along the way the air goes and short across it, in four
-  lanes that go along it faster where it blows harder. It is rebuilt on each frame that a
+  lanes that go along it at speeds of their own, the same everywhere and at all times (a speed that changed with the strength, times the time of the game, would shear the lines and run them backwards). It is rebuilt on each frame that a
   burst is under way, zeroed once when the last ends, and costs nothing in a base that
   nothing has breached. The tiles past the hole of a burst are not ones that it empties, but
-  the air goes out through them, so the six after the hole (`pastHoleReach`) are given 0.6 of
-  the force at the hole, fading by 0.85 a tile (`pastHoleShare`, `pastHoleFade`), and the
+  the air goes out through them, so the seven after the hole (`pastHoleReach`) are given 0.6 of
+  the force at the hole, falling in a line to nothing (`pastHoleShare`), and the
   streaks carry on through a doorway and out into the low-pressure space beyond it.
 - The strength that the streaks are drawn with is the square root of the force over 2, so
-  that faint air far from the hole is still seen. The numbers in `whiteStreaks` (lines 5 to 13
-  units across and 150 to 300 along, 300 to 720 units a second, 0.9 of white at the most) were
+  that faint air far from the hole is still seen, and fades in from nothing, as it does within
+  four tiles of the edge of the map, so that no streak stops short. The numbers in `whiteStreaks`
+  (lines 3 to 7 units across and 150 to 300 along, 500 to 1100 units a second, 0.65 of white at
+  the most) were
   chosen by looking at a hull breach in the game, and are the place to start when the wind
   should be softer or louder.
 - **The dust is a drawing of the world's motes** (`Dust`, a system of the scene in layer 4).

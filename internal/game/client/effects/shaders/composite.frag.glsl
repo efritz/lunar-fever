@@ -39,16 +39,20 @@ float noise(vec2 p) {
 }
 
 // whiteStreaks is the brightness of thin lines that go along the flow, from zero to one.
-float whiteStreaks(vec2 world, vec2 along, float strength) {
+// The lines move at speeds that are the same everywhere and at every time, so that they go
+// along the flow, from where the air is to where it goes, whatever the strength of the wind
+// at each point: a speed that changed with the strength would, multiplied by the time, shear
+// the pattern and run it backwards where the wind falls.
+float whiteStreaks(vec2 world, vec2 along) {
     vec2 across = vec2(-along.y, along.x);
     float a = dot(world, along);
     float b = dot(world, across);
     float total = 0.0;
     // four lanes of lines, each at its own speed, thin across and long along
     for (int i = 0; i < 4; i++) {
-        float speed = (300.0 + 140.0 * float(i)) * (0.5 + strength);
-        float n = noise(vec2((a - u_time * speed) / (150.0 + 50.0 * float(i)), b / (5.0 + 2.0 * float(i)) + 31.0 * float(i)));
-        total += smoothstep(0.62, 0.82, n);
+        float speed = 500.0 + 200.0 * float(i);
+        float n = noise(vec2((a - u_time * speed) / (150.0 + 50.0 * float(i)), b / (3.0 + 1.2 * float(i)) + 31.0 * float(i)));
+        total += smoothstep(0.66, 0.84, n) * 0.8;
     }
     return clamp(total, 0.0, 1.0);
 }
@@ -68,11 +72,18 @@ void main() {
     if (uvw.x >= 0.0 && uvw.y >= 0.0 && uvw.x <= 1.0 && uvw.y <= 1.0) {
         vec2 flow = texture(u_flow, uvw).xy;
         float magnitude = length(flow);
-        if (magnitude > 0.02) {
-            // a square root, so that the faint air far from the hole is still seen
+        if (magnitude > 0.0001) {
+            // a square root, so that the faint air far from the hole is still seen, and a
+            // fade that is zero where the wind is, so that the streaks end in nothing
             float strength = sqrt(clamp(magnitude / 2.0, 0.0, 1.0));
-            float w = whiteStreaks(world, flow / magnitude, strength) * smoothstep(0.03, 0.3, strength);
-            color.rgb = mix(color.rgb, vec3(1.0), w * 0.9 * min(1.0, strength * 1.5 + 0.3));
+            float fade = smoothstep(0.0, 0.6, strength);
+
+            // and one that is zero at the edge of the map, where the flow ends
+            vec2 toEdge = min(uvw, 1.0 - uvw) * u_mapSize;
+            fade *= smoothstep(0.0, 256.0, min(toEdge.x, toEdge.y));
+
+            float w = whiteStreaks(world, flow / magnitude);
+            color.rgb = mix(color.rgb, vec3(1.0), w * 0.65 * fade);
         }
     }
 

@@ -540,3 +540,33 @@ func TestShockwavesAreActiveWhileARingGoesOut(t *testing.T) {
 	waves.age(shockwaveMs)
 	assert.False(t, waves.Active())
 }
+
+func TestTheAirPastAHoleGoesOutAndFadesToNothing(t *testing.T) {
+	const width = pastHoleReach + 4
+	grid := newFlowGrid(width, 1)
+
+	// Force toward the hole, at column 1, on the tile that has it; the hole is on its east side
+	force := func(p math.Vector) math.Vector {
+		if maps.TileAt(p) == (maps.Tile{Row: 0, Col: 1}) {
+			return math.Vector{X: 2}
+		}
+
+		return math.Vector{}
+	}
+
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 1}, Side: maps.EastSide}})
+
+	// It goes the way of the force, from the high pressure through the hole, and never back
+	previous := grid.values[1*2]
+	assert.Equal(t, float32(2), previous)
+	for col := 2; col <= 1+pastHoleReach; col++ {
+		x := grid.values[col*2]
+		assert.Greater(t, x, float32(0), "column %d goes out", col)
+		assert.Less(t, x, previous, "column %d is fainter than the one before", col)
+		previous = x
+	}
+
+	// and the tile after the last is still, so that it ends in nothing
+	assert.Zero(t, grid.values[(2+pastHoleReach)*2])
+	assert.Less(t, previous, 2*pastHoleShare/pastHoleReach+0.0001)
+}
