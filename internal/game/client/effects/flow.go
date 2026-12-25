@@ -2,7 +2,6 @@ package effects
 
 import (
 	"github.com/efritz/lunar-fever/internal/common/math"
-	"github.com/efritz/lunar-fever/internal/engine/window/rendering"
 	"github.com/efritz/lunar-fever/internal/game/maps"
 	"github.com/efritz/lunar-fever/internal/game/world/air"
 )
@@ -23,7 +22,7 @@ const pastHoleReach = 7
 const windDecaySec = float32(1)
 
 // flowGrid is the way the air goes on each tile of the map, as the force that a burst puts on
-// a body there: two numbers a tile, in rows from the top. It is what the wind is drawn from.
+// a body there: two numbers a tile, in rows from the top. It is what the gusts are carried by.
 //
 // It is rebuilt on every frame that a burst is under way, at full strength with no lag. When
 // the last burst ends the grid it had is eased to zero over windDecaySec, and then not touched
@@ -110,43 +109,14 @@ func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst
 	return true
 }
 
-// FlowField is the grid of the way the air goes, as a texture that the composite shader reads.
-type FlowField struct {
-	grid    *flowGrid
-	texture *rendering.FloatTexture
-}
-
-// NewFlowField returns the field of a map of the given size in tiles. It needs a window.
-func NewFlowField(width, height int) *FlowField {
-	return &FlowField{grid: newFlowGrid(width, height), texture: rendering.NewFloatTexture(width, height)}
-}
-
-// Update sends the texture the way the air goes now, where that has changed.
-func (f *FlowField) Update(force func(math.Vector) math.Vector, bursts []*air.Burst, elapsedMs int64) error {
-	if !f.grid.fill(force, bursts, elapsedMs) {
-		return nil
+// at returns the way the air goes at a point, and false if the point is off the map.
+func (g *flowGrid) at(p math.Vector) (math.Vector, bool) {
+	tile := maps.TileAt(p)
+	if tile.Row < 0 || tile.Row >= g.height || tile.Col < 0 || tile.Col >= g.width {
+		return math.Vector{}, false
 	}
 
-	return f.texture.Update(f.grid.values)
-}
-
-// Quiet returns true if the field holds nothing but zero, so that the wind moves no part of the
-// picture.
-func (f *FlowField) Quiet() bool {
-	return !f.grid.set
-}
-
-// Texture is what the shader reads, with a vertical coordinate that grows down the map.
-func (f *FlowField) Texture() rendering.Texture {
-	return f.texture.Texture()
-}
-
-// Size is the size of the map that the field covers, in units of the world.
-func (f *FlowField) Size() math.Vector {
-	return maps.TileOrigin(f.grid.height, f.grid.width)
-}
-
-// Delete frees the texture.
-func (f *FlowField) Delete() {
-	f.texture.Delete()
+	i := (tile.Row*g.width + tile.Col) * 2
+	flow := math.Vector{X: g.values[i], Y: g.values[i+1]}
+	return flow, flow.Len() > 0.0001
 }

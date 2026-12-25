@@ -98,28 +98,14 @@ func (s *scene) fillDistortion(target *rendering.Target, displacement math.Vecto
 	s.targets.Pop()
 }
 
-// composeWith draws the composite of a scene and a distortion, with no wind, at a zoom.
+// composeWith draws the composite of a scene and a distortion, at a zoom.
 func (s *scene) composeWith(scene, distortion *rendering.Target, zoom float32) {
 	s.compose(compositeInputs{scene: scene.Texture(), distortion: distortion.Texture(), zoom: zoom})
 }
 
 // compose draws the composite of the window, looking at the part of the world that starts at
-// its top left corner, over a map the size of the window unless the inputs say otherwise.
+// its top left corner.
 func (s *scene) compose(in compositeInputs) {
-	if in.flow.ID == 0 {
-		empty := rendering.NewFloatTexture(1, 1)
-		defer empty.Delete()
-		in.flow = empty.Texture()
-	}
-
-	if in.mapSize == (math.Vector{}) {
-		in.mapSize = math.Vector{X: size, Y: size}
-	}
-
-	if in.view == (math.Rect{}) {
-		in.view = math.Rect{Max: math.Vector{X: size, Y: size}}
-	}
-
 	in.screen = math.Vector{X: size, Y: size}
 	drawComposite(s.batch, s.composite, in)
 }
@@ -333,136 +319,6 @@ func TestAChargeGivesOneRingWhereItLayAndNotAnotherForTheWallItBreaches(t *testi
 	assert.Len(t, waves.waves, 2)
 }
 
-// stripes draws a picture of red and blue columns, two pixels wide, into a target, so that
-// any movement of it shows.
-func (s *scene) drawStripes(target *rendering.Target) {
-	s.targets.Push(target)
-	rendering.Clear(rendering.Color{})
-	s.batch.Begin()
-	for x := 0; x < size; x += 2 {
-		color := red
-		if x%4 == 2 {
-			color = blue
-		}
-		s.batch.FillRect(float32(x), 0, 2, size, color)
-	}
-	s.batch.End()
-	s.targets.Pop()
-}
-
-// flowOf returns a field of 8 by 8 tiles over a map the size of the window, which has the
-// given flow on the tiles from column and row 2 to 5, and none elsewhere.
-func flowOf(t *testing.T, flow math.Vector) *rendering.FloatTexture {
-	field := rendering.NewFloatTexture(8, 8)
-	values := make([]float32, 8*8*2)
-	for row := 2; row <= 5; row++ {
-		for col := 2; col <= 5; col++ {
-			values[(row*8+col)*2], values[(row*8+col)*2+1] = flow.X, flow.Y
-		}
-	}
-
-	assert.NoError(t, field.Update(values))
-	return field
-}
-
-func TestWindMovesThePictureWhereTheAirGoesAndNowhereElse(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-		s.targets.Push(distortion)
-		rendering.Clear(rendering.Color{})
-		s.targets.Pop()
-
-		s.composeWith(picture, distortion, 1)
-		still := rendering.ReadPixels(size, size)
-
-		flow := flowOf(t, math.Vector{X: 2})
-		defer flow.Delete()
-
-		rendering.Clear(rendering.Color{})
-		s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), flow: flow.Texture(), zoom: 1, timeSec: 0.3})
-		windy := rendering.ReadPixels(size, size)
-
-		differs := func(x0, y0, x1, y1 int) int {
-			n := 0
-			for y := y0; y < y1; y++ {
-				for x := x0; x < x1; x++ {
-					i := still.PixOffset(x, y)
-					if string(still.Pix[i:i+4]) != string(windy.Pix[i:i+4]) {
-						n++
-					}
-				}
-			}
-
-			return n
-		}
-
-		// The air goes on tiles of 8 units from 16 to 48. A pixel shows what is at most 9 units
-		// from it, and the field is blended from the tiles round it, so the picture is moved
-		// from 6 to 58 and nowhere near the edge.
-		assert.Greater(t, differs(16, 16, 48, 48), 200, "the picture is moved where the air goes")
-		assert.Zero(t, differs(0, 0, size, 5), "and not above it")
-		assert.Zero(t, differs(0, size-5, size, size), "or below")
-		assert.Zero(t, differs(0, 0, 5, size), "or to the left")
-		assert.Zero(t, differs(size-5, 0, size, size), "or to the right")
-	})
-}
-
-func TestWindGoesOnInTime(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-
-		flow := flowOf(t, math.Vector{X: 2})
-		defer flow.Delete()
-
-		at := func(timeSec float32) []uint8 {
-			rendering.Clear(rendering.Color{})
-			s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), flow: flow.Texture(), zoom: 1, timeSec: timeSec})
-			return rendering.ReadPixels(size, size).Pix
-		}
-
-		assert.Equal(t, at(0.3), at(0.3), "the same time is the same picture")
-		assert.NotEqual(t, at(0.3), at(0.6), "and a later time is not")
-	})
-}
-
-func TestWindNeedsAirToGo(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-
-		still := func(timeSec float32) []uint8 {
-			rendering.Clear(rendering.Color{})
-			s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), zoom: 1, timeSec: timeSec})
-			return rendering.ReadPixels(size, size).Pix
-		}
-
-		// An empty field, whenever it is: the scene to the byte
-		s.targets.Push(distortion)
-		rendering.Clear(rendering.Color{})
-		s.targets.Pop()
-
-		s.batch.Begin()
-		s.batch.SetBlendMode(rendering.BlendOpaque)
-		s.batch.DrawFullscreen(picture.Texture())
-		s.batch.End()
-		direct := rendering.ReadPixels(size, size).Pix
-
-		assert.Equal(t, direct, still(0))
-		assert.Equal(t, direct, still(12.34))
-	})
-}
-
 func TestTheFlowGridIsTheForceOnEachTileAndIsZeroedOnceWhenTheBurstsEnd(t *testing.T) {
 	grid := newFlowGrid(3, 2)
 
@@ -515,19 +371,6 @@ func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
 	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 0}, Side: maps.EastSide}}, 16)
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2])
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2+1])
-}
-
-func TestTheFlowFieldIsQuietUntilABurstWritesToItAndOnceTheEndIsDrawn(t *testing.T) {
-	field := &FlowField{grid: newFlowGrid(3, 2)}
-	force := func(math.Vector) math.Vector { return math.Vector{X: 1} }
-	assert.True(t, field.Quiet())
-
-	field.grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}, 16)
-	assert.False(t, field.Quiet())
-
-	// The frame after the last burst is drawn with the field it still holds, which it zeroes
-	field.grid.fill(force, nil, 2000)
-	assert.True(t, field.Quiet())
 }
 
 func TestShockwavesAreActiveWhileARingGoesOut(t *testing.T) {

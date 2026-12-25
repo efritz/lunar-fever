@@ -435,7 +435,7 @@ is never filled again, [above](#decompression)). **A body in a space suit with t
 ## Seeing it
 
 With or without the overlay, the air is seen going: a breach sends a ring through the picture
-of the base, and while a burst is under way streaks of wind run along the way the air goes
+of the base, and while a burst is under way gusts of white flecks are carried along the way the air goes
 toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
 what the wind is made from, and the scenario for it is a breach in the game. Dust is what a charge or a
 destroyed wall leaves, and hangs thinner as the room's pressure falls, and is gone when it is empty.
