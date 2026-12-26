@@ -135,7 +135,7 @@ The things, what makes each, and the components each carries are a table in
 - **A burst of air carries an object, faster and further than a scientist.** It feels a
   quarter of the force a scientist does (`objectBurstShare`), being small, and has a
   seventh of the mass, and nothing in it braces: one in a room that opens to the outside
-  reaches two or three times walking speed and leaves by the hole. It goes round corners
+  is flung at several times walking speed and, if it is near the hole, leaves by it; the blast is over in a second or so, so one far from the hole comes to rest where the throw ends. It goes round corners
   with the flow as bodies do ([rooms.md](./rooms.md#decompression)), and does not pass
   through a wall at any update rate, which the limit on a step holds
   ([engine.md](./engine.md)).
@@ -562,7 +562,7 @@ in the bays of the garage ([the default level](#the-default-level)).
   world reads them through `World.Tuning` as it runs. A third, `Rover`, is how the rover
   handles ([the rover](#the-rover)), and a fourth, `Air` (`air.Tuning`), is
   the numbers of the air ([rooms.md](./rooms.md#decompression)): how fast a sealed room
-  refills, how fast air evens out through a door and a hole, the force and reach of a burst, and
+  refills, how fast air evens out through a door and a hole, the force, spike, decay time, and reach of a burst, and
   what a chamber of an air lock reads and does (`match_margin`, `steady_per_second`, `cycle_ms`);
   `air.New` is given a pointer to it, and a burst keeps one. How an npc moves is six more:
   `Steering`, `Avoidance`, `Patience`, `Lanes`, `StepAside`, and `Destinations`

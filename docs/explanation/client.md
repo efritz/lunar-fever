@@ -44,7 +44,7 @@ manager, and a render manager, and is the only place the systems of the game are
     (no burst, and a flow field that holds nothing, `FlowField.Quiet`) is the systems of the
     scene drawn over the window and nothing else: no scene target, no distortion buffer, and
     no pass. That is every frame of a base that nothing has breached. The frame after the
-    last burst ends is still the full pass, which writes the zeroed field.
+    last burst ends is still the full pass, as are those of the second after it in which the wind dies away.
   - **The overlay** (layers 6 to 10) is drawn through the camera onto the window over that
     picture, so nothing that moves the scene reaches the prompts, labels, bars, and the
     radial menu.
@@ -97,22 +97,30 @@ world, after it is drawn.
   it gets there, and moves what is under it by up to 18 units. It begins on the
   `ChargeDetonated` or `WallBreached` event and counts its age in the time of the frame. A
   breach within a tile of a ring that has only just begun is the charge's, and gives no second.
-- **The air goes in the picture as wind** (`FlowField`, and `wind` in
-  `shaders/composite.frag.glsl`), with the debug overlay or without. The force that a burst
-  puts on a body at the middle of each tile of the map (`World.PressureForce`) is sent to the
-  shader as a texture of two floats a tile (`flowGrid`), and the shader moves the picture
-  of the world by streaks that are long along the way the air goes and short across it, which
-  go along it faster where it blows harder. It is rebuilt on each frame that a burst is
-  under way, zeroed once when the last ends, and costs nothing in a base that nothing has
-  breached. The tile across the hole of a burst is not one that it empties, but the air goes
-  out through it, so it is given 0.6 of the force at the hole (`pastHoleShare`) and the wind
-  carries on through a doorway.
-- The streaks are a flow map: noise taken from further back along the flow as time goes on,
-  begun again each cycle, with two layers half a cycle apart faded into each other so that
-  the beginning again is not seen. The numbers in `wind` and `streaks` (a cell of 70 units
-  along and 11 across, 9 units of movement at the most, 0.9 to 2.5 cycles a second) were
-  chosen by looking at a hull breach in the game, and are the place to start when the wind
-  should be softer or louder.
+- **The air goes in the picture as gusts of flecks** (`Gusts`, a system of the scene in
+  layer 4, and `flowGrid`), with the debug overlay or without. Nothing is drawn of the air
+  itself, so that only the flow is implied. The force that a burst puts on a body at the middle of
+  each tile of the map (`World.PressureForce`) is worked out into a grid of two floats a tile,
+  and while a burst is under way a gust begins every tenth of a second or so (`gustIntervalSec`),
+  **more often and with faster flecks while the blast is strong**: the interval is divided by
+  `gustRate`, the greatest force on the grid (`flowGrid.peak`) over `gustFullForce` (2), from a
+  quarter to three, and the speed of the air is the square root of the force over the same,
+  up to 1.5 times 650. The blast of a burst begins at 8 and is nearly gone in a second
+  ([rooms.md](./rooms.md#decompression)), so the gusts come thick and fast and then thin out
+  and stop (no gust begins where the force is under `gustFlowMin`) as the force falls, while the
+  flecks already there are carried on for their life:
+  8 to 16 light white flecks in a cloud on a tile picked at random where the force is at least
+  `gustFlowMin`. Each fleck is carried by the grid under it, coming to the speed of the air
+  (up to 650 units a second, and in a blast up to a half more) and going on, slowing, if it leaves it, drawn as a short line
+  stretched along its way (`gustStretchSec`), fading in and out over its life of about 0.9 second,
+  which carries it well past the hole. They use a random source of their own and are made from the
+  pressure without changing it.
+- The grid is rebuilt on each frame that a burst is under way, and when the last ends (a door shut,
+  a hole sealed) it is eased to zero in a straight line over `windDecaySec` (1 second): no new gust
+  begins, and the flecks there are fade with it. The tiles past the hole of a burst are not ones
+  that it empties, but the air goes out through them, so the seven after the hole
+  (`pastHoleReach`) are given 0.6 of the force at the hole, falling in a line to nothing
+  (`pastHoleShare`). A base that nothing has breached costs nothing.
 - **The dust is a drawing of the world's motes** (`Dust`, a system of the scene in layer 4).
   What the motes are, where they come from, how the air carries them, how a wall holds them,
   and how a body that walks stirs them is the world's ([world.md](./world.md#motes),

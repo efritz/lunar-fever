@@ -36,7 +36,7 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	require.True(t, ok)
 
 	lines := strings.Split(reply, "\n")
-	assert.Len(t, lines, 155, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of the blast of a charge, of how an npc moves, of the rover door, of the suit, of suspicion, of strangeness, of routines, of the robots, and of the answer to an alarm")
+	assert.Len(t, lines, 157, "every number of the motes, of the body, of the rover, of the air, of the fixtures, of the blast of a charge, of how an npc moves, of the rover door, of the suit, of suspicion, of strangeness, of routines, of the robots, and of the answer to an alarm")
 
 	// The numbers from the end of those of how an npc moves are counted back from the end of the robots'
 	end := len(lines) - 5
@@ -46,13 +46,13 @@ func TestTuningGetListsEveryNumberInOrder(t *testing.T) {
 	assert.Equal(t, "rover.straighten_rate = 3", lines[36])
 	assert.Equal(t, "rover.load_reach = 40", lines[38])
 	assert.Equal(t, "air.refill_per_second = 0.05", lines[39])
-	assert.Equal(t, "air.min_burst_strength = 0.02", lines[45])
-	assert.Equal(t, "air.cycle_ms = 4000", lines[48])
-	assert.Equal(t, "fixtures.locker_capacity = 8", lines[49])
-	assert.Equal(t, "fixtures.rack_capacity = 4", lines[50])
-	assert.Equal(t, "charge.blast_radius = 160", lines[51])
-	assert.Equal(t, "charge.chain_fuse_ms = 150", lines[55])
-	assert.Equal(t, "steering.desired_speed = 0.15", lines[56])
+	assert.Equal(t, "air.min_burst_strength = 0.02", lines[47])
+	assert.Equal(t, "air.cycle_ms = 4000", lines[50])
+	assert.Equal(t, "fixtures.locker_capacity = 8", lines[51])
+	assert.Equal(t, "fixtures.rack_capacity = 4", lines[52])
+	assert.Equal(t, "charge.blast_radius = 160", lines[53])
+	assert.Equal(t, "charge.chain_fuse_ms = 150", lines[57])
+	assert.Equal(t, "steering.desired_speed = 0.15", lines[58])
 	assert.Equal(t, "destinations.walk_cost = 0.2", lines[end-45])
 	assert.Equal(t, "rover_door.closing_ms = 1000", lines[end-43])
 	assert.Equal(t, "suit.oxygen_ms = 120000", lines[end-42])

@@ -317,6 +317,19 @@ of the bursts to the bodies of the world.
   over the last tile, since the hole is in a wall and a line to it at a slant has a side on
   the far side of the wall. A line along the hull at under about ten degrees to it is not in
   sight of a hole in it from far along, and the air bends a few degrees at the tile before.
+- **The force is a blast: a spike when a burst begins, and gone in a moment.** The force on
+  a body is the force below times `Burst.Blast`, which is `BurstSpike` (`air.burst_spike`, 4)
+  when the burst begins and falls exponentially with the age of the burst (`Burst.AgeMs`,
+  which `Air.Vent` counts), to a third in `BurstDecayMs` (`air.burst_decay_ms`, 400) and
+  under a twentieth in three times that. So bodies are flung in the first second and then
+  settle, and nothing is dragged across a room for as long as the air takes to leave. **The
+  pressure is not changed by it**: the air still leaves at `VentMsPerTile`, the strength of
+  the burst still follows the pressure, and the burst lasts until that is under
+  `MinBurstStrength`; only the force that it puts on a body is shaped by its age. It is on
+  every burst, a door's as well as a hole's, and one that is started again (a door burst
+  after a breach elsewhere) has its spike again. For a hole at the hull of a full room the
+  force at the hole is 8 at the start, 3.6 after 250 ms, 0.33 after a second, and 0.001
+  after three, where it was 2, 1.7, 1.0, and 0.27 and fell with the pressure of the room.
 - The force is strongest at the hole and is down to a half `BurstFalloffTiles` (`air.burst_falloff_tiles`, 4) tiles of
   the way from it, a third at twice that, and so on: `1 / (1 + tiles / BurstFalloffTiles)`,
   where the tiles are the length of the way and not the number of steps, so it is stronger
@@ -326,8 +339,9 @@ of the bursts to the bodies of the world.
   mesh in a millisecond or more besides. It is done when a burst begins and when a breach or
   a seal changes the rooms, and not on the updates that an open door passes air on: the
   bursts that are under way keep the way that they have.
-  At the hole of a sealed room it is `BurstForce` (`air.burst_force`, 2), which gives a scientist that is braking
-  about its walking speed. A body on the tile at the hole is drawn to the middle of it, and
+  At the hole of a sealed room, once the spike is over, it is `BurstForce` (`air.burst_force`, 2) times the
+  pressure, which gives a scientist that is braking about its walking speed, and at the start
+  `BurstSpike` times that. A body on the tile at the hole is drawn to the middle of it, and
   one that is through the hull is pushed on half a tile (`burstClearance`), more than a
   scientist's radius so that it is out of the way of the next. The push stops there and the
   body coasts on, so what is left of the outside tile is the margin it stops in: no body of
@@ -435,8 +449,9 @@ is never filled again, [above](#decompression)). **A body in a space suit with t
 ## Seeing it
 
 With or without the overlay, the air is seen going: a breach sends a ring through the picture
-of the base, and while a burst is under way streaks of wind run along the way the air goes
-toward the hole or the open door ([client.md](./client.md#effects)). The overlay below shows
+of the base, and while a burst is under way gusts of white flecks are carried along the way the air goes
+toward the hole or the open door ([client.md](./client.md#effects)), thick and fast in the
+blast at the start and thinning out with it. The overlay below shows
 what the wind is made from, and the scenario for it is a breach in the game. Dust is what a charge or a
 destroyed wall leaves, and hangs thinner as the room's pressure falls, and is gone when it is empty.
 

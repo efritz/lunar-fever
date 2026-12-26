@@ -98,28 +98,14 @@ func (s *scene) fillDistortion(target *rendering.Target, displacement math.Vecto
 	s.targets.Pop()
 }
 
-// composeWith draws the composite of a scene and a distortion, with no wind, at a zoom.
+// composeWith draws the composite of a scene and a distortion, at a zoom.
 func (s *scene) composeWith(scene, distortion *rendering.Target, zoom float32) {
 	s.compose(compositeInputs{scene: scene.Texture(), distortion: distortion.Texture(), zoom: zoom})
 }
 
 // compose draws the composite of the window, looking at the part of the world that starts at
-// its top left corner, over a map the size of the window unless the inputs say otherwise.
+// its top left corner.
 func (s *scene) compose(in compositeInputs) {
-	if in.flow.ID == 0 {
-		empty := rendering.NewFloatTexture(1, 1)
-		defer empty.Delete()
-		in.flow = empty.Texture()
-	}
-
-	if in.mapSize == (math.Vector{}) {
-		in.mapSize = math.Vector{X: size, Y: size}
-	}
-
-	if in.view == (math.Rect{}) {
-		in.view = math.Rect{Max: math.Vector{X: size, Y: size}}
-	}
-
 	in.screen = math.Vector{X: size, Y: size}
 	drawComposite(s.batch, s.composite, in)
 }
@@ -333,136 +319,6 @@ func TestAChargeGivesOneRingWhereItLayAndNotAnotherForTheWallItBreaches(t *testi
 	assert.Len(t, waves.waves, 2)
 }
 
-// stripes draws a picture of red and blue columns, two pixels wide, into a target, so that
-// any movement of it shows.
-func (s *scene) drawStripes(target *rendering.Target) {
-	s.targets.Push(target)
-	rendering.Clear(rendering.Color{})
-	s.batch.Begin()
-	for x := 0; x < size; x += 2 {
-		color := red
-		if x%4 == 2 {
-			color = blue
-		}
-		s.batch.FillRect(float32(x), 0, 2, size, color)
-	}
-	s.batch.End()
-	s.targets.Pop()
-}
-
-// flowOf returns a field of 8 by 8 tiles over a map the size of the window, which has the
-// given flow on the tiles from column and row 2 to 5, and none elsewhere.
-func flowOf(t *testing.T, flow math.Vector) *rendering.FloatTexture {
-	field := rendering.NewFloatTexture(8, 8)
-	values := make([]float32, 8*8*2)
-	for row := 2; row <= 5; row++ {
-		for col := 2; col <= 5; col++ {
-			values[(row*8+col)*2], values[(row*8+col)*2+1] = flow.X, flow.Y
-		}
-	}
-
-	assert.NoError(t, field.Update(values))
-	return field
-}
-
-func TestWindMovesThePictureWhereTheAirGoesAndNowhereElse(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-		s.targets.Push(distortion)
-		rendering.Clear(rendering.Color{})
-		s.targets.Pop()
-
-		s.composeWith(picture, distortion, 1)
-		still := rendering.ReadPixels(size, size)
-
-		flow := flowOf(t, math.Vector{X: 2})
-		defer flow.Delete()
-
-		rendering.Clear(rendering.Color{})
-		s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), flow: flow.Texture(), zoom: 1, timeSec: 0.3})
-		windy := rendering.ReadPixels(size, size)
-
-		differs := func(x0, y0, x1, y1 int) int {
-			n := 0
-			for y := y0; y < y1; y++ {
-				for x := x0; x < x1; x++ {
-					i := still.PixOffset(x, y)
-					if string(still.Pix[i:i+4]) != string(windy.Pix[i:i+4]) {
-						n++
-					}
-				}
-			}
-
-			return n
-		}
-
-		// The air goes on tiles of 8 units from 16 to 48. A pixel shows what is at most 9 units
-		// from it, and the field is blended from the tiles round it, so the picture is moved
-		// from 6 to 58 and nowhere near the edge.
-		assert.Greater(t, differs(16, 16, 48, 48), 200, "the picture is moved where the air goes")
-		assert.Zero(t, differs(0, 0, size, 5), "and not above it")
-		assert.Zero(t, differs(0, size-5, size, size), "or below")
-		assert.Zero(t, differs(0, 0, 5, size), "or to the left")
-		assert.Zero(t, differs(size-5, 0, size, size), "or to the right")
-	})
-}
-
-func TestWindGoesOnInTime(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-
-		flow := flowOf(t, math.Vector{X: 2})
-		defer flow.Delete()
-
-		at := func(timeSec float32) []uint8 {
-			rendering.Clear(rendering.Color{})
-			s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), flow: flow.Texture(), zoom: 1, timeSec: timeSec})
-			return rendering.ReadPixels(size, size).Pix
-		}
-
-		assert.Equal(t, at(0.3), at(0.3), "the same time is the same picture")
-		assert.NotEqual(t, at(0.3), at(0.6), "and a later time is not")
-	})
-}
-
-func TestWindNeedsAirToGo(t *testing.T) {
-	withGL(t, func(s *scene) {
-		picture := s.newTarget(1, rendering.TargetRGBA8)
-		defer picture.Delete()
-		distortion := s.newTarget(2, rendering.TargetRGBA16F)
-		defer distortion.Delete()
-		s.drawStripes(picture)
-
-		still := func(timeSec float32) []uint8 {
-			rendering.Clear(rendering.Color{})
-			s.compose(compositeInputs{scene: picture.Texture(), distortion: distortion.Texture(), zoom: 1, timeSec: timeSec})
-			return rendering.ReadPixels(size, size).Pix
-		}
-
-		// An empty field, whenever it is: the scene to the byte
-		s.targets.Push(distortion)
-		rendering.Clear(rendering.Color{})
-		s.targets.Pop()
-
-		s.batch.Begin()
-		s.batch.SetBlendMode(rendering.BlendOpaque)
-		s.batch.DrawFullscreen(picture.Texture())
-		s.batch.End()
-		direct := rendering.ReadPixels(size, size).Pix
-
-		assert.Equal(t, direct, still(0))
-		assert.Equal(t, direct, still(12.34))
-	})
-}
-
 func TestTheFlowGridIsTheForceOnEachTileAndIsZeroedOnceWhenTheBurstsEnd(t *testing.T) {
 	grid := newFlowGrid(3, 2)
 
@@ -475,18 +331,18 @@ func TestTheFlowGridIsTheForceOnEachTileAndIsZeroedOnceWhenTheBurstsEnd(t *testi
 		return math.Vector{}
 	}
 
-	assert.False(t, grid.fill(force, nil), "nothing to say of a base nothing has breached")
+	assert.False(t, grid.fill(force, nil, 16), "nothing to say of a base nothing has breached")
 
 	bursts := []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}
-	assert.True(t, grid.fill(force, bursts))
+	assert.True(t, grid.fill(force, bursts, 16))
 	assert.InDeltaSlice(t, []float32{
 		0, -1.5 * pastHoleShare, 0, 0, 0, 0, // row 0: the tile across the hole, above the tile it leaves
 		1.5, 0, 0, 0, 0, 0, // row 1: the force, on the tile that is emptied
 	}, grid.values, 0.0001)
 
-	assert.True(t, grid.fill(force, nil), "the end of the bursts is said once")
+	assert.True(t, grid.fill(force, nil, 2000), "the end of the bursts is said once")
 	assert.Equal(t, make([]float32, 12), grid.values)
-	assert.False(t, grid.fill(force, nil))
+	assert.False(t, grid.fill(force, nil, 16))
 }
 
 func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
@@ -501,33 +357,20 @@ func TestTheTileAcrossAHoleGetsAShareOfTheForceAtIt(t *testing.T) {
 	}
 
 	// The air leaves the tile at row 1, column 1 through its east side, to column 2
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.EastSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.EastSide}}, 16)
 	across := (1*3 + 2) * 2
 	assert.InDelta(t, 2*pastHoleShare, grid.values[across], 0.0001)
 	assert.Zero(t, grid.values[across+1])
 
 	// Out of the map there is nothing to show it on
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.SouthSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 1}, Side: maps.SouthSide}}, 16)
 	assert.Equal(t, 2.0, float64(grid.values[(1*3+1)*2]), "and nothing is written past the end")
 
 	// A tile that has force of its own is left as it is
 	force = func(p math.Vector) math.Vector { return math.Vector{X: 1, Y: 1} }
-	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 0}, Side: maps.EastSide}})
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 0}, Side: maps.EastSide}}, 16)
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2])
 	assert.Equal(t, float32(1), grid.values[(0*3+1)*2+1])
-}
-
-func TestTheFlowFieldIsQuietUntilABurstWritesToItAndOnceTheEndIsDrawn(t *testing.T) {
-	field := &FlowField{grid: newFlowGrid(3, 2)}
-	force := func(math.Vector) math.Vector { return math.Vector{X: 1} }
-	assert.True(t, field.Quiet())
-
-	field.grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}})
-	assert.False(t, field.Quiet())
-
-	// The frame after the last burst is drawn with the field it still holds, which it zeroes
-	field.grid.fill(force, nil)
-	assert.True(t, field.Quiet())
 }
 
 func TestShockwavesAreActiveWhileARingGoesOut(t *testing.T) {
@@ -539,4 +382,69 @@ func TestShockwavesAreActiveWhileARingGoesOut(t *testing.T) {
 
 	waves.age(shockwaveMs)
 	assert.False(t, waves.Active())
+}
+
+func TestTheAirPastAHoleGoesOutAndFadesToNothing(t *testing.T) {
+	const width = pastHoleReach + 4
+	grid := newFlowGrid(width, 1)
+
+	// Force toward the hole, at column 1, on the tile that has it; the hole is on its east side
+	force := func(p math.Vector) math.Vector {
+		if maps.TileAt(p) == (maps.Tile{Row: 0, Col: 1}) {
+			return math.Vector{X: 2}
+		}
+
+		return math.Vector{}
+	}
+
+	grid.fill(force, []*air.Burst{{Tile: maps.Tile{Row: 0, Col: 1}, Side: maps.EastSide}}, 16)
+
+	// It goes the way of the force, from the high pressure through the hole, and never back
+	previous := grid.values[1*2]
+	assert.Equal(t, float32(2), previous)
+	for col := 2; col <= 1+pastHoleReach; col++ {
+		x := grid.values[col*2]
+		assert.Greater(t, x, float32(0), "column %d goes out", col)
+		assert.Less(t, x, previous, "column %d is fainter than the one before", col)
+		previous = x
+	}
+
+	// and the tile after the last is still, so that it ends in nothing
+	assert.Zero(t, grid.values[(2+pastHoleReach)*2])
+	assert.Less(t, previous, 2*pastHoleShare/pastHoleReach+0.0001)
+}
+
+func TestTheWindEasesToNothingOverTheDecayWhenTheBurstsEnd(t *testing.T) {
+	grid := newFlowGrid(3, 2)
+	force := func(p math.Vector) math.Vector {
+		if maps.TileAt(p) == (maps.Tile{Row: 1, Col: 0}) {
+			return math.Vector{X: 2}
+		}
+
+		return math.Vector{}
+	}
+
+	// A burst that goes on is at full strength with no lag
+	bursts := []*air.Burst{{Tile: maps.Tile{Row: 1, Col: 0}, Side: maps.NorthSide}}
+	grid.fill(force, bursts, 16)
+	assert.InDelta(t, 2, grid.values[(1*3+0)*2], 0.0001)
+	grid.fill(force, bursts, 16)
+	assert.InDelta(t, 2, grid.values[(1*3+0)*2], 0.0001)
+
+	// The connection is cut: the wind falls in a straight line, and is nonzero until the end
+	const stepMs = 100
+	steps := int(windDecaySec * 1000 / stepMs)
+	previous := float32(2)
+	for i := 1; i < steps; i++ {
+		assert.True(t, grid.fill(force, nil, stepMs))
+		got := grid.values[(1*3+0)*2]
+		assert.Greater(t, got, float32(0), "step %d", i)
+		assert.Less(t, got, previous, "step %d", i)
+		assert.InDelta(t, 2*(1-float32(i)/float32(steps)), got, 0.001)
+		previous = got
+	}
+
+	assert.True(t, grid.fill(force, nil, stepMs))
+	assert.Equal(t, make([]float32, 12), grid.values)
+	assert.False(t, grid.fill(force, nil, stepMs))
 }

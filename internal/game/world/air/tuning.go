@@ -33,6 +33,18 @@ type Tuning struct {
 	// BurstFalloffTiles is how many tiles from the hole the force is down to a half.
 	BurstFalloffTiles float32
 
+	// BurstSpike is how many times BurstForce the force of a burst is when it begins: the
+	// blast that flings what is near the hole. It falls from there, in a curve that is
+	// exponential, to a third of itself in BurstDecayMs and to nothing soon after, however
+	// much air is still to go, so that bodies are thrown at the start and not dragged on
+	// for as long as the room takes to empty.
+	BurstSpike float32
+
+	// BurstDecayMs is how long the force of a burst takes to fall to about a third (1/e) of
+	// what it was, in milliseconds. It sets how long the blast is, and not how long the air
+	// takes to leave, which is VentMsPerTile.
+	BurstDecayMs float32
+
 	// MinBurstStrength is the difference in pressure below which a burst is over.
 	MinBurstStrength float32
 
@@ -60,6 +72,8 @@ func DefaultTuning() Tuning {
 		VentMsPerTile:     60,
 		BurstForce:        2.0,
 		BurstFalloffTiles: 4,
+		BurstSpike:        4,
+		BurstDecayMs:      400,
 		MinBurstStrength:  0.02,
 		MatchMargin:       0.05,
 		SteadyPerSecond:   0.005,

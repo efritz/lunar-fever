@@ -28,11 +28,7 @@ type Composite struct {
 
 	scene      *rendering.Target
 	distortion *rendering.Target
-	flow       *FlowField
 	shader     *rendering.Shader
-
-	// timeSec is how long the game has been drawn for, from the time of the frames.
-	timeSec float32
 }
 
 func NewComposite(ctx *client.GameContext) *Composite {
@@ -44,9 +40,8 @@ func (c *Composite) Exit() {
 	if c.scene != nil {
 		c.scene.Delete()
 		c.distortion.Delete()
-		c.flow.Delete()
 		c.shader.Delete()
-		c.scene, c.distortion, c.flow, c.shader = nil, nil, nil, nil
+		c.scene, c.distortion, c.shader = nil, nil, nil
 	}
 }
 
@@ -55,7 +50,7 @@ func (c *Composite) Exit() {
 // are drawn with the camera's matrix, and the batch is left with the matrix of the window.
 //
 // A frame in which nothing moves the picture (calm is true: no effect is writing to the
-// distortion buffer, and there is no wind) is the scene drawn over the window itself, which is
+// distortion buffer) is the scene drawn over the window itself, which is
 // the picture the composite pass would copy to it unchanged, without the target, the buffer, or
 // the pass.
 func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager, calm bool) error {
@@ -65,9 +60,8 @@ func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager, c
 		}
 	}
 
-	if calm && c.flow.Quiet() && len(c.Bursts) == 0 {
+	if calm {
 		drawing := telemetry.Start("scene")
-		c.timeSec += float32(elapsedMs) / 1000
 		rendering.Clear(rendering.Black)
 		c.SpriteBatch.SetViewMatrix(c.Camera.ViewMatrix())
 		scene.Process(elapsedMs)
@@ -88,23 +82,12 @@ func (c *Composite) Render(elapsedMs int64, scene, distortion *system.Manager, c
 	compositing := telemetry.Start("composite")
 	defer compositing.End()
 
-	if err := c.flow.Update(c.PressureForce, c.Bursts); err != nil {
-		return fmt.Errorf("flow field: %w", err)
-	}
-
-	// The wind and what moves with it go on in the time of the frames, as the effects do
-	c.timeSec += float32(elapsedMs) / 1000
-
 	bounds := c.Camera.Bounds()
 	drawComposite(c.SpriteBatch, c.shader, compositeInputs{
 		scene:      c.scene.Texture(),
 		distortion: c.distortion.Texture(),
-		flow:       c.flow.Texture(),
 		screen:     math.Vector{X: c.Width, Y: c.Height},
 		zoom:       c.Width / bounds.Width(),
-		view:       bounds,
-		mapSize:    c.flow.Size(),
-		timeSec:    c.timeSec,
 	})
 
 	return nil
@@ -140,8 +123,6 @@ func (c *Composite) build() (err error) {
 	}
 	c.distortion.Texture().SetFilter(rendering.FilterLinear)
 
-	c.flow = NewFlowField(c.TileMap.Width(), c.TileMap.Height())
-
 	if c.shader, err = rendering.NewSpriteShader(compositeSource); err != nil {
 		return fmt.Errorf("composite shader: %w", err)
 	}
@@ -151,32 +132,23 @@ func (c *Composite) build() (err error) {
 
 // compositeInputs is what the composite pass draws from.
 type compositeInputs struct {
-	// scene is the picture of the world, distortion how far to move each part of it, and
-	// flow the way the air goes on each tile of a map that is mapSize across.
-	scene, distortion, flow rendering.Texture
-	mapSize                 math.Vector
+	// scene is the picture of the world, and distortion how far to move each part of it.
+	scene, distortion rendering.Texture
 
 	// screen is the size of the window in units, zoom how many of them a unit of the world
-	// is, and view the part of the world that the window shows.
-	screen  math.Vector
-	zoom    float32
-	view    math.Rect
-	timeSec float32
+	// is.
+	screen math.Vector
+	zoom   float32
 }
 
 // drawComposite draws the scene over the whole of what is drawn into, moved by the
-// distortion and the wind.
+// distortion.
 func drawComposite(batch *rendering.SpriteBatch, shader *rendering.Shader, in compositeInputs) {
 	shader.SetVec2("u_screen", in.screen)
 	shader.SetFloat("u_zoom", in.zoom)
-	shader.SetVec4("u_view", in.view.Min.X, in.view.Min.Y, in.view.Width(), in.view.Height())
-	shader.SetVec2("u_mapSize", in.mapSize)
-	shader.SetFloat("u_time", in.timeSec)
 
 	shader.SetInt("u_distortion", 1)
-	shader.SetInt("u_flow", 2)
 	rendering.BindTexture(1, in.distortion)
-	rendering.BindTexture(2, in.flow)
 
 	batch.Begin()
 	batch.SetBlendMode(rendering.BlendOpaque)

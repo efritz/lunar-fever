@@ -17,19 +17,20 @@ type forceArrowShape struct {
 }
 
 // flowArrow returns the shape of the arrow drawn on a tile that a burst empties. The force
-// at a hole with a sealed room behind it is two units, which this draws most of the way to
-// the edge of the tile. The arrow stays under half a tile so that it never reaches into the
+// at a hole with a sealed room behind it begins at eight units, the blast (BurstForce times
+// BurstSpike), which this draws most of the way to the edge of the tile, and falls away from
+// there in a moment. The arrow stays under half a tile so that it never reaches into the
 // next tile, however many bursts push the same way, and it is never so short that which way
 // it points is lost, since the way the air goes is what the arrows are there to show.
 func flowArrow() forceArrowShape {
-	return forceArrowShape{scale: 14, minLength: 6, maxLength: constants.TileSize/2 - 4}
+	return forceArrowShape{scale: 3.5, minLength: 6, maxLength: constants.TileSize/2 - 4}
 }
 
 // bodyForceArrow returns the shape of the line drawn from a body that a burst pushes. It is
 // longer for the same force than the arrow of a tile, so that it reaches out from under the
 // sprite of the body.
 func bodyForceArrow() forceArrowShape {
-	return forceArrowShape{scale: 32, minLength: 12, maxLength: 96}
+	return forceArrowShape{scale: 8, minLength: 12, maxLength: 96}
 }
 
 // along returns the line that a force is drawn as, from its start to its tip. It points the

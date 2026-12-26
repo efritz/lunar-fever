@@ -168,6 +168,8 @@ func (a *Air) venting(opening rooms.Opening) bool {
 func (a *Air) Vent(elapsedMs int64) {
 	live := a.Bursts[:0]
 	for _, burst := range a.Bursts {
+		burst.AgeMs += float32(elapsedMs)
+
 		// A burst through a door is Equalize's, and falls as the pressures do.
 		if burst.door {
 			live = append(live, burst)

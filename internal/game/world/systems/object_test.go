@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/engine/core/physics"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -57,6 +58,11 @@ func TestABurstCarriesObjectsOutThroughTheHole(t *testing.T) {
 				objects = append(objects, component)
 			}
 
+			starts := make([]math.Vector, len(objects))
+			for i, object := range objects {
+				starts[i] = object.Body.Position
+			}
+
 			require.True(t, world.Breach(ctx, 0, 1, maps.SouthEdge))
 
 			var fastestObject, fastestScientist float32
@@ -83,8 +89,15 @@ func TestABurstCarriesObjectsOutThroughTheHole(t *testing.T) {
 				}
 			}
 
+			// The blast is over in a second or two, so what is near the hole is flung out
+			// through it, and what is far from it is thrown all the same and left where it comes
+			// to rest, in the room or out of it, and not dragged on for as long as air is left.
 			for i, object := range objects {
-				assert.Equal(t, rooms.Outside, ctx.Rooms.AtPoint(object.Body.Position), "object %d was carried outside", i)
+				assert.Greater(t, object.Body.Position.Sub(starts[i]).Len(), float32(constants.TileSize/2), "object %d was thrown", i)
+				assert.Less(t, object.Body.LinearVelocity.Len(), float32(0.01), "object %d is at rest", i)
+			}
+			for _, i := range []int{0, 1} {
+				assert.Equal(t, rooms.Outside, ctx.Rooms.AtPoint(objects[i].Body.Position), "object %d, near the hole, was carried outside", i)
 			}
 			assert.Greater(t, fastestObject, 2*fastestScientist, "an object is carried faster than a scientist")
 		})
