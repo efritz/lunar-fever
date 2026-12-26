@@ -37,6 +37,11 @@ type flowGrid struct {
 	live     []float32
 	strength float32
 
+	// peak is the greatest force on any tile of the last frame that a burst was under way,
+	// which is how violent the burst is just then: it is high at the start of a burst and
+	// falls away with it.
+	peak float32
+
 	// set is true if values holds anything but zero.
 	set bool
 }
@@ -72,9 +77,11 @@ func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst
 		return true
 	}
 
+	var peak float32
 	for row := 0; row < g.height; row++ {
 		for col := 0; col < g.width; col++ {
 			f := force(maps.TileCenter(row, col))
+			peak = max(peak, f.X*f.X+f.Y*f.Y)
 			g.values[(row*g.width+col)*2] = f.X
 			g.values[(row*g.width+col)*2+1] = f.Y
 		}
@@ -103,6 +110,7 @@ func (g *flowGrid) fill(force func(math.Vector) math.Vector, bursts []*air.Burst
 		}
 	}
 
+	g.peak = math.Sqrt32(peak)
 	copy(g.live, g.values)
 	g.strength = 1
 	g.set = true

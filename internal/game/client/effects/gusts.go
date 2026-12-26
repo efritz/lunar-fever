@@ -44,6 +44,16 @@ const (
 	// gustsMost is the most flecks there are at once.
 	gustsMost = 600
 
+	// gustFullForce is the force on a body at which the wind is at its full for the rate and
+	// the speed of the gusts (the force of a burst that has no spike). The blast of a burst
+	// begins well over it, and the gusts go past full with it, to gustRateMost times as often
+	// and gustSpeedMost times as fast, and fall back as the blast does. gustRateLeast is how
+	// seldom they come in the tail of a burst that is nearly spent.
+	gustFullForce = float32(2)
+	gustRateMost  = float32(3)
+	gustRateLeast = float32(0.25)
+	gustSpeedMost = float32(1.5)
+
 	// gustFlowMin is the force on a tile, under which no gust begins, so that the faint air
 	// far from the hole does not.
 	gustFlowMin = float32(0.25)
@@ -145,14 +155,22 @@ func (s *Gusts) step(dt float32) {
 	s.untilGust -= dt
 	for s.untilGust <= 0 {
 		s.spawnGust()
-		s.untilGust += gustIntervalSec * (0.5 + s.random())
+		s.untilGust += gustIntervalSec * (0.5 + s.random()) / gustRate(s.grid.peak)
 	}
 }
 
-// flowStrength is how strong the wind is where the force on a body is flow, from zero to one:
-// the square root of the force over 2, so that faint air is still seen to go.
+// flowStrength is how strong the wind is where the force on a body is flow, from zero to
+// gustSpeedMost: the square root of the force over gustFullForce, so that faint air is still
+// seen to go, and past one for the force of a blast.
 func flowStrength(flow math.Vector) float32 {
-	return math.Sqrt32(min(1, flow.Len()/2))
+	return min(gustSpeedMost, math.Sqrt32(flow.Len()/gustFullForce))
+}
+
+// gustRate is how many times as often as usual gusts begin when the greatest force on a body
+// is peak: the force over gustFullForce, from gustRateLeast to gustRateMost, so that the gusts
+// come thick and fast in the blast at the start of a burst and thin out as it dies away.
+func gustRate(peak float32) float32 {
+	return min(gustRateMost, max(gustRateLeast, peak/gustFullForce))
 }
 
 // spawnGust begins a cloud of flecks on a tile, picked at random from those that the air goes

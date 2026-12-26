@@ -1,6 +1,7 @@
 package air
 
 import (
+	stdmath "math"
 	"testing"
 
 	"github.com/efritz/lunar-fever/internal/common/math"
@@ -45,7 +46,7 @@ func TestAFullRoomPushesWithTheWholeForceAtItsHole(t *testing.T) {
 
 	out := a.PressureForce(maps.TileCenter(1, 1))
 	assert.Zero(t, out.X)
-	assert.InDelta(t, -testTuning().BurstForce, out.Y, 0.001)
+	assert.InDelta(t, -testTuning().BurstForce*testTuning().BurstSpike, out.Y, 0.001, "the spike, in the first moment")
 	assert.True(t, a.Swept(maps.TileCenter(1, 1)))
 }
 
@@ -56,7 +57,7 @@ func TestAChangeToTheTuningIsSeenByTheAirAndItsBursts(t *testing.T) {
 	a := New(partition, numbers)
 	a.VentOpenings(partition, tileMap)
 	numbers.BurstForce = 4
-	assert.InDelta(t, -4, a.PressureForce(maps.TileCenter(1, 1)).Y, 0.001, "a burst under way")
+	assert.InDelta(t, -4*numbers.BurstSpike, a.PressureForce(maps.TileCenter(1, 1)).Y, 0.001, "a burst under way")
 
 	sealed := rooms.Build(maps.NewTestMap())
 	b := New(sealed, numbers)
@@ -336,4 +337,71 @@ func BenchmarkBurstFlow(b *testing.B) {
 	}
 
 	b.ReportMetric(float64(burst.tiles), "tiles")
+}
+
+// ventFor runs the air for a time in steps of 16 ms, as the game does.
+func ventFor(a *Air, ms int) {
+	for elapsed := 0; elapsed < ms; elapsed += 16 {
+		a.Vent(16)
+	}
+}
+
+func TestTheForceOfABurstIsAtItsGreatestWhenItBeginsAndFallsAwayFast(t *testing.T) {
+	tileMap, partition, _ := holedTestMap(t)
+	numbers := testTuning()
+
+	// The air is slow to leave, so that all that changes the force is its age
+	numbers.VentMsPerTile = 1_000_000
+
+	a := New(partition, numbers)
+	a.VentOpenings(partition, tileMap)
+	require.Len(t, a.Bursts, 1)
+
+	at := func() float32 { return -a.PressureForce(maps.TileCenter(1, 1)).Y }
+
+	start := at()
+	assert.InDelta(t, numbers.BurstForce*numbers.BurstSpike, start, 0.001, "the spike is the force at the hole times BurstSpike")
+	assert.Greater(t, numbers.BurstSpike, float32(1), "a spike is more than the force of a steady wind")
+
+	previous := start
+	for range 8 {
+		ventFor(a, int(numbers.BurstDecayMs)/4)
+		now := at()
+		assert.Less(t, now, previous, "it only falls")
+		previous = now
+	}
+
+	ventFor(a, 4*int(numbers.BurstDecayMs)) // 6 decay times in all
+	assert.Less(t, at(), start*0.01, "after a few decay times it is nearly nothing, though the air is not yet out")
+	assert.Len(t, a.Bursts, 1, "the burst goes on, since the air is still to leave")
+}
+
+func TestTheForceOfABurstFallsToAThirdInTheDecayTime(t *testing.T) {
+	numbers := testTuning()
+
+	assert.InDelta(t, numbers.BurstSpike, Blast(numbers, 0), 0.0001)
+	assert.InDelta(t, numbers.BurstSpike/stdmath.E, Blast(numbers, numbers.BurstDecayMs), 0.001)
+	assert.InDelta(t, numbers.BurstSpike*float32(stdmath.Exp(-3)), Blast(numbers, 3*numbers.BurstDecayMs), 0.001)
+
+	numbers.BurstSpike, numbers.BurstDecayMs = 10, 100
+	assert.InDelta(t, 10, Blast(numbers, 0), 0.0001, "a change to the tuning is seen at once")
+	assert.InDelta(t, 10/stdmath.E, Blast(numbers, 100), 0.001)
+
+	numbers.BurstDecayMs = 0
+	assert.Zero(t, Blast(numbers, 0), "a blast with no time is no blast, and does not divide by zero")
+}
+
+func TestTheAirStillLeavesAtItsOwnPaceWhileTheForceFallsAway(t *testing.T) {
+	tileMap, partition, room := holedTestMap(t)
+	numbers := testTuning()
+
+	a := New(partition, numbers)
+	a.VentOpenings(partition, tileMap)
+
+	// The room is as full as it was, and the burst has as much strength, a decay time on
+	ventFor(a, int(numbers.BurstDecayMs))
+	tiles := float32(a.Bursts[0].tiles)
+	want := float32(stdmath.Exp(-float64(numbers.BurstDecayMs) / float64(numbers.VentMsPerTile*tiles)))
+	assert.InDelta(t, want, a.RoomState(room).Pressure, 0.02, "the pressure falls by the room, and not by the blast")
+	assert.InDelta(t, a.RoomState(room).Pressure, a.Bursts[0].Strength, 0.0001)
 }

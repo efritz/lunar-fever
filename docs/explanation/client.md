@@ -100,10 +100,17 @@ world, after it is drawn.
   layer 4, and `flowGrid`), with the debug overlay or without. Nothing is drawn of the air
   itself, so that only the flow is implied. The force that a burst puts on a body at the middle of
   each tile of the map (`World.PressureForce`) is worked out into a grid of two floats a tile,
-  and while a burst is under way a gust begins every tenth of a second or so (`gustIntervalSec`):
+  and while a burst is under way a gust begins every tenth of a second or so (`gustIntervalSec`),
+  **more often and with faster flecks while the blast is strong**: the interval is divided by
+  `gustRate`, the greatest force on the grid (`flowGrid.peak`) over `gustFullForce` (2), from a
+  quarter to three, and the speed of the air is the square root of the force over the same,
+  up to 1.5 times 650. The blast of a burst begins at 8 and is nearly gone in a second
+  ([rooms.md](./rooms.md#decompression)), so the gusts come thick and fast and then thin out
+  and stop (no gust begins where the force is under `gustFlowMin`) as the force falls, while the
+  flecks already there are carried on for their life:
   8 to 16 light white flecks in a cloud on a tile picked at random where the force is at least
   `gustFlowMin`. Each fleck is carried by the grid under it, coming to the speed of the air
-  (up to 650 units a second) and going on, slowing, if it leaves it, drawn as a short line
+  (up to 650 units a second, and in a blast up to a half more) and going on, slowing, if it leaves it, drawn as a short line
   stretched along its way (`gustStretchSec`), fading in and out over its life of about 0.9 second,
   which carries it well past the hole. They use a random source of their own and are made from the
   pressure without changing it.

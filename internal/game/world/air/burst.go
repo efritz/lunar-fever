@@ -1,6 +1,8 @@
 package air
 
 import (
+	stdmath "math"
+
 	"github.com/efritz/lunar-fever/internal/common/math"
 	"github.com/efritz/lunar-fever/internal/constants"
 	"github.com/efritz/lunar-fever/internal/game/maps"
@@ -29,6 +31,11 @@ type Burst struct {
 	// Strength is the difference in pressure across the hole that is still to even out.
 	Strength float32
 
+	// AgeMs is how long the burst has been under way, in milliseconds. The force it puts on a
+	// body is greatest when it begins and falls away with its age (Blast), whatever is left of
+	// its Strength.
+	AgeMs float32
+
 	// outside is true if the hole is in the hull. The air is lost, and the pressure of the
 	// room falls with the strength of the burst.
 	outside bool
@@ -51,6 +58,23 @@ type Burst struct {
 	wayTo []float32
 	tiles int
 	width int
+}
+
+// Blast returns how much of its force the burst has at its age: BurstSpike when it begins,
+// falling exponentially, to a third of that in BurstDecayMs, so that the force is a blast
+// and not a wind that goes on for as long as air is left. It is the factor on BurstForce.
+func (b *Burst) Blast() float32 {
+	return Blast(b.tuning, b.AgeMs)
+}
+
+// Blast returns the factor on BurstForce that a burst of the given age in milliseconds has
+// under the tuning: BurstSpike * exp(-age / BurstDecayMs).
+func Blast(tuning *Tuning, ageMs float32) float32 {
+	if tuning.BurstDecayMs <= 0 {
+		return 0
+	}
+
+	return tuning.BurstSpike * float32(stdmath.Exp(-float64(max(0, ageMs))/float64(tuning.BurstDecayMs)))
 }
 
 // flow fills in how a body on each tile gets to the hole. Air goes over a fixture and a body
@@ -244,7 +268,7 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 			return math.Vector{}
 		}
 
-		return out.Muls(b.tuning.BurstForce * b.Strength)
+		return out.Muls(b.tuning.BurstForce * b.Strength * b.Blast())
 	}
 
 	if tile.Row < 0 || tile.Col < 0 || tile.Col >= b.width || tile.Row*b.width+tile.Col >= len(b.steps) {
@@ -271,5 +295,5 @@ func (b *Burst) Force(point math.Vector) math.Vector {
 	// hole, which is nothing
 	along := max(0, distance+b.wayTo[index]-constants.TileSize/2)
 
-	return direction.Muls(b.tuning.BurstForce * b.Strength / (1 + along/(constants.TileSize*b.tuning.BurstFalloffTiles)))
+	return direction.Muls(b.tuning.BurstForce * b.Strength * b.Blast() / (1 + along/(constants.TileSize*b.tuning.BurstFalloffTiles)))
 }

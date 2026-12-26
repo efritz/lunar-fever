@@ -83,3 +83,50 @@ func TestNoNewGustsWhileTheWindDiesAway(t *testing.T) {
 	g.step(1)
 	assert.Empty(t, g.flecks)
 }
+
+func TestGustsComeFasterAndFlecksFlyFasterInTheBlastThanAfterIt(t *testing.T) {
+	blast := gustRate(2 * 4)
+	spent := gustRate(0.1)
+	steady := gustRate(gustFullForce)
+
+	assert.Greater(t, blast, steady, "a spike is gusts beyond the usual")
+	assert.Greater(t, steady, spent, "and a spent burst has fewer than the usual")
+	assert.InDelta(t, gustRateMost, blast, 0.0001, "though never more than the most")
+	assert.InDelta(t, gustRateLeast, spent, 0.0001, "or less than the least")
+
+	fast := flowStrength(math.Vector{X: 8})
+	assert.InDelta(t, gustSpeedMost, fast, 0.0001, "flecks fly faster than they did, up to the most")
+	assert.Greater(t, fast, flowStrength(math.Vector{X: 2}))
+	assert.InDelta(t, 1, flowStrength(math.Vector{X: 2}), 0.0001)
+	assert.Less(t, flowStrength(math.Vector{X: 0.1}), float32(0.3), "and slowly in the tail")
+}
+
+func TestTheGridKeepsTheGreatestForceOfTheBurstAndGustsBeginLessOftenAsItFalls(t *testing.T) {
+	count := func(strength float32) int {
+		g, bursts, _ := gustsOf(12)
+		force := func(p math.Vector) math.Vector {
+			if maps.TileAt(p).Col < 3 {
+				return math.Vector{X: strength}
+			}
+
+			return math.Vector{}
+		}
+
+		g.grid.fill(force, bursts, 16)
+		assert.InDelta(t, strength, g.grid.peak, 0.0001)
+
+		// The flecks that begin in ten seconds of a wind held where it is
+		var begun int
+		for range 625 {
+			g.grid.fill(force, bursts, 16)
+			g.step(0.016)
+			begun += len(g.flecks)
+			g.flecks = g.flecks[:0]
+		}
+
+		return begun
+	}
+
+	assert.Greater(t, count(8), count(2), "the blast has more gusts than the full wind")
+	assert.Greater(t, count(2), count(0.4), "and that more than the tail")
+}
